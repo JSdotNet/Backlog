@@ -580,8 +580,8 @@ public sealed class GitHubIntegrationPullRequestListTests : IDisposable
     private GitHubIntegration ArchivingIntegration(RoutingTransport transport)
     {
         var integration = Integration(transport);
-        Assert.Null(integration.Settings.SetRepositories([Backlog, Almanac]));
-        Assert.Null(integration.Settings.SetRepositoryArchived("almanac", archived: true));
+        Assert.IsType<Ok>(integration.Settings.SetRepositories([Backlog, Almanac]).Value);
+        Assert.IsType<Ok>(integration.Settings.SetRepositoryArchived("almanac", archived: true).Value);
         return integration;
     }
 

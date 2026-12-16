@@ -112,7 +112,7 @@ public sealed class HomeRepositoryScopeTests
         using var harness = CreateHarness(settings =>
         {
             ShowingColours(settings);
-            Assert.Null(settings.SetRepositoryColour("backlog", 5));
+            Assert.IsType<Ok>(settings.SetRepositoryColour("backlog", 5).Value);
         });
         var component = Render(harness);
 
@@ -702,7 +702,7 @@ public sealed class HomeRepositoryScopeTests
         var (relabelled, errors) = GitHubSettings.ParseText(
             "bl = JSdotNet/Backlog" + Environment.NewLine + "docs = JSdotNet/Docs");
         Assert.Empty(errors);
-        Assert.Null(harness.GitHubSettings.SetRepositories([.. relabelled]));
+        Assert.IsType<Ok>(harness.GitHubSettings.SetRepositories([.. relabelled]).Value);
 
         component.InvokeAsync(() => state.SetSelectionMode(true));
 
@@ -894,7 +894,7 @@ public sealed class HomeRepositoryScopeTests
             Part("a-card-is-opened", "A card is opened"),
             Part("the-card-is-moved", "The card is moved"));
         using var harness = CreateHarness(
-            configureRepositories: settings => Assert.Null(settings.SetCloneDirectory("backlog", clone.Path)),
+            configureRepositories: settings => Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone.Path).Value),
             devbookReferences: devbook);
         harness.Context.Services.AddSingleton(sp => new DevbookScenarioStore(sp.GetRequiredService<IDevbookFolderSource>()));
         var component = Render(harness);
@@ -951,7 +951,7 @@ public sealed class HomeRepositoryScopeTests
                 Part, Page, "Plan the week", "scenarios", "a-card-is-opened", "A card is opened",
                 Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartState.NeverRun, null));
         using var harness = CreateHarness(
-            configureRepositories: settings => Assert.Null(settings.SetCloneDirectory("backlog", clone.Path)),
+            configureRepositories: settings => Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone.Path).Value),
             devbookReferences: devbook);
         harness.Context.Services.AddSingleton(sp => new DevbookScenarioStore(sp.GetRequiredService<IDevbookFolderSource>()));
         var component = Render(harness);
@@ -1538,7 +1538,7 @@ public sealed class HomeRepositoryScopeTests
         Assert.Empty(errors);
         File.Delete(harness.GitHubSettings.RegistryPath);
         harness.GitHubSettings.Reload();
-        Assert.Null(harness.GitHubSettings.SetRepositories([.. repositories]));
+        Assert.IsType<Ok>(harness.GitHubSettings.SetRepositories([.. repositories]).Value);
         Assert.Null(harness.GitHubSettings.RegistryError);
 
         component.InvokeAsync(() => state.SetStatusFilterSuspended(true));
@@ -1560,7 +1560,7 @@ public sealed class HomeRepositoryScopeTests
     // active.
 
     private static void DocsArchived(GitHubSettingsStore settings) =>
-        Assert.Null(settings.SetRepositoryArchived("docs", archived: true));
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("docs", archived: true).Value);
 
     /// <summary>The Show archived switch, inside the footer's gear menu — which is
     /// opened first, the way anybody reaching for it has to.</summary>
@@ -2014,7 +2014,7 @@ public sealed class HomeRepositoryScopeTests
     /// <summary>Turns the identity-hue visualization on, the way somebody using the
     /// gear menu's switch would have before this screen was opened.</summary>
     private static void ShowingColours(GitHubSettingsStore settings) =>
-        Assert.Null(settings.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(settings.SetShowRepositoryColours(true).Value);
 
     private static IRenderedComponent<Home> Render(Harness harness)
     {
@@ -2089,14 +2089,14 @@ public sealed class HomeRepositoryScopeTests
             repositoriesText ?? "backlog = JSdotNet/Backlog" + Environment.NewLine + "docs = JSdotNet/Docs");
         Assert.Empty(errors);
 
-        Assert.Null(gitHubSettings.SetRepositories(
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories(
         [
             .. repositories.Select(repository => repository with
             {
                 CloneDirectory = RepositoryRoot.Root.FullName,
                 DevbookFolders = DevbookFolderSetting.Defaults()
             })
-        ]));
+        ]).Value);
 
         configureRepositories?.Invoke(gitHubSettings);
 

@@ -5,6 +5,8 @@ using System.Text.Json;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel.Mcp;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
@@ -44,6 +46,23 @@ public static class McpManagerAccess
         "list_needs_you", "answer_question", "start_session", "list_sessions",
     }.ToFrozenSet(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Only the app creates a session request: beyond its scopes, <c>start_session</c> — and the
+    /// other <see cref="Tools"/> — reach a caller only when its grant is the one the app made on
+    /// start under <see cref="McpTokenRetirement.ManagerGrantName"/>, never one a person or an
+    /// agent made, a delegated, static or tokenless caller
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-request-queue</c>, local ADR
+    /// 0079). Asked by <see cref="Admits"/>.
+    /// </summary>
+    public static readonly Guard<ClaimsPrincipal?> OnlyTheAppCreatesARequest =
+        Rule.Guard<ClaimsPrincipal?>(
+            "sessions.session-request-queue.only-the-app-creates-a-request",
+            user => McpScopePolicies.CallerOf(user) is not null
+                && !McpScopePolicies.IsUnauthenticated(user)
+                && !string.Equals(user!.Identity?.AuthenticationType, McpScopePolicies.StaticAuthenticationType, StringComparison.Ordinal)
+                && string.Equals(user.FindFirst(AppGrantClaim)?.Value, McpTokenRetirement.ManagerGrantName, StringComparison.Ordinal),
+            "Only the grant the app makes for its Manager reaches this tool beyond its scopes.");
+
     /// <summary>The tool whose call is also checked against the question it answers.</summary>
     public const string AnswerQuestion = "answer_question";
 
@@ -56,10 +75,8 @@ public static class McpManagerAccess
     public static bool Admits(ClaimsPrincipal? user, string? toolName) =>
         toolName is not null
         && Tools.Contains(toolName)
-        && McpScopePolicies.CallerOf(user) is not null
-        && !McpScopePolicies.IsUnauthenticated(user)
-        && !string.Equals(user!.Identity?.AuthenticationType, McpScopePolicies.StaticAuthenticationType, StringComparison.Ordinal)
-        && string.Equals(user.FindFirst(AppGrantClaim)?.Value, McpTokenRetirement.ManagerGrantName, StringComparison.Ordinal)
+        && user is not null
+        && OnlyTheAppCreatesARequest.Check(user)
         && McpScopePolicies.ScopesOf(user).Contains(McpScopes.SessionsDispatch);
 
     /// <summary>Whether the Manager grant may answer <paramref name="question"/>: an open

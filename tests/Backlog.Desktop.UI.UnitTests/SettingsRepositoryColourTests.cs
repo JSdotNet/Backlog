@@ -134,7 +134,7 @@ public sealed class SettingsRepositoryColourTests
     public void TheSummaryReadsTheRealChoiceWithTheVisualizationOn()
     {
         using var settings = RenderSettings();
-        Assert.Null(settings.GitHub.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(settings.GitHub.SetShowRepositoryColours(true).Value);
         OpenRepositoryCard(settings.Component);
 
         // The other half of the criterion: turning the visualization on changes what the
@@ -155,8 +155,8 @@ public sealed class SettingsRepositoryColourTests
     {
         // Given: web is first in the registry with no colour of its own; app was given the first.
         using var settings = RenderSettings(repositories: "web = me/web\napp = me/app");
-        Assert.Null(settings.GitHub.SetShowRepositoryColours(true));
-        Assert.Null(settings.GitHub.SetRepositoryColour("app", 1));
+        Assert.IsType<Ok>(settings.GitHub.SetShowRepositoryColours(true).Value);
+        Assert.IsType<Ok>(settings.GitHub.SetRepositoryColour("app", 1).Value);
 
         // When
         SettingsMenu.Open(settings.Component, "Repositories");
@@ -185,7 +185,7 @@ public sealed class SettingsRepositoryColourTests
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var (parsed, errors) = GitHubSettings.ParseText(repositories);
         Assert.Empty(errors);
-        Assert.Null(githubSettings.SetRepositories(parsed));
+        Assert.IsType<Ok>(githubSettings.SetRepositories(parsed).Value);
 
         var context = new BunitContext();
         context.Services.AddSingleton(store);

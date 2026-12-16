@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.SharedKernel;
@@ -191,10 +190,8 @@ public sealed record PlannedHoursBlock
 
     private static decimal Quarters(decimal hours)
     {
-        var kept = new StrongBox<decimal>(hours);
-        InQuarters.Apply(kept, 0, static (figure, _) =>
-            figure.Value = Math.Round(figure.Value * 4m, MidpointRounding.AwayFromZero) / 4m);
-        return kept.Value;
+        return InQuarters.Apply(hours, 0, static (figure, _) =>
+            Math.Round(figure * 4m, MidpointRounding.AwayFromZero) / 4m);
     }
 
     /// <summary>As <see cref="TryCreate"/>, refusing a value out of range with an

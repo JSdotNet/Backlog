@@ -10,9 +10,11 @@ namespace Backlog.Infrastructure.GitHub;
 /// <see cref="GitHubSettings"/> answers sits there. Each id is the chapter's <c>rule:</c> and the
 /// <c>[ProofFact]</c> that proves it.
 /// <para>
-/// The store's mutators keep their <c>string?</c> refusal: the settings screen shows the sentence,
-/// and <see cref="LastActiveRepository"/> is the text it matches on. A guard's
-/// <see cref="Error.Message"/> is that sentence.
+/// The store's mutators return a <see cref="Result"/> (local ADR 0079 §3): a guard's refusal is
+/// the guard's own <see cref="Error"/>, its code the rule id and its <see cref="Error.Message"/>
+/// the sentence the settings screen shows — <see cref="LastActiveRepository"/> for
+/// <see cref="LastActiveRepositoryStays"/>. Every other refusal is an <see cref="Error"/> with a
+/// <c>repositories.*</c> code of its own and the sentence the store always gave.
 /// </para>
 /// </summary>
 public sealed partial class GitHubSettingsStore
@@ -47,4 +49,13 @@ public sealed partial class GitHubSettingsStore
             "repositories.repository-registry.rename-relabels-only-an-old-name-alias",
             repository => string.Equals(repository.Alias, GitHubRepositoryRef.NormalizeAlias(repository.Name), StringComparison.Ordinal),
             repository => $"The alias '{repository.Alias}' was chosen, so a rename keeps it.");
+
+    /// <summary>
+    /// Only <see cref="SetEvidenceSource"/> changes a repository's evidence branch and folder:
+    /// retyping the list, a colour, a clone, a devbook source, labels or a rename leave them as
+    /// they were. The effect is the stored row's evidence source carried onto the row an edit
+    /// rebuilds, in <see cref="PreserveExistingRepositorySettings"/>.
+    /// </summary>
+    public static readonly Effect OtherEditsKeepTheEvidenceSource =
+        Rule.Effect("repositories.repository-registry.other-edits-keep-the-evidence-source");
 }

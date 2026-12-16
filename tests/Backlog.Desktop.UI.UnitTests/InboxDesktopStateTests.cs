@@ -27,9 +27,9 @@ public sealed class InboxDesktopStateTests : IDisposable
     {
         var inbox = new FakeInboxItems();
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]));
-        Assert.Null(settings.RenameRepository("backlog", "JSdotNet/Backlog-2", out _));
-        Assert.Null(settings.RenameRepository("backlog", "Someone/Backlog-3", out _));
+        Assert.IsType<Ok>(settings.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]).Value);
+        Assert.IsType<Ok>(settings.RenameRepository("backlog", "JSdotNet/Backlog-2", out _).Value);
+        Assert.IsType<Ok>(settings.RenameRepository("backlog", "Someone/Backlog-3", out _).Value);
         var state = new InboxDesktopState(inbox, settings);
 
         await state.InitializeAsync();
@@ -48,12 +48,12 @@ public sealed class InboxDesktopStateTests : IDisposable
     public void The_repository_picker_offers_an_archived_repository_only_while_show_archived_is_on()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog"),
             new GitHubRepositoryRef("docs", "JSdotNet", "Docs")
-        ]));
-        Assert.Null(settings.SetRepositoryArchived("docs", archived: true));
+        ]).Value);
+        Assert.IsType<Ok>(settings.SetRepositoryArchived("docs", archived: true).Value);
         using var showArchived = new ShowArchivedRepositories(store: null);
 
         var withoutChoice = new InboxDesktopState(new FakeInboxItems(), settings);

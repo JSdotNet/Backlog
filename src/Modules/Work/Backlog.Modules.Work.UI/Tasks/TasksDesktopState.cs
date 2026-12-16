@@ -1231,9 +1231,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         if (visible == RepositoryColoursVisible) return null;
 
-        var error = _gitHub.Settings.SetShowRepositoryColours(visible);
+        var saved = _gitHub.Settings.SetShowRepositoryColours(visible);
         Changed?.Invoke();
-        return error;
+        return saved is Error error ? error.Message : null;
     }
 
     /// <summary>

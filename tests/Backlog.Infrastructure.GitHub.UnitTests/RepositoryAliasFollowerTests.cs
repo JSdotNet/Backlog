@@ -43,12 +43,12 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task An_edit_re_keys_each_replicated_store_once_and_each_local_store_once()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"));
         var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("backlog", "last surface"));
         var follower = await StartedAsync(device, replicated, local);
 
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         await follower.WhenIdleAsync();
 
         Assert.Equal(new Dictionary<string, string> { ["bl"] = "pace" }, replicated.Data);
@@ -61,12 +61,12 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_swap_is_applied_as_one_mapping()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("a = JSdotNet/Alpha", "b = JSdotNet/Beta")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("a = JSdotNet/Alpha", "b = JSdotNet/Beta")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("a", "alpha's"), ("b", "beta's"));
         var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("a", "alpha's"), ("b", "beta's"));
         var follower = await StartedAsync(device, replicated, local);
 
-        Assert.Null(device.Store.SetRepositories(Parse("b = JSdotNet/Alpha", "a = JSdotNet/Beta")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("b = JSdotNet/Alpha", "a = JSdotNet/Beta")).Value);
         await follower.WhenIdleAsync();
 
         // A swap applied twice is undone, so this also proves each store took it once:
@@ -80,13 +80,13 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_chain_in_one_edit_moves_each_repository_data_with_it()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("x = JSdotNet/Ex", "y = JSdotNet/Why")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("x = JSdotNet/Ex", "y = JSdotNet/Why")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("x", "ex's"), ("y", "why's"));
         var follower = await StartedAsync(device, replicated);
 
         // x → y and y → z in one edit: the backstop must not run x's data into y's
         // ahead of the edit's single mapping.
-        Assert.Null(device.Store.SetRepositories(Parse("y = JSdotNet/Ex", "z = JSdotNet/Why")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("y = JSdotNet/Ex", "z = JSdotNet/Why")).Value);
         await follower.WhenIdleAsync();
 
         Assert.Equal(new Dictionary<string, string> { ["y"] = "ex's", ["z"] = "why's" }, replicated.Data);
@@ -96,11 +96,11 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_merge_keeps_the_kept_repository_data_where_both_aliases_hold_some()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("old = JSdotNet/Old", "kept = JSdotNet/Kept")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("old = JSdotNet/Old", "kept = JSdotNet/Kept")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("old", "old's colour"), ("kept", "kept's colour"));
         var follower = await StartedAsync(device, replicated);
 
-        Assert.Null(device.Store.RenameRepository("old", "JSdotNet/Kept", out _));
+        Assert.IsType<Ok>(device.Store.RenameRepository("old", "JSdotNet/Kept", out _).Value);
         await follower.WhenIdleAsync();
 
         Assert.Equal(new Dictionary<string, string> { ["kept"] = "kept's colour" }, replicated.Data);
@@ -110,7 +110,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_relabel_whose_registry_save_failed_re_keys_nothing_until_a_save_lands()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"));
         var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("backlog", "last surface"));
         var follower = await StartedAsync(device, replicated, local);
@@ -118,10 +118,10 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
         File.SetAttributes(device.Store.RegistryPath, FileAttributes.ReadOnly);
         try
         {
-            Assert.NotNull(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+            Assert.IsType<Error>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
 
             // Another change that does not land either still announces Changed.
-            Assert.NotNull(device.Store.SetShowRepositoryColours(true));
+            Assert.IsType<Error>(device.Store.SetShowRepositoryColours(true).Value);
             await follower.WhenIdleAsync();
 
             // The next start would read backlog: nothing may sit under bl yet.
@@ -134,7 +134,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
         }
 
         // A later save writes the move with the rest, and the data follows it then.
-        Assert.Null(device.Store.SetShowRepositoryColours(false));
+        Assert.IsType<Ok>(device.Store.SetShowRepositoryColours(false).Value);
         await follower.WhenIdleAsync();
 
         Assert.Equal(new Dictionary<string, string> { ["bl"] = "pace" }, replicated.Data);
@@ -145,7 +145,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task Edits_and_changes_queued_behind_a_store_still_working_apply_each_group_once()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("a = JSdotNet/Alpha", "b = JSdotNet/Beta")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("a = JSdotNet/Alpha", "b = JSdotNet/Beta")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("a", "alpha's"), ("b", "beta's"));
         var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("a", "alpha's"), ("b", "beta's"));
         var follower = await StartedAsync(device, replicated, local);
@@ -155,8 +155,8 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
 
         // The swap's pass waits inside the local store; a plain change and its
         // Changed pass queue behind it, as does the swap's own Changed.
-        Assert.Null(device.Store.SetRepositories(Parse("b = JSdotNet/Alpha", "a = JSdotNet/Beta")));
-        Assert.Null(device.Store.SetShowRepositoryColours(true));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("b = JSdotNet/Alpha", "a = JSdotNet/Beta")).Value);
+        Assert.IsType<Ok>(device.Store.SetShowRepositoryColours(true).Value);
         await local.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
 
         release.SetResult();
@@ -175,16 +175,16 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_registry_arriving_with_two_move_groups_applies_them_in_order_and_never_again_after_a_restart()
     {
         var a = Device("a");
-        Assert.Null(a.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
         var b = Device("b");
         await Carry(a, b);
 
         var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("backlog", "collapsed"));
         var follower = await StartedAsync(b, local);
 
-        Assert.Null(a.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         a.Clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Null(a.Store.SetRepositories(Parse("b2 = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("b2 = JSdotNet/Backlog")).Value);
         await Carry(a, b);
         await follower.WhenIdleAsync();
 
@@ -206,8 +206,8 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public void The_cursor_is_this_device_own_per_store_and_never_travels_in_the_registry()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         Assert.Null(device.Store.AliasMovesAppliedThrough("ledger"));
 
         Assert.Null(device.Store.MarkAliasMovesApplied("ledger", Morning));
@@ -223,8 +223,8 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_failing_local_store_holds_back_only_itself_and_start_still_completes()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         var failing = Holding(new LedgerStore(), ("backlog", "ledger"));
         failing.Fails = true;
         var healthy = Holding(new NavigationStore(), ("backlog", "navigation"));
@@ -236,7 +236,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
 
         // A later group still reaches the healthy store.
         device.Clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Null(device.Store.SetRepositories(Parse("b3 = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("b3 = JSdotNet/Backlog")).Value);
         await follower.WhenIdleAsync();
 
         Assert.Equal(new Dictionary<string, string> { ["b3"] = "navigation" }, healthy.Data);
@@ -254,8 +254,8 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_store_without_a_cursor_holding_only_current_aliases_starts_at_the_newest_move()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("a = JSdotNet/Alpha", "b = JSdotNet/Beta")));
-        Assert.Null(device.Store.SetRepositories(Parse("b = JSdotNet/Alpha", "a = JSdotNet/Beta")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("a = JSdotNet/Alpha", "b = JSdotNet/Beta")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("b = JSdotNet/Alpha", "a = JSdotNet/Beta")).Value);
 
         // Written under the aliases as they are now: replaying the swap would undo it.
         var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("a", "beta's"), ("b", "alpha's"));
@@ -272,8 +272,8 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_start_cancelled_part_way_can_be_started_again()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("backlog", "last surface"));
         using var cancel = new CancellationTokenSource();
         local.BeforeMove = cancel.Cancel;
@@ -294,8 +294,8 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task A_shutdown_during_a_pass_stops_before_the_next_store_and_logs_no_failure()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         var first = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"));
         var second = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "subject state"));
         var log = new LevelLogger();
@@ -320,8 +320,8 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task The_backstop_moves_an_orphaned_alias_and_a_second_pass_changes_nothing()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
 
         // A crash between the registry save and the re-key leaves the data behind.
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"), ("gone", "unresolved"));
@@ -339,7 +339,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task An_edit_raised_inside_a_change_set_re_keys_the_replicated_stores_under_it()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"));
         var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("backlog", "last surface"));
         var follower = await StartedAsync(device, replicated, local);
@@ -347,7 +347,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
         var rename = ChangeSet.Start(ChangeActor.Person, "renaming JSdotNet/Backlog to JSdotNet/Backlog");
         using (ChangeContext.Enter(rename))
         {
-            Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+            Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         }
 
         await follower.WhenIdleAsync();
@@ -362,11 +362,11 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task An_edit_raised_outside_any_change_set_re_keys_under_a_person_set_of_its_own()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"));
         var follower = await StartedAsync(device, replicated);
 
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
         await follower.WhenIdleAsync();
 
         var set = Assert.Single(replicated.ChangeSets);
@@ -379,8 +379,8 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task An_edit_moves_as_an_edit_and_the_backstop_as_a_backstop()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs")));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog", "docs = JSdotNet/Docs")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog", "docs = JSdotNet/Docs")).Value);
 
         // Left under backlog by a crash before the re-key: the backstop's to move.
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"), ("docs", "docs pace"));
@@ -390,7 +390,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
         Assert.Equal([AliasMoveOrigin.Backstop], replicated.Origins);
 
         device.Clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog", "documentation = JSdotNet/Docs")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog", "documentation = JSdotNet/Docs")).Value);
         await follower.WhenIdleAsync();
 
         Assert.Equal([AliasMoveOrigin.Backstop, AliasMoveOrigin.Edit], replicated.Origins);
@@ -403,9 +403,9 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task An_alias_a_row_carries_is_never_moved_by_the_backstop()
     {
         var device = Device("a");
-        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
-        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog", "backlog = JSdotNet/Backlog-Next")));
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
+        Assert.IsType<Ok>(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog", "backlog = JSdotNet/Backlog-Next")).Value);
         var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "the new repository's"));
 
         await StartedAsync(device, replicated);
@@ -419,13 +419,13 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     public async Task Both_arrival_orders_end_in_the_same_state(bool registryFirst)
     {
         var a = Device("a");
-        Assert.Null(a.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")).Value);
         var b = Device("b");
         await Carry(a, b);
         var onB = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "older on b"));
         var follower = await StartedAsync(b, onB);
 
-        Assert.Null(a.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        Assert.IsType<Ok>(a.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")).Value);
 
         // A's re-keyed document is newer than B's copy under the old alias, so the
         // sync takes it whichever alias B holds the older one under.

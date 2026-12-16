@@ -689,6 +689,35 @@ public class McpEndpointGateTests
     }
 
     /// <summary>
+    /// A delivery-run rule's refusal reaches the client as the text it always did: the
+    /// published edge keeps what it published, byte for byte, whether the port throws the
+    /// refusal or returns it (local ADR 0079 §3).
+    /// </summary>
+    [Theory]
+    [InlineData("start_run")]
+    [InlineData("update_stage")]
+    [InlineData("finish_run")]
+    public async Task A_delivery_run_rule_refusal_reaches_the_client_as_it_always_did(string tool)
+    {
+        await using var harness = new Harness(surface: new RefusingSurface());
+        using var client = harness.CreateClient();
+
+        object arguments = tool switch
+        {
+            "start_run" => new { worktree = @"D:\Repos\Backlog", skillId = "flow-code", title = "Run", stages = new[] { "Scope" }, trigger = "cron" },
+            "update_stage" => new { worktree = @"D:\Repos\Backlog", runId = "run-1", stageIndex = 4, status = "done" },
+            _ => new { worktree = @"D:\Repos\Backlog", runId = "run-1", status = "completed" },
+        };
+
+        var body = await CallToolAsync(client, tool, arguments);
+
+        var data = body.Split('\n').Single(line => line.StartsWith("data: ", StringComparison.Ordinal))["data: ".Length..];
+        var result = JsonNode.Parse(data)!["result"]!;
+        Assert.True((bool)result["isError"]!);
+        Assert.Equal($"An error occurred invoking '{tool}'.", (string)result["content"]![0]!["text"]!);
+    }
+
+    /// <summary>
     /// The feature gate answers before the arguments are read: a switched-off
     /// <c>start_run</c> is an unknown tool, not one asking for its worktree — which
     /// would describe a tool the gate exists to deny.
@@ -1070,7 +1099,7 @@ public class McpEndpointGateTests
         public Task<DeliverySurfaceOpened> OpenDashboardAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new DeliverySurfaceOpened(DeliverySurfaceActivation.Available, "Recording."));
 
-        public Task<DeliveryRunStarted> StartRunAsync(
+        public Task<Result<DeliveryRunStarted>> StartRunAsync(
             string worktree,
             string skillId,
             string title,
@@ -1083,7 +1112,7 @@ public class McpEndpointGateTests
             CancellationToken cancellationToken = default)
         {
             Stages = stages;
-            return Task.FromResult(new DeliveryRunStarted("run-1", Resumed: false, SessionTitle: title));
+            return Task.FromResult<Result<DeliveryRunStarted>>(new DeliveryRunStarted("run-1", Resumed: false, SessionTitle: title));
         }
 
         public Task RecordPromptAsync(string worktree, string runId, string prompt, string? kind = null, string? label = null, CancellationToken cancellationToken = default) =>
@@ -1092,7 +1121,7 @@ public class McpEndpointGateTests
         public Task SetRunContextAsync(string worktree, string runId, string? changeKind = null, string? approval = null, string? approvalNote = null, string? model = null, JsonObject? runContext = null, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
-        public Task<DeliveryStageUpdated> UpdateStageAsync(
+        public Task<Result<DeliveryStageUpdated>> UpdateStageAsync(
             string worktree,
             string runId,
             int stageIndex,
@@ -1104,10 +1133,67 @@ public class McpEndpointGateTests
             JsonObject? execution = null,
             IReadOnlyList<DeliveryScenarioEvidence>? evidence = null,
             CancellationToken cancellationToken = default) =>
-            Task.FromResult(new DeliveryStageUpdated(runId, stageIndex, status, DoneCount: 0, SessionTitle: null));
+            Task.FromResult<Result<DeliveryStageUpdated>>(new DeliveryStageUpdated(runId, stageIndex, status, DoneCount: 0, SessionTitle: null));
 
-        public Task FinishRunAsync(string worktree, string runId, string status, string? summary = null, IReadOnlyList<DeliverySyncUnitVerdict>? verdicts = null, JsonObject? quality = null, CancellationToken cancellationToken = default) =>
+        public Task<Result> FinishRunAsync(string worktree, string runId, string status, string? summary = null, IReadOnlyList<DeliverySyncUnitVerdict>? verdicts = null, JsonObject? quality = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Result.Success());
+
+        public Task<IReadOnlyList<DeliveryRun>> ListRunsAsync(string worktree, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<DeliveryRun>>([]);
+
+        public Task<DeliveryRun?> GetRunAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<DeliveryRun?>(null);
+    }
+
+    /// <summary>Refuses each delivery-run rule's call as the lifecycle does, with the rule's
+    /// own code and message: an unknown trigger, a stage outside the list, a status a run
+    /// cannot finish on.</summary>
+    private sealed class RefusingSurface : IDeliverySurfaceLifecycle
+    {
+        public Task<DeliverySurfaceOpened> OpenDashboardAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DeliverySurfaceOpened(DeliverySurfaceActivation.Available, "Refusing."));
+
+        public Task<Result<DeliveryRunStarted>> StartRunAsync(
+            string worktree,
+            string skillId,
+            string title,
+            IReadOnlyList<string> stages,
+            string? changeKind = null,
+            string? sessionId = null,
+            string? trigger = null,
+            string? schedule = null,
+            string? repository = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<Result<DeliveryRunStarted>>(Error.Validation(
+                "sessions.delivery-run-recording.an-unknown-trigger-is-refused",
+                $"'{trigger}' is not a trigger. Use one of: attended, scheduled."));
+
+        public Task RecordPromptAsync(string worktree, string runId, string prompt, string? kind = null, string? label = null, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+
+        public Task SetRunContextAsync(string worktree, string runId, string? changeKind = null, string? approval = null, string? approvalNote = null, string? model = null, JsonObject? runContext = null, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<Result<DeliveryStageUpdated>> UpdateStageAsync(
+            string worktree,
+            string runId,
+            int stageIndex,
+            string status,
+            string? output = null,
+            IReadOnlyList<DeliveryStageLink>? links = null,
+            IReadOnlyList<DeliveryScenario>? scenarios = null,
+            DeliveryMonitoring? monitoring = null,
+            JsonObject? execution = null,
+            IReadOnlyList<DeliveryScenarioEvidence>? evidence = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<Result<DeliveryStageUpdated>>(Error.Validation(
+                "sessions.delivery-run-recording.a-stage-outside-the-list-is-refused",
+                $"Run '{runId}' has 1 stage(s); there is no stage {stageIndex}."));
+
+        public Task<Result> FinishRunAsync(string worktree, string runId, string status, string? summary = null, IReadOnlyList<DeliverySyncUnitVerdict>? verdicts = null, JsonObject? quality = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Result.Failure(Error.Validation(
+                "sessions.delivery-run-recording.one-status-vocabulary",
+                $"'{status}' is not a status a run can finish on. Use one of: done, blocked, parked, cancelled.")));
 
         public Task<IReadOnlyList<DeliveryRun>> ListRunsAsync(string worktree, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<DeliveryRun>>([]);

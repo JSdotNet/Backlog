@@ -31,7 +31,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.TaskItemLifecycleTests.M
 
 A task created by hand starts at `draft` with no `source_inbox_id`.
 
-Enforced at: constructor
+Enforced at: structure — constructor
 
 #### Invariant: Status changes follow the lifecycle
 
@@ -358,7 +358,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.UnlinkTaskFromIssueTests
 Unlinking a Projection Ref leaves the task's `repo_ids` unchanged.
 The task still targets the repository after one artifact in it is unlinked.
 
-Enforced at: `RemoveProjectionRef()`, which changes only `ProjectionRefs`
+Enforced at: structure — `RemoveProjectionRef()`, which changes only `ProjectionRefs`
 
 #### Invariant: Unlinking what the task does not hold changes nothing
 

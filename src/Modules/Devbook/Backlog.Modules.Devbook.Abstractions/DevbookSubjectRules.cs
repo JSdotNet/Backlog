@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Backlog.Modules.Devbook.Abstractions.Rules;
 
@@ -53,15 +52,12 @@ public static partial class DevbookSubjectRules
             return DevbookSubjectOutcome.Refuse(DevbookSubjectRefusal.BadState, refused.Message);
         }
 
-        var next = new StrongBox<DevbookSubjectState>(
-            Start(current, repositoryAlias, subject, at) with { State = state ?? string.Empty, By = by, At = at, UpdatedAt = at });
+        var next = DevbookSubjectStateRules.LeavingAStepWithdrawsDecisions.Apply(
+            Start(current, repositoryAlias, subject, at) with { State = state ?? string.Empty, By = by, At = at, UpdatedAt = at },
+            subject,
+            static (set, of) => of.Kind == DevbookSubjectKind.Proposal ? set with { Approval = null, Acceptance = null } : set);
 
-        DevbookSubjectStateRules.LeavingAStepWithdrawsDecisions.Apply(next, subject, static (set, of) =>
-        {
-            if (of.Kind == DevbookSubjectKind.Proposal) set.Value = set.Value! with { Approval = null, Acceptance = null };
-        });
-
-        return DevbookSubjectOutcome.Done(next.Value!);
+        return DevbookSubjectOutcome.Done(next);
     }
 
     /// <summary>Approves a proposal at a fingerprint of the change. Approving
@@ -82,20 +78,20 @@ public static partial class DevbookSubjectRules
 
         var decision = new DevbookSubjectDecision(by, at, fingerprint);
 
-        var next = new StrongBox<DevbookSubjectState>(Start(current, repositoryAlias, subject, at) with
+        var approved = Start(current, repositoryAlias, subject, at) with
         {
             State = Approved,
             By = by,
             At = at,
             Approval = decision,
             UpdatedAt = at
-        });
+        };
 
         // The acceptance stood on the approval this one replaces.
-        DevbookSubjectStateRules.LeavingAStepWithdrawsDecisions.Apply(next, 0, static (approved, _) =>
-            approved.Value = approved.Value! with { Acceptance = null });
+        var next = DevbookSubjectStateRules.LeavingAStepWithdrawsDecisions.Apply(approved, 0, static (held, _) =>
+            held with { Acceptance = null });
 
-        return DevbookSubjectOutcome.Done(next.Value!);
+        return DevbookSubjectOutcome.Done(next);
     }
 
     /// <summary>Accepts a proposal, standing on an approval at the same

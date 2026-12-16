@@ -1,5 +1,7 @@
 using Backlog.SharedKernel.Domain;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
@@ -97,12 +99,21 @@ public sealed record AgentLimitsReading(
     /// <summary>
     /// Why a dispatcher may not start <paramref name="request"/> now, or null when nothing
     /// holds it: the kill switch, the request's repository paused, the day's budget spent, or —
-    /// for an entry request — its cap spent. In that order, the first that holds.
+    /// for an entry request — its cap spent. In that order, the first that holds. The refusal
+    /// of <see cref="AgentLimits.AHeldRequestIsNotStarted"/>, which the claim and the wait ask
+    /// through here.
     /// </summary>
     public string? HoldOf(SessionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return AgentLimits.AHeldRequestIsNotStarted.Enforce((this, request)) is Error held ? held.Message : null;
+    }
+
+    /// <summary>The first limit that holds <paramref name="request"/>, in
+    /// <see cref="HoldOf"/>'s order, or null.</summary>
+    internal string? ReasonHeld(SessionRequest request)
+    {
         if (Settings.KillSwitch) return AgentLimits.KillSwitchRefusal;
 
         if (PauseOf(request.Repository) is { } pause)
@@ -130,6 +141,28 @@ public static class AgentLimits
     /// <summary>The failed dispatched sessions in a row that pause a repository. Fixed, as the
     /// ADR has it.</summary>
     public const int FailuresToPause = 3;
+
+    /// <summary>
+    /// A Requested request the kill switch, its repository's failure pause, the daily budget or
+    /// its entry's cap holds is neither claimed nor handed out
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#agent-limits</c>, local ADR 0079). Asked
+    /// through <see cref="AgentLimitsReading.HoldOf"/> by the claim and by the wait; its message
+    /// is the reason the first limit that holds gives.
+    /// </summary>
+    public static readonly Guard<(AgentLimitsReading Reading, SessionRequest Request)> AHeldRequestIsNotStarted =
+        Rule.Guard<(AgentLimitsReading Reading, SessionRequest Request)>(
+            "sessions.agent-limits.a-held-request-is-not-started",
+            held => held.Reading.ReasonHeld(held.Request) is null,
+            held => held.Reading.ReasonHeld(held.Request)!);
+
+    /// <summary>
+    /// A repository whose last <see cref="FailuresToPause"/> dispatched sessions since its last
+    /// resume failed is paused until the person resumes it
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#agent-limits</c>, local ADR 0079). The
+    /// effect is the pause added, in <see cref="PausedRepositories"/>.
+    /// </summary>
+    public static readonly Effect ThreeFailuresInARowPauseARepository =
+        Rule.Effect("sessions.agent-limits.three-failures-in-a-row-pause-a-repository");
 
     /// <summary>Why nothing starts while the kill switch is on.</summary>
     public const string KillSwitchRefusal = "The kill switch is on: every orchestrating agent is stopped until the person clears it.";
@@ -301,7 +334,10 @@ public static class AgentLimits
 
             if (failures >= FailuresToPause && since is { } last)
             {
-                paused.Add(new PausedRepository(repository.First().Repository.Trim(), failures, last));
+                ThreeFailuresInARowPauseARepository.Apply(
+                    paused,
+                    new PausedRepository(repository.First().Repository.Trim(), failures, last),
+                    static (list, pause) => list.Add(pause));
             }
         }
 

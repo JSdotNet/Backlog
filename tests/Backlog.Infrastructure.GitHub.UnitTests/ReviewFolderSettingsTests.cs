@@ -32,7 +32,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     private GitHubSettingsStore Configured(string device = "a")
     {
         var store = Store(device);
-        Assert.Null(store.SetRepositories([Repository("app-defaults", "app-defaults"), Repository("backlog", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("app-defaults", "app-defaults"), Repository("backlog", "Backlog")]).Value);
         return store;
     }
 
@@ -47,7 +47,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Null(store.AddReviewFolder("app-defaults", @"defaults\guides\"));
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", @"defaults\guides\").Value);
 
         Assert.Equal(["defaults/guides"], store.Current.Find("app-defaults")!.ReviewFolders);
         Assert.Empty(store.Current.Find("backlog")!.ReviewFolders);
@@ -61,7 +61,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
 
         var refusal = store.AddReviewFolder("app-defaults", "../other-repo/docs");
 
-        Assert.Equal("A review folder is a path inside the repository: it cannot have a '.', '..' or empty part.", refusal);
+        Assert.Equal("A review folder is a path inside the repository: it cannot have a '.', '..' or empty part.", Assert.IsType<Error>(refusal.Value).Message);
         Assert.Empty(store.Current.Find("app-defaults")!.ReviewFolders);
         Assert.Equal(registry, File.ReadAllText(store.RegistryPath));
     }
@@ -71,7 +71,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Equal("That folder is already part of the devbook.", store.AddReviewFolder("app-defaults", ".devbook/arc42"));
+        Assert.Equal("That folder is already part of the devbook.", Assert.IsType<Error>(store.AddReviewFolder("app-defaults", ".devbook/arc42").Value).Message);
         Assert.Empty(store.Current.Find("app-defaults")!.ReviewFolders);
     }
 
@@ -79,9 +79,9 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     public void The_same_folder_twice_is_refused_in_any_case()
     {
         var store = Configured();
-        Assert.Null(store.AddReviewFolder("app-defaults", "defaults"));
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "defaults").Value);
 
-        Assert.Equal("That folder is already listed.", store.AddReviewFolder("app-defaults", "Defaults"));
+        Assert.Equal("That folder is already listed.", Assert.IsType<Error>(store.AddReviewFolder("app-defaults", "Defaults").Value).Message);
         Assert.Equal(["defaults"], store.Current.Find("app-defaults")!.ReviewFolders);
     }
 
@@ -89,11 +89,11 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     public void Folders_keep_the_order_they_were_added_in_and_one_can_be_removed()
     {
         var store = Configured();
-        Assert.Null(store.AddReviewFolder("app-defaults", "defaults"));
-        Assert.Null(store.AddReviewFolder("app-defaults", "templates"));
-        Assert.Null(store.AddReviewFolder("app-defaults", "docs/guides"));
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "defaults").Value);
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "templates").Value);
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "docs/guides").Value);
 
-        Assert.Null(store.RemoveReviewFolder("app-defaults", "Templates/"));
+        Assert.IsType<Ok>(store.RemoveReviewFolder("app-defaults", "Templates/").Value);
 
         Assert.Equal(["defaults", "docs/guides"], store.Current.Find("app-defaults")!.ReviewFolders);
     }
@@ -103,8 +103,8 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     {
         var store = Configured();
 
-        Assert.Equal(NotConfigured, store.AddReviewFolder("nope", "defaults"));
-        Assert.Equal(NotConfigured, store.RemoveReviewFolder("nope", "defaults"));
+        Assert.Equal(NotConfigured, Assert.IsType<Error>(store.AddReviewFolder("nope", "defaults").Value).Message);
+        Assert.Equal(NotConfigured, Assert.IsType<Error>(store.RemoveReviewFolder("nope", "defaults").Value).Message);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     public void The_list_lives_in_the_shared_registry_and_survives_a_restart()
     {
         var store = Configured();
-        Assert.Null(store.AddReviewFolder("app-defaults", "defaults"));
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "defaults").Value);
 
         var row = RegistryRow(store, "JSdotNet/app-defaults");
         Assert.Equal(["defaults"], row["reviewFolders"]!.AsArray().Select(folder => (string?)folder));
@@ -138,8 +138,8 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     public void An_empty_list_is_absent_from_the_registry()
     {
         var store = Configured();
-        Assert.Null(store.AddReviewFolder("app-defaults", "defaults"));
-        Assert.Null(store.RemoveReviewFolder("app-defaults", "defaults"));
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "defaults").Value);
+        Assert.IsType<Ok>(store.RemoveReviewFolder("app-defaults", "defaults").Value);
 
         Assert.DoesNotContain("reviewFolders", File.ReadAllText(store.RegistryPath), StringComparison.Ordinal);
         Assert.Empty(store.Current.Find("app-defaults")!.ReviewFolders);
@@ -149,7 +149,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     public void A_registry_written_before_review_folders_loads_unchanged()
     {
         var store = Configured();
-        Assert.Null(store.SetPullRequestLabels("app-defaults", ["docs"]));
+        Assert.IsType<Ok>(store.SetPullRequestLabels("app-defaults", ["docs"]).Value);
         var registry = File.ReadAllText(store.RegistryPath);
 
         var reloaded = Store();
@@ -181,17 +181,17 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     public void Every_other_mutator_keeps_the_list()
     {
         var store = Configured();
-        Assert.Null(store.AddReviewFolder("app-defaults", "defaults"));
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "defaults").Value);
 
-        Assert.Null(store.SetRepositories([Repository("app-defaults", "app-defaults"), Repository("backlog", "Backlog")]));
-        Assert.Null(store.SetRepositoryColour("app-defaults", 2));
-        Assert.Null(store.SetCloneDirectory("app-defaults", _temp.Combine("clone")));
-        Assert.Null(store.SetDevbookSource("app-defaults", "main", useLocalFolder: false));
-        Assert.Null(store.SetDevbookFolder("app-defaults", ".arc42", enabled: true, "defaults/arc42"));
-        Assert.Null(store.SetPullRequestLabels("app-defaults", ["docs"]));
-        Assert.Null(store.SetRepositoryArchived("app-defaults", archived: true));
-        Assert.Null(store.SetRepositoryArchived("app-defaults", archived: false));
-        Assert.Null(store.RenameRepository("app-defaults", "JSdotNet/app-defaults2", out _));
+        Assert.IsType<Ok>(store.SetRepositories([Repository("app-defaults", "app-defaults"), Repository("backlog", "Backlog")]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryColour("app-defaults", 2).Value);
+        Assert.IsType<Ok>(store.SetCloneDirectory("app-defaults", _temp.Combine("clone")).Value);
+        Assert.IsType<Ok>(store.SetDevbookSource("app-defaults", "main", useLocalFolder: false).Value);
+        Assert.IsType<Ok>(store.SetDevbookFolder("app-defaults", ".arc42", enabled: true, "defaults/arc42").Value);
+        Assert.IsType<Ok>(store.SetPullRequestLabels("app-defaults", ["docs"]).Value);
+        Assert.IsType<Ok>(store.SetRepositoryArchived("app-defaults", archived: true).Value);
+        Assert.IsType<Ok>(store.SetRepositoryArchived("app-defaults", archived: false).Value);
+        Assert.IsType<Ok>(store.RenameRepository("app-defaults", "JSdotNet/app-defaults2", out _).Value);
 
         var renamed = store.Current.Repositories.Single(r => r.FullName == "JSdotNet/app-defaults2");
         Assert.Equal(["defaults"], renamed.ReviewFolders);
@@ -202,9 +202,9 @@ public sealed class ReviewFolderSettingsTests : IDisposable
     public void Archiving_keeps_the_list()
     {
         var store = Configured();
-        Assert.Null(store.AddReviewFolder("app-defaults", "defaults"));
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "defaults").Value);
 
-        Assert.Null(store.SetRepositoryArchived("app-defaults", archived: true));
+        Assert.IsType<Ok>(store.SetRepositoryArchived("app-defaults", archived: true).Value);
 
         Assert.True(store.Current.Find("app-defaults")!.Archived);
         Assert.Equal(["defaults"], store.Current.Find("app-defaults")!.ReviewFolders);
@@ -216,7 +216,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
         var store = Configured();
         var before = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
-        Assert.Null(store.AddReviewFolder("app-defaults", "defaults"));
+        Assert.IsType<Ok>(store.AddReviewFolder("app-defaults", "defaults").Value);
 
         var after = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
         Assert.True(after > before);
@@ -231,7 +231,7 @@ public sealed class ReviewFolderSettingsTests : IDisposable
         // Given: the person adds the review folder defaults to app-defaults on one device.
         var a = Configured("a");
         var b = Store("b");
-        Assert.Null(a.AddReviewFolder("app-defaults", "defaults"));
+        Assert.IsType<Ok>(a.AddReviewFolder("app-defaults", "defaults").Value);
 
         // When: a second device with no clone of app-defaults syncs.
         var copy = a.ReadReplica(GitHubSharedDocument.Registry);

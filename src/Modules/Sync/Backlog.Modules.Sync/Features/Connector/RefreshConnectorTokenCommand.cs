@@ -112,7 +112,7 @@ public sealed partial class RefreshConnectorTokenCommandHandler(
     {
         LogReplay(log, familyId);
         await refreshTokens.RevokeFamily(familyId, cancellationToken);
-        return ConnectorTokenGrants.InvalidGrant("The refresh token was already used.");
+        return ConnectorTokenGrants.InvalidGrant(ConnectorRefreshToken.SpentTokenRevokesFamily, "The refresh token was already used.");
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Connector refresh token replayed; revoking refresh-token family {FamilyId}.")]

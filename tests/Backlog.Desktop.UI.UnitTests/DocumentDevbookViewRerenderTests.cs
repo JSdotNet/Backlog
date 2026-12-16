@@ -199,7 +199,7 @@ public sealed class DocumentDevbookViewRerenderTests : IDisposable
         var gitHubSettings = new GitHubSettingsStore(Path.Combine(root, "github.json"));
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog\ndocs = JSdotNet/Backlog-docs");
         Assert.Empty(errors);
-        Assert.Null(gitHubSettings.SetRepositories(repositories));
+        Assert.IsType<Ok>(gitHubSettings.SetRepositories(repositories).Value);
         gitHubSettings.SetCloneDirectory("backlog", Path.GetDirectoryName(backlog)!);
         gitHubSettings.SetCloneDirectory("docs", Path.GetDirectoryName(docs)!);
 

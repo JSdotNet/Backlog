@@ -188,7 +188,7 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
         // A part of an archived repository is off the chart while show archived is off
         // (local ADR 0029), yet the goal holding its plan still starts where it starts.
         Configure("JSdotNet/Backlog", "innovadis-dev/Budgetbeheer");
-        Assert.Null(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: true));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: true).Value);
         await Planning.AddItemAsync(
             "Migrate the ledger", Day(10, 19), Day(11, 13),
             repositoryAliases: ["budgetbeheer"], tag: "ledger", cancellationToken: TestContext.Current.CancellationToken);

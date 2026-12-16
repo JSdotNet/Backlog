@@ -25,19 +25,20 @@ tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.A_su
 
 The next occurrence carries what [Occurrence Spawning](domain.md#occurrence-spawning) lists as what the repeat is of, and starts at `ready` with everything about the finished occurrence left empty.
 
-Enforced at: `RecurrencePolicy.NextOccurrence()`
+Enforced at: structure — `RecurrencePolicy.NextOccurrence()`; its ordinary test is `RecurringTaskTests.A_successor_carries_the_repeat_and_leaves_the_occurrence_behind`
 
 ### Invariant: An occurrence has at most one successor
 
 ```meta
 type: invariant
+rule: work.occurrence-spawning.an-occurrence-has-at-most-one-successor
 related: [.devbook/domain/work/requirements.task.md#recurring-tasks]
-tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Completing_a_repeating_entry_creates_exactly_one_successor, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Unticking_and_ticking_again_keeps_the_one_successor, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_successor_already_pulled_is_not_spawned_again, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_replayed_page_spawns_nothing_more]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.OccurrenceSpawningRuleProofs.Ticking_an_occurrence_again_spawns_no_second_successor, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Completing_a_repeating_entry_creates_exactly_one_successor, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.RecurringTaskTests.Unticking_and_ticking_again_keeps_the_one_successor, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_successor_already_pulled_is_not_spawned_again, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeRecurrenceTests.A_replayed_page_spawns_nothing_more]
 ```
 
 Each occurrence of a repeating task gets at most one successor, whichever device spawns it and however many ticks reach it.
 
-Enforced at: `OccurrenceSpawning.SpawnAsync()`, which spawns nothing when a task with `OccurrenceSpawning.SuccessorId()` of the occurrence already exists, live or deleted
+Enforced at: `OccurrenceSpawning.AnOccurrenceHasAtMostOneSuccessor` (`work.occurrence-spawning.an-occurrence-has-at-most-one-successor`), in `OccurrenceSpawning.SpawnAsync()`, which spawns nothing when a task with `OccurrenceSpawning.SuccessorId()` of the occurrence already exists, live or deleted
 
 ## Plan Sequencing
 
@@ -231,7 +232,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilder
 
 Gathering every item of a plan in one pass answers each item exactly as gathering that item alone does.
 
-Enforced at: `RoadmapItemRollupBuilder.BuildPlan()`, which builds each item through the same `Build()` over one read of each supplier
+Enforced at: structure — `RoadmapItemRollupBuilder.BuildPlan()`, which builds each item through the same `Build()` over one read of each supplier; its ordinary test is `RoadmapItemRollupBuilderTests.BuildPlan_AgreesWithBuild_ForTheSameItem`
 
 ### Invariant: Every item of a plan is answered
 
@@ -243,7 +244,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilder
 A plan-wide gathering holds an answer for every item of the plan, and an item that gathered nothing answers empty.
 "Gathered nothing" is then never confused with "was not asked about".
 
-Enforced at: `RoadmapItemRollupBuilder.BuildPlan()`
+Enforced at: structure — `RoadmapItemRollupBuilder.BuildPlan()`; its ordinary test is `RoadmapItemRollupBuilderTests.BuildPlan_AnswersEveryItem_IncludingTheOnesThatGatheredNothing`
 
 ### Invariant: Gathering never writes
 
@@ -255,7 +256,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.RoadmapIte
 Gathering changes nothing in the plan, in a task, in a chapter or in a Brain note, and stores none of what it reads, the actual dates included.
 An unreachable supplier therefore shrinks a total rather than corrupting a plan.
 
-Enforced at: `IRoadmapItemRollup`, whose two operations only answer; `RoadmapItemRollupService` calls nothing on the backlog but `ListAsync()` and nothing on the Brain but `IRoadmapBrainNotes.ReadAsync()`, and `RoadmapItemRollupBuilder` is a pure function
+Enforced at: structure — `IRoadmapItemRollup`, whose two operations only answer; `RoadmapItemRollupService` calls nothing on the backlog but `ListAsync()` and nothing on the Brain but `IRoadmapBrainNotes.ReadAsync()`, and `RoadmapItemRollupBuilder` is a pure function
 
 ## My Day
 
@@ -276,7 +277,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.MyDayTests, unit:dotnet
 Whether a task or a plan is in today's My Day is answered by the same rule over its date, today, the day it was finished and the Clear My Day overnight setting.
 Two rules would let a plan and its own entries disagree about today.
 
-Enforced at: `MyDay.Includes()` in `Backlog.Modules.Work.Abstractions`, which the plan's reading calls with the plan's date and the day its last entry was ticked off
+Enforced at: structure — `MyDay.Includes()` in `Backlog.Modules.Work.Abstractions`, which the plan's reading calls with the plan's date and the day its last entry was ticked off; its ordinary test is `MyDayTests`
 
 ### Invariant: Putting a plan on My Day never moves its window
 
@@ -288,7 +289,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PutPlanOnMyDayTests.Putt
 Setting or clearing a plan's My Day date leaves its Planned Window where it was.
 My Day is this morning's choice, not a plan for when the work happens.
 
-Enforced at: `RoadmapPlan.PutPlanOnMyDay()`
+Enforced at: structure — `RoadmapPlan.PutPlanOnMyDay()`
 
 ### Invariant: Every item carrying the tag takes the date
 

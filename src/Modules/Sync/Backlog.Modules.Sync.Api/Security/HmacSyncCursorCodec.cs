@@ -61,8 +61,9 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
     /// <summary>
     /// A cursor carries its owner (local ADR 0079; <c>.devbook/domain/sync/domain.invariants.md</c>):
     /// the owner a verified cursor names is the caller's, so the <see cref="SyncCursor"/> this
-    /// codec hands back is the caller's own. <see cref="Verify"/> answers a violation with
-    /// <see cref="SyncErrorCodes.SyncCursorNotYours"/>, the code the clients already read.
+    /// codec hands back is the caller's own. <see cref="Verify"/> answers a violation with this
+    /// rule's error, coded by its id, which <see cref="Endpoints.SyncPublishedCodes"/> publishes
+    /// as <see cref="SyncErrorCodes.SyncCursorNotYours"/>, the code the clients already read.
     /// </summary>
     internal static readonly Guard<(string Named, OwnerId Caller)> CursorCarriesItsOwner =
         Rule.Guard<(string Named, OwnerId Caller)>(
@@ -104,7 +105,7 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
         "That is not a cursor this service issued. Pull again without one to start from the beginning.");
 
     private static Error NotYours => Error.Validation(
-        SyncErrorCodes.SyncCursorNotYours,
+        CursorCarriesItsOwner.Id,
         "That cursor belongs to another owner.");
 
     private bool TryRead(string cursor, out CursorPayload payload)

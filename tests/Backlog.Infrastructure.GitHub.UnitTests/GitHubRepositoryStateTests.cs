@@ -81,7 +81,7 @@ public sealed class GitHubRepositoryStateTests : IDisposable
         var transport = new RoutingTransport()
             .Returns("repos/", """{ "archived": true }""");
         var integration = Integration(transport, Backlog, Budgetbeheer);
-        Assert.Null(integration.Settings.SetRepositoryArchived("budgetbeheer", archived: true));
+        Assert.IsType<Ok>(integration.Settings.SetRepositoryArchived("budgetbeheer", archived: true).Value);
 
         var states = await integration.ReadRepositoryStatesAsync([Backlog, Budgetbeheer], TestContext.Current.CancellationToken);
 
@@ -107,7 +107,7 @@ public sealed class GitHubRepositoryStateTests : IDisposable
             new GitHubSettingsStore(_temp.Combine("github.json")),
             new GitHubClient(transport),
             new StubProbe(new GitHubConnection(true, "Connected.")));
-        Assert.Null(integration.Settings.SetRepositories(configured));
+        Assert.IsType<Ok>(integration.Settings.SetRepositories(configured).Value);
         return integration;
     }
 }

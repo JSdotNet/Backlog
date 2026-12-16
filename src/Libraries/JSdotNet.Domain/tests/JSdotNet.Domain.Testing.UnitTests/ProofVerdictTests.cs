@@ -27,7 +27,29 @@ public class ProofVerdictTests
         var (_, ruleOff) = await RunAsync(nameof(CounterProofFixture.Should_StampTheStart_When_TheCounterFirstCountsUp));
 
         Assert.True(ruleOff.Passed);
-        Assert.StartsWith("PROVEN: the test fails on an assertion with sample.counter.first-increment-stamps-start off, and passes", ruleOff.ResultMessage, StringComparison.Ordinal);
+        Assert.StartsWith("PROVEN: the test fails on an assertion with sample.counter.first-increment-stamps-start off (evaluated 2 times), and passes", ruleOff.ResultMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Should_FailAsVacuous_When_TheTestPassesWithTheEffectOff()
+    {
+        var (ruleOn, ruleOff) = await RunAsync(nameof(CounterProofFixture.Should_CountUp_When_TheCounterFirstCountsUp));
+
+        Assert.True(ruleOn.Passed);
+        Assert.False(ruleOff.Passed);
+        Assert.StartsWith("VACUOUS: the test passed with sample.counter.first-increment-stamps-start off", ruleOff.ResultMessage, StringComparison.Ordinal);
+        Assert.Equal(1, ruleOff.Summary.Failed);
+    }
+
+    [Fact]
+    public async Task Should_FailAsMiswired_When_TheTestFailsWithoutTheEffectBeingReached()
+    {
+        var (ruleOn, ruleOff) = await RunAsync(nameof(CounterProofFixture.Should_LeaveTheStartUnstamped_When_TheCounterIsReset));
+
+        Assert.True(ruleOn.Passed);
+        Assert.False(ruleOff.Passed);
+        Assert.StartsWith("MISWIRED: the test failed with sample.counter.first-increment-stamps-start off, but the rule was never evaluated", ruleOff.ResultMessage, StringComparison.Ordinal);
+        Assert.Equal(1, ruleOff.Summary.Failed);
     }
 
     [Fact]

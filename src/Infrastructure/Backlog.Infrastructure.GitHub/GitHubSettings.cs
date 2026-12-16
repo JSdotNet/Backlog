@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -821,8 +820,8 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Replaces the configured repositories. Returns an error message when
-    /// persisting failed; a write that failed still updates the in-memory value
+    /// Replaces the configured repositories. Returns an <see cref="Error"/> when it
+    /// was refused or persisting failed; a write that failed still updates the in-memory value
     /// so the session works, while an unreadable registry refuses the change
     /// before it reaches memory at all. <see cref="AddRepository"/> is the form
     /// that keeps nothing it could not save.
@@ -839,12 +838,12 @@ public sealed partial class GitHubSettingsStore
     /// remembered as removed. True for a person editing the list; false for a
     /// host that seeds a fixed list at start-up, whose reset is not somebody
     /// removing whatever was there before.</param>
-    public string? SetRepositories(IEnumerable<GitHubRepositoryRef> repositories, bool rememberRemovals = true)
+    public Result SetRepositories(IEnumerable<GitHubRepositoryRef> repositories, bool rememberRemovals = true)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
 
         var next = NormalizeRepositories([.. repositories.Select(PreserveExistingRepositorySettings)]);
-        if (LastActiveRepositoryStays.Enforce(next) is Error lastActive) return lastActive.Message;
+        if (LastActiveRepositoryStays.Enforce(next) is Error lastActive) return lastActive;
 
         // A line dropped from the list is a removal, remembered like one from
         // the card; a line kept or added again is spent by Save.
@@ -867,7 +866,7 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// Adds one repository to the configured list, keeping it only if it was
-    /// saved. Returns the store's message when it was not, exactly as
+    /// saved. Returns the store's <see cref="Error"/> when it was not, exactly as
     /// <see cref="SetRepositories"/> would.
     /// <para>
     /// The difference from <see cref="SetRepositories"/> is what a failed save
@@ -880,15 +879,15 @@ public sealed partial class GitHubSettingsStore
     /// and report it as configured.
     /// </para>
     /// </summary>
-    public string? AddRepository(GitHubRepositoryRef repository)
+    public Result AddRepository(GitHubRepositoryRef repository)
     {
         ArgumentNullException.ThrowIfNull(repository);
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
 
         var (current, renames, aliasMoves, removals, localRows) = (Current, _renames, _aliasMoves, _removals, _localRows);
 
         var error = SetRepositories([.. Current.Repositories, repository]);
-        if (error is null) return null;
+        if (error is Ok) return error;
 
         // Every field Save touches is reassigned rather than mutated, so the
         // references taken above are the state as it was.
@@ -907,8 +906,8 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// Makes sure one repository is configured, leaving every other row alone.
-    /// Returns the store's message when a write was refused or failed, exactly as
-    /// the method it went through would.
+    /// Returns the store's <see cref="Error"/> when a write was refused or failed,
+    /// exactly as the method it went through would.
     /// <para>
     /// For a host that seeds a repository at start-up — the web harness seeding its
     /// own checkout. That seed used to be <see cref="SetRepositories"/> with a list
@@ -936,7 +935,7 @@ public sealed partial class GitHubSettingsStore
     /// host needs the row, which is what the seed this replaced did as well.
     /// </para>
     /// </summary>
-    public string? EnsureRepository(GitHubRepositoryRef repository)
+    public Result EnsureRepository(GitHubRepositoryRef repository)
     {
         ArgumentNullException.ThrowIfNull(repository);
 
@@ -946,13 +945,14 @@ public sealed partial class GitHubSettingsStore
         }
 
         var cloneDirectory = CleanPath(repository.CloneDirectory);
-        if (cloneDirectory is null || string.Equals(cloneDirectory, existing.CloneDirectory, StringComparison.OrdinalIgnoreCase)) return null;
+        if (cloneDirectory is null || string.Equals(cloneDirectory, existing.CloneDirectory, StringComparison.OrdinalIgnoreCase)) return Result.Success();
 
         return SetCloneDirectory(existing.FullName, cloneDirectory);
     }
 
-    /// <summary>Why a rename was refused, or null when it was applied. Sentences
-    /// for the settings screen, which is the only caller.</summary>
+    /// <summary>Why a rename was refused: the messages of the errors
+    /// <see cref="RenameRepository"/> returns, sentences for the settings screen,
+    /// which is the only caller.</summary>
     public const string RenameUnchanged = "That is already the repository's name.";
     public const string RenameNotACoordinate = "Write the new name as owner/repo.";
 
@@ -970,8 +970,8 @@ public sealed partial class GitHubSettingsStore
     /// to the next start's reconcile pass.
     /// </para>
     /// <para>
-    /// Refused, with the sentence to show, when the new name is not a
-    /// coordinate or is the name the repository already has.
+    /// Refused, with an <see cref="Error"/> whose message is the sentence to show,
+    /// when the new name is not a coordinate or is the name the repository already has.
     /// </para>
     /// <para>
     /// A new name another configured repository already has merges the two:
@@ -981,23 +981,23 @@ public sealed partial class GitHubSettingsStore
     /// row's settings win, because it is the one somebody configured on purpose.
     /// </para>
     /// </summary>
-    public string? RenameRepository(string alias, string newFullName, out RepositoryRename? rename)
+    public Result RenameRepository(string alias, string newFullName, out RepositoryRename? rename)
     {
         rename = null;
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         // The one grammar the Settings text box reads, so a browser URL or a
         // `.git` suffix pasted here is accepted the way a line would be. The
         // alias it derives is not taken as it is: RelabelledAlias decides.
         var parsed = GitHubRepositoryRef.TryParse(newFullName, out _);
-        if (parsed is null) return RenameNotACoordinate;
-        if (string.Equals(parsed.FullName, target.FullName, StringComparison.OrdinalIgnoreCase)) return RenameUnchanged;
+        if (parsed is null) return RenameNotACoordinateError;
+        if (string.Equals(parsed.FullName, target.FullName, StringComparison.OrdinalIgnoreCase)) return RenameUnchangedError;
 
         var into = Current.Repositories.FirstOrDefault(r => !IsSame(r, target) && IsSame(r, parsed));
         if (into is not null && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive)
         {
-            return lastActive.Message;
+            return lastActive;
         }
 
         // Recorded under the id the registry will state, so a merge names the
@@ -1099,7 +1099,7 @@ public sealed partial class GitHubSettingsStore
         // The moves stay in memory either way, as any failed save's change does;
         // the caller is told of none, so nothing re-keys to an alias the next start
         // will not know.
-        return SaveMoving(WithRepositories(rows), moves) is null ? moves : [];
+        return SaveMoving(WithRepositories(rows), moves) is Ok ? moves : [];
     }
 
     /// <summary>Whether a Rename Record from before local ADR 0060 leads to this row
@@ -1120,11 +1120,9 @@ public sealed partial class GitHubSettingsStore
     /// </summary>
     private static GitHubRepositoryRef Renamed(GitHubRepositoryRef row, string alias, GitHubRepositoryRef coordinate)
     {
-        var renamed = new StrongBox<GitHubRepositoryRef>(
-            row with { Alias = alias, Owner = coordinate.Owner, Name = coordinate.Name, Archived = false });
-        RenameKeepsArchived.Apply(renamed, row.Archived, static (kept, archived) =>
-            kept.Value = kept.Value! with { Archived = archived });
-        return renamed.Value!;
+        var renamed = row with { Alias = alias, Owner = coordinate.Owner, Name = coordinate.Name, Archived = false };
+        return RenameKeepsArchived.Apply(renamed, row.Archived, static (kept, archived) =>
+            kept with { Archived = archived });
     }
 
     /// <summary>The current settings with these repositories in place of the
@@ -1137,9 +1135,9 @@ public sealed partial class GitHubSettingsStore
         Accounts = [.. Current.Accounts]
     };
 
-    public string? SetRepositoryToken(string alias, string? token)
+    public Result SetRepositoryToken(string alias, string? token)
     {
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         return Save(new GitHubSettings
         {
@@ -1150,7 +1148,7 @@ public sealed partial class GitHubSettingsStore
         });
     }
 
-    public string? SetApiEndpoint(string? apiEndpoint) =>
+    public Result SetApiEndpoint(string? apiEndpoint) =>
         Save(new GitHubSettings
         {
             Repositories = [.. Current.Repositories],
@@ -1159,11 +1157,11 @@ public sealed partial class GitHubSettingsStore
             Accounts = [.. Current.Accounts]
         });
 
-    public string? RemoveRepository(string alias)
+    public Result RemoveRepository(string alias)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
-        if (LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive) return lastActive.Message;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
+        if (LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive) return lastActive;
 
         RememberRemoved([target]);
 
@@ -1180,9 +1178,9 @@ public sealed partial class GitHubSettingsStore
         });
     }
 
-    public string? SetCloneDirectory(string alias, string? cloneDirectory)
+    public Result SetCloneDirectory(string alias, string? cloneDirectory)
     {
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         return Save(new GitHubSettings
         {
@@ -1210,14 +1208,14 @@ public sealed partial class GitHubSettingsStore
     /// that <c>.devbook/design/color-scheme.md#band-identity-tokens</c> forbids.
     /// </para>
     /// </summary>
-    public string? SetRepositoryColour(string alias, int? colour)
+    public Result SetRepositoryColour(string alias, int? colour)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         if (colour is not null && !RepositoryColours.IsSanctioned(colour))
         {
-            return $"{colour} is not one of the {RepositoryColours.Available} colours.";
+            return Error.Validation(ColourNotSanctionedCode, $"{colour} is not one of the {RepositoryColours.Available} colours.");
         }
 
         return Save(new GitHubSettings
@@ -1242,7 +1240,7 @@ public sealed partial class GitHubSettingsStore
     /// this install's own.
     /// </para>
     /// </summary>
-    public string? SetShowRepositoryColours(bool show) =>
+    public Result SetShowRepositoryColours(bool show) =>
         Save(new GitHubSettings
         {
             Repositories = [.. Current.Repositories],
@@ -1273,9 +1271,9 @@ public sealed partial class GitHubSettingsStore
     /// with no clone directory still resolves to the branch — see
     /// <see cref="GitHubRepositoryRef.DevbookSource"/> — so this is a stated
     /// preference, not a promise.</param>
-    public string? SetDevbookSource(string alias, string? branch, bool useLocalFolder)
+    public Result SetDevbookSource(string alias, string? branch, bool useLocalFolder)
     {
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         return Save(new GitHubSettings
         {
@@ -1315,9 +1313,9 @@ public sealed partial class GitHubSettingsStore
     /// recorded as withdrawn rather than deleted, so nobody re-derives it.
     /// </para>
     /// </summary>
-    public string? SetDevbookFolder(string alias, string key, bool enabled, string? path)
+    public Result SetDevbookFolder(string alias, string key, bool enabled, string? path)
     {
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         return Save(new GitHubSettings
         {
@@ -1351,7 +1349,7 @@ public sealed partial class GitHubSettingsStore
     /// should still be able to say who it is.
     /// </para>
     /// </summary>
-    public string? SetAccounts(IEnumerable<GitHubAccount> accounts) =>
+    public Result SetAccounts(IEnumerable<GitHubAccount> accounts) =>
         Save(new GitHubSettings
         {
             Repositories = [.. Current.Repositories],
@@ -1371,9 +1369,9 @@ public sealed partial class GitHubSettingsStore
     /// than trusted to each caller.
     /// </para>
     /// </summary>
-    public string? SetAccountCredential(string login, GitHubCredentialKind credential, string? token)
+    public Result SetAccountCredential(string login, GitHubCredentialKind credential, string? token)
     {
-        if (Current.Account(login) is not { } target) return NotAnAccount(login);
+        if (Current.Account(login) is not { } target) return NotAnAccountError(login);
 
         return Save(new GitHubSettings
         {
@@ -1399,9 +1397,9 @@ public sealed partial class GitHubSettingsStore
     /// "wherever the install goes".
     /// </para>
     /// </summary>
-    public string? SetAccountApiEndpoint(string login, string? apiEndpoint)
+    public Result SetAccountApiEndpoint(string login, string? apiEndpoint)
     {
-        if (Current.Account(login) is not { } target) return NotAnAccount(login);
+        if (Current.Account(login) is not { } target) return NotAnAccountError(login);
 
         return Save(new GitHubSettings
         {
@@ -1429,9 +1427,9 @@ public sealed partial class GitHubSettingsStore
     /// around.
     /// </para>
     /// </summary>
-    public string? RemoveAccount(string login)
+    public Result RemoveAccount(string login)
     {
-        if (Current.Account(login) is not { } target) return NotAnAccount(login);
+        if (Current.Account(login) is not { } target) return NotAnAccountError(login);
 
         return Save(new GitHubSettings
         {
@@ -1453,17 +1451,17 @@ public sealed partial class GitHubSettingsStore
     /// shared write is.
     /// </para>
     /// </summary>
-    public string? SetRepositoryAccount(string alias, string? login)
+    public Result SetRepositoryAccount(string alias, string? login)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         var requested = GitHubAccount.NormalizeLogin(login);
         string? bound = null;
 
         if (requested is not null)
         {
-            if (Current.Account(requested) is not { } account) return NotAnAccount(requested);
+            if (Current.Account(requested) is not { } account) return NotAnAccountError(requested);
 
             // Stored with the account's own spelling rather than whatever was typed,
             // so the shared registry states the login the way its owner writes it.
@@ -1492,10 +1490,10 @@ public sealed partial class GitHubSettingsStore
     /// </para>
     /// </summary>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
-    public string? SetPullRequestLabels(string alias, IEnumerable<string>? labels)
+    public Result SetPullRequestLabels(string alias, IEnumerable<string>? labels)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         var cleaned = CleanLabels(labels);
 
@@ -1519,12 +1517,12 @@ public sealed partial class GitHubSettingsStore
     /// </para>
     /// </summary>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
-    public string? SetEvidenceSource(string alias, string? evidenceRef, string? prefix)
+    public Result SetEvidenceSource(string alias, string? evidenceRef, string? prefix)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
-        if (!EvidenceSourceSetting.TryCleanRef(evidenceRef, out var cleanedRef, out var refusal)) return refusal;
-        if (!EvidenceSourceSetting.TryCleanPrefix(prefix, out var cleanedPrefix, out refusal)) return refusal;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
+        if (!EvidenceSourceSetting.TryCleanRef(evidenceRef, out var cleanedRef, out var refusal)) return Error.Validation(EvidenceSourceRefusedCode, refusal!);
+        if (!EvidenceSourceSetting.TryCleanPrefix(prefix, out var cleanedPrefix, out refusal)) return Error.Validation(EvidenceSourceRefusedCode, refusal!);
 
         return Save(new GitHubSettings
         {
@@ -1552,12 +1550,12 @@ public sealed partial class GitHubSettingsStore
     /// </summary>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     /// <param name="path">The folder as the person typed it.</param>
-    public string? AddReviewFolder(string alias, string? path)
+    public Result AddReviewFolder(string alias, string? path)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
-        if (!ReviewFolderPath.TryNormalize(path, target.ReviewFolders, out var folder, out var refusal)) return refusal;
+        if (!ReviewFolderPath.TryNormalize(path, target.ReviewFolders, out var folder, out var refusal)) return Error.Validation(ReviewFolderRefusedCode, refusal!);
 
         return SetReviewFolders(target, [.. target.ReviewFolders, folder]);
     }
@@ -1567,17 +1565,17 @@ public sealed partial class GitHubSettingsStore
     /// change.</summary>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     /// <param name="path">The folder to remove.</param>
-    public string? RemoveReviewFolder(string alias, string? path)
+    public Result RemoveReviewFolder(string alias, string? path)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         var kept = target.ReviewFolders.Where(folder => !ReviewFolderPath.Same(folder, path)).ToList();
 
-        return kept.Count == target.ReviewFolders.Count ? null : SetReviewFolders(target, kept);
+        return kept.Count == target.ReviewFolders.Count ? Result.Success() : SetReviewFolders(target, kept);
     }
 
-    private string? SetReviewFolders(GitHubRepositoryRef target, List<string> folders) =>
+    private Result SetReviewFolders(GitHubRepositoryRef target, List<string> folders) =>
         Save(new GitHubSettings
         {
             Repositories = [.. Current.Repositories.Select(r => IsSame(r, target) ? r with { ReviewFolders = folders } : r)],
@@ -1621,15 +1619,15 @@ public sealed partial class GitHubSettingsStore
     /// </para>
     /// </summary>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
-    public string? SetRepositoryArchived(string alias, bool archived)
+    public Result SetRepositoryArchived(string alias, bool archived)
     {
-        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
-        if (Find(alias) is not { } target) return NotConfigured;
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
+        if (Find(alias) is not { } target) return NotConfiguredError;
 
         if (archived && !target.Archived
             && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = true } : r)]) is Error lastActive)
         {
-            return lastActive.Message;
+            return lastActive;
         }
 
         var rows = Current.Repositories.ToList();
@@ -1667,6 +1665,41 @@ public sealed partial class GitHubSettingsStore
     /// than describing the rule.</summary>
     private static string NotAnAccount(string login) => $"'{login}' is not a configured account.";
 
+    /// <summary>The code of the refusal every shared write gets while the registry cannot be read.</summary>
+    public const string RegistryUnreadableCode = "repositories.registry_unreadable";
+
+    /// <summary>The code of the refusal a mutator gets for an alias that names no configured repository.</summary>
+    public const string NotConfiguredCode = "repositories.not_configured";
+
+    /// <summary>The code of <see cref="RenameUnchanged"/>.</summary>
+    public const string RenameUnchangedCode = "repositories.rename_unchanged";
+
+    /// <summary>The code of <see cref="RenameNotACoordinate"/>.</summary>
+    public const string RenameNotACoordinateCode = "repositories.rename_not_a_coordinate";
+
+    /// <summary>The code of the answer a change gets that took effect in memory but could not be saved.</summary>
+    public const string SaveFailedCode = "repositories.save_failed";
+
+    /// <summary>The code of the refusal a hue outside <see cref="RepositoryColours"/> gets.</summary>
+    public const string ColourNotSanctionedCode = "repositories.colour_not_sanctioned";
+
+    /// <summary>The code of the refusal a login that names no configured account gets.</summary>
+    public const string AccountNotConfiguredCode = "repositories.account_not_configured";
+
+    /// <summary>The code of the refusal an evidence ref or folder <see cref="EvidenceSourceSetting"/> refuses gets.</summary>
+    public const string EvidenceSourceRefusedCode = "repositories.evidence_source_refused";
+
+    /// <summary>The code of the refusal a review folder <see cref="ReviewFolderPath"/> refuses gets.</summary>
+    public const string ReviewFolderRefusedCode = "repositories.review_folder_refused";
+
+    private static readonly Error RegistryUnreadableError = Error.Unexpected(RegistryUnreadableCode, RegistryUnreadable);
+    private static readonly Error NotConfiguredError = Error.NotFound(NotConfiguredCode, NotConfigured);
+    private static readonly Error RenameUnchangedError = Error.Validation(RenameUnchangedCode, RenameUnchanged);
+    private static readonly Error RenameNotACoordinateError = Error.Validation(RenameNotACoordinateCode, RenameNotACoordinate);
+    private static readonly Error SaveFailedError = Error.Unexpected(SaveFailedCode, SaveFailed);
+
+    private static Error NotAnAccountError(string login) => Error.NotFound(AccountNotConfiguredCode, NotAnAccount(login));
+
     /// <summary>The repository a mutator's key names. All six repository mutators
     /// still take an alias, still resolve it through the one lookup the whole app
     /// uses, and then act on the resolved row's identity — so Settings and the
@@ -1697,8 +1730,8 @@ public sealed partial class GitHubSettingsStore
     /// Applies a whole value in memory, then persists it: the shared registry
     /// first, then the local file.
     /// <para>
-    /// Both are attempted even when the first fails, and the one existing message
-    /// is returned when either did. That keeps today's contract verbatim — the
+    /// Both are attempted even when the first fails, and the one existing error
+    /// (<see cref="SaveFailedCode"/>) is returned when either did. That keeps today's contract verbatim — the
     /// change takes effect for this session and the person is told it may not
     /// survive a restart — and it avoids the worse outcome of skipping the second
     /// write, which would leave the two files describing different configurations
@@ -1712,19 +1745,19 @@ public sealed partial class GitHubSettingsStore
     /// mutator forgets which file its field lives in.
     /// </para>
     /// </summary>
-    private string? Save(GitHubSettings settings)
+    private Result Save(GitHubSettings settings)
     {
         // Under the write lock, so a cursor written from another thread never puts
         // back a github.json older than this save (RepositoryAliasFollower); the
         // announcement is outside it, so no listener runs while it is held.
-        string? error;
+        Result error;
         lock (_writeLock) error = Persist(settings);
 
         Changed?.Invoke();
         return error;
     }
 
-    private string? Persist(GitHubSettings settings)
+    private Result Persist(GitHubSettings settings)
     {
         var repositories = NormalizeRepositories(settings.Repositories);
 
@@ -1751,17 +1784,17 @@ public sealed partial class GitHubSettingsStore
         };
         Current = normalized;
 
-        string? error = null;
+        Result error = Result.Success();
 
         // Not attempted while the registry is unreadable: writing over a file that
         // could not be parsed would destroy whatever it holds, and the mutators
         // that would have changed it have already refused.
         if (_registryState is not RegistryState.Unreadable && WriteRegistry(normalized) is not null)
         {
-            error = SaveFailed;
+            error = SaveFailedError;
         }
 
-        if (WriteLocal(normalized) is not null) error = SaveFailed;
+        if (WriteLocal(normalized) is not null) error = SaveFailedError;
 
         return error;
     }
@@ -1772,14 +1805,14 @@ public sealed partial class GitHubSettingsStore
     /// moves are recorded even when it did not, as the rest of the change is, so
     /// the old aliases keep resolving for this session.
     /// </summary>
-    private string? SaveMoving(GitHubSettings settings, IReadOnlyList<AliasMove> moves)
+    private Result SaveMoving(GitHubSettings settings, IReadOnlyList<AliasMove> moves)
     {
         if (moves.Count > 0) _aliasMoves = [.. _aliasMoves, .. moves];
 
         // Marks the Changed this save raises as a moving edit's, so a listener waits
         // for AliasesMoved rather than acting on the moves twice.
         if (moves.Count > 0) _savingMovesOnThread = Environment.CurrentManagedThreadId;
-        string? error;
+        Result error;
         try
         {
             error = Save(settings);
@@ -1789,7 +1822,7 @@ public sealed partial class GitHubSettingsStore
             _savingMovesOnThread = 0;
         }
 
-        if (error is null && moves.Count > 0) AliasesMoved?.Invoke(moves);
+        if (error is Ok && moves.Count > 0) AliasesMoved?.Invoke(moves);
         return error;
     }
 
@@ -2349,7 +2382,7 @@ public sealed partial class GitHubSettingsStore
             };
         }
 
-        return repository with
+        var rebuilt = repository with
         {
             CloneDirectory = string.IsNullOrWhiteSpace(repository.CloneDirectory) ? existing.CloneDirectory : repository.CloneDirectory,
             Token = CleanToken(repository.Token) ?? existing.Token,
@@ -2364,12 +2397,6 @@ public sealed partial class GitHubSettingsStore
             DevbookBranch = CleanBranch(repository.DevbookBranch) ?? existing.DevbookBranch,
             UseLocalDevbookFolder = repository.UseLocalDevbookFolder ?? existing.UseLocalDevbookFolder,
             DevbookFolders = DevbookFolderSetting.Normalize(existing.DevbookFolders),
-
-            // Carried for the same reason: the grammar has no evidence source in it,
-            // and a re-typed list would otherwise turn a source somebody switched off
-            // back on. Only SetEvidenceSource changes it.
-            EvidenceRef = existing.EvidenceRef,
-            EvidencePrefix = existing.EvidencePrefix,
 
             // Carried for the same reason: the grammar has no labels in it, and a
             // re-typed list would otherwise clear every repository's filter.
@@ -2387,6 +2414,12 @@ public sealed partial class GitHubSettingsStore
             // changes it.
             Archived = repository.Archived || existing.Archived
         };
+
+        // Carried for the same reason: the grammar has no evidence source in it, and a
+        // re-typed list would otherwise turn a source somebody switched off back on. Only
+        // SetEvidenceSource changes it.
+        return OtherEditsKeepTheEvidenceSource.Apply(rebuilt, existing, static (row, stored) =>
+            row with { EvidenceRef = stored.EvidenceRef, EvidencePrefix = stored.EvidencePrefix });
     }
 
     /// <summary>

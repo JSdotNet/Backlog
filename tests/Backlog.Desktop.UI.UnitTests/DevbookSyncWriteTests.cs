@@ -279,7 +279,7 @@ public sealed class DevbookSyncWriteTests : IDisposable
             UseLocalDevbookFolder = !branch,
             DevbookFolders = DevbookFolderSetting.Defaults()
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var folders = new StubFolderSource(root, source);
 

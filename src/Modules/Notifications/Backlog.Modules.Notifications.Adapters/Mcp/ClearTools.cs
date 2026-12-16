@@ -96,8 +96,6 @@ public sealed class ClearTools(
     /// <summary>The subject type of a Factory gate's question; see <see cref="FactoryGateContext"/>.</summary>
     public const string FactoryGateSubjectType = "run-gate";
 
-    private const string AlreadySettledCode = "notification.already_settled";
-
     [McpServerTool(Name = ClearNotifications, Title = "Clear older notifications", ReadOnly = false, Idempotent = true, Destructive = true, OpenWorld = false)]
     [Description(
         "Clears the open Backlog notifications older than olderThanDays (default 7, at least 1), on the person's "
@@ -197,8 +195,11 @@ public sealed class ClearTools(
         return waiting is { IsOpen: true };
     }
 
-    private static string SkipOf(Error error) =>
-        string.Equals(error.Code, AlreadySettledCode, StringComparison.Ordinal) ? AlreadySettled : error.Code;
+    private static string SkipOf(Error error) => NotificationsPublishedCodes.For(error) switch
+    {
+        NotificationsPublishedCodes.AlreadySettled => AlreadySettled,
+        var published => published,
+    };
 
     private static string KindOf(NotificationSnapshot notification) => notification.Kind == NotificationKind.Alert ? "alert" : "question";
 

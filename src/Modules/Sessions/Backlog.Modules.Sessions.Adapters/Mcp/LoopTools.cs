@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
 
+using JSdotNet.Domain.Rules;
 using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
@@ -293,6 +294,16 @@ public sealed record LoopCheckInPayload(
     /// <summary>The command the kill switch answers: the orchestrating agent stops.</summary>
     public const string KillSwitchCommand = "stop";
 
+    /// <summary>
+    /// While the kill switch is on, a dispatcher's check-in is answered with the command
+    /// <see cref="KillSwitchCommand"/> and when the switch was set, whatever the person set on
+    /// the loop itself (<c>.devbook/domain/sessions/domain.invariants.md#agent-limits</c>, local
+    /// ADR 0079). The effect is the answer turning to stop, in <see cref="From"/>; only a
+    /// dispatcher's check-in carries the limits it reads.
+    /// </summary>
+    public static readonly Effect TheKillSwitchAnswersStop =
+        Rule.Effect("sessions.agent-limits.the-kill-switch-answers-stop");
+
     /// <summary>The answer for <paramref name="loop"/> as it now stands: its capacity is the
     /// reading kept with its latest check-in. While <paramref name="limits"/> has the kill
     /// switch on, the command is <c>stop</c> whatever the person set on the loop itself
@@ -301,7 +312,7 @@ public sealed record LoopCheckInPayload(
     {
         ArgumentNullException.ThrowIfNull(loop);
 
-        var stopped = limits is { KillSwitch: true };
+        var stopped = TheKillSwitchAnswersStop.Apply(false, limits, static (_, read) => read is { KillSwitch: true });
 
         return new LoopCheckInPayload(
             loop.SessionId,

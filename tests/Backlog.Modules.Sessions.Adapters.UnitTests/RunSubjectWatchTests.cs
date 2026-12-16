@@ -154,7 +154,7 @@ public sealed class RunSubjectWatchTests : IDisposable
     private async Task<string> RunWithPullRequestAsync()
     {
         var surface = new LocalDeliverySurfaceLifecycle(_home, "machine", "Workshop PC");
-        var run = (await surface.StartRunAsync(Worktree, "flow-code", "Approval card", Stages, cancellationToken: Cancellation)).RunId;
+        var run = (await surface.StartRunAsync(Worktree, "flow-code", "Approval card", Stages, cancellationToken: Cancellation).OkAsync()).RunId;
         await surface.UpdateStageAsync(Worktree, run, 0, "done", links: [new("PR", PullRequest, null)], cancellationToken: Cancellation);
         await surface.UpdateStageAsync(Worktree, run, 1, "in_progress", cancellationToken: Cancellation);
 

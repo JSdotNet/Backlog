@@ -18,11 +18,11 @@ public sealed class SettingsSessionRepositoryResolverTests : IDisposable
     public void Lists_every_repository_with_a_clone_folder_and_skips_the_rest()
     {
         var settings = new GitHubSettingsStore(_temp.Combine("github.json"));
-        Assert.Null(settings.SetRepositories(
+        Assert.IsType<Ok>(settings.SetRepositories(
         [
             new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog") { CloneDirectory = @"D:\Repos\Backlog" },
             new GitHubRepositoryRef("fincent", "innovadis-dev", "Fincent"),
-        ]));
+        ]).Value);
         IRegisteredClones clones = new SettingsSessionRepositoryResolver(settings);
 
         Assert.Equal([new RegisteredClone("JSdotNet/Backlog", @"D:\Repos\Backlog")], clones.List());
@@ -35,8 +35,8 @@ public sealed class SettingsSessionRepositoryResolverTests : IDisposable
         IRegisteredClones clones = new SettingsSessionRepositoryResolver(settings);
         Assert.Empty(clones.List());
 
-        Assert.Null(settings.SetRepositories(
-            [new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog") { CloneDirectory = @"D:\Repos\Backlog" }]));
+        Assert.IsType<Ok>(settings.SetRepositories(
+            [new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog") { CloneDirectory = @"D:\Repos\Backlog" }]).Value);
 
         Assert.Single(clones.List());
     }

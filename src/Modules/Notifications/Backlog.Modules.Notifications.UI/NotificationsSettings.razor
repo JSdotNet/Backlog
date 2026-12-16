@@ -302,7 +302,7 @@
             if (_test is { IsOpen: true } previous)
             {
                 var withdrawn = await Notifications.CloseAsync(previous.Id, TestNotifications.ReplacedReason);
-                if (withdrawn is Error withdrawError && withdrawError.Code != "notification.already_settled")
+                if (withdrawn is Error withdrawError && NotificationsPublishedCodes.For(withdrawError) != NotificationsPublishedCodes.AlreadySettled)
                 {
                     _error = withdrawError.Message;
                     return;

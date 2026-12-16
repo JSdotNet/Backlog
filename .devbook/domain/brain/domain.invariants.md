@@ -42,7 +42,7 @@ tests: unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.CrossLinkingTests.A_
 A note's links to tasks and to other notes change only through the note.
 Even [Cross-Linking](#cross-linking) changes them by writing into the note, never by keeping a link anywhere else.
 
-Enforced at: `BrainNoteLinks.Append()`, the app's one link write, which takes the note's text, answers its next text and keeps nothing of its own
+Enforced at: structure — `BrainNoteLinks.Append()`, the app's one link write, which takes the note's text, answers its next text and keeps nothing of its own
 
 ### Invariant: An area is one plain folder, declared once
 
@@ -113,14 +113,15 @@ Enforced at: `BrainLife.LifeIsItsFieldElseItsFolder` (`brain.knowledge-note.life
 
 ```meta
 type: invariant
+rule: brain.knowledge-note.lens-folder-gives-its-notes-its-life
 related: [.devbook/domain/brain/domain.md#lens-folder]
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_gives_its_notes_its_life_whatever_its_name, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_by_another_name_is_built_and_read_back_with_its_life, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainLensRuleProofs.A_lens_folder_by_any_name_gives_its_notes_its_life, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_gives_its_notes_its_life_whatever_its_name, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_by_another_name_is_built_and_read_back_with_its_life, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
 ```
 
 A note under a folder `CONVENTIONS.md` lists under `## Lens` has that folder's life, whatever the folder is called and in any case, unless its own `life` field names one.
 A folder named `Werk` is as much a work folder as one named `work`.
 
-Enforced at: `BrainLife.Of(field, notePath, lens)`, through `FromPath(notePath, lens)`, stored on the file's node by `BrainCorpusProfile.ApplyNodeFields()` and by `tools/devbook/brain.mjs`
+Enforced at: `BrainLife.LensFolderGivesItsNotesItsLife` (`brain.knowledge-note.lens-folder-gives-its-notes-its-life`), in `BrainLife.Of(field, notePath, lens)`, through `FromPath(notePath, lens)`, stored on the file's node by `BrainCorpusProfile.ApplyNodeFields()` and by `tools/devbook/brain.mjs`
 
 ### Invariant: A lens folder's note keeps its folder as its para
 
@@ -132,18 +133,19 @@ tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCorpusProfileT
 
 A note under a lens folder has that lens folder as its `para`, even where the pane merges it into an area's tab, unless its own `para` field names another area.
 
-Enforced at: `BrainCorpusProfile.ApplyNodeFields()`, through `NoteSitsInOneArea`, which keeps the note's top folder unless its block names a `para`
+Enforced at: structure — `BrainCorpusProfile.ApplyNodeFields()` stores the top folder the builder hands it, and the pane's merge into an area's tab (`BrainConventions.Arrange()`) never reaches the stored `para`; a block's own `para` is `brain.knowledge-note.note-sits-in-one-area`'s; its ordinary test is `BrainCorpusProfileTests.A_lens_folders_merged_note_keeps_its_top_folder_as_its_para`
 
 ### Invariant: One area folder is one tab
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.An_underscored_folder_is_the_declared_area_it_reads_as, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_on_disk_in_another_case_is_one_tab, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Two_folders_that_read_the_same_keep_distinct_tab_names]
+rule: brain.knowledge-note.one-area-folder-is-one-tab
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainLensRuleProofs.A_declared_area_takes_its_underscored_folder_rather_than_becoming_a_second_tab, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.An_underscored_folder_is_the_declared_area_it_reads_as, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_on_disk_in_another_case_is_one_tab, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Two_folders_that_read_the_same_keep_distinct_tab_names]
 ```
 
 A declared area whose folder is on disk in another case, or with a `_` or `-` at either end, takes that folder, so it is one area and not two.
 
-Enforced at: `BrainConventions.Resolve()`, through `SameArea()`, which matches a declared area to the present folder that reads the same
+Enforced at: `BrainConventions.OneAreaFolderIsOneTab` (`brain.knowledge-note.one-area-folder-is-one-tab`), in `BrainConventions.Resolve()`, through `SameArea()`, which matches a declared area to the present folder that reads the same
 
 ## Cross-Linking
 

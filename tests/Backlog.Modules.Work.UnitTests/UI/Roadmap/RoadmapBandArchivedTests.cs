@@ -23,7 +23,7 @@ public class RoadmapBandArchivedTests : RoadmapBandHarness
     private async Task PlanAsync()
     {
         Configure("JSdotNet/Backlog", "innovadis-dev/Budgetbeheer");
-        Assert.Null(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: true));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: true).Value);
 
         await Planning.AddItemAsync(
             "Ship", new DateOnly(2026, 10, 12), new DateOnly(2026, 10, 30),
@@ -103,7 +103,7 @@ public class RoadmapBandArchivedTests : RoadmapBandHarness
         using var context = ArchivedContext();
         var band = Drawn(context);
 
-        Assert.Null(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: false));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: false).Value);
 
         band.WaitForAssertion(() =>
         {
@@ -119,7 +119,7 @@ public class RoadmapBandArchivedTests : RoadmapBandHarness
     private async Task FinishedInAsync(string title, string tag, DateOnly month)
     {
         Configure("JSdotNet/Backlog", "innovadis-dev/Budgetbeheer");
-        Assert.Null(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: true));
+        Assert.IsType<Ok>(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: true).Value);
 
         await Planning.AddItemAsync(
             title, month, month.AddMonths(1).AddDays(-1),
