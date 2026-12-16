@@ -47,7 +47,7 @@ public sealed class SettingsEventsMapKeyTests
     /// <summary>A stored secret that renders back into an input is one screenshot away from
     /// being shared, so the placeholder says a key is there and nothing else does.</summary>
     [Fact]
-    public void The_key_is_stored_sealed_and_never_rendered_back()
+    public async Task The_key_is_stored_sealed_and_never_rendered_back()
     {
         using var page = Open();
 
@@ -55,7 +55,7 @@ public sealed class SettingsEventsMapKeyTests
         Assert.Equal("password", input.GetAttribute("type"));
         Assert.Equal("key", input.GetAttribute("placeholder"));
 
-        Enter(page, $"  {Key}  ");
+        await EnterAsync(page, $"  {Key}  ");
 
         Assert.Equal(Key, page.Store.Current.ApiKey);
         Assert.DoesNotContain(Key, File.ReadAllText(page.Store.SettingsPath), StringComparison.Ordinal);
@@ -67,13 +67,13 @@ public sealed class SettingsEventsMapKeyTests
     }
 
     [Fact]
-    public void Forgetting_the_key_clears_it_and_says_so()
+    public async Task Forgetting_the_key_clears_it_and_says_so()
     {
         using var page = Open();
         Assert.True(ForgetButton(page).HasAttribute("disabled"));
 
-        Enter(page, Key);
-        ForgetButton(page).Click();
+        await EnterAsync(page, Key);
+        await ForgetAsync(page);
 
         Assert.Null(page.Store.Current.ApiKey);
         Assert.Equal("Azure Maps key forgotten.", Status(page));
@@ -85,21 +85,21 @@ public sealed class SettingsEventsMapKeyTests
     /// <summary>The store keeps the key for this session even when its file cannot be
     /// written, and says so; the page shows that sentence rather than "stored".</summary>
     [Fact]
-    public void The_stores_own_message_is_shown_when_the_key_cannot_be_kept()
+    public async Task The_stores_own_message_is_shown_when_the_key_cannot_be_kept()
     {
         using var page = Open(unwritable: true);
 
-        Enter(page, Key);
+        await EnterAsync(page, Key);
 
         Assert.Equal("Changed, but the Azure Maps settings couldn't be saved for next time.", Status(page));
     }
 
     [Fact]
-    public void A_blank_entry_stores_nothing()
+    public async Task A_blank_entry_stores_nothing()
     {
         using var page = Open();
 
-        Enter(page, "   ");
+        await EnterAsync(page, "   ");
 
         Assert.Null(page.Store.Current.ApiKey);
         Assert.Equal(0, page.Pane.Passes);
@@ -117,10 +117,9 @@ public sealed class SettingsEventsMapKeyTests
         using var page = Open();
         page.Pane.Hold();
 
-        var input = KeyInput(page);
-        input.Input(Key);
-        input.KeyDown("Enter");
-        KeyInput(page).Change(string.Empty);
+        await page.Settings.Component.InputAsync(KeyInputSelector, Key);
+        await page.Settings.Component.KeyDownAsync(KeyInputSelector, "Enter");
+        await page.Settings.Component.ChangeAsync(KeyInputSelector, string.Empty);
 
         Assert.Equal(Key, page.Store.Current.ApiKey);
         await page.Pane.StartedAsync();
@@ -136,23 +135,23 @@ public sealed class SettingsEventsMapKeyTests
     }
 
     [Fact]
-    public void A_first_key_with_nothing_waiting_says_so()
+    public async Task A_first_key_with_nothing_waiting_says_so()
     {
         using var page = Open();
 
-        Enter(page, Key);
+        await EnterAsync(page, Key);
 
         page.Settings.Component.WaitForAssertion(() =>
             Assert.Equal("No address was waiting to be looked up.", PassStatus(page)));
     }
 
     [Fact]
-    public void A_pass_that_fails_says_the_next_save_looks_the_address_up()
+    public async Task A_pass_that_fails_says_the_next_save_looks_the_address_up()
     {
         using var page = Open();
         page.Pane.Fail();
 
-        Enter(page, Key);
+        await EnterAsync(page, Key);
 
         page.Settings.Component.WaitForAssertion(() => Assert.Equal(
             "Couldn't look up the addresses saved before the key. Saving an event looks its address up.",
@@ -162,12 +161,12 @@ public sealed class SettingsEventsMapKeyTests
     /// <summary>Only the key's first save is the act that looks the waiting addresses up; a
     /// key replaced by another starts nothing.</summary>
     [Fact]
-    public void A_replaced_key_starts_no_pass()
+    public async Task A_replaced_key_starts_no_pass()
     {
         using var page = Open(storedKey: "old-key");
         Assert.Equal(EventsSettingsPage.StoredHidden, KeyInput(page).GetAttribute("placeholder"));
 
-        Enter(page, Key);
+        await EnterAsync(page, Key);
 
         Assert.Equal(Key, page.Store.Current.ApiKey);
         Assert.Equal(0, page.Pane.Passes);
@@ -185,9 +184,9 @@ public sealed class SettingsEventsMapKeyTests
         using var page = Open();
         page.Pane.Hold();
 
-        Enter(page, Key);
-        ForgetButton(page).Click();
-        Enter(page, "another-key");
+        await EnterAsync(page, Key);
+        await ForgetAsync(page);
+        await EnterAsync(page, "another-key");
 
         await page.Pane.StartedAsync();
         page.Settings.Component.WaitForAssertion(() => Assert.Equal(EventsSettingsPage.LookingUp, PassStatus(page)));
@@ -211,14 +210,14 @@ public sealed class SettingsEventsMapKeyTests
     {
         using var first = Open();
         first.Pane.Hold();
-        Enter(first, Key);
+        await EnterAsync(first, Key);
         await first.Pane.StartedAsync();
 
         using var second = OpenBeside(first);
         second.Settings.Component.WaitForAssertion(() => Assert.Equal(EventsSettingsPage.LookingUp, PassStatus(second)));
 
-        ForgetButton(second).Click();
-        Enter(second, "another-key");
+        await ForgetAsync(second);
+        await EnterAsync(second, "another-key");
 
         Assert.Equal(1, first.Pane.Passes);
         Assert.Equal(0, second.Pane.Passes);
@@ -232,15 +231,15 @@ public sealed class SettingsEventsMapKeyTests
 
     /// <summary>A pass that has ended frees the way: the key's next first save starts a new one.</summary>
     [Fact]
-    public void A_first_save_after_the_pass_ended_starts_a_new_one()
+    public async Task A_first_save_after_the_pass_ended_starts_a_new_one()
     {
         using var page = Open();
-        Enter(page, Key);
+        await EnterAsync(page, Key);
         page.Settings.Component.WaitForAssertion(() =>
             Assert.Equal("No address was waiting to be looked up.", PassStatus(page)));
 
-        ForgetButton(page).Click();
-        Enter(page, "another-key");
+        await ForgetAsync(page);
+        await EnterAsync(page, "another-key");
 
         page.Settings.Component.WaitForAssertion(() => Assert.Equal(2, page.Pane.Passes));
     }
@@ -301,15 +300,25 @@ public sealed class SettingsEventsMapKeyTests
         return new Page(temp, settings, store, pass);
     }
 
-    private static void Enter(Page page, string text)
+    private const string KeyInputSelector = "[data-testid='azure-maps-key-input']";
+
+    /// <summary>Types the key and leaves the field. Each gesture finds the field and
+    /// dispatches to it in one turn of the renderer, and is awaited: a first save
+    /// starts the address pass, whose answer re-renders the page, and a control found
+    /// before that render can name a handler gone by the time a separate gesture
+    /// reaches it, per <c>tests/Shared/RaceSafeTestHelpers.cs</c>.</summary>
+    private static async Task EnterAsync(Page page, string text)
     {
-        var input = KeyInput(page);
-        input.Input(text);
-        input.Change(text);
+        await page.Settings.Component.InputAsync(KeyInputSelector, text);
+        await page.Settings.Component.ChangeAsync(KeyInputSelector, text);
     }
 
+    /// <summary>Presses Forget key, found and pressed in one turn of the renderer.</summary>
+    private static Task ForgetAsync(Page page) =>
+        page.Settings.Component.ClickAsync("[data-testid='azure-maps-clear-key-button']");
+
     private static AngleSharp.Dom.IElement KeyInput(Page page) =>
-        page.Settings.Component.Find("[data-testid='azure-maps-key-input']");
+        page.Settings.Component.Find(KeyInputSelector);
 
     private static AngleSharp.Dom.IElement ForgetButton(Page page) =>
         page.Settings.Component.Find("[data-testid='azure-maps-clear-key-button']");
