@@ -350,10 +350,86 @@ public sealed class DomainBehaviourGraphTests
         Assert.All(graph.Journeys.SelectMany(journey => journey.Shots), shot => Assert.Null(shot.Image));
     }
 
+    private const string FeaturesWithDiagrams = """
+        # Tasks
+
+        ```meta
+        type: features
+        ```
+
+        ## Capture
+
+        ```meta
+        type: feature
+        ```
+
+        Write a task down in one line, from anywhere. The box sits in the header.
+
+        ```text
+        not a diagram
+        ```
+
+        ```mermaid
+        flowchart LR
+          Box --> Inbox
+        ```
+
+        ```mermaid
+        flowchart LR
+          Second --> Diagram
+        ```
+
+        ### Quick capture
+
+        ```meta
+        type: sub-feature
+        ```
+
+        The box itself.
+
+        ## Steps
+
+        ```meta
+        type: feature
+        ```
+
+        Break a task into steps.
+
+        ### Splitting
+
+        ```mermaid
+        flowchart LR
+          Under --> Sub
+        ```
+        """;
+
+    [Fact]
+    public void A_feature_s_diagram_is_its_first_mermaid_block_before_its_first_sub_heading()
+    {
+        var graph = Build(features: FeaturesWithDiagrams);
+
+        var capture = Assert.Single(graph.Features, feature => feature.Key == Capture);
+        Assert.Equal("flowchart LR\n  Box --> Inbox", capture.Diagram);
+        Assert.Equal("Write a task down in one line, from anywhere. The box sits in the header.", capture.Lead);
+        Assert.Null(Assert.Single(graph.Features, feature => feature.Key == Steps).Diagram);
+        Assert.All(Build().Features, feature => Assert.Null(feature.Diagram));
+    }
+
+    [Fact]
+    public void A_stale_journey_carries_the_page_s_signature_and_the_one_its_run_proved()
+    {
+        var stale = Assert.Single(Build(run: Run("an-older-signature")).Journeys);
+        Assert.Equal(("sig", "an-older-signature"), (stale.Signature, stale.RunSignature));
+
+        var predates = Assert.Single(Build(run: Run(null)).Journeys);
+        Assert.Equal(DomainBehaviourRunState.Stale, predates.Run.State);
+        Assert.Equal(("sig", (string?)null), (predates.Signature, predates.RunSignature));
+    }
+
     private static DomainBehaviourRequirement Requirement(DomainBehaviour graph, string key) =>
         Assert.Single(graph.Requirements, requirement => requirement.Key == key);
 
-    private static DomainBehaviour Build(DevbookTraceTable? trace = null, ScenarioRun? run = null, DevbookEvidence? evidence = null)
+    private static DomainBehaviour Build(DevbookTraceTable? trace = null, ScenarioRun? run = null, DevbookEvidence? evidence = null, string features = Features)
     {
         var file = ScenarioPageParser.ParseFile(Scenarios, ".devbook/domain/tasks/scenarios.md");
         var journey = Assert.Single(file.Scenarios);
@@ -371,7 +447,7 @@ public sealed class DomainBehaviourGraphTests
         return DomainBehaviourGraph.Build(
             "Tasks",
             "tasks",
-            [File("features.md", Features), File("requirements.md", Requirements), File("scenarios.md", Scenarios)],
+            [File("features.md", features), File("requirements.md", Requirements), File("scenarios.md", Scenarios)],
             trace,
             new DevbookScenarioCatalog([scenario]));
     }
@@ -379,7 +455,7 @@ public sealed class DomainBehaviourGraphTests
     private static DomainChapterFile File(string name, string markdown) =>
         DomainUnits.Parse(markdown, $".devbook/domain/tasks/{name}");
 
-    private static ScenarioRun Run(string signature) => new(
+    private static ScenarioRun Run(string? signature) => new(
         3,
         signature,
         RanAt,

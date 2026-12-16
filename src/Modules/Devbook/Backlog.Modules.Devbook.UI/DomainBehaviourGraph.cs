@@ -104,7 +104,10 @@ public static class DomainBehaviourGraph
                     Lead(feature.Chapter.Prose),
                     feature.SubFeatures.Count,
                     [.. requirements.Where(requirement => requirement.Feature == feature.Reference)],
-                    [.. journeys.Where(journey => journey.Features.Any(link => link.Key == feature.Reference)).Select(journey => new DomainBehaviourLink(journey.Key, journey.Title))]))]))
+                    [.. journeys.Where(journey => journey.Features.Any(link => link.Key == feature.Reference)).Select(journey => new DomainBehaviourLink(journey.Key, journey.Title))])
+                {
+                    Diagram = Diagram(feature.Chapter.Prose)
+                })]))
             .ToList();
 
         var (source, line) = Source(trace, scenarios);
@@ -174,7 +177,11 @@ public static class DomainBehaviourGraph
             .Select(reference => new DomainBehaviourLink(reference, featureTitles[reference]))
             .ToList();
 
-        return new DomainBehaviourJourney(key, journey.Title, summary, run, shots, features, parts);
+        return new DomainBehaviourJourney(key, journey.Title, summary, run, shots, features, parts)
+        {
+            Signature = scenario.Signature,
+            RunSignature = scenario.Run?.Signature
+        };
     }
 
     private static DomainBehaviourShot Shot(DevbookScenario scenario, string journey, ScenarioShotPoint point, bool stale) =>
@@ -445,6 +452,46 @@ public static class DomainBehaviourGraph
             paragraphs.Add(DomainUnits.Plain(string.Join(' ', current)));
             current.Clear();
         }
+    }
+
+    /// <summary>A feature's flow: the source of its first <c>mermaid</c> block before its
+    /// first sub-heading, or null. Other fences, <c>meta</c> among them, are skipped.</summary>
+    private static string? Diagram(string prose)
+    {
+        string? language = null;
+        List<string>? body = null;
+        foreach (var raw in prose.Replace("\r\n", "\n").Split('\n'))
+        {
+            var line = raw.Trim();
+            var fence = line.StartsWith("```", StringComparison.Ordinal) || line.StartsWith("~~~", StringComparison.Ordinal);
+            if (language is null)
+            {
+                if (fence)
+                {
+                    language = line[3..].Trim();
+                    body = [];
+                    continue;
+                }
+
+                if (line.StartsWith('#')) return null;
+                continue;
+            }
+
+            if (fence)
+            {
+                if (string.Equals(language, "mermaid", StringComparison.OrdinalIgnoreCase) && body!.Count > 0)
+                {
+                    return string.Join("\n", body).TrimEnd();
+                }
+
+                language = null;
+                continue;
+            }
+
+            body!.Add(raw.TrimEnd());
+        }
+
+        return null;
     }
 
     /// <summary>The kind a file's name says it is: <c>features</c> for <c>features.checkout.md</c>.</summary>

@@ -233,9 +233,10 @@
 
     /// <summary>What a drawn diagram is called in its own caption. Forwarded
     /// verbatim to <c>DiagramView.Title</c>, which shows it only for a language
-    /// it actually draws.</summary>
+    /// it actually draws, and to its accessible name. Unset, the diagram is untitled
+    /// and named by its language.</summary>
     [Parameter]
-    public string DiagramTitle { get; set; } = "Backlog diagram";
+    public string? DiagramTitle { get; set; }
 
     /// <summary>
     /// Whether a fence's language means "this is a diagram". The library's own

@@ -18,7 +18,10 @@
     Quality tab is held. A page that owns click demos adds one Demo reading per
     demo to the same group (DomainViewDemos): chosen, the demo takes the page's
     place at the height the pane has left, and moving to another row falls back
-    to the reading underneath. The unit pages show the status their chapters state
+    to the reading underneath. The Behaviour row owns the demos of the features
+    and requirements files it replaces; with no claim held its group, drawn only
+    when it has one, reads Behaviour — the graph — then its Demo options. While a
+    claim is held there, its group stays Unit view | As written, with no demo. The unit pages show the status their chapters state
     only while the Devbook status switch is on, cascaded to them as a
     DomainStatusDisplay.
 
@@ -195,8 +198,13 @@ else
     /// while the page shows its own reading.</summary>
     private string? _demoShown;
 
+    /// <summary>The demos the group offers: the page's, but none on the Behaviour row
+    /// while a claim is held there, whose group stays Unit view | As written.</summary>
+    private IReadOnlyList<DevbookDemos.LoadedDemo> OfferedDemos =>
+        Page == DomainViewPage.Behaviour && ClaimFile is not null ? [] : _demos;
+
     private DevbookDemos.LoadedDemo? DemoShown =>
-        _demoShown is { } shown ? _demos.FirstOrDefault(demo => string.Equals(demo.FullPath, shown, StringComparison.OrdinalIgnoreCase)) : null;
+        _demoShown is { } shown ? OfferedDemos.FirstOrDefault(demo => string.Equals(demo.FullPath, shown, StringComparison.OrdinalIgnoreCase)) : null;
 
     private string SectionClass => DemoShown is null ? "domain-view" : "domain-view domain-view--demo";
 
@@ -217,16 +225,23 @@ else
     /// (interaction-guidelines.md#group-shape-says-cardinality).</summary>
     private RenderFragment Modes(string? cssClass) =>
         @<ButtonGroup CssClass="@cssClass" AriaLabel="Reading" TestId="domain-view-modes">
-            <ToggleButton @ref="_unitsMode" Pressed="@(_demoShown is null && !_asWritten)" PressedChanged="_ => ShowAsWritten(false)" TestId="domain-view-mode-units">Unit view</ToggleButton>
-            <ToggleButton @ref="_writtenMode" Pressed="@(_demoShown is null && _asWritten)" PressedChanged="_ => ShowAsWritten(true)" TestId="domain-view-mode-written">As written</ToggleButton>
-            @foreach (var demo in _demos)
+            @if (GraphOnly)
+            {
+                <ToggleButton @ref="_unitsMode" Pressed="@(_demoShown is null)" PressedChanged="_ => ShowGraph()" TestId="domain-view-mode-behaviour">Behaviour</ToggleButton>
+            }
+            else
+            {
+                <ToggleButton @ref="_unitsMode" Pressed="@(_demoShown is null && !_asWritten)" PressedChanged="_ => ShowAsWritten(false)" TestId="domain-view-mode-units">Unit view</ToggleButton>
+                <ToggleButton @ref="_writtenMode" Pressed="@(_demoShown is null && _asWritten)" PressedChanged="_ => ShowAsWritten(true)" TestId="domain-view-mode-written">As written</ToggleButton>
+            }
+            @foreach (var demo in OfferedDemos)
             {
                 <ToggleButton @key="demo.FullPath"
                               @ref="_demoModes[demo.FullPath]"
                               Pressed="@string.Equals(_demoShown, demo.FullPath, StringComparison.OrdinalIgnoreCase)"
                               PressedChanged="_ => ShowDemo(demo.FullPath)"
                               TestId="domain-view-demo"
-                              data-path="@demo.Path">@DomainViewDemos.Label(demo, _demos.Count)</ToggleButton>
+                              data-path="@demo.Path">@DomainViewDemos.Label(demo, OfferedDemos.Count)</ToggleButton>
             }
         </ButtonGroup>;
 
@@ -234,9 +249,16 @@ else
     /// but Context map read by unit, whose page ends its Map | List row with it, and
     /// Behaviour, which reads several files as one graph and has no file to show as
     /// written — unless a claim opened from the Quality tab named one
-    /// (<see cref="ClaimFile"/>). Context map owns no demo, so a demo never
-    /// shows there.</summary>
-    private bool ModesOnTop => WrittenFile is not null && !(Page == DomainViewPage.ContextMap && !_asWritten);
+    /// (<see cref="ClaimFile"/>), or it owns a demo (<see cref="GraphOnly"/>).
+    /// Context map owns no demo, so a demo never shows there.</summary>
+    private bool ModesOnTop => WrittenFile is not null
+        ? !(Page == DomainViewPage.ContextMap && !_asWritten)
+        : GraphOnly && _demos.Count > 0;
+
+    /// <summary>The Behaviour row with no claim held: no file to read as written, so
+    /// its group offers the graph, as Behaviour, and its demos — never Unit view or
+    /// As written.</summary>
+    private bool GraphOnly => Page == DomainViewPage.Behaviour && ClaimFile is null;
 
     /// <summary>The file As written reads: the selected row's, or on Behaviour the
     /// claim's file (<see cref="ClaimFile"/>). Null where there is none to read.</summary>
@@ -290,6 +312,16 @@ else
         _demoShown = null;
         _asWritten = asWritten;
         _modeToFocus = asWritten ? WrittenReading : UnitsReading;
+    }
+
+    /// <summary>Behaviour pressed: the graph takes back the demo's place. The
+    /// reading under it is left as it was, for the rows that have one.</summary>
+    private void ShowGraph()
+    {
+        if (_demoShown is null) return;
+
+        _demoShown = null;
+        _modeToFocus = UnitsReading;
     }
 
     /// <summary>A demo pressed: it takes the page's place, and the reading under
@@ -369,6 +401,10 @@ else
     {
         OnParametersSetCore();
         var demos = _demosFor == (RepositoryAlias, SelectedPath) ? Task.CompletedTask : OpenDemosAsync();
+
+        // A claim held on the Behaviour row offers no demo, so one shown gives way to
+        // the reading under it rather than standing with no option pressed.
+        if (_demoShown is not null && DemoShown is null) _demoShown = null;
 
         if (!_notesLoaded || !string.Equals(_notesFor, RepositoryAlias, StringComparison.OrdinalIgnoreCase))
         {

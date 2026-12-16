@@ -287,6 +287,79 @@ public sealed class DomainViewDemoTests : IDisposable
         Assert.Empty(view.FindAll("[data-testid='domain-view-demos']"));
     }
 
+    /// <summary>With the Behaviour view on, the Behaviour row stands for the features
+    /// and requirements files it replaces: their demos, each once, are its Demo options
+    /// after the graph's own Behaviour option, never Unit view or As written, and never
+    /// the context's own demo. A chosen one takes the page's place; Behaviour brings the
+    /// graph back, and another row falls back from it.</summary>
+    [Fact]
+    public async Task The_Behaviour_row_offers_the_demos_of_its_features_and_requirements_files()
+    {
+        await using var harness = CreateHarness(behaviourView: true);
+
+        var view = RenderView(harness, "tasks/@behaviour");
+
+        view.WaitForAssertion(() => Assert.Equal(2, view.FindAll(DemoOption).Count), Patience);
+        Assert.Equal("behaviour", view.Find("[data-testid='domain-view']").GetAttribute("data-page"));
+        Assert.Equal(
+            ["Behaviour", "Demo · features", "Demo · requirements"],
+            view.Find(Group).QuerySelectorAll("button").Select(option => option.TextContent.Trim()));
+        Assert.Equal(["true", "false", "false"], view.Find(Group).QuerySelectorAll("button").Select(option => option.GetAttribute("aria-pressed")));
+        Assert.Empty(view.FindAll("[data-testid='domain-view-mode-units'], [data-testid='domain-view-mode-written']"));
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-behaviour']")), Patience);
+
+        await view.InvokeAsync(() => view.FindAll(DemoOption)[0].Click());
+
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-view'] > [data-testid='demo-view']")), Patience);
+        Assert.Equal(["domain-view-modes", "demo-view"], PageParts(view));
+        Assert.Empty(view.FindAll("[data-testid='domain-behaviour']"));
+        Assert.Equal(".domain/tasks/features.demo.html", view.Find(".demo-view__path").TextContent.Trim());
+        Assert.Equal(["walkthrough/capture"], view.FindAll("[data-testid='demo-view-place']").Select(place => place.TextContent.Trim()));
+        view.WaitForAssertion(() => Assert.Equal(FeaturesDemo, Assert.Single(harness.Context.JSInterop.Invocations["backlogDemos.load"]).Arguments[2]), Patience);
+        Assert.Equal(["false", "true", "false"], view.Find(Group).QuerySelectorAll("button").Select(option => option.GetAttribute("aria-pressed")));
+
+        await view.InvokeAsync(() => view.Find("[data-testid='domain-view-mode-behaviour']").Click());
+
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-behaviour']")), Patience);
+        Assert.Empty(view.FindAll("[data-testid='demo-view']"));
+        Assert.Equal("true", view.Find("[data-testid='domain-view-mode-behaviour']").GetAttribute("aria-pressed"));
+
+        await view.InvokeAsync(() => view.FindAll(DemoOption)[1].Click());
+        view.WaitForAssertion(() => Assert.Equal(".domain/tasks/requirements.demo.html", view.Find(".demo-view__path").TextContent.Trim()), Patience);
+
+        view.Render(parameters => parameters.Add(v => v.SelectedPath, "tasks/domain.md"));
+
+        view.WaitForAssertion(() => Assert.Equal("domain", view.Find("[data-testid='domain-view']").GetAttribute("data-page")), Patience);
+        view.WaitForAssertion(() => Assert.Empty(view.FindAll("[data-testid='demo-view']")), Patience);
+        Assert.Empty(view.FindAll(DemoOption));
+    }
+
+    /// <summary>A claim opened from the Quality tab on the Behaviour row keeps the
+    /// group it has today — Unit view · As written, for reading the claim's Proof fold —
+    /// and offers none of the row's demos while the claim is held. Let go of, the row
+    /// offers Behaviour and its demos again.</summary>
+    [Fact]
+    public async Task A_claim_held_on_the_Behaviour_row_keeps_its_group_without_demos()
+    {
+        await using var harness = CreateHarness(behaviourView: true);
+        var view = RenderView(harness, "tasks/@behaviour");
+        view.WaitForAssertion(() => Assert.Equal(2, view.FindAll(DemoOption).Count), Patience);
+
+        view.Render(parameters => parameters.Add(v => v.Focus,
+            new DevbookFocus("requirement-a-captured-task-keeps-its-words", 1) { File = "tasks/requirements.md", OpenProof = true }));
+
+        view.WaitForAssertion(() => Assert.Equal(
+            ["Unit view", "As written"],
+            view.Find(Group).QuerySelectorAll("button").Select(option => option.TextContent.Trim())), Patience);
+        Assert.Empty(view.FindAll("[data-testid='domain-view-mode-behaviour']"));
+
+        view.Render(parameters => parameters.Add(v => v.Focus, (DevbookFocus?)null));
+
+        view.WaitForAssertion(() => Assert.Equal(
+            ["Behaviour", "Demo · features", "Demo · requirements"],
+            view.Find(Group).QuerySelectorAll("button").Select(option => option.TextContent.Trim())), Patience);
+    }
+
     /// <summary>A demo read that fails in a way nobody planned for still leaves the
     /// page: no Demo option, the page's own reading, and the view standing.</summary>
     [Fact]
@@ -360,7 +433,7 @@ public sealed class DomainViewDemoTests : IDisposable
         }
     }
 
-    private Harness CreateHarness()
+    private Harness CreateHarness(bool behaviourView = false)
     {
         var temp = new TemporaryDirectory("backlog-domain-view-demos");
         _temps.Add(temp);
@@ -383,7 +456,7 @@ public sealed class DomainViewDemoTests : IDisposable
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
         // The Features and Requirements pages read with the Behaviour view off, which replaces them.
-        Assert.Null(features.SetEnabled(DevbookFeatures.BehaviourView, false));
+        Assert.Null(features.SetEnabled(DevbookFeatures.BehaviourView, behaviourView));
 
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);

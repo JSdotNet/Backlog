@@ -26,9 +26,7 @@
     @if (Scenario.State == ScenarioState.Stale)
     {
         <p class="devbook-scenario-page__note" data-testid="devbook-scenario-stale-note">
-            @(Scenario.Run?.Signature is null
-                ? "This run predates page signatures, so it cannot prove the page as it reads now."
-                : $"The page has changed since this run: its signature is {Scenario.Signature}, the run proved {Scenario.Run.Signature}.")
+            @DomainBehaviourWords.StaleReason(Scenario.Signature, Scenario.Run?.Signature)
         </p>
     }
 

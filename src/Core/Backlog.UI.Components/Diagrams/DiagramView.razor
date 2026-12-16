@@ -91,8 +91,11 @@ else
     [Parameter]
     public string? Language { get; set; }
 
+    /// <summary>What the diagram is of: the name a screen reader reads for it, and
+    /// its caption over a source nothing can draw. Null, the diagram is untitled: it
+    /// is named by its language, and such a caption reads "Diagram".</summary>
     [Parameter]
-    public string Title { get; set; } = "Diagram";
+    public string? Title { get; set; }
 
     /// <summary>Appended to <c>diagram-view</c>, for a host that places the figure
     /// somewhere a chapter's column rules do not fit.</summary>
@@ -120,11 +123,13 @@ else
     [Parameter]
     public EventCallback OnRendered { get; set; }
 
-    private string DiagramName => IsDiagram(Language) ? Title : "Code diagram";
+    private string DiagramName => IsDiagram(Language) ? Title ?? "Diagram" : "Code diagram";
 
-    private string AriaLabel => string.IsNullOrWhiteSpace(Language)
-        ? "Diagram source visualization"
-        : $"{Language} diagram source visualization";
+    private string AriaLabel => !string.IsNullOrWhiteSpace(Title)
+        ? Title
+        : string.IsNullOrWhiteSpace(Language)
+            ? "Diagram source visualization"
+            : $"{Language} diagram source visualization";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
