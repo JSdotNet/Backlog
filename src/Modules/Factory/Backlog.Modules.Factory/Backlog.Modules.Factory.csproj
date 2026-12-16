@@ -3,7 +3,7 @@
   <!--
     Factory module — the Factory bounded context (local ADR 0081). Inside out:
       Contract/      devbook's factory.schema.json and factory/lanes.json, copied verbatim
-                     from JSdotNet/devbook:plugins/delivery/resources (delivery 1.45.0)
+                     from JSdotNet/devbook:plugins/delivery/resources (delivery 1.46.0)
                      and embedded
       Checking/      FactoryChecker: every refusal of the factory contract, each by code,
                      over FactoryShape (the schema) and FactoryBlocks (delivery's blocks)

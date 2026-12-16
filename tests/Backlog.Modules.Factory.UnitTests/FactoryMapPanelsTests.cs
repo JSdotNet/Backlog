@@ -531,8 +531,6 @@ public sealed class FactoryMapPanelsTests : IDisposable
 
     private static string FactoryContractDefaults() => Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes;
 
-    /// <summary>The real use case, with every configuration read held until <see cref="Release"/>,
-    /// so a test can re-render the tab while its first pass is still reading.</summary>
     /// <summary>A fake clock that keeps every timer it made reachable. A fake timer nobody holds
     /// is collected within the test and stops firing, which would hide a timer the tab lost
     /// without disposing; a real one keeps firing until it is collected.</summary>
@@ -548,6 +546,8 @@ public sealed class FactoryMapPanelsTests : IDisposable
         }
     }
 
+    /// <summary>The real use case, with every configuration read held until <see cref="Release"/>,
+    /// so a test can re-render the tab while its first pass is still reading.</summary>
     private sealed class HeldConfigurations(IFactoryConfigurations inner) : IFactoryConfigurations
     {
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);

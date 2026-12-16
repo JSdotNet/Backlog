@@ -504,6 +504,25 @@ public sealed class FactorySurfaceTests : IDisposable
     }
 
     [Fact]
+    public void A_draft_kept_from_an_earlier_visit_reads_draft_kept_when_the_tab_opens()
+    {
+        KeepRefusedDraft();
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() => Assert.Equal("Draft kept on this device", cut.WaitForElement("[data-testid='factory-save']").TextContent.Trim()));
+    }
+
+    [Fact]
+    public void A_repository_with_no_draft_opens_with_no_save_label()
+    {
+        var cut = RenderTab();
+
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-validity']"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-save']"));
+    }
+
+    [Fact]
     public void Discard_draft_once_confirmed_removes_the_draft_its_problems_and_the_control()
     {
         KeepRefusedDraft();

@@ -437,6 +437,8 @@
         _pause = pause;
         _working = Edited(read);
         _refusals = read.Draft?.Refusals ?? read.Refusals;
+        // A draft kept from an earlier visit is said as one, not only after a save in this one.
+        _saveState = read.Draft is not null ? SaveState.Saved : SaveState.Idle;
         _map = _working is null ? null : FactoryMap.TryParse(_working);
         _gridLane = _map?.Lanes.FirstOrDefault()?.Id;
         if (_map?.Lanes.FirstOrDefault() is { } lane && FirstEditable(lane) is { } step)
