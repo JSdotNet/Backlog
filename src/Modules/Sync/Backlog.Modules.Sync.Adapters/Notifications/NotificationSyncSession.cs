@@ -18,7 +18,7 @@ namespace Backlog.Modules.Sync.Adapters.Notifications;
 /// <param name="Pushed">Notifications the replica took.</param>
 /// <param name="Accepted">Replies accepted as an answer.</param>
 /// <param name="Rejected">Replies rejected with a reason.</param>
-/// <param name="PolledReplies">Whether the replies were listed at all — only while a question
+/// <param name="PolledReplies">Whether the replies were listed at all — only while a notification
 /// is open.</param>
 /// <param name="At">When the exchange finished.</param>
 public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejected, bool PolledReplies, DateTimeOffset At);
@@ -29,7 +29,8 @@ public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejec
 /// <list type="number">
 /// <item>push the notifications published here, and the ones that settled here, since the last
 /// push;</item>
-/// <item>while any question is open, list the replies addressed to this instance and hand each,
+/// <item>while any notification is open — a question to answer, or an alert a viewer acknowledges
+/// with a reply of its own (ADR 0039 §2) — list the replies addressed to this instance and hand each,
 /// in the order the replica took them, to <see cref="INotificationReplication.AcceptReplyAsync"/> —
 /// the owner's one gate, so the first valid reply wins and every later one is rejected with its
 /// reason;</item>
@@ -93,14 +94,14 @@ public sealed partial class NotificationSyncSession
     /// waiting on a running desktop.</summary>
     internal static readonly TimeSpan OpenRefresh = TimeSpan.FromDays(7);
 
-    /// <summary>How often an open question is pushed again although nothing changed, so a
-    /// viewer reading its stamp can tell a desktop that is running from one that is asleep
+    /// <summary>How often an open notification — a question or an alert — is pushed again
+    /// although nothing changed, so a viewer reading its stamp can tell a desktop that is running from one that is asleep
     /// (<c>.devbook/domain/notifications/features.md#answering-from-another-device</c>): the
     /// phone says "delivers on wake" once the owner's newest stamp is older than
     /// <see cref="PresenceWindow"/>.</summary>
     public static readonly TimeSpan PresenceRefresh = TimeSpan.FromMinutes(10);
 
-    /// <summary>How old the newest stamp of an owner's open questions may be before a viewer
+    /// <summary>How old the newest stamp of an owner's open notifications may be before a viewer
     /// reads the owner as offline: one <see cref="PresenceRefresh"/>, a cycle of the worker
     /// that pushes it, and a margin for a slow pull.</summary>
     public static readonly TimeSpan PresenceWindow = TimeSpan.FromMinutes(15);
@@ -160,7 +161,7 @@ public sealed partial class NotificationSyncSession
         _log = log ?? NullLogger<NotificationSyncSession>.Instance;
     }
 
-    /// <summary>Push, then — only while a question is open — process the replies and push what
+    /// <summary>Push, then — only while a notification is open — process the replies and push what
     /// they changed. Nothing open and nothing new means no request at all.</summary>
     public Task<Result<NotificationSyncSummary>> SyncAsync(CancellationToken cancellationToken = default) =>
         SyncAsync(pollReplies: true, cancellationToken);
@@ -169,7 +170,7 @@ public sealed partial class NotificationSyncSession
     /// The same exchange, with the reply listing left to the caller. <paramref name="pollReplies"/>
     /// false is the scheduled tick while the desktop's nudge socket is open (local ADR 0039 §4):
     /// a reply then announces itself, so the tick only pushes, and the sync service is not woken
-    /// every two minutes to say there is nothing. The cycle that settles a question still lists
+    /// every two minutes to say there is nothing. The cycle that settles a notification still lists
     /// the replies once, whatever this says.
     /// </summary>
     public async Task<Result<NotificationSyncSummary>> SyncAsync(bool pollReplies, CancellationToken cancellationToken = default)
@@ -194,10 +195,11 @@ public sealed partial class NotificationSyncSession
 
         async Task<Result<NotificationSyncSummary>> RepliedAsync((int Pushed, bool Settled) pushCounts)
         {
-            // Replies are listed while a question is open, and once more in the cycle that pushes a
-            // notification as settled: a reply that reached the service before the question closed
-            // here is then rejected as closed rather than left waiting for the backstop expiry.
-            if ((!pollReplies || !open.Any(notification => notification.IsQuestion)) && !pushCounts.Settled)
+            // Replies are listed while a notification is open — an alert's acknowledgement is a
+            // reply too — and once more in the cycle that pushes a notification as settled: a
+            // reply that reached the service before it closed here is then rejected as closed
+            // rather than left waiting for the backstop expiry.
+            if ((!pollReplies || open.Count == 0) && !pushCounts.Settled)
             {
                 Prune();
                 return Result.Success(new NotificationSyncSummary(pushCounts.Pushed, 0, 0, PolledReplies: false, _time.GetUtcNow()));
@@ -260,13 +262,12 @@ public sealed partial class NotificationSyncSession
 
     /// <summary>A notification open here that was never pushed is new; one pushed open that is
     /// no longer open settled here; one pushed open a week ago is due to refresh its replica
-    /// copy's expiry; an open question pushed more than <see cref="PresenceRefresh"/> ago is
+    /// copy's expiry; an open one pushed more than <see cref="PresenceRefresh"/> ago is
     /// due to say this desktop is still running. All four go on the next push.</summary>
     private void MarkLocalChanges(IReadOnlyList<OpenNotification> open)
     {
         var tracked = new Dictionary<Guid, TrackedNotification>(_state.Current.Tracked);
         var openIds = open.Select(notification => notification.Id).ToHashSet();
-        var questionIds = open.Where(notification => notification.IsQuestion).Select(notification => notification.Id).ToHashSet();
         var changed = false;
 
         foreach (var id in openIds.Where(id => !tracked.ContainsKey(id)))
@@ -285,7 +286,7 @@ public sealed partial class NotificationSyncSession
             if (!openIds.Contains(id)
                 || entry.PushedAt is not { } pushedAt
                 || pushedAt < refreshBefore
-                || (questionIds.Contains(id) && !entry.Withheld && pushedAt < presenceBefore))
+                || (!entry.Withheld && pushedAt < presenceBefore))
             {
                 tracked[id] = entry with { Dirty = true };
                 changed = true;

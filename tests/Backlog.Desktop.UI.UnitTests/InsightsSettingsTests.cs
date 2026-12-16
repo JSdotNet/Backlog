@@ -1,4 +1,3 @@
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Insights.Abstractions.Insights;
@@ -289,7 +288,7 @@ public sealed class InsightsSettingsTests
 
         Assert.Equal(string.Empty, section.Component.Find("#spend-budget-claude").GetAttribute("value") ?? string.Empty);
         Assert.Equal(string.Empty, section.Component.Find("#spend-budget-copilot").GetAttribute("value") ?? string.Empty);
-        Assert.Equal(string.Empty, section.Component.Find("#spend-budget-azure-foundry").GetAttribute("value") ?? string.Empty);
+        Assert.Empty(section.Component.FindAll("#spend-budget-azure-foundry"));
         Assert.Contains("No budgets set", section.Component.Find("[data-testid='spend-budget-status']").TextContent, StringComparison.Ordinal);
     }
 
@@ -304,7 +303,6 @@ public sealed class InsightsSettingsTests
 
         Assert.Equal(49.50m, section.SpendBudgets.BudgetFor(SpendProvider.Copilot));
         Assert.Null(section.SpendBudgets.BudgetFor(SpendProvider.Claude));
-        Assert.Null(section.SpendBudgets.BudgetFor(SpendProvider.AzureFoundry));
         Assert.Contains("Budgets set for Copilot", section.Component.Find("[data-testid='spend-budget-status']").TextContent, StringComparison.Ordinal);
 
         Assert.Equal(49.50m, new SpendBudgetSettingsStore(section.SpendBudgets.SettingsPath).BudgetFor(SpendProvider.Copilot));
@@ -414,7 +412,6 @@ public sealed class InsightsSettingsTests
         var store = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
         _ = features.SetEnabled(TasksFeatures.GitHubIntegration, false);
-        _ = features.SetEnabled(AppFeatures.AiAssistant, false);
         _ = features.SetEnabled(AppFeatures.UsageMetrics, false);
 
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"), () => Path.Combine(root, "workspace"));
@@ -429,7 +426,6 @@ public sealed class InsightsSettingsTests
         context.Services.AddSingleton<IUsageResetSettings>(usageReset);
         context.Services.AddSingleton<ISpendBudgetSettings>(
             new SpendBudgetSettingsStore(Path.Combine(root, "spend-budgets", "spend-budgets.json")));
-        context.Services.AddSingleton(new AzureFoundrySettingsStore(Path.Combine(root, "azure", "azure-foundry.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));
         context.Services.AddSingleton(new GitHubIntegration(githubSettings, new StubGitHubClient(), new StubProbe()));
         context.Services.AddSingleton<FeedbackReporter>();

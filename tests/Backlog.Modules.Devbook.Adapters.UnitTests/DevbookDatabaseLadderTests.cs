@@ -18,7 +18,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 /// <item>Database present, this file drifted — read that one file's Markdown.</item>
 /// <item><c>schemaVersion</c> unrecognised — ignore the database entirely.</item>
 /// <item>Database absent, locked or unreadable — read Markdown.</item>
-/// <item>Retrieval, no embeddings — full text answers, meaning is absent.</item>
+/// <item>Retrieval — full text answers; it is the only tier (local ADR 0083).</item>
 /// <item>Retrieval, no database — search is unavailable, and says so.</item>
 /// </list>
 /// </summary>
@@ -164,7 +164,7 @@ public class DevbookDatabaseLadderTests
     }
 
     [Fact]
-    public void Rung_five_a_database_without_embeddings_still_answers_full_text()
+    public void Rung_five_a_database_answers_full_text()
     {
         using var temporary = new TemporaryDatabase();
         DevbookSchemaSource.Create(temporary.DatabaseFile, DevbookDatabaseSchema.Version);
@@ -172,23 +172,7 @@ public class DevbookDatabaseLadderTests
         using var database = DevbookDatabase.TryOpen(temporary.DatabaseFile);
         Assert.NotNull(database);
 
-        Assert.False(database.HasEmbeddings);
-        Assert.Null(database.EmbeddingModel);
         Assert.Equal(DevbookRetrievalTier.FullText, database.Retrieval);
-    }
-
-    [Fact]
-    public void Rung_five_a_database_with_embeddings_answers_both_tiers()
-    {
-        using var temporary = new TemporaryDatabase();
-        var seeded = DevbookCorpus.Seed(temporary);
-
-        using var database = DevbookDatabase.TryOpen(temporary.DatabaseFile);
-        Assert.NotNull(database);
-
-        Assert.True(database.HasEmbeddings);
-        Assert.Equal(seeded.EmbeddingModel, database.EmbeddingModel);
-        Assert.Equal(DevbookRetrievalTier.FullTextAndSemantic, database.Retrieval);
     }
 
     /// <summary>

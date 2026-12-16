@@ -16,7 +16,7 @@ public sealed class SyncServiceSettings
 /// <summary>
 /// Per-user, per-installation sync service settings.
 /// <para>
-/// The same shape as the Azure Foundry store and kept in the same place — beside
+/// Kept beside
 /// the device credential under LocalApplicationData, never the backlog folder.
 /// The URL is not a secret, but it describes <em>this machine's</em> route to the
 /// service, and a workspace root can be pointed at a folder some other product

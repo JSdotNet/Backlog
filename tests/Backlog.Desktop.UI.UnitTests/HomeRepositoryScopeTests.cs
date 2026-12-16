@@ -1,4 +1,3 @@
-using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Infrastructure.Copilot;
@@ -2084,7 +2083,6 @@ public sealed class HomeRepositoryScopeTests
         // chrome or a network call in the way is off.
         _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, true);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, true);
-        _ = featureSettings.SetEnabled(AppFeatures.AiAssistant, false);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
 
         var (repositories, errors) = GitHubSettings.ParseText(
@@ -2129,7 +2127,6 @@ public sealed class HomeRepositoryScopeTests
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton(new FeedbackReporter(gitHub));
-        context.Services.AddSingleton<IAzureFoundryChatClient, StubAzureFoundryChatClient>();
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test
@@ -2169,9 +2166,6 @@ public sealed class HomeRepositoryScopeTests
         context.Services.AddSingleton<IFolderEditorLauncher, UnsupportedFolderEditorLauncher>();
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<DevbookScope>();
-        // The pane publishes its open chapter here for the Ask AI source; a pane
-        // rendered without it would fail on inject, as the application hosts would.
-        context.Services.AddScoped<DevbookOpenChapter>();
         context.Services.AddSingleton<DevbookUpdateService>();
         context.Services.AddSingleton<IGitHubBranchCatalog>(new StubBranchCatalog());
         context.Services.AddSingleton<DevbookSourceSelection>();

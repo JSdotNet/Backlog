@@ -560,6 +560,55 @@ The system SHALL add the words heard while the person dictates into an answer bo
 - **Then** the box reads "ja" with no reply queued
 - **And** pressing Send queues the reply
 
+### Requirement: A viewer acknowledges an alert through its owner
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/domain.md#acknowledgement, .devbook/domain/notifications/domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md]
+tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationExchangeTests.An_acknowledgement_from_the_phone_settles_the_alert_on_every_device, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationExchangeTests.Dismissed_on_two_devices_the_owner_takes_the_first_and_ignores_the_second, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationExchangeTests.The_alert_closed_first_rejects_the_acknowledgement_as_closed, seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationsTests.Dismissing_an_alert_on_the_phone_marks_it_acknowledged_with_the_phone, seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationsTests.Dismissed_on_two_devices_the_owner_takes_the_first_and_ignores_the_second, seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationsTests.The_alert_closed_first_rejects_the_acknowledgement_as_closed, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.An_acknowledgement_from_the_phone_is_taken_while_only_an_alert_is_open, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.The_owner_is_offline_and_takes_the_acknowledgement_when_it_wakes, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationPagerScreenTests.Dismissing_an_alert_on_the_phone_queues_one_acknowledgement_and_it_leaves_the_stack, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_owner_is_offline_and_a_dismiss_delivers_on_wake, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_phone_is_offline_and_the_dismiss_waits_in_the_outbox_sending, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_alert_closed_first_and_every_device_shows_closed, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationPagerScreenTests.Refused_by_cloud_sync_returns_the_alert_to_the_stack_with_the_reason]
+```
+
+The system SHALL let any paired viewer acknowledge an open alert, mark it Acknowledged only when its owner takes the acknowledgement, then move it from every device's open stack to settled.
+
+#### Scenario: Dismissing an alert on the phone
+
+- **Given** Desktop A owns an open alert
+- **When** the person taps Dismiss on it in the phone's pager
+- **Then** Desktop A marks the alert Acknowledged
+- **And** it leaves every device's open notifications
+
+#### Scenario: The owner is offline
+
+- **Given** Desktop A owns an open alert and is asleep
+- **When** the person taps Dismiss on the phone
+- **Then** the phone's detail reads "delivers on wake"
+- **And** Desktop A marks it Acknowledged when it wakes
+
+#### Scenario: The phone is offline
+
+- **Given** the phone has no network
+- **When** the person taps Dismiss on an open alert
+- **Then** the acknowledgement waits in the outbox with the detail reading "Sending"
+
+#### Scenario: The alert closed first
+
+- **Given** an acknowledgement from the phone is on its way
+- **When** the publisher closes the alert before Desktop A takes the acknowledgement
+- **Then** the acknowledgement is rejected as closed
+- **And** every device shows the alert Closed
+
+#### Scenario: Refused by cloud sync
+
+- **Given** an acknowledgement in the phone's outbox
+- **When** cloud sync refuses it
+- **Then** the alert returns to the phone's stack with the reason
+
+#### Scenario: Dismissed on two devices
+
+- **Given** an open alert owned by Desktop A
+- **When** the phone and Desktop B both acknowledge it
+- **Then** Desktop A takes the first and ignores the second
+
 ### Requirement: The owner publishes the repository a notification is about
 
 ```meta
@@ -932,6 +981,22 @@ The system SHALL publish one Alert per cause when a schedule or a loop session n
 - **Given** an Open "Session dispatcher stopped" alert
 - **When** a Manager checks in again
 - **Then** the alert closes on every viewer
+
+### Requirement: An alert's actions stay on its owner
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/domain.md#alert-action]
+tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationExchangeTests.A_schedule_alerts_actions_stay_on_the_owner_and_never_reach_the_phone, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.A_schedule_alert_with_actions_on_the_owner_offers_dismiss_alone_on_the_phone]
+```
+
+The system SHALL offer an alert's actions only on its owner desktop, and only its acknowledgement on every other device.
+
+#### Scenario: A schedule alert on the phone
+
+- **Given** an Open schedule alert that offers Open run and Open Schedules on the owner desktop
+- **When** the person opens it on the paired phone
+- **Then** the phone offers Dismiss alone
 
 ### Requirement: A spec-manager question reaches the person as a question
 

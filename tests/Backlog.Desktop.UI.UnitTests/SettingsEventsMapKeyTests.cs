@@ -13,7 +13,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Events page of the Settings screen: the Azure Maps key the Events map draws its tiles
-/// and looks up addresses with (local ADR 0061 §4), kept the way the Azure Foundry key is -
+/// and looks up addresses with (local ADR 0061 §4), kept the way the Claude admin key is -
 /// sealed at rest, never shown again, set and forgotten - and the pass its first save starts
 /// over the addresses saved before it (<c>.devbook/domain/events/domain.md#address-lookup</c>).
 /// </summary>

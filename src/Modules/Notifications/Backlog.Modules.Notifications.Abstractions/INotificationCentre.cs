@@ -38,7 +38,7 @@ public interface INotificationCentre
         string? note = null,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Acknowledges an open alert, through <see cref="INotificationReplies.AcknowledgeAsync"/>.</summary>
+    /// <summary>Acknowledges an open alert, through <see cref="INotificationReplies.AcknowledgeAsync(Guid, CancellationToken)"/>.</summary>
     Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -79,7 +79,8 @@ public sealed record NotificationView(
     NotificationAnswer? Answer,
     NotificationOrigin? Origin = null,
     IReadOnlyList<NotificationAction>? Actions = null,
-    IReadOnlyList<NotificationImage>? Images = null)
+    IReadOnlyList<NotificationImage>? Images = null,
+    Guid? AcknowledgedFromDeviceId = null)
 {
     /// <summary>How long a settled notification stays in the centre.</summary>
     public static readonly TimeSpan SettledWindow = TimeSpan.FromDays(7);

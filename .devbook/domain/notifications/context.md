@@ -162,9 +162,10 @@ These parts are built:
   through the `notifications` container, which expires them 30 days after they close.
   Replies wait in `notificationReplies` until the owner deletes them.
 - **Exchange:** The owner desktop pushes what it published or settled. It lists the
-  replies addressed to it every two minutes while a question is open. It accepts
-  the first valid reply, rejects the rest as already answered, closed or invalid, and puts
-  each rejection on the notification it pushes next. A quiet desktop sends nothing.
+  replies addressed to it every two minutes while a question or an alert is open. It accepts
+  the first valid reply and rejects the rest as already answered, closed or invalid. It
+  takes a later acknowledgement of an alert already acknowledged without changing it.
+  It puts each rejection on the notification it pushes next. A quiet desktop sends nothing.
 - **Realtime:** A nudge only says "pull now". Desktops get it through Azure Web PubSub, one group per owner, on a
   socket the sync service's negotiate route hands out. The Android phone gets it through
   Azure Notification Hubs to FCM, as a data-only push with the tray text. It goes only when a
@@ -223,7 +224,8 @@ On the owner desktop the person reads and answers on two screens:
   note sit in an answer block, which holds the whole answer instead when there is
   no list to mark. A closed card puts its reason, verbatim, in the same block.
   Under it an outcome line says how and when, such as "Answered from phone · 1 min
-  ago", so the card still names the device.
+  ago", so an answered card still names the device; an acknowledged one reads
+  "Acknowledged".
 - **Windows app notifications**, raised for every
   notification the desktop publishes, and taken down once it settles. Set answers
   become action buttons, at most three, and an open answer an inline text box
@@ -298,8 +300,8 @@ On the phone the person reads and answers on the Notifications screen in
 - **Refresh.** It pulls the feed when it opens, when the app comes back to the
   front, and every 30 seconds while a reply made there waits. It has no refresh button.
 - **The pager.** One waiting item per card, oldest first, with "n / total" and a dot
-  per item. What waits is every open question with no reply on its way, and every
-  open alert. A card shows the kind, severity, age, owner desktop's name, and its
+  per item. What waits is every open question or alert with no reply of the phone's
+  on its way. A card shows the kind, severity, age, owner desktop's name, and its
   presence, an offline owner reading "delivers on wake". Its title opens the detail,
   which shows any notification, a settled one included.
 - **Answering.** Choice buttons, checkboxes for multiple choice, or a plain-text
@@ -310,7 +312,7 @@ On the phone the person reads and answers on the Notifications screen in
   `notification-reply` entry. The verdict reads "Answered from this phone",
   "Answered elsewhere" with the winning answer, the owner's reason with the
   controls back, or "Acknowledged on this phone" / "Acknowledged elsewhere".
-- **Presence.** The owner pushes each open question again every 10 minutes; a
+- **Presence.** The owner pushes each open notification again every 10 minutes; a
   phone that has heard nothing from it for 15 minutes reads it as offline.
 - **Filters.** From and Repository sit behind a filter button at the start of the
   pager's row. From uses the centre's rule; Repository reads the repository the
@@ -325,7 +327,7 @@ On the phone the person reads and answers on the Notifications screen in
   swiping an alert away clears only the tray. The phone registers for the push once
   paired, and again when Firebase hands it a new token.
 
-Another desktop acknowledges an alert from its centre's Acknowledge.
+No desktop shows a notification another desktop owns, so the phone's Dismiss is the only acknowledgement from another device.
 
 ## Over MCP
 

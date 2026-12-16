@@ -8,9 +8,9 @@
       Services/      the kind detector, and the facades over the slices
       Extensions/    AddInboxModule() composition root for hosts
     Ports such as IInboxItemRepository live here; adapters live in
-    src/Infrastructure. The two outward ports the module needs answered —
-    IInboxBacklogTarget and IInboxPlanDrafter — are declared in Abstractions and
-    registered by the host, never here.
+    src/Infrastructure. The outward ports the module needs answered, such as
+    IInboxBacklogTarget, are declared in Abstractions and registered by the host,
+    never here.
     This project may reference the shared kernel, its own Abstractions and another
     context's published surface (local ADR 0074 §4), and nothing else in the solution.
   -->

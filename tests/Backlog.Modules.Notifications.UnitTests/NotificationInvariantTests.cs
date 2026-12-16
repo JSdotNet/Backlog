@@ -180,6 +180,9 @@ public sealed class NotificationInvariantTests
         Assert.Equal("notification.wrong_kind", Assert.IsType<Failure>(question.Acknowledge(Owner, Now).Value).Error.Code);
     }
 
+    /// <summary>An alert takes no answer: a reply to it is an acknowledgement, which the owner
+    /// takes through <see cref="Notification.Acknowledge(NotificationReply, Guid, DateTimeOffset)"/>
+    /// rather than <see cref="Notification.Accept"/> (local ADR 0039 §2).</summary>
     [Fact]
     public void Only_a_question_is_answered()
     {
@@ -188,6 +191,94 @@ public sealed class NotificationInvariantTests
         var result = Assert.IsType<Failure>(alert.Accept(Reply(alert, choices: ["yes"]), Owner, Now).Value).Error;
 
         Assert.Equal("notification.wrong_kind", result.Code);
+        Assert.Equal(NotificationState.Open, alert.State);
+    }
+
+    // --- An acknowledgement settles only an open alert (a viewer's included) -----------
+
+    [Fact]
+    public void A_viewers_acknowledgement_moves_an_open_alert_to_acknowledged_with_its_device()
+    {
+        var alert = Published(Alert());
+
+        Assert.IsType<Ok>(alert.Acknowledge(Reply(alert, from: Phone), Owner, Now).Value);
+
+        Assert.Equal(NotificationState.Acknowledged, alert.State);
+        Assert.Equal(Now, alert.SettledAt);
+        Assert.Equal(Phone, alert.AcknowledgedFromDeviceId);
+    }
+
+    [Fact]
+    public void Acknowledging_on_the_owner_records_the_owner_as_the_device()
+    {
+        var alert = Published(Alert());
+
+        Assert.IsType<Ok>(alert.Acknowledge(Owner, Now).Value);
+
+        Assert.Equal(Owner, alert.AcknowledgedFromDeviceId);
+    }
+
+    [Fact]
+    public void An_acknowledgement_of_an_alert_already_acknowledged_changes_nothing()
+    {
+        var alert = Published(Alert());
+        Assert.IsType<Ok>(alert.Acknowledge(Reply(alert, from: Phone), Owner, Now).Value);
+
+        Assert.IsType<Ok>(alert.Acknowledge(Reply(alert, from: OtherDesktop), Owner, Now.AddMinutes(1)).Value);
+
+        Assert.Equal(NotificationState.Acknowledged, alert.State);
+        Assert.Equal(Now, alert.SettledAt);
+        Assert.Equal(Phone, alert.AcknowledgedFromDeviceId);
+    }
+
+    [Fact]
+    public void An_acknowledgement_after_the_alert_closed_is_rejected_as_closed()
+    {
+        var alert = Published(Alert());
+        Assert.IsType<Ok>(alert.Close(Owner, "Run finished", Now).Value);
+
+        var result = Assert.IsType<Failure>(alert.Acknowledge(Reply(alert, from: Phone), Owner, Now.AddMinutes(1)).Value).Error;
+
+        Assert.Equal("reply.closed", result.Code);
+        Assert.Contains("alert", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(NotificationState.Closed, alert.State);
+        Assert.Null(alert.AcknowledgedFromDeviceId);
+    }
+
+    [Theory]
+    [InlineData("yes", null, null)]
+    [InlineData(null, "Seen it", null)]
+    [InlineData(null, null, "noted")]
+    public void An_acknowledgement_carrying_a_choice_text_or_note_is_invalid(string? choice, string? text, string? note)
+    {
+        var alert = Published(Alert());
+
+        var result = Assert.IsType<Failure>(alert.Acknowledge(Reply(alert, from: Phone, choices: choice is null ? [] : [choice], text: text, note: note), Owner, Now).Value).Error;
+
+        Assert.Equal("reply.invalid", result.Code);
+        Assert.Equal(NotificationState.Open, alert.State);
+    }
+
+    [Fact]
+    public void A_reply_to_a_question_is_no_acknowledgement()
+    {
+        var question = Published();
+
+        var result = Assert.IsType<Failure>(question.Acknowledge(Reply(question, from: Phone), Owner, Now).Value).Error;
+
+        Assert.Equal("notification.wrong_kind", result.Code);
+        Assert.Equal(NotificationState.Open, question.State);
+    }
+
+    [Fact]
+    public void Only_the_owner_instance_takes_a_viewers_acknowledgement()
+    {
+        var alert = Published(Alert());
+
+        var result = Assert.IsType<Failure>(alert.Acknowledge(Reply(alert, from: Phone), OtherDesktop, Now).Value).Error;
+
+        Assert.Equal("notification.not_owner", result.Code);
+        Assert.Equal(NotificationState.Open, alert.State);
     }
 
     [Fact]

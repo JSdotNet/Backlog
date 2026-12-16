@@ -18,7 +18,6 @@
 @implements IDisposable
 @inject GitHubIntegration GitHub
 @inject IAppFeatureSettings Features
-@inject AzureFoundrySettingsStore AzureFoundry
 @inject ClaudeSettingsStore Claude
 @* The connection probes are read off this rather than injected, so a host
    that composes none of them can still render the page. *@
@@ -40,7 +39,6 @@
                     Label="@AiProvidersOverview.Label(provider.Provider)"
                     Value="@AiProvidersOverview.Figure(provider)"
                     CssClass="@(provider.Configured ? "ai-provider-tile" : "ai-provider-tile ai-provider-tile--unset")"
-                    Footnote="@(!provider.Configured && provider.Provider == AiProvider.AzureFoundry ? AiProvidersOverview.AssistantNeedsFoundry : null)"
                     TestId="ai-provider-tile"
                     data-provider="@provider.Provider.ToString().ToLowerInvariant()"
                     data-configured="@(provider.Configured ? "true" : "false")">
@@ -62,7 +60,7 @@
 </div>
 
 @* The cards, in a row that wraps: Claude's on the left, because it is the tall
-   one with a page per organization; GitHub's and Azure Foundry's stacked on the
+   one with a page per organization; GitHub's on the
    right. A narrow window puts the right column under the left. *@
 <div class="ai-providers__cards">
     @if (UsageMetricsEnabled)
@@ -302,11 +300,9 @@
         </div>
     }
 
-    @if (UsageMetricsEnabled || AiAssistantEnabled)
+    @if (UsageMetricsEnabled)
     {
         <div class="ai-providers__column">
-        @if (UsageMetricsEnabled)
-        {
         <SettingsCard Title="GitHub usage API"
                       Description="What Backlog needs to read organization Copilot seat activity."
                       TestId="github-usage-settings">
@@ -390,212 +386,13 @@
                 Auto-saved. GitHub access and a per-account endpoint are set up on the Accounts tab, or by signing in with the GitHub CLI.
             </p>
         </SettingsCard>
-        }
-
-        @if (AiAssistantEnabled)
-        {
-        <SettingsCard Title="Azure Foundry AI"
-                      Description="Connect Backlog to an Azure Foundry chat deployment. The app sends the visible backlog content and your question to that deployment only when you ask."
-                      TestId="azure-foundry-settings">
-            @* The feature is on and the assistant still is not there: say why,
-               where the fields that fix it are. A note rather than a live region:
-               it is a standing state, not news, and is there when the page opens. *@
-            <Alert Message="@(AzureFoundry.Current.IsConfigured ? null : AssistantHiddenWarning)"
-                   BaseClass="setting__warning"
-                   Role="note"
-                   TestId="azure-foundry-assistant-hidden" />
-
-            <SetupSteps AriaLabel="Setting up Azure Foundry AI"
-                        TestId="azure-foundry-setup-steps"
-                        Steps="@AzureFoundrySetupSteps" />
-
-            <TextField Bare="true"
-                       LabelCssClass="setting__label"
-                       InputCssClass="setting__input"
-                       Label="Endpoint"
-                       Id="azure-foundry-endpoint"
-                       data-testid="azure-foundry-endpoint-input"
-                       Type="url"
-                       spellcheck="false"
-                       autocomplete="off"
-                       Placeholder="https://your-resource.openai.azure.com"
-                       Value="@_draftAzureFoundryEndpoint"
-                       ValueChanged="value => _draftAzureFoundryEndpoint = value"
-                       @onchange="ApplyAzureFoundryConnection"
-                       @onkeydown="OnAzureFoundryKeyDown" />
-
-            <TextField Bare="true"
-                       LabelCssClass="setting__label"
-                       InputCssClass="setting__input"
-                       Label="Deployment"
-                       Id="azure-foundry-deployment"
-                       data-testid="azure-foundry-deployment-input"
-                       spellcheck="false"
-                       autocomplete="off"
-                       Placeholder="gpt-5.4"
-                       Value="@_draftAzureFoundryDeployment"
-                       ValueChanged="value => _draftAzureFoundryDeployment = value"
-                       @onchange="ApplyAzureFoundryConnection"
-                       @onkeydown="OnAzureFoundryKeyDown" />
-
-            <TextField Bare="true"
-                       LabelCssClass="setting__label"
-                       InputCssClass="setting__input"
-                       Label="API version"
-                       Id="azure-foundry-api-version"
-                       data-testid="azure-foundry-api-version-input"
-                       spellcheck="false"
-                       autocomplete="off"
-                       Value="@_draftAzureFoundryApiVersion"
-                       ValueChanged="value => _draftAzureFoundryApiVersion = value"
-                       @onchange="ApplyAzureFoundryConnection"
-                       @onkeydown="OnAzureFoundryKeyDown" />
-
-            <TextField Bare="true"
-                       LabelCssClass="setting__label"
-                       InputCssClass="setting__input"
-                       Label="Transcription deployment"
-                       Id="azure-foundry-transcription-deployment"
-                       data-testid="azure-foundry-transcription-deployment-input"
-                       spellcheck="false"
-                       autocomplete="off"
-                       Placeholder="@AzureFoundryTranscriptionOptions.DefaultDeployment"
-                       Value="@_draftAzureFoundryTranscriptionDeployment"
-                       ValueChanged="value => _draftAzureFoundryTranscriptionDeployment = value"
-                       @onchange="ApplyAzureFoundryTranscriptionDeployment"
-                       @onkeydown="OnAzureFoundryTranscriptionKeyDown" />
-
-            @* Under the field it is fixed in: a deployment Foundry does not know shows
-               only as failures (local ADR 0049 §2). *@
-            <Alert BaseClass="setting__status"
-                   Role="status"
-                   Message="@TranscriptionFailureLine"
-                   TestId="azure-foundry-transcription-failure" />
-
-            <TextField Bare="true"
-                       LabelCssClass="setting__label"
-                       InputCssClass="setting__input"
-                       Label="API key"
-                       Id="azure-foundry-api-key"
-                       data-testid="azure-foundry-api-key-input"
-                       Type="password"
-                       spellcheck="false"
-                       autocomplete="off"
-                       Placeholder="@(AzureFoundry.Current.ApiKey is null ? "key" : "stored - hidden")"
-                       Value="@_draftAzureFoundryApiKey"
-                       ValueChanged="value => _draftAzureFoundryApiKey = value"
-                       @onchange="ApplyAzureFoundryApiKey"
-                       @onkeydown="OnAzureFoundryApiKeyDown" />
-
-            <p class="setting__status" data-testid="azure-foundry-status" role="status">
-                @if (_azureFoundryMessage is not null)
-                {
-                    <span>@_azureFoundryMessage</span>
-                }
-                else if (AzureFoundry.Current.IsConfigured)
-                {
-                    <span>AI is connected to <code>@AzureFoundry.Current.Deployment</code>.</span>
-                }
-                else
-                {
-                    <span>AI needs an endpoint, deployment, and API key before it can answer questions.</span>
-                }
-            </p>
-
-            @if (_azureFoundryCheck is { } foundryCheck)
-            {
-                <p class="setting__status" data-testid="azure-foundry-check-status" role="status">
-                    @if (foundryCheck.Passed)
-                    {
-                        <span>@foundryCheck.Summary</span>
-                    }
-                    else
-                    {
-                        <span class="setting__status--error">@foundryCheck.Summary</span>
-                    }
-                </p>
-            }
-
-            <div class="setting__actions">
-                <AppButton Variant="ButtonVariant.None"
-                           TestId="test-azure-foundry-button"
-                           Disabled="@(!AzureFoundry.Current.IsConfigured)"
-                           Busy="@_azureFoundryTesting"
-                           BusyLabel="Asking Azure Foundry"
-                           title="@(AzureFoundry.Current.IsConfigured ? null : "Fill in the endpoint, the deployment and the API key first.")"
-                           OnClick="TestAzureFoundryAsync">
-                    Test the connection
-                </AppButton>
-                <AppButton Variant="ButtonVariant.None"
-                           data-testid="azure-foundry-clear-key-button"
-                           Disabled="@(AzureFoundry.Current.ApiKey is null)"
-                           OnClick="ClearAzureFoundryApiKey">
-                    Forget API key
-                </AppButton>
-            </div>
-
-            <p class="setting__note">
-                The key is kept in <code>@AzureFoundry.SettingsPath</code> - outside the backlog folder, so it is never synced or committed with entries.
-            </p>
-
-            <h3 class="setting__subtitle">Spend</h3>
-            <p class="setting__body">
-                The Insights view's Cost section reads what this resource cost from Azure Cost
-                Management. Paste the resource ID of the Foundry account - or of its resource
-                group or subscription, to include everything in it.
-            </p>
-
-            <TextField Bare="true"
-                       LabelCssClass="setting__label"
-                       InputCssClass="setting__input"
-                       Label="Azure resource ID"
-                       Id="azure-foundry-cost-scope"
-                       data-testid="azure-foundry-cost-scope-input"
-                       spellcheck="false"
-                       autocomplete="off"
-                       Placeholder="/subscriptions/<id>/resourceGroups/<group>/providers/Microsoft.CognitiveServices/accounts/<name>"
-                       Value="@_draftAzureFoundryCostScope"
-                       ValueChanged="value => _draftAzureFoundryCostScope = value"
-                       @onchange="ApplyAzureFoundryCostScope"
-                       @onkeydown="OnAzureFoundryCostScopeKeyDown" />
-
-            <p class="setting__status" data-testid="azure-foundry-cost-status" role="status">
-                @if (AzureFoundry.Current.IsCostConfigured)
-                {
-                    <span>Spend is read for <code>@AzureFoundry.Current.CostScope</code>.</span>
-                }
-                else
-                {
-                    <span>Spend needs a resource ID before Insights can read it.</span>
-                }
-            </p>
-
-            <p class="setting__note">
-                No key is stored for this: spend is read with the Azure sign-in already on this
-                machine - the Azure CLI (<code>az login</code>), the Azure Developer CLI, or Visual
-                Studio - as an account with the Cost Management Reader role on the resource.
-            </p>
-        </SettingsCard>
-        }
         </div>
     }
 </div>
 
 @code {
-    private bool AiAssistantEnabled => Features.IsEnabled(AppFeatures.AiAssistant);
-
     private bool UsageMetricsEnabled => Features.IsEnabled(AppFeatures.UsageMetrics);
 
-    private const string AssistantHiddenWarning =
-        "Until both are filled in, the AI assistant stays hidden even though its feature is on.";
-
-    private string _draftAzureFoundryEndpoint = string.Empty;
-    private string _draftAzureFoundryDeployment = string.Empty;
-    private string _draftAzureFoundryApiVersion = AzureFoundrySettingsStore.DefaultApiVersion;
-    private string _draftAzureFoundryApiKey = string.Empty;
-    private string _draftAzureFoundryCostScope = string.Empty;
-    private string _draftAzureFoundryTranscriptionDeployment = AzureFoundryTranscriptionOptions.DefaultDeployment;
-    private string? _azureFoundryMessage;
     private string _draftGitHubUsageEndpoint = string.Empty;
     private string? _gitHubUsageMessage;
 
@@ -612,136 +409,6 @@
     /// <summary>Typed, never loaded. A stored key is not read back into its field -
     /// the placeholder is what says one is already there.</summary>
     private readonly Dictionary<string, string> _draftClaudeApiKeys = new(StringComparer.Ordinal);
-
-    /// <summary>What Azure Foundry said the last time the connection was tested.
-    /// Not persisted, and forgotten the moment any field under it changes.</summary>
-    private AzureFoundryCheck? _azureFoundryCheck;
-
-    private bool _azureFoundryTesting;
-
-    private const string FoundryPortalUrl = "https://ai.azure.com";
-
-    private IReadOnlyList<SetupStep> AzureFoundrySetupSteps =>
-    [
-        new("Enter the endpoint of your Azure Foundry resource", !string.IsNullOrWhiteSpace(AzureFoundry.Current.Endpoint),
-            "The resource's URL, as the Foundry portal shows it under Keys and endpoint.",
-            FoundryPortalUrl, "Open the Azure Foundry portal"),
-        new("Name the chat deployment to ask", !string.IsNullOrWhiteSpace(AzureFoundry.Current.Deployment),
-            "The deployment name, not the model name - the two differ when a deployment was renamed."),
-        new("Paste one of the resource's API keys", !string.IsNullOrWhiteSpace(AzureFoundry.Current.ApiKey),
-            "From the same Keys and endpoint page."),
-        new("Test the connection", _azureFoundryCheck?.Passed == true,
-            "Sends one small question to the deployment, so the endpoint, the deployment, the API version and the key are proved together.")
-    ];
-
-    private async Task TestAzureFoundryAsync()
-    {
-        if (_azureFoundryTesting) return;
-
-        _azureFoundryTesting = true;
-        _azureFoundryCheck = null;
-
-        try
-        {
-            var probe = Services.GetService<IAzureFoundryConnectionProbe>();
-            _azureFoundryCheck = probe is null
-                ? new AzureFoundryCheck(false, "This host cannot test an Azure Foundry connection.")
-                : await probe.TestConnectionAsync();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _azureFoundryCheck = new AzureFoundryCheck(false, $"Couldn't ask Azure Foundry: {ex.Message}");
-        }
-        finally
-        {
-            _azureFoundryTesting = false;
-        }
-    }
-
-    private void ApplyAzureFoundryConnection()
-    {
-        _azureFoundryCheck = null;
-        var error = AzureFoundry.SetConnection(
-            _draftAzureFoundryEndpoint,
-            _draftAzureFoundryDeployment,
-            null,
-            _draftAzureFoundryApiVersion);
-        _azureFoundryMessage = error ?? "Azure Foundry settings updated.";
-        SyncAzureFoundryDrafts();
-    }
-
-    private void ApplyAzureFoundryApiKey()
-    {
-        if (string.IsNullOrWhiteSpace(_draftAzureFoundryApiKey)) return;
-
-        _azureFoundryCheck = null;
-        var error = AzureFoundry.SetApiKey(_draftAzureFoundryApiKey);
-        _azureFoundryMessage = error ?? "Azure Foundry API key stored.";
-        _draftAzureFoundryApiKey = string.Empty;
-        SyncAzureFoundryDrafts();
-    }
-
-    private void ClearAzureFoundryApiKey()
-    {
-        _azureFoundryCheck = null;
-        var error = AzureFoundry.ClearApiKey();
-        _azureFoundryMessage = error ?? "Azure Foundry API key forgotten.";
-        _draftAzureFoundryApiKey = string.Empty;
-        SyncAzureFoundryDrafts();
-    }
-
-    private void OnAzureFoundryKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter") ApplyAzureFoundryConnection();
-        else if (e.Key == "Escape") SyncAzureFoundryDrafts();
-    }
-
-    private void OnAzureFoundryApiKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter") ApplyAzureFoundryApiKey();
-        else if (e.Key == "Escape") _draftAzureFoundryApiKey = string.Empty;
-    }
-
-    /// <summary>Idempotent, like the connection above it: Enter raises keydown
-    /// and then change, and the second call stores what the first did.</summary>
-    private void ApplyAzureFoundryCostScope()
-    {
-        var error = AzureFoundry.SetCostScope(_draftAzureFoundryCostScope);
-        _azureFoundryMessage = error ?? (AzureFoundry.Current.IsCostConfigured
-            ? "Azure Foundry cost scope updated."
-            : "Azure Foundry cost scope cleared.");
-        SyncAzureFoundryDrafts();
-    }
-
-    /// <summary>The deployment a meeting recording on a note is transcribed by (local ADR
-    /// 0049 §2). Blank goes back to the default; idempotent, for Enter's two events.</summary>
-    private void ApplyAzureFoundryTranscriptionDeployment()
-    {
-        var error = AzureFoundry.SetTranscriptionDeployment(_draftAzureFoundryTranscriptionDeployment);
-        _azureFoundryMessage = error ?? "Azure Foundry transcription deployment updated.";
-        SyncAzureFoundryDrafts();
-    }
-
-    private void OnAzureFoundryTranscriptionKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter") ApplyAzureFoundryTranscriptionDeployment();
-        else if (e.Key == "Escape") SyncAzureFoundryDrafts();
-    }
-
-    private void OnAzureFoundryCostScopeKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter") ApplyAzureFoundryCostScope();
-        else if (e.Key == "Escape") SyncAzureFoundryDrafts();
-    }
-
-    private void SyncAzureFoundryDrafts()
-    {
-        _draftAzureFoundryEndpoint = AzureFoundry.Current.Endpoint ?? string.Empty;
-        _draftAzureFoundryDeployment = AzureFoundry.Current.Deployment ?? string.Empty;
-        _draftAzureFoundryApiVersion = AzureFoundry.Current.ApiVersion;
-        _draftAzureFoundryCostScope = AzureFoundry.Current.CostScope ?? string.Empty;
-        _draftAzureFoundryTranscriptionDeployment = AzureFoundry.Current.TranscriptionDeployment;
-    }
 
     /// <summary>The account whose subpage is open - the chosen one while it still
     /// exists, otherwise the first. The store never leaves the list empty, so there
@@ -1010,15 +677,15 @@
 
     /// <summary>
     /// The providers this page offers, in the order the tiles and the headline
-    /// name them. Claude and GitHub come with the Usage metrics feature, Azure
-    /// Foundry with the AI assistant - the same rule that decides which cards are
-    /// drawn, so a tile never stands over a card that is not there.
+    /// name them. Claude and GitHub come with the Usage metrics feature - the same
+    /// rule that decides which cards are drawn, so a tile never stands over a card
+    /// that is not there.
     /// </summary>
     private IReadOnlyList<AiProviderState> Providers
     {
         get
         {
-            var providers = new List<AiProviderState>(3);
+            var providers = new List<AiProviderState>(2);
 
             if (UsageMetricsEnabled)
             {
@@ -1041,15 +708,6 @@
                     _reads?.For(UsageSource.GitHub)));
             }
 
-            if (AiAssistantEnabled)
-            {
-                providers.Add(new AiProviderState(
-                    AiProvider.AzureFoundry,
-                    AzureFoundry.Current.IsConfigured,
-                    LastRead: AiProvidersOverview.Combine(
-                        _reads?.All.Where(read => read.Key.Provider == SpendProvider.AzureFoundry).Select(read => (UsageReadStatus?)read.Value) ?? [])));
-            }
-
             return providers;
         }
     }
@@ -1064,26 +722,8 @@
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
         if (_reads is not null) _reads.Changed += OnUsageRead;
 
-        SyncAzureFoundryDrafts();
         SyncUsageEndpointDrafts();
     }
-
-    /// <summary>The last recording this desktop failed to transcribe, read once as the page
-    /// opens, where the host keeps transcription records; null when none failed.</summary>
-    private Backlog.Modules.Inbox.Abstractions.Services.InboxTranscriptionFailureDto? _transcriptionFailure;
-
-    protected override async Task OnInitializedAsync()
-    {
-        if (Services.GetService<Backlog.Modules.Inbox.Abstractions.Services.IInboxTranscriptionRecords>() is { } transcriptions)
-        {
-            _transcriptionFailure = await transcriptions.LatestFailureAsync();
-        }
-    }
-
-    private string? TranscriptionFailureLine =>
-        _transcriptionFailure is { } failure
-            ? $"Last transcription failed {AiProvidersOverview.Ago(failure.At, Now)}: {failure.LastReason}"
-            : null;
 
     public void Dispose()
     {

@@ -3,14 +3,14 @@ using System.Reflection;
 namespace JSdotNet.Domain.Testing;
 
 /// <summary>
-/// Finds the <c>RuleAdapter</c>s of <c>JSdotNet.Domain.Validation</c> — what a
+/// Finds the <c>RuleAdapter</c>s of <c>JSdotNet.Validation</c> — what a
 /// <c>[Rule&lt;TAdapter&gt;]</c> asks — and the rule each one asks. They are recognised by their
 /// base type's name, so the proof kit takes no dependency on the validation package.
 /// </summary>
 public static class RuleAdapters
 {
     /// <summary>The full name of the base every adapter derives from.</summary>
-    public const string AdapterBaseTypeName = "JSdotNet.Domain.Validation.RuleAdapter";
+    public const string AdapterBaseTypeName = "JSdotNet.Validation.RuleAdapter";
 
     /// <summary>Whether <paramref name="type"/> derives from <c>RuleAdapter</c>.</summary>
     /// <param name="type">Any type.</param>

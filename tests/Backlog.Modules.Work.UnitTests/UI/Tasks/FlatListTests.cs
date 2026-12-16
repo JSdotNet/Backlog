@@ -336,6 +336,45 @@ public sealed class FlatListTests
     }
 
     [Fact]
+    public async Task Delete_closes_the_plan_views_selection_line_and_takes_the_picked_rows()
+    {
+        var seeded = await SeedAsync();
+        using var host = seeded.Host;
+
+        var pane = RenderRail(host);
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='zta']").Click();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='plan-expanded']")));
+        await pane.Find("[data-testid='flat-select-new-plan']").ClickAsync(new());
+
+        foreach (var row in new[] { seeded.PlanEntry, seeded.PlanEntryOnMyDay })
+        {
+            var box = pane.FindAll("[data-testid='plan-section-row']")
+                .Select(wrap => wrap.QuerySelector($"[data-task-id='{row.TaskId}']") is null ? null : wrap.QuerySelector("[data-testid='plan-section-row-select'] input"))
+                .FirstOrDefault(found => found is not null);
+            Assert.NotNull(box);
+            await box.ChangeAsync(new() { Value = true });
+        }
+
+        pane.WaitForAssertion(() =>
+        {
+            var line = pane.Find("[data-testid='flat-selection']");
+            var delete = Assert.Single(line.QuerySelectorAll("[data-testid='bulk-delete']"));
+            Assert.Same(delete, line.Children[^1]);
+            Assert.Contains("Delete 2 tasks", delete.TextContent, StringComparison.Ordinal);
+            Assert.Contains("btn--danger", delete.ClassName, StringComparison.Ordinal);
+        });
+
+        await pane.Find("[data-testid='flat-selection'] [data-testid='bulk-delete']").ClickAsync(new());
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain(host.State.Rows, row => row.TaskId == seeded.PlanEntry.TaskId || row.TaskId == seeded.PlanEntryOnMyDay.TaskId);
+            Assert.Contains(host.State.Rows, row => row.TaskId == seeded.Runbook.TaskId);
+            Assert.Equal(0, host.State.SelectionCount);
+        });
+    }
+
+    [Fact]
     public async Task Clear_lets_go_of_the_selection_and_the_line_goes()
     {
         var seeded = await SeedAsync();

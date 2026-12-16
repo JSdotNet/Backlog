@@ -18,8 +18,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// because what these tests are about is the pane — which rows a slice shows,
 /// what a chip does, which acts a detail offers — and the module's own rules
 /// are pinned in <c>Backlog.Modules.Inbox.UnitTests</c>. A fake also answers
-/// the two questions a real module cannot be made to answer on cue: whether
-/// the plan drafter is available, and what routing produced.
+/// what a real module cannot be made to answer on cue: what routing produced.
 /// </para>
 /// </summary>
 internal static class InboxTestHost
@@ -119,15 +118,6 @@ internal sealed class FakeInboxItems : IInboxItems
     private readonly List<InboxListDto> _lists = [];
     private readonly List<InboxGroupDto> _groups = [];
 
-    /// <summary>What "Create plan" can do. Unavailable by default with a reason,
-    /// which is the harness's own first-run state.</summary>
-    public (bool Available, string? Reason) PlanDrafterAvailability { get; set; } =
-        (false, "Configure Azure Foundry in Settings to create plans.");
-
-    /// <summary>Whether a triage advisor can run. Off by default — the state
-    /// of an app with no Foundry, where no AI triage surface is drawn.</summary>
-    public bool TriageAdvisorAvailable { get; set; }
-
     /// <summary>Why To Brain cannot be taken; null by default, a Brain that can
     /// take a note.</summary>
     public string? BrainUnavailableReason { get; set; }
@@ -142,51 +132,6 @@ internal sealed class FakeInboxItems : IInboxItems
     public Task<InboxBrainUnfiledDto?> BrainUnfiledNotesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(BrainUnfiled);
 
-    /// <summary>What the advisor answers per item; an item with no entry is
-    /// answered with no cards.</summary>
-    public Dictionary<Guid, Result<InboxTriageAdviceDto>> TriageAdvice { get; } = [];
-
-    /// <summary>What the pass answers.</summary>
-    public Result<InboxTriagePassDto> TriagePassAnswer { get; set; } = Result.Success(InboxTriagePassDto.Nothing);
-
-    /// <summary>Thrown by both triage asks instead of answering, for the
-    /// "a call throws" path.</summary>
-    public Exception? TriageThrows { get; set; }
-
-    /// <summary>Every ask for cards, by item, with the repositories it carried.</summary>
-    public List<(Guid Id, IReadOnlyList<string>? Repositories)> AdviceRequests { get; } = [];
-
-    /// <summary>Every ask for the pass, with the items and repositories it carried.</summary>
-    public List<(IReadOnlyList<Guid> Ids, IReadOnlyList<string>? Repositories)> PassRequests { get; } = [];
-
-    /// <summary>Awaited before the cards are answered, so a test can act while
-    /// the call is out. Null answers at once.</summary>
-    public Func<Task>? BeforeTriageAdvice { get; set; }
-
-    public async Task<Result<InboxTriageAdviceDto>> AdviseTriageAsync(Guid id, IReadOnlyList<string>? repositories = null, CancellationToken cancellationToken = default)
-    {
-        AdviceRequests.Add((id, repositories));
-        if (BeforeTriageAdvice is { } before) await before();
-        if (TriageThrows is { } thrown) throw thrown;
-        if (!TriageAdvisorAvailable) return Result.Failure<InboxTriageAdviceDto>(InboxErrors.TriageNotConfigured);
-
-        return TriageAdvice.TryGetValue(id, out var answer) ? answer : Result.Success(InboxTriageAdviceDto.None(id));
-    }
-
-    /// <summary>Awaited before the pass answers, so a test can act while it
-    /// is out. Null answers at once.</summary>
-    public Func<Task>? BeforeTriagePass { get; set; }
-
-    public async Task<Result<InboxTriagePassDto>> ProposeTriagePassAsync(IReadOnlyList<Guid> ids, IReadOnlyList<string>? repositories = null, CancellationToken cancellationToken = default)
-    {
-        PassRequests.Add((ids, repositories));
-        if (BeforeTriagePass is { } before) await before();
-        if (TriageThrows is { } thrown) throw thrown;
-        if (!TriageAdvisorAvailable) return Result.Failure<InboxTriagePassDto>(InboxErrors.TriageNotConfigured);
-
-        return TriagePassAnswer;
-    }
-
     /// <summary>The clock captures are stamped with; advanced by a test that
     /// cares about order.</summary>
     public DateTimeOffset Now { get; set; } = new(2026, 9, 14, 9, 0, 0, TimeSpan.Zero);
@@ -194,12 +139,6 @@ internal sealed class FakeInboxItems : IInboxItems
     /// <summary>Called when an item is routed, before the result is returned —
     /// where a test stands in for the adapter that writes the backlog.</summary>
     public Action<InboxItemDto, IReadOnlyList<Guid>>? OnRouted { get; set; }
-
-    /// <summary>How many entries "Create plan" pretends to import.</summary>
-    public int PlanEntries { get; set; } = 2;
-
-    /// <summary>Whether each "Create plan" asked for a project note, in order.</summary>
-    public List<bool> PlanProjectNoteAsks { get; } = [];
 
     /// <summary>The next capture's kind and URL, for a test seeding a video or
     /// an article through the capture field. Reset after one use.</summary>
@@ -503,31 +442,6 @@ internal sealed class FakeInboxItems : IInboxItems
         });
     }
 
-    /// <summary>Every merge asked of the port, by item and task.</summary>
-    public List<(Guid Id, Guid TaskId)> Merges { get; } = [];
-
-    /// <summary>The module's merge, restated: only an open item, archived as a
-    /// duplicate of the task. The comment is the adapter's and has its own tests.</summary>
-    public Task<Result> MergeIntoTaskAsync(Guid id, Guid taskId, CancellationToken cancellationToken = default)
-    {
-        Merges.Add((id, taskId));
-
-        if (Fails("merge", id, out var refused)) return Task.FromResult(Result.Failure(refused));
-
-        if (Find(id) is { } item && (item.Routing is not null || item.Status is not (InboxStatus.Unprocessed or InboxStatus.Deferred)))
-        {
-            return Task.FromResult(Result.Failure(InboxErrors.InvalidTransition("Only an open item can be merged.")));
-        }
-
-        return Update(id, current => current with
-        {
-            Status = InboxStatus.Archived,
-            DeferredUntil = null,
-            DuplicateOf = taskId,
-            DuplicateOfTask = true,
-        });
-    }
-
     /// <summary>Every id deleted, in order.</summary>
     public List<Guid> Deleted { get; } = [];
 
@@ -714,40 +628,6 @@ internal sealed class FakeInboxItems : IInboxItems
         if (BeforeRoute is { } gate) await gate();
 
         if (Fails("route", id, out var refused)) return Result.Failure<InboxRoutedDto>(refused);
-
-        if (Find(id) is not { } item) return Result.Failure<InboxRoutedDto>(InboxErrors.ItemNotFound);
-        if (item.Routing is not null) return Result.Failure<InboxRoutedDto>(InboxErrors.InvalidTransition("Already routed."));
-
-        var taskIds = Enumerable.Range(0, Math.Max(1, item.RepoIds.Count)).Select(_ => Guid.NewGuid()).ToList();
-        OnRouted?.Invoke(item, taskIds);
-
-        await Update(id, current => current with
-        {
-            Status = InboxStatus.Triaged,
-            Routing = new InboxRoutingDto(RoutingDomain.Tasks, current.RepoIds, taskIds, Now)
-        });
-
-        return new InboxRoutedDto(id, taskIds);
-    }
-
-    /// <summary>Every "Add to an existing plan…" route asked for, in order: the
-    /// item and the plan tag it carried.</summary>
-    public List<(Guid Id, string PlanTag)> PlanRoutes { get; } = [];
-
-    /// <summary>The module's route into an existing plan, restated: refused
-    /// through <see cref="FailAct"/> under <c>"route-to-plan"</c>, else the item is
-    /// routed as Move to backlog routes it.</summary>
-    /// <summary>Items whose route into a plan throws instead of answering, for
-    /// the "a call throws part way" path.</summary>
-    public HashSet<Guid> ThrowOnPlanRoute { get; } = [];
-
-    public async Task<Result<InboxRoutedDto>> RouteToPlanAsync(Guid id, string planTag, CancellationToken cancellationToken = default)
-    {
-        PlanRoutes.Add((id, planTag));
-        if (BeforeRoute is { } gate) await gate();
-        if (ThrowOnPlanRoute.Contains(id)) throw new HttpRequestException("refused");
-
-        if (Fails("route-to-plan", id, out var refused)) return Result.Failure<InboxRoutedDto>(refused);
 
         if (Find(id) is not { } item) return Result.Failure<InboxRoutedDto>(InboxErrors.ItemNotFound);
         if (item.Routing is not null) return Result.Failure<InboxRoutedDto>(InboxErrors.InvalidTransition("Already routed."));
@@ -1001,36 +881,6 @@ internal sealed class FakeInboxItems : IInboxItems
         }));
     }
 
-    /// <summary>What the drafter's order says, as the module would hand it back
-    /// — which edges it infers is the module's and the adapter's business.</summary>
-    public List<ProposedDependency> InferredDependencies { get; } = [];
-
-    /// <summary>When set, the order is refused with this error instead.</summary>
-    public Error? InferFailsWith { get; set; }
-
-    /// <summary>Every order asked of the port, with the tag and the repositories.</summary>
-    public List<(IReadOnlyList<Guid> Ids, string PlanTag, IReadOnlyDictionary<Guid, IReadOnlyList<string>>? Repositories)> OrderRequests { get; } = [];
-
-    /// <summary>Held open until completed, so a test can look at the panel
-    /// while the order is out. Null answers at once.</summary>
-    public TaskCompletionSource? HoldInfer { get; set; }
-
-    public async Task<Result<IReadOnlyList<ProposedDependency>>> InferBatchOrderAsync(
-        IReadOnlyList<Guid> ids,
-        string planTag,
-        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? repositories = null,
-        CancellationToken cancellationToken = default)
-    {
-        OrderRequests.Add((ids, planTag, repositories));
-
-        if (HoldInfer is { } hold) await hold.Task;
-
-        if (!PlanDrafterAvailability.Available) return InboxErrors.PlanNotConfigured(PlanDrafterAvailability.Reason);
-        if (InferFailsWith is { } error) return error;
-
-        return Result.Success<IReadOnlyList<ProposedDependency>>([.. InferredDependencies]);
-    }
-
     /// <summary>A new tag named after the list or <c>inbox-batch</c>, or null
     /// for a list that is gone.</summary>
     private string? PlanTagFor(Guid? listId, string? planTitle)
@@ -1116,33 +966,6 @@ internal sealed class FakeInboxItems : IInboxItems
         }
 
         return new InboxBatchRoutedDto(tag, routed, failed) { Archived = archived };
-    }
-
-    public async Task<Result<InboxRoutedDto>> CreatePlanAsync(Guid id, bool startProjectNote = false, CancellationToken cancellationToken = default)
-    {
-        PlanProjectNoteAsks.Add(startProjectNote);
-
-        if (!PlanDrafterAvailability.Available)
-        {
-            return Result.Failure<InboxRoutedDto>(InboxErrors.PlanNotConfigured(PlanDrafterAvailability.Reason));
-        }
-
-        if (Find(id) is not { } item) return Result.Failure<InboxRoutedDto>(InboxErrors.ItemNotFound);
-        if (startProjectNote && BrainUnavailableReason is { } brainReason)
-        {
-            return Result.Failure<InboxRoutedDto>(InboxErrors.BrainUnavailable(brainReason));
-        }
-
-        var taskIds = Enumerable.Range(0, PlanEntries).Select(_ => Guid.NewGuid()).ToList();
-        OnRouted?.Invoke(item, taskIds);
-
-        await Update(id, current => current with
-        {
-            Status = InboxStatus.Triaged,
-            Routing = new InboxRoutingDto(RoutingDomain.Tasks, current.RepoIds, taskIds, Now)
-        });
-
-        return new InboxRoutedDto(id, taskIds, startProjectNote ? "projects/" + item.Title.ToLowerInvariant().Replace(' ', '-') + ".md" : null);
     }
 
     public Task<Result<InboxListDto>> CreateListAsync(string name, Guid? groupId = null, CancellationToken cancellationToken = default)
@@ -1258,8 +1081,8 @@ internal sealed class FakeInboxItems : IInboxItems
         return _items[index];
     }
 
-    /// <summary>Writes an item behind the pane's back, as a worker outside it does — the
-    /// recording transcription worker appending a transcript and taking the file off.</summary>
+    /// <summary>Writes an item behind the pane's back, as a writer outside it does — the
+    /// recording write-back appending a transcript and taking the file off.</summary>
     public void Rewrite(Guid itemId, Func<InboxItemDto, InboxItemDto> change)
     {
         if (Update(itemId, change).Result.Value is Failure) throw new InvalidOperationException($"No seeded item {itemId}.");
@@ -1285,23 +1108,6 @@ internal sealed class FakeInboxItems : IInboxItems
             Ok => updated,
             Failure => updated,
         };
-    }
-
-    /// <summary>The recordings Retry sent to transcription again, in order.</summary>
-    public List<Guid> RetriedTranscriptions { get; } = [];
-
-    /// <summary>The module's Retry on a recording whose transcription failed three times:
-    /// the failure record is cleared, so the row drops it on the reload.</summary>
-    public Task<Result> RetryTranscriptionAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)
-    {
-        RetriedTranscriptions.Add(attachmentId);
-
-        return Update(id, item => item with
-        {
-            Attachments = [.. item.Attachments.Select(attachment => attachment.Id != attachmentId
-                ? attachment
-                : attachment with { TranscriptionFailure = null })],
-        });
     }
 
     public Task<Result<byte[]>> ReadAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default) =>

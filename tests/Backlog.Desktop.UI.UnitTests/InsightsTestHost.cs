@@ -49,11 +49,6 @@ internal static class InsightsTestHost
         services.AddSingleton<IWorkingHoursSettings>(new FixedWorkingHours());
         services.AddSingleton<IUsageResetSettings>(new NoUsageReset());
 
-        // The pane publishes its scope here for the Ask AI source, and injects it
-        // hard the way the application hosts compose it. The source itself is
-        // not registered: a shell test decides for itself which areas answer.
-        services.AddScoped<InsightsScopeInView>();
-
         return services;
     }
 

@@ -383,22 +383,17 @@ public sealed class DevbookPaneBrainInboxQueueTests
 
         public string? CreateTaskUnavailableReason => null;
 
-        public string? PlanUnavailableReason => "No plan drafter is configured.";
-
         public Task<BrainPickupResult> CreateTaskAsync(string notePath, string? line = null, CancellationToken cancellationToken = default)
         {
             Tasks.Add(notePath);
-            return Task.FromResult(new BrainPickupResult(BrainPickupOutcome.Linked, [Guid.NewGuid()], null, "Task created, and the note lists it."));
+            return Task.FromResult(new BrainPickupResult(BrainPickupOutcome.Linked, [Guid.NewGuid()], "Task created, and the note lists it."));
         }
 
         public Task<BrainPickupResult> CreateTasksAsync(string notePath, IReadOnlyList<string> lines, string? life, CancellationToken cancellationToken = default)
         {
             Batches.Add((notePath, lines, life));
-            return Task.FromResult(new BrainPickupResult(BrainPickupOutcome.Linked, [.. lines.Select(_ => Guid.NewGuid())], null, $"{lines.Count} tasks created, and the note lists them."));
+            return Task.FromResult(new BrainPickupResult(BrainPickupOutcome.Linked, [.. lines.Select(_ => Guid.NewGuid())], $"{lines.Count} tasks created, and the note lists them."));
         }
-
-        public Task<BrainPickupResult> PlanProjectAsync(string notePath, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
 
         public List<(IReadOnlyList<string> Ids, string From, string To)> Repoints { get; } = [];
 

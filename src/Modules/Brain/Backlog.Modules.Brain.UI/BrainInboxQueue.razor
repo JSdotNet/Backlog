@@ -12,8 +12,7 @@
     the pane leaves the menu out beside it (IDevbookPaneMode.DrawsWholeTab).
 
     Every move goes through IBrainInbox, which writes what tend-brain writes; the
-    task and plan outcomes go through IBrainPickup, as the note panel's Create task
-    and Plan this project do.
+    task outcomes go through IBrainPickup, as the note panel's Create task does.
 *@
 
 <div class="brain-inbox" data-testid="brain-inbox">
@@ -121,7 +120,7 @@
                 <span class="brain-inbox__label">Or decide what it is</span>
                 <div class="brain-inbox__outcomes" role="group" aria-label="Clarify outcomes" data-testid="brain-inbox-outcomes">
                     @Outcome("task", "Task", "One next action", TaskReason, TaskAsync)
-                    @Outcome("project", "Project", "Several steps → plan", ProjectReason, ProjectAsync)
+                    @Outcome("project", "Project", "Several steps", ProjectsFolder is null ? "This Brain has no projects area." : null, () => FileAsync(ProjectsFolder!, "project"))
                     @Outcome("reference", "Reference", "Area or Resource", _destinations.Count == 0 ? NoDestinations : null, ReferenceAsync)
                     @Outcome("someday", "Someday", "Not committed", SomedayFolder is null ? "This Brain has no someday area." : null, () => FileAsync(SomedayFolder!, "someday"))
                     @Outcome("journal", "Journal", "Dated, personal", null, JournalAsync)
@@ -331,11 +330,6 @@
 
     private string? TaskReason => _pickup is null ? "The backlog is not available here." : _pickup.CreateTaskUnavailableReason;
 
-    private string? ProjectReason =>
-        _pickup is null ? "The backlog is not available here."
-        : ProjectsFolder is null ? "This Brain has no projects area."
-        : _pickup.PlanUnavailableReason;
-
     private string? ProjectsFolder => FolderNamed(BrainNoteDestinations.ProjectsFolder, "Projects");
 
     private string? SomedayFolder => FolderNamed("someday", "Someday");
@@ -511,19 +505,6 @@
             return made.Outcome is BrainPickupOutcome.Failed
                 ? ($"The note is in {move.Processed}, but no task was made: {made.Message}", true, true)
                 : ($"{made.Message} The original is in {move.Processed}.", made.Outcome is not BrainPickupOutcome.Linked, true);
-        });
-
-    /// <summary>Project: the note filed into the projects area, then Plan this
-    /// project on the filed copy.</summary>
-    private Task ProjectAsync() =>
-        RunAsync("project", async path =>
-        {
-            var move = await Inbox.FileAsync(path, ProjectsFolder!);
-            if (!move.Moved) return (move.Error!, true, false);
-
-            await RepointAsync(path, move.Written!);
-            var planned = await _pickup!.PlanProjectAsync(move.Written!);
-            return ($"Filed at {move.Written}. {planned.Message}", planned.Outcome is not BrainPickupOutcome.Linked, true);
         });
 
     private Task CreateTasksAsync() =>

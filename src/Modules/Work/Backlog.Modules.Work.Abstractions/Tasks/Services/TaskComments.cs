@@ -8,10 +8,9 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// Commenting on a backlog entry: a dated line appended to the entry's own
 /// prose, its steps left where they are, and a usage event recorded beside it.
 /// <para>
-/// One rule for every caller. The <c>backlog</c> MCP server's <c>comment</c>
-/// tool writes through it, and so does the Inbox's "merge into a task", over
-/// the adapter that answers its backlog port — so a comment reads the same and
-/// is refused for the same reasons whoever wrote it. Written over
+/// One rule for every caller: the <c>backlog</c> MCP server's <c>comment</c>
+/// tool writes through it, so a comment reads the same and is refused for the
+/// same reasons whoever wrote it. Written over
 /// <see cref="ITaskItems"/> rather than added to it: a comment is a save of the
 /// entry's text and a usage event, both of which the port already publishes,
 /// and the port is implemented by every host's test doubles.

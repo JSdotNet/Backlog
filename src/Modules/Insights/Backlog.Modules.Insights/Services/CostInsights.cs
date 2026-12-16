@@ -24,7 +24,6 @@ namespace Backlog.Modules.Insights.Services;
 public sealed class CostInsights(
     IClaudeSpendSource claude,
     ICopilotSpendSource copilot,
-    IAzureFoundrySpendSource azureFoundry,
     TimeProvider time,
     ISpendBudgetSettings? budgets = null) : ICostInsights
 {
@@ -34,8 +33,7 @@ public sealed class CostInsights(
     private static readonly SpendProvider[] Providers =
     [
         SpendProvider.Claude,
-        SpendProvider.Copilot,
-        SpendProvider.AzureFoundry
+        SpendProvider.Copilot
     ];
 
     /// <summary>
@@ -144,9 +142,7 @@ public sealed class CostInsights(
                 ReadAsync(SpendProvider.Claude, claude.GetAvailabilityAsync,
                     token => claude.GetSpendAsync(window.From, window.To, token), shared),
                 ReadAsync(SpendProvider.Copilot, copilot.GetAvailabilityAsync,
-                    token => copilot.GetSpendAsync(window.From, window.To, token), shared),
-                ReadAsync(SpendProvider.AzureFoundry, azureFoundry.GetAvailabilityAsync,
-                    token => azureFoundry.GetSpendAsync(window.From, window.To, token), shared)
+                    token => copilot.GetSpendAsync(window.From, window.To, token), shared)
             };
 
             // Concurrently: they share no credential and no endpoint, so there is
@@ -208,8 +204,8 @@ public sealed class CostInsights(
     }
 
     /// <summary>
-    /// Last month's reports for the providers that report by the day — Claude and Azure
-    /// Foundry — under a cache key of their own.
+    /// Last month's report for the provider that reports by the day — Claude — under a
+    /// cache key of its own.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -237,9 +233,7 @@ public sealed class CostInsights(
             var reads = new[]
             {
                 ReadAsync(SpendProvider.Claude, claude.GetAvailabilityAsync,
-                    token => claude.GetSpendAsync(window.From, window.To, token), shared),
-                ReadAsync(SpendProvider.AzureFoundry, azureFoundry.GetAvailabilityAsync,
-                    token => azureFoundry.GetSpendAsync(window.From, window.To, token), shared)
+                    token => claude.GetSpendAsync(window.From, window.To, token), shared)
             };
 
             return (IReadOnlyList<SpendAnswer>)await Task.WhenAll(reads).ConfigureAwait(false);
@@ -273,7 +267,7 @@ public sealed class CostInsights(
         var reasons = answers.Select(answer => answer.Reason).Where(reason => !string.IsNullOrWhiteSpace(reason)).ToList();
 
         return reasons.Count == 0
-            ? $"None of {SpendProvider.Claude.DisplayName()}, {SpendProvider.Copilot.DisplayName()} or {SpendProvider.AzureFoundry.DisplayName()} usage reporting is configured."
+            ? $"Neither {SpendProvider.Claude.DisplayName()} nor {SpendProvider.Copilot.DisplayName()} usage reporting is configured."
             : string.Join(" ", reasons);
     }
 
@@ -510,9 +504,8 @@ public sealed class CostInsights(
 
     /// <summary>
     /// The currency to label an axis with. Anthropic and GitHub report United
-    /// States dollars; Azure bills in the subscription's currency, which for a
-    /// European subscription is not that. When they disagree the axis says
-    /// "mixed" rather than picking one and hoping.
+    /// States dollars, but a report is taken in whatever currency it carries. When
+    /// they disagree the axis says "mixed" rather than picking one and hoping.
     /// </summary>
     private static string CurrencyOf(IReadOnlyList<SpendAnswer> answers)
     {

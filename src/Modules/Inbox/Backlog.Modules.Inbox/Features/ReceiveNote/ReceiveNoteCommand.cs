@@ -45,7 +45,6 @@ public sealed class ReceiveNoteCommandHandler(
     IInboxAttachmentSource? attachmentSource = null,
     IInboxAttachmentFiles? attachmentFiles = null,
     ILogger<ReceiveNoteCommandHandler>? logger = null,
-    IInboxRecordingQueue? recordings = null,
     IInboxJournalSink? journal = null)
     : ICommandHandler<ReceiveNoteCommand, Result<InboxIntakeOutcome>>
 {
@@ -97,7 +96,7 @@ public sealed class ReceiveNoteCommandHandler(
         // meanwhile.
         if (changed || added > 0) await items.SaveAsync(existing, cancellationToken).ConfigureAwait(false);
 
-        await FetchAndKeepAsync(existing, cancellationToken).ConfigureAwait(false);
+        await FetchAsync(existing, cancellationToken).ConfigureAwait(false);
 
         await DeliverJournalAsync(existing, cancellationToken).ConfigureAwait(false);
 
@@ -166,7 +165,7 @@ public sealed class ReceiveNoteCommandHandler(
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 
-        await FetchAndKeepAsync(item, cancellationToken).ConfigureAwait(false);
+        await FetchAsync(item, cancellationToken).ConfigureAwait(false);
 
         await DeliverJournalAsync(item, cancellationToken).ConfigureAwait(false);
 
@@ -237,21 +236,6 @@ public sealed class ReceiveNoteCommandHandler(
     /// reader may have edited it on this desktop while the files came down, and a
     /// save of the copy read before would put the old text back.
     /// </summary>
-    private async Task FetchAndKeepAsync(InboxItem item, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await FetchAsync(item, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            // Every pulled note with a recording is handed on (local ADR 0049): a downloaded
-            // one is transcribed, and one already transcribed is checked for a phone edit
-            // that named it again or dropped its sections.
-            if (recordings is not null && item.Attachments.Any(attachment => attachment.IsRecording)) recordings.Request(item.Id);
-        }
-    }
-
     private async Task FetchAsync(InboxItem item, CancellationToken cancellationToken)
     {
         if (!await ReceiveCaptureCommandHandler

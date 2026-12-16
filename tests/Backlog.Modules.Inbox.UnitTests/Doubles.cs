@@ -41,8 +41,6 @@ internal sealed class FakeBacklogTarget : IInboxBacklogTarget
 {
     public List<InboxRouteRequestDto> Requests { get; } = [];
 
-    public List<(string Plan, Guid SourceInboxId, IReadOnlyList<string> AllowedRepoIds, string? AttachmentPath)> Imports { get; } = [];
-
     public Error? FailWith { get; set; }
 
     public Task<Result<IReadOnlyList<Guid>>> CreateTasksAsync(InboxRouteRequestDto request, CancellationToken cancellationToken = default)
@@ -56,21 +54,6 @@ internal sealed class FakeBacklogTarget : IInboxBacklogTarget
         var count = Math.Max(request.RepoIds.Count, 1);
         return Task.FromResult(Result.Success<IReadOnlyList<Guid>>(
             [.. Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7())]));
-    }
-
-    public List<(string Plan, IReadOnlyCollection<Guid> ItemIds, IReadOnlyList<string> AllowedRepoIds)> OrderReads { get; } = [];
-
-    /// <summary>What <see cref="ReadDraftedOrder"/> answers — standing in for
-    /// the adapter's reading of the entry text, which the module never sees.</summary>
-    public Result<IReadOnlyList<InboxBatchEdge>> DraftedOrder { get; set; } = Result.Success<IReadOnlyList<InboxBatchEdge>>([]);
-
-    public Result<IReadOnlyList<InboxBatchEdge>> ReadDraftedOrder(
-        string planMarkdown,
-        IReadOnlyCollection<Guid> itemIds,
-        IReadOnlyList<string> allowedRepoIds)
-    {
-        OrderReads.Add((planMarkdown, itemIds, allowedRepoIds));
-        return DraftedOrder;
     }
 
     public List<InboxBatchRouteRequestDto> BatchRequests { get; } = [];
@@ -103,36 +86,6 @@ internal sealed class FakeBacklogTarget : IInboxBacklogTarget
             refused));
     }
 
-    public Task<Result<IReadOnlyList<Guid>>> ImportPlanAsync(
-        string planMarkdown,
-        Guid sourceInboxId,
-        IReadOnlyList<string> allowedRepoIds,
-        string? attachmentPath = null,
-        CancellationToken cancellationToken = default)
-    {
-        Imports.Add((planMarkdown, sourceInboxId, allowedRepoIds, attachmentPath));
-
-        if (FailWith is { } error) return Task.FromResult(Result.Failure<IReadOnlyList<Guid>>(error));
-
-        var entries = planMarkdown.Split('\n').Count(line => line.StartsWith("# ", StringComparison.Ordinal));
-        return Task.FromResult(Result.Success<IReadOnlyList<Guid>>(
-            [.. Enumerable.Range(0, entries).Select(_ => Guid.CreateVersion7())]));
-    }
-
-    /// <summary>Every merge comment asked for, in order.</summary>
-    public List<InboxMergeRequestDto> Comments { get; } = [];
-
-    /// <summary>What a merge comment answers with instead of success —
-    /// standing in for Tasks' comment rule, which the module never sees.</summary>
-    public Error? FailCommentWith { get; set; }
-
-    public Task<Result> CommentOnTaskAsync(InboxMergeRequestDto request, CancellationToken cancellationToken = default)
-    {
-        Comments.Add(request);
-
-        return Task.FromResult(FailCommentWith is { } error ? Result.Failure(error) : Result.Success());
-    }
-
     /// <summary>Every deletion an undone route asked for, in order.</summary>
     public List<IReadOnlyList<Guid>> Deletions { get; } = [];
 
@@ -149,17 +102,6 @@ internal sealed class FakeBacklogTarget : IInboxBacklogTarget
 
     /// <summary>The change set current at each task deletion, in order.</summary>
     public List<Backlog.SharedKernel.Changes.ChangeSet?> DeletionChangeSets { get; } = [];
-
-    /// <summary>Each Create plan undo, in order: the tasks and the plan whose
-    /// Roadmap Item goes with them.</summary>
-    public List<(IReadOnlyList<Guid> TaskIds, InboxLaidOutPlanDto Plan)> PlanDeletions { get; } = [];
-
-    public Task<Result> DeleteRoutedPlanAsync(IReadOnlyList<Guid> taskIds, InboxLaidOutPlanDto plan, CancellationToken cancellationToken = default)
-    {
-        PlanDeletions.Add((taskIds, plan));
-
-        return Task.FromResult(FailDeleteWith is { } error ? Result.Failure(error) : Result.Success());
-    }
 
     public Task<Result> DeleteRoutedTasksAsync(IReadOnlyList<Guid> taskIds, bool madeDone, CancellationToken cancellationToken = default)
     {
@@ -188,30 +130,5 @@ internal sealed class FakeTaskReferences(params InboxTaskReferenceDto[] tasks) :
     {
         Calls++;
         return Task.FromResult<IReadOnlyList<InboxTaskReferenceDto>>(tasks);
-    }
-}
-
-/// <summary>A drafter that answers with whatever the test set, and remembers
-/// what it was asked. A <c>{tag}</c> in the answer is replaced by the plan tag
-/// the request carried, for the tests about what the tag is.</summary>
-internal sealed class FakePlanDrafter : IInboxPlanDrafter
-{
-    public bool IsAvailable { get; set; } = true;
-
-    public string? UnavailableReason { get; set; }
-
-    public string Answer { get; set; } = "# Step one\n`prompt` `!ready` `#plan`\n\nDo it.\n";
-
-    public Error? FailWith { get; set; }
-
-    public List<InboxPlanDraftRequestDto> Requests { get; } = [];
-
-    public Task<Result<InboxPlanDraftDto>> DraftAsync(InboxPlanDraftRequestDto request, CancellationToken cancellationToken = default)
-    {
-        Requests.Add(request);
-
-        return Task.FromResult(FailWith is { } error
-            ? Result.Failure<InboxPlanDraftDto>(error)
-            : Result.Success(new InboxPlanDraftDto(Answer.Replace("{tag}", request.PlanTag, StringComparison.Ordinal))));
     }
 }

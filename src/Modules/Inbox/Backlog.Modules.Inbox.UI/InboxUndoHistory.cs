@@ -13,11 +13,8 @@ public enum InboxDecisionKind
     /// <summary>Move to a list, or back to the unfiled inbox.</summary>
     MoveToList,
 
-    /// <summary>Move to backlog, across a selection or a list too, and Create plan.</summary>
+    /// <summary>Move to backlog, across a selection or a list too.</summary>
     MoveToBacklog,
-
-    /// <summary>Merge into a task.</summary>
-    MergeIntoTask,
 
     /// <summary>Link to task….</summary>
     LinkToTask,
@@ -43,10 +40,9 @@ internal abstract record InboxUndoStep(InboxDecisionKind Kind, string Label);
 /// deferral, so undoing one defers the item again to be as it was.</summary>
 internal sealed record InboxDeferral(DateOnly? Until);
 
-/// <summary>An archive — plain, as a duplicate, or the merge into a task.
-/// Undone by restoring the item to unprocessed, which clears
-/// <c>DuplicateOf</c>, then deferring it again when it was
-/// <paramref name="Deferred"/>; a merge's comment stays on the task.</summary>
+/// <summary>An archive — plain or as a duplicate. Undone by restoring the
+/// item to unprocessed, which clears <c>DuplicateOf</c>, then deferring it
+/// again when it was <paramref name="Deferred"/>.</summary>
 internal sealed record InboxRestoreUndoStep(InboxDecisionKind Kind, string Label, Guid ItemId, InboxDeferral? Deferred = null)
     : InboxUndoStep(Kind, Label);
 
@@ -81,11 +77,6 @@ internal sealed record InboxRouteUndoStep(
     /// <summary>Done now's route: its one entry was born Done and ticked, so the
     /// undo deletes it while it is still Done rather than calling it started.</summary>
     public bool MadeDone { get; init; }
-
-    /// <summary>Create plan's route when it started a project note: its
-    /// <c>plan</c> entry laid out a Roadmap Item, which the undo takes back with
-    /// the entries while nobody has changed it. The note stays in the Brain.</summary>
-    public bool TakeBackPlan { get; init; }
 }
 
 /// <summary>One gesture's decisions over several items — a bulk archive, a bulk

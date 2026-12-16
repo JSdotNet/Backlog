@@ -156,26 +156,18 @@
     /// result thirty has asked the wrong question.</summary>
     private const int Limit = 30;
 
-    /// <summary>How long typing has to pause before the question goes to a model.
-    /// The words answer every keystroke; the meaning answers the question.</summary>
-    private static readonly TimeSpan MeaningPause = TimeSpan.FromMilliseconds(350);
-
     private DevbookUnifiedSearch _search = null!;
 
-    /// <summary>What the box's debounce and <see cref="MeaningPause"/> are measured
-    /// on: the host's registered clock, or the system one where a host registered
-    /// none. Looked up rather than injected, as the chapter editor's is, so a host
+    /// <summary>What the box's debounce is measured on: the host's registered
+    /// clock, or the system one where a host registered none. Looked up rather than injected, as the chapter editor's is, so a host
     /// that opens search does not have to know it keeps time; a test registers a
     /// clock it moves by hand.</summary>
     private TimeProvider _clock = TimeProvider.System;
 
     private IReadOnlyList<DevbookSearchSource> _sources = [];
     private IReadOnlyList<DevbookSearchGroup> _groups = [];
-    private IReadOnlyList<DevbookSearchGroup> _words = [];
     private DevbookSearchSource? _only;
     private string _query = string.Empty;
-    private CancellationTokenSource? _meaning;
-    private int _asked;
 
     /// <summary>Raised when the reader opens a result, with the devbook it came
     /// from: the pane decides whether that is the one on screen.</summary>
@@ -227,26 +219,13 @@
     private bool IsChosen(DevbookSearchSource source) =>
         _only is not null && string.Equals(_only.Key, source.Key, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The words now, the meaning once typing pauses — and only the
-    /// answer to the latest question is ever drawn.</summary>
+    /// <summary>The words answer, on the keystroke that asked.</summary>
     private void Run()
     {
-        var asked = ++_asked;
-        _meaning?.Cancel();
-        _meaning?.Dispose();
-        _meaning = null;
-
         // Read again on every question, so a repository added or removed while
         // the search is open moves the chips and the groups together.
         _sources = _search.Sources();
-        var brainFilter = BrainFilter;
-        _words = _search.Words(_query, _only, Limit, brainFilter);
-        _groups = DevbookSearchMerge.Group(_words);
-
-        if (!_search.SearchesByMeaning || string.IsNullOrWhiteSpace(_query)) return;
-
-        _meaning = new CancellationTokenSource();
-        _ = RefineAsync(asked, _words, _query, brainFilter, _meaning.Token);
+        _groups = _search.Search(_query, _only, Limit, BrainFilter);
     }
 
     /// <summary>The mode's note filter — the Brain's life lens — while the pane
@@ -260,35 +239,6 @@
     public bool AppliesNoteFilter { get; set; }
 
     private bool _disposed;
-
-    /// <summary>
-    /// The meaning answer merged into the words already drawn, once typing
-    /// pauses. Off the drawing thread — it embeds over the network and reads every
-    /// source's vectors — and never at the cost of the words: whatever goes wrong
-    /// here leaves the words answer standing, because search by meaning is
-    /// additive.
-    /// </summary>
-    private async Task RefineAsync(int asked, IReadOnlyList<DevbookSearchGroup> words, string query, Func<string, bool>? brainFilter, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await Task.Delay(MeaningPause, _clock, cancellationToken);
-            var merged = await Task.Run(() => _search.WithMeaningAsync(words, query, Limit, cancellationToken, brainFilter), cancellationToken);
-
-            if (asked != _asked || cancellationToken.IsCancellationRequested) return;
-
-            _groups = DevbookSearchMerge.Group(merged);
-            await InvokeAsync(StateHasChanged);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-#pragma warning disable CA1031 // The meaning tier is additive: any failure leaves the words answer.
-        catch (Exception)
-#pragma warning restore CA1031
-        {
-        }
-    }
 
     /// <summary>Whether this app can open the hit: a repository chapter in a
     /// folder the pane reads, or a Brain note inside one of its areas.</summary>
@@ -334,9 +284,5 @@
     {
         _disposed = true;
         if (_mode is not null) _mode.NoteFilterChanged -= OnNoteFilterChanged;
-        _asked++;
-        _meaning?.Cancel();
-        _meaning?.Dispose();
-        _meaning = null;
     }
 }

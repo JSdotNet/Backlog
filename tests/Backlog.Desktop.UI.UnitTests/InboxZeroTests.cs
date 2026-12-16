@@ -61,7 +61,6 @@ public sealed class InboxZeroTests : IDisposable
         var archived = _inbox.Seed("Old newsletter");
         var deferred = _inbox.Seed("Ask about the emulator");
         var filed = _inbox.Seed("Another long read");
-        var merged = _inbox.Seed("Same as the task");
 
         var pane = _context.Render<InboxPane>();
         await pane.InvokeAsync(State.InitializeAsync);
@@ -77,8 +76,6 @@ public sealed class InboxZeroTests : IDisposable
             await State.DeferAsync(Today.AddDays(1));
             State.SelectItem(filed.Id);
             await State.MoveToListAsync(reading.Id);
-            State.SelectItem(merged.Id);
-            await State.MergeIntoTaskAsync(merged.Id, Guid.NewGuid());
         });
 
         pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-zero']")));
@@ -88,7 +85,7 @@ public sealed class InboxZeroTests : IDisposable
         Assert.NotEmpty(pane.FindAll("[data-testid='inbox-nav-inbox']"));
 
         Assert.Equal("Inbox is clear", pane.Find("[data-testid='inbox-zero-title']").TextContent.Trim());
-        Assert.Contains("You decided on 5 items in this session.", pane.Find("[data-testid='inbox-zero-summary']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("You decided on 4 items in this session.", pane.Find("[data-testid='inbox-zero-summary']").TextContent, StringComparison.Ordinal);
 
         Assert.Equal("What this session decided", pane.Find("[data-testid='inbox-zero-stats']").GetAttribute("aria-label"));
         foreach (var (slug, label) in new[]
@@ -97,7 +94,6 @@ public sealed class InboxZeroTests : IDisposable
                      ("lists", "filed in lists"),
                      ("deferred", "deferred"),
                      ("archived", "archived"),
-                     ("merged", "merged"),
                  })
         {
             var stat = pane.Find($"[data-testid='inbox-zero-stat-{slug}']");

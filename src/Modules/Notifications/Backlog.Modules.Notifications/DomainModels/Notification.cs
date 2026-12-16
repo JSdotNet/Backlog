@@ -139,6 +139,11 @@ public sealed class Notification : AggregateRoot<Guid>
     /// handed over — the replay's marker.</summary>
     public DateTimeOffset? AnswerDeliveredAt { get; private set; }
 
+    /// <summary>The device an alert was acknowledged on — this owner's own instance, or the
+    /// paired viewer whose acknowledgement it took first (local ADR 0039 §2) — or null while it
+    /// is not acknowledged, and for one stored before the device was recorded.</summary>
+    public Guid? AcknowledgedFromDeviceId { get; private set; }
+
     public bool IsOpen => State == NotificationState.Open;
 
     /// <summary>Whether an accepted answer is still waiting for its handler.</summary>
@@ -313,17 +318,20 @@ public sealed class Notification : AggregateRoot<Guid>
         DateTimeOffset? answerDeliveredAt,
         NotificationOrigin? origin = null,
         IReadOnlyList<NotificationAction>? actions = null,
-        IReadOnlyList<NotificationImage>? images = null) =>
+        IReadOnlyList<NotificationImage>? images = null,
+        Guid? acknowledgedFromDeviceId = null) =>
         new(id, ownerInstanceId, source, subject, kind, severity, title, summary, bodyMarkdown, answerSpec, deepLink, isPrivate, createdAt, origin, actions, images)
         {
             State = state,
             SettledAt = settledAt,
             CloseReason = closeReason,
             Answer = answer,
-            AnswerDeliveredAt = answerDeliveredAt
+            AnswerDeliveredAt = answerDeliveredAt,
+            AcknowledgedFromDeviceId = acknowledgedFromDeviceId
         };
 
-    /// <summary>Acknowledges an open alert. Refused, by
+    /// <summary>Acknowledges an open alert on the owner's own screen, recording the owner as the
+    /// device it was acknowledged on. Refused, by
     /// <see cref="NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert"/>, for a question
     /// (<c>notification.wrong_kind</c>) and for an alert already settled
     /// (<c>notification.already_settled</c>).</summary>
@@ -340,6 +348,46 @@ public sealed class Notification : AggregateRoot<Guid>
 
         State = NotificationState.Acknowledged;
         SettledAt = at;
+        AcknowledgedFromDeviceId = OwnerInstanceId;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Takes a viewer's acknowledgement of an alert: a reply with no choice, no text and no note
+    /// (local ADR 0039 §2, amended 2026-11-04). The first moves the open alert to Acknowledged and
+    /// records the device it came from; one that reaches an alert already acknowledged changes
+    /// nothing, so the second of two devices is ignored. Refused, in this order, for an acting
+    /// instance other than the owner (<c>notification.not_owner</c>), a reply to another
+    /// notification or addressed to another owner instance (<c>reply.invalid</c>,
+    /// <c>reply.wrong_instance</c>), a question (<c>notification.wrong_kind</c>), a reply that
+    /// carries a choice, text or a note (<c>reply.invalid</c>), and an alert that closed first
+    /// (<c>reply.closed</c>).
+    /// </summary>
+    public Result Acknowledge(NotificationReply acknowledgement, Guid actingInstanceId, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(acknowledgement);
+
+        if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
+        if (acknowledgement.NotificationId != Id) return Result.Failure(NotificationsErrors.ReplyInvalid("The acknowledgement is for another notification."));
+        if (acknowledgement.OwnerInstanceId != OwnerInstanceId) return Result.Failure(NotificationsErrors.ReplyWrongInstance());
+        if (Kind != NotificationKind.Alert) return Result.Failure(NotificationsErrors.WrongKind(Kind));
+
+        if (acknowledgement.ChoiceIds is { Count: > 0 }
+            || !string.IsNullOrWhiteSpace(acknowledgement.Text)
+            || !string.IsNullOrWhiteSpace(acknowledgement.Note))
+        {
+            return Result.Failure(NotificationsErrors.ReplyInvalid("An acknowledgement carries no choice, text or note."));
+        }
+
+        // The first acknowledgement settled it; a later one, from this device or another, is
+        // taken and changes nothing.
+        if (State == NotificationState.Acknowledged) return Result.Success();
+
+        if (!NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert.Check((Kind, State))) return Result.Failure(NotificationsErrors.ReplyClosed(Kind));
+
+        State = NotificationState.Acknowledged;
+        SettledAt = at;
+        AcknowledgedFromDeviceId = acknowledgement.FromDeviceId;
         return Result.Success();
     }
 

@@ -24,14 +24,14 @@
   </ItemGroup>
 
   <!--
-    The validation bridge: JSdotNet.Domain.Validation takes Microsoft.Extensions.Validation
-    and JSdotNet.Domain.Validation.Blazor the Blazor forms on top of it. Kept on the .NET
+    The validation bridge: JSdotNet.Validation takes Microsoft.Extensions.Validation
+    and JSdotNet.Validation.Blazor the Blazor forms on top of it. Kept on the .NET
     release the folder targets.
   -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Forms" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Forms" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

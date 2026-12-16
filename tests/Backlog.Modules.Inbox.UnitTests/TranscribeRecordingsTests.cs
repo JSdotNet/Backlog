@@ -2,10 +2,8 @@ using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.GetInbox;
 using Backlog.Modules.Inbox.Features.ListPendingNotes;
 using Backlog.Modules.Inbox.Features.ReceiveNote;
-using Backlog.Modules.Inbox.Features.RetryTranscription;
 using Backlog.Modules.Inbox.Features.TranscribeRecordings;
 using Backlog.Modules.Inbox.Services;
 
@@ -173,20 +171,6 @@ public sealed class TranscribeRecordingsTests
     }
 
     [Fact]
-    public async Task Retry_that_cannot_clear_the_failure_record_answers_a_failure_rather_than_throwing()
-    {
-        var (note, recording) = NoteWithRecording();
-        _records.FailuresFail = true;
-        var queue = new FakeQueue();
-
-        var retried = await new RetryTranscriptionCommandHandler(_store, _records, queue)
-            .Handle(new RetryTranscriptionCommand(note.Id, recording.Id), Cancellation);
-
-        Assert.Equal(InboxErrors.TranscriptionRetryFailed.Code, Assert.IsType<Failure>(retried.Value).Error.Code);
-        Assert.Empty(queue.Requested);
-    }
-
-    [Fact]
     public async Task A_file_that_cannot_be_read_counts_an_attempt()
     {
         var (note, recording) = NoteWithRecording();
@@ -199,7 +183,7 @@ public sealed class TranscribeRecordingsTests
     }
 
     [Fact]
-    public async Task Nothing_is_sent_or_counted_while_foundry_is_not_configured()
+    public async Task Nothing_is_sent_or_counted_while_no_transcriber_is_configured()
     {
         var (note, recording) = NoteWithRecording();
         _transcriber.IsAvailable = false;
@@ -240,7 +224,7 @@ public sealed class TranscribeRecordingsTests
     }
 
     [Fact]
-    public async Task A_recording_waiting_for_retry_still_holds_back_the_files_after_it()
+    public async Task A_recording_that_failed_three_times_still_holds_back_the_files_after_it()
     {
         var (note, first) = NoteWithRecording();
         var second = SecondPart(note);
@@ -267,39 +251,6 @@ public sealed class TranscribeRecordingsTests
     }
 
     [Fact]
-    public async Task Retry_clears_the_failure_record_and_queues_the_note_so_the_recording_is_sent_again()
-    {
-        var (note, recording) = NoteWithRecording();
-        _transcriber.Answer = InboxErrors.TranscriptionFailed("The deployment was not found.");
-        await Handle(note.Id);
-        await Handle(note.Id);
-        await Handle(note.Id);
-        var queue = new FakeQueue();
-
-        var retried = await new RetryTranscriptionCommandHandler(_store, _records, queue)
-            .Handle(new RetryTranscriptionCommand(note.Id, recording.Id), Cancellation);
-
-        Assert.IsType<Ok>(retried.Value);
-        Assert.Equal([note.Id], queue.Requested);
-        Assert.Null(await _records.FindFailureAsync(recording.Sha256, Cancellation));
-
-        _transcriber.Answer = new InboxRecordingTranscriptDto("[00:00:00] Fixed.", "Fixed.");
-        Assert.Equal(1, await Handle(note.Id));
-        Assert.DoesNotContain(_store.Items[note.Id].Attachments, attachment => attachment.Id == recording.Id);
-    }
-
-    [Fact]
-    public async Task Retry_on_a_file_the_note_does_not_have_is_refused()
-    {
-        var (note, _) = NoteWithRecording();
-
-        var retried = await new RetryTranscriptionCommandHandler(_store, _records, new FakeQueue())
-            .Handle(new RetryTranscriptionCommand(note.Id, Guid.CreateVersion7()), Cancellation);
-
-        Assert.Equal(InboxErrors.AttachmentNotFound.Code, Assert.IsType<Failure>(retried.Value).Error.Code);
-    }
-
-    [Fact]
     public async Task A_picked_audio_file_is_not_sent_and_stays_on_the_note()
     {
         var (note, _) = NoteWithRecording(downloaded: false);
@@ -312,22 +263,6 @@ public sealed class TranscribeRecordingsTests
 
         Assert.Empty(_transcriber.Sent);
         Assert.Contains(_store.Items[note.Id].Attachments, attachment => attachment.Id == picked.Id);
-    }
-
-    [Fact]
-    public async Task The_inbox_shows_a_transcription_failure_only_once_it_waits_for_retry()
-    {
-        var (note, recording) = NoteWithRecording();
-        await _records.CountFailureAsync(recording.Sha256, "The deployment was not found.", Now, Cancellation);
-        await _records.CountFailureAsync(recording.Sha256, "The deployment was not found.", Now, Cancellation);
-
-        Assert.Null(await ShownFailure(note.Id, recording.Id));
-
-        await _records.CountFailureAsync(recording.Sha256, "The deployment was not found.", Now, Cancellation);
-
-        var shown = await ShownFailure(note.Id, recording.Id);
-        Assert.Equal("The deployment was not found.", shown?.LastReason);
-        Assert.Equal(Now, shown?.At);
     }
 
     [Fact]
@@ -451,13 +386,12 @@ public sealed class TranscribeRecordingsTests
     }
 
     [Fact]
-    public async Task A_pulled_note_with_a_recording_is_handed_to_the_queue()
+    public async Task A_pulled_note_with_a_recording_downloads_it_and_leaves_it_untranscribed()
     {
-        var queue = new FakeQueue();
         var recording = Recording();
         var source = new FakeAttachmentSource().Holding(recording);
         var replication = new InboxNoteReplication(
-            new ReceiveNoteCommandHandler(_store, new FakeTimeProvider(Now), source, _files, recordings: queue),
+            new ReceiveNoteCommandHandler(_store, new FakeTimeProvider(Now), source, _files),
             new ListPendingNotesQueryHandler(_store),
             new MarkNotesPushedCommandHandler(_store));
         var id = Guid.CreateVersion7();
@@ -467,8 +401,10 @@ public sealed class TranscribeRecordingsTests
             Cancellation);
         await replication.ReceiveAsync(new InboxNoteDto(Guid.CreateVersion7(), "No audio", null, "mobile", Items.Noon, Items.Noon), Cancellation);
 
-        Assert.Equal([id], queue.Requested);
         Assert.True(_store.Items[id].Attachments.Single().IsDownloaded);
+        Assert.Empty(_transcriber.Sent);
+        Assert.DoesNotContain("## Transcript", _store.Items[id].BodyMd ?? string.Empty, StringComparison.Ordinal);
+        Assert.Empty(_records.Saved);
     }
 
     [Fact]
@@ -499,12 +435,6 @@ public sealed class TranscribeRecordingsTests
     private async Task<int> Handle(Guid noteId) =>
         Assert.IsType<Ok<int>>((await new TranscribeRecordingsCommandHandler(_store, new FakeTimeProvider(Now), _records, _transcriber, _files)
             .Handle(new TranscribeRecordingsCommand(noteId), Cancellation)).Value).Value;
-
-    private async Task<InboxTranscriptionFailureDto?> ShownFailure(Guid noteId, Guid attachmentId)
-    {
-        var snapshot = await new GetInboxQueryHandler(_store, _store, _records).Handle(new GetInboxQuery(), Cancellation);
-        return snapshot.Items.Single(item => item.Id == noteId).Attachments.Single(attachment => attachment.Id == attachmentId).TranscriptionFailure;
-    }
 
     /// <summary>A rolled-over recording's second file, downloaded, after the note's first.</summary>
     private TestFile SecondPart(InboxItem note)
@@ -615,12 +545,5 @@ public sealed class TranscribeRecordingsTests
 
         public Task<InboxTranscriptionFailureDto?> LatestFailureAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(_failures.Values.MaxBy(failure => failure.At));
-    }
-
-    private sealed class FakeQueue : IInboxRecordingQueue
-    {
-        public List<Guid> Requested { get; } = [];
-
-        public void Request(Guid noteId) => Requested.Add(noteId);
     }
 }

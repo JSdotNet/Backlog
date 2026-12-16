@@ -248,30 +248,117 @@ public sealed class NotificationExchangeTests : IDisposable
         Assert.Equal(NotificationState.Answered, (await owner.LatestOnTheFeedAsync(id)).Notification.State);
     }
 
-    /// <summary>Idle while no question is open: an alert is pushed once, and no cycle after it
-    /// lists the replies.</summary>
+    /// <summary>An alert open alone keeps the reply poll running, since a viewer acknowledges it
+    /// with a reply (local ADR 0039 §2); it is still pushed once.</summary>
     [Fact]
-    public async Task With_no_open_question_the_exchange_never_asks_for_replies()
+    public async Task With_only_an_alert_open_the_exchange_asks_for_replies()
     {
         var owner = await OwnerWithViewersAsync();
-        await owner.Notifications.PublishAsync(
-            new NotificationDraft(
-                new NotificationSource("devbook", "remark-1"),
-                Subject: null,
-                NotificationKind.Alert,
-                NotificationSeverity.Info,
-                "Remark left on Storage and sync",
-                "Does the reply container need its own TTL?",
-                string.Empty),
-            Cancellation);
+        await owner.AlertAsync();
 
         var first = Assert.IsType<Ok<NotificationSyncSummary>>((await owner.Session.SyncAsync(Cancellation)).Value).Value;
         var second = Assert.IsType<Ok<NotificationSyncSummary>>((await owner.Session.SyncAsync(Cancellation)).Value).Value;
 
         Assert.Equal(1, first.Pushed);
-        Assert.False(first.PolledReplies);
+        Assert.True(first.PolledReplies);
         Assert.Equal(0, second.Pushed);
-        Assert.False(second.PolledReplies);
+        Assert.True(second.PolledReplies);
+    }
+
+    /// <summary>
+    /// <c>requirements.md</c> — "A viewer acknowledges an alert through its owner", scenario
+    /// "Dismissing an alert on the phone": the phone's acknowledgement — a reply with no choice,
+    /// text or note — goes through the replies route, the owner takes it, and the feed every
+    /// device reads carries the alert as Acknowledged on the phone.
+    /// </summary>
+    [Fact]
+    public async Task An_acknowledgement_from_the_phone_settles_the_alert_on_every_device()
+    {
+        var owner = await OwnerWithViewersAsync();
+        var id = await owner.AlertAsync();
+        await owner.Session.SyncAsync(Cancellation);
+
+        await owner.ReplyAsync(owner.Phone, id);
+        var synced = Assert.IsType<Ok<NotificationSyncSummary>>((await owner.Session.SyncAsync(Cancellation)).Value).Value;
+
+        Assert.Equal(1, synced.Accepted);
+        var payload = await owner.LatestOnTheFeedAsync(id);
+        Assert.Equal(NotificationState.Acknowledged, payload.Notification.State);
+        Assert.Equal(owner.PhoneDevice, payload.Notification.AcknowledgedFromDeviceId);
+        Assert.Empty(payload.RejectedReplies);
+        Assert.Empty((await owner.Desktop.ListReplies(DesktopInstance)).Replies);
+    }
+
+    /// <summary>Scenario "Dismissed on two devices": the phone and the laptop both acknowledge;
+    /// the owner takes the first, the second changes nothing and is no rejection.</summary>
+    [Fact]
+    public async Task Dismissed_on_two_devices_the_owner_takes_the_first_and_ignores_the_second()
+    {
+        var owner = await OwnerWithViewersAsync();
+        var id = await owner.AlertAsync();
+        await owner.Session.SyncAsync(Cancellation);
+
+        await owner.ReplyAsync(owner.Phone, id);
+        await owner.ReplyAsync(owner.Laptop, id);
+        await owner.Session.SyncAsync(Cancellation);
+
+        var payload = await owner.LatestOnTheFeedAsync(id);
+        Assert.Equal(NotificationState.Acknowledged, payload.Notification.State);
+        Assert.Equal(owner.PhoneDevice, payload.Notification.AcknowledgedFromDeviceId);
+        Assert.Empty(payload.RejectedReplies);
+        Assert.Empty((await owner.Desktop.ListReplies(DesktopInstance)).Replies);
+    }
+
+    /// <summary>Scenario "The alert closed first": the publisher closed it before the phone's
+    /// acknowledgement arrived, so the owner rejects it as closed and every device reads Closed.</summary>
+    [Fact]
+    public async Task The_alert_closed_first_rejects_the_acknowledgement_as_closed()
+    {
+        var owner = await OwnerWithViewersAsync();
+        var id = await owner.AlertAsync();
+        await owner.Session.SyncAsync(Cancellation);
+
+        Assert.IsType<Ok>((await owner.Notifications.CloseAsync(id, "Run finished", Cancellation)).Value);
+        var acknowledgement = await owner.ReplyAsync(owner.Phone, id);
+        var synced = Assert.IsType<Ok<NotificationSyncSummary>>((await owner.Session.SyncAsync(Cancellation)).Value).Value;
+
+        Assert.Equal(1, synced.Rejected);
+        var payload = await owner.LatestOnTheFeedAsync(id);
+        Assert.Equal(NotificationState.Closed, payload.Notification.State);
+        var rejected = Assert.Single(payload.RejectedReplies);
+        Assert.Equal(acknowledgement.Id, rejected.ReplyId);
+        Assert.Equal(NotificationReplyReasons.Closed, rejected.Reason);
+    }
+
+    /// <summary><c>requirements.md</c> — "An alert's actions stay on its owner", scenario "A
+    /// schedule alert on the phone": the owner's schedule alert offers Open run and Open
+    /// Schedules, and what reaches the phone carries neither — only the alert, to dismiss.</summary>
+    [Fact]
+    public async Task A_schedule_alerts_actions_stay_on_the_owner_and_never_reach_the_phone()
+    {
+        var owner = await OwnerWithViewersAsync();
+        var id = Assert.IsType<Ok<Guid>>((await owner.Notifications.PublishAsync(
+            new NotificationDraft(
+                new NotificationSource("sessions", "schedule-manager-offline"),
+                Subject: null,
+                NotificationKind.Alert,
+                NotificationSeverity.Warning,
+                "The Schedules Manager is offline",
+                "Two schedules are waiting.",
+                string.Empty,
+                Actions:
+                [
+                    new NotificationAction("Open run", "backlog://window/sessions?session=run-1"),
+                    new NotificationAction("Open Schedules", "backlog://window/schedules"),
+                ]),
+            Cancellation)).Value).Value;
+
+        await owner.Session.SyncAsync(Cancellation);
+
+        var arrived = Assert.Single((await owner.Phone.PullNotifications()).Notifications).Change;
+        Assert.Equal(id, arrived.Id);
+        Assert.DoesNotContain("backlog://window", arrived.Notification.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal(NotificationKind.Alert, NotificationPayloads.Read(arrived)!.Notification.Kind);
     }
 
     /// <summary>
@@ -425,6 +512,18 @@ public sealed class NotificationExchangeTests : IDisposable
 
             return published;
         }
+
+        public async Task<Guid> AlertAsync() =>
+            Assert.IsType<Ok<Guid>>((await Notifications.PublishAsync(
+                new NotificationDraft(
+                    new NotificationSource("devbook", "remark-1"),
+                    Subject: null,
+                    NotificationKind.Alert,
+                    NotificationSeverity.Info,
+                    "Remark left on Storage and sync",
+                    "Does the reply container need its own TTL?",
+                    string.Empty),
+                Cancellation)).Value).Value;
 
         public async Task<NotificationReplyPost> ReplyAsync(HttpClient viewer, Guid notificationId, params string[] choiceIds)
         {

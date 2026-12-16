@@ -9,25 +9,17 @@ namespace Backlog.Mobile.Services;
 /// <remarks>
 /// Kept by name rather than by number, so a later build that reorders or adds languages
 /// reads an old choice as the same language; a name it no longer knows reads as the
-/// default.
+/// default. A <c>dictation.engine</c> value an earlier build wrote is never read: the device's
+/// recogniser is the only engine (local ADR 0083).
 /// </remarks>
 public sealed class PreferencesSpeechSettingsStore(IPreferences preferences) : ISpeechSettingsStore
 {
     private const string LanguageKey = "dictation.language";
-    private const string EngineKey = "dictation.engine";
 
     public DictationLanguage Language
     {
         get => Read<DictationLanguage>(LanguageKey);
         set => preferences.Set(LanguageKey, value.ToString());
-    }
-
-    /// <summary>On-device unless the person chose the cloud: a name this build does not know
-    /// reads as the default, so no recording leaves the phone on a guess.</summary>
-    public DictationEngine Engine
-    {
-        get => Read<DictationEngine>(EngineKey);
-        set => preferences.Set(EngineKey, value.ToString());
     }
 
     private TEnum Read<TEnum>(string key) where TEnum : struct, Enum =>

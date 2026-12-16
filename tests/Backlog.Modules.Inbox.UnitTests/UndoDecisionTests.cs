@@ -1,7 +1,5 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.ArchiveItem;
-using Backlog.Modules.Inbox.Features.MergeIntoTask;
 using Backlog.Modules.Inbox.Features.RestoreItem;
 using Backlog.Modules.Inbox.Features.ReturnToInbox;
 
@@ -11,7 +9,7 @@ namespace Backlog.Modules.Inbox.UnitTests;
 
 /// <summary>
 /// The module's two ways back for the session undo history: Restore takes an
-/// archive back — plain, as a duplicate, or a merge into a task — and Return to
+/// archive back — plain or as a duplicate — and Return to
 /// inbox takes a route or a link back, deleting the entries a route made unless
 /// one of them has started. Either way the item ends unprocessed.
 /// </summary>
@@ -34,30 +32,6 @@ public sealed class UndoDecisionTests
         Assert.True(item.IsOpen);
         Assert.Equal(Undone, item.UpdatedAt);
         Assert.Contains(item.Id, store.ItemWrites);
-    }
-
-    [Fact]
-    public async Task Restoring_a_merged_capture_clears_DuplicateOf_and_leaves_the_comment_on_the_task()
-    {
-        var store = new InMemoryInboxStore();
-        var target = new FakeBacklogTarget();
-        var item = Items.Manual("Scroll jumps to top");
-        store.Seed(item);
-        var taskId = Guid.CreateVersion7();
-        var clock = new FakeTimeProvider(Items.Noon);
-        var merged = await new MergeIntoTaskCommandHandler(store, target, new ArchiveItemCommandHandler(store, clock))
-            .Handle(new MergeIntoTaskCommand(item.Id, taskId), TestContext.Current.CancellationToken);
-        Assert.IsType<Ok>(merged.Value);
-
-        var result = await Restore(store, item.Id);
-
-        Assert.IsType<Ok>(result.Value);
-        Assert.Equal(InboxStatus.Unprocessed, item.Status);
-        Assert.Null(item.DuplicateOf);
-        Assert.False(item.DuplicateOfTask);
-        // Nothing asked the backlog to take the comment back.
-        Assert.Single(target.Comments);
-        Assert.Empty(target.Deletions);
     }
 
     [Fact]
@@ -137,50 +111,6 @@ public sealed class UndoDecisionTests
         Assert.False(item.IsRouted);
         Assert.Equal(Undone, item.UpdatedAt);
         Assert.Contains(item.Id, store.ItemWrites);
-    }
-
-    /// <summary>Undoing Create plan with a project note: the tasks and the Roadmap
-    /// Item its <c>plan</c> entry laid out go back together, the item named by the
-    /// plan tag Create plan minted (<c>.devbook/domain/inbox/features.md#undo-a-decision</c>).</summary>
-    [Fact]
-    public async Task Returning_a_created_plan_takes_back_the_roadmap_item_with_the_tasks()
-    {
-        var store = new InMemoryInboxStore();
-        var target = new FakeBacklogTarget();
-        var item = Items.Manual("Sync rework");
-        Guid[] made = [Guid.CreateVersion7(), Guid.CreateVersion7()];
-        item.RouteToBacklog(made, ["Backlog"], Items.Noon);
-        store.Seed(item);
-
-        var result = await new ReturnToInboxCommandHandler(store, target, new FakeTimeProvider(Undone))
-            .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: true, TakeBackPlan: true), TestContext.Current.CancellationToken);
-
-        Assert.IsType<Ok>(result.Value);
-        var (taskIds, plan) = Assert.Single(target.PlanDeletions);
-        Assert.Equal(made, taskIds);
-        Assert.Equal(InboxPlanTag.For("Sync rework", item.Id), plan.PlanTag);
-        Assert.Equal("Sync rework", plan.Title);
-        Assert.Equal(["Backlog"], plan.RepoIds);
-        Assert.Empty(target.Deletions);
-        Assert.Equal(InboxStatus.Unprocessed, item.Status);
-    }
-
-    [Fact]
-    public async Task An_edited_roadmap_item_refuses_the_plan_s_return_and_the_item_stays_routed()
-    {
-        var store = new InMemoryInboxStore();
-        var target = new FakeBacklogTarget { FailDeleteWith = InboxErrors.UndoPlanEdited("Sync rework") };
-        var item = Items.Manual("Sync rework");
-        item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
-        store.Seed(item);
-
-        var result = await new ReturnToInboxCommandHandler(store, target, new FakeTimeProvider(Undone))
-            .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: true, TakeBackPlan: true), TestContext.Current.CancellationToken);
-
-        Assert.Equal(InboxErrors.UndoPlanEditedCode, Assert.IsType<Failure>(result.Value).Error.Code);
-        Assert.Equal("Can't undo — the roadmap item Sync rework has been changed", Assert.IsType<Failure>(result.Value).Error.Message);
-        Assert.True(item.IsRouted);
-        Assert.Empty(store.ItemWrites);
     }
 
     [Fact]

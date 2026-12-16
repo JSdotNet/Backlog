@@ -1,6 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Insights.Adapters.AzureFoundry;
 using Backlog.Modules.Insights.Adapters.Claude;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.GitHub;
@@ -14,7 +13,7 @@ namespace Backlog.Modules.Insights.Adapters;
 /// Wires the adapters that answer the Insights module's ports from its providers
 /// (local ADR 0074 §2): from GitHub the repository directory, the activity and its
 /// baseline, the Copilot spend and the devbook drift issues; from Anthropic the
-/// Claude spend; from Azure the Foundry spend.
+/// Claude spend.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,8 +26,7 @@ namespace Backlog.Modules.Insights.Adapters;
 /// <c>IGitHubActivityClient</c>, <c>IGitHubActivityBaselineClient</c>,
 /// <c>IGitHubIdentityClient</c>, <c>IGitHubBillingClient</c>, <c>IGitHubClient</c>,
 /// <c>GitHubSettingsStore</c>, <c>IClaudeUsageClient</c>, <c>ClaudeSettingsStore</c>
-/// (and <c>IClaudeCodeUsageCache</c> when it composes one) and
-/// <c>IAzureFoundryCostClient</c>. The adapters only hold those and construct none.
+/// (and <c>IClaudeCodeUsageCache</c> when it composes one). The adapters only hold those and construct none.
 /// </para>
 /// <para>
 /// Singletons, unlike the scoped derivations above them. An adapter holds no
@@ -49,7 +47,6 @@ public static class InsightsAdaptersRegistration
         services.AddSingleton<ICopilotSpendSource, CopilotSpendSource>();
         services.AddSingleton<IDriftIssueSource, GitHubDriftIssueSource>();
         services.AddSingleton<IClaudeSpendSource, ClaudeSpendSource>();
-        services.AddSingleton<IAzureFoundrySpendSource, AzureFoundrySpendSource>();
 
         services.AddSingleton<IAssistantSessionSource, AgentSessionAssistantSessionSource>();
         services.AddSingleton<IAssistantActivitySource, AgentActivityAssistantActivitySource>();

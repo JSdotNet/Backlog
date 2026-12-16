@@ -21,13 +21,11 @@
     <Project Path="src/Core/Backlog.UI.Components/Backlog.UI.Components.csproj" />
   </Folder>
   <Folder Name="/src/Harness/">
-    <Project Path="src/Harness/Backlog.AzureFoundry.TestService/Backlog.AzureFoundry.TestService.csproj" />
     <Project Path="src/Harness/Backlog.Desktop.WebHarness/Backlog.Desktop.WebHarness.csproj" />
     <Project Path="src/Harness/Backlog.Mobile.WebHarness/Backlog.Mobile.WebHarness.csproj" />
     <Project Path="src/Harness/Backlog.UI.Storybook/Backlog.UI.Storybook.csproj" />
   </Folder>
   <Folder Name="/src/Infrastructure/">
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.AzureFoundry/Backlog.Infrastructure.AzureFoundry.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Web/Backlog.Infrastructure.Web.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Claude/Backlog.Infrastructure.Claude.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Copilot/Backlog.Infrastructure.Copilot.csproj" />
@@ -43,14 +41,14 @@
     <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain/JSdotNet.Domain.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Generators/JSdotNet.Domain.Generators.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Testing/JSdotNet.Domain.Testing.csproj" />
-    <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Validation.Blazor/JSdotNet.Domain.Validation.Blazor.csproj" />
-    <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Validation/JSdotNet.Domain.Validation.csproj" />
+    <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Validation.Blazor/JSdotNet.Validation.Blazor.csproj" />
+    <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Validation/JSdotNet.Validation.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Analyzers.UnitTests/JSdotNet.Domain.Analyzers.UnitTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.ArchitectureTests/JSdotNet.Domain.ArchitectureTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Generators.UnitTests/JSdotNet.Domain.Generators.UnitTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Testing.UnitTests/JSdotNet.Domain.Testing.UnitTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.UnitTests/JSdotNet.Domain.UnitTests.csproj" />
-    <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Validation.UnitTests/JSdotNet.Domain.Validation.UnitTests.csproj" />
+    <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Validation.UnitTests/JSdotNet.Validation.UnitTests.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Brain/">
@@ -146,7 +144,6 @@
     <Project Path="tests/Backlog.Desktop.UI.UnitTests/Backlog.Desktop.UI.UnitTests.csproj" />
     <Project Path="tests/Backlog.EndToEndTests/Backlog.EndToEndTests.csproj" />
     <Project Path="tests/Backlog.HostComposition.UnitTests/Backlog.HostComposition.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.AzureFoundry.UnitTests/Backlog.Infrastructure.AzureFoundry.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Brain.Adapters.UnitTests/Backlog.Modules.Brain.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Brain.UnitTests/Backlog.Modules.Brain.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Web.UnitTests/Backlog.Infrastructure.Web.UnitTests.csproj" />

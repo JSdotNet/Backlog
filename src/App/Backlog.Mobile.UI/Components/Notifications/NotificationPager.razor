@@ -14,7 +14,8 @@
     scrolls the card; the answer controls stay pinned at the bottom above the tab bar
     (app.css), so they are in reach wherever the body is read. An owner-only question
     shows the card's "only the desktop takes an answer" line and no controls; an
-    alert shows none either — acknowledging one stays on the desktop.
+    alert shows Dismiss alone, which acknowledges it through its owner (local ADR
+    0039 §2).
 
     A horizontal swipe (swipe-pager.js) moves to the next or previous item and never
     answers: it is ignored when it starts on a control, and a mostly vertical drag is
@@ -35,9 +36,10 @@
     rather than waiting, they keep the native disabled. Neither shows the spinner: the pressed
     answer is the trigger and carries it.
 
-    An answer is a tap on the controls. The reply is queued through
-    NotificationViewProjection.ReplyAsync, the only write; the confirmation names the
-    answer, the card stays for ConfirmationPause, then the pager lands on the next
+    An answer is a tap on the controls, a dismissal a tap on Dismiss. The reply is
+    queued through NotificationViewProjection.ReplyAsync, or AcknowledgeAsync for an
+    alert — the only writes; the confirmation names the answer, or says Dismissed,
+    the card stays for ConfirmationPause, then the pager lands on the next
     item and the confirmation goes with the card it was about. The card slides in on
     the motion tokens, and not at all under reduced motion. After every move the focus
     goes to the card it lands on, or to the end screen.
@@ -109,7 +111,8 @@
                 <PhoneNotificationCard Notification="current"
                                        Href="@($"notifications/{current.Id}")"
                                        Busy="_answering"
-                                       OnReply="pick => ReplyAsync(current, pick)" />
+                                       OnReply="pick => ReplyAsync(current, pick)"
+                                       OnDismiss="() => DismissAsync(current)" />
             </div>
         }
         else if (_stack.End is { } end)
@@ -299,7 +302,20 @@
         _moved = true;
     }
 
-    private async Task ReplyAsync(PhoneNotification item, NotificationAnswerPick pick)
+    /// <summary>What the pager confirms a dismissal with before it moves on.</summary>
+    public const string DismissedConfirmation = "Dismissed ✓";
+
+    private Task ReplyAsync(PhoneNotification item, NotificationAnswerPick pick) =>
+        SendAsync(
+            item,
+            () => Projection.ReplyAsync(item.Id, pick.ChoiceIds, pick.Text, pick.Note),
+            NotificationStandings.Confirmation(item.Notification.AnswerSpec, pick));
+
+    private Task DismissAsync(PhoneNotification item) =>
+        SendAsync(item, () => Projection.AcknowledgeAsync(item.Id), DismissedConfirmation);
+
+    /// <summary>Keeps one reply — an answer or a dismissal — confirms it, and moves on.</summary>
+    private async Task SendAsync(PhoneNotification item, Func<Task<NotificationReplyPost?>> send, string confirmation)
     {
         if (_answering) return;
 
@@ -311,7 +327,7 @@
         NotificationReplyPost? reply;
         try
         {
-            reply = await Projection.ReplyAsync(item.Id, pick.ChoiceIds, pick.Text, pick.Note);
+            reply = await send();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -331,7 +347,7 @@
             return;
         }
 
-        _confirmation = NotificationStandings.Confirmation(item.Notification.AnswerSpec, pick);
+        _confirmation = confirmation;
         StateHasChanged();
 
         if (_disposed) return;
@@ -348,6 +364,13 @@
 
         Moved();
         _stack.AfterAnswer(item.Id);
+
+        // A reply cloud sync refused during the pause waits on the person again: the latest
+        // list puts it back in the stack rather than leaving it gone until the next pull.
+        if (Notifications.FirstOrDefault(shown => shown.Id == item.Id)?.Waiting is { Refused: true } refused && refused.Id == reply.Id)
+        {
+            _stack.Refresh(Notifications);
+        }
         _answering = false;
         StateHasChanged();
     }

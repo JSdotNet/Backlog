@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using JSdotNet.Domain.Results;
 using JSdotNet.Domain.Rules;
-using JSdotNet.Domain.Validation;
+using JSdotNet.Validation;
 
 namespace JSdotNet.Domain.Testing.UnitTests.Sample;
 

@@ -480,9 +480,9 @@ related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-o
 
 Read the Tasks list by plan, beside a plan rail of **Now, across plans**, each plan
 with its progress and run state, and **Without plan**. The selected plan reads as
-Now, Next and Later, opens on its own in waves by dependency, and is queued only as
-a whole. [Its requirements](requirements.task.md#plans-view) say what each row,
-heading and control shows.
+Now, Next and Later, opens in waves by dependency, and is queued as a whole.
+Select picks rows and wave cards to act on together.
+[Its requirements](requirements.task.md#plans-view) say the rest.
 
 ### Manual ordering
 

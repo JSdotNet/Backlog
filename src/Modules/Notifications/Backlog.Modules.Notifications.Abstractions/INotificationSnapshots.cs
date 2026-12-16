@@ -46,6 +46,9 @@ public interface INotificationSnapshots
 /// <param name="Images">The screenshots it opens with, as files on this desktop; null or empty
 /// for none. The exchange uploads them and names them in the body it pushes; the paths never
 /// travel.</param>
+/// <param name="AcknowledgedFromDeviceId">The device an acknowledged alert was acknowledged on —
+/// the owner's instance or a paired viewer's device — or null; absent from an owner that predates
+/// it, which a viewer then reads as acknowledged elsewhere.</param>
 public sealed record NotificationSnapshot(
     Guid Id,
     Guid OwnerInstanceId,
@@ -65,7 +68,8 @@ public sealed record NotificationSnapshot(
     string? CloseReason,
     NotificationAnswer? Answer,
     NotificationOrigin? Origin = null,
-    IReadOnlyList<NotificationImage>? Images = null)
+    IReadOnlyList<NotificationImage>? Images = null,
+    Guid? AcknowledgedFromDeviceId = null)
 {
     /// <summary>This snapshot as a reader takes it: an origin that names no system reads as
     /// none, as the owner's own store reads it, rather than as an origin every line of which is

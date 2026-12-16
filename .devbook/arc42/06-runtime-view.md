@@ -557,10 +557,10 @@ sequenceDiagram
 ```
 
 - **The push carries no body.** It is data-only; the OS notification shows the title and summary. The phone pulls the feed before showing the entry, since the actions come from the pulled answer spec, and pulls the body when the person opens it.
-- **Only a transition pushes.** The service pushes when a notification is new or changes state; the owner's 10-minute presence re-push sends nothing.
+- **Only a transition pushes.** The service pushes when a notification is new or changes state; the owner's 10-minute presence re-push of every open notification sends nothing.
 - **The tray answers only what fits.** Which questions get actions is [Answering from another device](../domain/notifications/requirements.md#answering-from-another-device); any other question opens in the app.
 - **An offline owner delays the answer, not the reply.** The reply waits in the `notificationReplies` container. The phone shows "delivers on wake" until Desktop A wakes, pulls and accepts it.
-- **A missed nudge costs only time.** Desktop A runs a full exchange on every nudge and one to catch up when its socket opens. While a question is open and the socket is down, it polls for replies every two minutes.
+- **A missed nudge costs only time.** Desktop A runs a full exchange on every nudge and one to catch up when its socket opens. While a question or an alert is open and the socket is down, it polls for replies every two minutes, since an alert's acknowledgement is a reply too.
 - **The answer survives a restart.** Desktop A stores the accepted answer in SQLite before calling the source's handler and replays it to a handler that was not running. The handler must therefore accept the same answer twice.
 - **A late reply is rejected with its reason**, by the [Reply](../domain/notifications/domain.invariants.md#invariant-a-reply-to-a-closed-question-is-rejected) invariant, and the phone shows which answer won.
 

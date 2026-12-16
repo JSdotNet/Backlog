@@ -640,7 +640,7 @@ The system SHALL show, right of the tab strip while the pane shows the Brain, on
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.Work_lists_only_the_work_notes_in_every_tab_and_all_brings_the_rest_back, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.A_lens_moved_elsewhere_reloads_the_tree_and_a_note_with_no_life_is_under_all_only, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_note_filter_keeps_the_tabs_and_lists_only_the_notes_it_lets_through, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUnifiedSearchTests.The_brain_filter_narrows_the_brain_group_only, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUnifiedSearchTests.The_brain_filter_narrows_the_meaning_hits_too]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.Work_lists_only_the_work_notes_in_every_tab_and_all_brings_the_rest_back, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.A_lens_moved_elsewhere_reloads_the_tree_and_a_note_with_no_life_is_under_all_only, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_note_filter_keeps_the_tabs_and_lists_only_the_notes_it_lets_through, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUnifiedSearchTests.The_brain_filter_narrows_the_brain_group_only]
 ```
 
 The system SHALL, while *Work* or *Personal* is chosen, list in every Brain tab and in the Brain's search results only the notes of that [life](domain.md#life), and list a note with no life under *All* only.

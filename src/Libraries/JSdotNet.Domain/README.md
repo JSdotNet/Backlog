@@ -182,7 +182,7 @@ table on the job summary and keeps them as the `rule-proofs` artifact.
 
 ## Surfacing a rule on a form
 
-`JSdotNet.Domain.Validation` puts a guard on a form or command through `Microsoft.Extensions.Validation`,
+`JSdotNet.Validation` puts a guard on a form or command through `Microsoft.Extensions.Validation`,
 so the form shows the aggregate's own rule before the save, with no second copy of its logic:
 
 ```csharp
@@ -222,7 +222,7 @@ public sealed class StayIsANightOrMoreOnForm : RuleAdapter<BookingForm, int>
   level). With an `IStringLocalizerFactory` registered, a rule's error carries the translation of
   its rule id, or its own message when there is none. A type with no metadata is `Ok`; services
   without `AddValidation()` throw.
-- `JSdotNet.Domain.Validation.Blazor` adds `store.Add(editContext, error)` to a
+- `JSdotNet.Validation.Blazor` adds `store.Add(editContext, error)` to a
   `ValidationMessageStore`: the message goes on the field whose `[Rule]` carries the error's code,
   or on the form as a whole when none does.
 
@@ -260,8 +260,8 @@ This folder is self-contained so it can move as is: its own `JSdotNet.Domain.sln
 `Directory.Build.props`, `Directory.Packages.props` and `global.json`, none of which imports
 anything from the repository around it. `JSdotNet.Domain.ArchitectureTests` fails when a project
 here references a `Backlog.*` project, a package this folder's `Directory.Packages.props` does
-not declare, or a path outside the folder. Every later `JSdotNet.Domain*` package and its tests
-go in this folder too.
+not declare, or a path outside the folder. Every later `JSdotNet.Domain*` or
+`JSdotNet.Validation*` package and its tests go in this folder too.
 
 ```powershell
 dotnet build src/Libraries/JSdotNet.Domain/JSdotNet.Domain.slnx

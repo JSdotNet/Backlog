@@ -28,12 +28,12 @@ public sealed class BrainNoteLinksParityTests
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]
-    public void A_missing_roadmap_field_is_added_where_the_parse_reads_it(string eol)
+    public void A_missing_tasks_field_is_added_where_the_parse_reads_it(string eol)
     {
         var text = BrainNoteText.Compose("Plan the sync", "Body.", BrainNoteSource.Manual).Replace("\n", eol, StringComparison.Ordinal);
 
-        var edit = BrainNoteLinks.Append(text, BrainLinkField.Roadmap, "+gtd-para");
+        var edit = BrainNoteLinks.Append(text, BrainLinkField.Tasks, "c3");
 
-        Assert.Equal(["+gtd-para"], (string[])DevbookMarkdown.Parse(edit.Text!).FileMeta!["roadmap"]!);
+        Assert.Equal(["c3"], (string[])DevbookMarkdown.Parse(edit.Text!).FileMeta!["tasks"]!);
     }
 }

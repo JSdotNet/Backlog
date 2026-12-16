@@ -182,16 +182,14 @@ public static class BrainAdapterRegistration
         services.Replace(ServiceDescriptor.Scoped<IInboxBrainTarget>(sp =>
             new InboxBrainTarget(sp.GetRequiredService<IBrainNoteWriter>(), sp.GetService<IDevbookPersonalSource>(), sp.GetService<IBrainFolderSource>())));
 
-        // Work picked up from a note — Create task, Plan this project — over the
-        // backlog, the Inbox's plan drafter and the link writer above. Scoped, as
-        // To Brain is: the backlog it writes to is a scoped service. The backlog and
-        // the drafter are optional, so a host without either composes, and the
-        // pane's actions read as unavailable with the reason.
+        // Work picked up from a note — Create task — over the backlog and the link
+        // writer above. Scoped, as To Brain is: the backlog it writes to is a scoped
+        // service. The backlog is optional, so a host without one composes, and the
+        // pane's action reads as unavailable with the reason.
         services.TryAddScoped<IBrainPickup>(sp => new BrainPickup(
             sp.GetService<ITaskItems>(),
             sp.GetRequiredService<IBrainFolderSource>(),
             sp.GetRequiredService<IBrainNoteLinkWriter>(),
-            sp.GetService<IInboxPlanDrafter>(),
             sp.GetService<IRepositoryDirectory>()));
 
         // Events' note links, read over the Brain's folder and database. Replace, for the

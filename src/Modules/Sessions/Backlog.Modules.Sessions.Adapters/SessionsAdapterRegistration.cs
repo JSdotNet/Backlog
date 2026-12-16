@@ -51,10 +51,6 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// the kernel's answer rather than this context's, because a machine name is not an
 /// identity and three contexts need the same answer to that.
 /// </para>
-/// <para>
-/// The Ask AI source over the same catalog is not here: it is the screen project's,
-/// and a host composes it with <c>AddSessionsAiContentSource()</c> beside this call.
-/// </para>
 /// </remarks>
 public static class SessionsAdapterRegistration
 {

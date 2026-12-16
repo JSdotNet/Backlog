@@ -144,11 +144,10 @@ of the owner's app in the window it was pressed in. Pressing one only changes
 where the person looks: the alert stays Open, and Acknowledge stays its own
 control. A question offers none, because its answers are its controls.
 
-Only the owner keeps an alert's actions, and the replica carries none. A link
-opens a window of the owner's desktop, so it means nothing on another device;
-elsewhere the alert is to offer its [Acknowledgement](#acknowledgement), which
-local [ADR 0039](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#history)
-defers.
+[Only the owner keeps an alert's actions](requirements.md#requirement-an-alerts-actions-stay-on-its-owner),
+and the replica carries none. A link opens a window of the owner's desktop, so it
+means nothing on another device; elsewhere the alert offers its
+[Acknowledgement](#acknowledgement).
 Equality is by label and link.
 
 ### Subject

@@ -773,10 +773,9 @@ public sealed class InboxItem : AggregateRoot<Guid>
     // never changed by one.
 
     /// <summary>
-    /// Undoes an archive — plain, as a duplicate, or as the merge into a task:
-    /// the item is unprocessed again and no longer a duplicate of anything. A
-    /// merge's comment is on the task, and the task is not this aggregate's to
-    /// change, so it stays.
+    /// Undoes an archive — plain, as a duplicate, or (on an item archived before
+    /// Merge into a task was retired) as a task's duplicate: the item is
+    /// unprocessed again and no longer a duplicate of anything.
     /// <para>
     /// An acknowledgement still waiting in the outbox is withdrawn: the capture
     /// is open again and the replica may keep it. One already sent cannot be

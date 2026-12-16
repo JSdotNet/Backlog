@@ -62,7 +62,6 @@ public sealed class AppFeatureSettingsStoreTests
                 Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview,
                 DevbookFeatures.LobesAtlas,
                 DevbookFeatures.Search,
-                DevbookFeatures.SemanticSearch,
                 DevbookFeatures.Editing,
                 DevbookFeatures.Status,
                 DevbookFeatures.BehaviourView,
@@ -78,7 +77,6 @@ public sealed class AppFeatureSettingsStoreTests
                 // Cross-cutting
                 TasksFeatures.GitHubIntegration,
                 AppFeatureKeys.CopilotCli,
-                AppFeatures.AiAssistant,
                 AppFeatures.UsageMetrics
             ],
             AppFeatures.All.Select(feature => feature.Key));

@@ -1211,6 +1211,62 @@ The Tasks list SHALL offer the Select → new plan action in every rail view, tu
 - **When** the person looks above the list
 - **Then** Select → new plan is offered as it is with Without plan selected
 
+### Requirement: Plan rows and wave cards are picked in Select
+
+```meta
+type: requirement
+related: [.devbook/domain/work/requirements.task.md#requirement-select-starts-a-plan-from-any-rail-view]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.With_Select_off_no_plan_row_or_wave_card_has_a_selection_box, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Picking_a_plan_row_adds_it_to_the_selection_and_picking_it_again_takes_it_out, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_wave_cards_box_picks_its_entry_beside_the_card_button, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Select_all_ticks_every_plan_row_in_view_and_unticking_clears_them, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Escape_on_a_plan_rows_box_leaves_Select_and_lets_go_of_the_picked_rows]
+```
+
+While Select is on, each plan row and wave card the filters show SHALL carry a selection box that picks its one entry, with no Shift-range, and Escape SHALL leave Select.
+
+#### Scenario: With Select off no plan row or wave card has a selection box
+
+- **Given** `zero-trust-auth` is selected on the rail and Select is off
+- **When** the person looks at its rows and wave cards
+- **Then** none carries a selection box
+
+#### Scenario: Picking a plan row adds it to the selection and picking it again takes it out
+
+- **Given** `zero-trust-auth` is selected on the rail and Select is on
+- **When** the person ticks a plan row's box twice
+- **Then** the row's entry is in the selection after the first tick and out after the second
+
+#### Scenario: A wave cards box picks its entry beside the card button
+
+- **Given** `zero-trust-auth` opens in waves and Select is on
+- **When** the person ticks a wave card's box
+- **Then** the card's entry is picked without opening it
+
+#### Scenario: Select all ticks every plan row in view and unticking clears them
+
+- **Given** `zero-trust-auth` is selected on the rail with Select on
+- **When** the person ticks Select all
+- **Then** every plan row the filters show is picked
+
+#### Scenario: Escape on a plan rows box leaves Select and lets go of the picked rows
+
+- **Given** two plan rows are picked
+- **When** the person presses Escape on a row's box
+- **Then** Select is off with no row picked
+
+### Requirement: The plan-view selection bar offers its own actions
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.task.md#plans-view, .devbook/domain/work/requirements.task.md#bulk-editing]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.Delete_closes_the_plan_views_selection_line_and_takes_the_picked_rows]
+```
+
+With selection started from Select → new plan, the selection bar SHALL offer Make a plan, Add to plan, Queue each, Status and Delete over the picked entries.
+
+#### Scenario: Delete closes the plan views selection line and takes the picked rows
+
+- **Given** Select → new plan is on with two rows picked
+- **When** the person presses Delete on the selection bar
+- **Then** both entries are gone and the selection bar closes
+
 ### Requirement: New entry joins the selected plan
 
 ```meta
@@ -1848,7 +1904,7 @@ related: [.devbook/domain/work/features.task.md#refinement-and-prioritization, .
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskStaleWriteTests.The_first_of_two_saves_from_one_read_lands_and_the_second_is_refused, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskStaleWriteTests.Of_two_concurrent_saves_from_one_read_exactly_one_lands, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskStaleWriteTests.A_batch_with_one_stale_task_writes_none_of_it, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_text_save_the_store_refuses_answers_stale_write, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_stale_write_is_refused_with_read_again_and_retry, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_save_refused_as_stale_reloads_the_entry_and_says_so, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Read_item_answers_the_version_it_read, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_write_built_on_an_outdated_read_is_refused_and_writes_nothing, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_write_on_the_current_version_lands_pinned_to_it, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_no_op_on_an_outdated_read_is_refused, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Of_two_comments_on_one_read_the_second_is_refused, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_save_landing_inside_the_call_refuses_the_rebuilt_text, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Without_versions_a_write_is_unpinned_as_before, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.The_version_is_the_stamp_the_store_holds_and_moves_on_every_save, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.A_save_on_the_version_read_lands, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.The_second_save_on_one_read_is_refused_and_writes_nothing, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.A_link_on_an_outdated_read_is_refused_and_writes_nothing, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.Devbook_references_on_an_outdated_read_are_refused_and_write_nothing, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.A_comment_on_an_outdated_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SelfAttributedTaskItemsTests.A_pinned_save_and_its_version_are_forwarded_and_marked_as_the_panes_write, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_delete_the_store_refuses_answers_stale_write, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_reorder_the_store_refuses_answers_stale_write, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_delete_refused_as_stale_keeps_the_row_and_says_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_delete_refused_as_stale_mid_typing_keeps_the_editor_and_saves_on_its_close, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_bulk_delete_with_a_stale_row_ends_on_error, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.Redoing_a_delete_refused_as_stale_keeps_the_step_to_redo, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.Undoing_an_add_refused_as_stale_keeps_the_step_to_undo, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_reorder_refused_as_stale_puts_the_stored_order_back_and_says_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_stale_reorder_whose_re_read_fails_keeps_the_next_drag_undoable, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReturnToInboxStaleDeleteTests.A_stale_task_delete_is_answered_as_it_came_and_the_item_stays_routed, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReturnToInboxStaleDeleteTests.A_stale_delete_midway_through_a_plans_undo_keeps_the_item_routed_and_the_roadmap_item]
+tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskStaleWriteTests.The_first_of_two_saves_from_one_read_lands_and_the_second_is_refused, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskStaleWriteTests.Of_two_concurrent_saves_from_one_read_exactly_one_lands, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskStaleWriteTests.A_batch_with_one_stale_task_writes_none_of_it, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_text_save_the_store_refuses_answers_stale_write, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_stale_write_is_refused_with_read_again_and_retry, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_save_refused_as_stale_reloads_the_entry_and_says_so, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Read_item_answers_the_version_it_read, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_write_built_on_an_outdated_read_is_refused_and_writes_nothing, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_write_on_the_current_version_lands_pinned_to_it, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_no_op_on_an_outdated_read_is_refused, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Of_two_comments_on_one_read_the_second_is_refused, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_save_landing_inside_the_call_refuses_the_rebuilt_text, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Without_versions_a_write_is_unpinned_as_before, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.The_version_is_the_stamp_the_store_holds_and_moves_on_every_save, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.A_save_on_the_version_read_lands, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.The_second_save_on_one_read_is_refused_and_writes_nothing, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.A_link_on_an_outdated_read_is_refused_and_writes_nothing, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.Devbook_references_on_an_outdated_read_are_refused_and_write_nothing, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskPinnedWriteTests.A_comment_on_an_outdated_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SelfAttributedTaskItemsTests.A_pinned_save_and_its_version_are_forwarded_and_marked_as_the_panes_write, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_delete_the_store_refuses_answers_stale_write, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_reorder_the_store_refuses_answers_stale_write, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_delete_refused_as_stale_keeps_the_row_and_says_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_delete_refused_as_stale_mid_typing_keeps_the_editor_and_saves_on_its_close, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_bulk_delete_with_a_stale_row_ends_on_error, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.Redoing_a_delete_refused_as_stale_keeps_the_step_to_redo, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.Undoing_an_add_refused_as_stale_keeps_the_step_to_undo, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_reorder_refused_as_stale_puts_the_stored_order_back_and_says_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_stale_reorder_whose_re_read_fails_keeps_the_next_drag_undoable, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReturnToInboxStaleDeleteTests.A_stale_task_delete_is_answered_as_it_came_and_the_item_stays_routed]
 ```
 
 When a task was saved by another writer after a save, a delete or a reorder read it, the system SHALL refuse that write as `tasks.stale_write` and write nothing, so the earlier save stands.

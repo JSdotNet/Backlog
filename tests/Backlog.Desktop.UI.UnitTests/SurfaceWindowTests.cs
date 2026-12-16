@@ -39,8 +39,7 @@ public sealed class SurfaceWindowTests
         Assert.Single(window.FindAll("[data-testid='surface-window-brain-scope-option']"));
         Assert.Equal("Show in main window", window.Find("[data-testid='surface-window-show-in-main']").TextContent.Trim());
 
-        // No view switch and no Ask AI: those are the main window's.
-        Assert.Empty(window.FindAll("[data-testid='ai-toggle-button']"));
+        // No view switch: that is the main window's.
         Assert.Empty(window.FindAll("[data-testid='view-switch']"));
 
         // The surface, handed only the keys it registered — and the window's scope
