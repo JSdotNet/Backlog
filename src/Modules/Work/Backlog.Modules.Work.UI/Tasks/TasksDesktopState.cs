@@ -3331,7 +3331,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// Ticks the entry off on <paramref name="today"/>, or unticks it.
     /// <para>
     /// Ticking an entry whose status is not yet an end state also moves it to
-    /// Done, in the same save (<c>.devbook/domain/work/flow.md#task-lifecycle</c>): a
+    /// Done, in the same save (<c>.devbook/domain/work/domain.task.md#task</c>): a
     /// person who ticks something off has finished the work, and a row that read
     /// "In progress" under Completed was the list contradicting itself. It goes
     /// through the status picker's own rewrite, so the steps follow the same way.

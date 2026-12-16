@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
 /// Filing a follow-up after an entry
-/// (<c>.devbook/domain/tasks/requirements.md#filing-a-follow-up-after-an-entry</c>): what
+/// (<c>.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry</c>): what
 /// the one prompt an Approve + follow-up answer asks for is born with, that a second
 /// delivery of the same answer files nothing, and that the person's words stay body
 /// text — checked through <see cref="EntryTextParser"/>, the grammar every screen and

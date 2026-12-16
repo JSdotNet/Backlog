@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
 /// The <b>Waiting</b> slice in the filter bar, and the waiting-for controls in the
-/// open entry (local ADR 0054 §4, <c>.devbook/domain/tasks/domain.md#waiting-for</c>).
+/// open entry (local ADR 0054 §4, <c>.devbook/domain/work/domain.md#waiting-for</c>).
 /// <para>
 /// The slice keeps the open tasks waiting on someone, soonest follow-up first and
 /// undated last. A scope like My Day beside it: it narrows what the other scopes

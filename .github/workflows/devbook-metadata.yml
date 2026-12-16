@@ -32,8 +32,10 @@ on:
       - '.devbook/_tools/scenarios/**'
       - 'tools/devbook/**'
       - '.github/workflows/devbook-metadata.yml'
-      # The code the generated C4 levels are read from.
+      # The code the generated C4 levels are read from, and the comments whose
+      # devbook links check-metadata.mjs resolves.
       - 'src/**'
+      - 'tests/**'
       - 'Backlog.WithoutAppHeads.slnf'
   pull_request:
     branches:
@@ -48,8 +50,10 @@ on:
       - '.devbook/_tools/scenarios/**'
       - 'tools/devbook/**'
       - '.github/workflows/devbook-metadata.yml'
-      # The code the generated C4 levels are read from.
+      # The code the generated C4 levels are read from, and the comments whose
+      # devbook links check-metadata.mjs resolves.
       - 'src/**'
+      - 'tests/**'
       - 'Backlog.WithoutAppHeads.slnf'
   workflow_dispatch:
 
@@ -75,8 +79,9 @@ jobs:
           node-version: '24.x'
 
       # The gate. Fails on a status outside the folder's ladder, an unknown
-      # `type`, a field the schema does not list, and every other error the
-      # installed `validateDocument` reports.
+      # `type`, a field the schema does not list, every other error the
+      # installed `validateDocument` reports, and a `.devbook/` path or `local
+      # ADR nnnn` in a code comment under src/ or tests/ that does not resolve.
       - name: Check metadata blocks
         run: node tools/devbook/check-metadata.mjs
 

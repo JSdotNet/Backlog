@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// <para>
 /// A domain service because neither answer belongs to a single node's own state —
 /// both need every node in view. See
-/// <c>.devbook/domain/work/domain.md#domain-service-plan-sequencing</c>.
+/// <c>.devbook/domain/work/domain.md#plan-sequencing</c>.
 /// </para>
 /// <para>
 /// Deliberately static and pure: it is handed the nodes and returns an answer,

@@ -123,7 +123,7 @@ public sealed class PhoneTaskEditSyncTests : IDisposable
     /// <summary>
     /// A repeating task ticked off on the phone gets its next occurrence on the
     /// desktop, as the desktop's own tick gives it one
-    /// (.devbook/domain/tasks/requirements.md#my-day).
+    /// (.devbook/domain/work/requirements.task.md#my-day).
     /// </summary>
     [Fact]
     public async Task Ticking_a_repeating_task_on_the_phone_gives_the_desktop_one_next_occurrence()
@@ -209,7 +209,7 @@ public sealed class PhoneTaskEditSyncTests : IDisposable
 
     /// <summary>
     /// An untick that arrives after the spawn leaves the successor in place, as
-    /// the desktop's own untick does (.devbook/domain/tasks/domain.md#completed).
+    /// the desktop's own untick does (.devbook/domain/work/domain.md#completed).
     /// </summary>
     [Fact]
     public async Task Unticking_on_the_phone_after_the_spawn_leaves_the_next_occurrence()

@@ -21,10 +21,10 @@ public class ModuleBoundaryTests
 {
     /// <summary>
     /// The cross-context references between module UI projects that
-    /// <c>.devbook/domain/context-map.md</c> already carries as a relationship, each
+    /// a context's <c>dependencies.md</c> under <c>.devbook/domain/</c> already carries as a relationship, each
     /// with the relationship that justifies it written beside it.
     ///
-    /// <para>Adding an entry here is a claim that the map says these two
+    /// <para>Adding an entry here is a claim that a dependencies page says these two
     /// contexts talk, and that the reference is the consumer conforming to what
     /// the other publishes rather than reading its internals. If the map does
     /// not say so, the map is the thing to change first — and if the answer is
@@ -43,11 +43,11 @@ public class ModuleBoundaryTests
         // belongs unless a pane renders on another context's pane. The next entry
         // needs the context map's say-so in its Relationship, as these have.
         ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Contracts.UI",
-            "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, through the pane's published surface rather than its screens (local ADR 0040 §2, ADR 0073 §9; .devbook/domain/context-map.md)"),
+            "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, through the pane's published surface rather than its screens (local ADR 0040 §2, ADR 0073 §9; .devbook/domain/devbook/dependencies.md)"),
         ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Abstractions",
-            "Customer/Supplier: the Brain answers Devbook's personal-source port and opens repository chapters in its published language (local ADR 0040 §2, ADR 0027 §6; .devbook/domain/context-map.md)"),
+            "Customer/Supplier: the Brain answers Devbook's personal-source port and opens repository chapters in its published language (local ADR 0040 §2, ADR 0027 §6; .devbook/domain/devbook/dependencies.md)"),
         ("Backlog.Modules.Insights.UI", "Backlog.Modules.DevPc.Abstractions",
-            "Customer/Supplier: Dev PCs owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0073 §7; .devbook/domain/context-map.md)"),
+            "Customer/Supplier: Dev PCs owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0073 §7; .devbook/domain/dev-pc-management/dependencies.md)"),
     ];
 
     [Fact]
@@ -216,7 +216,7 @@ public class ModuleBoundaryTests
         Assert.True(
             offenders.Count == 0,
             "These context UIs reach into another context without a relationship in "
-            + ".devbook/domain/context-map.md to stand on: " + string.Join(", ", offenders));
+            + "a .devbook/domain/<context>/dependencies.md to stand on: " + string.Join(", ", offenders));
     }
 
     /// <summary>

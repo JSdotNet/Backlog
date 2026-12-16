@@ -29,8 +29,8 @@ internal static class ChapterDemos
 
     /// <summary>
     /// The demos beside a page that pair with it by name, spelled the way the
-    /// chapter path is — <c>.devbook/domain/ordering/features.demo.html</c> for
-    /// <c>.devbook/domain/ordering/features.md</c>.
+    /// chapter path is — <c>.devbook/domain/{context}/features.demo.html</c> for
+    /// <c>.devbook/domain/{context}/features.md</c>.
     /// </summary>
     /// <param name="chapterPath">The chapter as the caller named it, normalized.</param>
     /// <param name="chapterFile">The chapter's full path on disk.</param>

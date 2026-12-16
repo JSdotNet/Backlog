@@ -350,7 +350,7 @@ public sealed partial record DevbookReference
     }
 
     /// <summary>The same document in the devbook layout's spelling —
-    /// <c>.domain/work/x.md</c> as <c>.devbook/domain/work/x.md</c> — or
+    /// <c>.domain/work/domain.md</c> as <c>.devbook/domain/work/domain.md</c> — or
     /// <see langword="null"/> for a document not spelled against a root-level
     /// section folder.</summary>
     private static string? DevbookLayoutSpelling(string? documentPath)

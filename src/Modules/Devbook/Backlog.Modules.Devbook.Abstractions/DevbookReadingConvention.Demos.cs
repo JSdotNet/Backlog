@@ -138,7 +138,7 @@ public static partial class DevbookReadingConvention
 /// <summary>
 /// One place a chapter's <c>demo</c> field names.
 /// </summary>
-/// <param name="Path">The demo's repository path, <c>.devbook/domain/ordering/features.demo.html</c>.</param>
+/// <param name="Path">The demo's repository path, <c>.devbook/domain/{context}/features.demo.html</c>.</param>
 /// <param name="Address">What follows the <c>#</c> — a screen, a screen's anchor
 /// and panel state, or <c>walkthrough/&lt;id&gt;</c> (devbook's
 /// <c>devbook.demo.address@1</c>) — or <see langword="null"/> for the demo as a
