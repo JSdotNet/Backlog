@@ -1494,8 +1494,8 @@ The system SHALL draw a component's Code level when opened, from the source in t
 
 #### Scenario: The lens it opens on
 
-- **Given** a component whose types derive from `IAggregateRoot`, `IEntity` or `IValueObject`
-- **And** another whose types derive from none
+- **Given** a component with an aggregate root, an entity or a value object
+- **And** another with none
 - **When** the reader opens each Code level
 - **Then** the first opens on the Domain lens at its first root's tab
 - **And** the second opens on Application
