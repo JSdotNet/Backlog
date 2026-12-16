@@ -235,8 +235,13 @@
         Journal.Changed += OnJournalChanged;
         if (LifeLens is not null) LifeLens.Changed += OnLensChanged;
         if (Schedule is not null) Schedule.Changed += OnLensChanged;
-        await ReloadAsync();
+
+        // Armed before the first read, not after it: midnight passing while that
+        // read runs off the render thread would otherwise arm the timer for the
+        // midnight after, and leave the view on yesterday for a whole day. Turning
+        // the day mid-read is safe, since the turn's read supersedes this one.
         ArmMidnight();
+        await ReloadAsync();
     }
 
     /// <summary>Sets the timer for one second past the next local midnight.</summary>

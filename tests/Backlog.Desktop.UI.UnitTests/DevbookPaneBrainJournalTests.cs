@@ -69,6 +69,28 @@ public sealed class DevbookPaneBrainJournalTests
         });
     }
 
+    /// <summary>The view reads the journal off the render thread when it opens.
+    /// Midnight passing during that read still turns the day, rather than leaving
+    /// the view on yesterday until the next midnight.</summary>
+    [Fact]
+    public async Task Midnight_passing_while_the_journal_first_loads_still_turns_the_day()
+    {
+        await using var harness = Create(out _, out var clock);
+        harness.WriteNote("journal/2026/12/2026-12-01.md", "# 1\n\n- 00:05 Still up\n");
+        using var firstRead = new ManualResetEventSlim();
+        harness.Context.Services.AddSingleton<IBrainJournal>(new FirstReadHeldJournal(new BrainJournalStore(harness.Brain), firstRead));
+        var component = OpenJournal(harness);
+
+        clock.SetUtcNow(new DateTimeOffset(2026, 12, 1, 0, 6, 0, TimeSpan.Zero));
+        firstRead.Set();
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("Tuesday 1 December", component.Find("[data-testid='brain-journal-title']").TextContent.Trim());
+            Assert.StartsWith("Still up", Assert.Single(component.FindAll(".brain-journal__text")).TextContent.Trim(), StringComparison.Ordinal);
+        });
+    }
+
     [Fact]
     public async Task A_past_day_picked_by_hand_stays_past_midnight_and_the_list_names_the_new_today()
     {
@@ -208,5 +230,38 @@ public sealed class DevbookPaneBrainJournalTests
         component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Journal").Click();
         component.WaitForAssertion(() => component.Find("[data-testid='brain-journal']"));
         return component;
+    }
+
+    /// <summary>The journal, its first day read held until the test lets it go: the
+    /// view's opening read is still out while the test moves the clock.</summary>
+    private sealed class FirstReadHeldJournal(IBrainJournal journal, ManualResetEventSlim release) : IBrainJournal
+    {
+        private int _reads;
+
+        public bool Available => journal.Available;
+
+        public IReadOnlyList<BrainJournalDay> Days() => journal.Days();
+
+        public (IReadOnlyList<BrainJournalLine> Lines, string? Markdown) ReadDay(DateOnly day)
+        {
+            // The view reads on the thread pool, so holding the read blocks no renderer.
+            if (Interlocked.Increment(ref _reads) == 1) release.Wait(TestContext.Current.CancellationToken);
+            return journal.ReadDay(day);
+        }
+
+        public Task<BrainJournalAppend> AppendAsync(BrainJournalEntry entry, CancellationToken cancellationToken = default) =>
+            journal.AppendAsync(entry, cancellationToken);
+
+        public Task<BrainJournalAppend> AppendLinesAsync(DateOnly day, string lines, CancellationToken cancellationToken = default) =>
+            journal.AppendLinesAsync(day, lines, cancellationToken);
+
+        public Task<BrainJournalSend> SendTasksToInboxAsync(DateOnly through, CancellationToken cancellationToken = default) =>
+            journal.SendTasksToInboxAsync(through, cancellationToken);
+
+        public event Action? Changed
+        {
+            add => journal.Changed += value;
+            remove => journal.Changed -= value;
+        }
     }
 }
