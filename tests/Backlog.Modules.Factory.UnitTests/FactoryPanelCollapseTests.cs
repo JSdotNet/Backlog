@@ -34,7 +34,7 @@ public sealed class FactoryPanelCollapseTests : IDisposable
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
         var autonomy = new FactoryAutonomy(new InMemoryAutonomyStore(), new FakeFacts(), new FakeConsent(), time);
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
-        _context.Services.AddSingleton<IFactoryConfigurations>(new FactoryConfigurations(new InMemoryFactoryConfigurationStore(), time));
+        _context.Services.AddSingleton<IFactoryConfigurations>(new FactoryConfigurations(new InMemoryFactoryLocalStore(), new FakeConfigurationFiles(), time));
         _context.Services.AddSingleton<IFactoryAutonomy>(autonomy);
         _context.Services.AddSingleton<IAutonomyLevelChanges>(autonomy);
         _context.Services.AddSingleton(new FactorySurfaceWiring { RepositoryAlias = () => Repository, Author = () => "Tester" });

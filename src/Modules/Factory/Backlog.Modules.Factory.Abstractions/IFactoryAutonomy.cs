@@ -2,14 +2,25 @@ namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
 /// A repository's autonomy record (local ADR 0081 §1 and §3), everything but its level: read
-/// it, check what raising it would need, and save its limits, switches, reviewer, auto-merge
-/// and protected paths. The level changes through <see cref="IAutonomyLevelChanges"/> alone.
+/// it, check what raising it would need, propose its policy and save its protected paths. The
+/// policy — limits, switches, reviewer and auto-merge — is the repository's, committed in
+/// <c>.devbook/factory.json</c> and changed only through the configuration's pull request; the
+/// protected paths are this person's and stay in the record. The level changes through
+/// <see cref="IAutonomyLevelChanges"/> alone, and never through the file.
 /// </summary>
 public interface IFactoryAutonomy
 {
     /// <summary>The repository's record, or <see cref="AutonomyRecord.Default"/> when none was
-    /// saved.</summary>
+    /// saved — its limits, switches, reviewer and auto-merge those of the repository's last
+    /// <c>.devbook/factory.json</c> read, once one was. What a raise is checked against.</summary>
     AutonomyRecord Get(string repositoryAlias);
+
+    /// <summary>
+    /// <see cref="Get"/> with the policy as this device edits it: the draft's when one is kept,
+    /// else the pending pull request's, else the committed file's. What the autonomy panel shows;
+    /// never what a raise is checked against.
+    /// </summary>
+    AutonomyRecord GetEdited(string repositoryAlias);
 
     /// <summary>
     /// What raising the repository to <paramref name="target"/> needs and which of it is
@@ -20,18 +31,28 @@ public interface IFactoryAutonomy
     Task<AutonomyPreconditions> CheckAsync(string repositoryAlias, AutonomyLevel target, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Saves everything but the level. A value outside what devbook's factory contract allows —
-    /// fewer than one agent, a share above 100% — keeps the record as it was and is named in
-    /// <see cref="AutonomySettingsResult.Problems"/>.
+    /// Proposes the policy in the repository's <c>.devbook/factory.json</c>, through the same
+    /// pull request path as an edit on the map: the configuration as this device edits it with
+    /// its <c>autonomy</c> replaced, opened as a pull request or committed onto the pending one.
+    /// The record is never written, and the level and the protected paths never enter the file. A
+    /// value outside what devbook's factory contract allows — fewer than one agent, a share above
+    /// 100% — proposes nothing and is named in <see cref="AutonomySettingsResult.Problems"/>.
     /// </summary>
-    AutonomySettingsResult SaveSettings(
+    Task<AutonomySettingsResult> SavePolicyAsync(
         string repositoryAlias,
         AutonomyLimits limits,
         AutonomySwitches switches,
         AutonomyReviewer reviewer,
         bool autoMerge,
-        IReadOnlyList<string> protectedPaths,
-        string by);
+        string by,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Saves the protected paths in the record on this device — they never enter the file. More
+    /// paths, or a longer one, than the record keeps leaves it as it was and is named in
+    /// <see cref="AutonomySettingsResult.Problems"/>.
+    /// </summary>
+    AutonomySettingsResult SaveProtectedPaths(string repositoryAlias, IReadOnlyList<string> protectedPaths, string by);
 }
 
 /// <summary>

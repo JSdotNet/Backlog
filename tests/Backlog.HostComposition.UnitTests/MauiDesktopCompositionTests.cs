@@ -121,6 +121,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Sync.Adapters.Annotations.AnnotationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker),
+            // The Factory map's read of .devbook/factory.json, over the clone and GitHub reads.
+            typeof(Backlog.Modules.Factory.Abstractions.IFactoryConfigurations),
             typeof(Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener),

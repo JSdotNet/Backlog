@@ -41,6 +41,11 @@ public interface IRunWorkspace
 
     /// <summary>The worktree's <c>.devbook/config.json</c> text, or null when it has none.</summary>
     Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default);
+
+    /// <summary>The text of <paramref name="path"/> at <paramref name="commit"/> in the
+    /// worktree's repository, or null when that commit holds no such file or git cannot read
+    /// it.</summary>
+    Task<string?> ReadFileAtCommitAsync(string worktree, string commit, string path, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

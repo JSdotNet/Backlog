@@ -31,6 +31,9 @@ public sealed class MergeQueueTests
     private readonly FakeActs _acts = new();
     private readonly FakeNotices _notices = new();
     private double _draw = 0.99;
+
+    /// <summary>The configuration file the next run pins: the policy it follows.</summary>
+    private string _pinned = SequencerFixtures.DefaultLanes;
     private readonly MergeQueue _queue;
 
     public MergeQueueTests()
@@ -52,8 +55,8 @@ public sealed class MergeQueueTests
             Worktree = @"D:\Repos\Example",
             Repository = Repository,
             RepositoryAlias = "example",
-            Version = 1,
-            Configuration = SequencerFixtures.DefaultLanes,
+            Version = "c1",
+            Configuration = _pinned,
             Level = level,
             Ceiling = level,
             TargetBranch = target,
@@ -145,7 +148,8 @@ public sealed class MergeQueueTests
     [InlineData("factory", AutonomyLevel.Assisted, true, false)]
     public async Task At_factory_the_queue_merges_only_with_auto_merge_on(string pinned, AutonomyLevel level, bool autoMerge, bool merges)
     {
-        _autonomy.Record = _autonomy.Record with { Level = level, AutoMerge = autoMerge };
+        _autonomy.Record = _autonomy.Record with { Level = level };
+        _pinned = SequencerFixtures.WithAutonomy(SequencerFixtures.DefaultLanes, autoMerge ? """{ "autoMerge": true }""" : "{}");
         Ready(level: pinned);
 
         await _queue.TickAsync(Cancellation);
@@ -153,14 +157,17 @@ public sealed class MergeQueueTests
         Assert.Equal(merges ? [42] : [], _acts.Merged);
     }
 
+    /// <summary>Auto-merge is the run's pinned file's: a run pinned on a file that switched it
+    /// off is not merged, and the record's own switch is no longer read.</summary>
     [Fact]
-    public async Task Switching_auto_merge_off_stops_the_next_merge()
+    public async Task Auto_merge_is_the_one_the_run_pinned()
     {
         _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        _pinned = SequencerFixtures.WithAutonomy(SequencerFixtures.DefaultLanes, """{ "autoMerge": true }""");
         Ready(41, target: "a", level: "factory");
         await _queue.TickAsync(Cancellation);
 
-        _autonomy.Record = _autonomy.Record with { AutoMerge = false };
+        _pinned = SequencerFixtures.WithAutonomy(SequencerFixtures.DefaultLanes, """{ "autoMerge": false }""");
         Ready(42, target: "b", level: "factory");
         await _queue.TickAsync(Cancellation);
 
@@ -170,7 +177,8 @@ public sealed class MergeQueueTests
     [Fact]
     public async Task At_most_the_repositorys_merges_a_day_and_the_rest_wait_for_tomorrow()
     {
-        _autonomy.Record = _autonomy.Record with { Limits = new AutonomyLimits(MergesPerDay: 2) };
+        _autonomy.Record = _autonomy.Record with { Limits = new AutonomyLimits(MergesPerDay: 9) };
+        _pinned = SequencerFixtures.WithAutonomy(SequencerFixtures.DefaultLanes, """{ "limits": { "mergesPerDay": 2 } }""");
         Ready(41, target: "a");
         Ready(42, target: "b");
         Ready(43, target: "c");
@@ -451,7 +459,7 @@ public sealed class MergeQueueTests
         Ready(41, target: "a");
         await _queue.TickAsync(Cancellation);
 
-        _autonomy.Record = _autonomy.Record with { Switches = new AutonomySwitches(SpotCheckShare: 0) };
+        _pinned = SequencerFixtures.WithAutonomy(SequencerFixtures.DefaultLanes, """{ "switches": { "spotCheck": "0%" } }""");
         _draw = 0;
         Ready(42, target: "b");
         await _queue.TickAsync(Cancellation);

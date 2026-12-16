@@ -29,8 +29,10 @@ namespace Backlog.Modules.Factory.Adapters;
 public static class FactoryAdaptersRegistration
 {
     /// <summary>
-    /// Registers the Factory module over its file store under <paramref name="rootDirectory"/>
-    /// — asked on every call, so a moved backlog takes its configurations along — and
+    /// Registers the Factory module over its file stores under <paramref name="rootDirectory"/>
+    /// — asked on every call, so a moved backlog takes its state along — the reads of a
+    /// repository's <c>.devbook/factory.json</c> from its clone and its default branch, its
+    /// proposals as pull requests through Repository Management, and
     /// <see cref="FactoryConfigurationReplication"/> behind
     /// <see cref="IFactoryConfigurationReplication"/>, transient like the exchange that asks for
     /// it; the autonomy record's file store and its GitHub facts source.
@@ -41,7 +43,17 @@ public static class FactoryAdaptersRegistration
         ArgumentNullException.ThrowIfNull(rootDirectory);
 
         services.TryAddSingleton(sp => new FactoryConfigurationStore(rootDirectory(sp)));
-        services.TryAddSingleton<IFactoryConfigurationStore>(sp => sp.GetRequiredService<FactoryConfigurationStore>());
+        services.TryAddSingleton<IFactoryLocalStore>(sp => sp.GetRequiredService<FactoryConfigurationStore>());
+        // A repository's committed configuration (local ADR 0081 as amended): its clone's HEAD
+        // first, then its default branch on GitHub in the read a raise already makes. A host
+        // without the registry gets the module's unreadable source.
+        services.TryAddSingleton<IFactoryConfigurationFiles>(sp =>
+            sp.GetService<GitHubSettingsStore>() is { } registry
+                ? new GitHubFactoryConfigurationFiles(
+                    alias => registry.Current.Find(alias),
+                    sp.GetService<IGitHubDefaultBranchSafeguardsClient>(),
+                    new ClonedFactoryConfigurationFiles(alias => registry.Current.Find(alias)?.CloneDirectory))
+                : new UnreadableFactoryConfigurationFiles());
         // The autonomy record beside them, in its own folder (local ADR 0081 §1), and the facts a
         // raise reads from the default branch on GitHub (§3). A host without GitHub registered
         // gets the module's unknown-facts source, which raises nothing above Assisted.
@@ -52,6 +64,14 @@ public static class FactoryAdaptersRegistration
             && sp.GetService<IGitHubDefaultBranchSafeguardsClient>() is { } safeguards
                 ? new GitHubAutonomyRepositoryFacts(alias => settings.Current.Find(alias), safeguards)
                 : new UnknownAutonomyRepositoryFacts());
+        // An edit that passes is proposed as a pull request through Repository Management (local
+        // ADRs 0042 and 0081 as amended), by the registry's owner/name. A host without the registry
+        // gets the module's unavailable proposals, and keeps every passing edit as a draft.
+        services.TryAddSingleton<IFactoryProposals>(sp =>
+            sp.GetService<GitHubSettingsStore>() is { } repositories
+            && sp.GetService<IPullRequestProposals>() is { } proposals
+                ? new RepositoryFactoryProposals(proposals, sp.GetService<IPullRequests>(), alias => repositories.Current.Find(alias)?.FullName)
+                : new UnavailableFactoryProposals());
         services.TryAddTransient<IFactoryConfigurationReplication, FactoryConfigurationReplication>();
         services.AddFactoryModule();
         services.AddFactorySequencer(rootDirectory);
@@ -119,7 +139,8 @@ public static class FactoryAdaptersRegistration
             pauses: sp.GetService<IRepositoryPauses>(),
             openPullRequests: sp.GetRequiredService<IOpenPullRequestCount>(),
             pauseNotices: sp.GetService<IMergeQueueNotices>(),
-            projectManagers: sp.GetRequiredService<IProjectManagerGates>()));
+            projectManagers: sp.GetRequiredService<IProjectManagerGates>(),
+            files: sp.GetService<IFactoryConfigurationFiles>()));
         services.TryAddSingleton(sp => new ParkedRunWatch(
             sp.GetRequiredService<FactorySequencing>(),
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(FactoryFeatures.Factory) == true,
@@ -132,7 +153,8 @@ public static class FactoryAdaptersRegistration
         services.TryAddSingleton<IDeliveryRunSequencer>(sp => new FactoryRunSequencer(
             sp.GetRequiredService<FactorySequencing>(),
             sp.GetRequiredService<SequencerRepositories>().Resolve,
-            sp.GetService<IAppFeatureSettings>()));
+            sp.GetService<IAppFeatureSettings>(),
+            sp.GetRequiredService<GitRunWorkspace>().ReadOriginRepositoryAsync));
 
         return services.AddShipFlow(rootDirectory);
     }

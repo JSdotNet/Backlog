@@ -19,11 +19,13 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// </summary>
 public static class FactoryConfigurationRecordLimits
 {
-    /// <summary>The record kind of the lanes.</summary>
-    public const string ConfigurationKind = "configuration";
+    /// <summary>The record kind of the lanes. Still a kind this rule reads, so a desktop that
+    /// predates the move to <c>.devbook/factory.json</c> is not refused its whole batch; the
+    /// push drops it (<see cref="FactoryRecordKinds"/>).</summary>
+    public const string ConfigurationKind = FactoryRecordKinds.Configuration;
 
     /// <summary>The record kind of the autonomy record: one version, the record as JSON.</summary>
-    public const string AutonomyKind = "autonomy";
+    public const string AutonomyKind = FactoryRecordKinds.Autonomy;
 
     /// <summary>The longest repository alias, as for a remark.</summary>
     public const int RepositoryAliasLength = AnnotationRecordLimits.RepositoryAliasLength;

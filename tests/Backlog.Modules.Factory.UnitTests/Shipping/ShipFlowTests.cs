@@ -38,6 +38,9 @@ public sealed class ShipFlowTests
     private readonly FakeShipNotices _notices = new();
     private readonly ShipFlow _flow;
 
+    /// <summary>Whether the file the next run pins switches auto-merge on.</summary>
+    private bool _autoMerge;
+
     public ShipFlowTests()
     {
         _autonomy.Record = AutonomyRecord.Default("example") with { Level = AutonomyLevel.Dark };
@@ -54,6 +57,7 @@ public sealed class ShipFlowTests
     {
         var configuration = JsonNode.Parse(SequencerFixtures.DefaultLanes)!.AsObject();
         if (ship is not null) configuration["ship"] = JsonNode.Parse(ship);
+        if (_autoMerge) configuration["autonomy"] = new JsonObject { ["autoMerge"] = true };
 
         var run = SequencerFixtures.Run(configuration.ToJsonString(), level: level);
         var pinned = new SequencerRun
@@ -230,7 +234,7 @@ public sealed class ShipFlowTests
             Worktree = @"D:\Repos\Broken",
             Repository = Repository,
             RepositoryAlias = "example",
-            Version = 1,
+            Version = "c1",
             Configuration = "{ not json",
             Level = "dark",
             Ceiling = "dark",
@@ -402,7 +406,8 @@ public sealed class ShipFlowTests
     [Fact]
     public async Task At_factory_with_auto_merge_on_a_cleared_green_head_is_scored_for_the_queue()
     {
-        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory };
+        _autoMerge = true;
         RunAt(level: "factory");
         _pulls.Pull = Open(Head, green: true);
 
@@ -416,7 +421,7 @@ public sealed class ShipFlowTests
     [Fact]
     public async Task At_factory_without_auto_merge_a_run_is_not_watched()
     {
-        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = false };
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
         RunAt(level: "factory");
         _pulls.Pull = Open(Head, green: true);
 
@@ -435,7 +440,8 @@ public sealed class ShipFlowTests
     [InlineData("comments")]
     public async Task At_factory_with_auto_merge_an_event_stops_the_watch_and_asks_the_person(string @event)
     {
-        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory };
+        _autoMerge = true;
         RunAt(level: "factory");
         await _flow.TickAsync(Cancellation);
 
@@ -453,7 +459,8 @@ public sealed class ShipFlowTests
     [Fact]
     public async Task At_factory_with_auto_merge_a_push_stops_the_watch_and_asks_no_reviewer()
     {
-        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory };
+        _autoMerge = true;
         RunAt(level: "factory");
         await _flow.TickAsync(Cancellation);
 
@@ -468,20 +475,27 @@ public sealed class ShipFlowTests
         Assert.Single(_notices.Stops);
     }
 
+    /// <summary>Auto-merge is the run's pinned file's, so the record's switch turned off since
+    /// leaves a running watch alone; the level is read live, and lowering it stops the watch
+    /// without a notice — the person set it.</summary>
     [Fact]
-    public async Task Switching_auto_merge_off_stops_a_running_watch_at_factory_without_a_notice()
+    public async Task Auto_merge_is_the_pinned_files_and_lowering_the_level_stops_a_running_watch_without_a_notice()
     {
-        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory };
+        _autoMerge = true;
         RunAt(level: "factory");
         await _flow.TickAsync(Cancellation);
         Assert.True(Watch.IsWatching);
 
         _autonomy.Record = _autonomy.Record with { AutoMerge = false };
+        await _flow.TickAsync(Cancellation);
+        Assert.True(Watch.IsWatching);
+
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Assisted };
         _pulls.Pull = Open(Head, failing: true);
         await _flow.TickAsync(Cancellation);
 
         Assert.False(Watch.IsWatching);
-        Assert.Empty(_queue.Queued);
         Assert.Empty(_notices.Stops);
     }
 

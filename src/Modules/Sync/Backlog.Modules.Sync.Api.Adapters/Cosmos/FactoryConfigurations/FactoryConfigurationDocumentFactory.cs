@@ -43,4 +43,13 @@ internal static class FactoryConfigurationDocumentFactory
             deviceId,
             document.Timestamp);
     }
+
+    /// <summary>
+    /// The record a pull hands out for one stored document: <see cref="ToRecord"/>'s, or null
+    /// as well for a document of the retired <see cref="FactoryRecordKinds.Configuration"/>
+    /// kind. Such a document stays in the container, unread, and the write path still reads
+    /// it through <see cref="ToRecord"/>.
+    /// </summary>
+    public static FactoryConfigurationChangeRecord? ToPulled(FactoryConfigurationDocument document) =>
+        ToRecord(document) is { } record && FactoryRecordKinds.Replicates(record.Change) ? record : null;
 }

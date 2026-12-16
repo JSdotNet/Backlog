@@ -11,8 +11,9 @@ namespace Backlog.Modules.Factory.Checking;
 /// A configuration that breaks the schema is refused <c>shape</c> alone, because the other
 /// rules read a well-formed graph. Otherwise every rule runs and every refusal found is
 /// reported. The rules follow devbook's reference checker
-/// (<c>plugins/delivery-backlog/dev/conformance.test.mjs</c>) rule for rule; the conformance
-/// vectors under <c>tests/Fixtures/factory-conformance/</c> are what this class is held to.
+/// (<c>plugins/delivery/tools/factory/check.mjs</c>, delivery 1.45.0) rule for rule; the
+/// conformance vectors under <c>tests/Fixtures/factory-conformance/</c> are what this class is
+/// held to.
 /// </para>
 /// <para>
 /// An <c>agent</c> or <c>skill</c> is checked for shape only: Backlog cannot see which plugins a
@@ -141,27 +142,47 @@ public static class FactoryChecker
             if (block == FactoryBlocks.PrChecks) refuse(FactoryRefusalCodes.PrChecksBeforeValidation, $"{where}.steps.{id}");
         }
 
+        CheckPairs(first, steps, where, refuse);
+
+        if (HasUnboundedCycle(steps)) refuse(FactoryRefusalCodes.UnboundedCycle, where);
+    }
+
+    /// <summary>
+    /// The pairing rules: a step set <c>together</c> or <c>sliced</c> pairs with the one phase
+    /// step before it that edges into it — before meaning reached from <c>first</c> without
+    /// passing the paired step, so a hand-back into it never counts. Only Implement builds in
+    /// slices, and a hand-back that leads before the paired step spends its budget.
+    /// </summary>
+    private static void CheckPairs(string first, JsonObject steps, string where, Action<string, string> refuse)
+    {
         foreach (var (id, stepNode) in steps)
         {
             var step = stepNode!.AsObject();
-            if (Text(step["withReview"]) != "together") continue;
+            if (!IsPaired(step)) continue;
 
-            var builtTo = step["next"] is JsonObject edges ? Text(edges["built"]) : Text(step["next"]);
-            var review = builtTo is not null && steps[builtTo] is JsonObject r ? r : null;
+            var at = $"{where}.steps.{id}";
+            var before = Before(steps, first, id);
+            var into = before.Where(from => TargetsOf(steps[from]!.AsObject()).Contains(id)).ToList();
+            var previous = into.Count == 1 ? steps[into[0]] as JsonObject : null;
+            var sliced = Text(step["withPrevious"]) == "sliced";
 
-            string? Back(string outcome) =>
-                review?["next"] is JsonObject back ? Text(back[outcome]) : Text(review?["next"]);
+            var broken = first == id
+                || previous is null
+                || !previous.ContainsKey("phase")
+                || IsPaired(previous)
+                || (sliced && OutcomesOf(step).Contains("next-slice") && Edge(step, "next-slice") != into[0]);
 
-            if (review is null
-                || BlockOf(review) != FactoryBlocks.Review
-                || Back("blockers") != id
-                || Back("next-slice") != id)
+            if (broken) refuse(FactoryRefusalCodes.PairBroken, at);
+            else if (sliced && BlockOf(previous!) != FactoryBlocks.Implement) refuse(FactoryRefusalCodes.SlicedWithoutSlices, at);
+
+            if (HandsBack(step) is { } handsBack
+                && Edge(step, handsBack) is { } target
+                && before.Contains(target)
+                && !step.ContainsKey("budget"))
             {
-                refuse(FactoryRefusalCodes.GateInsideTogether, $"{where}.steps.{id}");
+                refuse(FactoryRefusalCodes.HandBackUnbudgeted, at);
             }
         }
-
-        if (HasUnboundedCycle(steps)) refuse(FactoryRefusalCodes.UnboundedCycle, where);
     }
 
     private static void CheckStep(string flow, JsonObject steps, string where, JsonObject step, Action<string, string> refuse)
@@ -180,9 +201,8 @@ public static class FactoryChecker
                 refuse(FactoryRefusalCodes.UnknownBlock, where);
             }
 
-            var allowed = new List<string> { "phase", "next", "budget", "when" };
+            var allowed = new List<string> { "phase", "next", "budget", "when", "withPrevious" };
             allowed.AddRange(FactoryBlocks.WhoAndHow);
-            if (block == FactoryBlocks.Implement) allowed.Add("withReview");
             if (block == FactoryBlocks.Verify) allowed.Add("app");
             if (block == FactoryBlocks.ReportBack) allowed.Add("targets");
 
@@ -259,7 +279,7 @@ public static class FactoryChecker
 
     /// <summary>The block a step names: a phase id without its qualifier, the ready check, or
     /// a gate kind.</summary>
-    private static string BlockOf(JsonObject step)
+    internal static string BlockOf(JsonObject step)
     {
         if (Text(step["phase"]) is { } phase) return phase.Split(':')[0];
         if (step.ContainsKey("check")) return FactoryBlocks.Ready;
@@ -267,7 +287,9 @@ public static class FactoryChecker
         return step["gate"] is JsonObject gate ? Text(gate["kind"]) ?? string.Empty : FactoryBlocks.PersonalValidation;
     }
 
-    private static IReadOnlyList<string> OutcomesOf(JsonObject step)
+    /// <summary>The outcomes a step's block reports — a notification's by its mode — with
+    /// <c>skipped</c> on a step that carries <c>when</c>.</summary>
+    internal static IReadOnlyList<string> OutcomesOf(JsonObject step)
     {
         var block = BlockOf(step);
         if (block == FactoryBlocks.Notification)
@@ -283,14 +305,14 @@ public static class FactoryChecker
     }
 
     /// <summary>Where a step's edges lead: one target, or one per outcome; null ends the run.</summary>
-    private static IEnumerable<string?> TargetsOf(JsonObject step) =>
+    internal static IEnumerable<string?> TargetsOf(JsonObject step) =>
         step["next"] is JsonObject edges
             ? edges.Select(pair => Text(pair.Value))
             : [Text(step["next"])];
 
     /// <summary>Every step reachable from <paramref name="from"/> without passing through one
     /// <paramref name="stop"/> holds for.</summary>
-    private static HashSet<string> Reachable(JsonObject steps, string from, Func<JsonObject, bool> stop)
+    internal static HashSet<string> Reachable(JsonObject steps, string from, Func<JsonObject, bool> stop)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var queue = new Queue<string>([from]);
@@ -310,6 +332,29 @@ public static class FactoryChecker
 
         return seen;
     }
+
+    /// <summary>The steps before <paramref name="stepId"/>: reached from <paramref name="first"/>
+    /// without passing it. An edge into it from a later step never makes that step before it.</summary>
+    internal static HashSet<string> Before(JsonObject steps, string first, string stepId)
+    {
+        var stop = steps[stepId];
+        var before = Reachable(steps, first, step => ReferenceEquals(step, stop));
+        before.Remove(stepId);
+        return before;
+    }
+
+    /// <summary>Whether a step sets <c>withPrevious</c> to <c>together</c> or <c>sliced</c>.</summary>
+    internal static bool IsPaired(JsonObject? step) =>
+        step is not null && step.ContainsKey("phase") && Text(step["withPrevious"]) is { } mode && FactoryBlocks.PairModes.Contains(mode);
+
+    /// <summary>The outcome that hands back when the step's block is paired, or null.</summary>
+    internal static string? HandsBack(JsonObject step) =>
+        FactoryBlocks.Blocks.TryGetValue(BlockOf(step), out var block) ? block.HandsBack : null;
+
+    /// <summary>The edge <paramref name="outcome"/> takes: a string <c>next</c>'s one target, an
+    /// object's key for it, or null — the end, or an outcome the object has no edge for.</summary>
+    internal static string? Edge(JsonObject step, string outcome) =>
+        step["next"] is JsonObject edges ? Text(edges[outcome]) : Text(step["next"]);
 
     /// <summary>Whether the steps left once every budgeted step is removed still hold a cycle.</summary>
     private static bool HasUnboundedCycle(JsonObject steps)
@@ -340,6 +385,6 @@ public static class FactoryChecker
         return ids.Any(id => !state.ContainsKey(id) && Visit(id));
     }
 
-    private static string? Text(JsonNode? node) =>
+    internal static string? Text(JsonNode? node) =>
         node is JsonValue value && value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : null;
 }
