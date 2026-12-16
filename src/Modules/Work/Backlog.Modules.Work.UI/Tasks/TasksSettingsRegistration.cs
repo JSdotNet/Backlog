@@ -4,10 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// Puts the Tasks page on the settings screen, on the precedent of
-/// <c>AddInboxSettings</c>: whether a host's settings screen carries it is the
-/// host's decision, and the shell knows the page only as the
-/// <see cref="SettingsSection"/> this adds.
+/// Puts the Tasks page on the settings screen as the <see cref="SettingsSection"/> this
+/// adds; whether a host carries it is the host's decision.
 /// </summary>
 /// <remarks>
 /// Offered with no feature switch: Tasks is always on, and so is My Day. The page

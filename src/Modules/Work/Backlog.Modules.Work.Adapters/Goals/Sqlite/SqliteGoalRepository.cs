@@ -14,22 +14,13 @@ using Backlog.Infrastructure.Sqlite;
 namespace Backlog.Modules.Work.Adapters.Goals.Sqlite;
 
 /// <summary>
-/// Local-first <see cref="IGoalRepository"/>: one row per goal in <c>work_goal</c>,
-/// in the same SQLite database the tasks live in, each row the whole goal as one JSON
-/// document, because the goal is the consistency boundary for its attachments and the
-/// document is what travels.
-/// <para>
-/// The row is also the travelling <c>goal</c> document (<see cref="IGoalReplicaStore"/>,
-/// local ADR 0035 §9): read and written as stored text, so a copy from another device is
-/// kept verbatim at the stamp it arrived with. A deleted goal leaves a tombstone row so
-/// the deletion travels.
-/// </para>
-/// <para>
-/// This repository creates only its own table (inherited ADR 0014), under its own schema
-/// stamp. A document that will not parse is skipped rather than rewritten, so a bad write
-/// never becomes data loss.
-/// </para>
+/// Local-first <see cref="IGoalRepository"/>: one row per goal in <c>work_goal</c>, each the
+/// whole goal as one JSON document, since the goal is the consistency boundary for its
+/// attachments. The row is also the travelling <c>goal</c> document (local ADR 0035 §9),
+/// kept verbatim at the stamp it arrived with; a deleted goal leaves a tombstone row.
 /// </summary>
+/// <remarks>Creates only its own table (inherited ADR 0014). A document that will not parse
+/// is skipped rather than rewritten, so a bad write never becomes data loss.</remarks>
 public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
 {
     private readonly string _databasePath;
@@ -323,10 +314,9 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped
     /// for (local ADR 0003, ADR 0006), under its own stamp so the series' setup and this
     /// one never re-run each other. An existing <c>backlog.db</c> gains the table and loses
-    /// nothing. The table was <c>goals_goals</c> before Goals merged into Work (local
-    /// ADR 0075 §5), and <c>progress_goals</c> before that (local ADR 0073 §10): a file that
-    /// still has either has its rows copied over, the newer name first so its rows win, and
-    /// the old tables stay behind unread.
+    /// nothing. A file holding <c>goals_goals</c> or <c>progress_goals</c> has their rows
+    /// copied over, <c>goals_goals</c> first so its rows win, and those tables stay unread
+    /// (local ADR 0075 §5).
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(
         owner: "work_goal",

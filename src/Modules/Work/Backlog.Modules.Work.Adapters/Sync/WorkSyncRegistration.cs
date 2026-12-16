@@ -11,17 +11,11 @@ namespace Backlog.Modules.Work.Adapters.Sync;
 public static class WorkSyncRegistration
 {
     /// <summary>
-    /// Registers <see cref="TaskReplication"/> behind <see cref="ITaskReplication"/>. It needs
-    /// the head's <c>ITaskRepository</c>, and takes the module's change signal, each of Work's
-    /// document replication ports — roadmap, goals, impediments, impediment edits, stand-up
-    /// context, My Day preferences, iteration settings — and the host's clock and logging where
-    /// they are registered; a port left out is a document this head does not keep. Transient,
-    /// like the exchange that asks for it.
-    /// <para>
-    /// Also <see cref="RoadmapCatchUp"/> behind <see cref="IRoadmapCatchUp"/>, over the loop's
-    /// <see cref="ITaskFeedTrigger"/> (local ADR 0078, decision Q6): the roadmap's first read
-    /// waits for this head's first pull.
-    /// </para>
+    /// Registers <see cref="TaskReplication"/> behind <see cref="ITaskReplication"/>, transient like
+    /// the exchange that asks for it, over the head's <c>ITaskRepository</c> and whichever of Work's
+    /// document replication ports, clock and logging are registered; a port left out is a document
+    /// this head does not keep. Also <see cref="RoadmapCatchUp"/> behind <see cref="IRoadmapCatchUp"/>,
+    /// over the loop's <see cref="ITaskFeedTrigger"/> (local ADR 0078).
     /// </summary>
     public static IServiceCollection AddWorkSync(this IServiceCollection services)
     {

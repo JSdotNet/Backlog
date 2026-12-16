@@ -8,20 +8,9 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// configured in Settings.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Tasks does not own the repository list and must not become a
-/// second place it is configured, so it asks for one. Reading the store on every
-/// access rather than caching a snapshot is deliberate: somebody can add a
-/// repository in Settings while a plan is being pasted, and the import should
-/// resolve against it.
-/// </para>
-/// <para>
-/// This is where ADR 0007's "Import triggers registration; it does not perform
-/// it" lands. Import asks for a name to exist; what a registered repository
-/// holds is decided here, against the same store the Repositories screen writes
-/// — so a repository a plan introduced is an ordinary configured repository from
-/// the moment it appears, editable in the one place repositories are edited.
-/// </para>
+/// Reads the store on every access, never a snapshot, so a repository added in
+/// Settings while a plan is pasted resolves. Import triggers registration and this
+/// performs it (local ADR 0007).
 /// </remarks>
 internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) : IRepositoryDirectory
 {
@@ -33,17 +22,10 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
     /// <summary>
     /// <see cref="GitHubSettings.Find"/>'s rule, asked of the store itself: a
     /// name with a <c>/</c> is an id, anything else an alias, and an id the
-    /// registry remembers renaming away answers with the repository it became.
-    /// That last part is what lets the startup reconcile pass carry an entry
-    /// across a rename applied on another install, whichever of the registry
-    /// and the entry reached this machine first.
-    /// <para>
-    /// There is deliberately no bare-name fallback onto <c>Name</c>. A configured
-    /// line with no explicit alias already takes the repository name <em>as</em>
-    /// its alias (see <c>GitHubRepositoryRef.TryParse</c>), so the alias branch
-    /// answers that case already; a third branch would only add a way for two
-    /// repositories to answer to one word.
-    /// </para></summary>
+    /// registry remembers renaming away answers with the repository it became
+    /// (local ADR 0060). No bare-name fallback onto <c>Name</c>: an alias-less line
+    /// already takes the name as its alias, and a third branch lets two repositories
+    /// answer to one word.</summary>
     public TasksRepositoryRef? Resolve(string name)
     {
         var match = Find(name);
@@ -118,13 +100,7 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
     /// name containing a <c>/</c> against the <c>owner/name</c> identity without
     /// regard to case, anything else against the alias exactly — both sides of
     /// that comparison having been through the same normalization, the stored one
-    /// when it was configured and this one just now.</summary>
-    /// <summary>
-    /// The store's own lookup, rather than a copy of its shape dispatch: the
-    /// store is where an id a rename retired still resolves to the row it
-    /// became, and the reconcile pass that keeps entries current after a rename
-    /// asks through here. A second spelling of the rule would have to learn
-    /// about renames separately, and would not.
-    /// </summary>
+    /// when it was configured and this one just now. The store's own lookup, so an id
+    /// a rename retired still resolves (local ADR 0060).</summary>
     private GitHubRepositoryRef? Find(string name) => settings.Current.Find(name);
 }

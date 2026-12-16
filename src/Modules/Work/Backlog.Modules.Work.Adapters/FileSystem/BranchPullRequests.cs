@@ -6,15 +6,12 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// The pull request a branch opened, answered out of Repositories' contract (local ADR
-/// 0042 §4), beside <see cref="LinkedPullRequestStates"/> and mapped by its
-/// <see cref="LinkedPullRequestStates.Map"/>, so the Plans view's heading says what a
-/// task row says of the same pull request.
+/// The pull request a branch opened, mapped by <see cref="LinkedPullRequestStates.Map"/>
+/// so it reads the same as on a task row (local ADR 0042 §4).
 /// <para>
 /// The contract finds pull requests by number, not by branch, so the branch is looked up
-/// in its two lists — open, then recently merged — both through its one cache. A merged
-/// one is read again by number for the checks the merged list does not carry; that read
-/// is kept for good once made.
+/// in the open then the recently merged list; a merged one is read again by number for its
+/// checks, and that read is kept once made.
 /// </para>
 /// </summary>
 public sealed class BranchPullRequests : IBranchPullRequests, IDisposable

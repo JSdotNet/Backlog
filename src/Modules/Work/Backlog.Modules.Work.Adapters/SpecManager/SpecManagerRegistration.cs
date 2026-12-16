@@ -19,12 +19,8 @@ namespace Backlog.Modules.Work.Adapters.SpecManager;
 /// registered as an <see cref="ITaskConnector"/> for the sync and, the same
 /// instance, as an <see cref="ITaskConnectorSignIn"/> for the settings screen.
 /// <para>
-/// And the product's questions as notifications: the <see cref="SpecManagerQuestionSource"/>
-/// a head resolves once to start it, the answer handler for the <c>spec-manager</c> source
-/// and the probe for its subjects; and the person's other spec-manager notifications as
-/// alerts, pulled by the same source, with the listener that marks one read once its alert is
-/// acknowledged. They use the Notifications context's ports when the host composes them, and
-/// stay idle when it does not.
+/// Also the questions and notifications: <see cref="SpecManagerQuestionSource"/>, the answer
+/// handler and the subject probe, idle where the host composes no Notifications ports.
 /// </para>
 /// </summary>
 public static class SpecManagerRegistration
@@ -37,10 +33,8 @@ public static class SpecManagerRegistration
     /// <param name="configure">Changes to <see cref="SpecManagerOptions"/>, such as
     /// another installation's base URL.</param>
     /// <param name="configuration">The <see cref="SpecManagerOptions.SectionName"/>
-    /// section to bind the options from (ADR 0018 in
-    /// <c>.devbook/arc42/adr/guidelines/</c>): <c>SpecManager:BaseUrl</c>, so a harness
-    /// can point the app at a local spec-manager. Bound before
-    /// <paramref name="configure"/>, and validated when the app starts.</param>
+    /// section to bind the options from (ADR 0018 in <c>.devbook/arc42/adr/guidelines/</c>).
+    /// Bound before <paramref name="configure"/>, and validated when the app starts.</param>
     public static IServiceCollection AddSpecManager(
         this IServiceCollection services,
         Func<IServiceProvider, ISpecManagerTokenStore>? tokenStore = null,

@@ -1,23 +1,13 @@
 namespace Backlog.Modules.Work.UI.Roadmap;
 
 /// <summary>
-/// The line a lane's pace slider runs along, in story points a week.
-/// <para>
-/// From the pace the lane measured over the last two weeks to the pace the reader
-/// typed in the roadmap's heading, the lower of the two first: a lane that has been
-/// dormant measures very little, and the reader's own figure is what they want to
-/// reach back towards, so those two are the ends that mean something. When the lane
-/// measured nothing, or measured exactly the typed pace, there is no line between
-/// them and it runs from half the typed pace to double it.
-/// </para>
-/// <para>
-/// Stepped a whole point at a time, so a pace set with the slider is always a whole
-/// number. Both ends are moved outward onto a whole point so the thumb can rest on
-/// them, and the line is always long enough to reach the pace in use. It never starts
-/// below one point — a pace of zero has no length to draw — so a lane in use at less
-/// than a point a week is drawn at the start of the line.
-/// </para>
+/// The line a lane's pace slider runs along, in story points a week: from the lower to the
+/// higher of the lane's measured pace and the typed pace, or from half the typed pace to
+/// double it when the two match or nothing was measured. Stepped a whole point; both ends
+/// rounded outward onto whole points, the line reaching the pace in use and starting at one
+/// point at least, since a pace of zero has no length to draw.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/context.md#story-points-a-week</remarks>
 internal readonly record struct PaceSliderRange(decimal Min, decimal Max, decimal Step)
 {
     /// <summary>A whole point a week: the one figure the slider sets.</summary>

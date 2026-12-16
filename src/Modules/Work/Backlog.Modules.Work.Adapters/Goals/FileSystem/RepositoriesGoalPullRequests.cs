@@ -9,25 +9,11 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 namespace Backlog.Modules.Work.Adapters.Goals.FileSystem;
 
 /// <summary>
-/// Work's <see cref="IGoalPullRequestReader"/>, answered through
-/// Repositories' contract (<see cref="IPullRequests"/>, local ADR 0042 §5): each pull
-/// request's state, merge day, check counts and failing check names, and approvals
-/// against the approvals its base branch requires
-/// (<c>.devbook/domain/work/dependencies.md</c>,
-/// <c>.devbook/domain/work/features.goals.md#pull-request-status</c>).
-/// <para>
-/// It keeps nothing of its own: it reads by number through the contract's one cache,
-/// which every other reader of a pull request shares — the Pull requests pane, a task's
-/// row and side panel, the session card — so a pull request one of them read within the
-/// minute is not read again here (V3), and an archived repository is never read (local
-/// ADR 0029). A pull request the contract could not answer for — none composed, no
-/// repository registered, a repository that refused, a number that is not a pull
-/// request — answers <see cref="LinkedPullRequestState.Unknown"/> with no checks, no
-/// approvals and no merge day, the module's own answer, so a task is then done by its
-/// status alone. A pull request in an archived repository answers what was kept for it,
-/// flagged <see cref="GoalPullRequestDto.InArchivedRepository"/> so a held-back pull
-/// request there is never settled. It never throws for GitHub's sake.
-/// </para>
+/// Work's <see cref="IGoalPullRequestReader"/> through <see cref="IPullRequests"/> (local ADR
+/// 0042 §5; .devbook/domain/work/features.goals.md#pull-request-status). Keeps nothing of its
+/// own and never throws: one the contract cannot answer is <see cref="LinkedPullRequestState.Unknown"/>
+/// with nothing else; one in an archived repository answers what was kept, flagged
+/// <see cref="GoalPullRequestDto.InArchivedRepository"/> (local ADR 0029).
 /// </summary>
 /// <param name="pullRequests">The contract, resolved per call; null reads nothing.</param>
 /// <param name="repositories">The registry, resolved per call; null flags none archived.</param>

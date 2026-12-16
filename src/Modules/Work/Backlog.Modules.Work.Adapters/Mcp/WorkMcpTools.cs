@@ -29,17 +29,10 @@ public static class WorkMcpTools
         [WorkTools.ListEntries, WorkTools.GetPlanItems]);
 
     /// <summary>
-    /// The tracker operations — find, read, transition, mark blocked or unblock, comment,
-    /// link, create, and set or list an entry's Devbook references — always listed, as
-    /// <see cref="Work"/> is.
-    /// <para>
-    /// The split into two classes is about description rather than gating.
-    /// <see cref="WorkTools"/> answers one question two ways and says so; these do different
-    /// things, most of them writes. Folding them together would leave one class whose doc
-    /// could not honestly describe it, and a model reads that doc to decide what it is
-    /// looking at.
-    /// </para>
+    /// The tracker operations — find, read, transition, mark blocked or unblock, comment, link,
+    /// create, and set or list an entry's Devbook references — always listed, as <see cref="Work"/> is.
     /// </summary>
+    /// <remarks>A class of their own so each tool class's doc describes it honestly; not a gate.</remarks>
     public static McpToolGroup Tracker { get; } = new(
         FeatureKey: null,
         typeof(TrackerTools),

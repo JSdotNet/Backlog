@@ -5,18 +5,11 @@ namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
 /// Answers Work's <see cref="IRoadmapCatchUp"/> over the task exchange's
-/// <see cref="ITaskFeedTrigger"/>: the roadmap's first read follows a pull when this device is
-/// paired and syncing (local ADR 0018, Consequences — the re-projection a load can save would
-/// otherwise overwrite an edit the other PC made that morning). The trigger is Sync's and this
-/// answer is Work's, so neither sees the other (local ADR 0078 §3, decision Q6).
-/// <para>
-/// Nothing about the roadmap is decided by the loop. The plan and the pace arrive through
-/// the merge like any other document; this only holds the first read back until the
-/// cycle carrying them has run, and for no longer than <see cref="Timeout"/>, so a
-/// device that is offline or slow draws what it holds rather than a blank roadmap. A head
-/// without task replication registers no trigger, and the roadmap reads at once.
-/// </para>
+/// <see cref="ITaskFeedTrigger"/>: the roadmap's first read waits for a pull while this device is
+/// paired and syncing, for at most <see cref="Timeout"/>, so a re-projection never overwrites an
+/// edit another device made. Without a trigger the roadmap reads at once.
 /// </summary>
+/// <remarks>Decision: local ADR 0018 (Consequences); local ADR 0078 §3.</remarks>
 public sealed class RoadmapCatchUp(ITaskFeedTrigger? trigger = null) : IRoadmapCatchUp
 {
     /// <summary>

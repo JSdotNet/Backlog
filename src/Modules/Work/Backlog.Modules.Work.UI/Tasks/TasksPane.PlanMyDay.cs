@@ -79,7 +79,7 @@ public partial class TasksPane
 
     /// <summary>How many plans in today's My Day are still open, for the My Day
     /// chip's count: open, as the tasks beside them are counted, so a plan finished today
-    /// stays listed but is no longer something to do.</summary>
+    /// stays listed but does not count as something to do.</summary>
     private int PlansInMyDayCount => State.PlansInMyDay(Today).Count(State.IsPlanOpen);
 
     private async Task OnPlanSunPressedAsync(string plan)

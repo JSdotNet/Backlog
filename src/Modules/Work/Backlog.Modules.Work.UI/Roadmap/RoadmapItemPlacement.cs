@@ -2,9 +2,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 
 /// <summary>
 /// Where new work was asked for on the chart: the weeks, and the band and lane of the
-/// row a double-click or a drag landed on. The editor opens on it instead of its own
-/// defaults, so work added in place is filed where it was put — and every field still
-/// says so before anything is saved.
+/// row a double-click or a drag landed on, which the editor opens on instead of its defaults.
 /// </summary>
 /// <param name="Start">The first day of the week under the pointer.</param>
 /// <param name="Repository">The band's repository alias, or null for a row no

@@ -6,31 +6,12 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
 /// The disk half of <see cref="IPullRequestFinishMemory"/>: one small JSON file per
-/// pull request, under one folder per repository.
-/// <para>
-/// The folder and the files the task list's outcome memory kept before
-/// Repositories took the merge itself over (local ADR 0042 §3), read as they are: their
-/// <c>settledEntries</c> are this memory's whole answer. The read time and branches beside
-/// them are passed over and written back unchanged, and the outcome is written as merged —
-/// settling is only done for a merge — so no entry settled before the move is moved to
-/// Done again, and a build from before it reading the same shared folder reads the merge
-/// it settled. The folder and every property name are
-/// persisted identifiers, never renamed with this class.
-/// </para>
-/// <para>
-/// A file per pull request, as <see cref="PullRequestDetailCache"/> keeps, because the
-/// folder is shared by every process on the machine that runs the app — two
-/// worktrees' harnesses at once — and one file per repository rewritten by each would
-/// lose the other's entry. Each file is written beside its final name and moved over
-/// it, so a reader never sees half of one.
-/// </para>
-/// <para>
-/// The repository folder is named after the repository in lower case: GitHub compares
-/// owner and name without regard to case, and an entry that recorded
-/// <c>jsdotnet/backlog</c> names the same pull request as one that recorded
-/// <c>JSdotNet/Backlog</c>.
-/// </para>
+/// pull request, under one lower-cased folder per repository. Its <c>settledEntries</c>
+/// are the whole answer; other properties are written back unchanged. Folder and
+/// property names are persisted identifiers (local ADR 0042 §3).
 /// </summary>
+/// <remarks>One file per pull request, moved over its final name, because several
+/// processes share the folder.</remarks>
 public sealed class PullRequestFinishMemory(Func<string> root) : IPullRequestFinishMemory
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };

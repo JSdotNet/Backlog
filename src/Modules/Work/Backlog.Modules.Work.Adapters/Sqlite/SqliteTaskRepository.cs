@@ -11,25 +11,14 @@ using Backlog.Infrastructure.Sqlite;
 namespace Backlog.Modules.Work.Adapters.Sqlite;
 
 /// <summary>
-/// Local-first <see cref="ITaskRepository"/> that stores every task in one SQLite
-/// database file. Fully offline; no cloud dependency.
-/// <para>
-/// The task's content stays markdown — it is written verbatim into a text column,
-/// which is the whole of what "the content is markdown" has to mean once the
-/// document is no longer the storage format.
-/// </para>
-/// <para>
-/// Raw ADO.NET rather than an ORM. The port has three members over one table, and
-/// an ORM's schema-migration machinery would be a second thing to version for a
-/// single local file.
-/// </para>
-/// <para>
-/// Deleting is a write, not a removal: a task is tombstoned by saving it with its
-/// <c>deleted_at</c> set, and both reads here exclude such a row. Nothing purges
-/// one yet — the tombstone reaper arrives with the sync service, which is also
-/// where the retention it needs gets decided.
-/// </para>
+/// Local-first <see cref="ITaskRepository"/> that stores every task in one SQLite database file; a
+/// task's markdown content is written verbatim into a text column. Deleting is a write: a task is
+/// tombstoned by saving it with <c>deleted_at</c> set, and both reads here exclude such a row.
 /// </summary>
+/// <remarks>
+/// Decision: local ADR 0003; raw ADO.NET, local ADR 0064.
+/// Term: .devbook/domain/work/domain.md#tombstone
+/// </remarks>
 public sealed class SqliteTaskRepository : ITaskRepository
 {
     // The SELECT list, and with it the column ordinals every read below uses.
@@ -329,26 +318,13 @@ public sealed class SqliteTaskRepository : ITaskRepository
     }
 
     /// <summary>
-    /// The sync read. No <c>deleted_at IS NULL</c> clause, deliberately: this is
-    /// the one list a tombstone belongs in, because a deletion travels as a
-    /// tombstone or it does not travel at all.
-    /// <para>
-    /// The bound is applied in SQL rather than by filtering what
-    /// <see cref="ListAsync"/> returned. A predicate the store applies is one a
-    /// caller cannot forget, and a caller filtering afterwards would be reading
-    /// every task on the machine to send the two that changed.
-    /// </para>
-    /// <para>
-    /// Stamps are compared as the round-trip strings they are stored as, which is
-    /// an ordinal comparison in SQLite. That works here because every stamp is
-    /// written with <c>"O"</c> and the values are UTC, so lexical order and
-    /// chronological order are the same order; a stamp written any other way
-    /// would break both this predicate and the <c>ORDER BY</c> beneath it. The
-    /// bound is converted to UTC before it is formatted for the same reason — a
-    /// watermark carrying an offset would otherwise be compared as text against
-    /// values that do not.
-    /// </para>
+    /// The sync read: every task stamped after <paramref name="since"/>, tombstones included, since a
+    /// deletion travels as a tombstone or not at all.
     /// </summary>
+    /// <remarks>
+    /// Stamps compare as their stored round-trip strings, which order chronologically only because
+    /// every stamp is written in UTC with <c>"O"</c>; the bound is converted to UTC for the same reason.
+    /// </remarks>
     public async Task<IReadOnlyList<TaskItem>> ListChangedSinceAsync(
         DateTimeOffset since,
         CancellationToken cancellationToken = default)
@@ -588,13 +564,12 @@ public sealed class SqliteTaskRepository : ITaskRepository
             // updated_at the column does not exist until the step above adds it.
             "CREATE INDEX IF NOT EXISTS ix_tasks_updated ON tasks (updated_at);",
 
-            // And one value the vocabulary retired. `follow_up` was a task type until
-            // a follow-up became a relationship between two entries instead of a
-            // classification of one, and `EnumMap.ParseType` no longer knows the
-            // word — so a row still carrying it would throw on every read, which is
-            // somebody's entry lost to a rename. This rewrites the retired value to
-            // the type those entries always were. Idempotent by construction: after
-            // it runs, no row matches it again (local ADR 0006's third shape).
+            // And one value the vocabulary retired. `follow_up` is no task type: a
+            // follow-up is a relationship between two entries, and `EnumMap.ParseType`
+            // does not know the word, so a row carrying it would throw on every read.
+            // This rewrites it to the type those entries always were. Idempotent by
+            // construction: after it runs, no row matches it again (local ADR 0006's
+            // third shape).
             "UPDATE tasks SET type = 'task' WHERE type = 'follow_up';",
 
             // And one value the new columns need seeding with. A row written before

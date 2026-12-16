@@ -29,14 +29,8 @@ public sealed record EntrySessionLink(string Repository, string SessionId)
 
 /// <summary>
 /// The pull requests and sessions an entry's projections name, in the order they
-/// were recorded, each once.
-/// <para>
-/// Beside <see cref="TasksIssues.FindLink"/> rather than inside it: an issue is
-/// what the entry was filed as and there is at most one, while these are what
-/// work on the entry produced and there may be several. A projection whose
-/// repository is not <c>owner/name</c>, or whose pull request number is not a
-/// number, is left out rather than drawn as a link to nowhere.
-/// </para>
+/// were recorded, each once. A projection whose repository is not <c>owner/name</c>,
+/// or whose pull request number is not a number, is left out.
 /// </summary>
 public static class EntryLinks
 {

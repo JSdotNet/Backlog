@@ -7,11 +7,8 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// Answers <see cref="ITaskStore"/> over the workspace settings: where the tasks
 /// are kept, not what is in them.
 /// <para>
-/// A thin pass-through over the workspace settings, and deliberately still its
-/// own type. The module declares the port; which adapter answers it, and over
-/// what, is the host's business — and the settings store answers three other
-/// audiences (the GitHub repository behind the folder, the devbook folder
-/// list, and the Inbox context's folder) that the module may not see.
+/// A thin pass-through, deliberately its own type: the settings store answers other
+/// audiences the module may not see.
 /// </para>
 /// </summary>
 public sealed class WorkspaceTaskStore(WorkspaceSettingsStore settings) : ITaskStore

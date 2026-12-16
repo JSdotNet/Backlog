@@ -140,8 +140,7 @@ internal static class SpecManagerItemMapper
     /// <c>#number</c>, the item's fixed number — never <c>priority</c>, a rank that
     /// changes with every drag on the board — and the Jira key after it while the
     /// item is linked. Once the link is broken (<c>detachedAt</c>) the key is left
-    /// off: it no longer names this item at Jira, and a key that leads somewhere
-    /// else is worse than none.
+    /// off: it may lead to another item at Jira, which is worse than none.
     /// </summary>
     public static string DisplayKey(BacklogItemDto item) =>
         item.Jira is { Key.Length: > 0, DetachedAt: null } jira
@@ -171,11 +170,8 @@ internal static class SpecManagerItemMapper
     /// server's <c>blocked</c> deciding that when it fills it, and the items this
     /// fetch read when it does not.
     /// <para>
-    /// The server's flag answers the waiting question only (spec-manager BACK-52:
-    /// "at least one waited-on item is still open"); an impediment is said on the
-    /// item itself and is never part of it. So the flag stands in for the derived
-    /// waiting judgement and not for the impediment: <c>blocked: false</c> on an
-    /// impeded item still reads as blocked.
+    /// The server's flag answers the waiting question only, so <c>blocked: false</c> on
+    /// an impeded item still reads as blocked.
     /// </para>
     /// </summary>
     private static (bool IsBlocked, string? Reason) Blocked(BacklogItemDto item, List<BacklogItemDto> waitedOn, ProductCatalog catalog)

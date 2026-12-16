@@ -11,36 +11,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Work.Adapters.SpecManager.Questions;
 
 /// <summary>
-/// One pull of the questions of every spec-manager product among the connected targets,
-/// and what it does to the notifications that ask them here: publish the ones that reach
-/// the person, close the ones answered or withdrawn in spec-manager.
-/// <para>
-/// <b>What a pull reads.</b> Per product, <c>state=open</c> and <c>state=answered</c>,
-/// each with <c>changedSince</c> fifteen minutes before the last pull of that product —
-/// the allowance <see cref="SpecManagerConnector.ClockSkewAllowance"/> gives the backlog,
-/// for the same reason: the last pull's moment is this machine's clock and the change
-/// stamps are the server's. A <i>whole</i> pull — the first of a run, and each one the
-/// stream asks for when it (re)connects — leaves <c>changedSince</c> out, because a deleted
-/// question is in no answer at all and only a whole list shows it is gone.
-/// </para>
-/// <para>
-/// <b>Which questions reach the person</b>: those assigned to them — the member the
-/// product's members call <c>isYou</c> — and, unless the target says "Only questions
-/// assigned to me", the unassigned ones spec-manager says they can answer.
-/// </para>
-/// <para>
-/// <b>What closes</b>, of the notifications this desktop holds open: a question answered
-/// in spec-manager ("Answered in spec-manager by Ada: Round half even"); one deleted, or
-/// that no longer reaches the person — reassigned away ("Withdrawn in spec-manager"). An
-/// item finished or archived closes its questions through the linked task's own subject
-/// end, which the Work context reports.
-/// </para>
-/// <para>
-/// <b>What comes back</b>: a question withdrawn here that reaches the person again —
-/// reassigned back, or "Only questions assigned to me" turned off — is published as a new
-/// notification, the next round of its derived id. One answered never comes back.
-/// </para>
+/// One pull of every connected spec-manager product's questions: publishes the ones that
+/// reach the person, closes the ones answered or withdrawn there. Reads <c>state=open</c>
+/// and <c>state=answered</c> with <c>changedSince</c> less
+/// <see cref="SpecManagerConnector.ClockSkewAllowance"/>; a whole pull leaves it out, since
+/// only a whole list shows a deleted question is gone.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-spec-manager-question-reaches-the-person-as-a-question</remarks>
 internal sealed partial class SpecManagerQuestionSync
 {
     private readonly SpecManagerClient _client;
@@ -209,20 +186,11 @@ internal sealed partial class SpecManagerQuestionSync
     }
 
     /// <summary>
-    /// Which round of <paramref name="questionId"/> to publish now that it reaches the
-    /// person and this desktop holds none of its notifications open — or null when it must
-    /// not be published again. Each round this desktop closed as withdrawn is passed over:
-    /// the question came back, and a notification never reopens. The first round it does
-    /// not hold is the one to publish. A round it holds settled any other way ends the walk
-    /// — answered here or in spec-manager, or owned by another desktop that put it on the
-    /// replica first — so an answered question never comes back, and a viewer stays one:
-    /// the owner, which withdrew that round, publishes the next.
-    /// <para>
-    /// The rounds are derived (<see cref="SpecManagerQuestionIds.For(string, string, int)"/>),
-    /// so every desktop that saw the question withdrawn as often names the next round alike,
-    /// and a second one that publishes it finds it held and stays a viewer. A desktop that
-    /// holds none of the earlier rounds starts at the first.
-    /// </para>
+    /// Which round of <paramref name="questionId"/> to publish now that it reaches the person
+    /// and none is held open here, or null when it must not be published again. Rounds closed
+    /// here as withdrawn are passed over, since a notification never reopens; a round settled
+    /// any other way ends the walk. Rounds are derived
+    /// (<see cref="SpecManagerQuestionIds.For(string, string, int)"/>), so every desktop agrees.
     /// </summary>
     private async Task<int?> RoundAsync(string questionId, CancellationToken cancellationToken)
     {

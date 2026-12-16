@@ -20,21 +20,10 @@ public sealed record SessionStartTarget(string Repository, string? CloneFolder)
 /// <summary>
 /// Whether an entry offers Start session, and on what terms (local ADR 0038 §1;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).
-/// <para>
-/// Only a prompt entry offers it: a prompt is the type written to be run by an AI
-/// session, and a task, a test or an idea is the person's own. A prompt that has not
-/// been saved yet has no id for a request to name, so it offers nothing either.
-/// </para>
-/// <para>
-/// A prompt whose repositories have no clone folder on this machine — or that names
-/// no repository — offers the action disabled, with the reason, rather than hiding it,
-/// on the terms <c>.devbook/design/interaction-guidelines.md#action-density-and-overflow</c>
-/// sets: an act that vanishes reads as one the product cannot do, and the reason says
-/// what would make it possible.
-/// </para>
+/// Only a saved prompt offers it; one without a clone folder or repository offers it
+/// disabled with the reason (.devbook/design/interaction-guidelines.md#action-density-and-overflow).
 /// </summary>
-/// <param name="Targets">Every repository the entry names that resolves, in the order
-/// it names them, each with its clone folder.</param>
+/// <param name="Targets">Every repository the entry names that resolves, in order, with its clone folder.</param>
 /// <param name="DisabledReason">Why the action cannot be taken, or null when it can.</param>
 /// <param name="PlanTag">The plan the entry belongs to, <c>+</c> and all, when the
 /// action is refused because a plan is queued only as a whole (local ADR 0072 §4).</param>

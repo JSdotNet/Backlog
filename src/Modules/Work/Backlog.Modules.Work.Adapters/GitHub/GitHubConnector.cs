@@ -11,27 +11,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Work.Adapters.GitHub;
 
 /// <summary>
-/// GitHub issues as linked tasks: the <see cref="ITaskConnector"/> for a configured
-/// repository (local ADR 0020, §3).
-/// <para>
-/// A target is a repository from <see cref="GitHubSettings"/>, spelled
-/// <c>owner/name</c>. The fetch goes out through <see cref="IGitHubClient"/>'s issue
-/// search, whose <c>repo:</c> qualifier routes it to whichever account the
-/// repository is bound to, so this class never sees a credential.
-/// </para>
-/// <para>
-/// The item an issue becomes: its node id is the external id, because the number
-/// and the repository change when an issue is transferred; <c>#number</c> is the
-/// display key; open is Open, closed as completed is Done, and closed as not planned
-/// or as a duplicate is Dropped. Labels pass through as GitHub spells them, a
-/// <c>points:&lt;n&gt;</c> label is the effort and a <c>blocked</c> label marks the
-/// item blocked. Pull requests are never items.
-/// </para>
-/// <para>
-/// The loop guard: an issue a Backlog task was pushed to already belongs to that
-/// task, through its issue projection, and is left out, so a pushed task never comes
-/// back as a second one.
-/// </para>
+/// GitHub issues as linked tasks: the <see cref="ITaskConnector"/> for an <c>owner/name</c>
+/// repository from <see cref="GitHubSettings"/> (local ADR 0020 §3). The fetch routes to
+/// the bound account, so this class never sees a credential. An issue's node id is the
+/// external id, <c>#number</c> the display key, a <c>points:&lt;n&gt;</c> label the effort
+/// and a <c>blocked</c> label marks it blocked. Pull requests are never items, and an
+/// issue a task was pushed to is left out (local ADR 0020 §2).
 /// </summary>
 public sealed class GitHubConnector : ITaskConnector
 {
@@ -120,12 +105,8 @@ public sealed class GitHubConnector : ITaskConnector
     /// <summary>
     /// The repository's open issues, and those closed since the last sync.
     /// <para>
-    /// A refusal is said as what it means for the person, through
-    /// <see cref="TaskConnectorFetchException"/>: a repository Settings does not
-    /// configure, nobody to sign in as, and a repository the account it is worked as
-    /// cannot see — issue search answers that with a 422 rather than a 404, so a
-    /// private repository bound to the wrong account read as GitHub being down. A
-    /// failure with no status is the network, and is left as it was thrown.
+    /// A refusal throws <see cref="TaskConnectorFetchException"/> in the person's words
+    /// (local ADR 0020 §3); a failure with no status is the network and is rethrown as is.
     /// </para>
     /// </summary>
     public async Task<IReadOnlyList<SourceItem>> FetchAsync(string target, DateTimeOffset? since, CancellationToken cancellationToken)
@@ -166,14 +147,8 @@ public sealed class GitHubConnector : ITaskConnector
     /// is the one in the display key, <c>#412</c>, or else the last segment of the
     /// issue's URL; the node id the item is known by is not what the REST call takes.
     /// <para>
-    /// The issue is read first, and one already closed is left as it is and answered
-    /// as completed: it is finished at the source, and closing it again would rewrite
-    /// the reason it closed with — a "not planned" turned into "completed". The sync
-    /// brings its real state in.
-    /// </para>
-    /// <para>
-    /// Every refusal is answered in words — the repository is no longer configured,
-    /// there is no way to sign in, or GitHub said no, with the status it said it with.
+    /// An issue already closed is left as it is and answered as completed: closing it
+    /// again would rewrite its close reason. Every refusal is answered in words.
     /// </para>
     /// </summary>
     public async Task<string?> CompleteAsync(SourceRef item, CancellationToken cancellationToken)
@@ -247,8 +222,8 @@ public sealed class GitHubConnector : ITaskConnector
     /// for one this connector has no reading of. A 404, or the 422 search answers
     /// for a repository it will not search, is a repository the account cannot see
     /// or that does not exist — GitHub does not say which, so neither does this. A
-    /// 403 is an account that may not read it, and a 401 a sign-in GitHub no longer
-    /// honours.
+    /// 403 is an account that may not read it, and a 401 a sign-in GitHub has stopped
+    /// honouring.
     /// </summary>
     private static TaskConnectorFetchException? Classify(GitHubException failure, GitHubRepositoryRef repository) => failure.Status switch
     {
@@ -320,8 +295,7 @@ public sealed class GitHubConnector : ITaskConnector
     /// <summary>
     /// Open is Open. A closed issue is Done unless it closed as not planned or as a
     /// duplicate, which is Dropped: closed without the work being done. No reason at
-    /// all is what an issue closed before GitHub recorded reasons answers with, and
-    /// closing used to mean completing.
+    /// all reads as Done.
     /// </summary>
     private static (NormalisedSourceState State, string Name) StateOf(GitHubSearchedIssue issue)
     {

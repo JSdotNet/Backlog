@@ -8,22 +8,9 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// Wires the adapters that answer Work's workspace-facing task ports.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Separate from <c>AddTasksModule()</c> on purpose, the same split the
-/// Insights module makes with <c>AddInsightsAdapters()</c>. That call brings the use
-/// cases; this one decides which providers are behind their ports, which is the
-/// host's choice — and a test replaces this call rather than having to unpick it.
-/// </para>
-/// <para>
-/// Both hosts must call this after registering <c>GitHubSettingsStore</c>; the
-/// adapter only holds that store and does not construct it.
-/// </para>
-/// <para>
-/// A singleton, unlike the scoped handlers the module registers. The adapter
-/// holds no per-import state — it reads the settings store on every access, so a
-/// repository configured mid-session is resolvable the next time a plan is
-/// imported.
-/// </para>
+/// Separate from <c>AddTasksModule()</c> so the host picks the providers and a test
+/// replaces this call. Call it after registering <c>GitHubSettingsStore</c>, which the
+/// adapter holds but does not construct.
 /// </remarks>
 public static class TasksAdapterRegistration
 {

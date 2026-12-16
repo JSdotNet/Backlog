@@ -26,27 +26,13 @@ public sealed record RoadmapGoalsReading(
 }
 
 /// <summary>
-/// The Goals band (local ADR 0075 §4,
-/// <c>.devbook/domain/work/features.plan.md#the-goals-band</c>): a band below the milestones'
-/// Dates band with one row per goal, in goal order, and the marks the goals and the open
-/// impediments put on the plan bars.
-/// <list type="bullet">
-/// <item>A goal's <b>span</b> runs from the earliest start among the bars of the plans it
-/// holds — or, holding no plan on the Roadmap, the day its first item was attached — to its
-/// due day as Goal Forecast works it out. It is locked: a due day changes in the goal's
-/// editor, never on the timeline.</item>
-/// <item>The span says the title and <c>done/total</c>; <b>At risk</b> is a chip on it that
-/// reads the words, in the warning colour, so it never reads as an impediment's ⚠.</item>
-/// <item>The <b>landing date</b> is a marker on the goal's row; none without one.</item>
-/// <item>Each bar of a plan a goal holds by its tag carries the goal's mark,
-/// <c>◆n</c> by the goal's place in the band; a plan's entry another goal holds as a task
-/// changes nothing on it. Selecting the span picks out those bars.</item>
-/// <item>A plan an open impediment holds back — by its tag or through one of its entries —
-/// carries a warning titled with the first-raised such impediment.</item>
-/// </list>
-/// With no goal the band is not drawn, and with nothing else on the chart neither is it.
-/// Pure: the same reading draws the same band.
+/// The Goals band: one row per goal below the Dates band, and the marks the goals and the
+/// open impediments put on the plan bars. Pure: the same reading draws the same band.
 /// </summary>
+/// <remarks>
+/// Rule: .devbook/domain/work/requirements.plan.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates
+/// Feature: .devbook/domain/work/features.plan.md#the-goals-band (local ADR 0075 §4)
+/// </remarks>
 public static class RoadmapGoalsBand
 {
     /// <summary>The band's group id.</summary>

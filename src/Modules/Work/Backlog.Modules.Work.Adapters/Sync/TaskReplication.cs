@@ -13,20 +13,13 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// Work's answer to the task exchange's port (local ADR 0074 §2, ADR 0078): the push reads the
-/// tasks changed here through <see cref="ITaskRepository"/> as wire documents, and a pulled
-/// document is read by <see cref="TaskReplicaDocuments"/> and offered to
-/// <see cref="TaskReplicaMerge"/>, which decides whether it replaces the local task. Work's
-/// whole documents — the roadmap's plan and pace, goals, impediments, the My Day preferences,
-/// the iteration settings and the stand-up context — are mapped here too, by their
-/// <c>*ReplicaDocuments</c>, and handed to the module's own replication port for each; the
-/// phone's impediment edits go to <see cref="IImpedimentEditIntake"/>.
-/// <para>
-/// Every document port is optional, as it was to the exchange: a head that composed none for
-/// a document answers <see cref="TaskFeedDocumentOutcome.NotKept"/> for it, lists nothing and
-/// does not <see cref="Keeps"/> it, which the exchange logs and counts exactly as it did a head
-/// without the port (local ADR 0078, decision Q3).
-/// </para>
+/// Work's answer to the task exchange's port (local ADR 0074 §2, local ADR 0078): the push reads
+/// the tasks changed here through <see cref="ITaskRepository"/>, and a pulled document is read by
+/// <see cref="TaskReplicaDocuments"/> and offered to <see cref="TaskReplicaMerge"/>. Work's whole
+/// documents are mapped by their <c>*ReplicaDocuments</c> to each one's replication port; the
+/// phone's impediment edits go to <see cref="IImpedimentEditIntake"/>. A head that composed no
+/// port for a document answers <see cref="TaskFeedDocumentOutcome.NotKept"/> for it, lists
+/// nothing and does not <see cref="Keeps"/> it.
 /// </summary>
 public sealed class TaskReplication : ITaskReplication
 {
@@ -42,16 +35,14 @@ public sealed class TaskReplication : ITaskReplication
     private readonly IIterationSettingsReplication? _iteration;
 
     /// <param name="tasks">The head's task store.</param>
-    /// <param name="changes">The module's change signal: the merge suppresses it around a
-    /// pulled write, and <see cref="Changed"/> passes it through.</param>
-    /// <param name="roadmap">Where the plan and the pace go, or null on a head without a
-    /// roadmap — the phone, or a desktop build from before the port.</param>
+    /// <param name="changes">The module's change signal: the merge suppresses it around a pulled
+    /// write, and <see cref="Changed"/> passes it through.</param>
+    /// <param name="roadmap">Where the plan and the pace go, or null on a head without a roadmap.</param>
     /// <param name="goals">Where a goal goes, or null on a head that keeps no goals.</param>
     /// <param name="impediments">Where an impediment goes, or null on a head that keeps none.</param>
     /// <param name="impedimentEdits">Where an impediment edit the phone asked for is applied, or
     /// null on a head that applies none, which leaves the edit on the replica for one that does.</param>
-    /// <param name="standUpContext">Where the stand-up context the phone reads comes from, or null
-    /// on a head that keeps no goals.</param>
+    /// <param name="standUpContext">Where the phone's stand-up context comes from, or null on a head that keeps no goals.</param>
     /// <param name="myDay">Where the My Day preferences go, or null on a head that keeps none.</param>
     /// <param name="iteration">Where the iteration settings go, or null on a head that keeps none.</param>
     public TaskReplication(

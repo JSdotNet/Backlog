@@ -57,8 +57,7 @@ public sealed record PlanLaterWave(int Number, IReadOnlyList<PlanWaveEntry> Entr
 /// <param name="UnlockLine">Later's waiting line.</param>
 /// <param name="DoneLine">Later's done line.</param>
 /// <param name="LaterWaves">Later's waiting entries by wave, the empty waves left out.</param>
-/// <param name="Repositories">Each entry's repositories as its row names them, by task id;
-/// empty for a plan whose entries name one repository or none.</param>
+/// <param name="Repositories">See <see cref="PlanSections.RepositoryLabels"/>.</param>
 public sealed record PlanSectionsView(
     string Tag,
     string Name,
@@ -181,11 +180,8 @@ public static partial class PlanSections
     /// <summary>
     /// Which repository each entry is for, by task id, as its row names it: the
     /// configured alias, else the name after the owner, several joined by commas. Empty
-    /// unless the plan's entries name more than one repository between them, so a plan
-    /// in one repository reads as it always has. Repositories are told apart by their
-    /// alias when configured, else by the name as written — so <c>acme/app</c> and
-    /// <c>other/app</c> are two, even though both read <c>app</c>. An entry naming none is
-    /// left out.
+    /// unless the plan's entries name more than one repository between them; repositories
+    /// are told apart by alias, else by the name as written. An entry naming none is left out.
     /// </summary>
     /// <param name="entries">The plan's entries.</param>
     /// <param name="aliasOf">A repository's configured alias, or null.</param>

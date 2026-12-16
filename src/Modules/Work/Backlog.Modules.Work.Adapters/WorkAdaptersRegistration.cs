@@ -16,21 +16,11 @@ namespace Backlog.Modules.Work.Adapters;
 
 /// <summary>
 /// Wires the file-system adapters that answer Work's ports and its joins with the
-/// contexts beside it (local ADR 0074 §2): a roadmap item's rollup of the backlog
-/// entries, devbook chapters and Brain notes it gathers (<see cref="IRoadmapItemRollup"/>),
-/// the reader's typed pace from the settings file (<see cref="IPlanningVelocitySettings"/>),
-/// the actual hours a day head shows (<see cref="IRoadmapActualHours"/>), the state of
-/// the agent sessions and pull requests a task links to (<see cref="ILinkedSessionStates"/>,
-/// <see cref="ILinkedPullRequestStates"/>), and the session queue's icons, order and
-/// attention (<see cref="IEntrySessionRequests"/>, <see cref="IPlanSessionRequests"/>,
-/// <see cref="ISessionQueueOrder"/>). Where the task and the plan meet inside Work is the
-/// module's own, composed by <c>AddWorkJoins</c> (local ADR 0073 §1).
+/// contexts beside it (local ADR 0074 §2), such as <see cref="IRoadmapItemRollup"/>,
+/// <see cref="ILinkedSessionStates"/> and <see cref="IEntrySessionRequests"/>.
 /// <para>
-/// One place both hosts and the scope-validation guard call, so the lifetimes cannot
-/// drift between the desktop app and the web harness. The rollup captures services the
-/// module registers as <c>Scoped</c> (<see cref="IRoadmapPlanning"/> and
-/// <see cref="ITaskItems"/>), so it is <c>Scoped</c> too: a singleton over a scoped
-/// dependency is a captive dependency that a validating root provider refuses to build.
+/// One place both hosts call, so lifetimes cannot drift. The rollup is <c>Scoped</c>
+/// because it captures the scoped <see cref="IRoadmapPlanning"/> and <see cref="ITaskItems"/>.
 /// </para>
 /// </summary>
 public static class WorkAdaptersRegistration

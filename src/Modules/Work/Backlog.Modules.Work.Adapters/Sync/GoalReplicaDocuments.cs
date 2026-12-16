@@ -6,16 +6,13 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// How a goal is written on the task feed: a whole document under the goal's own id with
-/// the kind token <c>goal</c> (local ADR 0035 §9), on the terms the roadmap's plan travels
-/// on (local ADR 0018). Work's mapping half (local ADR 0078): the exchange routes the
-/// document by <see cref="TaskFeedKinds.Goal"/> and keeps its push mark; what a goal says, and
-/// which copy wins, is Work's, behind <see cref="IGoalReplication"/> (local ADR 0075 §5).
-/// <para>
-/// The kind token is <see cref="TaskFeedKinds"/>'; the phone's <c>TaskFold</c> skips the same
-/// token. It is persisted on every replica, so it is never renamed.
-/// </para>
+/// How a goal is written on the task feed: a whole document under the goal's own id with the
+/// kind token <c>goal</c> (local ADR 0035 §9), on the terms the roadmap's plan travels on
+/// (local ADR 0018). Work's mapping half (local ADR 0078): the exchange routes the document by
+/// <see cref="TaskFeedKinds.Goal"/>; what a goal says, and which copy wins, is Work's, behind
+/// <see cref="IGoalReplication"/> (local ADR 0075 §5).
 /// </summary>
+/// <remarks>The kind token is persisted on every replica, so it is never renamed.</remarks>
 public static class GoalReplicaDocuments
 {
     /// <summary>The kind token a goal document carries.</summary>

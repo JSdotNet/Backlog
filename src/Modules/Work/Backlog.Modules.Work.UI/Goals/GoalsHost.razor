@@ -281,9 +281,8 @@ else
             }
             if (!written.Read) return;
 
-            // The write's own finally has run, so the board is no longer busy: the goal the
-            // module answered with shows now, and the reading brings the counts and statuses.
-            // Drawn only with a reading after it, which sets the counts straight.
+            // The write's own finally has run, so the board is idle: the goal the module
+            // answered with shows at once, and the reading after it sets the counts straight.
             if (written.Goal is { } goal)
             {
                 Draw(goal);

@@ -9,23 +9,9 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// The pull requests a task links to, answered out of Repositories' contract
 /// (local ADR 0042 §4).
 /// <para>
-/// A cross-context join, beside <see cref="LinkedSessionStates"/> for the same reason:
-/// the task list may not reference Repositories' published surface, so an
-/// adapter that may see both answers Work's port. It is a mapping and nothing else. The
-/// verdict is the module's (<see cref="PullRequestVerdict.Of(PullRequestStatus)"/>) and
-/// the merge offer its one rule (<see cref="PullRequestMerges.For"/>), so the row says
-/// and offers what the Pull requests pane does; what is kept, and for how long, is the
-/// contract's one cache.
-/// </para>
-/// <para>
-/// An open pull request is placed in its stack by the rule the session card places it by
-/// (<see cref="PullRequestStacks.PlaceAmong"/>): a read by number carries no parent, and a
-/// stacked pull request merged now would land on its parent's branch. One based on the
-/// default branch waits on nothing; any other takes its parent from its repository's open
-/// list — a cache hit whenever the pane, Goals or an earlier check listed the
-/// repository within the minute — and waits on nothing where that list holds no parent
-/// for it. Only one whose repository's list could not be read, based off the default
-/// branch, has no verdict and no merge offer.
+/// A mapping and nothing else: the verdict is <see cref="PullRequestVerdict.Of(PullRequestStatus)"/>,
+/// the merge offer <see cref="PullRequestMerges.For"/>, and the stack placement
+/// <see cref="PullRequestStacks.PlaceAmong"/>, since a read by number carries no parent.
 /// </para>
 /// </summary>
 public sealed class LinkedPullRequestStates : ILinkedPullRequestStates, IDisposable

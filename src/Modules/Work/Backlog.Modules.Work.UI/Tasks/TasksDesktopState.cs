@@ -40,25 +40,12 @@ public enum AppSaveState
     Error
 }
 
-/// <summary>
-/// Drives the backlog list and the detail pane beside it. An entry is still a
-/// single block of plain markdown text, and every control over one is still a
-/// rewrite of that text: a title, a note, a step's name, a step's notes, a token
-/// on the metadata line. The text is the entry, so a field-shaped control whose
-/// write did not go through it would be a second source of truth.
-/// <para>
-/// The markdown itself is one toggle away rather than what a click opens — an
-/// escape hatch per <c>.devbook/design/content-editing.md#raw-markdown-escape-hatch</c>
-/// rather than the primary mode <c>#editing-model</c> rules out.
-/// </para>
-/// <para>
-/// Text saves on a debounce while typing and flushes the moment focus leaves,
-/// per <c>.devbook/design/interaction-guidelines.md#auto-save-no-save-buttons</c>;
-/// discrete changes save immediately. Re-ranking — for entries and for steps —
-/// is the shared task list's gesture, pointer and keyboard alike, and arrives
-/// here as "this row landed on that one".
-/// </para>
-/// </summary>
+/// <summary>Drives the backlog list and the detail pane beside it. An entry is one block of
+/// plain markdown text, and every control over one is a rewrite of that text, so the
+/// text stays the one source of truth. Text saves on a debounce and flushes when focus
+/// leaves; discrete changes save immediately.</summary>
+/// <remarks>Rules: .devbook/design/content-editing.md#raw-markdown-escape-hatch,
+/// .devbook/design/interaction-guidelines.md#auto-save-no-save-buttons.</remarks>
 public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, ISaveStatusSource, ITaskLookupCandidates
 {
     private const int DebounceMilliseconds = 750;
@@ -73,9 +60,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// second later. See <see cref="ScheduleSaveStateSettle"/>.</summary>
     private const int SavedDwellMilliseconds = 2000;
 
-    /// <summary>The ids the two integration failures used to carry as inline
-    /// alerts, and still do — the toast takes the same one so a selector written
-    /// against either surface finds the message. See
+    /// <summary>The ids the two integration failures carry as inline alerts; the
+    /// toast takes the same one so a selector written against either surface finds
+    /// the message. See
     /// <see cref="AnnounceRowFailure"/>.</summary>
     private const string GitHubFailureTestId = "github-error";
 
@@ -330,18 +317,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// person's Clear My Day overnight switch, on unless they turned it off.</summary>
     public bool ClearsMyDayOvernight => _myDayPreferences.ClearsOvernight;
 
-    /// <summary>
-    /// Whether <paramref name="row"/> is in the My Day of <paramref name="today"/>,
-    /// under the one rule both heads read (<see cref="MyDay.Includes"/>, local ADR
-    /// 0032 §5): stamped today, or — with Clear My Day overnight off — stamped
-    /// earlier and either unfinished or finished today.
-    /// <para>
-    /// The caller says what today is, for the reason <see cref="MyDayOn"/> gives:
-    /// the clock is the pane's. The My Day scope, <see cref="Reveal"/>, the chip's
-    /// count, the row's sun and the detail pane all ask this, so none of them can
-    /// disagree about a carried task.
-    /// </para>
-    /// </summary>
+    /// <summary>Whether <paramref name="row"/> is in the My Day of <paramref name="today"/>, by
+    /// the one rule both heads read (<see cref="MyDay.Includes"/>). The caller says what
+    /// today is: the clock is the pane's.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-unfinished-task-carries-over-when-my-day-is-kept
+    /// (local ADR 0032 §5).</remarks>
     public bool IsInMyDay(EntryRow row, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -479,7 +459,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             })
         ];
 
-        // A source this build no longer knows lets go of the press; one with nothing
+        // A source this build does not know lets go of the press; one with nothing
         // open only loses its chip, and keeps it while pressed — the type group's rule.
         if (SelectedSource is { } selected && every.All(option => option.Value != selected)) SelectedSource = null;
 
@@ -504,18 +484,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <see cref="Dispose"/>. See <see cref="ArmPullRequestRecheck"/>.</summary>
     public event Action? PullRequestRecheckDue;
 
-    /// <summary>
-    /// The statuses the strip offers, which is not every status the backlog has.
-    /// <para>
-    /// Archived is deliberately absent: it is a question about work that is over,
-    /// and the group's width is what squeezes the tag pile beside it. Done was
-    /// dropped on the same argument and asked for back — "what did I finish" is
-    /// asked often enough to earn its chip, where "All" answers it only by
-    /// scrolling past everything open. Archived is still reachable: "All" lists
-    /// it, and <see cref="SetStatusFilter"/> still takes its wire value for
-    /// anything that names it directly.
-    /// </para>
-    /// </summary>
+    /// <summary>The statuses the strip offers: every status but Archived, which "All" lists
+    /// and <see cref="SetStatusFilter"/> still takes by its wire value.</summary>
+    /// <remarks>Archived is left out to keep the group narrow beside the tag pile.</remarks>
     public List<StatusFilterOption> StatusFilters { get; } =
     [
         new("All", string.Empty),
@@ -529,31 +500,16 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     public List<EntryRow> FilteredRows { get; private set; } = [];
 
-    /// <summary>
-    /// The roadmap item tags the plan carries, offered in the tag picker beside the
-    /// tags the backlog itself uses.
-    /// <para>
-    /// Read from the plan through the module's own port, not from the entries:
-    /// a tag planned but not yet filed against anything is exactly the one worth
-    /// offering, so a person can point an entry at planned work before any entry does.
-    /// Held here rather than fetched per keystroke because the picker asks for it every
-    /// time it draws, and the plan changes far less often than the list redraws.
-    /// </para>
-    /// </summary>
+    /// <summary>The roadmap item tags the plan carries, read from the plan rather than the
+    /// entries, so a tag nothing is filed under yet is offered in the tag picker too.</summary>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#filing-a-task-against-a-roadmap-tag</remarks>
     public IReadOnlyList<string> RoadmapTags { get; private set; } = [];
 
-    /// <summary>
-    /// The plan changed — an item planned, retagged or removed on the plan,
-    /// which writes no task and so sets off no reload of the list. The tags are read
-    /// again and the change announced, so the Goals view's attach search and the tag
-    /// picker offer planned work without a reload.
-    /// <para>
-    /// Raised on whichever thread stored the change, as
-    /// <see cref="OnMyDayPreferencesChanged"/> is; the pane's <see cref="Changed"/>
-    /// handler marshals the render onto its dispatcher. A plan that cannot be read
-    /// leaves the tags as they were.
-    /// </para>
-    /// </summary>
+    /// <summary>The plan changed without writing a task: the roadmap tags are read again and the
+    /// change announced, so the pickers offer planned work without a reload. A plan that
+    /// cannot be read leaves the tags as they were.</summary>
+    /// <remarks>Raised on whichever thread stored the change; the pane's <see cref="Changed"/>
+    /// handler marshals the render.</remarks>
     private async void OnRoadmapPlanChanged()
     {
         if (_untilDisposed.IsCancellationRequested) return;
@@ -586,18 +542,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     public string SelectedStatusFilterWire { get; private set; } = string.Empty;
 
-    /// <summary>
-    /// The repositories currently scoping the backlog, in the order they were taken
-    /// into the scope; empty for all configured repositories.
-    /// <para>
-    /// An ordered set rather than one alias, because the list can be narrowed to
-    /// several repositories at once and the Devbook pane cannot: it reads one
-    /// repository's folders. The first entry is the <em>anchor</em> — see
-    /// <see cref="AnchorRepositoryAlias"/> — and the order is what makes the anchor
-    /// stable: adding a repository never moves the one the reader was already
-    /// reading beside.
-    /// </para>
-    /// </summary>
+    /// <summary>The repositories currently scoping the backlog, in the order they were taken
+    /// into the scope; empty for all configured repositories. The first is the anchor
+    /// (<see cref="AnchorRepositoryAlias"/>), so adding a repository never moves it.</summary>
     public IReadOnlyList<string> SelectedRepositoryAliases => _selectedRepositoryAliases;
 
     private readonly List<string> _selectedRepositoryAliases = [];
@@ -612,17 +559,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public string AnchorRepositoryAlias =>
         _selectedRepositoryAliases.Count > 0 ? _selectedRepositoryAliases[0] : string.Empty;
 
-    /// <summary>
-    /// Whether the Brain is in the scope (local ADR 0027): the scope of everything
-    /// filed against no repository.
-    /// <para>
-    /// A member of <see cref="SelectedRepositoryAliases"/> rather than a scope of its
-    /// own, held there as the reserved <see cref="BrainScope.Value"/>, so it takes
-    /// part in the anchor, Ctrl and the remembered order exactly as a repository
-    /// does. It replaces the old <c>NoRepositoryOnly</c> flag, which narrowed the same
-    /// rows beside the scope under a second name and was never remembered.
-    /// </para>
-    /// </summary>
+    /// <summary>Whether the Brain — everything filed against no repository — is in the scope,
+    /// as the reserved <see cref="BrainScope.Value"/> member of
+    /// <see cref="SelectedRepositoryAliases"/>.</summary>
+    /// <remarks>Decision: local ADR 0027.</remarks>
     public bool BrainInScope => _selectedRepositoryAliases.Contains(BrainScope.Value, StringComparer.Ordinal);
 
     /// <summary>Whether the Brain is the scope's anchor — the first chip taken.</summary>
@@ -636,63 +576,24 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// </summary>
     public IEnumerable<EntryRow> RowsInRepositoryScope => ScopedRows;
 
-    /// <summary>
-    /// True while the view is narrowed to the entries marked <c>!ready</c> that
-    /// are filed under a <c>+plan</c>: the work a plan has lined up to pick up.
-    /// <para>
-    /// The recorded status, not the readiness concluded from <c>after:</c>
-    /// (<see cref="IsNotWaiting"/>). A draft waiting on nothing is not something
-    /// the person said was ready, and work in no plan is not what the reader is
-    /// scanning a plan for. A ready row still waiting on a step stays in: its
-    /// "Waiting for" line already says so.
-    /// </para>
-    /// <para>
-    /// A ticked-off row is out, whatever its status still says. Composes with
-    /// every other scope the way My Day and the repository scope do.
-    /// </para>
-    /// </summary>
+    /// <summary>True while the view is narrowed to the unticked entries whose recorded status is
+    /// <c>!ready</c> and that are filed under a <c>+plan</c> — not the readiness concluded
+    /// from <c>after:</c> (<see cref="IsNotWaiting"/>). Composes with every other scope.</summary>
     public bool ReadyInPlanOnly { get; private set; }
 
-    /// <summary>
-    /// True while the view is narrowed to the tasks waiting on someone: the
-    /// <b>Waiting</b> slice (<c>.devbook/domain/work/domain.md#waiting-for</c>,
-    /// local ADR 0054 §4).
-    /// <para>
-    /// A task with a <c>waiting:</c> token, open — a ticked-off row is out, whatever
-    /// it still waits on. Not the "Waiting for" a chain of <c>after:</c> tokens
-    /// derives (<see cref="IsNotWaiting"/>): that one waits on other entries, this one
-    /// on a person or a party outside the backlog.
-    /// </para>
-    /// <para>
-    /// While it is on, the slice reads soonest follow-up first and undated last, so
-    /// the first row is the one to chase next; the rank order holds within a day and
-    /// among the undated. Because that is not the rank order, reordering and the
-    /// status sort are off while it is on. Composes with every other scope the way
-    /// My Day does.
-    /// </para>
-    /// <para>
-    /// The other views still list a waiting task. The <b>Next actions</b> slice
-    /// (<see cref="NextActionsOnly"/>) is the one that leaves it out (ADR 0054 §4).
-    /// </para>
-    /// </summary>
+    /// <summary>True while the view is narrowed to the <b>Waiting</b> slice: open tasks with a
+    /// <c>waiting:</c> token, soonest follow-up first; reordering and the status sort are off
+    /// while it is on. Composes with every other scope.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#waiting-for; rule:
+    /// .devbook/domain/work/requirements.task.md#requirement-the-waiting-scope-lists-the-soonest-follow-up-first.</remarks>
     public bool WaitingForOnly { get; private set; }
 
-    /// <summary>
-    /// True while the view is narrowed to the person's next actions: the <b>Next
-    /// actions</b> slice (<c>.devbook/domain/work/features.task.md#next-actions</c>, local
-    /// ADR 0054 §4 and §5).
-    /// <para>
-    /// The open tasks that can be picked up now (<see cref="IsNextAction"/>), grouped
-    /// by context — the tags starting <c>@</c>, in name order — and then the tasks with
-    /// no context. A task is listed once, under its first context. The rank order holds
-    /// within a group; because the groups are not the rank order, reordering and the
-    /// status sort are off while it is on, as they are in the Waiting slice.
-    /// </para>
-    /// <para>
-    /// Composes with every other scope the way My Day does, and while it is on the
-    /// area chips (<see cref="AreaFilters"/>) narrow it by <see cref="SelectedArea"/>.
-    /// </para>
-    /// </summary>
+    /// <summary>True while the view is narrowed to the <b>Next actions</b> slice
+    /// (<see cref="IsNextAction"/>), grouped by first context; reordering and the status
+    /// sort are off while it is on. Composes with every other scope, and the area chips
+    /// (<see cref="AreaFilters"/>) narrow it by <see cref="SelectedArea"/>.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-next-actions-are-grouped-by-their-first-context
+    /// (local ADR 0054 §4).</remarks>
     public bool NextActionsOnly { get; private set; }
 
     /// <summary>Whether the list is drawn in an order that is not the rank — the
@@ -1025,19 +926,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     private readonly HashSet<string> _selectedTags = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// The tags being filtered by, bare and lower-cased the way
-    /// <c>EntryTextParser.NormalizeTags</c> stores them.
-    /// <see cref="UntaggedTag"/> is a member like any other and asks for the
-    /// entries carrying no tag at all.
-    /// <para>
-    /// A set rather than one value, because an entry wears any number of tags and
-    /// so "the sync work and the desktop work" is one question rather than two —
-    /// the same reason the chips are pressable scopes rather than a radiogroup.
-    /// Empty means every tag, which is what leaves the group with no "All" chip of
-    /// its own: unpressing the last one is already the gesture that chip was.
-    /// </para>
-    /// </summary>
+    /// <summary>The tags being filtered by, as a union, bare and lower-cased the way
+    /// <c>EntryTextParser.NormalizeTags</c> stores them; empty means every tag.
+    /// <see cref="UntaggedTag"/> is a member like any other and asks for the entries
+    /// carrying no tag at all.</summary>
     public IReadOnlySet<string> SelectedTags => _selectedTags;
 
     /// <summary>Whether a tag is in the selection — read by the chip in the bar, to
@@ -1065,32 +957,14 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// these", so excluding every plan needs a chip of its own.</summary>
     public const string NoPlanTag = " no-plan";
 
-    /// <summary>
-    /// The date the My Day scope is narrowing to, or null while the scope is off.
-    /// <para>
-    /// A date rather than a flag, and one this class is told rather than one it
-    /// works out. <c>.devbook/domain/work/features.task.md#my-day</c> makes My Day
-    /// membership arithmetic against "the reader's current local date", and the
-    /// clock that answers that belongs to the pane — one place reads it, so there
-    /// is one answer. Holding the date the reader turned the scope on with keeps
-    /// this class free of a clock and still says exactly which day is being asked
-    /// about.
-    /// </para>
-    /// </summary>
+    /// <summary>The date the My Day scope is narrowing to, or null while the scope is off.
+    /// Told by the pane, which owns the clock, rather than worked out here.</summary>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#my-day</remarks>
     public DateOnly? MyDayOn { get; private set; }
 
-    /// <summary>
-    /// The tags actually in use, in alphabetical order, and empty when nothing in
-    /// scope carries one — which is what takes the whole group off the bar.
-    /// <para>
-    /// Unlike a status, an entry has any number of tags, so a row is counted under
-    /// every tag it wears. The counts are occurrences rather than a partition, taken
-    /// over the same pool the My Day chip counts against — see
-    /// <see cref="ScopedRows"/>. Nothing in the group counts rows, because the chip
-    /// that used to is gone: with the chips pressable, "all of them" is no chip at
-    /// all.
-    /// </para>
-    /// </summary>
+    /// <summary>The tags actually in use, in alphabetical order, and empty when nothing in
+    /// scope carries one. A row is counted under every tag it wears, over the same pool
+    /// as the My Day chip (<see cref="ScopedRows"/>).</summary>
     public List<TagFilterOption> TagFilters { get; private set; } = [];
 
     /// <summary>
@@ -1289,17 +1163,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// happened.</summary>
     public AppSaveState SaveState { get; private set; } = AppSaveState.Idle;
 
-    /// <summary>
-    /// The same fact in the indicator's vocabulary, for the app shell's footer.
-    /// <para>
-    /// Explicitly implemented, because the property above and the library's
-    /// <c>SaveState</c> type share a name and only one of them can have it here.
-    /// It also says the thing worth saying about the seam: the shell reads through
-    /// <see cref="ISaveStatusSource"/>, not through this class, and the mapping
-    /// between what the store did and what an indicator draws belongs to the module
-    /// that owns the first of those.
-    /// </para>
-    /// </summary>
+    /// <summary>The same fact in the indicator's vocabulary, for the app shell's footer, which
+    /// reads through <see cref="ISaveStatusSource"/>.</summary>
+    /// <remarks>Explicit, because the property above and the library's <c>SaveState</c> type
+    /// share a name.</remarks>
     SaveState ISaveStatusSource.Current => SaveState switch
     {
         AppSaveState.Saving => Backlog.UI.Components.Feedback.SaveState.Saving,
@@ -1312,33 +1179,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// shows the rendered document.</summary>
     public EntryRow? EditingRow { get; private set; }
 
-    /// <summary>
-    /// The entry the detail pane is open on, or null when nothing is selected.
-    /// <para>
-    /// A separate fact from <see cref="EditingRow"/>, and the reason the raw
-    /// editor stopped being the way in. Which row is open is about the pane beside
-    /// the list rather than about the row, and it survives the reader closing the
-    /// raw escape hatch — an entry stays selected while it is read.
-    /// </para>
-    /// </summary>
+    /// <summary>The entry the detail pane is open on, or null when nothing is selected. A
+    /// separate fact from <see cref="EditingRow"/>: it survives the raw hatch closing.</summary>
     public EntryRow? SelectedRow { get; private set; }
 
-    /// <summary>
-    /// Opens an entry in the detail pane, or closes the pane when handed null.
-    /// <para>
-    /// Flushes whatever the previous selection had open on the way out, because
-    /// the raw hatch below is that row's editor: leaving it behind would keep a
-    /// live caret pointed at an entry that is no longer on screen, and the
-    /// debounce would then save it 750ms after the reader moved on.
-    /// </para>
-    /// <para>
-    /// And drops the outgoing row when it was a draft nobody wrote in. That
-    /// sentence used to belong to <see cref="EndEditAsync"/> alone, because a
-    /// brand-new entry always had an editor open on it; it no longer does — see
-    /// <see cref="NewRow"/> — so leaving the pane is now the moment that says
-    /// somebody opened an entry and wrote nothing in it.
-    /// </para>
-    /// </summary>
+    /// <summary>Opens an entry in the detail pane, or closes the pane when handed null.
+    /// Flushes whatever the previous selection had open in the raw hatch, and drops the
+    /// outgoing row when it was a draft nobody wrote in.</summary>
     public async Task SelectAsync(EntryRow? row)
     {
         if (ReferenceEquals(SelectedRow, row)) return;
@@ -1350,8 +1197,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         // next, which is a caret jumping into an entry nobody opened.
         PendingCaret = PendingCaret.None;
 
-        // Moved before the flush, so EndEditAsync sees a row the pane is no longer
-        // open on and can drop it itself rather than saving an empty draft first.
+        // Set before the flush, so EndEditAsync sees a row the pane has left
+        // and can drop it itself rather than saving an empty draft first.
         SelectedRow = row;
 
         if (EditingRow is { } editing && !ReferenceEquals(editing, row)) await EndEditAsync(editing);
@@ -1378,41 +1225,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     private bool _selectionMode;
 
-    /// <summary>
-    /// Whether the list is offering a box on every row, because the reader asked
-    /// it to.
-    /// <para>
-    /// A mode rather than a standing feature of the list. The gutter used to be on
-    /// every row of this pane, quiet until a pointer or the keyboard reached it,
-    /// which put a checkbox within reach of every row a reader hovered while
-    /// scanning — chrome in a column whose whole job is reading
-    /// (<c>.devbook/design/design-principles.md#low-chrome-content-first</c>). Turning it
-    /// on is now a decision, and while it is off the column is only the work.
-    /// </para>
-    /// <para>
-    /// Here rather than in a field on <c>TasksPane</c>, and that is not tidiness:
-    /// the Blazor <c>Router</c> remounts the pane whenever the route changes, so a
-    /// reader who opened Settings and came back would find the mode off, the
-    /// selection gone and no explanation for either. The selection beside it is
-    /// held here for the same reason.
-    /// </para>
-    /// <para>
-    /// The two are one state and not two, and it is enforced in both directions
-    /// rather than only documented. Leaving the mode empties the selection (see
-    /// <see cref="SetSelectionMode"/>), because a set of picked rows with no boxes
-    /// on screen is a set the reader can neither see nor change; and a selection
-    /// arriving turns the mode on (see <see cref="SetSelection"/> and
-    /// <see cref="SetSelectAllVisible"/>), because the only thing that can pick a
-    /// row is a box, so a non-empty selection with the mode off is a state no
-    /// gesture produces and one the bar would draw over a column with nothing
-    /// ticked in it.
-    /// </para>
-    /// <para>
-    /// The other way round is ordinary and stays: the mode on with nothing picked
-    /// is a reader who has asked for the boxes and not used one yet, which is what
-    /// the gutter is for.
-    /// </para>
-    /// </summary>
+    /// <summary>Whether the list is offering a box on every row, because the reader asked it
+    /// to. Never off with rows picked: leaving the mode empties the selection
+    /// (<see cref="SetSelectionMode"/>), and a selection arriving turns it on.</summary>
+    /// <remarks>Rule: .devbook/design/design-principles.md#low-chrome-content-first. Held here,
+    /// not on <c>TasksPane</c>, because the <c>Router</c> remounts the pane on every route change.</remarks>
     public bool SelectionMode => _selectionMode;
 
     /// <summary>Turns the gutter on, or off and empty. Off takes the selection
@@ -1434,17 +1251,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     public int SelectionCount => _selection.Count;
 
-    /// <summary>
-    /// The picked rows themselves, in the order the list is drawing them.
-    /// <para>
-    /// In list order because a bulk edit is N saves and each one re-ranks nothing
-    /// — but a reader watching the save indicator flicker down a column expects it
-    /// to go down the column. It is also a snapshot: the loop that writes them
-    /// calls <see cref="ApplyFilter"/> per row, which may take a row out of view
-    /// and so out of the selection, and a foreach over the live set would throw
-    /// halfway through the batch.
-    /// </para>
-    /// </summary>
+    /// <summary>The picked rows themselves, in the order the list is drawing them, as a
+    /// snapshot: a bulk edit calls <see cref="ApplyFilter"/> per row, which may take a row
+    /// out of the live selection mid-batch.</summary>
     public IReadOnlyList<EntryRow> SelectedRows =>
         [.. FilteredRows.Where(row => _selection.Contains(row.TaskId))];
 
@@ -1453,19 +1262,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public bool AllVisibleSelected =>
         FilteredRows.Count > 0 && _selection.Count >= FilteredRows.Count;
 
-    /// <summary>
-    /// Replaces the selection with what the list reported.
-    /// <para>
-    /// The whole set rather than a toggle, because the list owns the gesture: a
-    /// Shift press changes an unbounded number of rows at once and only the list
-    /// knows the rendered order it measured that against.
-    /// </para>
-    /// <para>
-    /// Pruned on the way in. An id naming a row that is not in view is not a row
-    /// this state will write to, so keeping it would leave a count that promises
-    /// more than the next edit delivers.
-    /// </para>
-    /// </summary>
+    /// <summary>Replaces the selection with the whole set the list reported (the list owns
+    /// the Shift-range gesture), pruned to the rows in view, and turns
+    /// <see cref="SelectionMode"/> on when anything is picked.</summary>
     public void SetSelection(IEnumerable<string> ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
@@ -1515,13 +1314,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Puts the whole thing down: the picked rows and the mode that drew
-    /// the boxes. The bar's own way out, and the toggle's.
-    /// <para>
-    /// Not <see cref="SetSelectAllVisible"/> with <c>false</c>, which is what it
-    /// used to be and is a different act — that one is the select-all box being
-    /// unticked, and a reader who has just untaken every row is still picking
-    /// rows. This one is the reader saying they are done.
-    /// </para></summary>
+    /// the boxes. The bar's own way out, and the toggle's — unlike
+    /// <see cref="SetSelectAllVisible"/> with <c>false</c>, which leaves Select on.</summary>
     public void ClearSelection()
     {
         _selection.Clear();
@@ -1529,34 +1323,15 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Whether the selected entry is showing its canonical markdown rather than
-    /// its fields — the escape hatch `.devbook/design/content-editing.md#raw-markdown-escape-hatch`
-    /// requires be always available.
-    /// <para>
-    /// Derived rather than held: the hatch <em>is</em> the selected row being the
-    /// row with an editor open. A second flag saying so would be the same fact
-    /// arriving twice, with two chances to disagree about whose source is on
-    /// screen.
-    /// </para>
-    /// </summary>
+    /// <summary>Whether the selected entry is showing its canonical markdown rather than its
+    /// fields: derived, since the hatch is the selected row being the row with an editor open.</summary>
+    /// <remarks>Rule: .devbook/design/content-editing.md#raw-markdown-escape-hatch</remarks>
     public bool RawHatchOpen => SelectedRow is { } row && ReferenceEquals(EditingRow, row);
 
-    /// <summary>
-    /// Shows or hides the selected entry's canonical markdown.
-    /// <para>
-    /// The whole document, sub-items included — <c>#raw-markdown-escape-hatch</c>
-    /// asks for "the exact canonical Markdown that will be stored", and an entry's
-    /// steps are stored in it. That is the one difference from
-    /// <see cref="BeginEdit"/>, which scopes its editor to the parent chapter
-    /// because the cards beside it were editing the rest.
-    /// </para>
-    /// <para>
-    /// Closing flushes through <see cref="EndEditAsync"/>, so the hatch saves on
-    /// the same terms as every other editor here and there is still no save
-    /// button.
-    /// </para>
-    /// </summary>
+    /// <summary>Shows or hides the selected entry's canonical markdown — the whole document,
+    /// sub-items included, unlike <see cref="BeginEdit"/>. Closing flushes through
+    /// <see cref="EndEditAsync"/>, as every other editor here does.</summary>
+    /// <remarks>Rule: .devbook/design/content-editing.md#raw-markdown-escape-hatch</remarks>
     public async Task ToggleRawHatchAsync()
     {
         if (SelectedRow is not { } row) return;
@@ -1580,18 +1355,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Which control is owed the caret once the render that creates it has
-    /// happened, and <see cref="PendingCaret.None"/> when nothing is.
-    /// <para>
-    /// Set here because only this knows what just changed; cleared by the component
-    /// because only it knows whether the element the intent names is on screen yet.
-    /// One value rather than a flag per destination: the caret goes to exactly one
-    /// place, and two booleans could both be true — a hatch that has just opened
-    /// <em>and</em> a title field waiting — leaving the render to pick between two
-    /// facts that contradict each other.
-    /// </para>
-    /// </summary>
+    /// <summary>Which control is owed the caret once the render that creates it has happened,
+    /// and <see cref="PendingCaret.None"/> when nothing is. Set here, where the change is
+    /// known; cleared by the component, which knows when the element is on screen.</summary>
     public PendingCaret PendingCaret { get; set; }
 
     /// <summary>The band's sentence, or nothing at all when there is no band. The
@@ -1608,9 +1374,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>Placeholder text shown (via the native textarea placeholder,
     /// never as literal boilerplate to delete) teaching the plain-text format in
-    /// the raw hatch while there is nothing in it. Which is no longer what a new
-    /// entry opens on — see <see cref="NewRow"/> — but is still exactly the entry
-    /// somebody asking for the source most needs the format spelled out for.</summary>
+    /// the raw hatch while there is nothing in it. A new entry opens on its title
+    /// instead (<see cref="NewRow"/>).</summary>
     public const string NewEntryPlaceholder =
         "Title\n`task` `*medium` `!draft`\n\nWrite the details here… use #tags,\n- [ ] a checklist,\n\n## or a heading for a sub-item.";
 
@@ -1645,22 +1410,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return string.Join('\n', lines);
     }
 
-    /// <summary>Loads the backlog for a freshly opened view.
-    /// <para>
-    /// The load is announced like any other, because the list is not the
-    /// component that starts it: the shell does, and the list is a
-    /// parameterless child that Blazor will not re-render just because its
-    /// parent did. Reading an empty store happens to finish before the first
-    /// render and would paper over that; reading a store with anything in it
-    /// does not, and the list would sit on "Nothing here yet." over a backlog
-    /// that was already in memory.
-    /// </para>
-    /// <para>
-    /// <see cref="IsLoading"/> is up for the length of it, so the list draws its
-    /// placeholder rows rather than an empty state that is not yet true. No
-    /// announcement when it goes up: the shell renders while this is out, which
-    /// is when the list first reads it.
-    /// </para></summary>
+    /// <summary>Loads the backlog for a freshly opened view, with <see cref="IsLoading"/> up for
+    /// the length of it, and announces the load like any other.</summary>
+    /// <remarks>Announced because the shell starts the load, and Blazor does not re-render the
+    /// parameterless list just because its parent did.</remarks>
     public async Task InitializeAsync()
     {
         IsLoading = true;
@@ -1681,18 +1434,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         _ = ReadSessionStatesAsync();
     }
 
-    /// <summary>
-    /// The last known state of each agent session a task links to, with whether the
-    /// desktop app archived it, keyed by session
-    /// id without regard to case; a session never read, or no longer in the record, is
-    /// absent. Not persisted, for the reason <see cref="EntryRow.Snapshot"/> is not: it
-    /// is a view of something the Sessions record owns.
-    /// <para>
-    /// Held on the list rather than on each row, because a session id means the same
-    /// session on every row that links it, and a reload that replaces every row has
-    /// nothing to carry across.
-    /// </para>
-    /// </summary>
+    /// <summary>The last known state of each agent session a task links to, with whether the
+    /// desktop app archived it, keyed by session id without regard to case; a session never
+    /// read, or missing from the record, is absent. Not persisted: the Sessions record owns
+    /// it. Held on the list, not each row, so a reload has nothing to carry across.</summary>
     public IReadOnlyDictionary<string, LinkedSession> SessionStates { get; private set; } =
         new Dictionary<string, LinkedSession>(StringComparer.OrdinalIgnoreCase);
 
@@ -1749,17 +1494,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>
-    /// True while the status filter is set aside rather than applied — the Board
-    /// with its columns by status, where every status is a column and the
-    /// radiogroup is off the bar.
-    /// <para>
-    /// Set aside rather than cleared, so the list's choice survives a visit to the
-    /// Board: the reader who had narrowed the list to Ready finds it narrowed to
-    /// Ready again on the way back. Every other part of the filter still applies,
-    /// which is what lets the Board read <see cref="FilteredRows"/> unchanged.
-    /// </para>
-    /// </summary>
+    /// <summary>True while the status filter is set aside rather than applied — the Board by
+    /// status, where every status is a column. Set aside, not cleared, so the list's choice
+    /// survives a visit to the Board; every other part of the filter still applies.</summary>
     public bool StatusFilterSuspended { get; private set; }
 
     public void SetStatusFilterSuspended(bool suspended)
@@ -1871,19 +1608,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Replaces the scope with a remembered one, in its order, so the anchor it was
-    /// written with comes back first. The Brain's reserved value
-    /// (<see cref="BrainScope.Value"/>) comes back as the Brain in its place; an alias
-    /// nothing is configured under any more is dropped, and a repeat is kept once;
-    /// nothing left means every repository.
-    /// <para>
-    /// One call rather than a <see cref="ToggleRepositoryInScope"/> per alias,
-    /// because each toggle filters the list again and announces a change, and a
-    /// restore is one decision: it filters once and announces once, and announces
-    /// nothing when the scope it resolves to is the one already held.
-    /// </para>
-    /// </summary>
+    /// <summary>Replaces the scope with a remembered one, in its order, so its anchor comes back
+    /// first. The Brain's value (<see cref="BrainScope.Value"/>) comes back as the Brain; an
+    /// alias nothing is configured under is dropped, a repeat kept once, and nothing left
+    /// means every repository. Filters and announces once, and not at all when unchanged.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-repository-scope-is-remembered-on-this-device</remarks>
     public void RestoreRepositoryScope(IReadOnlyList<string> repositoryAliases)
     {
         ArgumentNullException.ThrowIfNull(repositoryAliases);
@@ -1907,8 +1636,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// to it, so one relabelled since (local ADR 0060) is named by its new alias in
     /// its place, and one that resolves to nothing, or is archived and not shown, is
     /// left out. <see cref="SelectedRepositoryAliases"/> follows a relabel only at the
-    /// next filter; this is what to write down before then, so the old alias is not
-    /// written back over a scope the relabel re-keyed.
+    /// next filter; this is what to write down before then, so a superseded alias is
+    /// not written back over a scope the relabel re-keyed.
     /// </summary>
     public IReadOnlyList<string> FollowedRepositoryAliases => FollowedRepositoryScope(_selectedRepositoryAliases);
 
@@ -2045,7 +1774,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         if (string.IsNullOrEmpty(tag)) return;
 
         // Any press in the plan group is the reader taking the plan back, so a plan
-        // ShowPlan held on the bar is held no longer.
+        // ShowPlan held on the bar is let go.
         if (IsPlanFilter(tag)) LetGoOfShownPlan();
 
         if (!_selectedTags.Remove(tag))
@@ -2078,47 +1807,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>
-    /// Shows one plan's work: <paramref name="planTag"/> becomes the one plan chip
-    /// pressed, and the list shows every entry the roadmap gathers under the item — what
-    /// a roadmap item's "Open in Tasks" asks for.
-    /// <para>
-    /// Gathered by the roadmap's own rule
-    /// (<c>.devbook/domain/work/domain.md#roadmap-item-gathering</c>): the task the
-    /// item links, <paramref name="linkedTaskId"/>, and every entry wearing the plan's
-    /// tag with or without its <c>+</c> (<see cref="PlanTagMatch.Carries"/>). The chip
-    /// alone asks only for <c>+slug</c>, so while the list kept that narrower rule an
-    /// entry wearing the bare slug, or the linked task carrying no tag, was counted on
-    /// the bar and missing from the list opened off it — "Nothing matches these filters"
-    /// under a bar that said it had tasks (<see cref="InShownPlan"/>).
-    /// </para>
-    /// <para>
-    /// Every other scope that could hide some of that work is let go: the repository
-    /// scope becomes every repository — never the Brain, which would hide the plan's
-    /// filed work — because repository plays no part in what the roadmap gathers; and
-    /// My Day, Ready in a plan, the source, the type and the status go back to all,
-    /// the same treatment <see cref="Reveal"/> gives a scope in the way of a row. People
-    /// and general tags stay pressed, as a plan chip's press leaves them: the tag group
-    /// is a union, so they can add rows beside the plan's but never hide one of them.
-    /// The list has no search text of its own to clear.
-    /// </para>
-    /// <para>
-    /// Not a <see cref="ToggleTagFilter"/>: asking for the plan already shown leaves it
-    /// shown rather than letting go of it. Any other plan pressed before is let go.
-    /// </para>
-    /// <para>
-    /// One decision, so the list is filtered once and the change announced once.
-    /// </para>
-    /// <para>
-    /// The plan is held on the bar until the reader lets go of it — pressing it, or
-    /// another plan — even while no open task carries it: its chip stays, pressed with
-    /// a count of 0, so the empty list under it says why it is empty
-    /// (<see cref="RebuildTagFilters"/>). Held or counted, the chip leads the whole
-    /// one-row strip, so it is never the chip the strip clips. A plan chip the
-    /// reader pressed is not held — it leaves the bar like any other once nothing
-    /// carries it — but it leads the strip too while it is pressed.
-    /// </para>
-    /// </summary>
+    /// <summary>Shows one plan's work, for a roadmap item's "Open in Tasks":
+    /// <paramref name="planTag"/> becomes the one plan chip pressed, and the list shows
+    /// every entry the roadmap gathers under the item (<see cref="InShownPlan"/>). Every
+    /// other scope that could hide that work goes back to all, never the Brain alone;
+    /// people and general tags stay pressed. The plan is held on the bar until the reader
+    /// lets go of it, even at a count of 0 (<see cref="RebuildTagFilters"/>).</summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.md#roadmap-item-gathering</remarks>
     /// <param name="planTag">The plan tag with its <c>+</c>, as a chip's value.</param>
     /// <param name="linkedTaskId">The task the roadmap item links, when it links one;
     /// listed whether or not it carries the tag.</param>
@@ -2162,31 +1857,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>
-    /// Widens whichever scopes are hiding <paramref name="row"/> until it is in
-    /// view, and says whether anything had to change.
-    /// <para>
-    /// Exactly the scopes that hide it and no other. A reader who followed a
-    /// "waiting for" name off a blocked row asked to see one entry; they did not
-    /// ask to lose the tag or the status they were working in, so a scope the
-    /// entry already satisfies is left pressed. Each scope is asked the same
-    /// question <see cref="ApplyFilter"/> asks of it, so the two cannot disagree
-    /// about whether a row is in.
-    /// </para>
-    /// <para>
-    /// Here rather than in the pane because the answer has to be given in the
-    /// store's own terms — selection follows the list, so an entry the pane opens
-    /// must be one the list draws — and because the pane has no way to clear a
-    /// scope without also raising <see cref="Changed"/> per scope. One pass, one
-    /// <see cref="ApplyFilter"/>, and the caller raises nothing until it has also
-    /// selected the row.
-    /// </para>
-    /// <para>
-    /// The row being edited and an unsaved draft are pinned into view by
-    /// <see cref="ApplyFilter"/> whatever the scopes say, so a row already in
-    /// <see cref="FilteredRows"/> for any reason costs nothing here.
-    /// </para>
-    /// </summary>
+    /// <summary>Widens exactly the scopes hiding <paramref name="row"/> until it is in view,
+    /// each asked the question <see cref="ApplyFilter"/> asks, in one pass and one
+    /// <see cref="ApplyFilter"/>; raises no <see cref="Changed"/>. Answers whether
+    /// anything had to change.</summary>
     public bool Reveal(EntryRow row)
     {
         if (FilteredRows.Any(visible => ReferenceEquals(visible, row))) return false;
@@ -2288,33 +1962,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return widened;
     }
 
-    /// <summary>Appends a new, unsaved draft row at the end of the list and opens
-    /// it in the detail pane, on its title. It is only persisted once a title line
-    /// exists (the domain requires a title), so what is typed before that is held
-    /// locally. When a repository is scoped, the new entry starts already filed
-    /// there — otherwise it would vanish the moment it saved, since the scope keeps
-    /// exactly the rows that say they belong to it
-    /// (<see cref="RowBelongsToSelectedRepository"/>). The My Day scope seeds its
-    /// date for the same reason: it keeps exactly the entries stamped for it.
-    /// <para>
-    /// It used to seed a filtered area as <c>`@area`</c> alongside the
-    /// <c>`repo:`</c>, for the same reason. There is no area filter any more, so
-    /// there is no area to seed from: an entry created here starts unfiled and is
-    /// filed by typing, which is how areas have always been made.
-    /// </para>
-    /// <para>
-    /// An anchor of Brain seeds nothing either, and does not need to: an entry with
-    /// no <c>`repo:`</c> token already belongs to the Brain, so a draft created under
-    /// it stays in view without being told to. <see cref="AnchorRepositoryAlias"/> is
-    /// empty then, which is what keeps the token out.
-    /// </para>
-    /// <para>
-    /// A <paramref name="status"/> seeds the entry in that status — the Board's
-    /// "+ New entry" at the foot of a status column, which creates the entry in
-    /// the column it was pressed in. Draft, or none, seeds nothing, because a
-    /// silent entry is a draft already.
-    /// </para>
-    /// </summary>
+    /// <summary>Appends a new, unsaved draft row at the end of the list and opens it in the
+    /// detail pane, on its title; it is persisted once it has a title line. It is seeded
+    /// with the scope's anchor repository (<see cref="RowBelongsToSelectedRepository"/>)
+    /// and My Day date, so it stays in view once saved — never an area, nor a
+    /// <c>`repo:`</c> for the Brain. A <paramref name="status"/> other than Draft seeds
+    /// that status, for the Board's "+ New entry" at the foot of a column.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.task.md#task</remarks>
     public void NewRow(EntryStatus? status = null, string? planTag = null)
     {
         var row = new EntryRow();
@@ -2417,26 +2071,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>
-    /// Saves a new task titled <paramref name="title"/> and answers with its id — the Goals
-    /// view's "New task" row, which the shell hands this to because it holds the task
-    /// state (local ADR 0035 §6; the two share Work since local ADR 0075). The Goals
-    /// view attaches it to the goal itself: nothing about a goal is written into the task.
-    /// <para>
-    /// It starts as <see cref="NewRow"/> starts an entry — <c>`task`</c> <c>`*medium`</c>
-    /// <c>`!draft`</c>, filed in the anchored repository so it stays in the scope it was
-    /// typed in — with no plan tag and nothing else. The title comes from a one-line
-    /// search box and is written as one title line, its line breaks folded to spaces, so
-    /// caller text never becomes a step.
-    /// </para>
-    /// <para>
-    /// Saved the way any new entry is, through the self-attributed use cases, so the pane
-    /// knows the write for its own and undo can take it back. The row is in
-    /// <see cref="Rows"/> when this answers: the Goals view maps its reading over the list
-    /// straight after, and a task it does not find there is one it counts but cannot show.
-    /// A refusal is the module's, handed back with no row left behind.
-    /// </para>
-    /// </summary>
+    /// <summary>Saves a new task titled <paramref name="title"/> and answers with its id, for
+    /// the Goals view's "New task" row (local ADR 0035 §6), which attaches it to the goal
+    /// itself. It starts as <see cref="NewRow"/> starts an entry, filed in the anchored
+    /// repository, its title on one line with line breaks folded to spaces. The row is in
+    /// <see cref="Rows"/> when this answers; a refusal leaves no row behind.</summary>
     public async Task<Result<Guid>> CreateTaskAsync(string title)
     {
         var line = string.Join(' ', (title ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim();
@@ -2466,31 +2105,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return id;
     }
 
-    /// <summary>
-    /// Brings in a plan — a block of entry text naming one or more prompts — and
-    /// turns it into backlog entries in one step. Per ADR 0007 this is a use case
-    /// over the same grammar every entry already goes through, so the only thing
-    /// this class adds on top of an ordinary save is showing what the import
-    /// produced.
-    /// <para>
-    /// Reloads the row list afterwards, the same way <see cref="ShowSpawnedOccurrenceAsync"/>
-    /// does for a completed repeat: created and updated entries are not the rows
-    /// this list already holds, so a refresh is the only way they show up without
-    /// waiting for whatever the next unrelated reload happens to be.
-    /// </para>
-    /// <para>
-    /// Returns the message the dialog reports, on either outcome. There is no
-    /// separate error channel: a validation failure ("nothing parsed to a title")
-    /// and a success ("3 created, 1 updated") are both a sentence for the reader,
-    /// and the dialog shows whichever one it was handed.
-    /// </para>
-    /// <para>
-    /// The dialog's repository matches travel through untouched, the same as its
-    /// default repository: which name means which repository is the module's
-    /// question, and this class carries the reader's answer rather than
-    /// interpreting it.
-    /// </para>
-    /// </summary>
+    /// <summary>Brings in a plan — a block of entry text naming one or more prompts — as
+    /// backlog entries in one step, through the module's use case (local ADR 0007), then
+    /// reloads the rows so they show. The dialog's repository matches and default
+    /// repository pass through untouched.</summary>
+    /// <returns>The sentence the dialog reports, on failure and on success alike.</returns>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#import</remarks>
     public async Task<string> ImportPlanAsync(
         string rawText,
         string? defaultRepo = null,
@@ -2571,7 +2191,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         // The editor is closing, and with it any caret it had not been given yet —
         // for the reason SelectAsync gives. A flush is also what turns a brand-new
         // draft into an entry with text in it, so the caret its creation asked for
-        // is no longer owed either.
+        // is not owed either.
         PendingCaret = PendingCaret.None;
 
         if (ReferenceEquals(EditingRow, row))
@@ -2638,19 +2258,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>
-    /// Takes one row out of the store and the list, and nothing after that: no
-    /// renumbering and no refilter, because those are per batch and this is per
-    /// row. <see cref="DeleteRowAsync"/> is one row and the batch work;
-    /// <see cref="BulkDeleteAsync"/> is N of these and the batch work once.
-    /// <para>
-    /// A store that throws comes back as a value rather than out of here, so a
-    /// batch can carry on past it and say which row it was (guideline 0004). The
-    /// single-row path reads the same value and stops, which is what it did when
-    /// the catch was inline. A row that was never saved has nothing in the store
-    /// to refuse and simply leaves the list.
-    /// </para>
-    /// </summary>
+    /// <summary>Takes one row out of the store and the list, with no renumbering or refilter:
+    /// those are the batch work <see cref="DeleteRowAsync"/> and <see cref="BulkDeleteAsync"/>
+    /// do. A store that throws comes back as a failed result, so a batch can carry on; a row
+    /// never saved simply leaves the list.</summary>
     private async Task<Result> DeleteOneAsync(EntryRow row)
     {
         CancelDebounce(row);
@@ -2741,19 +2352,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>Whether Ctrl+Shift+Z has anything to put back.</summary>
     public bool CanRedo => _history.CanRedo;
 
-    /// <summary>
-    /// Takes back the last change and says so in a toast.
-    /// <para>
-    /// A save still waiting on its debounce is written first, so the typing it
-    /// carries is part of the history rather than landing after the undo and
-    /// putting the text straight back.
-    /// </para>
-    /// <para>
-    /// A text change is undone as a merge rather than a rewrite: the change is
-    /// taken out of what the store holds now, so a write somebody else made since
-    /// stays (<see cref="EntryTextMerge"/>).
-    /// </para>
-    /// </summary>
+    /// <summary>Takes back the last change and says so in a toast. A save still waiting on its
+    /// debounce is written first, so its typing is on the history. A text change is undone
+    /// as a merge (<see cref="EntryTextMerge"/>), so a write somebody else made since stays.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#undo-and-history</remarks>
     /// <returns>Whether a change was taken back: false when there was nothing to
     /// undo, or the store refused it.</returns>
     public async Task<bool> UndoAsync()
@@ -2774,7 +2376,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"undoing {step.Label}");
             var reverted = await RevertAsync(step);
 
-            // An add whose delete the store refused took nothing back: the step
+            // An add whose delete the store turned down took nothing back: the step
             // goes back where Ctrl+Z finds it, not to redo, where redoing it would
             // make a second entry beside the one never deleted. The refusal has
             // said so already.
@@ -2996,7 +2598,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Deletes the entry a step recorded and answers with the text and
-    /// place it had, or null when it is no longer in the list.</summary>
+    /// place it had, or null when it has left the list.</summary>
     private async Task<(string Text, int Index)?> RemoveRecordedAsync(Guid recordedId)
     {
         if (RowFor(recordedId) is not { } row) return null;
@@ -3121,21 +2723,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// Re-ranks the rows the filters show by status — done, in progress, ready,
-    /// draft, archived — and inside each status by the number a title starts
-    /// with, keeping the hand-made order among the unnumbered rows after them.
-    /// <para>
-    /// Only among the slots those rows already hold in the whole list: a row the
-    /// filters hide keeps its exact position, so narrowing the list and sorting it
-    /// never reshuffles work the reader cannot see. An unsaved draft stays put too;
-    /// it has no rank to write yet.
-    /// </para>
-    /// <para>
-    /// A row never lands above one it is waiting for — see
-    /// <see cref="StatusSortOrder"/>.
-    /// </para>
-    /// </summary>
+    /// <summary>Re-ranks the rows the filters show by status — done, in progress, ready, draft,
+    /// archived — then by title number, then hand-made order, never above a row they wait
+    /// for (<see cref="StatusSortOrder"/>). Only among the slots those rows already hold:
+    /// hidden rows and unsaved drafts keep their exact position.</summary>
     public async Task SortVisibleByStatusAsync()
     {
         var visible = SortableVisibleRows().ToList();
@@ -3158,21 +2749,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private IEnumerable<EntryRow> SortableVisibleRows() =>
         FilteredRows.Where(row => row.IsPersisted && !row.IsReadOnly);
 
-    /// <summary>
-    /// The status order of <paramref name="visible"/> (given in list order), held
-    /// to one constraint: a row comes after every row it is waiting for.
-    /// <para>
-    /// "Waiting for" is the resolved <c>after:</c> chain, followed through rows
-    /// the filters hide so a hidden middle step still orders its two ends, and
-    /// stopping at a done or archived predecessor — that one is no longer waited
-    /// for, and sorts by its own status. A predecessor takes the best rank of
-    /// anything waiting on it, so a draft first step of in-progress work rises
-    /// with it instead of sinking the work below the drafts. Ties go by the
-    /// title's leading number (<see cref="TitleNumber"/>), then the hand-made
-    /// order; a cycle, which only a hand edit can write, is broken at
-    /// its best-ranked row rather than refusing to sort.
-    /// </para>
-    /// </summary>
+    /// <summary>The status order of <paramref name="visible"/> (given in list order), held to
+    /// one constraint: a row comes after every open row it waits for through the resolved
+    /// <c>after:</c> chain, hidden rows included. A predecessor takes the best rank of
+    /// anything waiting on it; ties go by <see cref="TitleNumber"/>, then the hand-made
+    /// order; a cycle is broken at its best-ranked row.</summary>
     private List<EntryRow> StatusSortOrder(List<EntryRow> visible)
     {
         var dependencies = DependencyIndex();
@@ -3327,21 +2908,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public async Task ChangeStatusAsync(EntryRow row, EntryStatus status) =>
         await RewriteMetadataAsync(row, EntryTextParser.WithStatus(row.RawText, status, cascadeSubItems: true), forceWhenEqual: row.Status != status);
 
-    /// <summary>
-    /// Ticks the entry off on <paramref name="today"/>, or unticks it.
-    /// <para>
-    /// Ticking an entry whose status is not yet an end state also moves it to
-    /// Done, in the same save (<c>.devbook/domain/work/domain.task.md#task</c>): a
-    /// person who ticks something off has finished the work, and a row that read
-    /// "In progress" under Completed was the list contradicting itself. It goes
-    /// through the status picker's own rewrite, so the steps follow the same way.
-    /// An entry already Done or Archived keeps its status — Archived is further
-    /// along than Done, not short of it. The two stay separate facts in the other
-    /// direction: reaching Done through the picker does not tick, and unticking
-    /// clears the date without reopening anything. The day comes from the caller
-    /// for the reason the scheduling methods above give.
-    /// </para>
-    /// </summary>
+    /// <summary>Ticks the entry off on <paramref name="today"/>, or unticks it. Ticking an entry
+    /// not yet Done or Archived also moves it to Done in the same save, through the status
+    /// picker's rewrite so the steps follow; unticking clears the date and reopens nothing.</summary>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#archive-and-lifecycle</remarks>
     public async Task ToggleCompletedAsync(EntryRow row, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3367,18 +2937,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             forceWhenEqual: true);
     }
 
-    /// <summary>
-    /// A plan task row's check-off (local ADR 0072 §5;
-    /// <c>.devbook/domain/work/requirements.task.md#requirement-a-task-row-in-a-plan-is-checked-off-like-any-task</c>):
-    /// the box reads <see cref="EntryRow.IsPreviewFinished"/>, the fact the row's Done
-    /// badge reads, so an entry moved to Done with no completion date — a prompt whose
-    /// pull request merged — shows ticked. Unticking a finished entry reopens it in one
-    /// save: the date cleared and a Done status moved back to Ready, the open status a
-    /// plan's work waits in. Archived keeps its status, as <see cref="ToggleCompletedAsync"/>
-    /// treats it: further along than Done, and not a state a tick undoes. Ticking an open
-    /// entry is <see cref="ToggleCompletedAsync"/>'s tick. The list row keeps its own
-    /// untick, which clears the date and reopens nothing.
-    /// </summary>
+    /// <summary>A plan task row's check-off: the box reads <see cref="EntryRow.IsPreviewFinished"/>.
+    /// Unticking a finished entry clears the date and moves Done back to Ready in one save;
+    /// Archived keeps its status. Ticking an open entry is <see cref="ToggleCompletedAsync"/>'s tick.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-task-row-in-a-plan-is-checked-off-like-any-task
+    /// (local ADR 0072 §5).</remarks>
     public async Task TogglePlanEntryFinishedAsync(EntryRow row, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3431,18 +2994,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public async Task ChangeAreaAsync(EntryRow row, string? area) =>
         await RewriteMetadataAsync(row, EntryTextParser.WithArea(row.RawText, area));
 
-    /// <summary>
-    /// Points the entry at a repository, or at none when handed nothing. A
-    /// <c>`repo:`</c> write rather than an <c>`@area`</c> one — see
-    /// <see cref="RepositoryFor"/> for why those are different facts.
-    /// <para>
-    /// Only the target the picker is showing changes. An entry may name several
-    /// (<c>.devbook/domain/work/features.task.md#multi-repo-targeting</c>) while the control
-    /// speaks about one, so the rest are left exactly as the text wrote them: a
-    /// single-choice control is not a reason to silently drop the second
-    /// repository somebody typed.
-    /// </para>
-    /// </summary>
+    /// <summary>Points the entry at a repository, or at none when handed nothing, as a
+    /// <c>`repo:`</c> write (see <see cref="RepositoryFor"/>). Only the target the picker
+    /// shows changes; any other target stays as the text wrote it.</summary>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#multi-repo-targeting</remarks>
     public async Task ChangeRepositoryAsync(EntryRow row, string? repositoryAlias)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3518,23 +3073,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public async Task ChangeAgendaTimeAsync(EntryRow row, AgendaTime? agendaTime) =>
         await RewriteMetadataAsync(row, EntryTextParser.WithAgendaTime(row.RawText, agendaTime));
 
-    /// <summary>
-    /// Marks the entry blocked by hand as of <paramref name="today"/>, or
-    /// unblocks it.
-    /// <para>
-    /// A flag to the caller and a date in the text. The person says "blocked" or
-    /// "not any more"; what is written down is since when, and the day comes from
-    /// the caller for the reason the scheduling methods above give. Marking an
-    /// entry that is already marked keeps the day it was marked — re-dating it
-    /// would make "since when" mean "since somebody last pressed the button".
-    /// </para>
-    /// <para>
-    /// Nothing else moves. The status, the tick and the chain are all left as they
-    /// were: the mark is a person's statement that something outside the backlog
-    /// is in the way, not a lifecycle step, and not the Blocked readiness the
-    /// chain derives from <c>after:</c> tokens — that one this pane never writes.
-    /// </para>
-    /// </summary>
+    /// <summary>Marks the entry blocked by hand as of <paramref name="today"/>, or unblocks it,
+    /// writing the <c>blocked:</c> date. An entry already marked keeps the day it was
+    /// marked. The status, the tick and the dependency chain are left as they were.</summary>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#marking-a-task-blocked</remarks>
     public async Task ChangeBlockedAsync(EntryRow row, bool blocked, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3558,20 +3100,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public async Task ChangeDependsOnAsync(EntryRow row, IEnumerable<string>? dependsOn) =>
         await RewriteMetadataAsync(row, EntryTextParser.WithDependsOn(row.RawText, dependsOn));
 
-    /// <summary>
-    /// What a row waits on, as real ids wherever the text's <c>after:</c> values
-    /// can be read as one.
-    /// <para>
-    /// <see cref="EntryRow.PreviewDependsOn"/> is the text as written, and an
-    /// import that named a step from an earlier sitting wrote its local
-    /// <c>id:</c> through unresolved (see <see cref="DependencyResolution"/>).
-    /// Everything that reads a dependency — the list's chain, the pane's
-    /// "Waiting for", the picker's chips — reads this instead, so a stored slug
-    /// still names the entry it meant; and the picker writes what it read, so
-    /// the first edit heals the text. A value nothing here can name comes
-    /// through as written, and still blocks.
-    /// </para>
-    /// </summary>
+    /// <summary>What a row waits on, as real ids wherever the text's <c>after:</c> values can be
+    /// read as one (<see cref="DependencyResolution"/>); a value nothing can name comes
+    /// through as written, and still blocks. Every dependency reader reads this rather
+    /// than <see cref="EntryRow.PreviewDependsOn"/>, so a stored slug still names its entry.</summary>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#readiness-and-chain-order</remarks>
     public IReadOnlyList<string> ResolvedDependsOn(EntryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3589,25 +3122,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return DependencyResolution.ResolveAll(dependsOn, index, row.ImportPlanId, row.PreviewTags);
     }
 
-    /// <summary>
-    /// One value built over the rows, kept until anything it was built from may have
-    /// moved, so a screen that asks once per row it draws builds it once per change.
-    /// <para>
-    /// It is read again when a row's text, id or plan changes
-    /// (<see cref="EntryRow.EditStamp"/>, which also covers a keystroke in the body
-    /// or the raw editor, neither of which raises anything), when the list is replaced
-    /// or grows or shrinks, and
-    /// when <see cref="_rowsVersion"/> moves, which every <see cref="Changed"/>, every
-    /// <see cref="ApplyFilter"/> and a reorder in place (<see cref="NormalizeOrderAsync"/>)
-    /// do.
-    /// </para>
-    /// <para>
-    /// The stamps are read before the build and stored with it, as one object: a change
-    /// landing on another thread while this one builds leaves stamps that no longer
-    /// match, so the next read builds again instead of keeping a stale value, and a
-    /// reader on another thread never pairs one change's value with another's stamps.
-    /// </para>
-    /// </summary>
+    /// <summary>One value built over the rows, kept until anything it was built from may have
+    /// moved: a row's text, id or plan (<see cref="EntryRow.EditStamp"/>), the list itself,
+    /// or <see cref="_rowsVersion"/>.</summary>
+    /// <remarks>The stamps are read before the build and stored with it as one object, so a
+    /// change on another thread mid-build forces a rebuild and no reader pairs one change's
+    /// value with another's stamps.</remarks>
     private sealed class RowsReading<T>
     {
         private sealed record Reading(List<EntryRow> Rows, int Count, int Version, int EditStamp, T Value);
@@ -3649,16 +3169,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     private readonly RowsReading<DependencyResolution.CandidateIndex> _dependencyIndex = new();
 
-    /// <summary>
-    /// The resolver's index over the rows as they stand, built at most once per
-    /// change rather than once per row asked (<see cref="RowsReading{T}"/>).
-    /// <para>
-    /// A row's chain, its "Waiting for" line and the picker's chips each resolve
-    /// on every render, and a render follows every keystroke, so building the
-    /// candidates per call made one render quadratic in the rows. A reorder in place
-    /// matters here because it moves which of two same-named steps counts as the first.
-    /// </para>
-    /// </summary>
+    /// <summary>The resolver's index over the rows as they stand, built at most once per
+    /// change rather than once per row asked (<see cref="RowsReading{T}"/>), so a render
+    /// stays linear in the rows. A reorder in place counts: it moves which of two
+    /// same-named steps is the first.</summary>
     private DependencyResolution.CandidateIndex DependencyIndex() =>
         Read(_dependencyIndex, static rows => new DependencyResolution.CandidateIndex(DependencyCandidates(rows)));
 
@@ -3670,14 +3184,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     private readonly RowsReading<IReadOnlyList<TaskLookupCandidate>> _lookupCandidates = new();
 
-    /// <summary>
-    /// The rows as the Tasks lookup matches over them, for the screens that ask which
-    /// task a session or a pull request belongs to (local ADR 0042, V8). The same list
-    /// instance until something it was read from may have moved
-    /// (<see cref="RowsReading{T}"/>), so a lookup asked once per drawn cell builds its
-    /// matching once. Every <see cref="Changed"/> counts, because a row's links, source
-    /// or status can change in place where the list and the rows' text do not show it.
-    /// </summary>
+    /// <summary>The rows as the Tasks lookup matches over them, for the screens that ask which
+    /// task a session or a pull request belongs to (local ADR 0042). The same list instance
+    /// until something it was read from may have moved (<see cref="RowsReading{T}"/>);
+    /// every <see cref="Changed"/> counts, since links, source or status change in place.</summary>
     IReadOnlyList<TaskLookupCandidate> ITaskLookupCandidates.Candidates =>
         Read(_lookupCandidates, static rows => TaskLookupCandidates.Of(rows));
 
@@ -3688,22 +3198,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public async Task ChangeAttachmentAsync(EntryRow row, string? path) =>
         await RewriteMetadataAsync(row, EntryTextParser.WithAttachment(row.RawText, Attachment.From(path)));
 
-    /// <summary>
-    /// The whole body, per keystroke, debounced for the same reason a note is
-    /// (see <c>interaction-guidelines.md#auto-save-no-save-buttons</c>) — prose is prose, and a save per character would be a save per character.
-    /// <para>
-    /// The body rather than the note, because the pane's editor holds the prose and
-    /// the steps' <c>##</c> chapters together. A writer scoped to the prose would
-    /// silently discard a chapter somebody typed into it, which is the one thing a
-    /// raw-ish surface must never do.
-    /// </para>
-    /// <para>
-    /// It raises no <see cref="Changed"/>, as <see cref="OnRawTextInput"/> raises
-    /// none: every screen that hears it would draw again per character, and the
-    /// editor already shows what was typed. The save after the pause raises it, and
-    /// the list row's steps catch up then.
-    /// </para>
-    /// </summary>
+    /// <summary>The whole body — prose and the steps' <c>##</c> chapters together — per
+    /// keystroke, debounced. Raises no <see cref="Changed"/>, as
+    /// <see cref="OnRawTextInput"/> raises none; the save after the pause does.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#auto-save-no-save-buttons</remarks>
     public void ChangeBody(EntryRow row, string body)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3717,19 +3215,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ScheduleDebouncedSave(row);
     }
 
-    /// <remarks>
-    /// The one choke point every field on this pane goes through, and now the one
-    /// place that can say whether the write landed. Nothing that changes for the
-    /// single-row callers: a rewrite that was refused still leaves the text held
-    /// locally and the indicator saying Saved, exactly as it did. The result is
-    /// there for the bulk methods, which have to count.
-    /// <para>
-    /// A skipped rewrite — read-only, or text that did not change — answers
-    /// success, because nothing failed. Telling the two apart is the caller's job
-    /// and the bulk methods do it before they get here, since only they know
-    /// whether "no change" is a row to count or a row to ignore.
-    /// </para>
-    /// </remarks>
+    /// <remarks>The choke point every field on this pane goes through. The result is for the
+    /// bulk methods, which count; a skipped rewrite (read-only, or unchanged text) answers
+    /// success, and the bulk methods tell the two apart before they call.</remarks>
     private async Task<Result> RewriteMetadataAsync(
         EntryRow row,
         string rewritten,
@@ -3767,21 +3255,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     // be a second way to write an entry — a second place for the parse, the
     // recurrence spawn and the rank to be got right.
 
-    /// <summary>Points every picked entry at one repository, replacing whatever
-    /// each of them targeted before.
-    /// <para>
-    /// Replace and not edit, which is the one place this differs from
-    /// <see cref="ChangeRepositoryAsync"/>. That control speaks about the single
-    /// target it is showing and leaves any others as the text wrote them; this one
-    /// says "these all belong to this project now", and leaving a second target
-    /// behind would make that false on exactly the rows that had one.
-    /// </para>
-    /// <para>
-    /// Nothing at all when handed nothing. Clearing every target is not one of the
-    /// changes this bar offers — a repository is set-only here — so an empty pick
-    /// is a reader who has not chosen yet rather than one asking to unfile
-    /// twenty entries.
-    /// </para></summary>
+    /// <summary>Points every picked entry at one repository, replacing whatever each of them
+    /// targeted before — unlike <see cref="ChangeRepositoryAsync"/>, which edits the one
+    /// target it shows. Does nothing for a null or empty alias: the bar only sets a repository.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-bulk-change-sets-only-its-field</remarks>
     public Task<BulkEditOutcome> BulkChangeRepositoryAsync(string? repositoryAlias)
     {
         if (string.IsNullOrWhiteSpace(repositoryAlias)) return Task.FromResult(BulkEditOutcome.Nothing);
@@ -3831,23 +3308,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public Task<BulkEditOutcome> BulkChangeReminderAsync(DateTime? remindAt) =>
         ApplyToSelectionAsync(row => EntryTextParser.WithReminder(row.RawText, remindAt));
 
-    /// <summary>
-    /// Adds tags to every picked entry, leaving each row's own where they were.
-    /// <para>
-    /// Union rather than replace, and this is the field where that matters most: a
-    /// bulk edit that wrote the picked set would take every other tag off every
-    /// row, and tags are how this backlog is cross-cut. The target set is worked
-    /// out here, per row, and handed to the parser's existing
-    /// <c>WithTags</c> — the UI composes no token of its own (ADR 0002).
-    /// </para>
-    /// <para>
-    /// Starts from <see cref="EntryRow.PreviewEditableTags"/>, the metadata line
-    /// and the title's people together, because that is the set the writer treats
-    /// as whole: a union built on the metadata line alone would hand it a set with
-    /// no people in it, and it would take every <c>@name</c> off every title as
-    /// the price of adding <c>#q4</c>.
-    /// </para>
-    /// </summary>
+    /// <summary>Adds tags to every picked entry, leaving each row's own where they were: the
+    /// union with <see cref="EntryRow.PreviewEditableTags"/>, handed per row to the parser's
+    /// <c>WithTags</c>, so the UI composes no token and no person tag is dropped.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-bulk-tags-add-or-withdraw-without-replacing</remarks>
     public Task<BulkEditOutcome> BulkAddTagsAsync(IEnumerable<string> tags)
     {
         ArgumentNullException.ThrowIfNull(tags);
@@ -3882,29 +3346,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 !string.Equals(existing, removed, StringComparison.OrdinalIgnoreCase))));
     }
 
-    /// <summary>
-    /// Deletes every picked entry.
-    /// <para>
-    /// The one bulk act that is not a rewrite, so it does not go through
-    /// <see cref="ApplyToSelectionAsync"/> — but it answers in the same shape,
-    /// because the caller's question is the same: how many went, how many were
-    /// left alone, which ones the store refused. <c>Updated</c> is the count
-    /// deleted; <c>Unchanged</c> is the read-only rows, skipped exactly as the
-    /// rewrites skip them.
-    /// </para>
-    /// <para>
-    /// Per row it is <see cref="DeleteOneAsync"/>, the same steps the single-row
-    /// bin takes; per batch the renumber and the refilter happen once at the end
-    /// rather than N times, and the refilter is what empties the selection — a
-    /// picked row that is no longer in view is no longer picked, so the bar goes
-    /// away on its own rather than being told to.
-    /// </para>
-    /// <para>
-    /// No transaction, for the reason <see cref="ApplyToSelectionAsync"/> gives:
-    /// a refusal on one row does not undo the rows before it and does not stop
-    /// the rows after it. It is counted and named instead.
-    /// </para>
-    /// </summary>
+    /// <summary>Deletes every picked entry, each through <see cref="DeleteOneAsync"/>, then
+    /// renumbers and refilters once, which empties the selection. Answers as
+    /// <see cref="ApplyToSelectionAsync"/> does: <c>Updated</c> is the count deleted,
+    /// <c>Unchanged</c> the read-only rows skipped, and a refusal is counted, not thrown.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-task-that-fails-to-save-does-not-stop-the-batch</remarks>
     public async Task<BulkEditOutcome> BulkDeleteAsync()
     {
         // Snapshotted for the same reason ApplyToSelectionAsync snapshots: the
@@ -3946,24 +3392,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return new BulkEditOutcome(deleted, skipped, failures);
     }
 
-    /// <summary>
-    /// One field's rewrite, run down the picked rows.
-    /// <para>
-    /// <paramref name="rewrite"/> is handed a row and returns that row's text with
-    /// the field changed — never a line, never a template. A row whose text comes
-    /// back identical is counted as unchanged and not saved, the skip-if-unchanged
-    /// the <c>ReorderTasks</c> and <c>ReconcileRepositoryIds</c> handlers both do:
-    /// a save per row over twenty rows where nothing moved is twenty writes, a
-    /// count that overstates itself, and twenty saved-flashes for nothing.
-    /// </para>
-    /// <para>
-    /// A refusal on one row does not stop the rest and does not throw. There is no
-    /// transaction over N saves here and inventing one would mean either holding
-    /// twenty entries in memory to roll back or refusing the whole batch because of
-    /// one bad row — so the honest answer is the one that comes back: this many
-    /// written, this many skipped, these ones refused (guideline 0004).
-    /// </para>
-    /// </summary>
+    /// <summary>One field's rewrite, run down the picked rows. <paramref name="rewrite"/> returns
+    /// a row's text with the field changed; a row whose text comes back identical is
+    /// counted as unchanged and not saved. A refusal on one row does not stop the rest and
+    /// does not throw: the outcome counts written, skipped and refused.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-task-that-fails-to-save-does-not-stop-the-batch</remarks>
     private async Task<BulkEditOutcome> ApplyToSelectionAsync(
         Func<EntryRow, string> rewrite,
         Func<EntryRow, bool>? forceWhenEqual = null)
@@ -4021,21 +3454,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return new BulkEditOutcome(updated, unchanged, failures);
     }
 
-    /// <summary>
-    /// Whether the store still holds the entry as this list read it, and the
-    /// version it holds, so the save that follows can be pinned to it.
-    /// <para>
-    /// The list keeps the entry it read, not its version, so the two are read
-    /// here: the version first, then the entry. A write landing between the two
-    /// reads shows as changed text, and one landing after them as a version the
-    /// pinned save refuses — either way the older text is not written over it.
-    /// </para>
-    /// <para>
-    /// Not changed, and no version, for a row with nothing stored to compare, a
-    /// store that keeps no versions, or one that cannot be read now: the save
-    /// then goes as an unpinned one would, and reports its own refusal.
-    /// </para>
-    /// </summary>
+    /// <summary>Whether the store still holds the entry as this list read it, and the version
+    /// it holds, so the save that follows can be pinned to it. Not changed and no version
+    /// for a row with nothing stored, a store without versions, or one that cannot be read.</summary>
+    /// <remarks>The version is read before the entry, so a write between the two reads shows
+    /// as changed text and one after them as a version the pinned save refuses.</remarks>
     private async Task<(bool ChangedElsewhere, DateTimeOffset? Version)> ReadVersionAsReadAsync(EntryRow row)
     {
         if (row.Id is not { } id || !_entries.TryGetValue(id, out var loaded)) return (false, null);
@@ -4061,19 +3484,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// Writes every save still waiting on its debounce, then disposes. This is the
-    /// end a window's scope gives its state (local ADR 0043 §5): closing a
-    /// popped-out window, or the WebView reloading its page, disposes the scope its
-    /// <c>BlazorWebView</c> opened, asynchronously, and an edit typed in the last
-    /// debounce interval would otherwise be dropped with the timer that held it.
-    /// <para>
-    /// The disposal runs whether or not the flush did. <see cref="Dispose"/> alone is
-    /// the synchronous end, for a host that throws the state away without a store
-    /// worth writing to; it writes nothing. The main window's own close is not
-    /// covered: MAUI ends its scope without waiting while the app quits.
-    /// </para>
-    /// </summary>
+    /// <summary>Writes every save still waiting on its debounce, then disposes whether or not
+    /// the flush did: the end a window's scope gives its state (local ADR 0043 §5).
+    /// <see cref="Dispose"/> alone is the synchronous end and writes nothing.</summary>
+    /// <remarks>The main window's own close is not covered: MAUI ends its scope without
+    /// waiting while the app quits.</remarks>
     public async ValueTask DisposeAsync()
     {
         // Once: the state is registered under more than one service type, and a
@@ -4090,18 +3505,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// Hands back everything that outlives the gesture that started it: the
-    /// store subscription, every armed debounce, and the timed callbacks already
-    /// in flight.
-    /// <para>
-    /// The cancellation matters as much as the timer disposal, and is why the
-    /// order here is cancel-then-dispose. Disposing an <see cref="ITimer"/> does
-    /// not stop a callback that has already begun, and the save flash is a bare
-    /// delay with no timer to dispose at all — so both read the token instead,
-    /// and see a cancellation that was raised before this method took the lock.
-    /// </para>
-    /// </summary>
+    /// <summary>Hands back everything that outlives the gesture that started it: the
+    /// store subscription, every armed debounce, and the timed callbacks already in flight.</summary>
+    /// <remarks>Cancel, then dispose: disposing an <see cref="ITimer"/> does not stop a callback
+    /// already begun, and the save flash has no timer at all, so both read the token.</remarks>
     public void Dispose()
     {
         // A host may register this state with a container and dispose it by hand,
@@ -4144,32 +3551,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     // --- Picking up somebody else's writes --------------------------------
 
-    /// <summary>
-    /// Starts over from the store because something else wrote to it: the Inbox
-    /// routing an item into entries, a sync pull landing another device's
-    /// edits, or anything else on this machine that raised
-    /// <see cref="WrittenElsewhere"/> — the MCP server, above all. The shell is
-    /// what calls, because only the shell sees both the pane and whatever wrote.
-    /// <para>
-    /// This used to sit beside a timer that watched the database's timestamp
-    /// for a second machine writing to the same file through a synced folder —
-    /// the arrangement local ADR 0005 replaces with the sync service, and the
-    /// one the Storage settings now warn against. With that gone, a write from
-    /// outside this list arrives through whoever made it, and this is the
-    /// door.
-    /// </para>
-    /// <para>
-    /// The one guard it keeps is the timer's: a reload replaces every row, and
-    /// doing that under a live caret or a save still on its way to the store
-    /// would take typed text off the screen. Two carets, not one — the raw
-    /// hatch says so through <see cref="EditingRow"/>, and the detail pane's
-    /// markdown block says so by having a debounced save pending, because it
-    /// writes through <see cref="ChangeBody"/> and never opens a hatch at all.
-    /// In that case the reload is owed rather than dropped: it runs the moment
-    /// the editor closes or the save lands, which is what "the change lands
-    /// once you are done" means on screen.
-    /// </para>
-    /// </summary>
+    /// <summary>Starts over from the store because something else wrote to it: the Inbox, a
+    /// sync pull, or anything on this machine that raised <see cref="WrittenElsewhere"/>.
+    /// Called by the shell, the one place that sees both the pane and the writer.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-synced-change-waits-for-the-editing-to-end.
+    /// Owed, not dropped, while the raw hatch is open (<see cref="EditingRow"/>) or a
+    /// debounced save is pending (<see cref="ChangeBody"/>); it runs once that ends.</remarks>
     public async Task ReloadFromStoreAsync()
     {
         if (_untilDisposed.IsCancellationRequested) return;
@@ -4200,18 +3587,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         _ = ReadSessionStatesAsync();
     }
 
-    /// <summary>
-    /// A task was written on this machine. Passed on as
-    /// <see cref="WrittenElsewhere"/> unless the write was this list's own.
-    /// <para>
-    /// Only passed on, never answered here: the signal arrives on the writer's
-    /// thread — a request thread for the MCP server — and a reload replaces the
-    /// rows the renderer is reading, so it belongs on the shell's dispatcher,
-    /// which is where the shell's other reloads already run. A write the sync
-    /// merge applies never gets this far, because the merge suppresses the
-    /// signal; the shell reloads for a pull on the worker's own event instead.
-    /// </para>
-    /// </summary>
+    /// <summary>A task was written on this machine. Passed on as
+    /// <see cref="WrittenElsewhere"/> unless the write was this list's own.</summary>
+    /// <remarks>Never answered here: the signal arrives on the writer's thread, and a reload
+    /// replaces the rows the renderer reads, so it belongs on the shell's dispatcher.</remarks>
     private void OnTaskWritten()
     {
         if (_writingHere.Value || _untilDisposed.IsCancellationRequested) return;
@@ -4239,27 +3618,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// list shows nothing about GitHub at all.</summary>
     public bool GitHubConfigured => _gitHub.IsConfigured;
 
-    /// <summary>
-    /// The repository this row targets, or null when it names none the workspace
-    /// knows. What makes an entry pushable is its <c>`repo:`</c> token naming a
-    /// repository configured in Settings.
-    /// <para>
-    /// The entry's <c>`@area`</c> is deliberately not consulted. An area is "a
-    /// self-chosen grouping the person files an entry under — the taxonomy belongs
-    /// to the person, not the product" (<c>.devbook/domain/work/domain.md#area</c>), and
-    /// <c>repo_ids</c> is the field that targets repositories
-    /// (<c>.devbook/domain/work/features.task.md#multi-repo-targeting</c>). Reading the area
-    /// instead is what made every imported entry read "No repo": a plan files its
-    /// entries under a pile such as <c>@repos</c> and names the repository in
-    /// <c>repo:</c>, exactly as the grammar says to.
-    /// </para>
-    /// <para>
-    /// The first target that resolves, because an entry may name several and the
-    /// controls that ask this — the picker, the colour mark, the push button — each
-    /// speak about one. Which repositories an entry targets in full is the text's
-    /// answer, and the text is where a second one is written.
-    /// </para>
-    /// </summary>
+    /// <summary>The first repository this row's <c>`repo:`</c> tokens name that the workspace
+    /// knows, or null when none resolves. Never the entry's <c>`@area`</c>.</summary>
+    /// <remarks>Rule: .devbook/domain/work/features.task.md#multi-repo-targeting;
+    /// term: .devbook/domain/work/domain.md#area.</remarks>
     public GitHubRepositoryRef? RepositoryFor(EntryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -4326,17 +3688,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return AnchorRepositoryAlias.Length > 0 ? AnchorRepositoryAlias : null;
     }
 
-    /// <summary>
-    /// What each of the entry's references points at now, in the stored order.
-    /// <para>
-    /// Asked of the Devbook the first time a render wants it for this entry's
-    /// repository and list, and held until either moves — which is how a new
-    /// selection, a reference added or removed, a reload that brought a write from
-    /// elsewhere, and a <c>repo:</c> change all re-read without each of them having
-    /// to remember to. Until the answer lands the references are drawn as
-    /// unverified, under their own text, so the chips appear at once and fill in.
-    /// </para>
-    /// </summary>
+    /// <summary>What each of the entry's references points at now, in the stored order. Asked
+    /// of the Devbook once per repository and reference list, and held until either moves;
+    /// until the answer lands the references are drawn as unverified, under their own text.</summary>
     public IReadOnlyList<ResolvedDevbookReference> DevbookReferencesFor(EntryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -4384,30 +3738,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Every page and chapter the entry's repository offers a picker, in reading
-    /// order. Read once per repository and held, because a devbook changes far less
-    /// often than a picker redraws; <see cref="ForgetDevbookTargets"/> is how the
-    /// picker asks again each time it is opened. Empty while the read is in flight
-    /// and for a repository with no devbook to list — a typed reference is still
-    /// accepted.
-    /// <para>
-    /// An empty answer is not held as the last word. A new task's picker used to
-    /// offer nothing but <c>Add "…"</c>: the repository's devbook database was still
-    /// being built when the picker first asked, the empty answer was kept for the
-    /// repository, and nothing asked again while the picker stayed open. So an
-    /// empty answer for a repository arms a retry, and when its wait is over
-    /// <see cref="Changed"/> is raised so the open picker asks again — up to
-    /// <see cref="DevbookTargetsMaxRetries"/> times, which bounds what a repository
-    /// with no devbook costs. A closed picker does not ask, so it stops the retries
-    /// by itself. The answer lands through <see cref="Changed"/> too, which is what
-    /// redraws an open picker with what arrived.
-    /// </para>
-    /// <para>
-    /// The alias is read on every call rather than once per picker, so a
-    /// repository set on the entry while the picker is open is the one asked next.
-    /// </para>
-    /// </summary>
+    /// <summary>Every page and chapter the entry's repository offers a picker, in reading
+    /// order, read once per repository and held until <see cref="ForgetDevbookTargets"/>.
+    /// Empty while the read is in flight and for a repository with no devbook to list.</summary>
+    /// <remarks>An empty answer arms a retry, raising <see cref="Changed"/> up to
+    /// <see cref="DevbookTargetsMaxRetries"/> times, since a devbook database still being
+    /// built answers empty first. The alias is read on every call.</remarks>
     public IReadOnlyList<DevbookReferenceTarget> DevbookTargetsFor(EntryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -4544,24 +3880,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 : null);
     }
 
-    /// <summary>
-    /// Replaces the entry's references with <paramref name="references"/>, through
-    /// the module, and shows what it kept.
-    /// <para>
-    /// Saved at once rather than debounced: picking a chapter or dropping one is a
-    /// decision, not typing. A refusal — a value that names no page — is said twice,
-    /// the way a GitHub failure is: on the entry, where it stays until the next write
-    /// lands, and on a toast for a reader who has looked away. The band reads Error
-    /// rather than Saved, because nothing was written and the chips still show the
-    /// list as it was. A refused write behind a band still saying Saved is the gap
-    /// this list has had before, and this field does not reopen it.
-    /// </para>
-    /// <para>
-    /// A row the store has not seen yet has nowhere to keep them, so this does
-    /// nothing for one; the pane does not offer the field until the entry has been
-    /// saved once.
-    /// </para>
-    /// </summary>
+    /// <summary>Replaces the entry's references with <paramref name="references"/>, through
+    /// the module, and shows what it kept. Saved at once rather than debounced; a refusal
+    /// (a value that names no page) is said on the entry until the next write lands and on
+    /// a toast, and the band reads Error. Does nothing for a row the store has not seen.</summary>
     public Task SetDevbookReferencesAsync(EntryRow row, IEnumerable<string> references)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -4575,20 +3897,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// and its planned hours. See <see cref="WriteDevbookReferencesAsync"/>.</summary>
     private readonly SemaphoreSlim _devbookWrites = new(1, 1);
 
-    /// <summary>
-    /// Writes the list <paramref name="change"/> makes of the entry's references as
-    /// they stand once every earlier write has landed, or nothing when it answers
-    /// null.
-    /// <para>
-    /// One at a time, and each computed from the list the last one stored. A write
-    /// used to be the row's list plus the pick, and the row learned of a write only
-    /// once it had landed — so a second pick made while the first was saving, or a
-    /// chip removed meanwhile, was computed from the list without the first, and its
-    /// save put that list back. The list is read from the entry the state last
-    /// heard from the store, not from <paramref name="row"/>, because a reload
-    /// between the two builds a new row for the same entry.
-    /// </para>
-    /// </summary>
+    /// <summary>Writes the list <paramref name="change"/> makes of the entry's references as
+    /// they stand once every earlier write has landed, or nothing when it answers null.</summary>
+    /// <remarks>One at a time, each from the list the store last answered, not from
+    /// <paramref name="row"/>: a pick made while another saves must not put back a list
+    /// without it, and a reload builds a new row for the same entry.</remarks>
     private async Task WriteDevbookReferencesAsync(EntryRow row, Func<IReadOnlyList<string>, IReadOnlyList<string>?> change)
     {
         if (row.IsReadOnly || row.Id is not { } id) return;
@@ -4665,19 +3978,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// A reference typed without its devbook root, in the form this repository's
-    /// own pages are listed in; anything else exactly as typed.
-    /// <para>
-    /// The module stores a path whose first folder is a devbook area under
-    /// <c>.devbook/</c> for every writer (see <c>TaskDevbookReference</c>), which is
-    /// the current layout. It cannot see which layout a repository is on; this can,
-    /// through the pages the picker was offered, so a repository still on the
-    /// legacy layout — <c>.domain/</c> at its root — gets its own form instead.
-    /// With nothing listed the value is handed on as typed, and the module's rule
-    /// decides.
-    /// </para>
-    /// </summary>
+    /// <summary>A reference typed without its devbook root, in the form this repository's
+    /// own pages are listed in (<c>.devbook/</c>, or a root-level <c>.domain/</c> on the
+    /// legacy layout); anything else, or anything with no listed page, exactly as typed.</summary>
+    /// <remarks>Here, not in <c>TaskDevbookReference</c>: only the picker's offered pages show
+    /// which layout a repository is on.</remarks>
     public string NormalizeDevbookReference(EntryRow row, string reference)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -4717,26 +4022,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>The test id of the toast a refused planned-hours write raises.</summary>
     private const string PlannedHoursRefusedTestId = "entry-planned-hours-refused";
 
-    /// <summary>
-    /// Sets aside <paramref name="hours"/> for the entry on <paramref name="on"/> — a new
+    /// <summary>Sets aside <paramref name="hours"/> for the entry on <paramref name="on"/> — a new
     /// block, or a new figure for the day's block — or, for null, takes the day's block
-    /// away. The other days' blocks stand.
-    /// <para>
-    /// Saved at once, through the module, the way a Devbook reference is: a figure set or
-    /// a block removed is a decision, not typing. A refusal — hours of zero or less, or
-    /// more than a day — is said on the entry and on a toast, and the band reads Error.
-    /// The person's own plan for the Calendar: nothing here reaches the roadmap.
-    /// </para>
-    /// <para>
-    /// A row the store has not seen has nowhere to keep them, so this does nothing for
-    /// one; nor does it for a read-only row.
-    /// </para>
-    /// <para>
-    /// Answers the module's refusal, so the editor's planned-hours form can put it on the
-    /// field whose rule it names (local ADR 0079); anything that wrote nothing — a row with
-    /// nowhere to keep hours, a change to what the day already holds — answers success.
-    /// </para>
-    /// </summary>
+    /// away; the other days' blocks stand. Saved at once; a refusal is said on the entry
+    /// and on a toast, and the band reads Error. Does nothing for an unsaved or read-only row.</summary>
+    /// <returns>The module's refusal, for the form to put on its field (local ADR 0079);
+    /// success for anything that wrote nothing.</returns>
+    /// <remarks>Term: .devbook/domain/work/domain.md#planned-hours</remarks>
     public async Task<Result> SetPlannedHoursAsync(EntryRow row, DateOnly on, decimal? hours)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -4839,18 +4131,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// makes a whole-list sync worth offering.</summary>
     public bool HasLinkedRows => Rows.Any(r => r.IssueLink is not null || r.PullRequestLinks.Count > 0);
 
-    /// <summary>
-    /// Links an AI session or a pull request to an entry, by hand — the In progress
-    /// view's "Link to a task…" and the detail panel's "Link a session or pull
-    /// request…" — through the same use case the Backlog server's <c>link_session</c>
-    /// and <c>link_change</c> write through, so a link made here and one an agent
-    /// made are one kind of record.
-    /// <para>
-    /// A link the entry already holds is answered as done and not written again: the
-    /// session tool is idempotent on the same grounds, and a pull request recorded
-    /// twice would draw twice. Returns null on success, else the sentence to show.
-    /// </para>
-    /// </summary>
+    /// <summary>Links an AI session or a pull request to an entry, by hand, through the use
+    /// case the Backlog server's <c>link_session</c> and <c>link_change</c> write through,
+    /// so both are one kind of record. A link the entry already holds is answered as done
+    /// and not written again. Returns null on success, else the sentence to show.</summary>
     /// <param name="repository">The repository as <c>owner/name</c>.</param>
     /// <param name="externalId">The session id, or the pull request number.</param>
     /// <param name="targetType"><see cref="EntryProjectionDto.SessionTargetType"/> or
@@ -4920,17 +4204,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// Takes an AI session or a pull request off an entry, by hand — the unlink on
-    /// each linked card of the detail panel — through
-    /// <see cref="ITaskItems.UnlinkFromIssueAsync"/>, the counterpart of the use
-    /// case <see cref="LinkWorkAsync"/> writes through. A session still live, or a
-    /// pull request of the reader's still open, goes back to "Not linked to a task".
-    /// <para>
-    /// A link the entry does not hold is answered as done. Returns null on success,
-    /// else the sentence to show.
-    /// </para>
-    /// </summary>
+    /// <summary>Takes an AI session or a pull request off an entry, by hand, through
+    /// <see cref="ITaskItems.UnlinkFromIssueAsync"/>, the counterpart of
+    /// <see cref="LinkWorkAsync"/>. A link the entry does not hold is answered as done.
+    /// Returns null on success, else the sentence to show.</summary>
     /// <param name="repository">The repository the link was recorded under, as
     /// <c>owner/name</c>.</param>
     /// <param name="externalId">The session id, or the pull request number.</param>
@@ -5089,34 +4366,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    // PushSubItemToGitHubAsync used to sit here, filing one step as an issue of its
-    // own. It is gone with the two buttons that reached it, and deliberately this
-    // time: `.devbook/domain/work/domain.md` gives ProjectionRef to TaskItem and says
-    // a Sub-Item "may project to GitHub issue task-list checkboxes" — checkboxes
-    // inside the entry's issue. A step that was its own issue had nowhere to record
-    // the link, so nothing could tell that it had already been pushed. The method
-    // and its test went together rather than leaving an orphan on one side or a test
-    // guarding a path no reader can take.
-
-    /// <summary>
-    /// Re-reads one entry's issue state and the pull requests that reference it.
-    /// <para>
-    /// <paramref name="announce"/> is what stops a sweep from becoming a parade.
-    /// A reader who asked about one row is owed a toast about that row; a reader
-    /// who asked about all of them is owed one sentence about all of them, because
-    /// the thing that fails at that scale — a dead token, a dead network — fails
-    /// identically on every row and would otherwise raise one toast each, queued
-    /// eight seconds apart. See <see cref="SyncGitHubAsync"/>, which counts instead.
-    /// The inline line on the row is unaffected either way: that is the record, and
-    /// every row still gets its own.
-    /// </para>
-    /// <para>
-    /// The answer is written onto the row the list holds when it comes back, looked
-    /// up by id (<see cref="LiveRow"/>) — a reload while the read is out replaces
-    /// every row, and the answer written onto the one it started from would land
-    /// where nobody can see it.
-    /// </para>
-    /// </summary>
+    /// <summary>Re-reads one entry's issue state and the pull requests that reference it, onto
+    /// the row the list holds when the answer comes back (<see cref="LiveRow"/>).</summary>
+    /// <param name="row">The row to refresh.</param>
+    /// <param name="announce">Whether a failure raises a toast; false for a sweep, which
+    /// counts failures into one sentence instead (<see cref="SyncGitHubAsync"/>). The row's
+    /// inline line is written either way.</param>
     public Task RefreshGitHubAsync(EntryRow row, bool announce = true) => RefreshGitHubCoreAsync(row, announce, readPullRequests: true);
 
     /// <summary>One row's refresh; true when its issue could not be read, so the
@@ -5158,7 +4413,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
 
         // Onto the row on screen now, while it still names the issue that was read.
-        // One the list no longer holds keeps the answer itself, so a caller holding
+        // One the list has dropped keeps the answer itself, so a caller holding
         // it sees what happened.
         var target = live() ?? row;
         if (target.IssueLink == link)
@@ -5192,7 +4447,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>
     /// The rows a sweep over the list should visit: those that match
     /// <paramref name="predicate"/> now, each handed out as the list holds it when its
-    /// turn comes — looked up by id, and skipped if it is gone or no longer matches.
+    /// turn comes — looked up by id, and skipped if it is gone or has stopped matching.
     /// A sweep awaits GitHub between rows, and a reload in the meantime replaces every
     /// one of them.
     /// </summary>
@@ -5218,28 +4473,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// Reads whether each pull request the entry's work recorded is open, merged
-    /// or closed — and, in the same query, how its checks stand and whether GitHub
-    /// is holding it for auto-merge. Recording a pull request does not finish the
-    /// entry; this is what says the work actually landed, or what it is waiting on,
-    /// and a merge into the default branch or a plan branch is what moves a prompt
-    /// entry to Done (<see cref="FinishOwedOnMergeAsync"/>).
-    /// <para>
-    /// Quietly per pull request: one that cannot be read keeps whatever was last
-    /// known, and says nothing out loud. The issue is what an entry was filed as
-    /// and has its own line and toast; a pull request is a detail of its work, and
-    /// the failure that would take one out — a dead token — already fails the
-    /// issue beside it, or the sync that asked.
-    /// </para>
-    /// <para>
-    /// One read of them together, fresh — a person asked — through
-    /// Repositories' contract. Onto the row the list holds when it comes back, as
-    /// <see cref="ReadDuePullRequestsAsync"/> does: a read written onto a row a reload
-    /// replaced is lost to the screen, and still counts as the latest read of its
-    /// pull request — enough to make the background check drop its own answer.
-    /// </para>
-    /// </summary>
+    /// <summary>Reads, fresh, whether each pull request the entry's work recorded is open,
+    /// merged or closed, with its checks and auto-merge, onto the row the list holds when it
+    /// comes back; a merge is what moves a prompt entry to Done
+    /// (<see cref="FinishOwedOnMergeAsync"/>). Quiet per pull request: one that cannot be
+    /// read keeps what was last known, since the issue beside it already reports the failure.</summary>
     private async Task RefreshPullRequestStatesAsync(EntryRow row)
     {
         if (row.PullRequestLinks.Count == 0) return;
@@ -5270,45 +4508,15 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Reads, in the background, the pull requests of entries that have not
-    /// landed yet as far as the list knows, so a merged one shows merged without the
-    /// reader pressing the sync button. The shell asks after the list loads and after
-    /// every reload; the list is already on screen by then and nothing about it waits
-    /// on this.
-    /// <para>
-    /// What is due (<see cref="PullRequestDue"/>): a pull request never asked about,
-    /// and one last read open or draft — or not read at all — once
-    /// <see cref="PullRequestRecheckInterval"/> has passed since it was last asked
-    /// about. A pull request is recorded while it is still open, so the first read
-    /// is rarely the one that says it merged; a check that only filled in unread pull
-    /// requests left that first Open read on screen for the life of the app. Merged
-    /// and closed are not asked about again, and nothing is asked about twice within
-    /// the interval: an agent's every write reloads the list, and asking on each
-    /// would put the network behind all of them. Every entry with a pull request,
-    /// whatever its status, because the merge is what finishes the work: a prompt
-    /// entry goes Done when its pull request merges into the repository's default
-    /// branch or a <c>plan/</c> branch (<see cref="FinishOwedOnMergeAsync"/>), and any
-    /// other entry's merge is owed its colour all the same.
-    /// </para>
-    /// <para>
-    /// Not only when the list reloads. The first check arms a tick
-    /// (<see cref="ArmPullRequestRecheck"/>), so an app left idle overnight still asks
-    /// again once the interval has passed.
-    /// </para>
-    /// <para>
-    /// Quiet throughout — no toast, no line on the row. Nobody asked for this read,
-    /// so nobody is owed word of its failure; a pull request that cannot be read
-    /// simply stays as it was, for the next interval or the sync button to try.
-    /// </para>
-    /// <para>
-    /// One check at a time. A request that arrives while one runs is owed a single
-    /// further pass after it, which is what picks up a pull request recorded in the
-    /// meantime; the returned task is the one that will cover the request. Ends at
-    /// <see cref="Dispose"/>, between reads: the GitHub reads take no token, so one
-    /// already in flight finishes and its answer is dropped.
-    /// </para>
-    /// </summary>
+    /// <summary>Reads, in the background and quietly, the due pull requests
+    /// (<see cref="PullRequestDue"/>) of every entry, so a merged one shows merged without
+    /// the sync button: never asked, or last read open or draft once
+    /// <see cref="PullRequestRecheckInterval"/> has passed. Merged and closed are not asked
+    /// again. The first check arms <see cref="ArmPullRequestRecheck"/>.</summary>
+    /// <returns>The pass that will cover this request: one check runs at a time, and a
+    /// request arriving meanwhile is owed one further pass. Ends at <see cref="Dispose"/>,
+    /// between reads.</returns>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-merge-moves-a-prompt-entry-to-done-once</remarks>
     public Task CheckPullRequestsAsync()
     {
         if (_disposed || !GitHubConfigured) return Task.CompletedTask;
@@ -5377,30 +4585,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return ReadPullRequestsAsync(PullRequestDue, fresh: false);
     }
 
-    /// <summary>
-    /// Reads the pull requests <paramref name="wanted"/> picks out of the list, and
-    /// writes each answer onto every row that records it.
-    /// <para>
-    /// One read of them all through Repositories' contract
-    /// (<see cref="ILinkedPullRequestStates"/>, local ADR 0042 §4), which asks GitHub
-    /// once per repository, side by side, for the state, the checks, the review, the
-    /// auto-merge request and where a merge went — never one read per pull request in
-    /// list order, which on a list of hundreds left a merge recorded today waiting
-    /// behind every older one, for minutes. What another reader — the Pull requests
-    /// pane, Progress, the side panel — read within the minute is answered from the
-    /// contract's one cache, unless <paramref name="fresh"/>. A pull request of an
-    /// archived repository is not read at all (local ADR 0029), nor is a number GitHub
-    /// does not know; one of a repository that refused waits out the interval.
-    /// </para>
-    /// <para>
-    /// By id rather than by row, and every row looked up again after every write. A
-    /// reload replaces every row while a read is in flight — the writes that set one
-    /// off are an agent recording exactly this kind of work — and a read written onto
-    /// the row it started from would land on a row nobody can see any more. A read that
-    /// another — the sync button's, or a merge act's — overtook while it was out is
-    /// dropped: the other is no older.
-    /// </para>
-    /// </summary>
+    /// <summary>Reads the pull requests <paramref name="wanted"/> picks out of the list in one
+    /// read through <see cref="ILinkedPullRequestStates"/>, and writes each answer onto every
+    /// row that records it, looked up again by id after every write. A pull request of an
+    /// archived repository is not read (local ADR 0029), nor a number GitHub does not know;
+    /// a read another overtook while it was out is dropped.</summary>
+    /// <remarks>Decision: local ADR 0042 §4. One read per repository, never one per pull
+    /// request in list order, so a new merge never waits behind every older one.</remarks>
     /// <param name="wanted">Which of each row's pull requests to read.</param>
     /// <param name="fresh">True when a person asked — the sync button: GitHub is asked
     /// again whatever another reader kept, except about a merged pull request.</param>
@@ -5525,21 +4716,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// Arms the tick that keeps the background check going while nothing reloads the
-    /// list, once. Periodic on <see cref="PullRequestRecheckInterval"/> — the floor
-    /// between two asks about one pull request, so a tick sooner would find nothing
-    /// due.
-    /// <para>
-    /// The tick only raises <see cref="PullRequestRecheckDue"/>; the check itself
-    /// runs where the shell's other checks do. The rows are only touched on the
-    /// renderer's dispatcher, and the timer fires on a thread of its own — which is
-    /// why <see cref="WrittenElsewhere"/> is passed on rather than answered here too.
-    /// Armed by the first check rather than at construction, so a host with GitHub
-    /// switched off never ticks; one switched off later ticks into the shell's own
-    /// feature check, which asks nothing.
-    /// </para>
-    /// </summary>
+    /// <summary>Arms, once, the tick that keeps the background check going while nothing
+    /// reloads the list, every <see cref="PullRequestRecheckInterval"/> (the floor between
+    /// two asks about one pull request). The tick only raises <see cref="PullRequestRecheckDue"/>.</summary>
+    /// <remarks>The timer fires off the renderer's dispatcher, where the rows may not be touched.
+    /// Armed by the first check, not at construction, so a host with GitHub off never ticks.</remarks>
     private void ArmPullRequestRecheck()
     {
         lock (_pullRequestRecheckLock)
@@ -5670,57 +4851,16 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// Moves a prompt entry to Done because its pull request merged where the work
-    /// lands — the repository's default branch, or a <c>plan/</c> branch
-    /// (<see cref="PullRequestLanding"/>). The policy the plan skills already follow,
-    /// carried out by the app that reads the merge, so an entry whose pull request
-    /// auto-merged overnight is Done without a session to say so.
-    /// <para>
-    /// The status alone: no sub-item cascade, no completion date, so no recurrence
-    /// spawns. Only a move the
-    /// lifecycle graph allows — a Ready entry has no edge to Done and stays. Quiet,
-    /// like the check that set it off; the row redraws at Done. Kept off the undo
-    /// history (<see cref="_outsideHistory"/>): it is not the person's edit, and a
-    /// Ctrl+Z meant for their own last change must not take it back instead.
-    /// </para>
-    /// <para>
-    /// On the row as the list holds it <em>now</em>, looked up by id — never the row
-    /// the read was written onto. A reload can replace every row while a read is
-    /// out, and saving the replaced row's text would put back what it held before
-    /// the write that set the reload off.
-    /// </para>
-    /// <para>
-    /// Never from under the person, and never dropped for it. The entry open in the
-    /// raw editor stays owed and moves when <see cref="EndEditAsync"/> closes it. A
-    /// keystroke's save still pending is landed first, as the person's own save on
-    /// the history — again if they typed on during it, up to
-    /// <see cref="MaxTypingFlushesBeforeMove"/> times — and the history is then
-    /// sealed, so their next keystroke opens a step whose before already says Done
-    /// and Ctrl+Z on it cannot take the move back. A save that fails stays owed. An
-    /// owed move is let go only when it no longer applies: the entry gone, its pull
-    /// request no longer recorded, or the entry no longer one the merge finishes.
-    /// </para>
-    /// <para>
-    /// The status token is written into the row's text as it stands and saved
-    /// without the flush's rewrite, because the person may still be typing in it.
-    /// Run on the renderer's dispatcher — after a merge read, and when the editor
-    /// closes — so no timer thread touches the row, but a keystroke can still land
-    /// at any await here. One that lands during the move's save builds on text that
-    /// already says Done and is never replaced by the store's copy; its own debounce
-    /// saves it. Keystrokes typed through every one of the flushes are the one case
-    /// that rides along in the move's save, off the history.
-    /// </para>
-    /// <para>
-    /// Once per entry and pull request in a run, so a person who takes the entry back
-    /// to In progress keeps it there. Across a restart, which entries a merge is
-    /// settled for is what is kept (<see cref="SettleMerge"/>): a merge restored from
-    /// Repositories' settled facts (<see cref="RestoreRememberedOutcomes"/>),
-    /// or read again, moves only an entry that is not settled for it. Only one this
-    /// device never settled — no finish memory in the host, or the memory lost — moves
-    /// its entry again on its first read.
-    /// </para>
-    /// </summary>
+    /// <summary>Moves each owed prompt entry to Done because its pull request merged where the
+    /// work lands (<see cref="PullRequestLanding"/>): the status alone, only where the
+    /// lifecycle allows it, off the undo history (<see cref="_outsideHistory"/>), and on the
+    /// row the list holds now, looked up by id. The entry open in the editor stays owed until
+    /// <see cref="EndEditAsync"/>; a pending keystroke save lands first, up to
+    /// <see cref="MaxTypingFlushesBeforeMove"/> times. An owed move is let go only when the
+    /// entry, its pull request link or the merge's reason to finish it is gone.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-merge-moves-a-prompt-entry-to-done-once;
+    /// once across a restart through <see cref="SettleMerge"/>. The token is saved without the
+    /// flush's rewrite, because the person may still be typing in the row.</remarks>
     private async Task FinishOwedOnMergeAsync()
     {
         List<KeyValuePair<(Guid Entry, EntryPullRequestLink PullRequest), (string? BaseRefName, string? DefaultBranch)>> owed;
@@ -5874,18 +5014,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         row.PullRequestStatuses = statuses;
     }
 
-    /// <summary>
-    /// The merge act a row's menu offers, or null when there is none to offer.
-    /// <para>
-    /// The latest recorded pull request the last read offers a merge for, by the rule
-    /// the Pull requests pane follows (<see cref="LinkedPullRequest.MergeOffer"/>): open,
-    /// not a draft, not in conflict and not stacked on another — or held for auto-merge,
-    /// which is offered the way out. The latest because a row's menu names one act on one
-    /// pull request, and the one work most recently produced is the one a reader means.
-    /// Unread offers nothing: the label has to say which act it is, and only the status
-    /// can say that.
-    /// </para>
-    /// </summary>
+    /// <summary>The merge act a row's menu offers, or null when there is none: the latest
+    /// recorded pull request the last read offers a merge for, by
+    /// <see cref="LinkedPullRequest.MergeOffer"/>. An unread pull request offers nothing,
+    /// since only its status can name the act.</summary>
     public PullRequestMergeOffer? MergeOfferFor(EntryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -5921,25 +5053,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public Task MergeNowAsync(EntryRow row, EntryPullRequestLink pr) =>
         ActOnPullRequestAsync(row, pr, (states, key) => states.MergeNowAsync(key), "Couldn't merge the pull request.");
 
-    /// <summary>
-    /// One merge act, through Repositories' contract (local ADR 0042 §3), and
-    /// the read that follows it.
-    /// <para>
-    /// A refusal is a toast and nothing else: it names the entry and, where GitHub's
-    /// refusal is a known one, the switch that fixes it (the contract words it). It is
-    /// not put on the row's GitHub line, which is the issue's — the entry did nothing
-    /// wrong, and the next refresh must not find a stale merge refusal standing where an
-    /// issue error would be.
-    /// </para>
-    /// <para>
-    /// The pull request is read again whether the act worked or not. The contract re-read
-    /// its repository after the act, so this read is answered from its cache: after a
-    /// success it is what makes the link show auto-merge on, or merged; after a refusal it
-    /// is what corrects a status that had moved on since the menu was drawn — a pull
-    /// request that went clean in the meantime is offered "merge now" next time rather
-    /// than the act GitHub just refused.
-    /// </para>
-    /// </summary>
+    /// <summary>One merge act, through Repositories' contract (local ADR 0042 §3), and the
+    /// read that follows it whether the act worked or not, so the link shows the outcome
+    /// or a status that moved since the menu was drawn. A refusal is a toast naming the
+    /// entry, never the row's GitHub line, which is the issue's.</summary>
     private async Task ActOnPullRequestAsync(
         EntryRow row,
         EntryPullRequestLink pr,
@@ -5991,28 +5108,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    /// <summary>
-    /// Says out loud that one row's integration failed, on top of the line the row
-    /// already carries.
-    /// <para>
-    /// Both, not one or the other, and <c>.devbook/design/interaction-guidelines.md#error-states</c>
-    /// is why: a widget that failed is a <em>Section</em>-level error and gets an
-    /// inline card within that section, while the push or the read the reader asked
-    /// for is an <em>Action</em>-level error and gets a toast. A GitHub failure is
-    /// both at once. The inline alert is the record that stays with the entry; the
-    /// toast is what reaches a reader who had already scrolled away.
-    /// </para>
-    /// <para>
-    /// It names the row because the toast is detached from it — the band is at the
-    /// bottom of the window and the entry that failed may not even be on screen,
-    /// so "Couldn't push to GitHub." on its own would be a sentence with no subject.
-    /// </para>
-    /// <para>
-    /// Called where the error is assigned rather than where it is drawn. A publish
-    /// from markup would re-raise the toast on every re-render, and this list
-    /// re-renders on every keystroke somewhere else in it.
-    /// </para>
-    /// </summary>
+    /// <summary>Says out loud, as a toast naming the row, that one row's integration failed,
+    /// on top of the inline line the row already carries.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#error-states. Called where the
+    /// error is assigned, not where it is drawn, so a re-render never re-raises the toast.</remarks>
     private void AnnounceRowFailure(EntryRow row, string message, string testId) =>
         _toasts?.Publish(ToastMessage.Error($"{row.PreviewTitle}: {message}", testId));
 
@@ -6105,7 +5204,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>The backlog moved to a different folder, so everything held in
-    /// memory is about the old one. Start over from the new store.</summary>
+    /// memory is about the previous one. Start over from the new store.</summary>
     private async void OnRootChanged()
     {
         EditingRow = null;
@@ -6116,32 +5215,21 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         _history.Clear();
         _persistedOrder = [];
 
-        // A reload owed to the old folder is paid by the one below.
+        // A reload owed to the previous folder is paid by the one below.
         _reloadDeferred = false;
 
         // The new folder brings its own registry and its own entries, so the pass
-        // runs again before anything is read: a value that was an alias in the old
+        // runs again before anything is read: a value that was an alias in the other
         // workspace may name a different repository in this one, or none.
         await ReconcileRepositoryIdsAsync();
         await ReloadRowsAsync();
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Settles every entry's stored repository identity before the rows are read.
-    /// <para>
-    /// Before the list rather than after it, so the first render already shows the
-    /// resolved repository on every chip instead of showing "No repo" and
-    /// correcting itself. <c>ReloadRowsAsync</c> rewrites each row's text from the
-    /// entry, so a value this pass changed is on screen the moment the rows arrive.
-    /// </para>
-    /// <para>
-    /// A failure is deliberately not surfaced. The pass is a tidy-up of stored
-    /// values, not something the person asked for, and every unreconciled value
-    /// still reads exactly as it did before — so the honest response to a store
-    /// that would not answer is to open the list anyway and try again next start.
-    /// </para>
-    /// </summary>
+    /// <summary>Settles every entry's stored repository identity before the rows are read,
+    /// so the first render already shows the resolved repository on every chip.</summary>
+    /// <remarks>A failure is not surfaced: the pass is a tidy-up nobody asked for, every
+    /// unreconciled value still reads as before, and it runs again next start.</remarks>
     private async Task ReconcileRepositoryIdsAsync()
     {
         try
@@ -6240,16 +5328,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return timer is not null;
     }
 
-    /// <summary>
-    /// Parses and persists a row. While typing (<paramref name="isFlush"/>
-    /// false) only the first entry's worth of text is applied and the raw text
-    /// is left exactly as typed. On flush, text that grew a second top-level
-    /// heading is split off into its own entries — doing that only on flush
-    /// keeps the list from rearranging itself under the caret mid-sentence.
-    /// </summary>
-    /// <remarks>The result is this row's own. An overflow segment is a different
-    /// entry, so a refusal on one of those is not a refusal of the save the
-    /// caller asked for — reporting it here would blame the wrong row.</remarks>
+    /// <summary>Parses and persists a row. While typing (<paramref name="isFlush"/> false)
+    /// only the first entry's worth of text is applied and the raw text is left as typed;
+    /// on flush, text that grew a second top-level heading is split off into its own
+    /// entries, so the list never rearranges under the caret.</summary>
+    /// <remarks>The result is this row's own: a refused overflow segment is another entry.</remarks>
     /// <param name="expectedUpdatedAt">The version the row's text was read at, when
     /// the save is to be refused should the store hold any other; null saves on
     /// whatever the store holds.</param>
@@ -6292,25 +5375,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return saved;
     }
 
-    /// <summary>
-    /// Carries a write somebody else made to this row's entry onto the text about
-    /// to be saved over it.
-    /// <para>
-    /// A save sends the whole entry, and the row's text was built on the entry as
-    /// this list last read or wrote it — <see cref="_entries"/>. The reload an
-    /// outside write asks for is put off while a keystroke's save is pending or the
-    /// raw hatch is open, so the save that then runs would put that older text back
-    /// and erase the other write: an agent's comment gone, with nothing on screen
-    /// to say it had ever landed. Instead, when the store no longer holds what the
-    /// row was built on, the reader's edit is merged onto what it does hold (see
-    /// <see cref="EntryTextMerge"/>), and the stored entry becomes the row's base.
-    /// </para>
-    /// <para>
-    /// Only asked while an outside write may have happened, since it reads the
-    /// store. The row's text is read after that read, so a keystroke typed while
-    /// it was in flight is merged rather than overwritten.
-    /// </para>
-    /// </summary>
+    /// <summary>Carries a write somebody else made to this row's entry onto the text about
+    /// to be saved over it: when the store holds something other than the entry the row
+    /// was built on (<see cref="_entries"/>), the reader's edit is merged onto it
+    /// (<see cref="EntryTextMerge"/>) and the stored entry becomes the row's base.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-synced-change-waits-for-the-editing-to-end.
+    /// The row's text is read after the store read, so a keystroke typed meanwhile is
+    /// merged rather than overwritten.</remarks>
     private async Task RebaseOnStoreAsync(EntryRow row)
     {
         if (row.Id is not { } id || !_entries.TryGetValue(id, out var loaded)) return;
@@ -6482,25 +5553,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// order the store holds put back on screen.</summary>
     public const string StaleOrderMessage = "The order changed somewhere else. It has been reloaded.";
 
-    /// <summary>
-    /// Takes the entry back as the store holds it after a save was refused as
-    /// stale (<see cref="TaskEntryErrorCodes.StaleWrite"/>), and says so: on the
-    /// row beside the editor, which stays until the next save of the row lands,
-    /// and once as a toast for a reader whose eyes are elsewhere.
-    /// <para>
-    /// Reloaded by merging, not by replacing: the reader's own edit, which was
-    /// never written, is carried onto the stored entry the way
-    /// <see cref="RebaseOnStoreAsync"/> carries one onto an outside write (see
-    /// <see cref="EntryTextMerge"/>), and the stored entry becomes the row's base.
-    /// So the next save — the next keystroke's, or the flush when the editor
-    /// closes — is made on the version the store holds and is not refused again,
-    /// and nothing typed is lost to the reload.
-    /// </para>
-    /// <para>
-    /// The band reads Error rather than Saved until then — the text on screen was
-    /// not written, and a band saying otherwise is what this refusal exists to stop.
-    /// </para>
-    /// </summary>
+    /// <summary>Takes the entry back as the store holds it after a save was refused as
+    /// stale (<see cref="TaskEntryErrorCodes.StaleWrite"/>), and says so: on the row
+    /// until its next save lands, and once as a toast. The reader's unwritten edit is
+    /// merged onto the stored entry (<see cref="EntryTextMerge"/>), which becomes the
+    /// row's base, so nothing typed is lost and the next save is not refused again.
+    /// The band reads Error until then.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused</remarks>
     private async Task ReloadAfterStaleWriteAsync(EntryRow row)
     {
         SetSaveState(AppSaveState.Error);
@@ -6537,19 +5596,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         if (announce) AnnounceRowFailure(row, StaleWriteMessage, StaleWriteTestId);
     }
 
-    /// <summary>
-    /// Reloads the list when a save spawned the next occurrence of a repeating
-    /// entry, so the successor appears rather than waiting for the next reload
-    /// somebody else happens to trigger.
-    /// <para>
-    /// Deferred while an editor is open. A reload replaces every row object, and
-    /// doing that under a live caret would take the editor out from under whoever
-    /// is typing. The flag survives instead, and blurring the editor flushes
-    /// through here on its way out — a debounced save that completed the entry
-    /// therefore shows its successor the moment focus leaves, which is also the
-    /// first moment the reader could have looked at the list.
-    /// </para>
-    /// </summary>
+    /// <summary>Reloads the list when a save spawned the next occurrence of a repeating
+    /// entry, so the successor appears without waiting for another reload.</summary>
+    /// <remarks>Deferred while an editor is open, since a reload replaces every row object
+    /// under the caret; blurring the editor flushes through here, so the successor shows
+    /// the moment focus leaves.</remarks>
     private async Task ShowSpawnedOccurrenceAsync()
     {
         if (!_spawnedOccurrencePending) return;
@@ -6673,23 +5724,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Moves the save-state band, and tells whoever is drawing it.
-    /// <para>
-    /// The equality guard is not tidiness. <c>Changed</c> re-renders the whole of
-    /// TasksPane, and <c>SetSaveState(Saved)</c> runs at the end of every debounce
-    /// flush — so without it a person typing would redraw the list on every flush
-    /// for a state that had not moved. It is also what
-    /// <c>.devbook/design/accessibility.md#screen-reader--announcements</c> requires:
-    /// routine Saving/Saved transitions must be throttled, and re-raising a polite
-    /// live region for a state that did not change is the flood that rule names.
-    /// </para>
-    /// <para>
-    /// What the guard must not swallow is the dwell. A save is still a save when it
-    /// lands on the state the last one left behind, so the settle is rescheduled
-    /// before the guard is consulted — see the note on the call.
-    /// </para>
-    /// </summary>
+    /// <summary>Moves the save-state band, and tells whoever is drawing it.</summary>
+    /// <remarks>Rule: .devbook/design/accessibility.md#screen-reader--announcements. The equality
+    /// guard also stops a redraw of the whole pane on every debounce flush; the settle is
+    /// rescheduled before it, so a save landing on the same state still dwells.</remarks>
     private void SetSaveState(AppSaveState state)
     {
         var moved = SaveState != state;
@@ -6706,23 +5744,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         if (moved) Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Puts "Saved" away again after a moment, so the band the shell shows on every
-    /// route is quiet whenever nothing is happening.
-    /// <para>
-    /// Only <see cref="AppSaveState.Saved"/> settles. <c>Saving</c> ends when the
-    /// write does and needs no timer, and <c>Error</c> deliberately has none: a
-    /// failure must stay until the next successful save, because there is nowhere
-    /// else on the shell a reader could afterwards find out that the write did not
-    /// land. <c>.devbook/design/interaction-guidelines.md</c> gives an error a retry
-    /// affordance rather than a timeout.
-    /// </para>
-    /// <para>
-    /// Cancellable for <see cref="FlashSaved"/>'s reason, and linked to the same
-    /// lifetime token: the state can be disposed inside the wait, and a settle that
-    /// came back regardless would re-render a window that is gone.
-    /// </para>
-    /// </summary>
+    /// <summary>Puts "Saved" away again after a moment, so the band the shell shows on every
+    /// route is quiet whenever nothing is happening. Only <see cref="AppSaveState.Saved"/>
+    /// settles; an error stays until the next successful save.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md. Cancellable and tied to the
+    /// lifetime token, as <see cref="FlashSaved"/> is, so a settle never re-renders a
+    /// disposed window.</remarks>
     private void ScheduleSaveStateSettle(AppSaveState state)
     {
         _saveStateSettle?.Cancel();
@@ -6832,18 +5859,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>
-    /// Puts what the last GitHub read found back on the row that replaces
-    /// <paramref name="before"/>. A reload is set off by writes the reader never
-    /// sees — an agent recording its work through the MCP server, a sync pull — and
-    /// without this every one of them turned a merged pull request back into an
-    /// unread one until the next sync.
-    /// <para>
-    /// Only what still applies: the snapshot while the entry names the same issue,
-    /// and the states of the pull requests it still records. The read stays in
-    /// memory, as <see cref="EntryRow.Snapshot"/> says it must.
-    /// </para>
-    /// </summary>
+    /// <summary>Puts what the last GitHub read found back on the row that replaces
+    /// <paramref name="before"/>, so a reload the reader never sees (an agent's write, a
+    /// sync pull) does not turn a merged pull request back into an unread one. Only what
+    /// still applies: the snapshot while the entry names the same issue, and the states
+    /// of the pull requests it still records.</summary>
     private static void CarryGitHubRead(EntryRow before, EntryRow after)
     {
         if (before.IssueLink is not null && before.IssueLink == after.IssueLink) after.Snapshot = before.Snapshot;
@@ -6862,24 +5882,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             .ToDictionary(read => read.Key, read => read.Value);
     }
 
-    /// <summary>
-    /// Draws a recorded pull request's merge on a row that has no read of it yet, from
-    /// what Repositories keeps — its settled facts after a restart, or another
-    /// reader's read in this run (local ADR 0042 §3) — so the list opens with its merged
-    /// links coloured before GitHub is asked, and offline too.
-    /// <para>
-    /// A read already on the row wins: it is this run's own, and no older than what is
-    /// kept. A restored merge is never asked about again (<see cref="PullRequestDue"/>),
-    /// and counts as acted on only for the entries the finish memory says its finish is
-    /// settled for (<see cref="SettleMerge"/>): any other entry recording it is owed the
-    /// move, which the next check pass drains.
-    /// </para>
-    /// <para>
-    /// Only the merge. A close is not kept across a restart, and the status — checks,
-    /// auto-merge — never is, so a restored link draws no checks mark and offers no merge
-    /// until it is read.
-    /// </para>
-    /// </summary>
+    /// <summary>Draws a recorded pull request's merge on a row that has no read of it yet, from
+    /// what Repositories keeps, so the list opens with its merged links coloured before
+    /// GitHub is asked, and offline too. Only the merge: a restored link draws no checks
+    /// mark and offers no merge until it is read. A read already on the row wins.</summary>
+    /// <remarks>Decision: local ADR 0042 §3. A restored merge counts as acted on only for the
+    /// entries <see cref="SettleMerge"/> settled; any other is owed the move
+    /// (.devbook/domain/work/requirements.task.md#requirement-a-merge-moves-a-prompt-entry-to-done-once).</remarks>
     private void RestoreRememberedOutcomes(EntryRow row)
     {
         if (row.PullRequestLinks.Count == 0) return;
@@ -6977,7 +5986,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         // The scope is pruned before the rows are filtered by it, never after: turning
         // show archived off, or a repository removed or archived in Settings, can empty
-        // it, and rows filtered by the old scope would sit under chips that say every
+        // it, and rows filtered by the stale scope would sit under chips that say every
         // repository until the next filter change.
         ForgetStaleRepositoryScope();
 
@@ -7098,13 +6107,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
 
         // A row being written right now always stays put, even if what was just
-        // typed no longer matches the filter — having an entry disappear
+        // typed fails the filter — having an entry disappear
         // mid-sentence is never what someone meant.
         //
-        // And so does an unsaved draft the pane is open on, which used to be the
-        // same row: creating an entry opened an editor on it, and that is what kept
-        // it here. It no longer does (see NewRow), and this one cannot be left to
-        // the filter either — it is not in the store, so a filter that dropped it
+        // And so does an unsaved draft the pane is open on (see NewRow): it cannot be
+        // left to the filter — it is not in the store, so a filter that dropped it
         // would not be hiding an entry, it would be losing one. Only while it is
         // unsaved: once it exists, it is an entry like any other and the rule below
         // applies to it.
@@ -7143,9 +6150,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         // Selection follows the list, which is the only way the pane beside it can
         // be about something. Deleting an entry already closed the pane; changing
-        // the repository, the area, the status or My Day did not, so a reader who
-        // narrowed the list to nothing was left reading a panel for an entry the
-        // list no longer contained — a detail pane open beside "Nothing here yet."
+        // the repository, the area, the status or My Day must too, or a reader who
+        // narrows the list to nothing is left reading a panel for an entry the
+        // list does not contain — a detail pane open beside "Nothing here yet."
         // Filtered out is the same fact as gone as far as this half of the split is
         // concerned, so it is answered in the same place.
         //
@@ -7194,32 +6201,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             _gitHub.ResolveRepository(target) is { } repository
             && _selectedRepositoryAliases.Contains(repository.Alias, StringComparer.Ordinal));
 
-    /// <summary>A repository stops existing when it is removed from settings, and a
-    /// scope pointing at one that is gone would filter the list down to nothing with
-    /// no chip on screen to say why. It leaves the scope on its own and the others
-    /// stay — the reader still has chips pressed for those — which, with one
-    /// repository scoped, is the same answer <see cref="SetRepositoryFilter"/>
-    /// gives an alias it cannot resolve.
-    /// <para>
-    /// The Brain (<see cref="BrainScope.Value"/>) is never stale: it names no
-    /// repository, so there is nothing settings can take away from it.
-    /// </para>
-    /// <para>
-    /// An archived repository leaves it the same way while show archived is off (local
-    /// ADR 0029, §3), since its chip is gone too. Turning the switch off therefore takes
-    /// it out of the live scope as well, which is intended.
-    /// </para>
-    /// <para>
-    /// A repository relabelled since (local ADR 0060) stays in the scope under the
-    /// alias it now answers to: the old alias still finds it through the alias
-    /// moves, but the chips and the row filter compare the row's own alias, and the
-    /// scope written back to <c>shell-navigation.json</c> would undo the re-key. A
-    /// merge of two scoped repositories leaves the kept one once. Nothing here
-    /// listens to the registry: the scope follows at the next filter, by design, as
-    /// a removal does, and the shell writes <see cref="FollowedRepositoryAliases"/>
-    /// meanwhile.
-    /// </para>
-    /// </summary>
+    /// <summary>Drops from the repository scope each repository that is gone from settings,
+    /// or archived while show archived is off, keeping the others and the Brain
+    /// (<see cref="BrainScope.Value"/>), which names no repository. A relabelled repository
+    /// stays under the alias it now answers to; two merged ones leave the kept one once.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-repository-scope-is-remembered-on-this-device
+    /// (local ADR 0029 §3, local ADR 0060). Applied at the next filter rather than on a
+    /// registry event; the shell writes <see cref="FollowedRepositoryAliases"/> meanwhile.</remarks>
     private void ForgetStaleRepositoryScope() =>
         ReplaceRepositoryScope(FollowedRepositoryScope(_selectedRepositoryAliases));
 
@@ -7239,7 +6227,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// a plan tag its <c>+</c>.
     /// </para>
     /// <para>
-    /// The label is what the tag <em>reads</em> as, and that is no longer just the
+    /// The label is what the tag <em>reads</em> as, which is not always the
     /// value with a hash bolted on: a person or plan tag already carries its own
     /// sigil, so <c>TagText.Display</c> decides — the same helper the chips on the
     /// rows use, so the filter and the row it filters cannot spell a tag differently.
@@ -7263,19 +6251,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// pressed, so they still appear under the tag, they are just not the work.
     /// </para>
     /// </summary>
-    /// <summary>
-    /// The ids of every row that is open and waiting on nothing, derived over the
-    /// whole store.
-    /// <para>
-    /// <see cref="TaskChain.Resolve"/> is asked rather than re-implemented: it is
-    /// the one place that knows an unresolvable id still blocks and that done wins
-    /// over what a row once waited for, and a second walk here would be the day
-    /// the chip and the row's "Waiting for" line disagree. The rows are handed
-    /// over with only what the derivation reads — id, whether they are done, and
-    /// what they wait on as <see cref="ResolvedDependsOn"/> reads it — because a
-    /// title is not a fact readiness turns on.
-    /// </para>
-    /// </summary>
+    /// <summary>The ids of every row that is open and waiting on nothing, derived over the
+    /// whole store by <see cref="TaskChain.Resolve"/>, so the chip and the row's
+    /// "Waiting for" line cannot disagree.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.task.md#readiness</remarks>
     private HashSet<string> ReadyTaskIds()
     {
         // Built here rather than read through DependencyIndex: the one caller,
@@ -7315,17 +6294,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         _shownPlanTask = null;
     }
 
-    /// <summary>
-    /// Whether the plan <see cref="ShowPlan"/> holds gathers <paramref name="row"/>, by
+    /// <summary>Whether the plan <see cref="ShowPlan"/> holds gathers <paramref name="row"/>, by
     /// the roadmap's rule rather than the chip's: the item's linked task, or any tag that
     /// is the slug with or without its <c>+</c> (<see cref="PlanTagMatch.Carries"/>). A
-    /// person tag spelling the slug is not it.
-    /// <para>
-    /// The one question the list, the held chip's count and <see cref="Reveal"/> all ask
-    /// of the shown plan, so the bar cannot count a row the list leaves out, nor Reveal
-    /// let go of the plan to show a row the plan already lists.
-    /// </para>
-    /// </summary>
+    /// person tag spelling the slug is not it.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.plan.md#roadmap-tag. The list, the held chip's
+    /// count and <see cref="Reveal"/> all ask this one question, so they cannot disagree.</remarks>
     private bool InShownPlan(EntryRow row) =>
         _shownPlan is { } shown
         && ((_shownPlanTask is { } linked && row.Id == linked)
@@ -7381,17 +6355,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return option with { OpenCount = open, CompletedCount = finished };
     }
 
-    /// <summary>
-    /// The Plans rail's plans, as chips counted over the whole plan
-    /// (<see cref="WholePlanChip"/>): every plan with a live entry the repository scope
-    /// leaves in view (<see cref="ScopedRows"/>), whatever slice — My Day, Now across
-    /// plans, Waiting, a type or a source — narrows the list. Not off
-    /// <see cref="TagFilters"/>, which is built after those slices: with My Day on it held
-    /// no plan whose entries were not on today's list, and the rail went empty with
-    /// nothing left to press to leave My Day (local ADR 0072 §2). Ordered as the bar's
-    /// plan chips are: by name, with the plan <see cref="ShowPlan"/> holds or the pressed
-    /// plan first, and the held plan kept while nothing open carries it.
-    /// </summary>
+    /// <summary>The Plans rail's plans, as chips counted over the whole plan
+    /// (<see cref="WholePlanChip"/>): every plan with a live entry in
+    /// <see cref="ScopedRows"/>, whatever slice narrows the list. Ordered as the bar's plan
+    /// chips: by name, the held or pressed plan first, the held plan kept while nothing open carries it.</summary>
+    /// <remarks>Not off <see cref="TagFilters"/>, built after the slices: My Day would empty
+    /// the rail and leave nothing to press (local ADR 0072 §2).</remarks>
     public IReadOnlyList<TagFilterOption> RailPlanChips()
     {
         var tags = ScopedRows
@@ -7429,7 +6398,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         var live = scopedRows.Where(row => !IsFinished(row)).ToList();
 
-        // What the bar is allowed to name. Built from the live rows, then used to
+        // What the bar is allowed to name. Built from the live rows, then read to
         // pick which groups survive below — a tag with no live entry has no chip,
         // however many finished ones wear it.
         var offered = live
@@ -7550,7 +6519,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         // A tag leaves the bar when the last entry wearing it drops it — or finishes
         // it, which is the same event as far as the bar is concerned. Either way the
-        // selection cannot keep a tag that is no longer on a chip — and only that
+        // selection cannot keep a tag that has left the chips — and only that
         // one: the rest of what the reader asked for is still on the bar and still
         // answerable.
         var remaining = options.Select(o => o.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -7592,17 +6561,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     };
 }
 
-/// <summary>
-/// Where the caret is owed, for a control that does not exist until the next
-/// render draws it.
-/// <para>
-/// Two intents rather than one flag, because they are two facts: a hatch that has
-/// just been asked for wants the caret in its textarea, and a brand-new entry
-/// wants it in its title. A single "focus pending" would leave whichever surface
-/// consumed it guessing which of those it was, and the guess would be wrong in
-/// exactly the case the surfaces overlap.
-/// </para>
-/// </summary>
+/// <summary>Where the caret is owed, for a control that does not exist until the next
+/// render draws it.</summary>
+/// <remarks>Two intents rather than one "focus pending" flag: where the hatch and a new
+/// entry's title overlap, a single flag would leave the consumer guessing which it was.</remarks>
 public enum PendingCaret
 {
     /// <summary>Nothing is owed the caret; leave it where the reader put it.</summary>
@@ -7624,19 +6586,10 @@ public sealed record StatusFilterOption(string Label, string Wire);
 /// sigil the tag reads with everywhere else on the screen — a hash for a general
 /// tag, and for a person or a plan tag the <c>@</c> or <c>+</c> that is already
 /// part of the value; <paramref name="Value"/> is the lower-cased tag exactly as
-/// the parser stores it.
-/// <para>
-/// The count is two numbers because the chip asks two questions of it.
-/// <paramref name="OpenCount"/> is the one on the chip's face: how many entries
-/// wearing the tag are still to do. <paramref name="CompletedCount"/> is the
-/// finished ones, carried by the tooltip so the reader is not surprised when
-/// pressing the chip lists more rows than the number — finished entries are still
-/// listed while no status is pressed. Both are occurrence counts rather than a
-/// share of the rows, and neither moves when another chip is pressed — see
-/// <c>TasksDesktopState.TagFilters</c>. Which kind of tag the chip is for is read
-/// off <paramref name="Value"/> with <c>TagText.Kind</c>, the way every other chip
-/// reads it, rather than being carried here as a second copy of the sigil.
-/// </para></summary>
+/// the parser stores it, and its kind is read off it with <c>TagText.Kind</c>.
+/// <paramref name="OpenCount"/> is the chip's face: entries wearing the tag still to do;
+/// <paramref name="CompletedCount"/> the finished ones, for the tooltip. Both are
+/// occurrence counts that do not move when another chip is pressed.</summary>
 public sealed record TagFilterOption(string Label, string Value, int OpenCount, int CompletedCount);
 
 /// <summary>One thing the app read out of an entry's meta line. <paramref
@@ -7688,17 +6641,10 @@ public sealed class EntryRow
 
     private Guid? _id;
 
-    /// <summary>
-    /// How a list names this row: its stored id once it has one, and its
-    /// per-instance key until then.
-    /// <para>
-    /// Here rather than in the pane because more than one thing now keys off it —
-    /// the list's rows, the detail pane's selection, and the picked set — and two
-    /// answers to "what is this row called" would be two sets that never
-    /// intersect. The stored id first, deliberately: it is the half that survives
-    /// a reload, so a persisted row stays picked across one.
-    /// </para>
-    /// </summary>
+    /// <summary>How a list names this row: its stored id once it has one, and its
+    /// per-instance key until then.</summary>
+    /// <remarks>One answer for the list's rows, the pane's selection and the picked set; the
+    /// stored id first because it survives a reload, so a persisted row stays picked.</remarks>
     public string TaskId => (Id ?? Key).ToString();
 
     public string RawText
@@ -7804,20 +6750,13 @@ public sealed class EntryRow
     public IReadOnlyDictionary<EntryPullRequestLink, LinkedPullRequestState> PullRequestStates { get; set; } =
         new Dictionary<EntryPullRequestLink, LinkedPullRequestState>();
 
-    /// <summary>
-    /// Last known status of each recorded pull request, in Work's words — the verdict
-    /// Repositories gives it, its checks, its review, whether GitHub is
-    /// holding it for auto-merge, and the merge the row may offer. Read in the same
-    /// answer as <see cref="PullRequestStates"/>, so the two always agree. Not
-    /// persisted by Tasks anywhere: the contract's one cache is what a later read
-    /// asks, and it never keeps a status across a restart, because a stale one would
-    /// draw checks and offer a merge GitHub may no longer allow.
-    /// <para>
-    /// Kept beside the state map rather than replacing it, because the state is what
-    /// every existing reader asks and the only thing a merge restored from the
-    /// settled facts has before it is read.
-    /// </para>
-    /// </summary>
+    /// <summary>Last known status of each recorded pull request, in Work's words — the verdict
+    /// Repositories gives it, its checks, its review, whether GitHub holds it for auto-merge,
+    /// and the merge the row may offer. Read in the same answer as
+    /// <see cref="PullRequestStates"/>, so the two always agree. Never persisted, so a stale
+    /// status never draws checks or offers a merge GitHub would refuse.</summary>
+    /// <remarks>Kept beside the state map rather than replacing it: a merge restored from the
+    /// settled facts has only the state before it is read.</remarks>
     public IReadOnlyDictionary<EntryPullRequestLink, LinkedPullRequest> PullRequestStatuses { get; set; } =
         new Dictionary<EntryPullRequestLink, LinkedPullRequest>();
 
@@ -7884,7 +6823,7 @@ public sealed class EntryRow
     public bool IsEmpty => string.IsNullOrWhiteSpace(RawText);
 
     /// <summary>Text this row was pre-filled with when it was created (e.g. the
-    /// area it inherits from the active filter). Used to tell a genuinely
+    /// area it inherits from the active filter). Tells a genuinely
     /// untouched row from one that was actually written in.</summary>
     public string? SeedText { get; set; }
 
@@ -7959,24 +6898,12 @@ public sealed class EntryRow
         get { Render(); return _parsed!.MetadataTags; }
     }
 
-    /// <summary>
-    /// The tags the tag editor owns: the metadata line's, then the title's people.
-    /// <para>
-    /// This is the set <c>EntryTextParser.WithTags</c> takes as "the whole set", so
-    /// it is what the picker shows and what a bulk edit starts from. Showing the
-    /// metadata line alone was how a person tag vanished: the editor wrote
-    /// <c>@bob</c> on to the title, the chips read the metadata line, and the next
-    /// change from the picker handed back a set without him — which the writer
-    /// took at its word.
-    /// </para>
-    /// <para>
-    /// The people are read off the title itself, not off <see cref="PreviewTags"/>:
-    /// a body context <c>#@pc</c> (local ADR 0054 §5) is an <c>@</c> tag in that
-    /// union too, and it is prose the editor does not own — handed to the writer, it
-    /// would be copied on to the title. A body <c>#tag</c> is left out for the same
-    /// reason.
-    /// </para>
-    /// </summary>
+    /// <summary>The tags the tag editor owns: the metadata line's, then the title's people —
+    /// the whole set <c>EntryTextParser.WithTags</c> takes, so what the picker shows and a
+    /// bulk edit starts from. The metadata line alone would drop a person tag on the next pick.</summary>
+    /// <remarks>People are read off the title, not <see cref="PreviewTags"/>: a body context
+    /// <c>#@pc</c> (local ADR 0054 §5) or body <c>#tag</c> is prose the editor does not own,
+    /// and handed to the writer it would be copied on to the title.</remarks>
     public IReadOnlyList<string> PreviewEditableTags
     {
         get
@@ -8252,9 +7179,9 @@ public sealed class EntryRow
         }
     }
 
-    /// <summary>The words a refused token is filed under, matching the kind the
-    /// same field reads as when it parses — so "due" appears once in the hint
-    /// whether the value was accepted or refused.</summary>
+    /// <summary>The words a token is filed under when its value is refused, matching
+    /// the kind the same field reads as when it parses — so "due" appears once in the
+    /// hint whether the value was accepted or refused.</summary>
     private static string RefusedKind(string tokenName) => tokenName switch
     {
         "remind" => "reminder",
@@ -8263,25 +7190,10 @@ public sealed class EntryRow
         _ => tokenName
     };
 
-    /// <summary>
-    /// Builds the cached reading of <see cref="RawText"/> and publishes it in one
-    /// step.
-    /// <para>
-    /// <c>_renderedFrom</c> is assigned last, deliberately. It is the guard every
-    /// other caller reads, so setting it before the fields it stands for would let a
-    /// second thread straight through the check above and on to a half-built cache —
-    /// a null <c>_parsed</c>, or <c>_blocks</c> still holding the previous text. That
-    /// path is live now that the pane stays open across a reload: the debounced save
-    /// raises <c>Changed</c> off the renderer's thread while the pane is drawing the
-    /// same row.
-    /// </para>
-    /// <para>
-    /// The text is read once into a local for the same reason. Read again per line, a
-    /// keystroke landing midway would record a <c>_renderedFrom</c> the blocks beside
-    /// it were never built from, and the cache would stay wrong for as long as that
-    /// text survived.
-    /// </para>
-    /// </summary>
+    /// <summary>Builds the cached reading of <see cref="RawText"/> and publishes it in one step.</summary>
+    /// <remarks><c>_renderedFrom</c> is the guard other threads read (the debounced save raises
+    /// <c>Changed</c> off the renderer's thread), so it is assigned last and from one read of the
+    /// text; earlier, a second thread would pass the check onto a half-built cache.</remarks>
     private void Render()
     {
         var text = RawText;
@@ -8291,9 +7203,8 @@ public sealed class EntryRow
         var parsed = EntryTextParser.Parse(text);
 
         // PreviewArea's own answer, read off the local parse rather than through the
-        // property — the property calls back into Render, and that re-entrancy is
-        // what the old assignment order was really guarding. Reading it here instead
-        // removes the cycle, which is what lets _renderedFrom move to the end.
+        // property: the property calls back into Render, and that re-entrancy would
+        // stop _renderedFrom from being assigned last.
         var area = parsed.Area ?? Area;
         var blocks = MarkdownPreview.Parse(parsed.Body, area, EntryMarkdownMetadataReader.Instance);
 

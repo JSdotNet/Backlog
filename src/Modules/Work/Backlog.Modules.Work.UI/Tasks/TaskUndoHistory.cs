@@ -45,16 +45,10 @@ internal sealed record TaskGroupUndoStep(string Label, IReadOnlyList<TaskUndoSte
 /// <summary>
 /// The session's undo and redo stacks for the Tasks pane
 /// (<c>.devbook/design/interaction-guidelines.md#undo-and-history</c>).
-/// <para>
-/// Memory only and bounded: session-level undo is what the guideline asks as a
-/// minimum, and a history that outlived the session would be undoing against a
-/// store other devices have written since.
-/// </para>
-/// <para>
-/// A recreated entry gets a new id, so the steps recorded against the old one
-/// are reached through <see cref="Resolve"/> rather than rewritten.
-/// </para>
 /// </summary>
+/// <remarks>Memory only and bounded: a history outliving the session would undo against a
+/// store other devices have written since. A recreated entry's new id is reached
+/// through <see cref="Resolve"/>, not by rewriting steps.</remarks>
 internal sealed class TaskUndoHistory
 {
     public const int Capacity = 100;

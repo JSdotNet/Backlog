@@ -28,7 +28,7 @@ internal static class SpecManagerQuestionMapper
     /// bound on both.</summary>
     public const int AnswerTextLimit = 4_000;
 
-    /// <summary>The reason a question no longer asked of the person closes with: deleted,
+    /// <summary>The reason a question withdrawn from the person closes with: deleted,
     /// or reassigned away from them.</summary>
     public const string WithdrawnReason = "Withdrawn in spec-manager";
 

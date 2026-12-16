@@ -10,28 +10,12 @@ using Backlog.Modules.Work.Plans;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Work's <see cref="IRoadmapItemRollup"/> by reading the two
-/// sources a roadmap item gathers from: the backlog, through
-/// <see cref="ITaskItems"/>, and the devbook chapters, through the generated
-/// knowledge index beside the plan - the devbook database, or the committed
-/// <c>_meta/graph.json</c> where no database has been built.
-/// <para>
-/// Work's own join (local ADR 0074 §2), over the backlog and the devbook's index. The
-/// band asks its own module; this reads the backlog and the graph and hands back the rolled-up result
-/// through <see cref="RoadmapItemRollupBuilder"/>, which owns the arithmetic.
-/// </para>
-/// <para>
-/// A third source is read only when it can add something: the AI sessions linked to a
-/// gathered entry, through <see cref="IAgentSessionSource"/>, to date an entry that
-/// carries no <c>started:</c> or <c>completed:</c> date of its own. When no gathered
-/// entry needs that, the sessions are not read at all.
-/// </para>
-/// <para>
-/// A fourth is this device's Brain, through Work's own <see cref="IRoadmapBrainNotes"/>
-/// (local ADR 0053): read once per gathering, so an item's <c>#brain:</c> refs resolve
-/// for the Brain's owner and its tag reaches the notes naming it. A host with no Brain
-/// passes none, and those refs read as unresolved.
-/// </para>
+/// Answers Work's <see cref="IRoadmapItemRollup"/> from the backlog (<see cref="ITaskItems"/>)
+/// and the devbook chapters (the devbook database, else <c>_meta/graph.json</c>);
+/// <see cref="RoadmapItemRollupBuilder"/> owns the arithmetic (local ADR 0074 §2). Linked
+/// sessions are read only to date an entry with no <c>started:</c> or <c>completed:</c>;
+/// the Brain (local ADR 0053) once per gathering, a host with none leaving
+/// <c>#brain:</c> refs unresolved.
 /// </summary>
 public sealed class RoadmapItemRollupService : IRoadmapItemRollup
 {
@@ -138,16 +122,9 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
     /// be dated, by id — or <see langword="null"/> when none does, so a plan whose work
     /// is dated by Tasks never pays for a session read.
     /// <para>
-    /// A horizon reading rather than the inventory's newest-per-agent list: a capped
-    /// list would silently lose an older entry's sessions. The horizon reaches back as
-    /// far as the Sessions context promises to keep records, and further when an
-    /// entry needing a date was filed before that — a session linked to an entry does
-    /// not end before the entry exists.
-    /// </para>
-    /// <para>
-    /// At the timestamps depth: a date needs a session's start and last activity, and
-    /// the full reading of 26 weeks would parse every transcript in them to answer
-    /// fields this never reads.
+    /// A horizon reading, not the capped newest-per-agent list, which would lose an older
+    /// entry's sessions; it reaches back to the oldest entry needing a date. At the
+    /// timestamps depth, since a date needs only start and last activity.
     /// </para>
     /// </summary>
     private async Task<IReadOnlyDictionary<string, RoadmapSessionActivity>?> ReadSessionsAsync(
@@ -193,21 +170,9 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
     /// <summary>
     /// The nodes out of the generated devbook database, or
     /// <see langword="null"/> when there is none to read.
-    ///
-    /// <para>Local ADR 0004 imagines this saving an 836 KB parse to total a few
-    /// hundred effort values. Be precise about what it actually saves here, because
-    /// the second half of that sentence is not true of this corpus: no chapter in it
-    /// registers <c>effort</c> or names a <c>roadmap</c> item, so both the parse and
-    /// the query correctly return nothing to total. The move is worth making because
-    /// it is a strictly cheaper way to reach the same empty answer — a few hundred
-    /// indexed rows instead of a whole document deserialized to find that none of
-    /// them carries the two fields being asked for — and not because it recovers a
-    /// number that was being missed.</para>
-    ///
-    /// <para>Every node is returned, not just the ones with effort or a roadmap tag.
-    /// A roadmap item also gathers chapters it references directly, by the same
-    /// <c>&lt;path&gt;#&lt;slug&gt;</c> string, and a node filtered out here would
-    /// stop resolving.</para>
+    /// <para>Every node is returned, not just the ones with effort or a roadmap tag: a
+    /// roadmap item also gathers chapters it references directly by
+    /// <c>&lt;path&gt;#&lt;slug&gt;</c> (local ADR 0004).</para>
     /// </summary>
     private IReadOnlyList<KnowledgeGraphNode>? ReadDatabaseNodes()
     {

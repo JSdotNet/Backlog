@@ -11,31 +11,15 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 
 /// <summary>
-/// The goal operations an agent performs through the server: read the goals and the
-/// iterations they are read over, set one, edit it, attach and detach its work, and delete it
-/// (<c>.devbook/domain/work/features.goals.md#setting-a-goal</c>,
-/// <c>#attaching-work-to-a-goal</c>, local ADR 0035).
-/// <para>
-/// <b>A class of its own</b>, for the reason <see cref="ImpedimentTools"/> is one: goals are
-/// Work's, so the tools are constructed from Work's goal port in a group of their own,
-/// gated on the same always-on Tasks key (<see cref="GoalsMcpTools.Goals"/>). Every write
-/// goes through <see cref="IGoals"/>, so no tool here changes a task, a plan or a pull
-/// request: a goal names its work by identity (local ADR 0035 §6). The server runs inside
-/// the desktop app (local ADR 0012), so setting a goal through it is still a desktop action.
-/// </para>
-/// <para>
-/// <b>An instance per call</b>, for the reason <see cref="WorkTools"/> states:
-/// <see cref="IGoals"/> is scoped.
-/// </para>
+/// The goal operations an agent performs through the server
+/// (.devbook/domain/work/features.goals.md#setting-a-goal). Every write goes through
+/// <see cref="IGoals"/>, so no tool here changes a task, a plan or a pull request (local
+/// ADR 0035 §6). An instance per call: <see cref="IGoals"/> is scoped.
 /// </summary>
 /// <param name="goals">Work's goal port. Every call here goes through it.</param>
-/// <param name="repositories">The repository registry a pull request's repository is
-/// resolved through, never registered in (see <see cref="RepositoryScope"/>).</param>
-/// <param name="standUp">Work's iteration reading, which <c>read_iterations</c> answers
-/// from. A port of this class rather than a class of its own, because a group is constructed
-/// from one class and the reading is the goals' (<see cref="GoalsMcpTools.Goals"/>).</param>
-/// <param name="clock">Where "today" comes from when a call names its own length. Optional, as
-/// on <see cref="RoadmapTools"/>; without a length the port reads the host's today itself.</param>
+/// <param name="repositories">Resolves a pull request's repository, never registers one.</param>
+/// <param name="standUp">Work's iteration reading, which <c>read_iterations</c> answers from.</param>
+/// <param name="clock">Today, when a call names its own length; else the port's own.</param>
 [McpServerToolType]
 public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, IStandUp standUp, TimeProvider? clock = null)
 {

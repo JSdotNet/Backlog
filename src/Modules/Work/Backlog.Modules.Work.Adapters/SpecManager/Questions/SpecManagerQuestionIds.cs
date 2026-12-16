@@ -8,16 +8,10 @@ namespace Backlog.Modules.Work.Adapters.SpecManager.Questions;
 /// The id a spec-manager question's notification carries, derived from the question —
 /// never drawn fresh.
 /// <para>
-/// A name-based UUID, version 5 (RFC 9562 §5.5, SHA-1), in two steps: the installation's
-/// root names a namespace under the URL namespace, and the question's id is the name in
-/// it. So the same question on the same installation is the same notification on every
-/// desktop signed in to it: the first to put it on the replica owns it, and a second
-/// desktop that publishes it finds it held and stays a viewer. Two installations never
-/// share an id, even for a question id they happen to share.
-/// </para>
-/// <para>
-/// The scheme is pinned by a test. Changing it would give every open question a new
-/// notification beside the old.
+/// A UUID v5 (RFC 9562 §5.5): the installation's root names a namespace under the URL
+/// namespace, and the question's id is the name in it, so every desktop derives the same
+/// id and two installations never share one. Pinned by a test: changing it would duplicate
+/// every open question's notification.
 /// </para>
 /// </summary>
 internal static class SpecManagerQuestionIds

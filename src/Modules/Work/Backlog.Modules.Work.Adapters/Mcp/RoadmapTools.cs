@@ -10,38 +10,15 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Work.Adapters.Mcp;
 
 /// <summary>
-/// The plan above the backlog: what is scheduled, the days it is read against,
-/// and where it disagrees with itself.
-/// <para>
-/// <b>Its own class because it is its own group.</b> The plan is Work's second
-/// aggregate, composed and switched apart from the tasks, and a group is a tool class,
-/// so a second group needs a second class.
-/// </para>
-/// <para>
-/// It would have been fewer files to leave this method on <c>WorkTools</c> and
-/// give the catalog two entries pointing at one type, and it would have been
-/// wrong: the SDK constructs the whole tool class per invocation, so a class
-/// holding both <see cref="ITaskItems"/> and <see cref="IRoadmapPlanning"/> needs
-/// both registered to answer either tool. A head that composes the backlog and
-/// not the plan — or a person who has switched the roadmap off — would then be
-/// one <c>ActivatorUtilities</c> call away from a failure inside
-/// <c>list_entries</c>, which has nothing to do with the roadmap. One port per
-/// class keeps a group's cost to the group.
-/// </para>
-/// <para>
-/// <b>Windows as the roadmap lays them out.</b> An item the import sized by its effort is
-/// answered with the window the keep-up projection gives it today
-/// (<see cref="RoadmapProjection"/>; ADR 0013, ruling 5): part by part, from its gathered
-/// effort at each repository's pace in use, after what it waits on — not the window last
-/// stored, which only an opening of the roadmap or a task change brings up to date, and
-/// a pace change never does (local ADR 0018). The rollup and the pace are optional for the
-/// same reason the class is its own: a head that composes the plan without the backlog
-/// still answers — with the stored windows.
-/// </para>
-/// </summary>
-/// <param name="clock">Where "today" comes from for that projection. Optional, as on
-/// <see cref="TrackerTools"/>: the container the tools are built from need not register a
-/// <see cref="TimeProvider"/>, and <see cref="TimeProvider.System"/> stands in.</param>
+/// The plan above the backlog: what is scheduled, the days it is read against, and where it
+/// disagrees with itself. An item the import sized by its effort is answered with the window
+/// <see cref="RoadmapProjection"/> gives it today, not the window last stored (local ADR 0013,
+/// ruling 5; local ADR 0018).</summary>
+/// <remarks>
+/// Its own tool class: the SDK constructs the whole class per invocation, so one port per class
+/// keeps a head that composes the backlog without the plan from failing <c>list_entries</c>.
+/// The rollup and pace are optional for the same reason; without them the stored windows answer.</remarks>
+/// <param name="clock">Where "today" comes from; <see cref="TimeProvider.System"/> when null.</param>
 [McpServerToolType]
 public sealed class RoadmapTools(
     IRoadmapPlanning planning,
