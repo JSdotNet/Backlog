@@ -13,8 +13,9 @@
 // <root> the worktree root when omitted — into <out>/journeys/ at its path below
 // <root>, then writes <out>/manifest.json in the version 1 shape
 // `.devbook/_tools/devbook-meta/evidence-manifest.schema.json` fixes: one `test`
-// item per TRX result a chapter's `dotnet` link names, claiming that chapter, one
-// `screenshot` item per picture, and per journey run the items
+// item per TRX result a chapter's `dotnet` link names, claiming that chapter —
+// except a journey class's derived `e2e` entry, which the journey's own run
+// answers — one `screenshot` item per picture, and per journey run the items
 // .agents/skills/journey-run.md "Return" lists, claiming the journey — a run whose
 // journey is gone or whose signature is no longer the journey's is left out, so
 // an edited journey never keeps an old run's `passed`. The nightly
@@ -35,6 +36,7 @@ import { fileURLToPath } from 'node:url';
 
 import { parseScenariosFile, resolveInside, SCENARIO_FOLDER, splitAddress } from '../../.devbook/_tools/scenarios/parse.mjs';
 import { journeySignature } from '../../.devbook/_tools/scenarios/signature.mjs';
+import { specJourneys } from '../../.devbook/_tools/devbook-meta/scenario.mjs';
 
 const PICTURES = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
@@ -100,8 +102,14 @@ export function selects(selector, name) {
   return name === selector || name.startsWith(`${selector}.`);
 }
 
-/** Each chapter's `dotnet` selectors: `[{ claim, selector }]`. */
-export function dotnetLinks(graph) {
+/**
+ * Each chapter's `dotnet` selectors: `[{ claim, selector }]`. An entry in
+ * `journeyEntries` is left out: it is the `e2e` entry devbook derives from a
+ * journey's `[Journey]` class, which the trace answers with that journey's
+ * `journey` item and never with a `test` item, so the class's TRX result —
+ * skipped wherever the AppHost cannot start — is not this link's evidence.
+ */
+export function dotnetLinks(graph, journeyEntries = new Set()) {
   // A chapter appears in every scope that holds it; its links count once.
   const links = [];
   const seen = new Set();
@@ -110,6 +118,7 @@ export function dotnetLinks(graph) {
       const node = element.data ?? element;
       if (node.type !== 'chapter') continue;
       for (const entry of Array.isArray(node.tests) ? node.tests : node.tests ? [node.tests] : []) {
+        if (journeyEntries.has(String(entry).trim())) continue;
         const match = /^[^:]+:dotnet:(.+)$/.exec(String(entry).trim());
         const key = match && `${node.id}\u0000${match[1].trim()}`;
         if (match && !seen.has(key)) {
@@ -120,6 +129,32 @@ export function dotnetLinks(graph) {
     }
   }
   return links;
+}
+
+const SOURCE_SKIP = new Set(['bin', 'obj', 'node_modules']);
+
+/**
+ * The `e2e:dotnet:<class>` entries devbook derives from the `[Journey]` classes
+ * under `root`, found as its checker finds them (`specJourneys`). Build output
+ * and dot-folders are skipped.
+ */
+export async function journeyEntries(root) {
+  const entries = new Set();
+  let found;
+  try {
+    found = await readdir(root, { withFileTypes: true, recursive: true });
+  } catch {
+    return entries;
+  }
+  for (const entry of found) {
+    if (!entry.isFile() || extname(entry.name) !== '.cs') continue;
+    const rel = relative(root, join(entry.parentPath ?? entry.path, entry.name)).split(sep).join('/');
+    if (rel.split('/').some((segment) => SOURCE_SKIP.has(segment) || segment.startsWith('.'))) continue;
+    const source = await readFile(join(root, rel), 'utf8');
+    if (!source.includes('Journey')) continue;
+    for (const spec of specJourneys(rel, source)) if (spec.runner === 'dotnet') entries.add(`e2e:dotnet:${spec.selector}`);
+  }
+  return entries;
 }
 
 /**
@@ -315,7 +350,7 @@ async function main(args) {
   }
 
   // Without --trx no test ran, so no link went unanswered: only the pictures are indexed.
-  const { items, unanswered } = trxFolder ? mapResults(dotnetLinks(printGraph(root)), files) : { items: [], unanswered: [] };
+  const { items, unanswered } = trxFolder ? mapResults(dotnetLinks(printGraph(root), await journeyEntries(root)), files) : { items: [], unanswered: [] };
 
   const captureFolder = option(args, '--capture');
   if (captureFolder) {
