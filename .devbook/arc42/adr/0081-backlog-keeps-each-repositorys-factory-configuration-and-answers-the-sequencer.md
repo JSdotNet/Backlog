@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-16
-related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
 c4: [backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
 ```
@@ -40,6 +40,10 @@ It answers devbook's sequencer decision, `JSdotNet/devbook:.devbook/arc42/adr/00
 merged in JSdotNet/devbook#445 and amended in JSdotNet/devbook#489. It answers the contract
 `plugins/delivery/resources/factory-contract.md` that delivery 1.45.0 ships (JSdotNet/devbook#490).
 It amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are local.
+
+Amended 2026-12-15, proposed, by the `amend-adrs` item of plan `orchestrator-pm-roles`: §5's
+stand-in at Personal Validation for work the person queued is the repository's project manager
+(local ADR 0080 §3). Not built: no project manager answers a gate yet.
 
 ## Context
 
@@ -230,6 +234,15 @@ counts as an answer. A fact gate that times out parks the run and asks the perso
 Personal Validation question, whether to continue. Approve + follow-up still files its entry
 as ADR 0038 §1's 2026-10-27 amendment has it; the runner files none.
 
+**For work the person queued, the stand-in is the repository's project manager** (local
+ADR 0080 §2–§3). The person's click that queued the plan or the entry is the approval it
+stands in under. Where a project manager has checked in, it answers `personal-validation`
+and `approval` for a step of that work only when every check of local ADR 0080 §3 passes,
+and sends the gate to the person otherwise. It answers in a fresh context that never saw
+the build, on the provider and model the person configures as the record's reviewer. The
+run records the answer `by: stand-in`, naming the project manager, as delegated under the
+person's queueing.
+
 ### 6. A session may start without a click in two cases
 
 ```meta
@@ -357,6 +370,7 @@ Neutral:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-16 | §1 rewritten and retitled: the repository commits `.devbook/factory.json`; Backlog reads it from the clone or the default branch on GitHub, checks it, and proposes edits as pull requests; a refused edit stays a local draft; the store is a cache and draft holder, and git history replaces versions and Revert. The configuration's replication retires and the autonomy record keeps its own. The file holds limits, switches, reviewer and `autoMerge`; the record keeps the level and the protected paths; a committed level is refused. A one-time export opens a pull request per stored configuration. §2 maps the file and its pending pull request, and with the flag off the runner walks the file. §3 splits the record. §4 narrows `get_configuration` and `start_run` to the commit, and §5 adds the `pause` gate. §7 reads `autoMerge` from the file. Consequences and Rejected follow. Decided, not built. | Devbook's sequencer decision, amended in JSdotNet/devbook#489, commits the configuration in the repository; its contract ships in JSdotNet/devbook#490 (delivery 1.45.0). |
+| 2026-12-15 | Proposed, §5 amended: for work the person queued, the stand-in at Personal Validation is the repository's project manager (local ADR 0080 §3). It answers `personal-validation` and `approval` only when every check of that section passes, in a fresh context on the provider and model the person configures, recorded `by: stand-in` as delegated under the queueing; anything else goes to the person. | Plan `orchestrator-pm-roles`, item `amend-adrs`: the stand-in had no reviewer, and a queued plan parked at every step's gate. |
 | 2026-12-08 | §1 and §7 hold in two more cases. A desktop that keeps a lower level a person set after the level of a later record whose settings it takes stamps the combined record past that record, so the service, already holding it, takes the lower rather than refusing a tie; a higher level kept is never stamped on. Lowering here clears the higher level shown as another device's. Only the person's Resume of a failures pause starts the failures in a row afresh; a red target's pause lifting on its own records no resume. | Review of the replication found a lower lost when another desktop's later setting reached the service first, and a red target's lift quietly resetting the failures count. Plan `factory-configuration`'s final gaps. |
 | 2026-12-08 | Status names what is not yet built: no reviewer on another provider is registered, so at Factory and Dark Personal Validation waits for the person (`reviewer.ifUnavailable: wait`) and a head pushed in the ship flow is never cleared. ADR 0038's Status and the decision index now read its 2026-12-04 amendment as built. | The final check of plan `factory-configuration` found the Status claiming a stand-in that cannot answer. How Backlog reaches a reviewer on another provider is a question this decision does not settle. |
 | 2026-12-08 | §1's autonomy record replicates through the `factoryConfigurations` container and the configuration's loop, behind the same `sync` flag and paired device: kind `autonomy` under `FactoryConfigurationIds.For(alias, "autonomy")`, one version whose text is the record as JSON, so the service's shared rule holds it to the configuration's alias, size and by bounds and reads no further. The settings — limits, switches, reviewer, protected paths, and `autoMerge`, saved by a plain checkbox — follow whole-record last-write-wins on `updatedAt`. The level does not: the record carries `levelSetAt`, when a person's raise or lower last set it — absent on a record saved before, which reads as never set — and a pulled lower level applies only when its `levelSetAt` is later than this desktop's, even from an older record, which is then stamped past every record this desktop holds, of either kind, and past now, so it stands past the push watermark and the lower travels on to a third desktop. The other device's level is the newest level-setting any pulled record carried after this desktop's own, whether or not that record's settings or level are taken; while higher it is shown on the Autonomy panel ("Dark on another device"), never applied or pushed. Runs in flight take a pulled lower at their next gate, as a lower made here. The autonomy records are pushed after the configurations, in batches of their own under their own watermark, so a service older than the kind, which refuses it as invalid, holds them back without stopping the configurations or the pull. | Whole-record last-write-wins alone would let a device that never raised lower one that did by saving a switch, and would carry a raise to another device. Plan `factory-configuration`'s final gaps. |

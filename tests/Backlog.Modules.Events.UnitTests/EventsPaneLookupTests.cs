@@ -159,7 +159,7 @@ public sealed class EventsPaneLookupTests : EventsPaneFixture
 
         var refused = await Pane.SetPlaceAsync(id, AtAddress(new AddressDto(" ", null, null, "")), Token);
 
-        Assert.Equal("events.knowledge-event.address-has-a-part", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.address-has-a-part", Assert.IsType<Failure>(refused.Value).Error.Code);
         Assert.Empty(Geocoder.Sent);
     }
 
@@ -523,7 +523,7 @@ public sealed class EventsPaneLookupTests : EventsPaneFixture
 
         var refused = await Pane.LookUpAddressAsync(id, Token);
 
-        Assert.Equal("address.missing", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("address.missing", Assert.IsType<Failure>(refused.Value).Error.Code);
         Assert.Empty(Geocoder.Sent);
     }
 
@@ -532,8 +532,8 @@ public sealed class EventsPaneLookupTests : EventsPaneFixture
     {
         var id = await Add("dotNET Friday");
 
-        Assert.Equal("address.missing", Assert.IsType<Error>((await Pane.LookUpAddressAsync(id, Token)).Value).Code);
-        Assert.Equal("knowledge_event.not_found", Assert.IsType<Error>((await Pane.LookUpAddressAsync(Guid.NewGuid(), Token)).Value).Code);
+        Assert.Equal("address.missing", Assert.IsType<Failure>((await Pane.LookUpAddressAsync(id, Token)).Value).Error.Code);
+        Assert.Equal("knowledge_event.not_found", Assert.IsType<Failure>((await Pane.LookUpAddressAsync(Guid.NewGuid(), Token)).Value).Error.Code);
     }
 
     // --- The key's first save -------------------------------------------------------------

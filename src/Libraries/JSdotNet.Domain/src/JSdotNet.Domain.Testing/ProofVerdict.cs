@@ -41,7 +41,7 @@ public static class ProofJudge
     /// <summary>The verdict for one rule-off case.</summary>
     /// <param name="ruleOn">How the test ended with the rule on.</param>
     /// <param name="ruleOff">How it ended with the rule knocked out.</param>
-    /// <param name="evaluations">How often the knocked-out rule was evaluated; <see langword="null"/> when the rule cannot count, as an effect.</param>
+    /// <param name="evaluations">How often the knocked-out rule was evaluated; <see langword="null"/> when no knockout counted them.</param>
     public static ProofVerdict Judge(ProofRunOutcome ruleOn, ProofRunOutcome ruleOff, int? evaluations) =>
         (ruleOn, ruleOff) switch
         {
@@ -55,7 +55,7 @@ public static class ProofJudge
     /// <summary>The result message a rule-off case reports: the verdict in capitals, then what it means.</summary>
     /// <param name="verdict">The verdict.</param>
     /// <param name="ruleId">The rule the test proves.</param>
-    /// <param name="evaluations">How often the knocked-out rule was evaluated, when it can count.</param>
+    /// <param name="evaluations">How often the knocked-out rule was evaluated, when a knockout counted them.</param>
     /// <param name="failure">The failure the verdict rests on, as <c>Type: message</c>, when one does.</param>
     public static string Describe(ProofVerdict verdict, string ruleId, int? evaluations, string? failure)
     {

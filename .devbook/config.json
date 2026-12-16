@@ -2,7 +2,8 @@
   "id": "backlog",
   "bindings": {
     "delivery.tracker": {
-      "provider": "backlog"
+      "provider": "mcp",
+      "server": "backlog"
     }
   },
   "phases": {
@@ -106,10 +107,10 @@
   ],
   "components": {
     "delivery": {
-      "pluginVersion": "1.44.0"
+      "pluginVersion": "1.46.0"
     },
     "devbook": {
-      "pluginVersion": "1.44.0",
+      "pluginVersion": "1.46.0",
       "contractVersion": 47,
       "adopted": [
         "arc42",
@@ -130,8 +131,8 @@
           "managed": true
         },
         ".agents/rules/devbook-chapter-metadata.md": {
-          "from": "1.43.0",
-          "hash": "sha256:3025ede7be62acc19399b8ea96144bec1a8e066c941310bcf6c1dac09e78428b",
+          "from": "1.46.0",
+          "hash": "sha256:6d223c24100c879892bcb67b0eca8ae654771c266225ca7208c3d67f2c319fed",
           "managed": true
         },
         ".agents/rules/devbook-design.md": {
@@ -140,8 +141,8 @@
           "managed": true
         },
         ".agents/rules/devbook-domain.md": {
-          "from": "1.43.0",
-          "hash": "sha256:507799d251b37271eb76280d130ada40ff4ac08f5a45a473be7d302d7bd374f7",
+          "from": "1.46.0",
+          "hash": "sha256:bcb9b415259b984adc6f00131db9434587e235232bef424c4bae58857653b6fc",
           "managed": true
         },
         ".agents/rules/devbook-naming.md": {
@@ -335,8 +336,8 @@
           "managed": true
         },
         ".devbook/_tools/devbook-meta": {
-          "from": "1.44.0",
-          "hash": "sha256:a302d593881e9816d72fca89ecd3b7a7e4ff90480bad863ad9bbf6ee9e563079",
+          "from": "1.46.0",
+          "hash": "sha256:0e7abfa41317003e9407f0ad7724ccd34086ce87bd9159037ad1b0a4457cd875",
           "managed": true
         },
         ".devbook/_tools/devbook-tech": {

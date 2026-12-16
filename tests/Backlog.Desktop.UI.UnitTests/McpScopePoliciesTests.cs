@@ -426,7 +426,7 @@ public sealed class McpScopePoliciesTests
 
         public McpGrant? Find(string id) => id == grant.Id ? grant : null;
 
-        public McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy) => throw new NotSupportedException();
+        public McpGrant Create(string name, IReadOnlyList<string> scopes, string createdBy, string? repository = null) => throw new NotSupportedException();
 
         public McpGrant? SetScopes(string id, IReadOnlyList<string> scopes) => throw new NotSupportedException();
 

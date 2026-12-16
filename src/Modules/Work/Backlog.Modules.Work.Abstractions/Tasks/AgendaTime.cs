@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Tasks;
@@ -21,7 +19,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// the aggregate holds one.
 /// </para>
 /// </summary>
-public sealed record AgendaTime : IValueObject
+public sealed record AgendaTime
 {
     /// <summary>What a start written without a duration means.</summary>
     public const int DefaultDurationMinutes = 30;
@@ -50,11 +48,10 @@ public sealed record AgendaTime : IValueObject
                 nameof(durationMinutes), durationMinutes, "An agenda duration is a positive number of minutes.");
         }
 
-        var duration = new StrongBox<int?>(durationMinutes);
-        StartAloneIsThirtyMinutes.Apply(duration, 0, static (minutes, _) => minutes.Value ??= DefaultDurationMinutes);
+        var duration = StartAloneIsThirtyMinutes.Apply(durationMinutes, 0, static (minutes, _) => minutes ?? DefaultDurationMinutes);
 
         Start = new TimeOnly(start.Hour, start.Minute);
-        DurationMinutes = duration.Value ?? 0;
+        DurationMinutes = duration ?? 0;
     }
 
     /// <summary>The local time of day the block starts at, to the minute.</summary>

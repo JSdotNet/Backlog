@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -193,7 +192,7 @@ internal sealed partial class HarvestTaskPolicy(
                 if (await talkNotes.FileIntoBrainAsync(noteId, token).ConfigureAwait(false) is not { } filed) continue;
 
                 var brain = NoteLink.Create(NoteLinkKind.Brain, filed.Path, filed.Title);
-                if (harvested.ReplaceNoteLink(talk, brain) is Error) continue;
+                if (harvested.ReplaceNoteLink(talk, brain) is Failure) continue;
                 moved.Add((noteId, talk, brain));
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -229,7 +228,7 @@ internal sealed partial class HarvestTaskPolicy(
                 _ = harvested.ReplaceNoteLink(brain, talk) switch
                 {
                     Ok => true,
-                    Error refused => NotRestored(refused),
+                    Failure { Error: var refused } => NotRestored(refused),
                 };
             }
 
@@ -249,7 +248,7 @@ internal sealed partial class HarvestTaskPolicy(
         {
             try
             {
-                if (await talkNotes.ArchiveAsync(noteId, CancellationToken.None).ConfigureAwait(false) is Error)
+                if (await talkNotes.ArchiveAsync(noteId, CancellationToken.None).ConfigureAwait(false) is Failure)
                     LogTalkNoteNotArchived(_log, null, noteId, harvested.Id);
             }
 #pragma warning disable CA1031 // Best effort: the note is in the Brain and linked there; a fault leaves it in the Inbox too.
@@ -276,16 +275,15 @@ internal sealed partial class HarvestTaskPolicy(
     {
         // A fresh id unless the rule derives it from the event: with the rule knocked out, each
         // desktop and each check would file a task of its own.
-        var derived = new StrongBox<string>(Guid.NewGuid().ToString("D"));
-        FiledUnderTheDerivedId.Apply(derived, due.Id, static (id, eventId) => id.Value = HarvestTaskId(eventId).ToString("D"));
-        var taskId = derived.Value!;
+        var taskId = FiledUnderTheDerivedId.Apply(
+            Guid.NewGuid().ToString("D"), due.Id, static (_, eventId) => HarvestTaskId(eventId).ToString("D"));
 
         var filed = await tasks.FileOnceAsync(taskId, TitlePrefix + due.Title, cancellationToken).ConfigureAwait(false);
         if (filed is not Ok<bool>(var filedNow)) return false;
 
         if (await events.GetAsync(due.Id, cancellationToken).ConfigureAwait(false) is not { } current
             || !IsDue(current, today)
-            || current.LinkHarvestTask(taskId) is Error)
+            || current.LinkHarvestTask(taskId) is Failure)
         {
             LogNotLinked(_log, taskId, due.Id);
             return false;

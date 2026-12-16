@@ -280,7 +280,7 @@ public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, I
     {
         var deleted = await goals.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
 
-        if (deleted is Error error) throw McpFailure.From(error);
+        if (deleted is Failure { Error: var failed }) throw McpFailure.From(failed);
 
         return new GoalDeletedPayload(id);
     }

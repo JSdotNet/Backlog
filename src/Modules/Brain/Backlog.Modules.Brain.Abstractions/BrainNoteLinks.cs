@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -113,10 +112,12 @@ public static partial class BrainNoteLinks
 
         var lines = Split(text);
         var block = FindBlock(lines);
-        if (UnparsableBlockIsNotWritten.Enforce(block.Error) is Error blockError) return Refuse(blockError.Message);
+        var blockVerdict = UnparsableBlockIsNotWritten.Enforce(block.Error);
+        if (blockVerdict is Failure { Error: var firstBlockError }) return Refuse(firstBlockError.Message);
 
         var parsed = ParseBlock(lines, block.Open + 1, block.Close, key);
-        if (UnparsableBlockIsNotWritten.Enforce(parsed.Error) is Error error) return Refuse(error.Message);
+        var parsedVerdict = UnparsableBlockIsNotWritten.Enforce(parsed.Error);
+        if (parsedVerdict is Failure { Error: var firstError }) return Refuse(firstError.Message);
 
         var comparer = StringComparer.OrdinalIgnoreCase;
 
@@ -342,9 +343,8 @@ public static partial class BrainNoteLinks
     private static BrainLinkEdit Changed(List<BrainTextLine> lines)
     {
         var text = new StringBuilder();
-        var ownEndings = new StrongBox<bool>(false);
-        OnlyTheTasksListChanges.Apply(ownEndings, 0, static (keep, _) => keep.Value = true);
-        foreach (var line in lines) text.Append(line.Text).Append(ownEndings.Value || line.Ending.Length == 0 ? line.Ending : "\n");
+        var ownEndings = OnlyTheTasksListChanges.Apply(false, 0, static (_, _) => true);
+        foreach (var line in lines) text.Append(line.Text).Append(ownEndings || line.Ending.Length == 0 ? line.Ending : "\n");
         return new BrainLinkEdit(BrainLinkOutcome.Appended, text.ToString(), null);
     }
 

@@ -22,7 +22,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.Rename("   ");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.has-a-title" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.has-a-title" } });
         Assert.Equal("Techorama", techorama.Title);
     }
 
@@ -33,7 +33,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.SetDates(Day(2027, 10, 28), Day(2027, 10, 26), DateSource.Typed);
 
-        Assert.True(result is Error { Code: "events.knowledge-event.end-not-before-start" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.end-not-before-start" } });
         Assert.Null(techorama.End);
     }
 
@@ -44,7 +44,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.SetDates(Day(2027, 10, 26), end: null, source: null);
 
-        Assert.True(result is Error { Code: "events.knowledge-event.dates-name-their-source" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.dates-name-their-source" } });
         Assert.Null(techorama.Start);
     }
 
@@ -55,7 +55,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.MoveTo(KnowledgeEventState.Spotted);
 
-        Assert.True(result is Error { Code: "events.knowledge-event.state-moves-only-forward" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.state-moves-only-forward" } });
         Assert.Equal(KnowledgeEventState.Going, techorama.State);
     }
 
@@ -66,7 +66,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.Skip("Too far");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.skipped-only-before-attended" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.skipped-only-before-attended" } });
         Assert.Equal(KnowledgeEventState.Attended, techorama.State);
     }
 
@@ -77,7 +77,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.Skip("  ");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.skipped-has-a-reason" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.skipped-has-a-reason" } });
         Assert.Equal(KnowledgeEventState.Considering, techorama.State);
         Assert.Null(techorama.SkipReason);
     }
@@ -90,7 +90,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.Skip("Called off");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.harvested-and-skipped-are-final" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.harvested-and-skipped-are-final" } });
         Assert.Equal("Clashes with a holiday", techorama.SkipReason!.Text);
     }
 
@@ -102,7 +102,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.Remove();
 
-        Assert.True(result is Error { Code: "events.knowledge-event.removed-only-without-harvest-task" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.removed-only-without-harvest-task" } });
         Assert.False(techorama.IsRemoved);
     }
 
@@ -113,7 +113,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.SetVerdict("Worth it");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.verdict-waits-for-the-event" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.verdict-waits-for-the-event" } });
         Assert.Null(techorama.Verdict);
     }
 
@@ -125,7 +125,7 @@ public sealed class KnowledgeEventRuleProofs
 
         var result = techorama.LinkHarvestTask("harvest-2");
 
-        Assert.True(result is Error { Code: "events.knowledge-event.at-most-one-harvest-task" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.at-most-one-harvest-task" } });
         Assert.Equal("harvest-1", Assert.Single(techorama.Tasks).TaskId);
     }
 
@@ -156,7 +156,7 @@ public sealed class KnowledgeEventRuleProofs
             NoteLink.Create(NoteLinkKind.Brain, "areas/moved.md", null)));
 
         Assert.Null(thrown);
-        Assert.True(result is Error { Code: "events.knowledge-event.only-a-linked-note-is-replaced" });
+        Assert.True(result is Failure { Error: { Code: "events.knowledge-event.only-a-linked-note-is-replaced" } });
         Assert.Equal(linked, Assert.Single(techorama.Notes));
     }
 

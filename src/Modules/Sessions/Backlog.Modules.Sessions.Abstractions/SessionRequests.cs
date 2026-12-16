@@ -1,7 +1,4 @@
-using System.Runtime.CompilerServices;
-
-using Backlog.SharedKernel.Domain;
-
+using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -109,7 +106,7 @@ public sealed record SessionRequest(
     string? SessionId,
     DateTimeOffset CreatedAt,
     int? Rank = null,
-    ShipRequestTarget? Ship = null) : IEntity
+    ShipRequestTarget? Ship = null) : IEntity<Guid>
 {
     /// <summary>
     /// A request still Claimed when its lease ends reads as Requested to every reader, so
@@ -122,17 +119,11 @@ public sealed record SessionRequest(
 
     /// <summary>The state the request reads as at <paramref name="now"/>: a claim whose
     /// lease has ended reads as Requested.</summary>
-    public SessionRequestState StateAt(DateTimeOffset now)
-    {
-        var read = new StrongBox<SessionRequestState>(State);
-        ALapsedClaimReturnsTheRequestToRequested.Apply(read, (LeaseEndsAt, now), static (state, lease) =>
-        {
-            if (state.Value == SessionRequestState.Claimed && (lease.LeaseEndsAt is not { } end || end <= lease.now))
-                state.Value = SessionRequestState.Requested;
-        });
-
-        return read.Value;
-    }
+    public SessionRequestState StateAt(DateTimeOffset now) =>
+        ALapsedClaimReturnsTheRequestToRequested.Apply(State, (LeaseEndsAt, now), static (state, lease) =>
+            state == SessionRequestState.Claimed && (lease.LeaseEndsAt is not { } end || end <= lease.now)
+                ? SessionRequestState.Requested
+                : state);
 
     /// <summary>Whether the request is still waiting to be answered at
     /// <paramref name="now"/> — Requested, Claimed or Started — and so is the one a
@@ -378,12 +369,14 @@ public static class SessionRequests
         var who = Required(dispatcher, nameof(dispatcher));
         var state = request.StateAt(now);
 
-        if (OnlyARequestedRequestCanBeClaimed.Enforce(state) is Error notRequested)
+        var notRequestedVerdict = OnlyARequestedRequestCanBeClaimed.Enforce(state);
+        if (notRequestedVerdict is Failure { Error: var firstNotRequested })
         {
-            return SessionRequestOutcome.Refused(request, notRequested.Message);
+            return SessionRequestOutcome.Refused(request, firstNotRequested.Message);
         }
 
-        if (APausedQueueHandsOutNoRequest.Enforce(paused) is Error isPaused) return SessionRequestOutcome.Refused(request, isPaused.Message);
+        var isPausedVerdict = APausedQueueHandsOutNoRequest.Enforce(paused);
+        if (isPausedVerdict is Failure { Error: var isPausedFirst }) return SessionRequestOutcome.Refused(request, isPausedFirst.Message);
 
         return SessionRequestOutcome.Done(request with
         {
@@ -472,9 +465,10 @@ public static class SessionRequests
 
         var state = request.StateAt(now);
 
-        if (LinkedAndCancelledAreFinal.Enforce(state) is Error final)
+        var finalVerdict = LinkedAndCancelledAreFinal.Enforce(state);
+        if (finalVerdict is Failure { Error: var firstFinal })
         {
-            return SessionRequestOutcome.Refused(request, final.Message);
+            return SessionRequestOutcome.Refused(request, firstFinal.Message);
         }
 
         return SessionRequestOutcome.Done(Unclaimed(request) with { State = SessionRequestState.Cancelled });
@@ -488,14 +482,11 @@ public static class SessionRequests
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(held);
 
-        var open = new StrongBox<SessionRequest?>();
-        OneOpenRequestPerEntryOrPlan.Apply(open, (candidate, held, now), static (found, ask) =>
-            found.Value = ask.held
+        return OneOpenRequestPerEntryOrPlan.Apply((SessionRequest?)null, (candidate, held, now), static (_, ask) =>
+            ask.held
                 .Where(request => request.IsOpenAt(ask.now) && request.HasSameTargetAs(ask.candidate))
                 .OrderBy(request => request.CreatedAt)
                 .FirstOrDefault());
-
-        return open.Value;
     }
 
     /// <summary>The Requested requests among <paramref name="held"/>, a lapsed claim
@@ -572,9 +563,10 @@ public static class SessionRequests
 
         var state = moving.StateAt(now);
 
-        if (OnlyARequestedRequestMoves.Enforce(state) is Error notRequested)
+        var notRequestedVerdict = OnlyARequestedRequestMoves.Enforce(state);
+        if (notRequestedVerdict is Failure { Error: var firstNotRequested })
         {
-            return new SessionQueueMove(SessionRequestOutcome.Refused(moving, notRequested.Message), []);
+            return new SessionQueueMove(SessionRequestOutcome.Refused(moving, firstNotRequested.Message), []);
         }
 
         // Every open request is ranked, not only the Requested ones: a Claimed or Started

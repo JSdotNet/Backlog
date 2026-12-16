@@ -47,6 +47,7 @@
     -->
     <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
     <NoWarn>$(NoWarn);CS8524</NoWarn>
+
   </PropertyGroup>
 
   <!-- On a runner only: it maps the source paths in the PDBs, which a debugger

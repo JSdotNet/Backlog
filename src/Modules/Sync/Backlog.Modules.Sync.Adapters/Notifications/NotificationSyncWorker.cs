@@ -243,7 +243,7 @@ public sealed partial class NotificationSyncWorker : IDisposable, INotificationN
             LastError = result switch
             {
                 Ok<NotificationSyncSummary>(var summary) => Completed(summary),
-                Error error => Failed(error),
+                Failure { Error: var error } => Failed(error),
             };
 
             string? Completed(NotificationSyncSummary summary)

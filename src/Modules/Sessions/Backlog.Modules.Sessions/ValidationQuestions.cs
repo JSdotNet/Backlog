@@ -154,7 +154,7 @@ internal static partial class ValidationQuestions
                         ["closed"] = false,
                         ["armed"] = false
                     },
-                    Error error => NotPublished(error),
+                    Failure { Error: var error } => NotPublished(error),
                 };
 
                 if (question is not null) run[Key] = question;
@@ -173,9 +173,9 @@ internal static partial class ValidationQuestions
                 {
                     var closed = await port.CloseAsync(open, SessionNotificationSubjects.ValidationDecidedReason, cancellationToken).ConfigureAwait(false);
 
-                    if (closed is Error error)
+                    if (closed is Failure { Error: var firstError })
                     {
-                        QuestionNotClosed(logger, runId, error.Message);
+                        QuestionNotClosed(logger, runId, firstError.Message);
                     }
 
                     asked!["closed"] = true;

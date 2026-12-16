@@ -11,7 +11,7 @@ A skill a person starts as `/loop /<plugin>:<name>`, from `backlog-tools` or a p
 | --- | --- | --- |
 | `dispatch-sessions` | `📡 SESSION DISPATCHER` | `dispatcher` |
 | `orchestrator` | `🛰️ ORCHESTRATOR` | `dispatcher` |
-| `project-manager` | `📋 PROJECT MANAGER` | — |
+| `project-manager` | `📋 PROJECT MANAGER` | `project-manager` |
 | `tend-brain` | `🧠 BRAIN TENDER` | `brain-tender` |
 | `track-goals` | `🎯 GOAL TRACKER` | — |
 

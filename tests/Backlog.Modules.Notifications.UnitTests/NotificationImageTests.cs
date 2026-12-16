@@ -71,9 +71,9 @@ public sealed class NotificationImageTests
     [Fact]
     public void More_than_six_screenshots_are_refused()
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [.. Files(7)] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [.. Files(7)] }, Now).Value).Error;
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 
     [Theory]
@@ -82,17 +82,17 @@ public sealed class NotificationImageTests
     [InlineData("")]
     public void A_screenshot_of_a_type_off_the_list_is_refused(string contentType)
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { ContentType = contentType }] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { ContentType = contentType }] }, Now).Value).Error;
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 
     [Fact]
     public void A_screenshot_over_five_megabytes_is_refused()
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { SizeBytes = 5 * 1024 * 1024 + 1 }] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { SizeBytes = 5 * 1024 * 1024 + 1 }] }, Now).Value).Error;
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 
     [Theory]
@@ -102,9 +102,9 @@ public sealed class NotificationImageTests
     {
         var path = absolute ? Board.Path : Path.Combine("shots", "board.png");
 
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { Name = name, Path = path }] }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { Name = name, Path = path }] }, Now).Value).Error;
 
-        Assert.Equal("notification.image_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.AtMostSixScreenshots, "notification.image_invalid", result);
     }
 
     [Theory]
@@ -130,7 +130,7 @@ public sealed class NotificationImageTests
         var name = "two" + (char)lineBreak + "lines.png";
 
         Assert.False(NotificationImage.IsAllowedName(name));
-        Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { Name = name }] }, Now).Value);
+        Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { Name = name }] }, Now).Value);
     }
 
     [Fact]

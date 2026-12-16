@@ -40,7 +40,7 @@ public sealed class SetGoalCommandHandler(GoalChanges changes, TimeProvider cloc
         return created switch
         {
             Ok<Goal>(var goal) => await changes.AddAsync(goal, cancellationToken).ConfigureAwait(false),
-            Error error => error,
+            Failure failure => failure,
         };
     }
 
@@ -51,7 +51,7 @@ public sealed class SetGoalCommandHandler(GoalChanges changes, TimeProvider cloc
 
         // Checked whole on a copy first, so a refused outcome never leaves a renamed goal.
         var check = Goal.Create(command.GoalId, command.Request.Title, command.Request.Outcome, command.Request.DueDate);
-        if (check is Error error) return Task.FromResult(Result.Failure<GoalDto>(error));
+        if (check is Failure failure) return Task.FromResult<Result<GoalDto>>(failure);
 
         return changes.ChangeAsync(
             command.GoalId,
@@ -64,10 +64,13 @@ public sealed class SetGoalCommandHandler(GoalChanges changes, TimeProvider cloc
                     goal.ChangeDueDate(command.Request.DueDate),
                 };
 
-                var failed = steps.Select(step => step.Value).OfType<Error>().ToList();
+                var failed = steps
+                    .Select(step => step.Value)
+                    .OfType<Failure>()
+                    .ToList();
                 return failed.Count == 0
                     ? Result.Success<IReadOnlyList<Goal>>([])
-                    : Result.Failure<IReadOnlyList<Goal>>(failed[0]);
+                    : failed[0];
             },
             cancellationToken);
     }

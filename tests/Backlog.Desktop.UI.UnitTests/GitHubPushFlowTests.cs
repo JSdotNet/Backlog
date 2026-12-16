@@ -507,7 +507,7 @@ public sealed class GitHubPushFlowTests : IDisposable
             "# Ship it\n`prompt` `!in-progress` `repo:backlog`\n\nDo it. The agent's note.\n\n## Step one\n`task` `!in-progress`\n",
             0,
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(agentWrote.Value);
+        Assert.IsNotType<Failure>(agentWrote.Value);
         await harness.State.ReloadFromStoreAsync();
         Assert.NotSame(row, harness.State.Rows.Single(r => r.Id == id));
 
@@ -1138,7 +1138,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     public async Task A_pull_request_of_an_archived_repository_is_not_read()
     {
         var harness = Build("JSdotNet/Backlog", "JSdotNet/Other");
-        Assert.Null(harness.Settings.SetRepositoryArchived("JSdotNet/Other", archived: true));
+        Assert.IsType<Ok>(harness.Settings.SetRepositoryArchived("JSdotNet/Other", archived: true).Value);
         var row = await WriteEntryAsync(harness.State, "# Add GitHub support\n`task` `!done` `repo:backlog`\n");
         var archived = new EntryPullRequestLink("JSdotNet/Other", 2001);
         row.PullRequestLinks = [archived];

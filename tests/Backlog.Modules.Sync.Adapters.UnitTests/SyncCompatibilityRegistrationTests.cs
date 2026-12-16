@@ -46,7 +46,7 @@ public sealed class SyncCompatibilityRegistrationTests
 
         var answer = await host.CallAsync(client);
 
-        var error = Assert.IsType<Error>(answer.Value);
+        var error = Assert.IsType<Failure>(answer.Value).Error;
         Assert.Equal(SyncErrorCodes.ClientOutdated, error.Code);
         Assert.Equal(SyncCompatibility.UpdateRequiredMessage, error.Message);
         Assert.All(host.Wire.Requests, request => Assert.Equal("/", request.Path));
@@ -85,7 +85,7 @@ public sealed class SyncCompatibilityRegistrationTests
 
         var answer = await host.CallAsync(nameof(TaskSyncClient));
 
-        Assert.True(answer is Ok, answer is Error error ? error.Message : null);
+        Assert.True(answer is Ok, answer is Failure failure ? failure.Error.Message : null);
         Assert.Contains(host.Wire.Requests, request => request.Path == SyncRoutes.Absolute(SyncRoutes.Tasks));
     }
 
@@ -182,7 +182,7 @@ public sealed class SyncCompatibilityRegistrationTests
         private static Result Outcome<TValue>(Result<TValue> result) => result switch
         {
             Ok<TValue> => Result.Success(),
-            Error error => error,
+            Failure failure => failure,
         };
     }
 }

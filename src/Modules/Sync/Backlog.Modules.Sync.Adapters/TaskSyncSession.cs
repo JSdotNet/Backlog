@@ -214,7 +214,7 @@ public sealed class TaskSyncSession
             Error? failure = response switch
             {
                 Ok<PushTasksResponse>(var answer) => Sent(answer),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
 
@@ -263,7 +263,7 @@ public sealed class TaskSyncSession
             Error? failure = sent switch
             {
                 Ok<int>(var notesPushed) => Counted((notesPushed, 0)),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
         }
@@ -289,7 +289,7 @@ public sealed class TaskSyncSession
                 Error? failure = response switch
                 {
                     Ok<PushTasksResponse>(var answer) => await AcknowledgedAsync(answer).ConfigureAwait(false),
-                    Error error => error,
+                    Failure { Error: var error } => error,
                 };
                 if (failure is { } failed) return failed;
 
@@ -322,7 +322,7 @@ public sealed class TaskSyncSession
             Error? failure = documents switch
             {
                 Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
         }
@@ -333,7 +333,7 @@ public sealed class TaskSyncSession
             Error? failure = documents switch
             {
                 Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
         }
@@ -344,7 +344,7 @@ public sealed class TaskSyncSession
             Error? failure = documents switch
             {
                 Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
         }
@@ -353,7 +353,7 @@ public sealed class TaskSyncSession
         return retired switch
         {
             Ok<int>(var retiredCount) => Result.Success(new TaskSyncSummary(pushed + retiredCount, 0, 0, 0, _time.GetUtcNow()) { Refused = refused }),
-            Error retiredError => retiredError,
+            Failure failure => failure,
         };
 
         // Null once the counts are added, so the push goes on to the next kind.
@@ -432,7 +432,7 @@ public sealed class TaskSyncSession
             Error? failure = response switch
             {
                 Ok<PushTasksResponse>(var answer) => Sent(answer),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
 
@@ -490,7 +490,7 @@ public sealed class TaskSyncSession
         return response switch
         {
             Ok<PushTasksResponse>(var answer) => Sent(answer),
-            Error error => error,
+            Failure failure => failure,
         };
 
         Result<int> Sent(PushTasksResponse answer)
@@ -571,7 +571,7 @@ public sealed class TaskSyncSession
             Error? failure = page switch
             {
                 Ok<PullTasksResponse>(var feed) => await AppliedAsync(feed).ConfigureAwait(false),
-                Error error => StartedOverOr(error),
+                Failure { Error: var error } => StartedOverOr(error),
             };
             if (failure is { } failed) return failed;
         }
@@ -652,7 +652,7 @@ public sealed class TaskSyncSession
         return push switch
         {
             Ok<TaskSyncSummary>(var pushSummary) => await PullAfterAsync(pushSummary).ConfigureAwait(false),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<TaskSyncSummary>> PullAfterAsync(TaskSyncSummary pushSummary)
@@ -661,7 +661,7 @@ public sealed class TaskSyncSession
             return pull switch
             {
                 Ok<TaskSyncSummary>(var pullSummary) => await AnsweredAsync(pushSummary, pullSummary).ConfigureAwait(false),
-                Error error => error,
+                Failure failure => failure,
             };
         }
 
@@ -680,7 +680,7 @@ public sealed class TaskSyncSession
                 Error? failure = documents switch
                 {
                     Ok<(int Pushed, int Refused)>(var counts) => Answered(counts.Pushed),
-                    Error error => error,
+                    Failure { Error: var error } => error,
                 };
                 if (failure is { } failed) return failed;
 
@@ -688,7 +688,7 @@ public sealed class TaskSyncSession
                 Error? retiredFailure = retired switch
                 {
                     Ok<int>(var retiredCount) => Answered(retiredCount),
-                    Error retiredError => retiredError,
+                    Failure { Error: var retiredError } => retiredError,
                 };
                 if (retiredFailure is { } retiredFailed) return retiredFailed;
             }
@@ -741,7 +741,7 @@ public sealed class TaskSyncSession
             Error? failure = response switch
             {
                 Ok<PushTasksResponse>(var answer) => await MarkedAsync(answer).ConfigureAwait(false),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
 

@@ -889,10 +889,10 @@
 
             var result = await AsPersonAsync($"planning +{imported.Tag}", () => Planning.ImportPlanItemsAsync([entry], [imported.Effort]));
 
-            if (result is Error error)
+            if (result is Failure { Error: var failed })
             {
                 _shelfRefused = true;
-                _shelfNews = $"+{row.Tag} could not be planned: {error.Message}";
+                _shelfNews = $"+{row.Tag} could not be planned: {failed.Message}";
                 return;
             }
 
@@ -1128,9 +1128,9 @@
                 submission.Tag,
                 submission.KnowledgeRefs));
 
-        if (saved is Error error)
+        if (saved is Failure { Error: var failed })
         {
-            _editor?.Refuse(error.Message);
+            _editor?.Refuse(failed.Message);
             return;
         }
 
@@ -1146,9 +1146,9 @@
 
         var removed = await AsPersonAsync("deleting a roadmap item", () => Planning.RemoveItemAsync(itemId));
 
-        if (removed is Error error)
+        if (removed is Failure { Error: var failed })
         {
-            _editor?.Refuse(error.Message);
+            _editor?.Refuse(failed.Message);
             return;
         }
 
@@ -1180,9 +1180,9 @@
                 null,
                 submission.IsPlanWide));
 
-        if (saved is Error error)
+        if (saved is Failure { Error: var failed })
         {
-            _dateEditor?.Refuse(error.Message);
+            _dateEditor?.Refuse(failed.Message);
             return;
         }
 
@@ -1197,9 +1197,9 @@
 
         var removed = await AsPersonAsync("deleting a roadmap date", () => Planning.RemoveMilestoneAsync(milestoneId));
 
-        if (removed is Error error)
+        if (removed is Failure { Error: var failed })
         {
-            _dateEditor?.Refuse(error.Message);
+            _dateEditor?.Refuse(failed.Message);
             return;
         }
 
@@ -1225,7 +1225,12 @@
 
         await Load();
 
-        if (result is Error error)
+        Error? refused = result switch
+        {
+            Failure failure => failure.Error,
+            _ => null,
+        };
+        if (refused is { } error)
         {
             // Whichever dialog raised it: a milestone waits on things just as an item
             // does, and the refusal has to land where the person is looking.
@@ -1279,7 +1284,7 @@
         // Reload either way. On success the plan is the truth; on failure the
         // redraw is what puts the bar back where it was, so a refused change never
         // leaves the chart showing something that was not stored.
-        if (rescheduled is Error error) _error = error.Message;
+        if (rescheduled is Failure { Error: var failed }) _error = failed.Message;
 
         await Load();
     }
@@ -1326,9 +1331,9 @@
 
         var result = await AsPersonAsync("handing a roadmap end back to the forecast", () => Planning.UnpinItemEndAsync(itemId));
 
-        if (result is Error error)
+        if (result is Failure { Error: var failed })
         {
-            _editor?.Refuse(error.Message);
+            _editor?.Refuse(failed.Message);
             return;
         }
 
@@ -1411,9 +1416,9 @@
 
             _error = null;
             var completed = await AsPersonAsync("completing a roadmap item", () => Planning.CompleteItemAsync(itemId, TodayOrNow));
-            if (completed is Error error)
+            if (completed is Failure { Error: var failed })
             {
-                _error = error.Message;
+                _error = failed.Message;
                 return;
             }
 
@@ -1441,9 +1446,9 @@
         _error = null;
 
         var result = await AsPersonAsync(label, write);
-        if (result is Error error)
+        if (result is Failure { Error: var failed })
         {
-            _editor?.Refuse(error.Message);
+            _editor?.Refuse(failed.Message);
             return;
         }
 
@@ -1493,7 +1498,7 @@
         if (_error is null)
         {
             var added = await AsPersonAsync("adding a roadmap dependency", () => Planning.AddDependencyAsync(waiting.Value, dependsOn.Value));
-            if (added is Error error) _error = error.Message;
+            if (added is Failure { Error: var failed }) _error = failed.Message;
         }
 
         await Load();

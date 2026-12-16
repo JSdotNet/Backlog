@@ -400,3 +400,107 @@ test('a rule on a chapter that is no invariant blocks', async () => {
     assert.ok(result.blocking.length >= 1, blockingText(result));
     assert.match(blockingText(result), /`rule`/);
 });
+
+// Local ADR 0079 §6: an invariant is ruled, open or structure, exactly one of
+// the three, and a structure invariant names what holds it and has no rule.
+
+const INVARIANTS_PATH = '.devbook/domain/sample/domain.order.invariants.md';
+
+/** An invariants document with one `### Invariant:` chapter carrying `fields`
+ *  in its meta and `enforcedAt` as its `Enforced at:` line, when given. */
+function invariant(fields, enforcedAt) {
+    return [
+        '# Invariants',
+        '',
+        meta({ type: 'invariants' }),
+        '',
+        '### Invariant: An order is confirmed once',
+        '',
+        meta({ type: 'invariant', ...fields }),
+        '',
+        'An order that is confirmed cannot be confirmed again.',
+        '',
+        ...(enforcedAt === undefined ? [] : [`Enforced at: ${enforcedAt}`, '']),
+        '## The next section',
+        '',
+        'Enforced at: open',
+        ''
+    ].join('\n');
+}
+
+test('a ruled invariant passes', async () => {
+    const result = await checkFixture(
+        INVARIANTS_PATH,
+        invariant({ rule: 'ordering.order.confirm-once' }, '`OrderRules.ConfirmOnce`, in `Order.Confirm()`')
+    );
+    assert.equal(result.blocking.length, 0, blockingText(result));
+});
+
+test('an open invariant passes', async () => {
+    const result = await checkFixture(INVARIANTS_PATH, invariant({}, 'open'));
+    assert.equal(result.blocking.length, 0, blockingText(result));
+});
+
+test('a structure invariant passes, a computed-shape one naming its ordinary test', async () => {
+    const shape = await checkFixture(INVARIANTS_PATH, invariant({}, 'structure — the type itself, which has no mutator'));
+    assert.equal(shape.blocking.length, 0, blockingText(shape));
+
+    const computed = await checkFixture(
+        INVARIANTS_PATH,
+        invariant({}, 'structure — `Order.Total()`; its ordinary test is `OrderTests.The_total_sums_the_lines`')
+    );
+    assert.equal(computed.blocking.length, 0, blockingText(computed));
+});
+
+test('an invariant with none of the three blocks, naming the chapter', async () => {
+    const result = await checkFixture(INVARIANTS_PATH, invariant({}, '`Order.Confirm()`, which refuses a second confirm'));
+    assert.equal(result.blocking.length, 1, blockingText(result));
+    assert.match(blockingText(result), /domain\.order\.invariants\.md:7: invariant "An order is confirmed once" carries none of/);
+
+    // An `Enforced at: open` in a later section is not this chapter's.
+    const missing = await checkFixture(INVARIANTS_PATH, invariant({}));
+    assert.equal(missing.blocking.length, 1, blockingText(missing));
+});
+
+test('a structure invariant that also carries a rule blocks', async () => {
+    const result = await checkFixture(
+        INVARIANTS_PATH,
+        invariant({ rule: 'ordering.order.confirm-once' }, 'structure — the type itself')
+    );
+    assert.equal(result.blocking.length, 1, blockingText(result));
+    assert.match(blockingText(result), /carries both a `rule:` meta field and `Enforced at: structure`/);
+});
+
+test('a ruled invariant marked open blocks', async () => {
+    const result = await checkFixture(INVARIANTS_PATH, invariant({ rule: 'ordering.order.confirm-once' }, 'open'));
+    assert.equal(result.blocking.length, 1, blockingText(result));
+    assert.match(blockingText(result), /more than one of `rule`, `open`/);
+});
+
+test('a structure line that names nothing holding it blocks', async () => {
+    const result = await checkFixture(INVARIANTS_PATH, invariant({}, 'structure'));
+    assert.equal(result.blocking.length, 1, blockingText(result));
+    assert.match(blockingText(result), /without `— <what holds it>`/);
+});
+
+test('the command exits 1 on an invariant with none of the three', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'devbook-check-'));
+    try {
+        const file = join(root, ...INVARIANTS_PATH.split('/'));
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, invariant({}, '`Order.Confirm()`'), 'utf8');
+
+        const run = spawnSync(process.execPath, [SCRIPT, '--root', root], { encoding: 'utf8' });
+        assert.equal(run.status, 1, `${run.stdout}${run.stderr}`);
+        assert.match(run.stdout, /"An order is confirmed once" carries none of/);
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
+test('an invariant quoted in a longer fence is skipped, and the one after it is still checked', async () => {
+    const quoted = ['````markdown', '### Invariant: Quoted', '```meta', 'type: invariant', '```', '````', ''].join('\n');
+    const result = await checkFixture(INVARIANTS_PATH, `${quoted}\n${invariant({}, 'structured by `Order`')}`);
+    assert.equal(result.blocking.length, 1, blockingText(result));
+    assert.match(blockingText(result), /"An order is confirmed once" carries none of/);
+});

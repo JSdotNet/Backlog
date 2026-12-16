@@ -236,9 +236,9 @@
         try
         {
             var done = await _source.ActAsync(action, _disposed.Token);
-            if (done is Error error)
+            if (done is Failure { Error: var failed })
             {
-                _message = error.Message;
+                _message = failed.Message;
                 return;
             }
 

@@ -52,9 +52,9 @@ public sealed class NotificationOriginTests
     [InlineData("   ")]
     public void An_origin_without_a_system_is_refused(string system)
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = new NotificationOrigin(system, "Pairing") }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = new NotificationOrigin(system, "Pairing") }, Now).Value).Error;
 
-        Assert.Equal("notification.origin_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.origin_invalid", result);
     }
 
     [Theory]
@@ -70,9 +70,9 @@ public sealed class NotificationOriginTests
             askedBy == 0 ? null : new string('a', askedBy),
             via == 0 ? null : new string('v', via));
 
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = origin }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = origin }, Now).Value).Error;
 
-        Assert.Equal("notification.content_too_long", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.content_too_long", result);
     }
 
     [Fact]
@@ -103,9 +103,9 @@ public sealed class NotificationOriginTests
             _ => new NotificationOrigin("Backlog", Via: broken),
         };
 
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = origin }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = origin }, Now).Value).Error;
 
-        Assert.Equal("notification.origin_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.origin_invalid", result);
     }
 
     [Theory]
@@ -115,9 +115,9 @@ public sealed class NotificationOriginTests
     [InlineData("ftp://example.test/q")]
     public void A_link_that_is_not_http_or_https_is_refused(string link)
     {
-        var result = Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = new NotificationOrigin("spec-manager", OpenLink: link) }, Now).Value);
+        var result = Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Origin = new NotificationOrigin("spec-manager", OpenLink: link) }, Now).Value).Error;
 
-        Assert.Equal("notification.origin_invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.OriginStaysWithinBounds, "notification.origin_invalid", result);
     }
 
     [Fact]

@@ -44,7 +44,7 @@ public sealed class KnowledgeEventRelinkTests
 
         var result = techorama.ReplaceNoteLink(Moved, Found);
 
-        Assert.Equal("events.knowledge-event.only-a-linked-note-is-replaced", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.only-a-linked-note-is-replaced", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal(["areas/learning/aspire.md"], techorama.Notes.Select(note => note.Reference));
     }
 

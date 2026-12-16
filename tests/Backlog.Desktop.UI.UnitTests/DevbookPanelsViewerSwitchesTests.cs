@@ -181,11 +181,11 @@ public sealed class DevbookPanelsViewerSwitchesTests : IDisposable
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
-        Assert.Null(gitHub.SetRepositories([Assert.Single(repositories) with
+        Assert.IsType<Ok>(gitHub.SetRepositories([Assert.Single(repositories) with
         {
             CloneDirectory = root,
             DevbookFolders = DevbookFolderSetting.Defaults()
-        }]));
+        }]).Value);
 
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
         Assert.Null(features.SetEnabled(DevbookFeatures.Editing, editing));

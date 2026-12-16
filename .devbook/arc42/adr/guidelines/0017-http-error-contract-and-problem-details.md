@@ -1,8 +1,8 @@
 # ADR 0017: HTTP error contract and Problem Details
 
 ```meta
-date: 2026-11-26
-related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+date: 2026-12-15
+related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 ```
 
 Inherited from the organization's ADR 0017 (decided 2026-06-04,
@@ -102,9 +102,15 @@ field. Domain invariants stay enforced in the domain model regardless.
   `UseExceptionHandler()` and `UseStatusCodePages()` mean an unhandled exception
   and a framework-generated `401` come back in the same shape a handler's `409`
   does, and the `traceId` extension is added by one customization so it is on all
-  of them. What is left is narrower than "no middleware": no failure carries the
-  optional `errors` extension keyed by field, because the edge checks refuse on
-  the first thing they find rather than collecting.
+  of them.
+- **A request a rule refused carries the `errors` extension.**
+  `SyncResults.ValidationProblem` answers a task, session, annotation or devbook
+  subject push over its cap, and a devbook subject push out of bounds, as a `400` whose `errors` is keyed by the request field the rule was
+  about, beside the `type` and `code` every problem from this service carries. Its
+  edge checks still refuse on the first rule they find rather than collecting, so
+  `errors` holds one field, and its `code` is one `SyncErrorCodes` publishes. A
+  domain rule's id is not a published code: this edge translates it to one
+  ([local ADR 0079 §3](../0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#3-behaviour-returns-result-coded-by-the-rule-id)).
 - **The `status: proposed` marker above is stale**, and so is the sentence under
   it saying nothing in the code applies this decision. Promoting it to `active`
   is a decision rather than a correction, so it is left alone here and named as
@@ -117,6 +123,7 @@ field. Domain invariants stay enforced in the domain model regardless.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-15 | Recorded that a request a rule refused answers with the field-keyed `errors` extension through `SyncResults.ValidationProblem`. | Plan `proven-domain-rules` (#2292) gave the sync pushes' cap and bounds refusals that answer, and this record still said no failure carried it. |
 | 2026-11-26 | Recorded the OAuth 2.1 authorization server's endpoints as the exception: they answer RFC 6749 error bodies. | Local ADR 0058 §8 makes the exception, and this record still said every endpoint. |
 | 2026-09-07 | Applied to every endpoint of `Backlog.Modules.Sync.Api`: codes declared in `SyncErrorCodes`, with central exception handling and status code pages. | The Cosmos task replica added the task sync endpoints and their error codes. |
 | 2026-09-07 | Applied first through `Endpoints/SyncResults.cs`, with a `code` extension per failure. | Device pairing and short-lived device tokens needed a failure contract. |

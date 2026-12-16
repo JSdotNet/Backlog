@@ -1,21 +1,36 @@
-// The project manager's decisions (skills/project-manager/assets/pm-logic.mjs): the answer routing
-// of local ADR 0080 §3 and the next ready entry it queues.
+// The project manager's decisions (skills/project-manager/assets/pm-logic.mjs) and its steps
+// (pm-call.mjs) under local ADR 0080 §2–§3: its check-in, the answer routing, watching and steering
+// its sessions, following up a blocked run, the gates it may approve, reviewing its pull requests,
+// closing merged entries and the digest. It queues nothing, and writes nothing to GitHub.
 //   node --test plugins/backlog-herdr/tests/project-manager.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { memoryInbox, routeInbox } from "../skills/orchestrator/assets/orchestrator-logic.mjs";
-import { aboutOf, holdsOf, nextReady, passUpOf, returnedOf, routeAll, routeQuestion, sessionOf, takenEntries } from "../skills/project-manager/assets/pm-logic.mjs";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { endpointOf, outcomeOf } from "../skills/project-manager/assets/pm-grant.mjs";
+import * as logic from "../skills/project-manager/assets/pm-logic.mjs";
+
+const {
+  aboutOf, blockedOf, checkInOf, closableEntries, closingPullRequests, answerArgsOf, digestLineOf, DIGEST_KINDS, entryHintOf, mergedSinceOf,
+  passUpOf, projectManagerGrantOf, repeatedStageOf, returnedOf, routeAll, routeQuestion, sessionOf, steerRefusal, stuckOf, watchListOf,
+  childStateOf, planChildRecordsOf,
+} = logic;
 
 const REPO = "JSdotNet/Backlog";
 const MINE = "11111111-1111-4111-8111-111111111111";
 const THEIRS = "22222222-2222-4222-8222-222222222222";
 const context = { repository: REPO, sessions: new Set([MINE]), repositories: [REPO, "JSdotNet/devbook-marketplace"] };
 
-const question = (title, { session = MINE, summary = "", id = "q1", sourceContext = "sessions" } = {}) => ({
+const question = (title, { session = MINE, summary = "", id = "q1", sourceContext = "sessions", held = true } = {}) => ({
   id,
   title,
   summary,
   sourceContext,
+  held,
   subject: session ? { context: "sessions", type: "session", id: session } : null,
 });
 
@@ -24,6 +39,12 @@ test("a question its plan or chapters can settle is the project manager's to ans
   assert.equal(r.mine, true);
   assert.equal(r.route, "answer");
   assert.equal(r.session, MINE);
+});
+
+test("a question no longer held — its hold ended and Backlog published it — is the person's", () => {
+  const r = routeQuestion(question("Which folder should the new mod live in?", { held: false }), context);
+  assert.equal(r.route, "person");
+  assert.match(r.why, /hold ended/);
 });
 
 test("a question of another repository's session is left alone", () => {
@@ -145,46 +166,691 @@ test("a passed-up file round-trips through the orchestrator's routeInbox and bac
   assert.match(back[1].reason, /kill switch/);
 });
 
-test("a plan's entry is held for its plan, not queued alone", () => {
-  const { entry: next, held } = nextReady({ entries: [entry("p1", { planId: "plan-1" }), entry("e2")], repository: REPO });
-  assert.equal(next.id, "e2");
-  assert.deepEqual(held, [{ id: "p1", title: "p1", why: "plan", plan: "plan-1" }]);
+// ── It queues nothing (ADR 0080 §2) ─────────────────────────────────────────────────────────
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SKILL = path.join(HERE, "..", "skills", "project-manager");
+const PM_CALL = path.join(SKILL, "assets", "pm-call.mjs");
+
+test("the project manager has no queueing left: no nextReady, no queue command, no start_session", () => {
+  assert.equal("nextReady" in logic, false);
+  assert.equal("takenEntries" in logic, false);
+  const call = fs.readFileSync(PM_CALL, "utf8");
+  assert.doesNotMatch(call, /call\([^)]*"start_session"|case "queue"/);
+  const skill = fs.readFileSync(path.join(SKILL, "SKILL.md"), "utf8");
+  assert.doesNotMatch(skill, /\*\*Queue\.\*\*|pm-call\.mjs queue/);
 });
 
-const entry = (id, over = {}) => ({ id, title: id, type: "prompt", status: "ready", repositories: [REPO], dependsOn: [], ...over });
+// ── The check-in and the grant ──────────────────────────────────────────────────────────────
 
-test("the next entry is the first ready prompt of the repository whose dependencies are done", () => {
-  const entries = [
-    entry("done-1", { status: "done" }),
-    entry("task-1", { type: "task" }),
-    entry("other-repo", { repositories: ["JSdotNet/Other"] }),
-    entry("waits", { dependsOn: ["in-progress-1"] }),
-    entry("in-progress-1", { status: "in_progress" }),
-    entry("next", { dependsOn: ["done-1"] }),
-    entry("later"),
+test("stop or the kill switch ends the tick; pause skips it; a paused repository does neither", () => {
+  assert.equal(checkInOf({ command: "stop" }, REPO).stop, true);
+  assert.equal(checkInOf({ command: null, limits: { killSwitch: true } }, REPO).stop, true);
+  const paused = checkInOf({ command: "pause" }, REPO);
+  assert.deepEqual([paused.stop, paused.pause], [false, true]);
+  const repoPaused = checkInOf({ limits: { pausedRepositories: [{ repository: "jsdotnet/backlog" }] } }, REPO);
+  assert.deepEqual([repoPaused.stop, repoPaused.pause, repoPaused.repositoryPaused], [false, false, true]);
+});
+
+test("the grant is the one the app recorded for its repository, matched without regard to case", () => {
+  const settings = JSON.stringify({ mcpServer: { port: 6001, grants: { manager: "g_m", projectManagers: { "jsdotnet/backlog": "g_pm", "JSdotNet/Other": "g_o" } } } });
+  assert.equal(projectManagerGrantOf(settings, REPO), "g_pm");
+  assert.equal(projectManagerGrantOf(settings, "JSdotNet/None"), null);
+  assert.equal(projectManagerGrantOf("{not json", REPO), null);
+  assert.deepEqual(endpointOf({}, settings, REPO), { url: "http://127.0.0.1:6001/mcp", grant: "g_pm" });
+  assert.equal(endpointOf({ BACKLOG_MCP_PORT: "7000" }, settings, REPO).url, "http://127.0.0.1:7000/mcp");
+});
+
+test("a call refused for another repository comes back as the reason", () => {
+  assert.match(outcomeOf(403, "", REPO).refused, /project manager grant of JSdotNet\/Backlog/);
+  const refused = JSON.stringify({ jsonrpc: "2.0", id: 1, error: { message: "The project manager of JSdotNet/Backlog reaches no other repository." } });
+  assert.match(outcomeOf(200, refused, REPO).refused, /no other repository/);
+  const ok = JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { command: null } } });
+  assert.deepEqual(outcomeOf(200, ok, REPO), { result: { command: null } });
+});
+
+// ── Watching and steering (ADR 0080 §2.4–§2.5) ──────────────────────────────────────────────
+
+const NOW = Date.parse("2026-12-15T12:00:00Z");
+const ago = (minutes) => new Date(NOW - minutes * 60_000).toISOString();
+const session = (over = {}) => ({ id: MINE, title: "orchestrator-pm-roles:4 - Rework the tick", worktree: "D:/w/x", state: "running", lastActivityAt: ago(5), ...over });
+const liveRun = (stages) => ({ id: "run-1", status: "in_progress", inProgress: true, updatedAt: ago(1), stages });
+
+test("a session idle for `stall` minutes is stalled; a moving, waiting or finished one is not", () => {
+  assert.equal(stuckOf({ session: session(), now: NOW }), null);
+  const stalled = stuckOf({ session: session({ lastActivityAt: ago(31) }), now: NOW });
+  assert.deepEqual([stalled.why, stalled.idleMinutes, stalled.steer], ["stalled", 31, true]);
+  assert.equal(stuckOf({ session: session({ lastActivityAt: ago(31) }), now: NOW, stallMinutes: 45 }), null);
+  assert.equal(stuckOf({ session: session({ lastActivityAt: ago(90), state: "waiting" }), now: NOW }), null);
+  assert.equal(stuckOf({ session: session({ lastActivityAt: ago(90), state: "finished" }), now: NOW }), null);
+});
+
+test("a run going round one stage is repeating, however recent its activity", () => {
+  const runs = [liveRun([{ name: "Implement", status: "in_progress", doneCount: 2 }, { name: "Review", status: "done", doneCount: 2 }])];
+  const stuck = stuckOf({ session: session(), runs, now: NOW });
+  assert.deepEqual([stuck.why, stuck.stage, stuck.passes, stuck.run], ["repeating", "Implement", 3, "run-1"]);
+  assert.equal(repeatedStageOf(liveRun([{ name: "Review", status: "done", doneCount: 2 }])), null);
+  // A finished run's passes are history, not a loop.
+  assert.equal(stuckOf({ session: session(), runs: [{ ...runs[0], status: "done", inProgress: false }], now: NOW }), null);
+});
+
+test("one stuck spell is steered once: a later stall or a further pass may be steered again", () => {
+  const s = session({ lastActivityAt: ago(40) });
+  assert.equal(stuckOf({ session: s, now: NOW, steered: { why: "stalled", at: ago(10) } }).steer, false);
+  assert.equal(stuckOf({ session: s, now: NOW, steered: { why: "stalled", at: ago(60) } }).steer, true);
+  const runs = [liveRun([{ name: "Implement", status: "done", doneCount: 3 }])];
+  assert.equal(stuckOf({ session: session(), runs, now: NOW, steered: { why: "repeating", stage: "Implement", passes: 3 } }).steer, false);
+  const further = [liveRun([{ name: "Implement", status: "in_progress", doneCount: 3 }])];
+  assert.equal(stuckOf({ session: session(), runs: further, now: NOW, steered: { why: "repeating", stage: "Implement", passes: 3 } }).steer, true);
+});
+
+test("a steer nudges or relays a fact; it never answers a gate, stops a session, changes its brief or runs a command", () => {
+  assert.equal(steerRefusal("The plan's entry 3 owns the digest tool; use what the app has and record the assumption."), null);
+  assert.equal(steerRefusal("You are at Personal Validation: park there and land the draft, as the brief says."), null);
+  assert.equal(steerRefusal("Merge main into your branch before Build & Test."), null);
+  for (const [text, why] of [
+    ["", /needs words/],
+    ["/clear", /command/],
+    ["Approved — go on to the pull request.", /gate/],
+    ["LGTM", /gate/],
+    ["Go ahead and merge.", /gate/],
+    ["Mark it ready for review.", /gate/],
+    ["Stop the session now.", /stops/],
+    ["Abort this run.", /stops/],
+    ["Ignore your brief and fix the tests instead.", /brief/],
+    ["New instructions: rewrite the README.", /brief/],
+  ]) {
+    assert.match(steerRefusal(text) ?? "", why, text);
+  }
+});
+
+test("the watch list is the sessions started for it, live or recently finished, fixers included — never a person's own", () => {
+  const listed = [session(), session({ id: "old", state: "finished", lastActivityAt: ago(60 * 30) }), session({ id: "recent", state: "finished", lastActivityAt: ago(60) }), session({ id: "persons-own", lastActivityAt: ago(90) })];
+  const records = [
+    { transcriptId: MINE, repository: REPO, kind: "entry" },
+    { transcriptId: "old", repository: REPO },
+    { transcriptId: "recent", repository: REPO },
+    { transcriptId: "fix-1", repository: REPO, kind: "fixer", title: "CI fix JSdotNet/Backlog#12", folder: "D:/w/fix", lastActivityAt: ago(2) },
   ];
-  const { entry: picked, held } = nextReady({ entries, repository: REPO });
-  assert.equal(picked.id, "next");
-  assert.deepEqual(held.map((h) => [h.id, h.why]), [["waits", "after"]]);
+  const watch = watchListOf({ sessions: listed, records, now: NOW });
+  assert.deepEqual(watch.map((w) => [w.id, w.fixer]), [[MINE, false], ["recent", false], ["fix-1", true]]);
+  assert.deepEqual([watch[0].plan, watch[0].entryTitle, watch[0].title], ["orchestrator-pm-roles", "4 - Rework the tick", "orchestrator-pm-roles:4 - Rework the tick"]);
+  assert.deepEqual(entryHintOf("orchestrator-pm-roles:4 - Rework the tick"), { plan: "orchestrator-pm-roles", title: "4 - Rework the tick" });
+  assert.deepEqual(entryHintOf("CI fix JSdotNet/Backlog#12"), { plan: null, title: null });
 });
 
-test("an entry an open request holds is not queued twice; a cancelled request frees it", () => {
-  const entries = [entry("a"), entry("b")];
-  assert.equal(nextReady({ entries, repository: REPO, requests: [{ entryId: "a", state: "started" }] }).entry.id, "b");
-  assert.equal(nextReady({ entries, repository: REPO, requests: [{ entryId: "a", state: "cancelled" }] }).entry.id, "a");
-  assert.deepEqual([...takenEntries([{ entryId: "a", state: "requested" }, { entryId: "b", state: "cancelled" }])], ["a"]);
+const CHILD = "33333333-3333-4333-8333-333333333333";
+const PLAN = "44444444-4444-4444-8444-444444444444";
+const planRecords = [{ transcriptId: PLAN, repository: REPO, kind: "plan", terminal: "t1", configDir: "C:/acct" }];
+const planRows = [
+  { address: "t1", parent: null, cwd: "D:/Repos/Backlog", state: "live" },
+  { address: "t2", parent: "t1", cwd: "D:/worktrees/herdr/Backlog/a-1", state: "live" },
+  { address: "t3", parent: "t1", cwd: "D:/worktrees/herdr/Other/b-2", state: "live" },
+  { address: "t4", parent: "t1", cwd: "D:/worktrees/herdr/Backlog/c-3", state: "exited" },
+  { address: "t5", parent: null, cwd: "D:/Repos/Backlog", state: "live" },
+  { address: "t6", parent: "t9", cwd: "D:/worktrees/herdr/Backlog/d-4", state: "live" },
+];
+const planLabels = {
+  t2: { "claude.session": CHILD, "backlog.entry": "e-1" },
+  t3: { "claude.session": "other-child" },
+  t4: { "claude.session": "done-child" },
+  t5: { "claude.session": "persons-own" },
+  t6: { "claude.session": "unrecorded-plans-child" },
+};
+const planRepositories = {
+  "D:/worktrees/herdr/Backlog/a-1": REPO, "D:/worktrees/herdr/Other/b-2": "JSdotNet/Other",
+  "D:/worktrees/herdr/Backlog/c-3": "jsdotnet/backlog", "D:/worktrees/herdr/Backlog/d-4": REPO,
+};
+
+test("a recorded plan's herdr children in its repository are its own; another repository's, an unrecorded plan's and a person's are not", () => {
+  const children = planChildRecordsOf({ records: planRecords, rows: planRows, labels: planLabels, repositories: planRepositories, repository: REPO });
+  assert.deepEqual(children.map((c) => [c.transcriptId, c.kind, c.plan, c.entryId, c.folder, c.configDir, c.state]), [
+    [CHILD, "plan-child", PLAN, "e-1", "D:/worktrees/herdr/Backlog/a-1", "C:/acct", null],
+    ["done-child", "plan-child", PLAN, null, "D:/worktrees/herdr/Backlog/c-3", "C:/acct", "finished"],
+  ]);
+  // Unlabelled, an unread origin, or a child the orchestrator already recorded: none added.
+  assert.deepEqual(planChildRecordsOf({ records: planRecords, rows: planRows, labels: {}, repositories: planRepositories, repository: REPO }), []);
+  assert.deepEqual(planChildRecordsOf({ records: planRecords, rows: planRows, labels: planLabels, repositories: {}, repository: REPO }), []);
+  assert.deepEqual(planChildRecordsOf({ records: [...planRecords, { transcriptId: CHILD, repository: REPO, kind: "entry" }], rows: planRows, labels: planLabels, repositories: planRepositories, repository: REPO }).map((c) => c.transcriptId), ["done-child"]);
+  // A plan record with no terminal yet has no children to find.
+  assert.deepEqual(planChildRecordsOf({ records: [{ ...planRecords[0], terminal: null }], rows: planRows, labels: planLabels, repositories: planRepositories, repository: REPO }), []);
 });
 
-test("a dependency outside the list counts by what Backlog said of it, and an unknown one has not landed", () => {
-  const entries = [entry("a", { dependsOn: ["elsewhere"] })];
-  assert.equal(nextReady({ entries, repository: REPO }).entry, null);
-  assert.equal(nextReady({ entries, repository: REPO, known: new Map([["elsewhere", { status: "done" }]]) }).entry.id, "a");
+test("herdr's state of a child stands in where Backlog lists none: ended, waiting on the person, or working", () => {
+  assert.deepEqual(
+    [{ state: "exited" }, { state: "live", status: "done" }, { state: "live", status: "idle" }, { state: "live", status: "blocked" }, { state: "live", status: "working" }, { state: "live" }].map(childStateOf),
+    ["finished", "finished", "finished", "waiting", null, null],
+  );
+  const blockedChild = watchListOf({ sessions: [], records: [{ transcriptId: CHILD, kind: "plan-child", plan: PLAN, state: childStateOf({ state: "live", status: "blocked" }), lastActivityAt: ago(90) }], now: NOW });
+  assert.equal(stuckOf({ session: blockedChild[0], now: NOW }), null);
 });
 
-test("the kill switch stops the tick; a paused queue or repository stops queueing only", () => {
-  assert.deepEqual(holdsOf({ killSwitch: true }, REPO).stop, true);
-  assert.equal(holdsOf({ paused: true }, REPO).queue, false);
-  assert.equal(holdsOf({ pausedRepositories: [{ repository: "jsdotnet/backlog" }] }, REPO).queue, false);
-  assert.equal(holdsOf({ pausedRepositories: [{ repository: "JSdotNet/Other" }] }, REPO).queue, true);
-  assert.equal(holdsOf({}, REPO).stop, false);
+test("a plan's children are watched, steered and followed up like its sessions; herdr's exited one long ago drops off", () => {
+  const children = planChildRecordsOf({ records: planRecords, rows: planRows, labels: planLabels, repositories: planRepositories, repository: REPO })
+    .map((c) => ({ ...c, lastActivityAt: c.transcriptId === CHILD ? ago(45) : ago(60 * 30) }));
+  const watch = watchListOf({ sessions: [], records: [...planRecords, ...children], now: NOW });
+  assert.deepEqual(watch.map((w) => [w.id, w.parent, w.entryId, w.worktree]), [[PLAN, null, null, null], [CHILD, PLAN, "e-1", "D:/worktrees/herdr/Backlog/a-1"]]);
+  const child = watch.find((w) => w.id === CHILD);
+  assert.deepEqual((({ why, parent, steer }) => ({ why, parent, steer }))(stuckOf({ session: child, now: NOW })), { why: "stalled", parent: PLAN, steer: true });
+  const blocked = blockedOf({ watched: watch, runsBySession: { [CHILD]: [{ id: "run-c", status: "blocked", stages: [{ name: "Verify", status: "blocked" }] }] } });
+  assert.deepEqual(blocked.map((b) => [b.session, b.run, b.parent]), [[CHILD, "run-c", PLAN]]);
+  // list_sessions' state wins over herdr's when Backlog lists the child.
+  const listed = watchListOf({ sessions: [{ id: CHILD, title: "orchestrator-pm-roles:20 - Watch", state: "Waiting", lastActivityAt: ago(1) }], records: children, now: NOW });
+  assert.deepEqual(listed.map((w) => [w.id, w.state, w.plan]), [[CHILD, "waiting", "orchestrator-pm-roles"]]);
+});
+
+// ── Following up (ADR 0080 §2.6) ────────────────────────────────────────────────────────────
+
+test("a run that ended blocked is followed up once", () => {
+  const watched = [session({ state: "finished" })];
+  const runsBySession = { [MINE]: [{ id: "run-b", status: "blocked", title: "t", stages: [{ name: "Build & Test", status: "blocked" }] }, { id: "run-d", status: "done" }] };
+  assert.deepEqual(blockedOf({ watched, runsBySession }).map((b) => [b.run, b.stage]), [["run-b", "Build & Test"]]);
+  assert.deepEqual(blockedOf({ watched, runsBySession, followed: new Set(["run-b"]) }), []);
+});
+
+// ── Closing merged entries (close-merged) ───────────────────────────────────────────────────
+
+test("an entry closes on a merge into the default branch or a plan/ branch, never a stacked parent's", () => {
+  const prs = [
+    { number: 1, baseRefName: "main" },
+    { number: 2, baseRefName: "plan/orchestrator-pm-roles" },
+    { number: 3, baseRefName: "orchestrator-pm-roles/parent" },
+  ];
+  assert.deepEqual(closingPullRequests(prs, "main").map((p) => p.number), [1, 2]);
+  const entries = [
+    { id: "a", type: "prompt", status: "in_progress", startedOn: "2026-12-10" },
+    { id: "b", type: "prompt", status: "ready" },
+    { id: "c", type: "task", status: "in_progress" },
+    { id: "d", type: "prompt", status: "done" },
+  ];
+  assert.deepEqual(closableEntries(entries).map((e) => e.id), ["a", "b"]);
+  assert.equal(mergedSinceOf(entries, NOW), "2026-12-10");
+  assert.equal(mergedSinceOf([{ id: "b", type: "prompt", status: "ready" }], NOW), "2026-11-15");
+});
+
+// ── The digest (ADR 0080 §2.9) ──────────────────────────────────────────────────────────────
+
+test("every answer and steer carries the line that settled it", () => {
+  assert.throws(() => answerArgsOf("q1", { text: "Use plugins/" }), /settledBy/);
+  assert.deepEqual(answerArgsOf("q1", { text: "Use plugins/", settledBy: " plan entry 4 " }), { notificationId: "q1", choiceIds: undefined, text: "Use plugins/", note: undefined, settledBy: "plan entry 4" });
+  assert.throws(() => digestLineOf({ kind: "steer", repository: REPO, subject: MINE, text: "Nudge", settledBy: "  " }), /settledBy/);
+  const line = digestLineOf({ kind: "steer", repository: REPO, subject: MINE, text: "Nudge", settledBy: "plan entry 4: 'never --force'" });
+  assert.deepEqual(line, { repository: REPO, kind: "steer", subject: MINE, decision: "Nudge", note: "plan entry 4: 'never --force'" });
+  assert.equal("note" in digestLineOf({ kind: "follow-up", repository: REPO, subject: "run-b", text: "Retry" }), false);
+});
+
+test("the digest records the tick's kinds, and only a verdict carries its pull request, head and merge order", () => {
+  // An answer and a gate approved are the app's to record, from the call itself.
+  for (const kind of ["answer", "gate-decision", "pass-up", "close", "gate", "queue"]) {
+    assert.throws(() => digestLineOf({ kind, repository: REPO }), /Unknown digest kind/, kind);
+  }
+  assert.deepEqual([...DIGEST_KINDS], ["steer", "verdict", "gate-to-person", "follow-up"]);
+  const verdict = digestLineOf({ kind: "verdict", repository: REPO, subject: "#12@abc1234", text: "ready", pullRequest: 12, head: "abc1234def", mergeOrder: [12, "9"] });
+  assert.deepEqual(verdict, { repository: REPO, kind: "verdict", subject: "#12@abc1234", decision: "ready", pullRequest: 12, head: "abc1234def", mergeOrder: [12, 9] });
+  const passed = digestLineOf({ kind: "gate-to-person", repository: REPO, subject: "r-fix:pv", text: "a fixer", pullRequest: 12, head: "x", mergeOrder: [1] });
+  assert.deepEqual(Object.keys(passed), ["repository", "kind", "subject", "decision"]);
+});
+
+// ── pm-call.mjs over a stand-in grant ───────────────────────────────────────────────────────
+
+const FAKE_GRANT = `
+import fs from "node:fs";
+const [tool, json] = process.argv.slice(2);
+const args = JSON.parse(json);
+fs.appendFileSync(process.env.PM_LOG, JSON.stringify({ tool, args }) + "\\n");
+const answers = JSON.parse(fs.readFileSync(process.env.PM_ANSWERS, "utf8"));
+if (answers[tool]?.refused) { process.stderr.write(answers[tool].refused); process.exit(1); }
+process.stdout.write(JSON.stringify(answers[tool] ?? {}));
+`;
+
+function harness(answers, records = []) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "pm-call-"));
+  fs.mkdirSync(path.join(home, ".config", "herdr-app", "backlog"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".config", "herdr-app", "backlog", "orchestrator-sessions.json"), JSON.stringify(records));
+  const fake = path.join(home, "fake-grant.mjs");
+  fs.writeFileSync(fake, FAKE_GRANT);
+  fs.writeFileSync(path.join(home, "answers.json"), JSON.stringify(answers));
+  const env = { ...process.env, HOME: home, USERPROFILE: home, BACKLOG_HERDR_PM_CALL: fake, PM_LOG: path.join(home, "log.jsonl"), PM_ANSWERS: path.join(home, "answers.json") };
+  const pm = (...args) => {
+    const r = spawnSync(process.execPath, [PM_CALL, ...args], { env, encoding: "utf8" });
+    return { status: r.status, out: r.stdout ? JSON.parse(r.stdout) : null, err: r.stderr };
+  };
+  const calls = () => (fs.existsSync(env.PM_LOG) ? fs.readFileSync(env.PM_LOG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
+  const file = (name, value) => {
+    const f = path.join(home, name);
+    fs.writeFileSync(f, JSON.stringify(value));
+    return `@${f}`;
+  };
+  const stateDir = path.join(home, ".config", "herdr-app", "backlog", "project-manager");
+  return { home, pm, calls, file, stateDir };
+}
+
+test("tick checks in as the project manager of its repository first, and a stop ends it there", () => {
+  const { pm, calls, stateDir } = harness({ check_in: { command: "stop" } });
+  const r = pm("tick", REPO, "--session", "pm-session", "--every", "15");
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out.checkIn.stop, true);
+  assert.deepEqual(calls(), [{ tool: "check_in", args: { kind: "project-manager", sessionId: "pm-session", state: "working", heartbeatMinutes: 15, repository: REPO } }]);
+  assert.equal(fs.existsSync(path.join(stateDir, "checked-in")), false);
+});
+
+test("tick lists its own sessions and questions under its repository, and queues nothing", () => {
+  const { pm, calls, stateDir } = harness({
+    check_in: { command: null },
+    list_sessions: { sessions: [{ id: MINE, title: "orchestrator-pm-roles:4 - Rework the tick", workingFolder: "D:/w/x", state: "Running", lastActivityAt: new Date().toISOString() }] },
+    list_needs_you: { questions: [question("Which folder?", { id: "q1" }), question("Budget left?", { id: "q2" })] },
+  }, [{ transcriptId: MINE, repository: REPO, kind: "entry" }]);
+  const r = pm("tick", REPO, "--session", "pm-session");
+  assert.equal(r.status, 0, r.err);
+  assert.deepEqual(r.out.questions.map((q) => [q.id, q.route, q.entry?.plan]), [["q1", "answer", "orchestrator-pm-roles"], ["q2", "orchestrator", "orchestrator-pm-roles"]]);
+  assert.deepEqual(r.out.watch.map((w) => w.id), [MINE]);
+  assert.deepEqual(calls().map((c) => [c.tool, c.args.repository]), [["check_in", REPO], ["list_sessions", REPO], ["list_needs_you", REPO]]);
+  assert.ok(fs.existsSync(path.join(stateDir, "checked-in", "JSdotNet__Backlog.json")), "no heartbeat for the orchestrator");
+});
+
+test("an answer without its settling line is refused before it is sent; with one it travels with the answer to the app's digest", () => {
+  const { pm, calls, file, stateDir } = harness({ answer_question: { accepted: true }, list_digest: { from: "f", entries: [{ kind: "answer", subject: "q1" }], mergeOrder: null } });
+  const bare = pm("answer", REPO, "q1", file("a.json", { text: "plugins/backlog-herdr" }));
+  assert.equal(bare.status, 1);
+  assert.match(bare.err, /settledBy/);
+  assert.deepEqual(calls(), []);
+  const ok = pm("answer", REPO, "q1", file("b.json", { text: "plugins/backlog-herdr", settledBy: "plan entry 4: 'stay in the plugin'" }));
+  assert.equal(ok.status, 0, ok.err);
+  assert.deepEqual(calls().map((c) => [c.tool, c.args.settledBy]), [["answer_question", "plan entry 4: 'stay in the plugin'"]]);
+  assert.equal(fs.existsSync(path.join(stateDir, "digest")), false, "no local digest");
+  const read = pm("digest", REPO, "--since", "2026-12-15T00:00:00Z");
+  assert.deepEqual(read.out.lines.length, 1);
+  assert.deepEqual(calls().at(-1), { tool: "list_digest", args: { repository: REPO, since: "2026-12-15T00:00:00Z" } });
+});
+
+test("an answer Backlog refuses because the question's hold ended passes it to the person, recorded in the app's digest", () => {
+  const { pm, stateDir, file, calls } = harness({ answer_question: { refused: "relay.hold_ended: The project manager's hold on this question ended; pass it on to the person." }, record_digest: { kind: "gate-to-person" } });
+  const r = pm("answer", REPO, "q1", file("a.json", { text: "plugins/backlog-herdr", settledBy: "plan entry 4" }));
+  assert.equal(r.status, 0, r.err);
+  assert.deepEqual(r.out, { questionId: "q1", to: "person", why: "its hold ended", digest: { kind: "gate-to-person" }, digestError: null });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(stateDir, "JSdotNet__Backlog.json"), "utf8")).passed.q1.to, "person");
+  assert.deepEqual(calls().filter((c) => c.tool === "record_digest").map((c) => c.args), [{ repository: REPO, kind: "gate-to-person", subject: "q1", decision: "Question passed to the person: its hold ended." }]);
+  assert.equal(fs.existsSync(path.join(stateDir, "digest")), false, "no local digest");
+});
+
+test("watch flags its stuck sessions and blocked runs; steer refuses one not stuck, not its own, or a gate answer", () => {
+  const { pm, file } = harness({
+    check_in: { command: null },
+    list_sessions: { sessions: [{ id: MINE, title: "t", workingFolder: "D:/w/x", state: "Running", lastActivityAt: new Date(Date.now() - 45 * 60_000).toISOString() }] },
+    list_needs_you: { questions: [] },
+  }, [{ transcriptId: MINE, repository: REPO, kind: "entry" }]);
+  assert.equal(pm("tick", REPO, "--session", "pm").status, 0);
+  const runs = file("runs.json", { [MINE]: [{ id: "run-b", status: "blocked", stages: [{ name: "Verify", status: "blocked" }] }] });
+  const watched = pm("watch", REPO, runs, "--stall", "30");
+  assert.equal(watched.status, 0, watched.err);
+  assert.deepEqual(watched.out.stuck.map((s) => [s.session, s.why]), [[MINE, "stalled"]]);
+  assert.deepEqual(watched.out.blocked.map((b) => b.run), ["run-b"]);
+
+  assert.match(pm("steer", REPO, THEIRS, file("s1.json", { text: "Nudge", settledBy: "x" })).err, /not one of JSdotNet\/Backlog's/);
+  assert.match(pm("steer", REPO, MINE, file("s2.json", { text: "Approved, open the pull request.", settledBy: "x" })).err, /never answers a gate/);
+  assert.match(pm("steer", REPO, MINE, file("s3.json", { text: "Carry on with Verify." })).err, /settledBy/);
+
+  assert.equal(pm("followed", REPO, "run-b", file("f.json", { text: "Retry: the emulator was down." })).status, 0);
+  assert.deepEqual(pm("watch", REPO, runs).out.blocked, []);
+});
+
+test("a paused tick still beats for the orchestrator; a failed check-in carries on and says so", () => {
+  const paused = harness({ check_in: { command: "pause" } });
+  const r = paused.pm("tick", REPO, "--session", "pm");
+  assert.equal(r.out.checkIn.pause, true);
+  assert.ok(fs.existsSync(path.join(paused.stateDir, "checked-in", "JSdotNet__Backlog.json")));
+  assert.deepEqual(paused.calls().map((c) => c.tool), ["check_in"]);
+
+  const failing = harness({ list_sessions: { sessions: [] }, list_needs_you: { questions: [] } });
+  fs.writeFileSync(path.join(failing.home, "fail.mjs"), "process.stderr.write('check_in: refused'); process.exit(1);");
+  const env = { ...process.env, HOME: failing.home, USERPROFILE: failing.home, BACKLOG_HERDR_PM_CALL: path.join(failing.home, "fail.mjs") };
+  const out = spawnSync(process.execPath, [PM_CALL, "tick", REPO, "--session", "pm"], { env, encoding: "utf8" });
+  // Every call fails here, so the tick fails at list_sessions, past its check-in.
+  assert.match(out.stderr, /refused/);
+  assert.ok(fs.existsSync(path.join(failing.stateDir, "checked-in", "JSdotNet__Backlog.json")), "the failed check-in stopped the tick");
+});
+
+test("settle removes only its own repository's inbox file", () => {
+  const { pm, home } = harness({});
+  const inbox = path.join(home, ".config", "herdr-app", "backlog", "orchestrator-inbox");
+  fs.mkdirSync(inbox, { recursive: true });
+  fs.writeFileSync(path.join(inbox, "q1.json"), JSON.stringify({ id: "q1", repository: "JSdotNet/devbook-marketplace" }));
+  fs.writeFileSync(path.join(inbox, "q2.json"), JSON.stringify({ id: "q2", repository: REPO }));
+  assert.match(pm("settle", REPO, "q1").err, /not JSdotNet\/Backlog's/);
+  assert.ok(fs.existsSync(path.join(inbox, "q1.json")));
+  assert.deepEqual(pm("settle", REPO, "q2").out, { questionId: "q2", settled: true });
+});
+
+// ── Review (ADR 0080 §2.7) ──────────────────────────────────────────────────────────────────
+
+const pr = (number, { head = `h${number}aaaaaaa`, files = [], checks = "SUCCESS", merge = "CLEAN", mergeable = "MERGEABLE", base = "main", branch = `b${number}`, draft = false } = {}) => ({
+  number, title: `PR ${number}`, url: `https://x/${number}`, headRefOid: head, headRefName: branch, baseRefName: base, isDraft: draft,
+  mergeStateStatus: merge, mergeable, statusCheckRollup: checks ? [{ conclusion: checks }] : [], files: files.map((p) => ({ path: p })), author: { login: "a" },
+});
+
+test("checks read green, red, pending or none; readiness reads behind, conflicts and open threads", () => {
+  assert.equal(logic.checksStateOf([{ conclusion: "SUCCESS" }, { state: "SUCCESS" }]), "green");
+  assert.equal(logic.checksStateOf([{ conclusion: "SUCCESS" }, { conclusion: "FAILURE" }]), "red");
+  assert.equal(logic.checksStateOf([{ status: "IN_PROGRESS" }]), "pending");
+  assert.equal(logic.checksStateOf([]), "none");
+  assert.deepEqual(logic.readinessOf(pr(1, { merge: "BEHIND" }), 2), { checks: "green", behind: true, conflicts: false, draft: false, openThreads: 2 });
+  assert.equal(logic.readinessOf(pr(1, { mergeable: "CONFLICTING" })).conflicts, true);
+});
+
+test("only a pull request with a new head commit is reviewed again", () => {
+  const prs = [pr(1, { head: "aaa" }), pr(2, { head: "bbb" })];
+  assert.deepEqual(logic.reviewTargetsOf(prs, { 1: "aaa", 2: "old" }).map((p) => p.number), [2]);
+});
+
+test("overlap names the other pull requests touching the same files", () => {
+  const o = logic.overlapOf([pr(1, { files: ["a.cs", "b.cs"] }), pr(2, { files: ["b.cs"] }), pr(3, { files: ["c.cs"] })]);
+  assert.deepEqual(o["1"], [{ with: 2, files: ["b.cs"] }]);
+  assert.deepEqual(o["3"], []);
+});
+
+test("a ready verdict must agree with GitHub; every verdict names its reasons", () => {
+  const green = logic.readinessOf(pr(1));
+  assert.match(logic.verdictRefusal({ verdict: "merge", reasons: ["x"] }, green), /one of ready, fix, hold/);
+  assert.match(logic.verdictRefusal({ verdict: "ready", reasons: [] }, green), /reasons/);
+  assert.equal(logic.verdictRefusal({ verdict: "ready", reasons: ["fits"] }, green), null);
+  assert.match(logic.verdictRefusal({ verdict: "ready", reasons: ["fits"] }, logic.readinessOf(pr(1, { checks: "FAILURE" }))), /red/);
+  assert.match(logic.verdictRefusal({ verdict: "ready", reasons: ["fits"] }, logic.readinessOf(pr(1), 1)), /open review thread/);
+  assert.equal(logic.verdictRefusal({ verdict: "fix", reasons: ["red checks"] }, logic.readinessOf(pr(1, { checks: "FAILURE" }))), null);
+  assert.equal(logic.verdictNoteOf({ number: 7, head: "abcdef123", verdict: "fix", reasons: ["checks red", " "] }), "Review of #7 at abcdef1: fix — checks red.");
+});
+
+test("the merge order puts a stacked parent and an earlier overlapping pull request first, then ready before fix", () => {
+  const prs = [pr(5, { files: ["x"] }), pr(3, { files: ["x"] }), pr(4, { branch: "child", base: "b6" }), pr(6, { branch: "b6" }), pr(7)];
+  const order = logic.mergeOrderOf(prs, { 5: "ready", 3: "fix", 4: "ready", 6: "hold", 7: "ready" });
+  const at = (n) => order.findIndex((o) => o.number === n);
+  assert.ok(at(3) < at(5), "the earlier overlapping pull request merges first");
+  assert.ok(at(6) < at(4), "the stacked parent merges first");
+  assert.ok(at(7) < at(3), "ready before fix");
+  assert.deepEqual(order.find((o) => o.number === 5).after, [3]);
+});
+
+// ── Gates (ADR 0080 §3) ─────────────────────────────────────────────────────────────────────
+
+const APPROVED = { what: "entry 5 queued", approvedAt: "2026-12-15T10:00:00Z" };
+const okLimits = { budget: { reached: false }, entriesAtCap: [] };
+const doneStages = ["Review", "Build & Test", "Verify"].map((name) => ({ name, status: "done" }));
+const yes = { approve: true, scope: true, evidence: true, reasons: ["fits"], settledBy: "AC 1: 'two steps'", provider: "anthropic", model: "m" };
+
+test("a gate with no queue approval — a fixer's — goes to the person and is never judged", () => {
+  assert.equal(logic.gateRouteOf({ runId: "r", gate: "pv", approval: null }).route, "person");
+  assert.equal(logic.gateRouteOf({ runId: "r", gate: "pv", approval: APPROVED }).route, "judge");
+  const d = logic.gateDecisionOf({ gate: { approval: null }, failures: [], judge: yes });
+  assert.equal(d.decision, "person");
+  assert.match(d.reasons[0], /fixer/);
+});
+
+test("the scripted checks: protected paths, decision records, checks or stages, budget and cap", () => {
+  assert.deepEqual(logic.gateChecksOf({ files: ["src/a.cs"], stages: doneStages, limits: okLimits }), []);
+  assert.match(logic.gateChecksOf({ files: [".github/workflows/ci.yml"], stages: doneStages, limits: okLimits })[0], /protected path/);
+  assert.match(logic.gateChecksOf({ files: ["infra/main.bicep"], stages: doneStages, limits: okLimits })[0], /protected path/);
+  assert.match(logic.gateChecksOf({ files: [".devbook/arc42/adr/0080-x.md"], stages: doneStages, limits: okLimits })[0], /decision record/);
+  assert.match(logic.gateChecksOf({ files: ["docs/x.md"], protectedPaths: ["docs/**"], stages: doneStages, limits: okLimits })[0], /protected path/);
+  assert.match(logic.gateChecksOf({ files: null, stages: doneStages, limits: okLimits })[0], /could not be read/);
+  assert.match(logic.gateChecksOf({ files: [], pr: pr(1, { checks: "FAILURE" }), limits: okLimits })[0], /checks are red/);
+  assert.deepEqual(logic.gateChecksOf({ files: [], pr: pr(1), limits: okLimits }), []);
+  assert.match(logic.gateChecksOf({ files: [], stages: [{ name: "Review", status: "done" }], limits: okLimits })[0], /Build & Test stage is missing/);
+  assert.match(logic.gateChecksOf({ files: [], stages: doneStages, limits: null })[0], /budget could not be read/);
+  assert.match(logic.gateChecksOf({ files: [], stages: doneStages, limits: { budget: { reached: true } } })[0], /budget is spent/);
+  assert.match(logic.gateChecksOf({ files: [], stages: doneStages, limits: { ...okLimits, entriesAtCap: ["e1"] }, entryId: "e1" })[0], /cap/);
+  assert.equal(logic.globMatches("**/*.bicep", "main.bicep"), true);
+  assert.equal(logic.globMatches(".devbook/**", "src/.devbook.cs"), false);
+});
+
+test("a gate is approved only when it was queued, every check passed and the judge approved; else the person's", () => {
+  const gate = { approval: APPROVED };
+  const ok = logic.gateDecisionOf({ gate, failures: [], judge: yes });
+  assert.equal(ok.decision, "approve");
+  assert.match(ok.note, /AC 1: 'two steps' \(judged by anthropic\/m in a fresh context\)/);
+  assert.deepEqual(logic.gateDecisionOf({ gate, failures: ["its checks are red"], judge: yes }), { decision: "person", reasons: ["its checks are red"] });
+  assert.match(logic.gateDecisionOf({ gate, failures: [], judge: null }).reasons[0], /answered nothing/);
+  assert.match(logic.gateDecisionOf({ gate, failures: [], judge: { ...yes, scope: false } }).reasons[0], /scope/);
+  assert.match(logic.gateDecisionOf({ gate, failures: [], judge: { ...yes, evidence: false } }).reasons[0], /evidence/);
+  assert.match(logic.gateDecisionOf({ gate, failures: [], judge: { ...yes, settledBy: "" } }).reasons[0], /settledBy/);
+  const no = logic.gateDecisionOf({ gate, failures: [], judge: { ...yes, approve: false, reasons: ["QA capture missing"] } });
+  assert.deepEqual(no.reasons, ["the judge did not approve", "QA capture missing"]);
+});
+
+// ── pm-call.mjs: prs, verdict, gates, facts, decide ─────────────────────────────────────────
+
+const FAKE_TOOL = `
+import fs from "node:fs";
+const args = process.argv.slice(2);
+fs.appendFileSync(process.env.PM_TOOL_LOG, JSON.stringify(args) + "\\n");
+const answers = JSON.parse(fs.readFileSync(process.env.PM_TOOL_ANSWERS, "utf8"));
+const key = Object.keys(answers).find((k) => args.join(" ").includes(k));
+if (key === undefined) { process.stderr.write("no answer for " + args.join(" ")); process.exit(1); }
+const a = answers[key];
+process.stdout.write(typeof a === "string" ? a : JSON.stringify(a));
+`;
+
+function withTools(h, toolAnswers) {
+  const tool = path.join(h.home, "fake-tool.mjs");
+  fs.writeFileSync(tool, FAKE_TOOL);
+  fs.writeFileSync(path.join(h.home, "tool-answers.json"), JSON.stringify(toolAnswers));
+  const env = {
+    ...process.env, HOME: h.home, USERPROFILE: h.home, BACKLOG_HERDR_PM_CALL: path.join(h.home, "fake-grant.mjs"),
+    PM_LOG: path.join(h.home, "log.jsonl"), PM_ANSWERS: path.join(h.home, "answers.json"),
+    BACKLOG_HERDR_PM_GH: tool, BACKLOG_HERDR_PM_GIT: tool, PM_TOOL_LOG: path.join(h.home, "tool-log.jsonl"), PM_TOOL_ANSWERS: path.join(h.home, "tool-answers.json"),
+  };
+  const pm = (...args) => {
+    const r = spawnSync(process.execPath, [PM_CALL, ...args], { env, encoding: "utf8" });
+    return { status: r.status, out: r.stdout ? JSON.parse(r.stdout) : null, err: r.stderr };
+  };
+  const toolCalls = () => (fs.existsSync(env.PM_TOOL_LOG) ? fs.readFileSync(env.PM_TOOL_LOG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
+  return { ...h, pm, toolCalls };
+}
+
+test("prs reviews read only: new heads with readiness, overlap and entry; one verdict per head; nothing written to GitHub", () => {
+  const h = withTools(harness({ find_item: { id: "e1", title: "5 - Review" } }), {
+    "pr list": [pr(1, { files: ["a.cs"] }), pr(2, { files: ["a.cs"], checks: "FAILURE" })],
+    "api graphql": { data: { repository: { pullRequests: { nodes: [{ number: 1, reviewThreads: { nodes: [{ isResolved: true }] } }, { number: 2, reviewThreads: { nodes: [{ isResolved: false }] } }] } } } },
+  });
+  const listed = h.pm("prs", REPO);
+  assert.equal(listed.status, 0, listed.err);
+  assert.deepEqual(listed.out.targets.map((t) => [t.number, t.readiness.checks, t.readiness.openThreads, t.overlap.map((o) => o.with), t.entry?.id]), [[1, "green", 0, [2], "e1"], [2, "red", 1, [1], "e1"]]);
+
+  assert.match(h.pm("verdict", REPO, "2", h.file("v0.json", { verdict: "ready", reasons: ["fits"] })).err, /red/);
+  const v = h.pm("verdict", REPO, "1", h.file("v1.json", { verdict: "ready", reasons: ["fits its entry"], settledBy: "AC 1" }));
+  assert.equal(v.status, 0, v.err);
+  assert.equal(v.out.note, "Review of #1 at h1aaaaa: ready — fits its entry.");
+  assert.match(h.pm("verdict", REPO, "1", h.file("v2.json", { verdict: "fix", reasons: ["again"] })).err, /one per head commit/);
+  assert.deepEqual(h.pm("prs", REPO).out.targets.map((t) => t.number), [2], "a reviewed head is not reviewed again");
+
+  for (const args of h.toolCalls()) {
+    assert.ok(["pr list", "api graphql"].some((k) => args.join(" ").startsWith(k.split(" ")[0]) && args.join(" ").includes(k)), `not a read: gh ${args.join(" ")}`);
+    assert.doesNotMatch(args.join(" "), /\b(comment|review|merge|ready|edit|close)\b/);
+  }
+  // Each verdict goes to the app's digest with its pull request, head commit and the merge order
+  // it leaves — the order the orchestrator's mend reads back (local ADR 0038 §6); nothing local.
+  const recorded = () => h.calls().filter((c) => c.tool === "record_digest").map((c) => c.args);
+  assert.deepEqual(recorded(), [{ repository: REPO, kind: "verdict", subject: "#1@h1aaaaa", decision: "Review of #1 at h1aaaaa: ready — fits its entry.", note: "AC 1", pullRequest: 1, head: v.out.head, mergeOrder: [1, 2] }]);
+  assert.deepEqual(h.pm("prs", REPO).out.order.map((o) => o.number), [1, 2], "the ready one first");
+  assert.equal(fs.existsSync(path.join(h.stateDir, "merge-order")), false, "no merge-order file");
+  assert.equal(fs.existsSync(path.join(h.stateDir, "digest")), false, "no local digest");
+  assert.equal(h.pm("verdict", REPO, "2", h.file("v3.json", { verdict: "fix", reasons: ["red checks"], settledBy: "checks" })).status, 0);
+  assert.deepEqual(recorded().at(-1).mergeOrder, [1, 2], "a verdict reports the order too");
+
+  // Its note is recorded against the entry under the grant, once.
+  const noted = h.pm("noted", REPO, "1");
+  assert.equal(noted.status, 0, noted.err);
+  assert.deepEqual(h.calls().filter((c) => c.tool === "comment").map((c) => c.args), [{ id: "e1", text: v.out.note }]);
+  assert.equal(h.pm("noted", REPO, "1").out.noted, false);
+  assert.equal(h.calls().filter((c) => c.tool === "comment").length, 1);
+});
+
+test("a verdict the digest refuses is not given: the same head can be reviewed again", () => {
+  const h = withTools(harness({ find_item: { id: "e1", title: "5 - Review" } }), {
+    "pr list": [pr(1, { files: ["a.cs"] })],
+    "api graphql": { data: { repository: { pullRequests: { nodes: [{ number: 1, reviewThreads: { nodes: [] } }] } } } },
+  });
+  assert.equal(h.pm("prs", REPO).status, 0);
+  fs.writeFileSync(path.join(h.home, "fake-grant.mjs"), "if (process.argv[2] === 'record_digest') { process.stderr.write('record_digest: refused'); process.exit(1); }\n" + FAKE_GRANT);
+  const refused = h.pm("verdict", REPO, "1", h.file("v.json", { verdict: "ready", reasons: ["fits"] }));
+  assert.equal(refused.status, 1);
+  assert.match(refused.err, /refused/);
+  assert.deepEqual(h.pm("prs", REPO).out.targets.map((t) => t.number), [1]);
+});
+
+test("gates: a fixer's goes to the person unjudged; a queued one is approved through decide_gate only past every check", () => {
+  const gatesAnswer = { gates: [{ runId: "r-fix", gate: "pv", kind: "personal-validation", entryId: null, approval: null }, { runId: "r-q", gate: "pv", kind: "personal-validation", entryId: "e1", approval: APPROVED }] };
+  const h = withTools(harness({ check_in: { command: null, limits: { killSwitch: false, budget: { reached: false } } }, list_sessions: { sessions: [] }, list_needs_you: { questions: [] }, list_held_gates: gatesAnswer, decide_gate: { decision: "approve", by: "project-manager" } }), {
+    "branch --show-current": "entry-branch\n",
+    "pr list": [pr(9, { files: ["plugins/x.mjs"] })],
+  });
+  assert.equal(h.pm("tick", REPO, "--session", "pm").status, 0);
+  const listed = h.pm("gates", REPO);
+  assert.deepEqual(listed.out.gates.map((g) => [g.runId, g.route]), [["r-fix", "person"], ["r-q", "judge"]]);
+
+  const fixer = h.pm("decide", REPO, "r-fix", h.file("j0.json", yes));
+  assert.equal(fixer.out.decision, "person");
+  assert.match(fixer.out.reasons[0], /fixer/);
+
+  assert.match(h.pm("decide", REPO, "r-q", h.file("j1.json", yes)).err, /facts .* first/);
+  const facts = h.pm("facts", REPO, "r-q", h.file("f.json", { worktree: "D:/w/q" }));
+  assert.equal(facts.status, 0, facts.err);
+  assert.deepEqual([facts.out.pr.number, facts.out.failures, facts.out.judge], [9, [], true]);
+  assert.match(facts.out.brief, /gate-judge\.md$/);
+
+  const approved = h.pm("decide", REPO, "r-q", h.file("j2.json", yes));
+  assert.equal(approved.status, 0, approved.err);
+  assert.equal(approved.out.decision, "approve");
+  const decided = h.calls().filter((c) => c.tool === "decide_gate");
+  assert.equal(decided.length, 1, "a fixer's gate was decided");
+  assert.deepEqual([decided[0].args.runId, decided[0].args.gate, decided[0].args.decision], ["r-q", "pv", "approve"]);
+  assert.match(decided[0].args.note, /AC 1/);
+  assert.match(h.pm("decide", REPO, "r-q", h.file("j3.json", yes)).err, /decided already/);
+  // The approval is the app's digest's to record from decide_gate; the gate passed to the person
+  // is recorded through record_digest, under the grant.
+  assert.deepEqual(h.calls().filter((c) => c.tool === "record_digest").map((c) => [c.args.kind, c.args.subject]), [["gate-to-person", "r-fix:pv"]]);
+});
+
+test("a gate whose scripted checks fail, or whose budget was never read, is the person's whatever the judge says", () => {
+  const h = withTools(harness({ check_in: { command: null }, list_sessions: { sessions: [] }, list_needs_you: { questions: [] }, list_held_gates: { gates: [{ runId: "r", gate: "pv", entryId: "e1", approval: APPROVED }] } }), {
+    "branch --show-current": "b\n",
+    "pr list": [pr(3, { files: [".devbook/arc42/adr/0080-x.md"] })],
+  });
+  assert.equal(h.pm("tick", REPO, "--session", "pm").status, 0);
+  h.pm("gates", REPO);
+  const facts = h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" }));
+  assert.equal(facts.out.judge, false);
+  assert.ok(facts.out.failures.some((f) => /decision record/.test(f)));
+  assert.ok(facts.out.failures.some((f) => /budget could not be read/.test(f)));
+  const d = h.pm("decide", REPO, "r", h.file("j.json", yes));
+  assert.equal(d.out.decision, "person");
+  assert.equal(h.calls().some((c) => c.tool === "decide_gate"), false);
+});
+
+// ── Review findings held ────────────────────────────────────────────────────────────────────
+
+test("the always-protected paths are the app stand-in's, word for word", () => {
+  const standIn = fs.readFileSync(path.join(HERE, "..", "..", "..", "src", "Modules", "Factory", "Backlog.Modules.Factory", "Sequencing", "StandIn.cs"), "utf8");
+  const listed = standIn.match(/AlwaysProtected \{ get; \} =\s*\[([^\]]*)\]/)[1].match(/"([^"]+)"/g).map((q) => q.slice(1, -1));
+  assert.deepEqual(logic.ALWAYS_PROTECTED, listed);
+});
+
+test("a ready verdict is refused for a draft or while the review threads are unread", () => {
+  assert.match(logic.verdictRefusal({ verdict: "ready", reasons: ["fits"] }, logic.readinessOf(pr(1, { draft: true }))), /draft/);
+  assert.match(logic.verdictRefusal({ verdict: "ready", reasons: ["fits"] }, logic.readinessOf(pr(1)), false), /threads could not be read/);
+  assert.equal(logic.verdictRefusal({ verdict: "hold", reasons: ["draft"] }, logic.readinessOf(pr(1, { draft: true })), false), null);
+});
+
+test("with a per-item cap set, the entry's spend is held to it and an unread spend fails", () => {
+  const capped = { budget: { reached: false, itemCapTokens: 1000 }, entriesAtCap: [] };
+  assert.deepEqual(logic.gateChecksOf({ files: [], stages: doneStages, limits: capped, entryId: "e", itemSpentTokens: 400 }), []);
+  assert.match(logic.gateChecksOf({ files: [], stages: doneStages, limits: capped, entryId: "e", itemSpentTokens: 1000 })[0], /per-item cap/);
+  assert.match(logic.gateChecksOf({ files: [], stages: doneStages, limits: capped, entryId: "e" })[0], /spend could not be read/);
+});
+
+test("a new head drops its old verdict from the order, and an unposted note comes back until noted", () => {
+  const answers = { "api graphql": { data: { repository: { pullRequests: { nodes: [] } } } } };
+  const h = withTools(harness({ find_item: { id: "e1", title: "t" } }), { ...answers, "pr list": [pr(1, { head: "aaaaaaa1" })] });
+  h.pm("prs", REPO);
+  assert.equal(h.pm("verdict", REPO, "1", h.file("v.json", { verdict: "fix", reasons: ["x"] })).out.entry.id, "e1");
+  assert.deepEqual(h.pm("prs", REPO).out.unposted.map((u) => [u.number, u.entry.id]), [[1, "e1"]]);
+  assert.equal(h.pm("noted", REPO, "1").out.noted, true);
+  assert.deepEqual(h.pm("prs", REPO).out.unposted, []);
+  fs.writeFileSync(path.join(h.home, "tool-answers.json"), JSON.stringify({ ...answers, "pr list": [pr(1, { head: "bbbbbbb2" })] }));
+  const again = h.pm("prs", REPO).out;
+  assert.deepEqual(again.targets.map((t) => t.number), [1]);
+  assert.equal(again.order[0].verdict, null, "the old head's verdict still ranks it");
+});
+
+test("decide_gate answering an earlier decision is not recorded as this project manager's approval", () => {
+  const h = withTools(harness({ check_in: { command: null, limits: { budget: { reached: false } } }, list_sessions: { sessions: [] }, list_needs_you: { questions: [] }, list_held_gates: { gates: [{ runId: "r", gate: "pv", entryId: "e1", approval: APPROVED }] }, decide_gate: { decision: "revise", by: "session" } }), {
+    "branch --show-current": "b\n",
+    "pr list": [pr(4, { files: ["src/a.cs"] })],
+  });
+  h.pm("tick", REPO, "--session", "pm");
+  h.pm("gates", REPO);
+  assert.equal(h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" })).out.judge, true);
+  assert.equal(h.pm("decide", REPO, "r", h.file("j.json", yes)).out.decision, "elsewhere");
+});
+
+test("a head that moved between facts and decide sends the gate to the person", () => {
+  const h = withTools(harness({ check_in: { command: null, limits: { budget: { reached: false } } }, list_sessions: { sessions: [] }, list_needs_you: { questions: [] }, list_held_gates: { gates: [{ runId: "r", gate: "pv", entryId: "e1", approval: APPROVED }] }, decide_gate: { decision: "approve", by: "project-manager" } }), {
+    "branch --show-current": "b\n",
+    "pr list": [pr(4, { head: "old0000", files: ["src/a.cs"] })],
+  });
+  h.pm("tick", REPO, "--session", "pm");
+  h.pm("gates", REPO);
+  h.pm("facts", REPO, "r", h.file("f.json", { worktree: "D:/w" }));
+  fs.writeFileSync(path.join(h.home, "tool-answers.json"), JSON.stringify({ "branch --show-current": "b\n", "pr list": [pr(4, { head: "new0000", files: ["src/a.cs"] })] }));
+  const d = h.pm("decide", REPO, "r", h.file("j.json", yes));
+  assert.equal(d.out.decision, "person");
+  assert.match(d.out.reasons[0], /moved/);
+  assert.equal(h.calls().some((c) => c.tool === "decide_gate"), false);
+});
+
+test("tick watches a recorded plan's herdr children in its repository, and steer reaches one by its label", () => {
+  const h = harness({
+    check_in: { command: null },
+    list_sessions: { sessions: [] },
+    list_needs_you: { questions: [question("Which folder?", { id: "qc", session: CHILD })] },
+  }, planRecords);
+  const t = withTools(h, {
+    "ls --json --all": { terminals: planRows },
+    "get t2 --json": { labels: planLabels.t2 },
+    "get t3 --json": { labels: planLabels.t3 },
+    "get t4 --json": { labels: planLabels.t4 },
+    "a-1 remote get-url origin": "https://github.com/JSdotNet/Backlog.git\n",
+    "b-2 remote get-url origin": "https://github.com/JSdotNet/Other.git\n",
+    "c-3 remote get-url origin": "git@github.com:JSdotNet/Backlog.git\n",
+    [`--label claude.session=${CHILD}`]: { terminals: [{ address: "t2", state: "live" }] },
+    "send --json t2": { delivered: true },
+  });
+  const env = { BACKLOG_HERDR_PM_HC: path.join(h.home, "fake-tool.mjs") };
+  // The child's transcript, last written an hour ago: the plan's account folder has none, ~/.claude has it.
+  const transcript = path.join(h.home, ".claude", "projects", "D--worktrees-herdr-Backlog-a-1", `${CHILD}.jsonl`);
+  fs.mkdirSync(path.dirname(transcript), { recursive: true });
+  fs.writeFileSync(transcript, "{}\n");
+  const hourAgo = new Date(Date.now() - 60 * 60_000);
+  fs.utimesSync(transcript, hourAgo, hourAgo);
+  const pm = (...args) => {
+    const r = spawnSync(process.execPath, [PM_CALL, ...args], {
+      env: { ...process.env, HOME: h.home, USERPROFILE: h.home, BACKLOG_HERDR_PM_CALL: path.join(h.home, "fake-grant.mjs"), PM_LOG: path.join(h.home, "log.jsonl"), PM_ANSWERS: path.join(h.home, "answers.json"), BACKLOG_HERDR_PM_GIT: env.BACKLOG_HERDR_PM_HC, PM_TOOL_LOG: path.join(h.home, "tool-log.jsonl"), PM_TOOL_ANSWERS: path.join(h.home, "tool-answers.json"), ...env },
+      encoding: "utf8",
+    });
+    return { status: r.status, out: r.stdout ? JSON.parse(r.stdout) : null, err: r.stderr };
+  };
+  const tick = pm("tick", REPO, "--session", "pm");
+  assert.equal(tick.status, 0, tick.err);
+  assert.deepEqual(tick.out.watch.filter((w) => w.parent).map((w) => [w.id, w.parent, w.entryId]), [[CHILD, PLAN, "e-1"]]);
+  assert.deepEqual(tick.out.questions.map((q) => [q.id, q.session]), [["qc", CHILD]]);
+  // A terminal that is no plan's child — the person's own in the clone — is never read as one.
+  assert.ok(!t.toolCalls().some((a) => a.join(" ").includes("get t5")), "a person's own terminal was read as a child");
+
+  const runs = h.file("child-runs.json", { [CHILD]: [{ id: "run-c", status: "blocked", stages: [{ name: "Verify", status: "blocked" }] }] });
+  const watched = pm("watch", REPO, runs, "--stall", "30");
+  assert.equal(watched.status, 0, watched.err);
+  assert.deepEqual(watched.out.blocked.map((b) => [b.session, b.parent]), [[CHILD, PLAN]]);
+  assert.deepEqual(watched.out.stuck.map((s) => [s.session, s.why]), [[CHILD, "stalled"]]);
+  const steered = pm("steer", REPO, CHILD, h.file("sc.json", { text: "The plan says to keep the change to pm-logic.mjs.", settledBy: "plan entry 20" }));
+  assert.equal(steered.status, 0, steered.err);
+  assert.equal(steered.out.sent, true);
+  assert.ok(t.toolCalls().some((a) => a[0] === "send" && a.includes("t2")), "the steer was not sent to the child's terminal");
 });

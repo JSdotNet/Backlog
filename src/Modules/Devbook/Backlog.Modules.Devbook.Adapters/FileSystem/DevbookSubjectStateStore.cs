@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Abstractions;
@@ -243,11 +242,11 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
 
                 // Every other write lands on this store's clock; an import keeps the stamps
                 // the repository authored, so it is not pushed as a new change.
-                var stamped = new StrongBox<DevbookSubjectState>(state with { At = importedAt, UpdatedAt = importedAt });
-                DevbookSubjectStateRules.ImportKeepsAuthoredTime.Apply(stamped, state, static (write, authored) => write.Value = authored);
+                var stamped = DevbookSubjectStateRules.ImportKeepsAuthoredTime.Apply(
+                    state with { At = importedAt, UpdatedAt = importedAt }, state, static (_, authored) => authored);
 
-                var revision = Record(null, stamped.Value);
-                var file = Place(stamped.Value!);
+                var revision = Record(null, stamped);
+                var file = Place(stamped);
                 touched.Add(file);
                 if (revision is not null) recorded.Add((file, revision));
                 written++;
@@ -696,14 +695,11 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
     /// </summary>
     private DateTimeOffset Stamp(DevbookSubjectState? current)
     {
-        var stamp = new StrongBox<DateTimeOffset>(_time.GetUtcNow());
-        if (current is null) return stamp.Value;
+        var stamp = _time.GetUtcNow();
+        if (current is null) return stamp;
 
-        DevbookSubjectStateRules.ChangeStampsLater.Apply(stamp, current.UpdatedAt, static (now, held) =>
-        {
-            if (now.Value <= held) now.Value = held.AddTicks(1);
-        });
-        return stamp.Value;
+        return DevbookSubjectStateRules.ChangeStampsLater.Apply(stamp, current.UpdatedAt, static (now, held) =>
+            now <= held ? held.AddTicks(1) : now);
     }
 
     /// <summary>One document into its repository's file, on disk and in memory, its
@@ -857,9 +853,8 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
 
     private string PathFor(string key)
     {
-        var name = new StrongBox<string>(key);
-        DevbookSubjectStateRules.NeverWrittenIntoARepository.Apply(name, key, static (file, alias) => file.Value = CachePaths.Safe(alias));
-        return Path.Combine(_rootDirectory(), FolderName, name.Value + ".json");
+        var name = DevbookSubjectStateRules.NeverWrittenIntoARepository.Apply(key, key, static (_, alias) => CachePaths.Safe(alias));
+        return Path.Combine(_rootDirectory(), FolderName, name + ".json");
     }
 
     /// <summary>Reads every repository file under the current root, once, and

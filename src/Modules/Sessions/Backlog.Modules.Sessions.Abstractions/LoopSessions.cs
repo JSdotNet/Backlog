@@ -1,5 +1,4 @@
 using System.Globalization;
-using Backlog.SharedKernel.Domain;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
@@ -10,7 +9,12 @@ public enum LoopKind
     Dispatcher,
 
     /// <summary>The Brain tender: <c>tend-brain</c> under <c>/loop</c>. It has no queue.</summary>
-    BrainTender
+    BrainTender,
+
+    /// <summary>One repository's project manager (local ADR 0080 §2): <c>project-manager</c>
+    /// under <c>/loop</c>, checking in with its repository. It starts nothing, so it has no
+    /// queue and never holds.</summary>
+    ProjectManager
 }
 
 /// <summary>What a loop says it is doing when it checks in.</summary>
@@ -101,7 +105,7 @@ public sealed record LoopCheckIn(
     LoopActivity Activity,
     int HeartbeatMinutes,
     LoopHeldWork Held,
-    DateTimeOffset At) : IValueObject
+    DateTimeOffset At)
 {
     /// <summary>The limits the loop sent, each one it left out at its default (local ADR
     /// 0051 §3, §4).</summary>
@@ -116,6 +120,10 @@ public sealed record LoopCheckIn(
     /// a reached limit holds back. Null when unknown — no queue composed, or it could not
     /// be read — and then the loop's own word decides Holding.</summary>
     public int? WorkWaiting { get; init; }
+
+    /// <summary>The repository a project manager checks in for, as <c>owner/name</c> (local
+    /// ADR 0080 §2); null for the dispatcher and the Brain tender, which serve every one.</summary>
+    public string? Repository { get; init; }
 
     /// <summary>When the full check-in that said all of this arrived, once a dispatch wait has
     /// moved <see cref="At"/> past it; null while <see cref="At"/> is that time. What the
@@ -166,6 +174,7 @@ public static class LoopSessions
     {
         LoopKind.Dispatcher => "📡 SESSION DISPATCHER",
         LoopKind.BrainTender => "🧠 BRAIN TENDER",
+        LoopKind.ProjectManager => "📋 PROJECT MANAGER",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A loop kind with no title.")
     };
 
@@ -174,6 +183,7 @@ public static class LoopSessions
     {
         LoopKind.Dispatcher => "/loop /backlog-desktop:dispatch-sessions",
         LoopKind.BrainTender => "/loop /backlog-tools:tend-brain",
+        LoopKind.ProjectManager => "/loop /backlog-herdr:project-manager",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A loop kind with no command.")
     };
 
@@ -232,11 +242,12 @@ public static class LoopSessions
     /// then the loop holds only while a limit is reached and work waits. A reading that cannot
     /// decide (a figure unavailable and none of the others reached, or no reading at all), or
     /// a reached limit with the work waiting unknown, leaves the loop's own
-    /// <see cref="LoopActivity.Holding"/> to decide. The Brain tender never holds.
+    /// <see cref="LoopActivity.Holding"/> to decide. Only a dispatcher holds: the Brain tender
+    /// and a project manager start nothing, so they have nothing to hold back.
     /// </summary>
     private static bool Holds(LoopCheckIn checkIn, DateTimeOffset now)
     {
-        if (checkIn.Kind == LoopKind.BrainTender) return false;
+        if (checkIn.Kind != LoopKind.Dispatcher) return false;
 
         if (now > (checkIn.ReportedAt ?? checkIn.At) + TimeSpan.FromMinutes(checkIn.HeartbeatMinutes)) return false;
 
@@ -303,6 +314,27 @@ public static class LoopSessions
         return limits.MinFreeGb is >= 0
             ? null
             : $"minFreeMemoryGb cannot be negative, not {limits.MinFreeGb.ToString(CultureInfo.InvariantCulture)}.";
+    }
+
+    /// <summary>Why a check-in of <paramref name="kind"/> naming <paramref name="repository"/>
+    /// is refused, or null when it is not: a project manager checks in for one repository, in
+    /// <c>owner/name</c> form (local ADR 0080 §2); the dispatcher and the Brain tender name none.</summary>
+    public static string? RepositoryRefusal(LoopKind kind, string? repository)
+    {
+        var named = repository?.Trim();
+
+        if (kind != LoopKind.ProjectManager)
+        {
+            return string.IsNullOrEmpty(named) ? null : "Only a project manager checks in with a repository.";
+        }
+
+        if (string.IsNullOrEmpty(named)) return "A project manager checks in with its repository, in owner/name form.";
+
+        var slash = named.IndexOf('/', StringComparison.Ordinal);
+
+        return slash > 0 && slash < named.Length - 1 && named.IndexOf('/', slash + 1) < 0 && !named.Any(char.IsWhiteSpace)
+            ? null
+            : $"repository must be in owner/name form, not '{named}'.";
     }
 
     /// <summary>A check-in as it arrives, its session id trimmed.</summary>

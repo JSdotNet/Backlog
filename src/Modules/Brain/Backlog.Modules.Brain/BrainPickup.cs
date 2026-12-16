@@ -122,7 +122,7 @@ public sealed class BrainPickup : IBrainPickup
             var stopped = saved switch
             {
                 Ok<SavedTaskDto>(var savedTask) => await ReferAsync(savedTask.Entry.Id).ConfigureAwait(false),
-                Error refused => created.Count == 0
+                Failure { Error: var refused } => created.Count == 0
                     ? BrainPickupResult.Failed($"The task was not created: {refused.Message}")
                     : await LinkTasksAsync(note.Path, created, $"Only {created.Count} of {targets.Count} tasks were created: {refused.Message}", cancellationToken).ConfigureAwait(false),
                 _ => BrainPickupResult.Failed("The task was not created: the backlog gave no answer."),
@@ -138,9 +138,9 @@ public sealed class BrainPickup : IBrainPickup
             created.Add(id);
 
             var referenced = await tasks.SetDevbookReferencesAsync(id, [reference], cancellationToken).ConfigureAwait(false);
-            if (referenced is Error error)
+            if (referenced is Failure { Error: var firstError })
             {
-                return await LinkTasksAsync(note.Path, created, $"The task does not point back at the note: {error.Message}", cancellationToken).ConfigureAwait(false);
+                return await LinkTasksAsync(note.Path, created, $"The task does not point back at the note: {firstError.Message}", cancellationToken).ConfigureAwait(false);
             }
 
             return null;
@@ -176,7 +176,7 @@ public sealed class BrainPickup : IBrainPickup
                 .ToList();
             if (!moved) continue;
 
-            if (await tasks.SetDevbookReferencesAsync(id, references, cancellationToken).ConfigureAwait(false) is not Error) repointed++;
+            if (await tasks.SetDevbookReferencesAsync(id, references, cancellationToken).ConfigureAwait(false) is not Failure) repointed++;
         }
 
         return repointed;

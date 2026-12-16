@@ -40,7 +40,7 @@ public sealed class AddItemCommandHandler(IRoadmapPlanRepository plans, RoadmapP
         return window switch
         {
             Ok<PlannedWindow>(var planned) => await AddAsync(planned),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<RoadmapItemDto>> AddAsync(PlannedWindow planned)
@@ -62,7 +62,7 @@ public sealed class AddItemCommandHandler(IRoadmapPlanRepository plans, RoadmapP
             return added switch
             {
                 Ok<RoadmapItem>(var item) => await SavedAsync(plan, item),
-                Error error => error,
+                Failure failure => failure,
             };
         }
 

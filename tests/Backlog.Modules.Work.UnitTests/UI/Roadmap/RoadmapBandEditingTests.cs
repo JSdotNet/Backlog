@@ -307,7 +307,7 @@ public class RoadmapBandEditingTests : RoadmapBandHarness
         Configure("JSdotNet/Backlog");
         var design = Assert.IsType<Ok<RoadmapItemDto>>((await Planning.AddItemAsync("Design", new DateOnly(2026, 1, 5), new DateOnly(2026, 1, 9), repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
         var build = Assert.IsType<Ok<RoadmapItemDto>>((await Planning.AddItemAsync("Build", new DateOnly(2026, 1, 12), new DateOnly(2026, 1, 16), repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
-        Assert.IsNotType<Error>((await Planning.AddDependencyAsync(build.Id, design.Id, TestContext.Current.CancellationToken)).Value);
+        Assert.IsNotType<Failure>((await Planning.AddDependencyAsync(build.Id, design.Id, TestContext.Current.CancellationToken)).Value);
 
         using var context = Context();
         var band = Drawn(context);
@@ -327,7 +327,7 @@ public class RoadmapBandEditingTests : RoadmapBandHarness
         Configure("JSdotNet/Backlog");
         var design = Assert.IsType<Ok<RoadmapItemDto>>((await Planning.AddItemAsync("Design", new DateOnly(2026, 1, 5), new DateOnly(2026, 1, 9), repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
         var build = Assert.IsType<Ok<RoadmapItemDto>>((await Planning.AddItemAsync("Build", new DateOnly(2026, 1, 12), new DateOnly(2026, 1, 16), repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
-        Assert.IsNotType<Error>((await Planning.AddDependencyAsync(build.Id, design.Id, TestContext.Current.CancellationToken)).Value);
+        Assert.IsNotType<Failure>((await Planning.AddDependencyAsync(build.Id, design.Id, TestContext.Current.CancellationToken)).Value);
 
         using var context = Context();
         var band = Drawn(context);
@@ -794,7 +794,7 @@ public class RoadmapBandEditingTests : RoadmapBandHarness
     {
         Configure("JSdotNet/Backlog");
         var added = Assert.IsType<Ok<RoadmapItemDto>>((await Planning.AddItemAsync("Work", new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 5), repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
-        Assert.IsNotType<Error>((await Planning.CompleteItemAsync(added.Id, new DateOnly(2026, 9, 4), TestContext.Current.CancellationToken)).Value);
+        Assert.IsNotType<Failure>((await Planning.CompleteItemAsync(added.Id, new DateOnly(2026, 9, 4), TestContext.Current.CancellationToken)).Value);
 
         using var context = Context();
         var band = context.Render<RoadmapBand>(parameters => parameters.Add(component => component.Today, PaceToday));

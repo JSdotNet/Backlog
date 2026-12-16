@@ -1,7 +1,4 @@
-using System.Runtime.CompilerServices;
-
-using Backlog.SharedKernel.Domain;
-
+using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -178,7 +175,7 @@ public sealed record WaitingQuestion(
     DateTimeOffset EscalateAt,
     AnswerDeliveryState? Delivery,
     WaitingQuestionCloseReason? CloseReason,
-    DateTimeOffset? EndedAt) : IEntity
+    DateTimeOffset? EndedAt) : IEntity<Guid>
 {
     /// <summary>The dispatcher that last claimed its delivery — the holder while Claimed,
     /// the sender once Delivered; null while none has, and after a release.</summary>
@@ -350,6 +347,12 @@ public static class WaitingQuestions
     /// given, else a prose question. Its route is <c>backlog</c> when the person is away
     /// — due at once — and <c>session</c> otherwise, due <paramref name="notifyAfter"/>
     /// from now.
+    /// <para>
+    /// With <paramref name="projectManagerTick"/>, a project manager is checked in for the
+    /// session's repository (local ADR 0080 §3): the question goes to it first and is held from
+    /// the person for that one tick, so it is due no sooner than <c>now + tick</c>. The route is
+    /// still the presence's, and the later of the two times is when it is published.
+    /// </para>
     /// </summary>
     /// <exception cref="ArgumentException">The questions are not one to four dialog
     /// questions, or one open question for prose.</exception>
@@ -359,7 +362,8 @@ public static class WaitingQuestions
         IReadOnlyList<RelayQuestion> questions,
         bool isAway,
         TimeSpan notifyAfter,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        TimeSpan? projectManagerTick = null)
     {
         ArgumentNullException.ThrowIfNull(questions);
 
@@ -370,7 +374,7 @@ public static class WaitingQuestions
         if (Problem(kind, questions) is { } problem) throw new ArgumentException(problem, nameof(questions));
         if (notifyAfter < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(notifyAfter));
 
-        var asked = new StrongBox<WaitingQuestion>(new WaitingQuestion(
+        var asked = new WaitingQuestion(
             Guid.NewGuid(),
             session,
             toolUse,
@@ -384,14 +388,58 @@ public static class WaitingQuestions
             EscalateAt: now + notifyAfter,
             Delivery: null,
             CloseReason: null,
-            EndedAt: null));
+            EndedAt: null);
 
-        PresencePicksTheRouteOnce.Apply(asked, isAway, static (question, away) =>
+        var routed = PresencePicksTheRouteOnce.Apply(asked, isAway, static (question, away) =>
+            away ? question with { Route = WaitingQuestionRoute.Backlog, EscalateAt = question.AskedAt } : question);
+
+        if (projectManagerTick is { } tick && tick > TimeSpan.Zero && routed.EscalateAt < now + tick)
         {
-            if (away) question.Value = question.Value! with { Route = WaitingQuestionRoute.Backlog, EscalateAt = question.Value.AskedAt };
-        });
+            routed = routed with { EscalateAt = now + tick };
+        }
 
-        return asked.Value!;
+        return routed;
+    }
+
+    /// <summary>
+    /// Records a project manager's answer to question <paramref name="index"/> of a question
+    /// Backlog still holds — InSession, published to nobody (local ADR 0080 §3). Once every
+    /// question has one, the question is Answered and its answers become a Pending delivery, as
+    /// an answer accepted in Backlog does (local ADR 0041 §3). Refused on any other state, once it
+    /// is due to the person — the hold has ended — on an index it does not hold, and on a question
+    /// already answered.
+    /// </summary>
+    public static WaitingQuestionOutcome AnswerHeld(
+        WaitingQuestion question,
+        int index,
+        RelayAnswer answer,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        ArgumentNullException.ThrowIfNull(answer);
+
+        if (index < 0 || index >= question.Questions.Count)
+            return WaitingQuestionOutcome.Refused(question, "The question holds no such part.");
+        if (question.State != WaitingQuestionState.InSession)
+            return WaitingQuestionOutcome.Refused(question, $"The question is {question.State}, and only a question Backlog still holds takes a project manager's answer here.");
+        if (question.EscalateAt <= now)
+            return WaitingQuestionOutcome.Refused(question, "The project manager's hold on the question has ended, and it has gone to the person.");
+        if (question.Answers[index] is not null)
+            return WaitingQuestionOutcome.Refused(question, "That question already has its answer.");
+
+        var answers = question.Answers.ToArray();
+        answers[index] = answer;
+
+        var changed = question with { Answers = answers };
+
+        if (answers.Any(given => given is null)) return WaitingQuestionOutcome.Done(changed);
+
+        return WaitingQuestionOutcome.Done(changed with
+        {
+            State = WaitingQuestionState.Answered,
+            EndedAt = now,
+            Delivery = AnswerDeliveryState.Pending
+        });
     }
 
     /// <summary>Why <paramref name="questions"/> cannot be asked as <paramref name="kind"/>,
@@ -441,16 +489,13 @@ public static class WaitingQuestions
 
         if (candidate.ToolUseId is null) return null;
 
-        var registered = new StrongBox<WaitingQuestion?>();
-        OneWaitingQuestionPerToolUse.Apply(registered, (candidate, held), static (found, ask) =>
-            found.Value = ask.held
+        return OneWaitingQuestionPerToolUse.Apply((WaitingQuestion?)null, (candidate, held), static (_, ask) =>
+            ask.held
                 .Where(question =>
                     string.Equals(question.SessionId, ask.candidate.SessionId, StringComparison.Ordinal)
                     && string.Equals(question.ToolUseId, ask.candidate.ToolUseId, StringComparison.Ordinal))
                 .OrderBy(question => question.AskedAt)
                 .FirstOrDefault());
-
-        return registered.Value;
     }
 
     /// <summary>InSession → Notified, with one published notification per question.
@@ -460,8 +505,9 @@ public static class WaitingQuestions
         ArgumentNullException.ThrowIfNull(question);
         ArgumentNullException.ThrowIfNull(notificationIds);
 
-        if (PresenceNeverTakesAQuestionBack.Enforce(question.State) is Error notInSession)
-            return WaitingQuestionOutcome.Refused(question, notInSession.Message);
+        var notInSessionVerdict = PresenceNeverTakesAQuestionBack.Enforce(question.State);
+        if (notInSessionVerdict is Failure { Error: var firstNotInSession })
+            return WaitingQuestionOutcome.Refused(question, firstNotInSession.Message);
 
         if (notificationIds.Count != question.Questions.Count)
             return WaitingQuestionOutcome.Refused(question, "A waiting question is published as one notification per question.");
@@ -545,20 +591,20 @@ public static class WaitingQuestions
 
         if (withdraws)
         {
-            var withdrawn = new StrongBox<WaitingQuestion>(question);
-            AnAnswerInTheSessionWithdrawsAnUndeliveredDelivery.Apply(withdrawn, reason, static (answered, _) =>
-                answered.Value = answered.Value! with
+            var withdrawn = AnAnswerInTheSessionWithdrawsAnUndeliveredDelivery.Apply(question, reason, static (answered, _) =>
+                answered with
                 {
                     Delivery = null,
                     DeliveryClaimedBy = null,
                     DeliveryLeaseEndsAt = null
                 });
 
-            return WaitingQuestionOutcome.Done(withdrawn.Value!);
+            return WaitingQuestionOutcome.Done(withdrawn);
         }
 
-        if (AnsweredAndClosedAreFinal.Enforce(question) is Error final)
-            return WaitingQuestionOutcome.Refused(question, final.Message);
+        var finalVerdict = AnsweredAndClosedAreFinal.Enforce(question);
+        if (finalVerdict is Failure { Error: var firstFinal })
+            return WaitingQuestionOutcome.Refused(question, firstFinal.Message);
 
         if (reason == WaitingQuestionCloseReason.AnsweredInSession
             && (answers is null || answers.Count != question.Questions.Count || answers.Any(given => given is null)))
@@ -566,21 +612,21 @@ public static class WaitingQuestions
             return WaitingQuestionOutcome.Refused(question, "An answer in the session gives one answer per question.");
         }
 
-        var closed = new StrongBox<WaitingQuestion>(question with
+        var closed = question with
         {
             State = WaitingQuestionState.Closed,
             Delivery = null,
             CloseReason = reason,
             EndedAt = now
-        });
+        };
 
         if (reason == WaitingQuestionCloseReason.AnsweredInSession)
         {
-            AnAnswerInTheSessionClosesTheQuestionEverywhere.Apply(closed, answers!, static (ended, given) =>
-                ended.Value = ended.Value! with { State = WaitingQuestionState.Answered, Answers = [.. given] });
+            closed = AnAnswerInTheSessionClosesTheQuestionEverywhere.Apply(closed, answers!, static (ended, given) =>
+                ended with { State = WaitingQuestionState.Answered, Answers = [.. given] });
         }
 
-        return WaitingQuestionOutcome.Done(closed.Value!);
+        return WaitingQuestionOutcome.Done(closed);
     }
 
     /// <summary>
@@ -638,9 +684,10 @@ public static class WaitingQuestions
         var who = Required(dispatcher, nameof(dispatcher));
         var state = question.DeliveryAt(now);
 
-        if (OnlyOneManagerHoldsADelivery.Enforce(state) is Error notPending)
+        var notPendingVerdict = OnlyOneManagerHoldsADelivery.Enforce(state);
+        if (notPendingVerdict is Failure { Error: var firstNotPending })
         {
-            return WaitingQuestionOutcome.Refused(question, notPending.Message);
+            return WaitingQuestionOutcome.Refused(question, firstNotPending.Message);
         }
 
         if (!question.DeliveryIsDueAt(now))
@@ -735,11 +782,8 @@ public static class WaitingQuestions
     {
         ArgumentNullException.ThrowIfNull(question);
 
-        var text = new StrongBox<(string Question, string Answer)>((string.Empty, string.Empty));
-        ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer.Apply(text, question, static (carried, stored) =>
-            carried.Value = StoredText(stored));
-
-        return text.Value;
+        return ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer.Apply((string.Empty, string.Empty), question, static (_, stored) =>
+            StoredText(stored));
     }
 
     private static (string Question, string Answer) StoredText(WaitingQuestion question)
@@ -812,16 +856,9 @@ public static class WaitingQuestions
     /// <summary>A live session's state with its open waiting questions read in: Running or
     /// Stalled become Waiting while it holds one, and Finished stays Finished
     /// (<c>domain.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting</c>).</summary>
-    public static AgentSessionState StateWith(AgentSessionState state, bool holdsOpenQuestion)
-    {
-        var read = new StrongBox<AgentSessionState>(state);
-        AnOpenWaitingQuestionMakesALiveSessionWaiting.Apply(read, holdsOpenQuestion, static (session, holds) =>
-        {
-            if (holds && session.Value is AgentSessionState.Running or AgentSessionState.Stalled) session.Value = AgentSessionState.Waiting;
-        });
-
-        return read.Value;
-    }
+    public static AgentSessionState StateWith(AgentSessionState state, bool holdsOpenQuestion) =>
+        AnOpenWaitingQuestionMakesALiveSessionWaiting.Apply(state, holdsOpenQuestion, static (session, holds) =>
+            holds && session is AgentSessionState.Running or AgentSessionState.Stalled ? AgentSessionState.Waiting : session);
 
     private static string Required(string? value, string name)
     {

@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 
 using Backlog.Modules.Sessions.Abstractions;
 
@@ -57,10 +56,8 @@ internal sealed class RecordedAgentSessionSource(IAgentSessionRecordStore? store
 
     private static AgentSession Answered(AgentSession session)
     {
-        var answered = new StrongBox<AgentSession>(session with { Origin = AgentSessionOrigin.Recorded });
-        StateIsDerivedNeverCarried.Apply(answered, AgentSessionState.Finished, static (answer, derived) => answer.Value = answer.Value! with { State = derived });
-
-        return answered.Value!;
+        var answered = session with { Origin = AgentSessionOrigin.Recorded };
+        return StateIsDerivedNeverCarried.Apply(answered, AgentSessionState.Finished, static (answer, derived) => answer with { State = derived });
     }
 }
 

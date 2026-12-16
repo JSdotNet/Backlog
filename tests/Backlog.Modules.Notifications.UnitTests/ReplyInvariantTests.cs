@@ -28,10 +28,10 @@ public sealed class ReplyInvariantTests
         var spec = YesNo();
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["yes"], null).Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["yes", "no"], null).Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["maybe"], null).Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, [], null).Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, [], "yes please").Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["yes", "no"], null).Value).Error);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["maybe"], null).Value).Error);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, [], null).Value).Error);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, [], "yes please").Value).Error);
     }
 
     [Fact]
@@ -41,10 +41,10 @@ public sealed class ReplyInvariantTests
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["pair"], null).Value);
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["pair", "pace"], null).Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["pair", "capture", "pace"], null).Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, [], null).Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["pair", "pair"], null).Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["pair", "other"], null).Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["pair", "capture", "pace"], null).Value).Error);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, [], null).Value).Error);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["pair", "pair"], null).Value).Error);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["pair", "other"], null).Value).Error);
     }
 
     [Fact]
@@ -63,12 +63,12 @@ public sealed class ReplyInvariantTests
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, [], new string('a', 200)).Value);
 
-        var tooLong = Assert.IsType<Error>(ReplyValidation.Validate(spec, [], new string('a', 250)).Value);
-        Assert.Equal("reply.invalid", tooLong.Code);
+        var tooLong = Assert.IsType<Failure>(ReplyValidation.Validate(spec, [], new string('a', 250)).Value).Error;
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", tooLong);
         Assert.Contains("too long", tooLong.Message, StringComparison.Ordinal);
 
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["yes"], null).Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, [], "  ").Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["yes"], null).Value).Error);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, [], "  ").Value).Error);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class ReplyInvariantTests
 
         Assert.Equal(2000, spec.Open!.MaxLength);
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, [], new string('a', 2000)).Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, [], new string('a', 2001)).Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, [], new string('a', 2001)).Value).Error);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class ReplyInvariantTests
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["pair"], null).Value);
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, [], "Signals").Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["pair"], "Signals").Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["pair"], "Signals").Value).Error);
     }
 
     // --- A choice that takes text comes with text ----------------------------------------
@@ -107,8 +107,8 @@ public sealed class ReplyInvariantTests
         var spec = Validation();
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["revise"], "Split the migration in two").Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["revise"], null).Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["revise"], "   ").Value).Code);
+        Refusal.Is(NotificationRuleIds.ChoiceThatTakesTextComesWithText, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["revise"], null).Value).Error);
+        Refusal.Is(NotificationRuleIds.ChoiceThatTakesTextComesWithText, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["revise"], "   ").Value).Error);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class ReplyInvariantTests
         var spec = Validation();
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["approve"], null).Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["approve"], "Looks good").Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["approve"], "Looks good").Value).Error);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class ReplyInvariantTests
         var spec = Validation();
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["revise"], new string('a', 2000)).Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["revise"], new string('a', 2001)).Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["revise"], new string('a', 2001)).Value).Error);
     }
 
     [Fact]
@@ -135,9 +135,9 @@ public sealed class ReplyInvariantTests
         var spec = Validation(new OpenAnswer(MaxLength: 200));
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["revise"], new string('a', 200)).Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["revise"], new string('a', 201)).Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["revise"], new string('a', 201)).Value).Error);
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, [], "Signals").Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["approve"], "Signals").Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["approve"], "Signals").Value).Error);
     }
 
     [Fact]
@@ -156,9 +156,9 @@ public sealed class ReplyInvariantTests
     {
         var notification = Asking(Validation());
 
-        var result = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["revise"]), Owner, Now).Value);
+        var result = Assert.IsType<Failure>(notification.Accept(Reply(notification, choices: ["revise"]), Owner, Now).Value).Error;
 
-        Assert.Equal("reply.invalid", result.Code);
+        Refusal.Is(NotificationRuleIds.ChoiceThatTakesTextComesWithText, "reply.invalid", result);
         Assert.Equal(NotificationState.Open, notification.State);
     }
 
@@ -182,8 +182,8 @@ public sealed class ReplyInvariantTests
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, [], "Signals", "Rename later").Value);
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["pair"], null, new string('n', 40)).Value);
 
-        var tooLong = Assert.IsType<Error>(ReplyValidation.Validate(spec, ["pair"], null, new string('n', 41)).Value);
-        Assert.Equal("reply.invalid", tooLong.Code);
+        var tooLong = Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["pair"], null, new string('n', 41)).Value).Error;
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", tooLong);
         Assert.Contains("note", tooLong.Message, StringComparison.Ordinal);
     }
 
@@ -192,7 +192,7 @@ public sealed class ReplyInvariantTests
     {
         var spec = new AnswerSpec(Journeys, Note: new OpenAnswer());
 
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, [], null, "Just a note").Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, [], null, "Just a note").Value).Error);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class ReplyInvariantTests
     {
         var spec = new AnswerSpec(Journeys);
 
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["pair"], null, "A note").Value).Code);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["pair"], null, "A note").Value).Error);
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["pair"], null, "   ").Value);
     }
 
@@ -222,8 +222,8 @@ public sealed class ReplyInvariantTests
         var spec = Validation() with { Note = new OpenAnswer(MaxLength: 40) };
 
         Assert.IsType<Ok>(ReplyValidation.Validate(spec, ["revise"], "Split the migration in two", "Only on Wi-Fi").Value);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["revise"], null, "Split the migration in two").Value).Code);
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(ReplyValidation.Validate(spec, ["approve"], "Looks good", "Only on Wi-Fi").Value).Code);
+        Refusal.Is(NotificationRuleIds.ChoiceThatTakesTextComesWithText, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["revise"], null, "Split the migration in two").Value).Error);
+        Refusal.Is(NotificationRuleIds.FitsTheAnswerSpec, "reply.invalid", Assert.IsType<Failure>(ReplyValidation.Validate(spec, ["approve"], "Looks good", "Only on Wi-Fi").Value).Error);
     }
 
     // --- A reply to a closed question is rejected ---------------------------------------
@@ -234,9 +234,9 @@ public sealed class ReplyInvariantTests
         var notification = Published();
         notification.Close(Owner, "No longer needed", Now);
 
-        var result = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["yes"]), Owner, Now).Value);
+        var result = Assert.IsType<Failure>(notification.Accept(Reply(notification, choices: ["yes"]), Owner, Now).Value).Error;
 
-        Assert.Equal("reply.closed", result.Code);
+        Refusal.Is(NotificationRuleIds.ClosedQuestionTakesNoReply, "reply.closed", result);
         Assert.Null(notification.Answer);
     }
 
@@ -247,7 +247,7 @@ public sealed class ReplyInvariantTests
     {
         var notification = Asking(YesNo(AnswerOn.Owner));
 
-        Assert.Equal("reply.owner_only", Assert.IsType<Error>(notification.Accept(Reply(notification, from: Phone, choices: ["yes"]), Owner, Now).Value).Code);
+        Refusal.Is(NotificationRuleIds.OwnerOnlyQuestionTakesOwnersReply, "reply.owner_only", Assert.IsType<Failure>(notification.Accept(Reply(notification, from: Phone, choices: ["yes"]), Owner, Now).Value).Error);
         Assert.Equal(NotificationState.Open, notification.State);
 
         Assert.IsType<Ok<NotificationAnswer>>(notification.Accept(Reply(notification, from: Owner, choices: ["yes"]), Owner, Now).Value);
@@ -270,7 +270,7 @@ public sealed class ReplyInvariantTests
     {
         var notification = Published();
 
-        var result = Assert.IsType<Error>(notification.Accept(Reply(notification, choices: ["yes"], ownerInstance: OtherDesktop), Owner, Now).Value);
+        var result = Assert.IsType<Failure>(notification.Accept(Reply(notification, choices: ["yes"], ownerInstance: OtherDesktop), Owner, Now).Value).Error;
 
         Assert.Equal("reply.wrong_instance", result.Code);
         Assert.Equal(NotificationState.Open, notification.State);
@@ -282,7 +282,7 @@ public sealed class ReplyInvariantTests
         var notification = Published();
         var other = Published();
 
-        Assert.Equal("reply.invalid", Assert.IsType<Error>(notification.Accept(Reply(other, choices: ["yes"]), Owner, Now).Value).Code);
+        Assert.Equal("reply.invalid", Assert.IsType<Failure>(notification.Accept(Reply(other, choices: ["yes"]), Owner, Now).Value).Error.Code);
     }
 
     // --- The answer spec takes one of four shapes ----------------------------------------
@@ -310,7 +310,7 @@ public sealed class ReplyInvariantTests
     {
         Assert.Equal(8, AnswerSpecRules.MaximumChoices);
         Assert.IsType<Ok>(AnswerSpecRules.Validate(new AnswerSpec(Choices(8))).Value);
-        Assert.Equal("notification.invalid_answer_spec", Assert.IsType<Error>(AnswerSpecRules.Validate(new AnswerSpec(Choices(9))).Value).Code);
+        Assert.Equal("notification.invalid_answer_spec", Assert.IsType<Failure>(AnswerSpecRules.Validate(new AnswerSpec(Choices(9))).Value).Error.Code);
     }
 
     [Theory]
@@ -341,7 +341,7 @@ public sealed class ReplyInvariantTests
     [MemberData(nameof(Refused))]
     public void Any_other_answer_spec_is_refused(AnswerSpec spec)
     {
-        Assert.Equal("notification.invalid_answer_spec", Assert.IsType<Error>(AnswerSpecRules.Validate(spec).Value).Code);
-        Assert.Equal("notification.invalid_answer_spec", Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question(spec), Now).Value).Code);
+        Assert.Equal("notification.invalid_answer_spec", Assert.IsType<Failure>(AnswerSpecRules.Validate(spec).Value).Error.Code);
+        Assert.Equal("notification.invalid_answer_spec", Assert.IsType<Failure>(Notification.Publish(Guid.NewGuid(), Owner, Question(spec), Now).Value).Error.Code);
     }
 }

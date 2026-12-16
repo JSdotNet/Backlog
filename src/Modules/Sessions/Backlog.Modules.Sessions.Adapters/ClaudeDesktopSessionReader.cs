@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Infrastructure.Claude.Transcripts;
 using Backlog.Modules.Sessions.Abstractions;
@@ -373,12 +372,11 @@ internal sealed class ClaudeDesktopSessionReader
             return null;
         }
 
-        var flag = new StrongBox<bool?>(archived ?? false);
-        UnknownIsNeverOpen.Apply(flag, archived, static (read, stated) => read.Value = stated);
+        var flag = UnknownIsNeverOpen.Apply<bool?, bool?>(archived ?? false, archived, static (_, stated) => stated);
 
         return string.IsNullOrWhiteSpace(desktopId) && string.IsNullOrWhiteSpace(cliSessionId)
             ? null
-            : new ClaudeDesktopSession(desktopId, cliSessionId, flag.Value, scheduledTask, lastActivityAt, title, spawnedFrom);
+            : new ClaudeDesktopSession(desktopId, cliSessionId, flag, scheduledTask, lastActivityAt, title, spawnedFrom);
     }
 
     /// <summary>

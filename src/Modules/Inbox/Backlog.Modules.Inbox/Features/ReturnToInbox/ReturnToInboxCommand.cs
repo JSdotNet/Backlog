@@ -47,7 +47,7 @@ public sealed class ReturnToInboxCommandHandler(
         if (command.DeleteTasks && routing.TaskIds.Count > 0)
         {
             var deleted = await target.DeleteRoutedTasksAsync(routing.TaskIds, command.MadeDone, cancellationToken).ConfigureAwait(false);
-            if (deleted is Error) return deleted;
+            if (deleted is Failure) return deleted;
         }
 
         item.ReturnFromBacklog(clock.GetUtcNow()).Expect("the return of a routed item");

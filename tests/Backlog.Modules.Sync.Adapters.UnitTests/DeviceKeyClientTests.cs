@@ -201,7 +201,7 @@ public sealed class DeviceKeyClientTests
 
         var result = await client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : null);
+        Assert.True(result is Ok<DeviceCredential>, result is Failure failure ? failure.Error.Message : null);
         var sent = JsonSerializer.Deserialize<RegisterDeviceRequest>(bodies[^1], JsonSerializerOptions.Web)!;
         Assert.Equal(keys.GetOrCreate().PublicKey, sent.PublicKey);
         Assert.Equal(new DeviceCredential(Owner, Device, "Workshop PC", null), store.Current);
@@ -218,7 +218,7 @@ public sealed class DeviceKeyClientTests
 
         var result = await client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : null);
+        Assert.True(result is Ok<DeviceCredential>, result is Failure failure ? failure.Error.Message : null);
         var sent = JsonSerializer.Deserialize<RedeemPairingCodeRequest>(bodies[^1], JsonSerializerOptions.Web)!;
         Assert.Equal(keys.GetOrCreate().PublicKey, sent.PublicKey);
         Assert.Null(store.Current!.Credential);
@@ -488,7 +488,7 @@ public sealed class DeviceKeyClientTests
 
         var result = await client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.DeviceKeyUnavailableCode, error.Code);
         Assert.Empty(bodies);
         Assert.Null(store.Current);
@@ -506,7 +506,7 @@ public sealed class DeviceKeyClientTests
 
         var result = await client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(DevicePairingClient.DeviceKeyUnavailableCode, error.Code);
         Assert.Empty(bodies);
         Assert.Null(store.Current);
@@ -521,12 +521,12 @@ public sealed class DeviceKeyClientTests
         var bodies = new List<string>();
         using var http = PairingService(bodies, out var client, store, keys);
 
-        Assert.IsType<Error>((await client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken)).Value);
+        Assert.IsType<Failure>((await client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken)).Value);
 
         keys.OpenFails = false;
         var result = await client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken);
 
-        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : null);
+        Assert.True(result is Ok<DeviceCredential>, result is Failure failure ? failure.Error.Message : null);
         Assert.Equal(keys.GetOrCreate().PublicKey, JsonSerializer.Deserialize<RedeemPairingCodeRequest>(bodies[^1], JsonSerializerOptions.Web)!.PublicKey);
         Assert.Null(store.Current!.Credential);
     }

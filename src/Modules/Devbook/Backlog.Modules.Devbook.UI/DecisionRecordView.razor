@@ -1,0 +1,267 @@
+@*
+    A decision record drawn as its parts, in the order devbook-arc42.md gives them:
+    an open proposal against the standing choice, the choice as the headline, Why as
+    constraints a reader ticks off while checking they still hold, Rejected folded
+    away, Consequences with the debt each one takes on, and History as a timeline,
+    newest first. Sections no part claims follow, folded, so nothing the file says
+    is out of reach.
+
+    Read only. A tick on a Why constraint lives in this component and nowhere else:
+    it is a reader's checklist for one sitting, and persisting it would be subject
+    state the store does not model (local ADR 0044). The raw file is a toggle away
+    in the panel, and that is where proofs and the C4 inserts show.
+
+    Remarks are the exception to "parts only": a record's remarks are review state a
+    reader must not miss, so the passages that carry one are drawn first, each with
+    its thread and the read view's own reply, resolve, edit and delete. A new remark
+    on another passage starts from the raw view, where every block is drawn.
+
+    The host keys this view on the record's path, so a different record starts with
+    no ticks and every fold closed.
+*@
+
+<div class="arc42-decision" data-testid="decision-record">
+    @if (Parts.Proposed is { } proposed)
+    {
+        <Callout Heading="A change is proposed" Tone="warning" TestId="decision-record-proposed">
+            <div class="arc42-decision__compare">
+                <div class="arc42-decision__side">
+                    <span class="arc42-decision__label">Standing</span>
+                    <p class="arc42-decision__side-text" data-testid="decision-record-proposed-standing">@MarkdownRender.Inlines(StandingSummary, InlineTarget)</p>
+                </div>
+                <div class="arc42-decision__side arc42-decision__side--candidate">
+                    <span class="arc42-decision__label">Candidate</span>
+                    <p class="arc42-decision__side-text" data-testid="decision-record-proposed-candidate">@(proposed.Items.Count > 0 ? MarkdownRender.Inlines(proposed.Items[0], InlineTarget) : null)</p>
+                </div>
+            </div>
+            <FoldControl Label="The whole proposal" @bind-Expanded="_proposalOpen" TestId="decision-record-proposed-fold">
+                <DevbookMarkdownView Blocks="@proposed.Blocks" InlineTarget="@InlineTarget" OnDevbookNavigate="@OnDevbookNavigate" ShowStatus="@ShowStatus" />
+            </FoldControl>
+        </Callout>
+    }
+
+    @if (_remarks.Comments.Count > 0)
+    {
+        <section class="arc42-decision__part" aria-labelledby="@PartId("remarks")" data-testid="decision-record-remarks">
+            <h3 class="arc42-decision__heading" id="@PartId("remarks")">Remarks</h3>
+            <MarkdownView Blocks="@_remarks.Blocks"
+                          Comments="@_remarks.Comments"
+                          HostInlineTarget="@InlineTarget"
+                          OnAddComment="@(OnAddComment.HasDelegate ? EventCallback.Factory.Create<MarkdownCommentStart>(this, AddRemarkAsync) : default)"
+                          OnResolveComment="@OnResolveComment"
+                          OnEditComment="@OnEditComment"
+                          OnDeleteComment="@OnDeleteComment"
+                          OnRemoveResolvedComments="@OnRemoveResolvedComments" />
+        </section>
+    }
+
+    @if (Parts.Lead.Count > 0)
+    {
+        @* The text under the title of a record that has a Decision section: its
+           summary, or a guideline's import note. A note above the parts, never the
+           choice itself. *@
+        <div class="arc42-decision__lead" data-testid="decision-record-lead">
+            <DevbookMarkdownView Blocks="@Parts.Lead" InlineTarget="@InlineTarget" OnDevbookNavigate="@OnDevbookNavigate" ShowStatus="@ShowStatus" />
+        </div>
+    }
+
+    <section class="arc42-decision__choice" aria-label="Standing choice">
+        @if (Parts.Choice.Headline.Count > 0)
+        {
+            <p class="arc42-decision__headline" data-testid="decision-record-headline">@MarkdownRender.Inlines(Parts.Choice.Headline, InlineTarget)</p>
+        }
+        @if (Parts.Choice.Detail.Count > 0)
+        {
+            <div class="arc42-decision__detail" data-testid="decision-record-detail">
+                <DevbookMarkdownView Blocks="@Parts.Choice.Detail" InlineTarget="@InlineTarget" OnDevbookNavigate="@OnDevbookNavigate" ShowStatus="@ShowStatus" />
+            </div>
+        }
+    </section>
+
+    @if (Parts.Why is { Items.Count: > 0 } why)
+    {
+        <section class="arc42-decision__part" aria-labelledby="@PartId("why")">
+            <h3 class="arc42-decision__heading" id="@PartId("why")">Why</h3>
+            <ul class="arc42-decision__why" data-testid="decision-record-why">
+                @for (var index = 0; index < why.Items.Count; index++)
+                {
+                    var item = index;
+                    <li class="arc42-decision__constraint">
+                        <Checkbox Checked="@_ticked.Contains(item)"
+                                  CheckedChanged="@(isChecked => Tick(item, isChecked))"
+                                  TestId="decision-record-why-item"><span class="arc42-decision__constraint" data-testid="decision-record-why-text">@MarkdownRender.Inlines(why.Items[item], InlineTarget)</span></Checkbox>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Parts.Rejected is { } rejected)
+    {
+        <section class="arc42-decision__part">
+            <FoldControl Label="@($"Rejected ({rejected.Items.Count})")"
+                         HeadingLevel="3"
+                         HeadingCssClass="arc42-decision__heading"
+                         @bind-Expanded="_rejectedOpen"
+                         TestId="decision-record-rejected">
+                <DevbookMarkdownView Blocks="@rejected.Blocks" InlineTarget="@InlineTarget" OnDevbookNavigate="@OnDevbookNavigate" ShowStatus="@ShowStatus" />
+            </FoldControl>
+        </section>
+    }
+
+    @if (Parts.ConsequenceItems.Count > 0)
+    {
+        <section class="arc42-decision__part" aria-labelledby="@PartId("consequences")">
+            <h3 class="arc42-decision__heading" id="@PartId("consequences")">Consequences</h3>
+            <ul class="arc42-decision__consequences" data-testid="decision-record-consequences">
+                @foreach (var consequence in Parts.ConsequenceItems)
+                {
+                    <li class="arc42-decision__consequence">
+                        <span>@MarkdownRender.Inlines(consequence.Content, InlineTarget)</span>
+                        @foreach (var badge in consequence.DebtLinks.Select(link => DebtBadge?.Invoke(link)).OfType<DecisionDebtBadge>())
+                        {
+                            <span class="arc42-decision__debt" data-testid="decision-record-debt" data-path="@badge.Path">
+                                @if (badge.Severity is { } severity)
+                                {
+                                    <Badge Kind="severity" Slug="@SeveritySlug(severity)" TestId="decision-record-debt-severity">@severity</Badge>
+                                }
+                                @if (badge.Lifecycle is { } lifecycle)
+                                {
+                                    <Badge BaseClass="arc42-decision__rung" Kind="" TestId="decision-record-debt-rung">@DevbookDebtRungs.Label(lifecycle)</Badge>
+                                }
+                            </span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (History.Count > 0)
+    {
+        <section class="arc42-decision__part" aria-labelledby="@PartId("history")">
+            <h3 class="arc42-decision__heading" id="@PartId("history")">History</h3>
+            <ol class="arc42-decision__timeline" data-testid="decision-record-history">
+                @for (var index = 0; index < History.Count; index++)
+                {
+                    var row = History[index];
+                    <li class="arc42-decision__event @(index == 0 ? "arc42-decision__event--standing" : null)" data-testid="decision-record-history-row">
+                        <span class="arc42-decision__date">@row.Date</span>
+                        <p class="arc42-decision__change">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Change), InlineTarget)</p>
+                        @if (!string.IsNullOrWhiteSpace(row.Why))
+                        {
+                            <p class="arc42-decision__reason">@MarkdownRender.Inlines(MarkdownPreview.ParseInlines(row.Why), InlineTarget)</p>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+
+    @foreach (var section in Parts.OtherSections)
+    {
+        <section class="arc42-decision__part">
+            <FoldControl Label="@section.Heading"
+                         HeadingLevel="3"
+                         HeadingCssClass="arc42-decision__heading"
+                         TestId="decision-record-other">
+                <DevbookMarkdownView Blocks="@section.Blocks" InlineTarget="@InlineTarget" OnDevbookNavigate="@OnDevbookNavigate" ShowStatus="@ShowStatus" />
+            </FoldControl>
+        </section>
+    }
+</div>
+
+@code {
+    private readonly string _id = "decision-record-" + Guid.NewGuid().ToString("N");
+    private readonly HashSet<int> _ticked = [];
+    private bool _rejectedOpen;
+    private bool _proposalOpen;
+    private DecisionRecordRemarks _remarks = DecisionRecordRemarks.None;
+    private (IReadOnlyList<MdBlock>? Blocks, IReadOnlyList<MarkdownComment>? Comments) _remarksFor;
+
+    [Parameter, EditorRequired]
+    public DevbookDecisionParts Parts { get; set; } = default!;
+
+    /// <summary>The History rows, newest first, as the parser reads them.</summary>
+    [Parameter]
+    public IReadOnlyList<DevbookHistoryRow> History { get; set; } = [];
+
+    /// <summary>The badge for a debt record a Consequence links; null draws the link
+    /// alone. The host resolves it against its own catalog and stored states.</summary>
+    [Parameter]
+    public Func<string, DecisionDebtBadge?>? DebtBadge { get; set; }
+
+    [Parameter]
+    public MarkdownRender.MarkdownInlineTarget? InlineTarget { get; set; }
+
+    [Parameter]
+    public EventCallback<DevbookReference> OnDevbookNavigate { get; set; }
+
+    /// <summary>Whether authored statuses inside the drawn blocks show; the same
+    /// switch the file view takes.</summary>
+    [Parameter]
+    public bool ShowStatus { get; set; } = true;
+
+    /// <summary>The whole file's blocks, as the file view parses them: the list a
+    /// remark's block index counts in.</summary>
+    [Parameter]
+    public IReadOnlyList<MdBlock> FileBlocks { get; set; } = [];
+
+    /// <summary>The record's remarks, anchored to <see cref="FileBlocks"/>. An edit
+    /// is raised with the remark's place among the remarked passages, not its file
+    /// index: the host edits by id and body alone.</summary>
+    [Parameter]
+    public IReadOnlyList<MarkdownComment> Comments { get; set; } = [];
+
+    /// <summary>A new remark, raised with its block index in the file. None while
+    /// the repository is archived, as on the raw view.</summary>
+    [Parameter]
+    public EventCallback<MarkdownCommentStart> OnAddComment { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnResolveComment { get; set; }
+
+    [Parameter]
+    public EventCallback<MarkdownComment> OnEditComment { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDeleteComment { get; set; }
+
+    [Parameter]
+    public EventCallback OnRemoveResolvedComments { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_remarksFor.Blocks, FileBlocks) && ReferenceEquals(_remarksFor.Comments, Comments)) return;
+
+        _remarksFor = (FileBlocks, Comments);
+        _remarks = DecisionRecordRemarks.For(FileBlocks, Comments);
+    }
+
+    private void Tick(int item, bool isChecked)
+    {
+        if (isChecked) _ticked.Add(item);
+        else _ticked.Remove(item);
+    }
+
+    private Task AddRemarkAsync(MarkdownCommentStart start) =>
+        OnAddComment.InvokeAsync(start with { BlockIndex = _remarks.FileIndexOf(start.BlockIndex) });
+
+    private string PartId(string part) => $"{_id}-{part}";
+
+    /// <summary>What the proposal banner sets the candidate against: the choice's
+    /// headline, or, for a choice that opens on a subsection, the lead's first
+    /// paragraph.</summary>
+    private IReadOnlyList<MdInline> StandingSummary =>
+        Parts.Choice.Headline.Count > 0 ? Parts.Choice.Headline
+        : Parts.Lead.OfType<DevbookParagraphBlock>().FirstOrDefault()?.Content ?? [];
+
+    /// <summary>The library's severity tones: warning for high, critical for
+    /// critical; the lower two take the plain badge, the word carrying the value.</summary>
+    private static string? SeveritySlug(DevbookDebtSeverity severity) => severity switch
+    {
+        DevbookDebtSeverity.Critical => "critical",
+        DevbookDebtSeverity.High => "warning",
+        _ => null
+    };
+}

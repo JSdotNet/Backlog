@@ -235,7 +235,7 @@ public sealed class PullRequestsPaneTests : IDisposable
             .Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1))
             .Refuses("octo/broken", "Could not resolve to a Repository with the name 'octo/broken'.");
         using var context = Context(client);
-        Assert.Null(SettingsOf(context).SetRepositoryArchived("broken", archived: true));
+        Assert.IsType<Ok>(SettingsOf(context).SetRepositoryArchived("broken", archived: true).Value);
 
         var pane = context.Render<PullRequestsPane>();
 
@@ -526,7 +526,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         var result = await context.Services.GetRequiredService<IPullRequests>()
             .MergeAsync(new PullRequestReference("JSdotNet/Backlog", 1), TestContext.Current.CancellationToken);
 
-        Assert.IsNotType<Error>(result.Value);
+        Assert.IsNotType<Failure>(result.Value);
         pane.WaitForAssertion(() =>
         {
             Assert.Equal(["JSdotNet/Almanac#2"], RowKeys(pane));
@@ -2355,7 +2355,7 @@ public sealed class PullRequestsPaneTests : IDisposable
                 Pull("JSdotNet/Backlog", 2))
             .Lists("JSdotNet/Almanac", Pull("JSdotNet/Almanac", 3));
         using var context = Context(client);
-        Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend", "design"]));
+        Assert.IsType<Ok>(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend", "design"]).Value);
 
         // When
         var pane = context.Render<PullRequestsPane>();
@@ -2380,11 +2380,11 @@ public sealed class PullRequestsPaneTests : IDisposable
                 Pull("JSdotNet/Backlog", 2))
             .Lists("JSdotNet/Almanac", Pull("JSdotNet/Almanac", 3));
         using var context = Context(client);
-        Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend", "design"]));
+        Assert.IsType<Ok>(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend", "design"]).Value);
         var pane = context.Render<PullRequestsPane>();
         pane.WaitForAssertion(() => Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Almanac#3"], RowKeys(pane)));
 
-        Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", []));
+        Assert.IsType<Ok>(SettingsOf(context).SetPullRequestLabels("backlog", []).Value);
 
         pane.WaitForAssertion(() =>
         {
@@ -2398,7 +2398,7 @@ public sealed class PullRequestsPaneTests : IDisposable
     {
         var client = new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 2) with { Labels = ["backend"] });
         using var context = Context(client, repositories: "JSdotNet/Backlog");
-        Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend"]));
+        Assert.IsType<Ok>(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend"]).Value);
 
         var pane = context.Render<PullRequestsPane>();
 
@@ -2419,7 +2419,7 @@ public sealed class PullRequestsPaneTests : IDisposable
             MergedPull("JSdotNet/Backlog", 10) with { Labels = ["frontend"] },
             MergedPull("JSdotNet/Backlog", 11));
         using var context = Context(client);
-        Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", ["FRONTEND"]));
+        Assert.IsType<Ok>(SettingsOf(context).SetPullRequestLabels("backlog", ["FRONTEND"]).Value);
 
         var pane = OnMergedView(context);
 
@@ -2484,7 +2484,7 @@ public sealed class PullRequestsPaneTests : IDisposable
             .Lists("JSdotNet/Almanac", Pull("JSdotNet/Almanac", 3, updated: Noon.AddMinutes(-1)));
         client.Finds(Pull("JSdotNet/Backlog", 2, mine: false, updated: Noon.AddHours(-5)) with { Labels = ["backend"] });
         using var context = Context(client, pins: Pins(("JSdotNet/Backlog", 2)));
-        Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend"]));
+        Assert.IsType<Ok>(SettingsOf(context).SetPullRequestLabels("backlog", ["frontend"]).Value);
 
         var pane = context.Render<PullRequestsPane>(parameters => parameters.Add(p => p.RepositoryScope, ["almanac"]));
 
@@ -2717,7 +2717,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         pane.WaitForAssertion(() => Assert.Equal(["JSdotNet/Backlog#1", "JSdotNet/Backlog#2"], RowKeys(pane)));
         var reads = client.ListCalls;
 
-        Assert.Null(SettingsOf(context).SetPullRequestLabels("backlog", ["Frontend"]));
+        Assert.IsType<Ok>(SettingsOf(context).SetPullRequestLabels("backlog", ["Frontend"]).Value);
 
         pane.WaitForAssertion(() =>
         {
@@ -3410,7 +3410,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         var settings = new GitHubSettingsStore(_temp.Combine(Guid.NewGuid().ToString("n"), "github.json"));
         var (parsed, errors) = GitHubSettings.ParseText(repositories);
         Assert.Empty(errors);
-        Assert.Null(settings.SetRepositories(parsed));
+        Assert.IsType<Ok>(settings.SetRepositories(parsed).Value);
 
         // A repository the stub was told nothing about lists nothing, so the default
         // three-repository workspace reads as Backlog and Almanac plus an empty one.

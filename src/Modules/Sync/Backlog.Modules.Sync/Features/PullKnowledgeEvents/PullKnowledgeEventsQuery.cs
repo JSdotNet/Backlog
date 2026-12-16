@@ -38,7 +38,7 @@ public sealed class PullKnowledgeEventsQueryHandler(IKnowledgeEventReplica repli
         return verified switch
         {
             Ok<SyncCursor>(var since) => await PageAsync(new KnowledgeEventReplicaCursor(since)),
-            Error error => Rejected(error),
+            Failure { Error: var error } => Rejected(error),
         };
 
         async Task<Result<PullKnowledgeEventsResponse>> PageAsync(KnowledgeEventReplicaCursor? cursor)

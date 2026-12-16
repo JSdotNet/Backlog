@@ -41,7 +41,7 @@ internal sealed partial class EventsTaskTarget(ITaskItems tasks, ITaskChangeSign
         return saved switch
         {
             Ok<SavedTaskDto>(var filed) => filed.Entry.Id.ToString("D"),
-            Error error => error,
+            Failure failure => failure,
         };
     }
 
@@ -100,7 +100,7 @@ internal sealed partial class EventsTaskTarget(ITaskItems tasks, ITaskChangeSign
         return saved switch
         {
             Ok<SavedTaskDto> => Result.Success(),
-            Error error => error,
+            Failure failure => failure,
         };
     }
 

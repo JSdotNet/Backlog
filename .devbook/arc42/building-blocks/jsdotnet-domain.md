@@ -19,23 +19,61 @@ package Backlog takes from outside.
 ```
 
 ```csharp
-public union Result(Ok, Error);
-public union Result<TValue>(Ok<TValue>, Error);
+public union Result(Ok, Failure);
+public union Result<TValue>(Ok<TValue>, Failure);
+
+public sealed record Failure(ImmutableArray<Error> Errors)
+{
+    public Error Error => Errors[0];
+}
 
 return await handler.Handle(command, ct) switch
 {
     Ok<EntryDto>(var entry) => Show(entry),
-    Error error => Explain(error),
+    Failure failure => Explain(failure.Errors),
 };
 ```
 
 - **Cases:** `Ok` for a success with nothing to hand back, `Ok<TValue>` for one with a
-  value, and `Error` with its `Code`, `Message` and `ErrorType` for a failure.
+  value, and `Failure` for a failure: one `Error` or more, each with its `Code`, `Message` and
+  `ErrorType`, and `Error` the first of them. A failure carries several errors so a command's
+  validation reports every field that fails. This departs from the single-`Error` union of
+  inherited ADR 0004. `Error` is a record struct, not a case.
 - **Creating:** `Result.Success(...)` and `Result.Failure(...)`, or a plain
-  `return value;` or `return error;`, which convert implicitly. `Failure` refuses
-  `Error.None`.
+  `return value;`, `return error;` or `return errors;` for an `ImmutableArray<Error>`, which
+  convert implicitly to the `Failure` carrying them. `Failure` refuses `Error.None` and an empty
+  array.
+- **Aggregates:** a mutable aggregate derives from `AggregateRoot<TId>`; an immutable one is a
+  `record` deriving from `ImmutableAggregateRoot<TSelf, TId>`, equal by `Id`, with a `Version`
+  and `ImmutableArray<IDomainEvent> PendingEvents`, whose behaviour returns `Result<TSelf>`.
+  Analyzers reported as errors keep its subtypes immutable. `TaskItem` stays mutable until it
+  moves.
+- **Domain events:** each implements the `IDomainEvent` marker, behaviour raises it with
+  `Raise(IDomainEvent)`, and the saving caller takes them with `IAggregateRoot.DequeueEvents()`,
+  which replaces `ClearDomainEvents()`.
+- **Value objects:** no marker interface; a `record` with a `static Result<T> Create(...)`
+  factory that refuses an invalid value.
+- **Command validation:** a validator runs `Microsoft.Extensions.Validation` and the
+  `[Rule<T>]` attributes over a command and returns a `Result` whose `Failure` holds every error,
+  each coded by its rule id.
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
-  local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003`.
+  local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003` and the `RuleCatalog`
+  generator, and `JSDOM004`–`JSDOM008`, errors that keep an `ImmutableAggregateRoot<TSelf, TId>`
+  subtype and the records nested in it free of setters, `public` or `protected` `init`
+  accessors, writable fields and mutable collections, and keep the subtype equal by its `Id`.
+- **Named rules:** each invariant is a `Guard<T>` or an `Effect` whose id is
+  `<context>.<aggregate>.<rule>`, and a violation is an `Error` whose `Code` is that id
+  ([local ADR 0079 §3](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#3-behaviour-returns-result-coded-by-the-rule-id)).
+  The id is the code inside a domain only: each published edge translates it to the code it
+  already publishes.
+- **Proofs:** a `[ProofFact("<rule-id>")]` from `JSdotNet.Domain.Testing` runs once with the
+  rule on and once knocked out, and fails `dotnet test` unless the verdict is PROVEN
+  ([§4](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#4-a-rule-is-proved-by-a-knockout-test)).
+  An invariant a knockout has nothing to switch off is marked `Enforced at: structure` instead
+  ([§6](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#6-invariant-chapters-name-their-rule)).
+  One that names `Adapter = typeof(X)` proves a `RuleAdapter` asks its guard, and a
+  `RuleCoverageGate` given the forms' assemblies fails while an adapter in them has no such
+  proof.
 - **Validation, for the UI and API edge:** `JSdotNet.Validation` surfaces a rule on a form or
   command as `[Rule<T>]` and maps its `Error` with `ToValidationResult` and
   `ToValidationProblem`; `JSdotNet.Validation.Blazor` puts that `Error` on the form field
@@ -52,14 +90,16 @@ same way:
 
 - **Reading:** an exhaustive `switch` expression over the cases, with no `_` arm.
   **Why:** CS8509 is a build error here, so a new case breaks every switch that does
-  not handle it.
+  not handle it. Local ADR 0079 §8 suppressed it only while `Failure` replaced the `Error`
+  case; that window is closed.
 - **Guarding:** a multi-step method switches on each step and goes on from the `Ok` arm
   in a local function:
-  `return step switch { Ok<T>(var value) => await RestAsync(value), Error error => error };`.
+  `return step switch { Ok<T>(var value) => await RestAsync(value), Failure failure => failure };`.
   Inside a loop, the `Ok` arm's local function answers `null` and the loop returns the
-  `Error?` the switch gave, when there is one. A union's own `Value` is the case it holds,
+  failure the switch gave, when there is one. An arm that needs one error reads it as
+  `Failure { Error: var error }`. A union's own `Value` is the case it holds,
   typed `object?`, so it is never cast to a case. `ResultPayloadCastTests` fails on a cast
-  such as `(Error)step.Value!` anywhere in `src/`.
+  such as `(Failure)step.Value!` anywhere in `src/`.
 - **Several statements per arm:** a switch expression over a local function per arm,
   never a `switch` statement with `case Ok<T>:` labels. **Why:** a statement compiles
   without the CS8509 check, so a new case would pass it unnoticed.
@@ -69,15 +109,16 @@ same way:
   LastError = result switch
   {
       Ok<TaskSyncSummary>(var summary) => Completed(summary),
-      Error error => Failed(error),
+      Failure { Error: var error } => Failed(error),
   };
   ```
 
 - **Asserting:** a test reads the case with `Assert.IsType<Ok<T>>(result.Value).Value`
-  or `Assert.IsType<Error>(result.Value)`.
+  or `Assert.IsType<Failure>(result.Value)`, and its errors from the failure's `Errors`.
 - **Mapping to HTTP:** `ErrorType` picks the status of the Problem Details answer that
   inherited ADR 0017 defines, at the sync edge described in
-  [Sync's interfaces](../../domain/sync/context.md#interfaces).
+  [Sync's interfaces](../../domain/sync/context.md#interfaces). The answer's `code` is the
+  one the edge publishes, never a rule id.
 
 The class-based members `IsSuccess`, `Error`, `Unwrap()` and `TryGetValue` are gone, and so
 are the `switch` statements the sync workers and the MCP connector settings page used to
@@ -90,7 +131,7 @@ branch with.
 
 | Depends on the block | Mechanism | Contract |
 | --- | --- | --- |
-| Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error` and the rule types |
+| Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, `IDomainEvent` and the rule types |
 | The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0017 |
 | `Backlog.Modules.Sync.Api` | Project reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
 | `Backlog.Modules.Work.UI` | Project reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |

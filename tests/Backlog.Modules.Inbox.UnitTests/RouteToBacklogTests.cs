@@ -92,7 +92,7 @@ public sealed class RouteToBacklogTests
 
         var result = await Route(store, target, item.Id);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("entry.needs_title", error.Code);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
         Assert.False(item.IsRouted);
@@ -110,7 +110,7 @@ public sealed class RouteToBacklogTests
         await Route(store, target, item.Id);
         var again = await Route(store, target, item.Id);
 
-        var againError = Assert.IsType<Error>(again.Value);
+        var againError = Assert.IsType<Failure>(again.Value).Error;
         Assert.Equal("inbox.item.invalid_transition", againError.Code);
         Assert.Single(target.Requests);
     }
@@ -120,7 +120,7 @@ public sealed class RouteToBacklogTests
     {
         var result = await Route(new InMemoryInboxStore(), new FakeBacklogTarget(), Guid.CreateVersion7());
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.item.not_found", error.Code);
     }
 
@@ -188,7 +188,7 @@ public sealed class RouteToBacklogTests
 
         var result = await Route(store, target, item.Id, entryType);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.route.unknown_entry_type", error.Code);
         Assert.Empty(target.Requests);
         Assert.False(item.IsRouted);
@@ -376,7 +376,7 @@ public sealed class RouteToBacklogTests
 
         var failed = await DoneNow(store, target, item.Id);
 
-        Assert.IsType<Error>(failed.Value);
+        Assert.IsType<Failure>(failed.Value);
         Assert.Null(item.Routing);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
 
@@ -384,7 +384,7 @@ public sealed class RouteToBacklogTests
         Assert.IsType<Ok<InboxRoutedDto>>((await DoneNow(store, target, item.Id)).Value);
 
         var again = await DoneNow(store, target, item.Id);
-        var againError = Assert.IsType<Error>(again.Value);
+        var againError = Assert.IsType<Failure>(again.Value).Error;
         Assert.Equal("inbox.item.invalid_transition", againError.Code);
         Assert.Equal(2, target.Requests.Count);
     }
@@ -441,7 +441,7 @@ public sealed class RouteToBacklogTests
 
         var result = await WaitingFor(store, target, item.Id, new InboxWaitingForDto(who));
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(InboxErrors.WaitingForWhoRequiredCode, error.Code);
         Assert.Empty(target.Requests);
         Assert.Null(item.Routing);

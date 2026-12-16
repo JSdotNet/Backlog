@@ -37,12 +37,12 @@ public sealed class RoadmapBandKeepUpTests : RoadmapBandHarness
         var written = await TasksTestHost.EntriesFor(Settings).ImportPlanAsync(
             tasks,
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(written.Value);
+        Assert.IsNotType<Failure>(written.Value);
 
         var imported = await Planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Plan A", "plan-a", RepositoryAliases: ["backlog"])],
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(imported.Value);
+        Assert.IsNotType<Failure>(imported.Value);
 
         var item = await StoredAsync();
         Assert.True(item.End < Monday, "The import placed the item before the band is opened.");
@@ -126,7 +126,7 @@ public sealed class RoadmapBandKeepUpTests : RoadmapBandHarness
             "# One\n`task` `+plan-a` `effort:7` `!done` `completed:2026-10-12`\n",
             one.Order,
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(done.Value);
+        Assert.IsNotType<Failure>(done.Value);
 
         WorkChanges.Raise();
 
@@ -175,7 +175,7 @@ public sealed class RoadmapBandKeepUpTests : RoadmapBandHarness
             "# One\n`task` `+plan-a` `effort:7` `!done` `completed:2026-10-12`\n",
             one.Order,
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(done.Value);
+        Assert.IsNotType<Failure>(done.Value);
 
         WorkChanges.Raise();
     }

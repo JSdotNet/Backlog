@@ -1,6 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals.DomainModels.Rules;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
@@ -78,7 +77,7 @@ public sealed class Goal : AggregateRoot<Guid>
         return cleanTitle switch
         {
             Ok<string>(var goalTitle) => WithOutcome(goalTitle),
-            Error error => error,
+            Failure failure => failure,
         };
 
         Result<Goal> WithOutcome(string goalTitle)
@@ -87,7 +86,7 @@ public sealed class Goal : AggregateRoot<Guid>
             return cleanOutcome switch
             {
                 Ok<string?>(var goalOutcome) => new Goal(id, goalTitle, goalOutcome, dueDate, [], createdAt),
-                Error error => error,
+                Failure failure => failure,
             };
         }
     }
@@ -110,7 +109,7 @@ public sealed class Goal : AggregateRoot<Guid>
         return cleaned switch
         {
             Ok<string>(var clean) => Renamed(clean),
-            Error error => Result.Failure(error),
+            Failure failure => failure,
         };
 
         Result Renamed(string clean)
@@ -127,7 +126,7 @@ public sealed class Goal : AggregateRoot<Guid>
         return cleaned switch
         {
             Ok<string?>(var clean) => Changed(clean),
-            Error error => Result.Failure(error),
+            Failure failure => failure,
         };
 
         Result Changed(string? clean)
@@ -169,7 +168,8 @@ public sealed class Goal : AggregateRoot<Guid>
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (GoalRules.DetachOfNothingChangesNothing.Enforce(Holds(item)) is Error nothing) return nothing;
+        var held = GoalRules.DetachOfNothingChangesNothing.Enforce(Holds(item));
+        if (held is Failure failure) return failure;
 
         _attachments.Remove(item);
         return Result.Success();
@@ -199,7 +199,7 @@ public sealed class Goal : AggregateRoot<Guid>
 /// it was made, which equality ignores.
 /// </para>
 /// </summary>
-public sealed class GoalAttachment : IEquatable<GoalAttachment>, IValueObject
+public sealed class GoalAttachment : IEquatable<GoalAttachment>
 {
     private GoalAttachment(GoalAttachmentKind kind, string? plan, Guid? task, string? repository, int? number, DateOnly attachedOn)
     {

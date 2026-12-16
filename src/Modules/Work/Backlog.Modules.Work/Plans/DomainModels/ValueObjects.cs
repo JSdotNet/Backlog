@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text;
 
-using Backlog.SharedKernel.Domain;
 
 using JSdotNet.Domain.Rules;
 
@@ -17,7 +15,7 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 /// possible piece of work indistinguishable from no work at all.
 /// </para>
 /// </summary>
-public sealed record PlannedWindow : IValueObject
+public sealed record PlannedWindow
 {
     /// <summary>A window ends on or after the day it starts (local ADR 0079).</summary>
     public static readonly Guard<(DateOnly Start, DateOnly End)> AWindowDoesNotEndBeforeItStarts =
@@ -47,9 +45,7 @@ public sealed record PlannedWindow : IValueObject
     {
         get
         {
-            var days = new StrongBox<int>(End.DayNumber - Start.DayNumber);
-            AWindowCountsBothItsDays.Apply(days, 0, static (count, _) => count.Value++);
-            return days.Value;
+            return AWindowCountsBothItsDays.Apply(End.DayNumber - Start.DayNumber, 0, static (count, _) => count + 1);
         }
     }
 
@@ -64,7 +60,7 @@ public sealed record PlannedWindow : IValueObject
     public static Result<PlannedWindow> Create(DateOnly start, DateOnly end) =>
         AWindowDoesNotEndBeforeItStarts.Enforce((start, end)) switch
         {
-            Error refused => Result.Failure<PlannedWindow>(refused),
+            Failure failure => failure,
             _ => Result.Success(new PlannedWindow(start, end)),
         };
 
@@ -94,7 +90,7 @@ public sealed record PlannedWindow : IValueObject
 /// broken plan.
 /// </para>
 /// </summary>
-public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
+public sealed class RepositoryScope : IEquatable<RepositoryScope>
 {
     /// <summary>Each alias is held once, trimmed and lower-cased, in one order whatever order it was typed in (local ADR 0079).</summary>
     public static readonly Effect ScopeAliasesAreNormalizedAndDistinct = Rule.Effect("work.plan.scope-aliases-are-normalized-and-distinct");
@@ -125,10 +121,9 @@ public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
     {
         if (aliases is null) return Unfiled;
 
-        var held = new StrongBox<IEnumerable<string>>(aliases.Select(alias => alias ?? string.Empty));
-        ScopeAliasesAreNormalizedAndDistinct.Apply(held, 0, static (typed, _) =>
-            typed.Value = typed.Value!.Select(Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
-        var normalized = held.Value!.Where(AnEmptyScopeIsUnfiled.Check).ToArray();
+        var held = ScopeAliasesAreNormalizedAndDistinct.Apply(aliases.Select(alias => alias ?? string.Empty), 0, static (typed, _) =>
+            typed.Select(Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        var normalized = held.Where(AnEmptyScopeIsUnfiled.Check).ToArray();
 
         return normalized.Length == 0 ? Unfiled : new RepositoryScope(normalized);
     }
@@ -170,7 +165,7 @@ public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
 /// release every time someone invents a workstream.
 /// </para>
 /// </summary>
-public sealed record PlanningLane : IValueObject
+public sealed record PlanningLane
 {
     /// <summary>A blank lane is the default lane, and any other name is kept as written, trimmed (local ADR 0079).</summary>
     public static readonly Guard<string?> ABlankLaneIsTheDefaultLane = Rule.Guard<string?>(

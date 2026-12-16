@@ -515,7 +515,8 @@ public static partial class MauiProgram
                     app.Services.GetRequiredService<IMcpGrantStore>(),
                     ClaudeConfigFiles.ForCurrentUser(),
                     helper,
-                    McpHeadersHelperScript.IsDebugBuild);
+                    McpHeadersHelperScript.IsDebugBuild,
+                    app.Services.GetService<IRepositoryDirectory>()?.Repositories.Select(repository => repository.Id));
 
                 foreach (var problem in retirement.Problems)
                 {

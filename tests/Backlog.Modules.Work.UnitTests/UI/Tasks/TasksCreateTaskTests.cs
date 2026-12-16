@@ -62,7 +62,7 @@ public sealed class TasksCreateTaskTests
 
         var created = await host.State.CreateTaskAsync("Bank\n## export\r\n- [ ] step");
 
-        Assert.IsNotType<Error>(created.Value);
+        Assert.IsNotType<Failure>(created.Value);
         var stored = Assert.Single(await host.EntriesElsewhere().ListAsync(TestContext.Current.CancellationToken));
         Assert.Equal("Bank ## export - [ ] step", stored.Title);
         Assert.Equal(0, stored.TotalSubItems);
@@ -76,7 +76,7 @@ public sealed class TasksCreateTaskTests
 
         var created = await host.State.CreateTaskAsync("   ");
 
-        Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<Error>(created.Value).Message));
+        Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<Failure>(created.Value).Error.Message));
         Assert.Equal(before, host.State.Rows.Count);
         Assert.Empty(await host.EntriesElsewhere().ListAsync(TestContext.Current.CancellationToken));
     }

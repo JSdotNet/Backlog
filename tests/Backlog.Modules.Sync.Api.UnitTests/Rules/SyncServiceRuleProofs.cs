@@ -66,7 +66,7 @@ public sealed class SyncServiceRuleProofs : IDisposable
 
         var verified = codec.Verify(codec.Mint(Theirs, "continuation"), Mine);
 
-        Assert.Equal(SyncErrorCodes.SyncCursorNotYours, Assert.IsType<Error>(verified.Value).Code);
+        Assert.Equal(HmacSyncCursorCodec.CursorCarriesItsOwner.Id, Assert.IsType<Failure>(verified.Value).Error.Code);
     }
 
     /// <summary>The published <c>code</c> of a validation problem, after checking that its one

@@ -630,7 +630,7 @@ public class ClaudeToolOutputTests
     /// exists for — and reading it as a failure would break the row that most
     /// needs to work.</summary>
     [Theory]
-    [InlineData("No MCP server named \"jsdotnet-publish-results\" found. Configured servers: aspire")]
+    [InlineData("No MCP server named \"example-server\" found. Configured servers: aspire")]
     [InlineData("Error: no mcp server named 'x' found")]
     public void An_absent_mcp_server_is_reported_as_absent_rather_than_as_a_failure(string output)
     {

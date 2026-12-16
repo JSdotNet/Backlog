@@ -1,9 +1,8 @@
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using Backlog.SharedKernel.Domain;
 
+using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -83,7 +82,7 @@ public sealed record DeliveryRun(
     DeliveryRunTokenUsage? TokenUsage,
     DeliveryRunContext? Context,
     IReadOnlyList<DeliveryRunInsightGroup> InsightsByCategory,
-    IReadOnlyList<DeliveryRunInsightGroup> InsightsByServer) : IEntity
+    IReadOnlyList<DeliveryRunInsightGroup> InsightsByServer) : IEntity<string>
 {
     /// <summary>Whether the dashboard still considered this run under way when it last
     /// wrote the file. The one status question a surface asks often enough to deserve
@@ -289,7 +288,7 @@ public sealed record DeliveryRunReference(
     string? Url,
     string? Repository,
     string? Plan = null,
-    Guid? EntryId = null) : IValueObject;
+    Guid? EntryId = null);
 
 /// <summary>
 /// One stage of a run.
@@ -482,7 +481,7 @@ public sealed record DeliveryRunInsightGroup(string Name, int Count, long Durati
 /// rather than a few thousand, and most of them join rows the list already has rather
 /// than adding rows.</param>
 /// <param name="Unreadable">The dashboards whose folder could not be read, by name.</param>
-public sealed record DeliveryRunCatalog(IReadOnlyList<DeliveryRun> Runs, IReadOnlyList<string> Unreadable) : IValueObject
+public sealed record DeliveryRunCatalog(IReadOnlyList<DeliveryRun> Runs, IReadOnlyList<string> Unreadable)
 {
     public static DeliveryRunCatalog Empty { get; } = new([], []);
 }
@@ -587,7 +586,7 @@ public static partial class DeliveryRunWorktrees
 /// <param name="Runs">The runs, most recently updated first. Exactly one on a row with
 /// no session, unless a schedule fired them — then every session-less run of that
 /// schedule in that repository; any number on a session's row.</param>
-public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun> Runs) : IValueObject
+public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun> Runs)
 {
     /// <summary>
     /// A session row's title is the session's sidebar title where its desktop record names
@@ -651,24 +650,11 @@ public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun
     /// its own and none of those names is the row's; otherwise the run's worktree.</summary>
     public string Title => Session is { } session ? SessionTitle(session) : RunTitle();
 
-    private static string SessionTitle(AgentSession session)
-    {
-        var title = new StrongBox<string>(session.Title);
-        ASessionRowIsCalledWhatTheDesktopAppCallsIt.Apply(title, session.DesktopTitle, static (called, sidebar) =>
-        {
-            if (sidebar is not null) called.Value = sidebar;
-        });
+    private static string SessionTitle(AgentSession session) =>
+        ASessionRowIsCalledWhatTheDesktopAppCallsIt.Apply(session.Title, session.DesktopTitle, static (called, sidebar) => sidebar ?? called);
 
-        return title.Value!;
-    }
-
-    private string RunTitle()
-    {
-        var title = new StrongBox<string>(string.Empty);
-        ARunOnlyRowSpeaksWithItsRunsFacts.Apply(title, this, static (called, row) => called.Value = row.Schedule ?? row.First.WorktreeName);
-
-        return title.Value!;
-    }
+    private string RunTitle() =>
+        ARunOnlyRowSpeaksWithItsRunsFacts.Apply(string.Empty, this, static (_, row) => row.Schedule ?? row.First.WorktreeName);
 
     /// <summary>The session's folder, where there is a session. A run knows only its
     /// worktree key, which is not a path anyone can open.</summary>
@@ -787,13 +773,8 @@ public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun
     /// the type's summary gives.</summary>
     public AgentSessionState State => Session?.State ?? RunState();
 
-    private static AgentSessionState RunState()
-    {
-        var state = new StrongBox<AgentSessionState>();
-        ARunOnlyRowIsFinished.Apply(state, AgentSessionState.Finished, static (reads, finished) => reads.Value = finished);
-
-        return state.Value;
-    }
+    private static AgentSessionState RunState() =>
+        ARunOnlyRowIsFinished.Apply(default(AgentSessionState), AgentSessionState.Finished, static (_, finished) => finished);
 
     /// <summary>Local for a run-only row: a run file is read off this machine's own
     /// disk, and nothing replicates one.</summary>
@@ -945,11 +926,10 @@ public static class SessionRows
 
         foreach (var run in runs.OrderByDescending(run => run.UpdatedAt))
         {
-            var named = new StrongBox<AgentSession?>();
-            ARunThatNamesItsSessionsJoinsByIdentity.Apply(named, (run, byId), static (joined, of) =>
-                joined.Value = of.run.SessionIds.Select(id => of.byId.GetValueOrDefault(id)).FirstOrDefault(session => session is not null));
+            var named = ARunThatNamesItsSessionsJoinsByIdentity.Apply((AgentSession?)null, (run, byId), static (_, of) =>
+                of.run.SessionIds.Select(id => of.byId.GetValueOrDefault(id)).FirstOrDefault(session => session is not null));
 
-            var owner = named.Value
+            var owner = named
                 ?? (run.SessionIds.Count == 0 && bySession.TryGetValue(run.Worktree, out var candidates)
                     ? candidates.Where(session => ARunThatNamesNoSessionJoinsByPlaceAndTime.Check((session, run))).OrderBy(session => Distance(session, run)).FirstOrDefault()
                     : null);

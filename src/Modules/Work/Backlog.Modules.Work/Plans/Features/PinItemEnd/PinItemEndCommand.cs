@@ -30,7 +30,7 @@ public sealed class PinItemEndCommandHandler(IRoadmapPlanRepository plans, Roadm
         return pinned switch
         {
             Ok<RoadmapItem>(var item) => await SavedAsync(item),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<RoadmapItemDto>> SavedAsync(RoadmapItem item)

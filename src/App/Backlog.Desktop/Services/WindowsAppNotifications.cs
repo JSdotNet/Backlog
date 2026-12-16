@@ -197,12 +197,12 @@ internal sealed partial class WindowsAppNotifications(
             {
                 case NotificationToastActionKind.Answer:
                     var answered = await centre.AnswerAsync(action.NotificationId, action.ChoiceIds, action.Text).ConfigureAwait(false);
-                    if (answered is Error) OpenCentre(action.NotificationId);
+                    if (answered is Failure) OpenCentre(action.NotificationId);
                     break;
 
                 case NotificationToastActionKind.Acknowledge:
                     var acknowledged = await centre.AcknowledgeAsync(action.NotificationId).ConfigureAwait(false);
-                    if (acknowledged is Error) OpenCentre(action.NotificationId);
+                    if (acknowledged is Failure) OpenCentre(action.NotificationId);
                     break;
 
                 default:

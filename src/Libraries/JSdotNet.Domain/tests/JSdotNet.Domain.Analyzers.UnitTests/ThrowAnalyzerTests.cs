@@ -89,6 +89,49 @@ public class ThrowAnalyzerTests
         Assert.Equal("JSDOM003", Assert.Single(diagnostics).Id);
     }
 
+    private const string Booking = """
+        using System;
+        using JSdotNet.Domain.Entities;
+        using JSdotNet.Domain.Results;
+
+        public sealed record Booking : ImmutableAggregateRoot<Booking, int>
+        {
+            public override int Id { get; }
+            public int Nights { get; private init; }
+
+        {0}
+
+            public bool Equals(Booking? other) => base.Equals(other);
+            public override int GetHashCode() => base.GetHashCode();
+        }
+        """;
+
+    [Theory]
+    [InlineData("public Result<Booking> Extend(int nights) => Nights + nights > 30 ? throw new InvalidOperationException(\"Too long.\") : this with { Nights = Nights + nights };", "throw new InvalidOperationException(\"Too long.\")")]
+    [InlineData("private sealed record Stay { public static int Check(int nights) => nights > 0 ? nights : throw new InvalidOperationException(); }", "throw new InvalidOperationException()")]
+    public async Task Should_ReportAWarning_When_AnImmutableAggregateThrowsAnythingButAnArgumentGuard(string member, string thrown)
+    {
+        var diagnostics = await AnalyzerHarness.AnalyzeAsync(new ThrowAnalyzer(), Booking.Replace("{0}", member, StringComparison.Ordinal));
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("JSDOM003", diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(thrown, diagnostic.Spanned());
+    }
+
+    [Fact]
+    public async Task Should_ReportNothing_When_AnImmutableAggregateThrowsOnlyArgumentGuards()
+    {
+        var diagnostics = await AnalyzerHarness.AnalyzeAsync(
+            new ThrowAnalyzer(),
+            Booking.Replace(
+                "{0}",
+                "public Result<Booking> Extend(int nights) { ArgumentOutOfRangeException.ThrowIfNegative(nights); return nights > 99 ? throw new ArgumentOutOfRangeException(nameof(nights)) : this with { Nights = Nights + nights }; }",
+                StringComparison.Ordinal));
+
+        Assert.Empty(diagnostics);
+    }
+
     [Fact]
     public async Task Should_ReportNothing_When_TheTypeIsNoEntity()
     {

@@ -18,15 +18,17 @@ public sealed class InboxAttachmentSyncSource(ISyncAttachmentDownloads downloads
     {
         var fetched = await _downloads.FetchAsync(attachmentId, cancellationToken).ConfigureAwait(false);
 
-        if (fetched is not Error { Type: ErrorType.NotFound } gone) return fetched;
+        if (fetched is not Failure { Error: { Type: ErrorType.NotFound } gone }) return fetched;
 
-        // The store keeps a blob until the capture is acknowledged, or for thirty
-        // days if nothing acknowledges it (ADR 0014 §Lifecycle). Either way it is
-        // not coming back, and Retry will only repeat this.
-        return Result.Failure<byte[]>(gone with
-        {
-            Message = "The file is no longer on the sync service. It is kept for 30 days, "
-                + "or until another device has dealt with the capture.",
-        });
+        return NoLongerKept(gone);
     }
+
+    // The store keeps a blob until the capture is acknowledged, or for thirty
+    // days if nothing acknowledges it (ADR 0014 §Lifecycle). Either way it is
+    // not coming back, and Retry will only repeat this.
+    private static Result<byte[]> NoLongerKept(Error gone) => Result.Failure<byte[]>(gone with
+    {
+        Message = "The file is no longer on the sync service. It is kept for 30 days, "
+            + "or until another device has dealt with the capture.",
+    });
 }

@@ -36,7 +36,7 @@ public sealed class ConnectorAuthorizationTests
         var started = await _connector.Start.Handle(
             ConnectorFixture.Authorize(EnrolmentPkce.CreateVerifier()) with { ClientId = "someone-else" }, Cancellation);
 
-        Assert.IsType<Error>(started.Value);
+        Assert.IsType<Failure>(started.Value);
     }
 
     [Theory]
@@ -52,7 +52,7 @@ public sealed class ConnectorAuthorizationTests
         var started = await _connector.Start.Handle(
             ConnectorFixture.Authorize(EnrolmentPkce.CreateVerifier()) with { RedirectUri = redirect }, Cancellation);
 
-        Assert.IsType<Error>(started.Value);
+        Assert.IsType<Failure>(started.Value);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class ConnectorAuthorizationTests
     [Fact]
     public async Task A_state_the_connector_did_not_start_is_left_to_enrolment()
     {
-        var outcome = Assert.IsType<Error>((await _connector.SignIn.Handle(new CompleteConnectorSignInCommand("an-enrolment-state", ConnectorFixture.OwnerCode), Cancellation)).Value);
+        var outcome = Assert.IsType<Failure>((await _connector.SignIn.Handle(new CompleteConnectorSignInCommand("an-enrolment-state", ConnectorFixture.OwnerCode), Cancellation)).Value).Error;
 
         Assert.Equal(SyncErrorCodes.ConnectorSignInUnknown, outcome.Code);
     }
@@ -165,7 +165,7 @@ public sealed class ConnectorAuthorizationTests
         var replay = await _connector.SignIn.Handle(new CompleteConnectorSignInCommand(state, ConnectorFixture.OwnerCode), Cancellation);
 
         Assert.NotNull(first.ConsentTicket);
-        Assert.IsType<Error>(replay.Value);
+        Assert.IsType<Failure>(replay.Value);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class ConnectorAuthorizationTests
         Assert.StartsWith(ConnectorSettings.DefaultRedirectUri + "?", allowed.AbsoluteUri, StringComparison.Ordinal);
         Assert.NotNull(ConnectorFixture.Query(allowed, "code"));
         Assert.Equal(ConnectorFixture.ClientState, ConnectorFixture.Query(allowed, "state"));
-        Assert.IsType<Error>(again.Value);
+        Assert.IsType<Failure>(again.Value);
     }
 
     [Fact]

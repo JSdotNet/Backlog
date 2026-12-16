@@ -244,7 +244,7 @@ public class RoadmapBandTests : RoadmapBandHarness
         var imported = await Planning.ImportPlanItemsAsync(
             [new PlanImportEntryDto("Imported", "imported", RepositoryAliases: ["backlog"])],
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(imported.Value);
+        Assert.IsNotType<Failure>(imported.Value);
 
         band.WaitForAssertion(() =>
             Assert.Equal(2, band.FindComponent<RoadmapTimeline>().Instance.Bars.Count));
@@ -310,7 +310,7 @@ public class RoadmapBandTests : RoadmapBandHarness
         Configure("JSdotNet/Backlog");
         var design = Assert.IsType<Ok<RoadmapItemDto>>((await Planning.AddItemAsync("Design", new DateOnly(2026, 1, 5), new DateOnly(2026, 1, 9), repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
         var build = Assert.IsType<Ok<RoadmapItemDto>>((await Planning.AddItemAsync("Build", new DateOnly(2026, 1, 12), new DateOnly(2026, 1, 16), repositoryAliases: ["backlog"], cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
-        Assert.IsNotType<Error>((await Planning.AddDependencyAsync(build.Id, design.Id, TestContext.Current.CancellationToken)).Value);
+        Assert.IsNotType<Failure>((await Planning.AddDependencyAsync(build.Id, design.Id, TestContext.Current.CancellationToken)).Value);
 
         using var context = Context();
         var band = Drawn(context);

@@ -44,7 +44,7 @@ internal static partial class RefusedTokenRerun
 
         var result = await exchange().ConfigureAwait(false);
 
-        if (result is Error error
+        if (result is Failure { Error: var error }
             && tokens is not null
             && tokens.TokensRefused != refusedBefore
             && !tokens.CredentialRejected)

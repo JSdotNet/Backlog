@@ -44,7 +44,7 @@ public sealed class DeviceStepUpTests
 
         var issued = await client.IssuePairingCodeAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(issued.Value);
+        var error = Assert.IsType<Failure>(issued.Value).Error;
         Assert.Equal(code, error.Code);
         Assert.StartsWith("No pairing code was made", error.Message, StringComparison.Ordinal);
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
@@ -76,7 +76,7 @@ public sealed class DeviceStepUpTests
 
         var revoked = await client.RevokeDeviceAsync(Phone, TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(revoked.Value);
+        var error = Assert.IsType<Failure>(revoked.Value).Error;
         Assert.Equal(code, error.Code);
         Assert.StartsWith("The device was not revoked", error.Message, StringComparison.Ordinal);
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed class DeviceStepUpTests
 
         var refused = await client.RefuseDeviceAsync(Phone, TestContext.Current.CancellationToken);
 
-        var refusedError = Assert.IsType<Error>(refused.Value);
+        var refusedError = Assert.IsType<Failure>(refused.Value).Error;
         Assert.Equal(code, refusedError.Code);
         Assert.StartsWith("The device was not refused", refusedError.Message, StringComparison.Ordinal);
         Assert.Contains(reason, refusedError.Message, StringComparison.Ordinal);
@@ -135,7 +135,7 @@ public sealed class DeviceStepUpTests
         clock.Advance(TimeSpan.FromSeconds(1));
         var refused = await refusing.WaitAsync(TestContext.Current.CancellationToken);
 
-        var refusedError = Assert.IsType<Error>(refused.Value);
+        var refusedError = Assert.IsType<Failure>(refused.Value).Error;
         Assert.Equal(DeviceStepUp.ExpiredCode, refusedError.Code);
         Assert.Equal("The device was not refused: Windows Hello was not confirmed within 2 minutes.", refusedError.Message);
         Assert.Empty(handler.Requests);
@@ -250,7 +250,7 @@ public sealed class DeviceStepUpTests
         var client = provider.GetRequiredService<DevicePairingClient>();
         var issued = await client.IssuePairingCodeAsync(TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(issued.Value);
+        var error = Assert.IsType<Failure>(issued.Value).Error;
         Assert.Equal(DeviceStepUp.DeclinedCode, error.Code);
         Assert.Single(consent.Prompts);
     }

@@ -1,18 +1,20 @@
 # ADR 0080: An orchestrator and one project manager per repository run the agents, inside Backlog's limits
 
 ```meta
-date: 2026-12-09
-related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts"]
+date: 2026-12-15
+related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts"]
 ```
 
-Two kinds of long-running agent run the sessions on this machine. The **orchestrator** is the
-dispatcher of ADR 0038, and it also routes what crosses repositories and reports across them.
-Each repository has one **project manager**: it plans from Backlog's goals and the repository's
-arc42 chapters 1, 2 and 10, queues session requests, steers its own sessions and answers their
-questions first. Backlog holds the limits every start is checked against: a daily token budget, a
-per-item cap, a repository paused after three failed sessions in a row, and one kill switch.
-Each agent and session runs under the Claude account the person set for it or its repository,
-never one picked by remaining limits.
+Two kinds of long-running agent run the sessions on this machine, and only the person queues
+work, by a click. The **orchestrator** is the dispatcher of ADR 0038: it starts what was queued,
+routes what crosses repositories, tidies up after finished work and reports across them. Each
+repository has one **project manager**: it answers its own sessions' questions first, watches and
+steers them, approves a step's gate inside work the person queued when every check passes, reviews
+the repository's pull requests and moves merged entries to Done. It plans and queues nothing.
+Backlog holds the limits every start is checked against: a daily token budget, a per-item cap, a
+repository paused after three failed sessions in a row, and one kill switch. Each agent and
+session runs under the Claude account the person set for it or its repository, never one picked
+by remaining limits.
 
 ## Status
 
@@ -41,30 +43,44 @@ project manager. §7 is in the `backlog-herdr` plugin: the accounts and who runs
 the Agents tab, the Account chip of the New session view, and the launcher's `--config-dir` and
 `--default-account`.
 
-A **local** decision. Every bare ADR number below means the local one. It amends ADR 0038 §1 and
-§4 and ADR 0041 §1, as [Amends](#amends) names them; the rest of both records stands. Autonomy
-levels per repository (Manual, Assisted, Factory, Dark) are **out of scope**: they are their own
-plan, and nothing here lets an agent pass a gate that is the person's.
+Amended 2026-12-15, proposed, by the flow-spec run `run-mxote9tz-xlg38h`, the `amend-adrs` item
+of the `orchestrator-pm-roles` plan, run unattended ([History](#history)): the project manager
+plans and queues nothing; it checks in, watches, steers, follows up, reviews pull requests, closes
+merged entries, keeps a digest and approves a step's gate inside work the person queued (§2–§3);
+the orchestrator gains a `plans` limit and its housekeeping (§1, §4). None of the amendment is
+built: the `project-manager` skill described above still queues and leaves every gate to the
+person, and the orchestrator has no `plans` limit, resume, cleanup or red-branch hold.
+
+A **local** decision. Every bare ADR number below means the local one. It amends ADR 0038 §4 and
+ADR 0041 §1, as [Amends](#amends) names them; the rest of both records stands. Autonomy levels per
+repository (Manual, Assisted, Factory, Dark) are ADR 0081's. §3's approval inside work the person
+queued is ADR 0081 §5's stand-in for that work; choosing work from the vision is a later scout's,
+at Dark, in a record of its own.
 
 ## Context
 
 ```meta
 ```
 
-**One dispatcher starts what a click asked for, and nothing plans.** ADR 0038's dispatcher turns
-each queued request into a session and hands answers back. Someone still has to decide what to
-work on next in each repository, and only the person does that today, one click per entry.
+**One dispatcher starts what a click asked for.** ADR 0038's dispatcher turns each queued request
+into a session and hands answers back. Deciding what to work on next is the person's, one click
+per entry or plan, and an agent that chose from the goals would pick work nobody asked for.
 
-**A session's questions all reach the person.** ADR 0041 routes every waiting question by
-presence. Many of them are settled by the plan or the repository's own chapters, and a person
-away from the desk answers them late.
+**A session's questions and gates all reach the person.** ADR 0041 routes every waiting question
+by presence. Many of them are settled by the plan or the repository's own chapters, and a person
+away from the desk answers them late. An unattended step parks at Personal Validation even when
+every check passed, so the plan's next step waits on the person too.
+
+**Nobody watches a running session, or what finished work leaves behind.** The dispatcher sees a
+session running or ended, not stuck. Open pull requests fall behind each merge, and the worktrees,
+tabs, containers and volumes of merged work stay on the machine.
 
 **Unattended work spends without a ceiling.** The dispatcher's limits are machine load and the
 plan's usage percentage (ADR 0051). Nothing stops a day's spend, one entry that keeps failing, or
 a repository whose sessions all fail the same way.
 
 **Stopping everything takes several moves.** Pausing the queue (ADR 0038 §4) stops claims but not
-the loops that plan, steer and deliver.
+the loops that steer, answer and deliver.
 
 **The goal already lives in two places.** Backlog holds goals (ADR 0075), and every repository's
 devbook holds its goals, constraints and quality requirements in arc42 chapters 1, 2 and 10. A
@@ -84,15 +100,15 @@ flowchart LR
   PMB[Project manager<br/>repository B]
   SA[Sessions in A]
   SB[Sessions in B]
-  PMA -- queue request --> Backlog
-  PMB -- queue request --> Backlog
+  Person -- queue request --> Backlog
   Orch -- claim, check limits --> Backlog
-  Orch -- start --> SA
-  Orch -- start --> SB
-  PMA -- steer, answer --> SA
-  PMB -- steer, answer --> SB
-  SA -- question --> PMA
-  SB -- question --> PMB
+  Orch -- start, resume, clean up --> SA
+  Orch -- start, resume, clean up --> SB
+  PMA -- steer, answer, approve gate --> SA
+  PMB -- steer, answer, approve gate --> SB
+  SA -- question, gate --> PMA
+  SB -- question, gate --> PMB
+  PMA -- verdict, merge order, digest --> Backlog
   PMA -- crosses projects --> Orch
   PMA -- otherwise --> Backlog
   Backlog -- notification --> Person
@@ -105,16 +121,32 @@ flowchart LR
 
 There is one orchestrator per machine. It is ADR 0038's dispatcher, unchanged: it waits on the
 route, claims, starts through the session-host port, delivers accepted answers and mends red bot
-pull requests. It adds two duties:
+pull requests. It adds three duties:
 
 - **Routing.** It takes the requests and questions that cross repositories: a budget or cap
   reached, capacity held, a paused repository, and a plan that spans repositories (ADR 0038 §7).
   It answers what Backlog's limits settle and sends the rest to the person.
+- **Housekeeping.** Each tick:
+  - **A red default branch comes first.** While a repository's default branch has failing checks,
+    it starts none of that repository's requests and starts the branch's fixer before anything
+    else, on a fixed brief built from the repository, the branch and its head commit alone, as
+    ADR 0038 §6 builds a fixer's.
+  - **A session stopped on a usage limit resumes** once that limit resets, in its own worktree and
+    tab, through the launcher's resume command. It resumes no session that ended any other way.
+  - **A long-idle session is flagged** where no project manager has checked in for its repository:
+    one with no transcript activity for 30 minutes reaches the person as a notification. Where
+    one has, watching progress is the project manager's (§2).
+  - **Finished work is cleaned up.** Once an entry's pull request merged or closed, it removes that
+    work's worktree and tab, the Docker containers, volumes and networks labelled with that
+    worktree or started under its compose project — Aspire `--isolated` runs included — and its
+    devcontainer. It removes only what that worktree owns, and never runs `docker system prune`.
 - **Reporting.** It reports across projects: what started, what was held and why, what failed and
-  what paused, read from Backlog.
+  what paused, read from Backlog. It warns early when the day's spend rate would reach the daily
+  budget (§4) before the day ends.
 
 It still never writes a brief, an entry or an answer to a session's question of its own making
-(ADR 0038 §1, ADR 0041 §3). It is the only agent that starts a session from a request.
+(ADR 0038 §1, ADR 0041 §3), and it stops no running session. It is the only agent that starts a session
+from a request.
 
 ### 2. Each repository has one project manager
 
@@ -122,43 +154,85 @@ It still never writes a brief, an entry or an answer to a session's question of 
 ```
 
 A project manager is a long-running agent for one repository, a skill under `/loop` the person
-starts, at most one per repository on this machine. Each tick it:
+starts, at most one per repository on this machine. It plans nothing and queues nothing: only the
+person queues, by a click, and it starts no session. Each tick it:
 
-1. **Plans** from Backlog's goals and the repository's arc42 chapters 1, 2 and 10. There is no
+1. **Checks in** with its repository under a loop kind of its own (ADR 0051), so Backlog shows a
+   stalled project manager and §3 knows one is running. The answer carries the kill switch and
+   the repository's pause (§5–§6).
+2. **Answers** its sessions' questions first (§3). It reads Backlog's goals and the repository's
+   arc42 chapters 1, 2 and 10, beside the entry and its plan, only to answer them; there is no
    separate vision file.
-2. **Queues** session requests for ready entries of its own repository (see [Amends](#amends)).
-   It starts no session itself: the orchestrator does.
-3. **Steers** its own sessions through the session-host port's Deliver, which the herdr adapter
-   answers with `hc send`. It sends only to sessions of its repository.
-4. **Answers** its sessions' questions first (§3).
+3. **Approves a step's gate** inside work the person queued, when every check of §3 passes, and
+   sends every other gate to the person.
+4. **Watches** its own sessions' progress, fixers included. A session with no transcript activity
+   for 30 minutes counts as stalled; the person can set another span.
+5. **Steers** a stuck or stalled session with a message it sends with `hc send`, to its own
+   repository's sessions only: a nudge, a fact from the entry or the plan, or a review finding to
+   look at. A steer never answers a gate, never stops a session and never changes its brief.
+6. **Follows up** a session that ended blocked: it reads why and proposes to the person a retry, a
+   split or a drop. The person decides.
+7. **Reviews** its repository's open pull requests at each new head commit: the fit to the entry,
+   the readiness — checks, behind its base, conflicts, open threads — and the overlap with the
+   files other pull requests touch. It records a verdict note in Backlog against the entry and
+   proposes a merge order. A verdict only advises: it approves, marks ready, merges and posts to
+   GitHub nothing.
+8. **Moves** its repository's entries whose pull request merged to Done.
+9. **Records** each answer, steer and gate decision, with the line of the entry, plan or chapter
+   that settled it, in a digest the person reads.
 
-It holds a grant of its own (ADR 0058 §3) whose scopes reach its repository's entries, requests
-and sessions and nothing of another repository's.
+No spot-check samples its answers or approvals: the digest is their record.
 
-### 3. A question goes to the project manager first
+It holds a grant of its own (ADR 0058 §3), bound to its repository: the read tools,
+`list_needs_you`, `list_sessions`, `answer_question`, `decide_gate` and `transition`, for its
+repository's entries, sessions and gates and nothing of another repository's. It holds no
+`start_session`.
+
+### 3. A question or a gate goes to the project manager first
 
 ```meta
 ```
 
-| The question | Who answers |
+| The question or gate | Who answers |
 | --- | --- |
-| Settled by the plan, the entry or the repository's chapters | The project manager |
-| Crosses projects: budget, a cap, capacity, a paused repository | The orchestrator |
-| Anything else, and every gate that is the person's, such as Personal Validation | The person, as a notification |
+| A question the plan, the entry or the repository's chapters settle | The project manager |
+| A question that crosses projects: budget, a cap, capacity, a paused repository | The orchestrator |
+| A step's gate inside work the person queued, every check below passing | The project manager, recorded as delegated |
+| Anything else: a gate a check fails, every fixer's gate, a merge, a decision record, a protected path, a change of scope or budget | The person, as a notification |
 
-While a project manager runs for the repository, a session's waiting question reaches it before
-presence routing does. It answers, and the answer returns the way ADR 0041 §3 returns any
-accepted answer, recorded as the project manager's. Or it passes the question on. A question
-passed to the person is routed by presence as ADR 0041 §1 has it. With no project manager running,
-ADR 0041 applies unchanged. No agent ever answers a gate.
+While a project manager has checked in for the repository, Backlog holds a session's waiting
+question and each gate it reaches for one of the project manager's ticks before routing them by
+presence as ADR 0041 §1 has it. An answer returns the way ADR 0041 §3 returns any accepted answer,
+recorded as the project manager's. Once the hold ends the question or gate is the person's: a
+project manager's answer or decision after it is refused, saying to pass it on. With no project
+manager checked in, ADR 0041 applies unchanged and every gate is the person's.
 
-### 4. Backlog holds a daily token budget and a per-item cap
+**Queueing is the approval.** The person's click that queues a plan or a single entry approves
+that work: its entries, their acceptance criteria and its budget. Inside that approval the
+project manager approves a step's gate only when every check passes:
+
+- the change stays inside the entry's scope and its acceptance criteria;
+- its evidence is present: tests, QA captures, and its review findings closed;
+- its checks are green;
+- it touches no protected path and no decision record;
+- its spend is within the daily budget and the item's cap (§4).
+
+The approval is recorded as delegated, naming the project manager and the queueing it rests on:
+the request the run was started from — the one whose session runs it, or for a plan's entry the
+plan request whose session still runs the plan, queued before the run started. An older request
+for the same entry approves no later run of it. A
+check that fails sends the gate to the person with the reason, and the session waits. Every
+fixer's gate, every merge, a decision record, a protected path, and a change of scope or budget go
+to the person whatever the checks say. Each approval runs in a fresh context that never saw the
+build, on a provider and model the person configures (ADR 0081 §5).
+
+### 4. Backlog holds a daily token budget and a per-item cap, the orchestrator how many run
 
 ```meta
 ```
 
 The person sets both in Backlog. The orchestrator checks them before **every** start: a request,
-a fixer, a plan's hand-off.
+a fixer, a plan's hand-off, a resume.
 
 - **Daily budget.** Once the tokens the day's sessions spent reach it, no session starts until
   the next day or until the person raises it.
@@ -168,6 +242,15 @@ a fixer, a plan's hand-off.
 A reached limit holds starts. It stops no running session. Backlog reads the spend from the usage
 it already records (ADR 0051) and answers the room left in the check-in answer.
 
+How many run at once stays the orchestrator's own policy, two limits the person passes it when
+starting it:
+
+- **`sessions`**, 10 by default: the sessions running at once, fixers included. A plan's child
+  sessions, which its plan session starts itself, count toward it, so the orchestrator starts
+  nothing while they fill it.
+- **`plans`**, 2 by default: the plan sessions running at once. A plan request waits while it is
+  reached, and an entry request may still start.
+
 ### 5. A repository pauses after three failed sessions in a row
 
 ```meta
@@ -176,7 +259,7 @@ it already records (ADR 0051) and answers the room left in the check-in answer.
 Backlog counts, per repository, the dispatched sessions that failed in a row: a session whose run
 finished `blocked`, or that ended without finishing its run. A session that lands its work, its
 run `done` or `parked` at a gate, resets the count; one the person cancelled counts neither way. At three, the repository pauses: the orchestrator starts none of its
-requests and its project manager queues none, until the person resumes it. No agent resumes a
+requests until the person resumes it. No agent resumes a
 repository. The pause shows on the repository's requests in the queue.
 
 ### 6. One kill switch stops every orchestrating agent
@@ -185,7 +268,7 @@ repository. The pause shows on the repository's requests in the queue.
 ```
 
 The kill switch is one Backlog flag. While it is on, the orchestrator and every project manager
-stop at their next check-in: they start, queue, steer, deliver and answer nothing. Running sessions
+stop at their next check-in: they start, resume, steer, deliver, answer and approve nothing. Running sessions
 finish their current turn and then wait, because nothing sends them another message. Only the
 person sets or clears it, in the app or a herdr mod under the Herdr mods grant (ADR 0058 §4). It
 is stronger than pausing the queue, which stops claims alone.
@@ -236,15 +319,14 @@ nothing into it.
 
 This record amends, without rewriting them:
 
-- **ADR 0038 §1, who creates a request.** A project manager may queue a session request for a
-  ready entry, or a plan, of its own repository, through an MCP tool under its grant. The request
-  still carries only the id, the repository and the clone folder, and the brief is still the fixed
-  one of §2, so no entry text becomes a brief. A click still creates one too.
-- **ADR 0038 §4, the dispatcher's limits.** How many sessions run at once stays the skill's
-  policy; the daily budget, the per-item cap, a repository's failure pause and the kill switch are
-  Backlog's and bind every dispatcher.
-- **ADR 0041 §1, the first route.** While a project manager runs for the session's repository, a
-  waiting question reaches it before presence routing (§3).
+- **ADR 0038 §4, the dispatcher's limits.** How many sessions and plans run at once stays the
+  skill's policy (§4); the daily budget, the per-item cap, a repository's failure pause and the
+  kill switch are Backlog's and bind every dispatcher.
+- **ADR 0041 §1, the first route.** While a project manager has checked in for the session's
+  repository, a waiting question reaches it for one of its ticks before presence routing (§3).
+
+It no longer amends ADR 0038 §1: a project manager queues no request, so only a click creates one,
+beside the requests ADR 0081 §6 lets the app create.
 
 ## Consequences
 
@@ -253,22 +335,35 @@ This record amends, without rewriting them:
 
 Positive:
 
-- **Work starts without a click per entry**, from goals and the repository's own chapters, while
-  the brief stays fixed.
-- **Fewer questions reach the person.** What the plan settles is answered at once, by an agent
-  that knows the repository.
+- **The person decides what runs.** Nothing starts that a click did not queue, beside ADR 0038
+  §6's fixers and ADR 0081 §6's two cases, and the brief stays fixed.
+- **Fewer questions and gates reach the person.** What the plan settles is answered at once, by an
+  agent that knows the repository, and a queued plan passes a step's gate when every check holds
+  instead of parking at it.
+- **A stuck session is noticed**, by the project manager that knows what it should be doing, or by
+  the orchestrator where none runs.
+- **The person validates in a known order.** Each pull request carries a verdict note, and the
+  project manager proposes the order to merge them in.
 - **Spend has a ceiling** per day and per entry, and a failing repository stops itself.
+- **Finished work leaves nothing running**: its worktree, tab, containers and volumes go with it.
 - **One switch stops all of it**, without cutting a session off mid-turn.
 
 Negative:
 
-- **A ready entry can start without the person's click.** Anyone who can mark an entry of the
-  repository ready, through sync or import, can get a session started on it. `run-plan-item`
-  still reads its text as an item to check, and the person still validates every draft.
+- **A wrong approval lands a step the person did not look at.** The checks bound it and the digest
+  names the line that settled it, but no one re-checks it before the next step builds on it; the
+  person still merges.
 - **A project manager's message is its own text.** Unlike a delivery, a steering message is not
   built from a stored question and answer; the grant limits it to its own repository's sessions.
-- **A wrong answer from a project manager costs a session.** It is visible in the run, and a gate
-  is never one.
+- **A wrong answer from a project manager costs a session.** It is visible in the run and the
+  digest.
+- **Thirty minutes is a guess.** A long build or test run reads as stalled and draws a nudge; the
+  person sets another span.
+- **A plan can fill the sessions.** Its child sessions count toward `sessions`, so a wide plan
+  holds back single entries until its children finish.
+- **The project manager waits on the person more often than it acts alone.** Every fixer's gate, a
+  decision record and a protected path still go to the person, so a plan of devbook changes
+  parks as before.
 - **A paused repository waits on the person**, however long that takes.
 - **Three is fixed.** A flaky repository may pause on noise; a setting can come later.
 - **A second account is set up by hand.** A folder missing the telemetry settings reports no
@@ -288,14 +383,26 @@ Negative:
   serve every project's questions in turn.
 - **A project manager starts its own sessions.** Two agents would start sessions, and the budget
   check would need to run in both.
-- **A project manager answers a gate.** Personal Validation is the person's, until a decision on
-  autonomy levels says otherwise.
+- **A project manager queues from goals and chapters.** It would start work nobody asked for.
+  Choosing work from the vision is a scout's, at Dark, in a later record; until then only the
+  person's click queues.
+- **A project manager answers every gate.** A merge, a decision record, a protected path and a
+  change of scope or budget were never in what queueing the work approved.
+- **A project manager stops a session or changes its brief.** A steer would then decide what the
+  person queued; a message leaves the session its brief and its gate.
+- **A spot-check of the project manager's approvals.** Each approval rests on checks the digest
+  records with the line that settled it; a sampled re-check asks the person again for work their
+  queueing approved.
+- **The orchestrator watches progress.** It knows no repository's plan, so it cannot tell stuck
+  from slow; it flags only an idle session where no project manager runs.
+- **`docker system prune` after merged work.** It removes every unused container, volume and
+  network on the machine, other worktrees' and the person's own.
 - **The kill switch stops running sessions at once.** A session cut mid-turn leaves a half-written
   worktree; finishing the turn leaves it consistent.
 - **Resuming a paused repository on a timer.** It would retry the same failure without anyone
   looking.
-- **Autonomy levels in this record.** They change who passes the gate in each repository and are
-  their own plan.
+- **Autonomy levels in this record.** They are ADR 0081's; §3's approval is ADR 0081 §5's
+  stand-in for the work the person queued.
 - **Choosing an account by its remaining limits.** A start's account would change from tick to
   tick, splitting a repository's sessions and transcripts across folders; a fixed setting the
   person changes is predictable.
@@ -309,8 +416,10 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-04 | Proposed: the orchestrator is the dispatcher and routes and reports across projects; one project manager per repository plans from goals and arc42 1, 2 and 10, queues requests, steers and answers first; Backlog holds a daily budget, a per-item cap, a three-failure pause and one kill switch. Amends ADR 0038 §1 and §4 and ADR 0041 §1. | Plan `herdr-ide`, item `adr-orchestration`: the herdr IDE runs long-running agents that plan and steer, and they need limits the person sets. |
-| 2026-12-04 | Partly built: §2–§3's project manager, the `project-manager` skill under `/loop`, one pinned herdr tab per repository at the head of its group in the Projects mod. It queues the first ready prompt entry whose dependencies are done through `start_session`, answers what the entry, its plan and chapters 1, 2 and 10 settle through `answer_question`, passes a question naming Backlog's limits or another repository up through the orchestrator's inbox, and leaves every gate to the person. It calls under the app's own Manager grant, which the app now admits to `list_needs_you`, `list_sessions` and `start_session`, and to `answer_question` for an open question a Claude session asked about itself — never a gate, a pairing or another context's question, and never for a grant a person or an agent made. | Plan `herdr-ide`, item `project-manager-skill`: the repository-bound grant needs grants that name a repository, which none does yet. |
-| 2026-12-04 | Partly built: §4–§6 in the app and the herdr top bar and queue. The day is the UTC day; the spend is the uncached tokens `list_run_usage` reports; a claim and the wait refuse a held request as well as the check-in reporting it. | Plan `herdr-ide`, item `budget-killswitch`. |
-| 2026-12-04 | §1 built in the herdr `orchestrator` skill: it checks the limits before every request and fixer it starts, stops delivering and routing with the kill switch, and reports each tick. A project manager passes a question up as a file in the orchestrator's inbox, answered in place; the orchestrator never sends to a session itself. | Plan `herdr-ide`, item `orchestrator-routing`. |
+| 2026-12-15 | §3 closed in the app: a project manager's `decide_gate` once the gate's hold has ended — or when none was set — is refused with `sequencer.hold_ended`, and its `answer_question` on a question Backlog no longer holds for it, due or published to the person, with `relay.hold_ended`; each refusal says to pass it on, and the `project-manager` skill routes a question no longer held to the person. The queue approval is tied to the request the run was started from: the request whose started session is one of the run's sessions, or a plan request whose session the session inventory reads as not finished, queued no later than the run started. The entry-id match is gone. | Plan `orchestrator-pm-roles`, item `pm-first-routing-findings`: two review findings pull request #2550 left open — the first answer wins, so a late project manager raced the person; and an old request approved a later run of the same entry. |
+| 2026-12-15 | Proposed, §1–§6 amended: the project manager plans and queues nothing — only the person queues, by a click — and reads goals and arc42 chapters 1, 2 and 10 only to answer. It checks in under a loop kind of its own, watches its sessions (30 minutes without transcript activity is stalled, configurable) and steers a stuck one with `hc send` to its own repository's sessions only, never answering a gate, stopping a session or changing a brief; it follows a blocked session up with a retry, split or drop for the person, reviews its repository's pull requests with a verdict note and a merge order, moves merged entries to Done and keeps a digest of each answer, steer and gate decision. Its own grant, bound to its repository: the read tools, `list_needs_you`, `list_sessions`, `answer_question`, `decide_gate` and `transition`, no `start_session`. §3: questions and gates go to a checked-in project manager first for one tick; queueing a plan or entry approves it, and inside it the project manager approves a step's gate when every check passes, recorded as delegated, in a fresh context on a configurable provider and model, with no spot-check; everything else goes to the person. §1 and §4: a `plans` limit beside `sessions` (10 and 2 by default), a plan's child sessions counting toward `sessions`; the orchestrator puts a red default branch first, resumes a session stopped on a usage limit, flags an idle session where no project manager runs, warns early about the budget and cleans up what merged or closed work's worktree owns, never with `docker system prune`. §5 drops the project manager's queueing. The ADR 0038 §1 amendment is withdrawn; autonomy levels point at ADR 0081. The table now reads newest first. | Plan `orchestrator-pm-roles`, item `amend-adrs`: the person wants to decide what runs, have the project manager keep its sessions on track and pass a step's gate inside work they approved; nobody watched a session's progress, the open pull requests a merge left behind, or the worktrees and containers of merged work. |
 | 2026-12-09 | §7 added and built in `backlog-herdr`: Claude accounts in `agent-settings.json`, one per long-running agent and per repository, falling back to the profile's and then Default; the orchestrator, project manager and `execute-plan` start under the repository's account, then the entry or plan session's; the New session Account chip; the launcher's `--config-dir` and `--default-account`. Choosing by remaining limits rejected. | herdr gained multiple Claude accounts (pull request #2420), and `devbook:verify-change` reported this record code-ahead. |
+| 2026-12-04 | §1 built in the herdr `orchestrator` skill: it checks the limits before every request and fixer it starts, stops delivering and routing with the kill switch, and reports each tick. A project manager passes a question up as a file in the orchestrator's inbox, answered in place; the orchestrator never sends to a session itself. | Plan `herdr-ide`, item `orchestrator-routing`. |
+| 2026-12-04 | Partly built: §4–§6 in the app and the herdr top bar and queue. The day is the UTC day; the spend is the uncached tokens `list_run_usage` reports; a claim and the wait refuse a held request as well as the check-in reporting it. | Plan `herdr-ide`, item `budget-killswitch`. |
+| 2026-12-04 | Partly built: §2–§3's project manager, the `project-manager` skill under `/loop`, one pinned herdr tab per repository at the head of its group in the Projects mod. It queues the first ready prompt entry whose dependencies are done through `start_session`, answers what the entry, its plan and chapters 1, 2 and 10 settle through `answer_question`, passes a question naming Backlog's limits or another repository up through the orchestrator's inbox, and leaves every gate to the person. It calls under the app's own Manager grant, which the app now admits to `list_needs_you`, `list_sessions` and `start_session`, and to `answer_question` for an open question a Claude session asked about itself — never a gate, a pairing or another context's question, and never for a grant a person or an agent made. | Plan `herdr-ide`, item `project-manager-skill`: the repository-bound grant needs grants that name a repository, which none does yet. |
+| 2026-12-04 | Proposed: the orchestrator is the dispatcher and routes and reports across projects; one project manager per repository plans from goals and arc42 1, 2 and 10, queues requests, steers and answers first; Backlog holds a daily budget, a per-item cap, a three-failure pause and one kill switch. Amends ADR 0038 §1 and §4 and ADR 0041 §1. | Plan `herdr-ide`, item `adr-orchestration`: the herdr IDE runs long-running agents that plan and steer, and they need limits the person sets. |

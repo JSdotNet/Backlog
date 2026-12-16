@@ -790,7 +790,7 @@ public sealed class ImportPlanTests
         var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
             .Handle(new ImportPlanCommand("\n\n   \n"), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ImportPlanCommandHandler.EmptyPlan, error);
     }
 
@@ -814,7 +814,7 @@ public sealed class ImportPlanTests
 
         var result = await new ImportPlanCommandHandler(store, directory).Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ImportPlanCommandHandler.DuplicateItemId("same"), error);
         Assert.Contains("same", error.Message, StringComparison.Ordinal);
 
@@ -847,7 +847,7 @@ public sealed class ImportPlanTests
         var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
             .Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ImportPlanCommandHandler.DuplicateItemId("same"), error);
         Assert.Equal(before, Assert.Single(store.Entries).Value.Title);
     }
@@ -1034,7 +1034,7 @@ public sealed class ImportPlanTests
         var result = await new ImportPlanCommandHandler(store, directory)
             .Handle(new ImportPlanCommand("# Only prompt\n`prompt` `repo:newcomer`\n"), TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("The registry could not be written.", error.Message);
         Assert.Equal(["newcomer"], directory.Registered);
         Assert.Empty(store.Entries);
@@ -1061,7 +1061,7 @@ public sealed class ImportPlanTests
                 new ImportPlanCommand("# First prompt, revised\n`prompt` `#myplan` `id:first` `repo:newcomer`\n"),
                 TestContext.Current.CancellationToken);
 
-        var error = Assert.IsType<Error>(result.Value);
+        var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("The registry could not be written.", error.Message);
         Assert.Equal(0, store.Writes);
 

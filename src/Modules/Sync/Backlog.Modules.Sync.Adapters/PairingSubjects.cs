@@ -190,9 +190,9 @@ public sealed partial class PairingSubjects : IPairings, IDisposable
 
         return revoked switch
         {
-            Error unconfirmed when IsUnconfirmed(unconfirmed.Code) =>
+            Failure { Error: var unconfirmed } when IsUnconfirmed(unconfirmed.Code) =>
                 new PairingRefusal(PairingRefusalOutcome.NotConfirmed, unconfirmed.Code, unconfirmed.Message),
-            Error error when error.Code != SyncErrorCodes.DeviceNotFound =>
+            Failure { Error: var error } when error.Code != SyncErrorCodes.DeviceNotFound =>
                 new PairingRefusal(PairingRefusalOutcome.Failed, error.Code, error.Message),
             _ => PairingRefusal.Refused,
         };
@@ -299,7 +299,7 @@ public sealed partial class PairingSubjects : IPairings, IDisposable
             await (listed switch
             {
                 Ok<DeviceListResponse>(var devices) => ClaimAsync(devices),
-                Error error => NotRead(error),
+                Failure { Error: var error } => NotRead(error),
             }).ConfigureAwait(false);
 
             Task NotRead(Error error)

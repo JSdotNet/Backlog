@@ -151,7 +151,7 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
     [Fact]
     public async Task A_blank_title_is_refused_in_the_modules_words_and_nothing_is_added()
     {
-        var refusal = Assert.IsType<Error>((await Pane.AddAsync("  ", cancellationToken: Token)).Value).Message;
+        var refusal = Assert.IsType<Failure>((await Pane.AddAsync("  ", cancellationToken: Token)).Value).Error.Message;
         var pane = RenderPane();
         pane.WaitForAssertion(() => pane.Find("[data-testid='events-add-open']"));
 
@@ -291,7 +291,7 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         pane.WaitForAssertion(() => Assert.Empty(pane.FindAll($"[data-testid='events-row-{duplicate:N}']")));
         Assert.NotNull(pane.Find("[data-testid='events-pane-nothing-picked']"));
         Assert.Empty(pane.FindAll("[data-testid='events-remove-dialog']"));
-        Assert.Equal("knowledge_event.not_found", Assert.IsType<Error>((await Pane.GetAsync(duplicate, Token)).Value).Code);
+        Assert.Equal("knowledge_event.not_found", Assert.IsType<Failure>((await Pane.GetAsync(duplicate, Token)).Value).Error.Code);
         Assert.NotNull(pane.Find($"[data-testid='events-row-{kept:N}']"));
         var addEventId = pane.Find("[data-testid='events-add-open']").Id;
         pane.WaitForAssertion(() => Assert.Equal(addEventId, FocusCalls().LastOrDefault()));

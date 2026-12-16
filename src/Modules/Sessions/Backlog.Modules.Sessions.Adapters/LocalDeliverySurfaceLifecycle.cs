@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
@@ -46,9 +45,9 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         Rule.Effect("sessions.delivery-run-recording.a-picked-up-run-adds-its-session");
 
     /// <summary>An update to a stage index outside the list fixed when the run began is
-    /// refused, never ignored, in <see cref="UpdateStageAsync"/>. The refusal stays the
-    /// <see cref="ArgumentOutOfRangeException"/> on <c>stageIndex</c> the MCP tool and the
-    /// collector relay.</summary>
+    /// refused, never ignored, in <see cref="UpdateStageAsync"/>, as the <see cref="Error"/>
+    /// this guard enforces. The MCP tool relays it as the
+    /// <see cref="ArgumentOutOfRangeException"/> on <c>stageIndex</c> it always published.</summary>
     internal static readonly Guard<(int Index, int Count, string RunId)> AStageOutsideTheListIsRefused =
         Rule.Guard<(int Index, int Count, string RunId)>(
             "sessions.delivery-run-recording.a-stage-outside-the-list-is-refused",
@@ -57,7 +56,8 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
 
     /// <summary>Starting a run with a trigger the delivery engine does not name
     /// (<see cref="DeliveryRunTriggers.All"/>) is refused, in <see cref="StartRunAsync"/>, as
-    /// the <see cref="ArgumentException"/> on <c>trigger</c> it always was.</summary>
+    /// the <see cref="Error"/> this guard enforces; the MCP tool relays it as the
+    /// <see cref="ArgumentException"/> on <c>trigger</c> it always published.</summary>
     internal static readonly Guard<string?> AnUnknownTriggerIsRefused =
         Rule.Guard<string?>(
             "sessions.delivery-run-recording.an-unknown-trigger-is-refused",
@@ -75,8 +75,9 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
 
     /// <summary>A run finishes only on <c>done</c>, <c>blocked</c>, <c>parked</c> or
     /// <c>cancelled</c> (<see cref="DeliveryRunStatuses"/>); any other word is refused in
-    /// <see cref="FinishRunAsync"/>, as the <see cref="ArgumentException"/> on <c>status</c> it
-    /// always was. A start writes <see cref="DeliveryRunStatuses.InProgress"/> and nothing
+    /// <see cref="FinishRunAsync"/>, as the <see cref="Error"/> this guard enforces; the MCP
+    /// tool relays it as the <see cref="ArgumentException"/> on <c>status</c> it always
+    /// published. A start writes <see cref="DeliveryRunStatuses.InProgress"/> and nothing
     /// else.</summary>
     internal static readonly Guard<string> ARecordedRunIsWrittenInOneStatusVocabulary =
         Rule.Guard<string>(
@@ -192,7 +193,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         });
     }
 
-    public async Task<DeliveryRunStarted> StartRunAsync(
+    public async Task<Result<DeliveryRunStarted>> StartRunAsync(
         string worktree,
         string skillId,
         string title,
@@ -207,22 +208,21 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         ArgumentException.ThrowIfNullOrWhiteSpace(skillId);
         ArgumentNullException.ThrowIfNull(stages);
 
-        if (AnUnknownTriggerIsRefused.Enforce(trigger) is Error refused)
+        if (AnUnknownTriggerIsRefused.Enforce(trigger) is Failure { Error: var refused })
         {
-            throw new ArgumentException(refused.Message, nameof(trigger));
+            return refused;
         }
 
         // Reattach before starting. The engine calls start_run on every session that
         // picks the work back up, and a second file for the same skill in the same
         // worktree would not be a second run — it would be the same run, listed twice,
         // with the stages split between the two.
-        var live = new StrongBox<JsonObject?>();
-        StartingARunUnderWayReattaches.Apply(
-            live,
+        var live = StartingARunUnderWayReattaches.Apply(
+            (JsonObject?)null,
             await LiveRunAsync(worktree, skillId, cancellationToken).ConfigureAwait(false),
-            static (reattached, found) => reattached.Value = found);
+            static (_, found) => found);
 
-        if (live.Value is { } resumed)
+        if (live is { } resumed)
         {
             var id = Text(resumed, "id")!;
 
@@ -459,7 +459,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         await SaveAsync(worktree, runId, run, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<DeliveryStageUpdated> UpdateStageAsync(
+    public async Task<Result<DeliveryStageUpdated>> UpdateStageAsync(
         string worktree,
         string runId,
         int stageIndex,
@@ -486,9 +486,9 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         // Out of range is refused rather than ignored. A caller that is one stage off
         // is reporting the wrong stage for the rest of the run, and a silent no-op
         // leaves it doing that with a surface that looks merely stalled.
-        if (AStageOutsideTheListIsRefused.Enforce((stageIndex, stages.Count, runId)) is Error outside)
+        if (AStageOutsideTheListIsRefused.Enforce((stageIndex, stages.Count, runId)) is Failure { Error: var outside })
         {
-            throw new ArgumentOutOfRangeException(nameof(stageIndex), stageIndex, outside.Message);
+            return outside;
         }
 
         if (stages[stageIndex] is not JsonObject stage)
@@ -583,7 +583,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         return new DeliveryStageUpdated(runId, stageIndex, status, doneCount, SessionTitle(run));
     }
 
-    public async Task FinishRunAsync(
+    public async Task<Result> FinishRunAsync(
         string worktree,
         string runId,
         string status,
@@ -592,9 +592,9 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         JsonObject? quality = null,
         CancellationToken cancellationToken = default)
     {
-        if (ARecordedRunIsWrittenInOneStatusVocabulary.Enforce(status) is Error unknown)
+        if (ARecordedRunIsWrittenInOneStatusVocabulary.Enforce(status) is Failure { Error: var unknown })
         {
-            throw new ArgumentException(unknown.Message, nameof(status));
+            return unknown;
         }
 
         string? repository;
@@ -641,6 +641,8 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
                 .RecordAsync(ChapterVerdicts(repository, runId, verdicts), cancellationToken)
                 .ConfigureAwait(false);
         }
+
+        return Result.Success();
     }
 
     /// <summary>The verdict rows as the run file keeps them: the report block's own

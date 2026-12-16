@@ -233,16 +233,23 @@ public static class McpAgents
         return listed;
     }
 
-    /// <summary>The line under an agent's name: its role, where it came from, and when it was
-    /// last used — or that it has not been.</summary>
+    /// <summary>The role a grant bound to one repository goes by: a project manager's (local ADR
+    /// 0080 §2), whose tools are a fixed list rather than its scopes.</summary>
+    public const string ProjectManagerRole = "Project manager";
+
+    /// <summary>The line under an agent's name: its role — a grant bound to one repository is a
+    /// project manager for it — where it came from, and when it was last used, or that it has not been.</summary>
     public static string Meta(McpGrant grant, DateTimeOffset? lastUsed, DateTimeOffset now)
     {
+        ArgumentNullException.ThrowIfNull(grant);
+
         var used = lastUsed is { } at ? $"last used {AiProvidersOverview.Ago(at, now)}" : "not used yet";
         var source = Source(grant);
+        var role = grant.IsBound ? $"{ProjectManagerRole} of {grant.Repository}" : RoleOf(grant.Scopes);
 
         return source is null
-            ? $"Role: {RoleOf(grant.Scopes)} · {used}"
-            : $"Role: {RoleOf(grant.Scopes)} · {source} · {used}";
+            ? $"Role: {role} · {used}"
+            : $"Role: {role} · {source} · {used}";
     }
 
     /// <summary>

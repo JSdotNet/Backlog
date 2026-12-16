@@ -64,8 +64,40 @@ public class RuleCoverageGateTests
             gate.Asked.Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public void Should_CountAnAdapterProof_When_ItNamesTheRule()
+    {
+        // CounterProofs proves step-is-positive only at the form, through its adapter.
+        var proved = RuleCoverageGate.ProvedRuleIds(typeof(Counter).Assembly);
+
+        Assert.Contains("sample.counter.step-is-positive", proved);
+    }
+
+    [Fact]
+    public void Should_FindTheProvedAdapters_When_TheTestAssemblyIsRead()
+    {
+        var proved = RuleCoverageGate.ProvedAdapters(typeof(Counter).Assembly);
+
+        // The bypassing adapter is named only by the internal fixture, which xUnit never runs.
+        Assert.Equal([typeof(StepIsPositiveOnForm)], proved);
+    }
+
+    [Fact]
+    public void Should_NameTheUnprovedAdapter_When_AnAdapterHasNoProof()
+    {
+        var gate = new GateOver(typeof(Counter).Assembly, typeof(Counter).Assembly);
+
+        var failure = Assert.Throws<RuleCoverageException>(gate.Should_ProveEveryRuleAdapter_When_TheGateNamesAdapterAssemblies);
+
+        Assert.EndsWith($"proves: {typeof(BypassingStepIsPositiveOnForm).FullName}", failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_AskNothingOfAdapters_When_TheGateNamesNoAdapterAssembly() =>
+        new GateOver(typeof(Counter).Assembly).Should_ProveEveryRuleAdapter_When_TheGateNamesAdapterAssemblies();
+
     // Internal, so xUnit does not run it as a gate of its own.
-    private sealed class GateOver(System.Reflection.Assembly domain) : RuleCoverageGate(domain);
+    private sealed class GateOver(System.Reflection.Assembly domain, params System.Reflection.Assembly[] adapters) : RuleCoverageGate(domain, adapters);
 
     // Covers nothing, and records what it was asked about.
     private sealed class ScopedGate(System.Reflection.Assembly domain) : RuleCoverageGate(domain)

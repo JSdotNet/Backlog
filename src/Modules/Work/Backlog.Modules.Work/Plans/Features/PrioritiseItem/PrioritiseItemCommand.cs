@@ -32,7 +32,7 @@ public sealed class PrioritiseItemCommandHandler(IRoadmapPlanRepository plans, R
         return prioritised switch
         {
             Ok<RoadmapItem>(var item) => await SavedAsync(item),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<RoadmapItemDto>> SavedAsync(RoadmapItem item)

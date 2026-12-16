@@ -62,7 +62,7 @@ public sealed class KnowledgeEventChangedTests : IDisposable
 
         var refused = await Pane.RenameAsync(Assert.IsType<Ok<KnowledgeEventDto>>(added.Value).Value.Id, "  ", Cancellation);
 
-        Assert.IsType<Error>(refused.Value);
+        Assert.IsType<Failure>(refused.Value);
         Assert.Equal(1, Raised);
     }
 
@@ -76,7 +76,7 @@ public sealed class KnowledgeEventChangedTests : IDisposable
         Assert.IsType<Ok>((await Pane.RemoveAsync(Assert.IsType<Ok<KnowledgeEventDto>>(added.Value).Value.Id, Cancellation)).Value);
         Assert.Equal(2, Raised);
 
-        Assert.IsType<Error>((await Pane.RemoveAsync(Assert.IsType<Ok<KnowledgeEventDto>>(added.Value).Value.Id, Cancellation)).Value);
+        Assert.IsType<Failure>((await Pane.RemoveAsync(Assert.IsType<Ok<KnowledgeEventDto>>(added.Value).Value.Id, Cancellation)).Value);
         Assert.Equal(2, Raised);
     }
 

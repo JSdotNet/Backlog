@@ -4793,3 +4793,153 @@
         padding-right: 0;
     }
 }
+
+/* A decision record read as its parts (DecisionRecordView), and the toggle above the
+   file view that swaps it for the raw Markdown. Tokens only. */
+/* A row of its own in the document's grid: held to its content's height so a short
+   record's row does not stretch it. */
+.arc42-decision-mode {
+    display: flex;
+    align-self: start;
+    justify-content: flex-end;
+    margin-bottom: var(--spacing-xs);
+}
+
+.arc42-decision {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+}
+
+.arc42-decision__lead {
+    padding-left: var(--spacing-sm);
+    border-left: var(--border-width) solid var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+.arc42-decision__headline {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.arc42-decision__detail {
+    margin-top: var(--spacing-sm);
+}
+
+.arc42-decision__heading {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+}
+
+.arc42-decision__why {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.arc42-decision__consequences {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding-left: var(--spacing-md);
+    list-style: disc;
+}
+
+.arc42-decision__debt {
+    display: inline-flex;
+    gap: var(--spacing-2xs);
+    margin-left: var(--spacing-xs);
+    vertical-align: middle;
+}
+
+/* A linked debt's rung, drawn as the record's model panel draws the current rung of
+   its ladder (.devbook-record-model__rung--current), so the two read alike. */
+.arc42-decision__rung {
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-primary);
+    border-radius: var(--border-radius-full);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+}
+
+.arc42-decision__compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-sm);
+}
+
+.arc42-decision__side {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+}
+
+.arc42-decision__side--candidate {
+    border-color: var(--color-warning);
+}
+
+.arc42-decision__label {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+}
+
+.arc42-decision__side-text {
+    margin: var(--spacing-2xs) 0 0;
+}
+
+/* History, newest first, down a rule: the top event is the standing choice and
+   wears the brand dot; every one below it was superseded. */
+.arc42-decision__timeline {
+    margin: 0;
+    padding: 0 0 0 var(--spacing-md);
+    list-style: none;
+    border-left: var(--border-width) solid var(--color-border);
+}
+
+.arc42-decision__event {
+    position: relative;
+    padding: 0 0 var(--spacing-sm) var(--spacing-sm);
+}
+
+.arc42-decision__event::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--spacing-md) - var(--spacing-2xs));
+    top: var(--spacing-2xs);
+    width: var(--spacing-xs);
+    height: var(--spacing-xs);
+    border-radius: var(--border-radius-full);
+    border: var(--border-width) solid var(--color-border-strong);
+    background: var(--color-background-raised);
+}
+
+.arc42-decision__event--standing::before {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+}
+
+.arc42-decision__date {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.arc42-decision__change {
+    margin: var(--spacing-2xs) 0 0;
+}
+
+.arc42-decision__reason {
+    margin: var(--spacing-2xs) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}

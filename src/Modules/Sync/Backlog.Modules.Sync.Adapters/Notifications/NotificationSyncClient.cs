@@ -99,7 +99,7 @@ public sealed class NotificationSyncClient
         return deleted switch
         {
             Ok<bool> => Result.Success(),
-            Error error => error,
+            Failure failure => failure,
         };
     }
 }

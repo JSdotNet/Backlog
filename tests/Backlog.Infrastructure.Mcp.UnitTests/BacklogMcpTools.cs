@@ -51,6 +51,8 @@ internal static class BacklogMcpTools
 
     public static McpToolGroup Loops => SessionsMcpTools.Loops;
 
+    public static McpToolGroup Digest => SessionsMcpTools.Digest;
+
     public static McpToolGroup Impediments => GoalsMcpTools.Impediments;
 
     public static McpToolGroup Goals => GoalsMcpTools.Goals;

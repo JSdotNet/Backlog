@@ -733,6 +733,84 @@ public sealed class TasksSessionRequestTests
         Assert.Empty(pane.FindAll("[data-testid='entry-menu-item-start-session']"));
     }
 
+    // --- An entry that waits on open work -------------------------------------
+
+    private static string PromptAfter(params Guid[] dependsOn) =>
+        "# Add the Start session action\n`prompt` `repo:" + Backlog + "`"
+        + string.Concat(dependsOn.Select(id => $" `after:{id}`")) + "\n\nBuild it.\n";
+
+    [Fact]
+    public async Task An_entry_waiting_on_open_work_names_it_on_both_icons_and_asks_before_it_queues()
+    {
+        var (host, queue, _) = await HostAsync();
+        using var _host = host;
+        var first = await host.WriteEntryAsync("# Wire up the store\n`task`\n");
+        var second = await host.WriteEntryAsync("# Draw the queue\n`task`\n");
+        var row = await host.WriteEntryAsync(PromptAfter(first.Id!.Value, second.Id!.Value));
+        await host.OpenAsync(row);
+
+        var pane = host.Render();
+        const string waits = "Waits on 2 open entries: Wire up the store, Draw the queue";
+        Assert.Equal($"Queue a session for this entry in {Backlog}. {waits}", EntryIcon(pane).GetAttribute("title"));
+        Assert.Equal($"Queue a session for this entry in {Backlog}. {waits}", RowIcon(pane, row).GetAttribute("title"));
+        Assert.False(EntryIcon(pane).HasAttribute("disabled"));
+
+        EntryIcon(pane).Click();
+
+        var dialog = pane.Find("[data-testid='queue-dependency-confirm']");
+        Assert.Contains($"{waits}. Queue anyway?", dialog.TextContent, StringComparison.Ordinal);
+        Assert.Empty(queue.Asked);
+
+        pane.Find("[data-testid='queue-dependency-confirm-queue']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal((row.Id!.Value, Backlog, BacklogClone), Assert.Single(queue.Asked));
+            Assert.Empty(pane.FindAll("[data-testid='queue-dependency-confirm']"));
+        });
+    }
+
+    [Fact]
+    public async Task Cancelling_the_confirmation_queues_nothing()
+    {
+        var (host, queue, _) = await HostAsync();
+        using var _host = host;
+        var first = await host.WriteEntryAsync("# Wire up the store\n`task`\n");
+        var row = await host.WriteEntryAsync(PromptAfter(first.Id!.Value));
+
+        var pane = host.Render();
+        RowIcon(pane, row).Click();
+
+        Assert.Contains("Waits on 1 open entry: Wire up the store. Queue anyway?",
+            pane.Find("[data-testid='queue-dependency-confirm']").TextContent, StringComparison.Ordinal);
+
+        pane.Find("[data-testid='queue-dependency-confirm-cancel']").Click();
+
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='queue-dependency-confirm']")));
+        Assert.Empty(queue.Asked);
+        Assert.Equal("idle", RowIcon(pane, row).GetAttribute("data-queue-state"));
+    }
+
+    [Fact]
+    public async Task Only_the_dependencies_still_open_are_named_and_with_none_open_it_queues_without_asking()
+    {
+        var (host, queue, _) = await HostAsync();
+        using var _host = host;
+        var done = await host.WriteEntryAsync("# Wire up the store\n`task` `!done`\n");
+        var open = await host.WriteEntryAsync("# Draw the queue\n`task`\n");
+        var waiting = await host.WriteEntryAsync(PromptAfter(done.Id!.Value, open.Id!.Value));
+        var free = await host.WriteEntryAsync(PromptAfter(done.Id!.Value).Replace("Add the Start session action", "Queue a second prompt", StringComparison.Ordinal));
+
+        var pane = host.Render();
+        Assert.EndsWith(". Waits on 1 open entry: Draw the queue", RowIcon(pane, waiting).GetAttribute("title"), StringComparison.Ordinal);
+        Assert.Equal($"Queue a session for this entry in {Backlog}", RowIcon(pane, free).GetAttribute("title"));
+
+        RowIcon(pane, free).Click();
+
+        pane.WaitForAssertion(() => Assert.Equal((free.Id!.Value, Backlog, BacklogClone), Assert.Single(queue.Asked)));
+        Assert.Empty(pane.FindAll("[data-testid='queue-dependency-confirm']"));
+    }
+
     // --- The sessions requirements, case by case ---------------------------------
 
     [Fact]

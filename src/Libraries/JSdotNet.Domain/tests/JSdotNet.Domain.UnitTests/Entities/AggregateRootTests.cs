@@ -5,7 +5,7 @@ namespace JSdotNet.Domain.UnitTests.Entities;
 /// <summary>An aggregate root keeps its concurrency token and the domain events its behaviour raised.</summary>
 public class AggregateRootTests
 {
-    private sealed record Renamed(string Title);
+    private sealed record Renamed(string Title) : IDomainEvent;
 
     private sealed class Book(Guid id) : AggregateRoot<Guid>(id)
     {
@@ -37,14 +37,42 @@ public class AggregateRootTests
     }
 
     [Fact]
-    public void Should_ForgetTheEvents_When_Cleared()
+    public void Should_HandOverTheEventsInOrderAndEmptyTheList_When_Dequeued()
     {
         var book = new Book(Guid.NewGuid());
         book.Rename("First");
+        book.Rename("Second");
 
-        book.ClearDomainEvents();
+        var (events, cleared) = ((IAggregateRoot)book).DequeueEvents();
 
-        Assert.Empty(book.DomainEvents);
+        Assert.Equal([new Renamed("First"), new Renamed("Second")], events);
+        Assert.Same(book, cleared);
+        Assert.Empty(cleared.DomainEvents);
+    }
+
+    [Fact]
+    public void Should_HandOverNothing_When_DequeuedTwice()
+    {
+        var book = new Book(Guid.NewGuid());
+        book.Rename("First");
+        _ = ((IAggregateRoot)book).DequeueEvents();
+
+        var (events, _) = ((IAggregateRoot)book).DequeueEvents();
+
+        Assert.Empty(events);
+    }
+
+    [Fact]
+    public void Should_KeepTheHandedOverEvents_When_RaisingAfterTheDequeue()
+    {
+        var book = new Book(Guid.NewGuid());
+        book.Rename("First");
+        var (events, _) = ((IAggregateRoot)book).DequeueEvents();
+
+        book.Rename("Second");
+
+        Assert.Equal([new Renamed("First")], events);
+        Assert.Equal([new Renamed("Second")], book.DomainEvents);
     }
 
     [Fact]
@@ -66,7 +94,7 @@ public class AggregateRootTests
     [Fact]
     public void Should_RefuseChanges_When_TheEventListIsWrittenFromOutside()
     {
-        var events = Assert.IsAssignableFrom<ICollection<object>>(new Book(Guid.NewGuid()).DomainEvents);
+        var events = Assert.IsAssignableFrom<ICollection<IDomainEvent>>(new Book(Guid.NewGuid()).DomainEvents);
 
         Assert.True(events.IsReadOnly);
         Assert.Throws<NotSupportedException>(() => events.Add(new Renamed("Sneaked")));

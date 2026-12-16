@@ -38,7 +38,8 @@ public sealed class EventSeries : AggregateRoot<Guid>
     public static Result<EventSeries> Create(Guid id, string name, string? organiser, string? link)
     {
         var trimmed = name?.Trim() ?? string.Empty;
-        if (EventSeriesRules.HasAName.Enforce(trimmed) is Error refused) return refused;
+        var refusedVerdict = EventSeriesRules.HasAName.Enforce(trimmed);
+        if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         return new EventSeries(id, trimmed, Blank(organiser), Blank(link));
     }
@@ -53,7 +54,8 @@ public sealed class EventSeries : AggregateRoot<Guid>
     public Result Rename(string name)
     {
         var trimmed = name?.Trim() ?? string.Empty;
-        if (EventSeriesRules.HasAName.Enforce(trimmed) is Error refused) return refused;
+        var refusedVerdict = EventSeriesRules.HasAName.Enforce(trimmed);
+        if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         Name = trimmed;
         return Result.Success();

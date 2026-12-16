@@ -100,7 +100,7 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
         return minted switch
         {
             Ok<string>(var planTag) => await RoutedAsync(planTag).ConfigureAwait(false),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<InboxBatchRoutedDto>> RoutedAsync(string planTag)
@@ -273,9 +273,10 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
                 continue;
             }
 
-            if (item.Archive(now, kept).AsInvalidTransition() is Error refused)
+            var archiving = item.Archive(now, kept).AsInvalidTransition();
+            if (archiving is Failure { Error: var firstRefused })
             {
-                failed.Add((at, new InboxBatchFailureDto(item.Id, refused)));
+                failed.Add((at, new InboxBatchFailureDto(item.Id, firstRefused)));
                 continue;
             }
 

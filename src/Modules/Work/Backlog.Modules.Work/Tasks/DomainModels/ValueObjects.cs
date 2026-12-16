@@ -1,9 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Tasks.DomainModels;
@@ -12,12 +10,12 @@ namespace Backlog.Modules.Work.Tasks.DomainModels;
 /// Immutable link to a downstream external artifact created from an entry.
 /// Equality is by value.
 /// </summary>
-public sealed record ProjectionRef(string RepoId, string ExternalId, string TargetType) : IValueObject;
+public sealed record ProjectionRef(string RepoId, string ExternalId, string TargetType);
 
 /// <summary>
 /// Immutable audit record of a prompt copy/use. Equality is by value.
 /// </summary>
-public sealed record UsageEvent(DateTimeOffset Timestamp, string Action) : IValueObject;
+public sealed record UsageEvent(DateTimeOffset Timestamp, string Action);
 
 /// <summary>
 /// A task's pointer at a Devbook page — <c>&lt;path&gt;</c> — or at one chapter
@@ -185,16 +183,14 @@ public sealed record PlannedHoursBlock
     public static Error Refusal(decimal hours) =>
         PlannedHoursRules.WithinADay.Enforce(Quarters(hours)) switch
         {
-            Error refused => refused,
+            Failure { Error: var refused } => refused,
             Ok => throw new ArgumentOutOfRangeException(nameof(hours), hours, "The rule keeps these hours; there is no refusal to word.")
         };
 
     private static decimal Quarters(decimal hours)
     {
-        var kept = new StrongBox<decimal>(hours);
-        InQuarters.Apply(kept, 0, static (figure, _) =>
-            figure.Value = Math.Round(figure.Value * 4m, MidpointRounding.AwayFromZero) / 4m);
-        return kept.Value;
+        return InQuarters.Apply(hours, 0, static (figure, _) =>
+            Math.Round(figure * 4m, MidpointRounding.AwayFromZero) / 4m);
     }
 
     /// <summary>As <see cref="TryCreate"/>, refusing a value out of range with an

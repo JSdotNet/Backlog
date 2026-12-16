@@ -705,7 +705,7 @@ requirements point at it through `related`, and it points back.
 | Element | Convention | Checked |
 |---|---|---|
 | Recognition | `type: scenario` in the block under a `##` of a scenarios file. Every `##` there is a journey. The type on a file-level block, or on a chapter of any other file, is an error; `032-scenarios-md` folds the pages of contract 31 into `scenarios.md`. | Yes |
-| Location | `.devbook/domain/<context>/scenarios.md`, `scenarios.<name>.md`, or `scenarios.<name>.<page>.md`, in the context holding most of the requirements whose cases point at its parts, any of them on a tie. Another context is a warning; any other folder an error. `.devbook/scenarios/` holds profiles and data sets, never a journey. | Yes |
+| Location | `.devbook/domain/<context>/scenarios.md`, `scenarios.<name>.md`, or `scenarios.<name>.<page>.md`, in the context of the requirements whose cases point at its parts — a part proves cases in its own bounded context only, and a `Proved by:` from another context is a finding at the severity `policy["testing.level"]` gives every proof finding. Any other folder is an error. `.devbook/scenarios/` holds profiles and data sets, never a journey. | Yes |
 | Address | `<scenarios file>#<journey>`, the journey's anchor in its file. It is the journey's identity for every tool; the same name in two files is two journeys. | Yes |
 | Anchors | Every journey and part heading is unique in its file, so `<scenarios file>#<anchor>` names one. | Yes, a repeat is an error |
 | Language | English only: headings, steps, captions, labels, and every keyword. | The keywords only |

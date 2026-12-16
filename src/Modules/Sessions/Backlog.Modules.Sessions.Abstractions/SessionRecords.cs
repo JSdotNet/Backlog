@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -113,10 +111,7 @@ public static class AgentSessionRecords
 
         if (stored is null) return reading;
 
-        var amended = new StrongBox<AgentSessionRecord>(reading);
-        ASessionRecordIsAddedToAndNeverTakenFrom.Apply(amended, stored, static (record, held) => record.Value = Into(held, record.Value!));
-
-        return amended.Value!;
+        return ASessionRecordIsAddedToAndNeverTakenFrom.Apply(reading, stored, static (record, held) => Into(held, record));
     }
 
     private static AgentSessionRecord Into(AgentSessionRecord stored, AgentSessionRecord reading)

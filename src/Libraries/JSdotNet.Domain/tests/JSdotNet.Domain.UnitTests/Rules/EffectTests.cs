@@ -31,26 +31,50 @@ public class EffectTests
     }
 
     [Fact]
-    public void Should_KeepItsEnabledStateInOnePrivateWritableField_When_Declared()
+    public void Should_ReturnTheChangedValue_When_TheChangeReturnsOne()
     {
-        var fields = typeof(Effect).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        var day = new DateOnly(2026, 12, 4);
 
-        var enabled = Assert.Single(fields, field => field.FieldType == typeof(bool));
-        Assert.Equal("_enabled", enabled.Name);
-        Assert.True(enabled.IsPrivate);
-        Assert.False(enabled.IsInitOnly);
+        var stamped = StampsStart.Apply((DateOnly?)null, day, static (startedOn, today) => startedOn ?? today);
+
+        Assert.Equal(day, stamped);
     }
 
     [Fact]
-    public void Should_SkipTheChange_When_ItsEnabledFieldIsCleared()
+    public void Should_Throw_When_GivenNoValueChange()
+    {
+        Assert.Throws<ArgumentNullException>(() => StampsStart.Apply(0, 0, (Func<int, int, int>)null!));
+    }
+
+    [Fact]
+    public void Should_KeepWhetherItAppliesInOnePrivateWritableField_When_Declared()
+    {
+        var fields = typeof(Effect).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+        var applies = Assert.Single(fields, field => field.FieldType == typeof(Func<bool>));
+        Assert.Equal("_applies", applies.Name);
+        Assert.True(applies.IsPrivate);
+        Assert.False(applies.IsInitOnly);
+    }
+
+    [Fact]
+    public void Should_SkipTheChangeAndAskTheSeam_When_ItsSeamSaysNo()
     {
         var effect = Rule.Effect("test.counter.stamps-start");
-        typeof(Effect).GetField("_enabled", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(effect, false);
+        var asked = 0;
+        SetApplies(effect, () =>
+        {
+            asked++;
+            return false;
+        });
         var counter = new Counter();
 
         effect.Apply(counter, new DateOnly(2026, 12, 4), static (target, today) => target.StartedOn = today);
+        var stamped = effect.Apply((DateOnly?)null, new DateOnly(2026, 12, 4), static (startedOn, today) => startedOn ?? today);
 
         Assert.Null(counter.StartedOn);
+        Assert.Null(stamped);
+        Assert.Equal(2, asked);
     }
 
     [Fact]
@@ -61,4 +85,7 @@ public class EffectTests
             typeof(Effect).GetProperties(BindingFlags.Instance | BindingFlags.Public),
             property => property.CanWrite);
     }
+
+    private static void SetApplies(Effect effect, Func<bool> applies) =>
+        typeof(Effect).GetField("_applies", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(effect, applies);
 }

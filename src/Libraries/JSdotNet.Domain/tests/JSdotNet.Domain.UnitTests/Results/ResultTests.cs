@@ -28,8 +28,8 @@ public class ResultTests
     [Fact]
     public void Should_HoldTheError_When_Failed()
     {
-        Assert.Equal(Refused, Assert.IsType<Error>(Result.Failure(Refused).Value));
-        Assert.Equal(Refused, Assert.IsType<Error>(Result.Failure<int>(Refused).Value));
+        Assert.Equal(Refused, Assert.IsType<Failure>(Result.Failure(Refused).Value).Error);
+        Assert.Equal(Refused, Assert.IsType<Failure>(Result.Failure<int>(Refused).Value).Error);
     }
 
     [Fact]
@@ -49,13 +49,13 @@ public class ResultTests
     }
 
     [Fact]
-    public void Should_BeTheErrorCase_When_ConvertedFromAnError()
+    public void Should_BeAFailureCarryingTheError_When_ConvertedFromAnError()
     {
         Result plain = Refused;
         Result<string> valued = Refused;
 
-        Assert.Equal(Refused, Assert.IsType<Error>(plain.Value));
-        Assert.Equal(Refused, Assert.IsType<Error>(valued.Value));
+        Assert.Equal(Refused, Assert.IsType<Failure>(plain.Value).Error);
+        Assert.Equal(Refused, Assert.IsType<Failure>(valued.Value).Error);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class ResultTests
         var read = result switch
         {
             Ok<int>(var value) => value,
-            Error => -1,
+            Failure => -1,
         };
 
         Assert.Equal(7, read);

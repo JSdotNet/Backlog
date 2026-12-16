@@ -471,10 +471,10 @@ public sealed class InboxTriageModeTests
             var settings = new GitHubSettingsStore(temp.Combine("github.json"));
             if (repositories)
             {
-                Assert.Null(settings.SetRepositories([new GitHubRepositoryRef("web", "acme", "web"), new GitHubRepositoryRef("sync", "acme", "sync")]));
+                Assert.IsType<Ok>(settings.SetRepositories([new GitHubRepositoryRef("web", "acme", "web"), new GitHubRepositoryRef("sync", "acme", "sync")]).Value);
             }
 
-            if (colours) Assert.Null(settings.SetShowRepositoryColours(true));
+            if (colours) Assert.IsType<Ok>(settings.SetShowRepositoryColours(true).Value);
 
             context.Services.AddSingleton(settings);
             TasksTestHost.AddToastChannel(context.Services);

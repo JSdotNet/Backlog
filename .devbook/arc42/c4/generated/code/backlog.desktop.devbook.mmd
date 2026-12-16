@@ -33,20 +33,3 @@ classDiagram
         +DevbookSubjectDecision? Acceptance
         +DateTimeOffset UpdatedAt
     }
-    class DevbookSubject {
-        <<value object>>
-        +DevbookSubjectKind Kind
-        +string Key
-        +int? PullRequest
-        +string CanonicalKey
-        +IReadOnlyList~string~ States
-    }
-    class DevbookSubjectDecision {
-        <<value object>>
-        +string By
-        +DateTimeOffset At
-        +string Fingerprint
-    }
-    DevbookSubjectState "1" --> "1" DevbookSubject : Subject
-    DevbookSubjectState "1" --> "1" DevbookSubjectDecision : Approval
-    DevbookSubjectState "1" --> "1" DevbookSubjectDecision : Acceptance

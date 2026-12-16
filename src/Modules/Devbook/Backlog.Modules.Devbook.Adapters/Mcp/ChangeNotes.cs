@@ -51,7 +51,7 @@ public static class ChangeNotes
         return RepositoryScope.Resolve(repositories, request.Repository) switch
         {
             Ok<TasksRepositoryRef> ok => PostOn(ok.Value, annotations, folders, request),
-            Error refused => refused,
+            Failure failure => failure,
             _ => Error.Unexpected("repository.unresolved", "The repository could not be resolved."),
         };
     }

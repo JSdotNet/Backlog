@@ -1,5 +1,4 @@
 using System.Globalization;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.DomainModels;
@@ -21,7 +20,7 @@ namespace Backlog.Modules.Inbox.DomainModels;
 /// <see cref="InboxItem.MarkAttachmentFailed"/>.
 /// </para>
 /// </summary>
-public sealed record InboxAttachment : IValueObject
+public sealed record InboxAttachment
 {
     private InboxAttachment(
         Guid id,
@@ -104,8 +103,9 @@ public sealed record InboxAttachment : IValueObject
     public static InboxAttachment Named(Guid id, string? name, string? contentType, long sizeBytes, string? sha256)
     {
         var digest = (sha256 ?? string.Empty).Trim().ToLowerInvariant();
-        if (UnfetchableFileIsRefused.Enforce((id, sizeBytes, digest)) is Error refused)
-            throw new ArgumentException(refused.Message, nameof(sha256));
+        var verdict = UnfetchableFileIsRefused.Enforce((id, sizeBytes, digest));
+        if (verdict is Failure { Error: var firstRefused })
+            throw new ArgumentException(firstRefused.Message, nameof(sha256));
 
         var named = new NamedFile(id, name?.Trim() ?? string.Empty, contentType?.Trim() ?? string.Empty);
         NamelessFileIsStillAFile.Apply(named, 0, static (file, _) =>

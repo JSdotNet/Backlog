@@ -51,7 +51,7 @@ public sealed class RefusedTokenRerunTests
             "test");
 
         Assert.True(tokens.Provider.CredentialRejected);
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(1, exchanges);
     }
 
@@ -72,7 +72,7 @@ public sealed class RefusedTokenRerunTests
             NullLogger.Instance,
             "test");
 
-        Assert.IsType<Error>(result.Value);
+        Assert.IsType<Failure>(result.Value);
         Assert.Equal(1, exchanges);
     }
 

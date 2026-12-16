@@ -26,7 +26,7 @@ internal sealed class InboxNoteReplication(
         return result switch
         {
             Ok<InboxIntakeOutcome>(var outcome) => outcome,
-            Error => throw new InvalidOperationException("A failed result has no value."),
+            Failure => throw new InvalidOperationException("A failed result has no value."),
         };
     }
 
@@ -37,7 +37,7 @@ internal sealed class InboxNoteReplication(
         return result switch
         {
             Ok<IReadOnlyList<InboxNoteDto>>(var notes) => notes,
-            Error => throw new InvalidOperationException("A failed result has no value."),
+            Failure => throw new InvalidOperationException("A failed result has no value."),
         };
     }
 

@@ -50,7 +50,7 @@ internal sealed class RepositoryIdResolver(IRepositoryDirectory repositories)
     public IReadOnlyList<string> Resolve(IEnumerable<string>? names) => Canonicalise(names, matches: null, register: false) switch
     {
         Ok<IReadOnlyList<string>>(var ids) => ids,
-        Error => throw new InvalidOperationException("A failed result has no value; resolving without registering cannot fail."),
+        Failure => throw new InvalidOperationException("A failed result has no value; resolving without registering cannot fail."),
     };
 
     /// <summary>
@@ -98,7 +98,7 @@ internal sealed class RepositoryIdResolver(IRepositoryDirectory repositories)
             Error? failure = one switch
             {
                 Ok<string>(var id) => Kept(id),
-                Error error => error,
+                Failure { Error: var error } => error,
             };
             if (failure is { } failed) return failed;
         }
@@ -144,7 +144,7 @@ internal sealed class RepositoryIdResolver(IRepositoryDirectory repositories)
         return repositories.Register(name) switch
         {
             Ok<TasksRepositoryRef>(var registered) => registered.Id,
-            Error error => error,
+            Failure failure => failure,
         };
     }
 }

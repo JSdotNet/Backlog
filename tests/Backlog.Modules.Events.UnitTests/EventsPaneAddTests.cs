@@ -74,7 +74,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
             new NewKnowledgeEventDto("NDC Oslo", SeriesName: "NDC", Start: new EventDateDto(new DateOnly(2027, 6, 9)), End: new EventDateDto(new DateOnly(2027, 6, 7))),
             Token);
 
-        Assert.Equal("events.knowledge-event.end-not-before-start", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.end-not-before-start", Assert.IsType<Failure>(refused.Value).Error.Code);
         await AssertNothingWritten();
     }
 
@@ -85,7 +85,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
             new NewKnowledgeEventDto("dotNET Friday", Start: new EventDateDto(new DateOnly(2026, 11, 27), new TimeOnly(16, 30))),
             Token);
 
-        Assert.Equal("events.knowledge-event.time-carries-its-offset", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.time-carries-its-offset", Assert.IsType<Failure>(refused.Value).Error.Code);
         await AssertNothingWritten();
     }
 
@@ -94,7 +94,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
     {
         var refused = await Pane.AddAsync(new NewKnowledgeEventDto("dotNET Friday", Place: new PlaceDto("Nieuwegein", IsOnline: true)), Token);
 
-        Assert.Equal("events.knowledge-event.place-is-venue-or-online", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.place-is-venue-or-online", Assert.IsType<Failure>(refused.Value).Error.Code);
         await AssertNothingWritten();
     }
 
@@ -105,7 +105,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
     {
         var refused = await Pane.AddAsync(new NewKnowledgeEventDto("Techorama", Cost: new CostDto(amount, currency)), Token);
 
-        Assert.Equal("events.knowledge-event.cost-not-negative-with-currency", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.cost-not-negative-with-currency", Assert.IsType<Failure>(refused.Value).Error.Code);
         await AssertNothingWritten();
     }
 
@@ -114,7 +114,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
     {
         var refused = await Pane.AddAsync(new NewKnowledgeEventDto("  ", SeriesName: "Techorama"), Token);
 
-        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Failure>(refused.Value).Error.Code);
         await AssertNothingWritten();
     }
 
@@ -149,7 +149,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
 
         var refused = await Pane.AddAsync(new NewKnowledgeEventDto("Techorama 2027", SeriesName: "Techorama"), Token);
 
-        Assert.Equal("event_series.ambiguous", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("event_series.ambiguous", Assert.IsType<Failure>(refused.Value).Error.Code);
         Assert.Empty(await Pane.ListAsync(Token));
         Assert.Equal(2, (await Pane.ListSeriesAsync(Token)).Count);
         Assert.Equal(0, _announced);

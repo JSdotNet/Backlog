@@ -101,7 +101,7 @@ public sealed class SettingsReviewFolderTests
     {
         // Given: the repository lists the review folder defaults.
         using var settings = SettingsRepositoryColourTests.RenderSettings();
-        Assert.Null(settings.GitHub.AddReviewFolder("backlog", "defaults"));
+        Assert.IsType<Ok>(settings.GitHub.AddReviewFolder("backlog", "defaults").Value);
         SettingsRepositoryColourTests.OpenRepositoryCard(settings.Component);
 
         // When
@@ -139,8 +139,8 @@ public sealed class SettingsReviewFolderTests
     public void A_folder_can_be_removed()
     {
         using var settings = SettingsRepositoryColourTests.RenderSettings();
-        Assert.Null(settings.GitHub.AddReviewFolder("backlog", "defaults"));
-        Assert.Null(settings.GitHub.AddReviewFolder("backlog", "templates"));
+        Assert.IsType<Ok>(settings.GitHub.AddReviewFolder("backlog", "defaults").Value);
+        Assert.IsType<Ok>(settings.GitHub.AddReviewFolder("backlog", "templates").Value);
         SettingsRepositoryColourTests.OpenRepositoryCard(settings.Component);
 
         Row(settings.Component, "defaults").QuerySelector("[data-testid='review-folder-remove']")!.Click();
@@ -160,9 +160,9 @@ public sealed class SettingsReviewFolderTests
         using var settings = SettingsRepositoryColourTests.RenderSettings();
         var clone = Path.Combine(settings.Root, "clone");
         Directory.CreateDirectory(Path.Combine(clone, "defaults"));
-        Assert.Null(settings.GitHub.SetCloneDirectory("backlog", clone));
-        Assert.Null(settings.GitHub.AddReviewFolder("backlog", "defaults"));
-        Assert.Null(settings.GitHub.AddReviewFolder("backlog", "missing"));
+        Assert.IsType<Ok>(settings.GitHub.SetCloneDirectory("backlog", clone).Value);
+        Assert.IsType<Ok>(settings.GitHub.AddReviewFolder("backlog", "defaults").Value);
+        Assert.IsType<Ok>(settings.GitHub.AddReviewFolder("backlog", "missing").Value);
         SettingsRepositoryColourTests.OpenRepositoryCard(settings.Component);
 
         settings.Component.WaitForAssertion(() =>

@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 using Backlog.Modules.Devbook.Abstractions;
@@ -232,12 +231,8 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// </summary>
     private DateTimeOffset Stamp(DevbookAnnotation annotation)
     {
-        var stamp = new StrongBox<DateTimeOffset>(_time.GetUtcNow());
-        DevbookAnnotationRules.ChangeStampsLater.Apply(stamp, annotation.UpdatedAt, static (now, held) =>
-        {
-            if (now.Value <= held) now.Value = held.AddTicks(1);
-        });
-        return stamp.Value;
+        return DevbookAnnotationRules.ChangeStampsLater.Apply(_time.GetUtcNow(), annotation.UpdatedAt, static (now, held) =>
+            now <= held ? held.AddTicks(1) : now);
     }
 
     public void Delete(Guid id)
@@ -317,11 +312,11 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
                 // Every other write lands on this store's clock; an import keeps the stamps
                 // the remark was authored with, so it is not pushed as a new change.
-                var stamped = new StrongBox<DevbookAnnotation>(annotation with { CreatedAt = importedAt, UpdatedAt = importedAt });
-                DevbookAnnotationRules.ImportKeepsAuthoredTime.Apply(stamped, annotation, static (write, authored) => write.Value = authored);
+                var stamped = DevbookAnnotationRules.ImportKeepsAuthoredTime.Apply(
+                    annotation with { CreatedAt = importedAt, UpdatedAt = importedAt }, annotation, static (_, authored) => authored);
 
-                var revision = Record(annotation.Id, null, stamped.Value);
-                var file = Place(stamped.Value!).File;
+                var revision = Record(annotation.Id, null, stamped);
+                var file = Place(stamped).File;
                 touched.Add(file);
                 if (revision is not null) recorded.Add((file, revision));
                 written++;
@@ -794,9 +789,8 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
     private string PathFor(string key)
     {
-        var name = new StrongBox<string>(key);
-        DevbookAnnotationRules.NeverWrittenIntoARepository.Apply(name, key, static (file, alias) => file.Value = CachePaths.Safe(alias));
-        return Path.Combine(Directory, name.Value + ".json");
+        var name = DevbookAnnotationRules.NeverWrittenIntoARepository.Apply(key, key, static (_, alias) => CachePaths.Safe(alias));
+        return Path.Combine(Directory, name + ".json");
     }
 
     /// <summary>Reads every repository file under the current root, once, and

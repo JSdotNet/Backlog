@@ -32,6 +32,15 @@ public sealed class Arc42DevbookPanelTests : IDisposable
 
     private readonly List<TemporaryDirectory> _temps = [];
 
+    /// <summary>A decision record opens as its parts; remarks, chapter copies and the
+    /// rest of the file view's Markdown body are on the raw view, one press away.
+    /// The tests that use the record as an ordinary chapter take that press first.</summary>
+    private static void ShowMarkdown(IRenderedComponent<Arc42DevbookPanel> component)
+    {
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-decision-raw-toggle']")));
+        component.Find("[data-testid='arc42-decision-raw-toggle']").Click();
+    }
+
     /// <summary>
     /// A pull announces the folder change off the renderer's thread, and the
     /// reload it starts can find the folder gone. The chapter that last read stays
@@ -229,6 +238,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         await using var harness = CreateHarness(withArc42Folder: true);
 
         var component = harness.Render(DecisionPath);
+        ShowMarkdown(component);
         component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-chapter-file-body']")));
 
         // The file's own copy is in the header with the rest of its actions; the
@@ -703,6 +713,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         var store = harness.Annotations!;
 
         var component = harness.Render("docs/arch/adr/0001-decision.md");
+        ShowMarkdown(component);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid^='markdown-comment-']")));
 
         await component.Find("[data-testid='markdown-comment-0']").ClickAsync(new());
@@ -729,6 +740,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         var store = harness.Annotations!;
 
         var component = harness.Render(DecisionPath);
+        ShowMarkdown(component);
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid^='markdown-comment-']")));
 
         await component.Find("[data-testid='markdown-comment-0']").ClickAsync(new());
@@ -778,6 +790,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         store.Add(harness.RepositoryAlias, DecisionPath, 0, "someone");
 
         var component = harness.Render(DecisionPath);
+        ShowMarkdown(component);
 
         component.WaitForAssertion(() => Assert.Contains("Kept from before the archive.", component.Markup, StringComparison.Ordinal));
         Assert.Empty(component.FindAll("[data-testid^='markdown-comment-resolve-']"));
@@ -800,6 +813,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         store.SetResolved(kept.Id, true);
 
         var component = harness.Render(DecisionPath);
+        ShowMarkdown(component);
 
         component.WaitForAssertion(() => Assert.Equal("1 remark · 1 resolved", component.Find("[data-testid='markdown-remarks-count']").TextContent));
         Assert.Empty(component.FindAll("[data-testid='markdown-remove-resolved']"));
@@ -824,6 +838,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         store.Edit(remark.Id, stored);
 
         var component = harness.Render(DecisionPath);
+        ShowMarkdown(component);
         component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("ol[aria-label='Replies'] > li").Count));
         Assert.Equal("Which alternative did we reject?", component.Find(".md-comment__body").TextContent);
 
@@ -853,6 +868,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         var elsewhere = Said(store, harness.RepositoryAlias, ".devbook/arc42/01-introduction.md", "Other chapter.", resolved: true);
 
         var component = harness.Render(DecisionPath);
+        ShowMarkdown(component);
         component.WaitForAssertion(() => Assert.Equal("2 remarks · 1 resolved", component.Find("[data-testid='markdown-remarks-count']").TextContent));
 
         component.Find("[data-testid='markdown-remove-resolved']").Click();
@@ -880,12 +896,166 @@ public sealed class Arc42DevbookPanelTests : IDisposable
     {
         await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, archived: true);
         var component = harness.Render(DecisionPath);
+        ShowMarkdown(component);
         component.WaitForAssertion(() => Assert.Contains("Original prose.", component.Markup, StringComparison.Ordinal));
 
-        await component.InvokeAsync(() => Assert.Null(harness.GitHub.SetRepositoryArchived(harness.RepositoryAlias, archived: false)));
+        await component.InvokeAsync(() => Assert.IsType<Ok>(harness.GitHub.SetRepositoryArchived(harness.RepositoryAlias, archived: false).Value));
 
         component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-chapter-file-edit']")));
         Assert.NotEmpty(component.FindAll("[data-testid^='markdown-comment-']"));
+    }
+
+    // ---- a decision record read as its parts --------------------------------------
+
+    private const string BackupDecision = "0010-backup-is-the-database-committed-to-a-repository.md";
+    private const string BackupDebt = "0027-the-backups-sha-lookup-sends-the-default-media-type.md";
+
+    /// <summary>The model harness with ADR 0010 and the debt record it links, copied
+    /// from <c>tests/Fixtures/decision-records</c>.</summary>
+    private ModelHarness CreateDecisionHarness()
+    {
+        var harness = CreateModelHarness();
+        foreach (var (folder, name) in new[] { ("adr", BackupDecision), ("tdr", BackupDebt) })
+        {
+            File.Copy(
+                Path.Combine(AppContext.BaseDirectory, "Fixtures", "decision-records", name),
+                Path.Combine(harness.Folder, folder, name));
+        }
+
+        return harness;
+    }
+
+    [Fact]
+    public async Task A_decision_record_opens_as_its_parts()
+    {
+        await using var harness = CreateDecisionHarness();
+
+        var component = harness.Render($".arc42/adr/{BackupDecision}");
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='decision-record']")));
+
+        Assert.StartsWith("A backup is one consistent copy of", component.Find("[data-testid='decision-record-headline']").TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Single(component.FindAll("[data-testid='decision-record-proposed']"));
+        Assert.StartsWith("The candidate choice: the copy also leaves out", component.Find("[data-testid='decision-record-proposed-candidate']").TextContent.Trim(), StringComparison.Ordinal);
+
+        var history = component.FindAll("[data-testid='decision-record-history-row']");
+        Assert.Equal(3, history.Count);
+        Assert.Contains("2026-12-10", history[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("2026-09-16", history[2].TextContent, StringComparison.Ordinal);
+
+        // Each Why constraint's words sit in one element inside its checkbox, so the
+        // label's flex row holds the constraint whole rather than a column per run.
+        var why = component.FindAll("[data-testid='decision-record-why-item']");
+        Assert.NotEmpty(why);
+        Assert.All(why, item => Assert.Single(item.QuerySelectorAll("[data-testid='decision-record-why-text']")));
+        Assert.StartsWith("The Storage tab has carried", why[0].QuerySelector("[data-testid='decision-record-why-text']")!.TextContent.Trim(), StringComparison.Ordinal);
+
+        // Rejected is there, folded away.
+        Assert.Equal("false", component.Find("[data-testid='decision-record-rejected']").GetAttribute("aria-expanded"));
+
+        // The Consequence that links TDR 0027 carries its severity and its rung.
+        var debt = component.Find("[data-testid='decision-record-debt']");
+        Assert.EndsWith($"tdr/{BackupDebt}", debt.GetAttribute("data-path"), StringComparison.Ordinal);
+        Assert.Equal("High", debt.QuerySelector("[data-testid='decision-record-debt-severity']")!.TextContent);
+        Assert.Equal("Identified", debt.QuerySelector("[data-testid='decision-record-debt-rung']")!.TextContent);
+    }
+
+    [Fact]
+    public async Task The_raw_toggle_shows_the_markdown_and_holds_across_records()
+    {
+        await using var harness = CreateDecisionHarness();
+
+        var component = harness.Render($".arc42/adr/{BackupDecision}");
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='decision-record']")));
+
+        component.Find("[data-testid='arc42-decision-raw-toggle']").Click();
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='decision-record']")));
+        // The file view's own Markdown: every section in file order, the Status the parts leave out among them.
+        var body = component.Find("[data-testid='arc42-chapter-file-body']").TextContent;
+        Assert.Contains("Accepted, and built", body, StringComparison.Ordinal);
+        Assert.Contains("The candidate choice", body, StringComparison.Ordinal);
+
+        // Another record opens raw too: the choice is the panel's, not the record's.
+        component.Render(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, harness.RepositoryAlias)
+            .Add(panel => panel.SelectedPath, ModelDecisionPath));
+        component.WaitForAssertion(() => Assert.Contains("The replica decision.", component.Markup, StringComparison.Ordinal));
+        Assert.Empty(component.FindAll("[data-testid='decision-record']"));
+        Assert.Single(component.FindAll("[data-testid='arc42-decision-raw-toggle']"));
+
+        component.Find("[data-testid='arc42-decision-raw-toggle']").Click();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='decision-record']")));
+    }
+
+    [Fact]
+    public async Task A_chapter_that_is_no_decision_record_reads_as_before()
+    {
+        await using var harness = CreateDecisionHarness();
+
+        var component = harness.Render(".arc42/05-building-block-view.md");
+        component.WaitForAssertion(() => Assert.Contains("The static decomposition.", component.Markup, StringComparison.Ordinal));
+
+        Assert.Empty(component.FindAll("[data-testid='decision-record']"));
+        Assert.Empty(component.FindAll("[data-testid='arc42-decision-raw-toggle']"));
+        Assert.Contains("The containers.", component.Find("[data-testid='arc42-chapter-file-body']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_debt_record_reads_as_before()
+    {
+        await using var harness = CreateDecisionHarness();
+
+        var component = harness.Render($".arc42/tdr/{BackupDebt}");
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-record-debt']")));
+
+        Assert.Empty(component.FindAll("[data-testid='decision-record']"));
+        Assert.Empty(component.FindAll("[data-testid='arc42-decision-raw-toggle']"));
+    }
+
+    [Fact]
+    public async Task A_remark_on_a_decision_record_shows_in_its_parts()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true);
+        var store = harness.Annotations!;
+        var remark = store.Add(harness.RepositoryAlias, DecisionPath, 0, "someone");
+        store.Edit(remark.Id, "Is this still true?");
+
+        var component = harness.Render(DecisionPath);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='decision-record']")));
+
+        var remarks = component.Find("[data-testid='decision-record-remarks']");
+        Assert.Contains("Is this still true?", remarks.TextContent, StringComparison.Ordinal);
+
+        // The parts view draws the remarks itself; the file view around it keeps the
+        // plain body layout rather than the raw view's column of notes.
+        Assert.DoesNotContain("file-view__body--notes", component.Find("[data-testid='arc42-chapter-file-body']").ClassName, StringComparison.Ordinal);
+        Assert.Single(component.FindAll($"[data-testid='markdown-comment-body-{remark.Id}']"));
+
+        // Resolving it from the parts view resolves the stored remark.
+        component.Find($"[data-testid='markdown-comment-resolve-{remark.Id}']").Click();
+        component.WaitForAssertion(() => Assert.True(store.Find(remark.Id)?.Resolved));
+    }
+
+    [Fact]
+    public async Task A_remark_added_from_the_parts_view_keeps_its_passages_digest()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true);
+        var store = harness.Annotations!;
+        var prose = MarkdownPreview.ParseDocument(Decision).Select((block, index) => (block, index)).First(pair => pair.block is MdParagraph).index;
+        var first = store.Add(harness.RepositoryAlias, DecisionPath, prose, "someone");
+        store.Edit(first.Id, "Is this still true?");
+
+        var component = harness.Render(DecisionPath);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='decision-record-remarks']")));
+
+        // The remarked prose is the first passage of the Remarks; a second remark on it
+        // is stored against the file's block, with the digest the raw view would give.
+        await component.Find("[data-testid='decision-record-remarks'] [data-testid='markdown-comment-0']").ClickAsync(new());
+        component.WaitForAssertion(() => Assert.Equal(2, store.List(harness.RepositoryAlias, DecisionPath).Count));
+
+        var added = Assert.Single(store.List(harness.RepositoryAlias, DecisionPath), remark => remark.Id != first.Id);
+        Assert.Equal(prose, added.BlockIndex);
+        Assert.NotNull(added.BlockHash);
+        Assert.Equal(MdBlockDigest.Of(MarkdownPreview.ParseDocument(Decision), prose), added.BlockHash);
     }
 
     // ---- where a decision or debt record lands on the model ----------------------
@@ -1345,7 +1515,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
                         : folder)
             ]
         };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -1485,8 +1655,8 @@ public sealed class Arc42DevbookPanelTests : IDisposable
                         : folder)
             ]
         };
-        Assert.Null(gitHub.SetRepositories([repository, .. repositories.Skip(1)]));
-        if (archived) Assert.Null(gitHub.SetRepositoryArchived(repository.Alias, archived: true));
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository, .. repositories.Skip(1)]).Value);
+        if (archived) Assert.IsType<Ok>(gitHub.SetRepositoryArchived(repository.Alias, archived: true).Value);
 
         var context = new BunitContext();
 

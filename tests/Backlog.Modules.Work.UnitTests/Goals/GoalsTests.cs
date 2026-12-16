@@ -77,7 +77,7 @@ public sealed class GoalsTests : IDisposable
     [Fact]
     public async Task A_goal_without_a_title_is_not_saved()
     {
-        Assert.Equal("work.goal.has-a-title", Assert.IsType<Error>((await Goals.CreateAsync(Paid with { Title = " " }, Cancellation)).Value).Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>((await Goals.CreateAsync(Paid with { Title = " " }, Cancellation)).Value).Error.Code);
         Assert.Equal(0, _repository.Saves);
     }
 
@@ -116,7 +116,7 @@ public sealed class GoalsTests : IDisposable
 
         var edited = await Goals.EditAsync(goal.Id, new SetGoalRequest("Renamed", "two\nlines", MakeGoal.Due), Cancellation);
 
-        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Error>(edited.Value).Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Failure>(edited.Value).Error.Code);
         Assert.Equal(saves, _repository.Saves);
         Assert.Equal("Customers get paid faster", Assert.IsType<Ok<GoalDto>>((await Goals.GetAsync(goal.Id, Cancellation)).Value).Value.Title);
     }
@@ -124,9 +124,9 @@ public sealed class GoalsTests : IDisposable
     [Fact]
     public async Task Editing_or_attaching_to_a_goal_that_is_not_there_is_not_found()
     {
-        Assert.Equal("work.goal_not_found", Assert.IsType<Error>((await Goals.EditAsync(Guid.NewGuid(), Paid, Cancellation)).Value).Code);
-        Assert.Equal("work.goal_not_found", Assert.IsType<Error>((await Goals.AttachAsync(Guid.NewGuid(), GoalItemDto.ForPlan("x"), cancellationToken: Cancellation)).Value).Code);
-        Assert.Equal("work.goal_not_found", Assert.IsType<Error>((await Goals.DeleteAsync(Guid.NewGuid(), Cancellation)).Value).Code);
+        Assert.Equal("work.goal_not_found", Assert.IsType<Failure>((await Goals.EditAsync(Guid.NewGuid(), Paid, Cancellation)).Value).Error.Code);
+        Assert.Equal("work.goal_not_found", Assert.IsType<Failure>((await Goals.AttachAsync(Guid.NewGuid(), GoalItemDto.ForPlan("x"), cancellationToken: Cancellation)).Value).Error.Code);
+        Assert.Equal("work.goal_not_found", Assert.IsType<Failure>((await Goals.DeleteAsync(Guid.NewGuid(), Cancellation)).Value).Error.Code);
     }
 
     /// <summary>Scenario "Deleting a goal with a plan attached": the goal is gone and what
@@ -150,7 +150,7 @@ public sealed class GoalsTests : IDisposable
         // Then the goal is gone, every task of +bank-integration and "Credit notes" are
         // unchanged, and "Credit notes", in progress, belongs to no goal — No goal lists it
         Assert.IsType<Ok>(deleted.Value);
-        Assert.Equal("work.goal_not_found", Assert.IsType<Error>((await Goals.GetAsync(goal.Id, Cancellation)).Value).Code);
+        Assert.Equal("work.goal_not_found", Assert.IsType<Failure>((await Goals.GetAsync(goal.Id, Cancellation)).Value).Error.Code);
         Assert.Empty(Assert.IsType<Ok<IReadOnlyList<GoalSummaryDto>>>((await Goals.ListAsync(cancellationToken: Cancellation)).Value).Value);
         Assert.Equal(before, _tasks.Tasks);
         Assert.Equal(GoalsTaskStatus.InProgress, _tasks.Tasks.Single(task => task.Id == credit.Id).Status);
@@ -182,9 +182,9 @@ public sealed class GoalsTests : IDisposable
         var goal = await CreateAsync();
 
         Assert.Equal("work.goal.pull-request-names-its-repository",
-            Assert.IsType<Error>((await Goals.AttachAsync(goal.Id, new GoalItemDto(GoalAttachmentKind.PullRequest, Number: 4), cancellationToken: Cancellation)).Value).Code);
+            Assert.IsType<Failure>((await Goals.AttachAsync(goal.Id, new GoalItemDto(GoalAttachmentKind.PullRequest, Number: 4), cancellationToken: Cancellation)).Value).Error.Code);
         Assert.Equal("work.plan_tag_required",
-            Assert.IsType<Error>((await Goals.AttachAsync(goal.Id, new GoalItemDto(GoalAttachmentKind.Plan), cancellationToken: Cancellation)).Value).Code);
+            Assert.IsType<Failure>((await Goals.AttachAsync(goal.Id, new GoalItemDto(GoalAttachmentKind.Plan), cancellationToken: Cancellation)).Value).Error.Code);
     }
 
     /// <summary>Scenario "A task another goal holds": refused with "Already in …", and the
@@ -199,7 +199,7 @@ public sealed class GoalsTests : IDisposable
 
         var refused = await Goals.AttachAsync(paid.Id, highlight, cancellationToken: Cancellation);
 
-        Assert.Equal("Already in Devbook search ships", Assert.IsType<Error>(refused.Value).Message);
+        Assert.Equal("Already in Devbook search ships", Assert.IsType<Failure>(refused.Value).Error.Message);
         Assert.Equal(search.Id, Assert.IsType<Ok<GoalDto?>>((await Goals.FindGoalOfAsync(highlight, Cancellation)).Value).Value!.Id);
     }
 
@@ -244,7 +244,7 @@ public sealed class GoalsTests : IDisposable
 
         var nothing = await Goals.DetachAsync(goal.Id, GoalItemDto.ForPullRequest("JSdotNet/Backlog", 1352), Cancellation);
 
-        Assert.Equal("work.goal.detach-of-nothing-changes-nothing", Assert.IsType<Error>(nothing.Value).Code);
+        Assert.Equal("work.goal.detach-of-nothing-changes-nothing", Assert.IsType<Failure>(nothing.Value).Error.Code);
         Assert.Equal(saves, _repository.Saves);
 
         var detached = await Goals.DetachAsync(goal.Id, item, Cancellation);
@@ -536,7 +536,7 @@ public sealed class GoalsTests : IDisposable
 
         var moved = await Goals.MoveAsync(Guid.NewGuid(), 0, Cancellation);
 
-        Assert.Equal("work.goal_not_found", Assert.IsType<Error>(moved.Value).Code);
+        Assert.Equal("work.goal_not_found", Assert.IsType<Failure>(moved.Value).Error.Code);
     }
 
     // --- The notice --------------------------------------------------------------

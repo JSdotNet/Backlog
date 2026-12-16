@@ -15,6 +15,12 @@
 // the devbook plugin and refreshed by `devbook:update`, never edited here. So
 // the CI wiring is repo-native too: `.github/workflows/devbook-metadata.yml`.
 //
+// It also holds local ADR 0079 §6, which no installed checker knows: every
+// `### Invariant:` chapter under `.devbook/domain/` is ruled (`rule:` in its
+// meta), open (`Enforced at: open`) or structure (`Enforced at: structure — …`,
+// and then no `rule:`), exactly one of the three. One that is none of them
+// blocks: the baseline that once excused the last fourteen is gone.
+//
 // The root-level layout (`.domain/`, `.arc42/`, ...) and the predecessor
 // generator that validated it are retired (local ADR 0016); only the folders
 // under `.devbook/` are gated.
@@ -81,6 +87,104 @@ export function placementVocabulary(checker = installedChecker) {
         );
     }
     return { stages: AI_STAGES, layers: AI_LAYERS, evidence: AI_EVIDENCE };
+}
+
+/** The folder whose `### Invariant:` chapters must say how they are enforced. */
+const DOMAIN_FOLDER = '.devbook/domain';
+
+const INVARIANT_HEADING = /^###\s+Invariant:\s*(.+?)\s*$/;
+const ENDS_SECTION = /^#{1,3}\s/;
+const FENCE = /^\s*(`{3,}|~{3,})/;
+const RULE_FIELD = /^rule\s*:/;
+const ENFORCED_AT = /^Enforced at:\s*(.*)$/;
+
+/**
+ * The `### Invariant:` chapters of one Markdown document, each with the states
+ * it carries (local ADR 0079 §6): `rule` when its first `meta` block has a
+ * `rule:` field, `open` and `structure` when an `Enforced at:` line outside a
+ * fence opens with that word. `structureNamesNothing` is a `structure` line with
+ * no `— <what holds it>` after it.
+ */
+export function invariantChapters(markdown) {
+    const chapters = [];
+    let current = null;
+    let fence = null;
+
+    markdown.split(/\r?\n/).forEach((line, index) => {
+        const fenceMatch = FENCE.exec(line);
+        if (fence) {
+            if (fenceMatch && fenceMatch[1][0] === fence.marker[0] && fenceMatch[1].length >= fence.marker.length && line.trim() === fenceMatch[1]) {
+                if (current && fence.meta) current.metaSeen = true;
+                fence = null;
+            } else if (current && fence.meta && !current.metaSeen && RULE_FIELD.test(line.trim())) {
+                current.rule = true;
+            }
+            return;
+        }
+        if (fenceMatch) {
+            fence = { marker: fenceMatch[1], meta: /^\s*(`{3,}|~{3,})\s*meta\s*$/.test(line) };
+            return;
+        }
+
+        const heading = INVARIANT_HEADING.exec(line);
+        if (heading) {
+            current = {
+                title: heading[1], line: index + 1,
+                rule: false, open: false, structure: false, structureNamesNothing: false, metaSeen: false
+            };
+            chapters.push(current);
+            return;
+        }
+        if (ENDS_SECTION.test(line)) {
+            current = null;
+            return;
+        }
+
+        const enforced = current && ENFORCED_AT.exec(line);
+        if (!enforced) return;
+        const value = enforced[1].trim();
+        if (/^open(\s|$)/.test(value)) current.open = true;
+        if (/^structure(\s|$)/.test(value)) {
+            current.structure = true;
+            if (!/^structure\s+—\s+\S/.test(value)) current.structureNamesNothing = true;
+        }
+    });
+
+    return chapters.map(({ metaSeen, ...chapter }) => chapter);
+}
+
+/** What is wrong with one invariant chapter's enforcement, or `null`. `unmarked`
+ *  says it carries none of the three states. */
+export function enforcementIssue(chapter) {
+    const states = ['rule', 'open', 'structure'].filter((state) => chapter[state]);
+    if (states.length === 0) {
+        return {
+            unmarked: true,
+            message: `invariant "${chapter.title}" carries none of a \`rule:\` meta field, `
+                + '`Enforced at: open` or `Enforced at: structure — <what holds it>` (local ADR 0079 §6)'
+        };
+    }
+    if (chapter.rule && chapter.structure) {
+        return {
+            unmarked: false,
+            message: `invariant "${chapter.title}" carries both a \`rule:\` meta field and \`Enforced at: structure\`; `
+                + 'a structure invariant has no rule — drop one (local ADR 0079 §6)'
+        };
+    }
+    if (states.length > 1) {
+        return {
+            unmarked: false,
+            message: `invariant "${chapter.title}" carries more than one of ${states.map((state) => `\`${state}\``).join(', ')}; `
+                + 'it is ruled, open or structure, exactly one (local ADR 0079 §6)'
+        };
+    }
+    if (chapter.structureNamesNothing) {
+        return {
+            unmarked: false,
+            message: `invariant "${chapter.title}" reads \`Enforced at: structure\` without \`— <what holds it>\` (local ADR 0079 §6)`
+        };
+    }
+    return null;
 }
 
 /** Whether a finding blocks the build or is only worth printing. */
@@ -164,6 +268,14 @@ export async function checkRepository(root = DEFAULT_ROOT) {
                     result.blocking.push({ folder, path: relPath, message: issue.message });
                 }
                 tally[verdict]++;
+            }
+
+            if (folder !== DOMAIN_FOLDER) continue;
+            for (const invariant of invariantChapters(markdown)) {
+                const issue = enforcementIssue(invariant);
+                if (!issue) continue;
+                result.blocking.push({ folder, path: `${relPath}:${invariant.line}`, message: issue.message });
+                tally.blocking++;
             }
         }
 

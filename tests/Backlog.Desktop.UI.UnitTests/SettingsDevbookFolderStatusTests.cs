@@ -316,8 +316,8 @@ public sealed class SettingsDevbookFolderStatusTests
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
         Assert.Empty(errors);
-        Assert.Null(githubSettings.SetRepositories(repositories));
-        if (clone is not null) Assert.Null(githubSettings.SetCloneDirectory("backlog", clone));
+        Assert.IsType<Ok>(githubSettings.SetRepositories(repositories).Value);
+        if (clone is not null) Assert.IsType<Ok>(githubSettings.SetCloneDirectory("backlog", clone).Value);
 
         var context = new BunitContext();
         context.Services.AddSingleton(store);

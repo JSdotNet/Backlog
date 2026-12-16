@@ -90,11 +90,12 @@ feature-flag: [.devbook/domain/devbook/context.md#devbook-editing, .devbook/doma
 related: [.devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence, .devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/repositories/features.md#repository-devbook-folder-settings]
 ```
 
-Read each area's documents as content, not raw files: headings, the
+Read each area's documents as content: headings, the
 [metadata](model.md#chapter-metadata-the-panels-read) each chapter declares,
-cross-references and diagrams drawn as diagrams, in the convention's reading
-order. A context's click demo shows with its page, and a scenarios file shows each
-journey's last run, so the evidence behind a requirement is one click away.
+cross-references and diagrams drawn, in the convention's reading order. A
+decision record reads as its parts, with Why as a list to tick off and the
+Markdown a toggle away. A click demo shows with its page, and each journey shows
+its last run.
 
 ### Remarks on a chapter
 

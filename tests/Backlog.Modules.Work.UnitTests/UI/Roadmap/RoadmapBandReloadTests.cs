@@ -24,7 +24,7 @@ public sealed class RoadmapBandReloadTests : RoadmapBandHarness
         // task-level import with no `plan` entry touches only Tasks.
         var imported = await TasksTestHost.EntriesFor(Settings)
             .ImportPlanAsync("# Later\n`prompt` `+later` `effort:2`\n", cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(imported.Value);
+        Assert.IsNotType<Failure>(imported.Value);
         Assert.Empty(band.FindAll("[data-testid=\"roadmap-shelf\"]"));
 
         WorkChanges.Raise();

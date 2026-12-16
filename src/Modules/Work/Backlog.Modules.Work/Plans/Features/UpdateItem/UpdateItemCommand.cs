@@ -41,7 +41,7 @@ public sealed class UpdateItemCommandHandler(IRoadmapPlanRepository plans, Roadm
         return window switch
         {
             Ok<PlannedWindow>(var planned) => await UpdateAsync(planned),
-            Error error => error,
+            Failure failure => failure,
         };
 
         async Task<Result<RoadmapItemDto>> UpdateAsync(PlannedWindow planned)
@@ -64,7 +64,7 @@ public sealed class UpdateItemCommandHandler(IRoadmapPlanRepository plans, Roadm
             return updated switch
             {
                 Ok<RoadmapItem>(var item) => await SavedAsync(plan, item),
-                Error error => error,
+                Failure failure => failure,
             };
         }
 

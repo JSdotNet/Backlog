@@ -53,6 +53,6 @@ public sealed class SyncedChangeMidEditTests
             EntryTextParser.ReplaceParentText(raw, $"# Draft the rollout\n`task` `!ready`\n\n{Synced}"),
             entry.Order,
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<Error>(saved.Value);
+        Assert.IsNotType<Failure>(saved.Value);
     }
 }

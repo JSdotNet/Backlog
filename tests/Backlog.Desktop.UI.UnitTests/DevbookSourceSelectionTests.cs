@@ -16,13 +16,13 @@ public sealed class DevbookSourceSelectionTests : IDisposable
     private GitHubSettingsStore Settings(bool withClone = false)
     {
         var store = new GitHubSettingsStore(_temp.Combine("github.json"), () => _temp.Combine("workspace"));
-        Assert.Null(store.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]));
+        Assert.IsType<Ok>(store.SetRepositories([new GitHubRepositoryRef("backlog", "JSdotNet", "Backlog")]).Value);
 
         if (withClone)
         {
             var clone = _temp.Combine("clone");
             Directory.CreateDirectory(clone);
-            Assert.Null(store.SetCloneDirectory("backlog", clone));
+            Assert.IsType<Ok>(store.SetCloneDirectory("backlog", clone).Value);
         }
 
         return store;
@@ -100,7 +100,7 @@ public sealed class DevbookSourceSelectionTests : IDisposable
     public void A_configured_branch_is_listed_even_when_nothing_was_loaded()
     {
         var settings = Settings();
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
 
         var selection = Selection(settings);
 
@@ -112,7 +112,7 @@ public sealed class DevbookSourceSelectionTests : IDisposable
     public async Task A_configured_branch_is_not_listed_twice_once_it_is_loaded()
     {
         var settings = Settings();
-        Assert.Null(settings.SetDevbookSource("backlog", "main", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "main", useLocalFolder: false).Value);
 
         var selection = Selection(settings, new StubBranchCatalog { Branches = { "main" } });
         Assert.Null(await selection.LoadBranchesAsync("backlog", TestContext.Current.CancellationToken));
@@ -138,7 +138,7 @@ public sealed class DevbookSourceSelectionTests : IDisposable
     public async Task Only_the_branches_form_a_section_and_they_form_one_section()
     {
         var settings = Settings(withClone: true);
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
 
         var selection = Selection(settings, new StubBranchCatalog { Branches = { "main" } });
         Assert.Null(await selection.LoadBranchesAsync("backlog", TestContext.Current.CancellationToken));
@@ -172,7 +172,7 @@ public sealed class DevbookSourceSelectionTests : IDisposable
     public void A_repository_reading_a_branch_says_so_and_says_it_is_read_only()
     {
         var settings = Settings(withClone: true);
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
 
         var selection = Selection(settings);
 
@@ -391,7 +391,7 @@ public sealed class DevbookSourceSelectionTests : IDisposable
     public void The_configured_branch_means_itself_with_nothing_loaded()
     {
         var settings = Settings();
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false).Value);
 
         Assert.Equal("release/2.0", Selection(settings).ValueFor("backlog", "release/2.0"));
     }
@@ -497,7 +497,7 @@ public sealed class DevbookSourceSelectionTests : IDisposable
     public async Task The_configured_branch_is_listed_even_when_it_changes_no_devbook()
     {
         var settings = Settings();
-        Assert.Null(settings.SetDevbookSource("backlog", "code/only", useLocalFolder: false));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "code/only", useLocalFolder: false).Value);
         var (selection, overview, _, comparisons, _) = WithOverview(settings, "main", "code/only");
         comparisons.Changes["sha-code/only"] = [Changed("src/Program.cs")];
 
@@ -554,7 +554,7 @@ public sealed class DevbookSourceSelectionTests : IDisposable
     public async Task A_refused_overview_keeps_the_default_the_clone_and_the_configured_branch()
     {
         var settings = Settings(withClone: true);
-        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: true));
+        Assert.IsType<Ok>(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: true).Value);
         var catalog = new StubBranchCatalog { Failure = "No network." };
         var overview = new DevbookBranchOverview(settings, catalog, new DevbookBranchComparisons(new ScriptedBranchComparisons()), new ScriptedGitRepositoryService());
         var selection = new DevbookSourceSelection(settings, catalog, overview);
