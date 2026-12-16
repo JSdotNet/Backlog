@@ -27,11 +27,13 @@ public sealed class SequencerRepositories(Func<string, (string Alias, string Ful
 /// Five of devbook's <c>delivery.sequencer@1</c> operations (local ADR 0081 §4), behind the
 /// <c>factory</c> flag and the <c>factory:sequence</c> scope of the Backlog delivery grant. The
 /// sixth, <c>start_run</c>, is the delivery surface's own tool with the optional
-/// <c>configuration</c> and <c>entryId</c>. A thin door onto <see cref="FactorySequencing"/>:
+/// <c>configuration</c>, <c>version</c> and <c>entryId</c>. A thin door onto <see cref="FactorySequencing"/>:
 /// a refusal there reaches the caller with its code.
 /// <para>
 /// None of these writes an autonomy level: <c>get_configuration</c> reads the record, and a
-/// run's level can only fall (§3).
+/// run's level can only fall (§3). While a run's repository is paused, <c>next_step</c> answers
+/// the <c>pause</c> gate, which <c>wait_gate</c> answers cleared once it resumes and
+/// <c>decide_gate</c> approve resumes.
 /// </para>
 /// </summary>
 [McpServerToolType]
@@ -51,28 +53,34 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     /// <summary><c>get_configuration</c>.</summary>
     [McpServerTool(Name = GetConfiguration, Title = "Read a repository's factory configuration", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
-        "The factory configuration Backlog keeps for a repository (delivery.sequencer@1): { configuration, version, start, "
-        + "entry, lanes, ship, autonomy: { level, switches } } — the shared start, each lane with its flow, kinds and steps, "
-        + "and the autonomy level and switches that apply — or { none: true } when Backlog holds none, on which the run "
-        + "follows the built-in order. The configuration is per repository, so an entry never changes the answer. "
-        + "Read-only: nothing here changes a level.")]
-    public JsonObject ReadConfiguration(
+        "The factory configuration a repository commits in .devbook/factory.json at a commit (delivery.sequencer@1): the "
+        + "file as committed — start, entry, lanes, ship, autonomy — with configuration: \".devbook/factory.json\", version: "
+        + "the commit, and autonomy.level, the person's level, merged into the file's autonomy. Pass both to start_run. "
+        + "{ none: true } where that commit holds no file, or Backlog cannot read it: the run follows the built-in order. "
+        + "A file that trips a refusal of the contract is refused with its codes — a committed level is shape. The "
+        + "configuration is per repository, so an entry never changes the answer. Read-only: nothing here changes a level.")]
+    public Task<JsonObject> ReadConfiguration(
         [Description("The repository, as owner/name.")]
-        string repository)
+        string repository,
+        [Description("Optional. The commit to read the file at, as a full or abbreviated sha — the run's worktree HEAD. Omitted, the tip Backlog reads: the clone's HEAD, else the default branch.")]
+        string? commit = null,
+        CancellationToken cancellationToken = default)
     {
         // The operation's optional entryId is not declared: the configuration is per repository
         // (local ADR 0081 §4), and an argument the schema does not name is left unbound.
-        if (repositories.Resolve(repository) is not { } resolved) return new JsonObject { ["none"] = true };
+        if (repositories.Resolve(repository) is not { } resolved) return Task.FromResult(new JsonObject { ["none"] = true });
 
-        return sequencing.GetConfiguration(resolved.Alias) ?? new JsonObject { ["none"] = true };
+        return Guard(() => sequencing.GetConfigurationAsync(resolved.Alias, commit, cancellationToken));
     }
 
     /// <summary><c>next_step</c>.</summary>
     [McpServerTool(Name = NextStep, Title = "Read the step a run stands at", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
-        "The step the run stands at: { step, phase, stageIndex, budgetLeft, fields }, { together: [implement, review] }, "
-        + "{ gate }, or { done: true }, with the run's pinned version, lane, target branch and level. Safe to repeat: a "
-        + "resumed run finds its place this way.")]
+        "The step the run stands at: { step, phase, stageIndex, budgetLeft, fields }, a pair { together: [previous, step], "
+        + "mode, stageIndexes } — mode together or sliced — { gate: { id, kind, … } }, or { done: true }, with the run's "
+        + "pinned configuration, version (the commit), lane, target branch and level. While the repository is paused it is "
+        + "{ gate: { id: \"pause\", kind: \"pause\", cause, reason } }: wait_gate on pause until it clears, then call "
+        + "next_step again. Safe to repeat: a resumed run finds its place this way.")]
     public Task<JsonObject> NextStepAsync(
         [Description("The run id start_run answered with. Omit it for a ship block, which names its brief instead.")]
         string? runId = null,
@@ -91,10 +99,12 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     [McpServerTool(Name = CompleteStep, Title = "Report a step's outcome and take its edge", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Reports the outcome of the step the run stands at — one of its block's closed set, or blocked — and answers the "
-        + "next step as next_step does, with skipped: every gate passed over because its condition did not match, each "
-        + "with its condition and why. Backlog takes the edge: after Scope, into the lane that claims the kind; past a "
-        + "step whose when does not hold; to the next gate when a budget is spent. The first step moves the entry to the "
-        + "configuration's entry.onStart. A gate's outcome must be the answer wait_gate or decide_gate recorded.")]
+        + "next step as next_step does, with skipped: every step passed over — { step, when } for a step its kind skips, "
+        + "{ step, gate, condition } for a gate whose condition did not match. Backlog takes the edge: after Scope, into "
+        + "the lane that claims the kind; a hand-back to an earlier step spends the step's budget, and once spent the "
+        + "block's first outcome is taken instead; inside an open pair, either step of it may report. The first step moves "
+        + "the entry to the configuration's entry.onStart. A gate's outcome must be the answer wait_gate or decide_gate "
+        + "recorded.")]
     public Task<JsonObject> CompleteStepAsync(
         [Description("The step id next_step answered, e.g. update-base, scope, implement — or a ship block, e.g. fix-pr-checks.")]
         string step,
@@ -128,7 +138,7 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         + "waiting question. A fact gate (dependencies, no-impediment, pr-checks, in-iteration) answers { cleared: true, "
         + "note } once its fact clears, or { parked: true, note } once its timeout ran out — then park the run: Backlog "
         + "asks the person and queues a session to resume it when the fact clears. { pending: true } means nothing "
-        + "answered yet: call again.")]
+        + "answered yet: call again. The pause gate answers { cleared: true } once the repository is no longer paused.")]
     public Task<JsonObject> WaitGateAsync(
         [Description("The run id start_run answered with.")]
         string runId,
@@ -143,7 +153,10 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         "Records the person's answer given in the session's chat on the decision gate or notification ask the run "
         + "stands at, by: session, so the notification shows it decided; a fact gate takes no decision. The first "
         + "answer wins: a gate already answered keeps its answer, which this "
-        + "returns. Never record a reviewer's or your own judgement here — only the person's words. Under a project "
+        + "returns. On the pause gate, approve is the person's Resume of a failures-in-a-row pause; a red target's pause "
+        + "answers { held: true, note } until the target is green, and a project manager's decision on it is refused "
+        + "(sequencer.pause_is_the_persons). Never record a reviewer's or your own judgement here — only the person's "
+        + "words. Under a project "
         + "manager's grant it records the project manager's decision instead, by: project-manager, delegated under "
         + "the person's queue approval: accepted only for its own repository's run whose session came from an entry "
         + "or plan the person queued, and refused (sequencer.not_queued_work) for a fixer's or any other run; "

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
@@ -27,23 +28,27 @@ public sealed class FactoryMapPanelsTests : IDisposable
     private static readonly AutonomyRepositoryFacts AllMet = new(AutonomyLevel.Dark, RequiredPullRequestChecks: true, BranchProtection: true);
 
     private readonly BunitContext _context = new();
+    private readonly InMemoryFactoryLocalStore _store = new();
     private readonly FactoryConfigurations _configurations;
     private readonly InMemoryAutonomyStore _autonomyStore = new();
+    private readonly FakeProposals _proposals = new();
     private readonly FakeFacts _facts = new();
     private readonly FakeConsent _consent = new();
     private readonly FactoryAutonomy _autonomy;
     private readonly FactorySurfaceWiring _wiring = new() { RepositoryAlias = () => Repository, Author = () => "Tester" };
+    private readonly RootedTimeProvider _time = new(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
 
     public FactoryMapPanelsTests()
     {
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
-        _configurations = new FactoryConfigurations(new InMemoryFactoryConfigurationStore(), time);
-        _autonomy = new FactoryAutonomy(_autonomyStore, _facts, _consent, time);
+        var time = _time;
+        _configurations = new FactoryConfigurations(_store, new FakeConfigurationFiles(), time, _proposals);
+        _autonomy = new FactoryAutonomy(_autonomyStore, _facts, _consent, time, _store, _configurations);
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<IFactoryConfigurations>(_configurations);
         _context.Services.AddSingleton<IFactoryAutonomy>(_autonomy);
         _context.Services.AddSingleton<IAutonomyLevelChanges>(_autonomy);
         _context.Services.AddSingleton(_wiring);
+        _context.Services.AddSingleton<TimeProvider>(_time);
     }
 
     public void Dispose() => _context.Dispose();
@@ -71,8 +76,11 @@ public sealed class FactoryMapPanelsTests : IDisposable
     private static string Who(IRenderedComponent<FactorySurface> cut, string laneAndStep) =>
         cut.WaitForElement($"[data-testid='factory-who-{laneAndStep}']").TextContent.Trim();
 
-    private void ReadyForFactory() =>
-        _autonomy.SaveSettings(Repository, new AutonomyLimits(DailyBudget: "2M tokens"), new AutonomySwitches(), new AutonomyReviewer(), false, ["infra/**"], "Tester");
+    private void ReadyForFactory()
+    {
+        _autonomyStore.Update(Repository, held => (held ?? AutonomyRecord.Default(Repository)) with { Limits = new AutonomyLimits(DailyBudget: "2M tokens") });
+        _autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Tester");
+    }
 
     [Fact]
     public void The_autonomy_button_names_the_level_and_opens_its_panel()
@@ -295,36 +303,66 @@ public sealed class FactoryMapPanelsTests : IDisposable
         limit.Input("2");
         limit.TriggerEvent("onfocusout", new FocusEventArgs());
 
-        cut.WaitForAssertion(() => Assert.Equal(2, FactoryMap.TryParse(_configurations.Open(Repository, "Tester").Live.Configuration)!.ShipBudget("checks")));
+        // It passes, so it is proposed: the pull request carries it, and no draft is kept.
+        cut.WaitForAssertion(() => Assert.Equal(2, FactoryMap.TryParse(_store.Read(Repository)!.Pending!.Configuration!)!.ShipBudget("checks")));
+        Assert.Null(_store.Read(Repository)!.Draft);
     }
 
+    /// <summary>The policy is the repository's (local ADR 0081 as amended): a switch is proposed
+    /// as a pull request to <c>.devbook/factory.json</c>, a limit after it is committed onto that
+    /// pull request, the record is never written, and the panel shows what was proposed.</summary>
     [Fact]
-    public void A_switch_and_a_limit_save_into_the_autonomy_record()
+    public void A_switch_and_a_limit_are_proposed_in_the_file_and_never_saved_in_the_record()
     {
         var cut = OpenAutonomy(RenderTab());
         PickLevel(cut, "factory");
 
         cut.WaitForElement("[data-testid='factory-switch-spec'] input").Change(false);
-        cut.WaitForAssertion(() => Assert.False(_autonomy.Get(Repository).Switches.SpecApproval));
+        cut.WaitForAssertion(() => Assert.Single(_proposals.Opened));
+        Assert.False(JsonNode.Parse(_proposals.Opened[0].Configuration)!["autonomy"]!["switches"]!["specApproval"]!.GetValue<bool>());
+        cut.WaitForAssertion(() => Assert.Contains("Proposed in pull request #41", cut.WaitForElement("[data-testid='factory-policy-note']").TextContent, StringComparison.Ordinal));
+        Assert.Contains("#41", cut.WaitForElement("[data-testid='factory-pending']").TextContent, StringComparison.Ordinal);
+        Assert.False(cut.Find("[data-testid='factory-switch-spec'] input").HasAttribute("checked"));
 
         var budget = cut.WaitForElement("[data-testid='factory-limit-daily-budget'] input");
         budget.Input("2M tokens");
         budget.TriggerEvent("onfocusout", new FocusEventArgs());
-        cut.WaitForAssertion(() => Assert.Equal("2M tokens", _autonomy.Get(Repository).Limits.DailyBudget));
+        cut.WaitForAssertion(() => Assert.Single(_proposals.Commits));
+        var committed = JsonNode.Parse(_proposals.Commits[0].Configuration)!["autonomy"]!;
+        Assert.Equal("2M tokens", committed["limits"]!["dailyBudget"]!.GetValue<string>());
+        Assert.False(committed["switches"]!["specApproval"]!.GetValue<bool>());
+        Assert.Null(committed["level"]);
+        cut.WaitForAssertion(() => Assert.Contains("Committed onto pull request #41", cut.WaitForElement("[data-testid='factory-policy-note']").TextContent, StringComparison.Ordinal));
+
+        Assert.Null(_autonomyStore.Read(Repository));
+        Assert.Null(_autonomy.Get(Repository).Limits.DailyBudget);
 
         var agents = cut.WaitForElement("[data-testid='factory-limit-agents'] input");
         agents.Input("none");
         agents.TriggerEvent("onfocusout", new FocusEventArgs());
         cut.WaitForAssertion(() => Assert.Contains("from 1 to 1000",cut.Find("[data-testid='factory-limit-agents']").TextContent, StringComparison.Ordinal));
-        Assert.Equal(AutonomyLimits.DefaultAgentsAtOnce, _autonomy.Get(Repository).Limits.AgentsAtOnce);
+        Assert.Single(_proposals.Commits);
     }
 
     [Fact]
-    public void Show_for_target_marks_a_default_branch_gate_skipped_on_a_sub_branch()
+    public void Protected_paths_save_in_the_record_and_never_reach_the_file()
     {
-        var seeded = _configurations.Open(Repository, "Tester");
-        var map = FactoryMap.TryParse(seeded.Live.Configuration)!;
-        _configurations.Save(Repository, map.SetAppliesWhen("feature", "personal-validation", FactoryMap.DefaultBranch, null), "Tester");
+        var cut = OpenAutonomy(RenderTab());
+
+        var paths = cut.WaitForElement("[data-testid='factory-protected-paths'] input");
+        paths.Input("infra/**, src/payments/**");
+        paths.TriggerEvent("onfocusout", new FocusEventArgs());
+
+        cut.WaitForAssertion(() => Assert.Equal(["infra/**", "src/payments/**"], _autonomyStore.Read(Repository)?.ProtectedPaths ?? []));
+        Assert.Empty(_proposals.Opened);
+        Assert.Empty(_proposals.Commits);
+    }
+
+    [Fact]
+    public async Task Show_for_target_marks_a_default_branch_gate_skipped_on_a_sub_branch()
+    {
+        var map = FactoryMap.TryParse(FactoryContractDefaults())!;
+        await _configurations.SaveAsync(Repository, map.SetAppliesWhen("feature", "personal-validation", FactoryMap.DefaultBranch, null), "Tester", TestContext.Current.CancellationToken);
         var cut = RenderTab();
         Assert.Equal("You", Who(cut, "feature-personal-validation"));
 
@@ -360,6 +398,97 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal);
         Assert.Contains("– of 5", cut.Find("[data-testid='factory-figure-pull-requests']").TextContent, StringComparison.Ordinal);
         Assert.Contains("1 of 3", cut.Find("[data-testid='factory-figure-failures']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_figures_are_read_again_every_thirty_seconds_while_the_tab_is_open()
+    {
+        ReadyForFactory();
+        var agents = 4;
+        _wiring.Figures = (_, _) => Task.FromResult(new FactoryFigures(310_000, agents, null, 1));
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+
+        agents = 2;
+        _time.Advance(TimeSpan.FromSeconds(29));
+        Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal);
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        cut.WaitForAssertion(() => Assert.Contains("2 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_figures_read_still_running_is_not_started_again()
+    {
+        ReadyForFactory();
+        _wiring.Figures = (_, _) => Task.FromResult(new FactoryFigures(310_000, 4, null, 1));
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+
+        var started = 0;
+        var held = new TaskCompletionSource<FactoryFigures>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _wiring.Figures = (_, _) =>
+        {
+            Interlocked.Increment(ref started);
+            return held.Task;
+        };
+        _time.Advance(TimeSpan.FromSeconds(30));
+        cut.WaitForAssertion(() => Assert.Equal(1, Volatile.Read(ref started)));
+
+        _time.Advance(TimeSpan.FromSeconds(30));
+        _time.Advance(TimeSpan.FromSeconds(30));
+        held.SetResult(new FactoryFigures(310_000, 2, null, 1));
+
+        cut.WaitForAssertion(() => Assert.Contains("2 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+        Assert.Equal(1, Volatile.Read(ref started));
+    }
+
+    [Fact]
+    public void A_re_render_during_the_first_read_still_reads_the_figures_once_per_interval()
+    {
+        ReadyForFactory();
+        var reads = 0;
+        _wiring.Figures = (_, _) =>
+        {
+            Interlocked.Increment(ref reads);
+            return Task.FromResult(new FactoryFigures(310_000, 4, null, 1));
+        };
+        var held = new HeldConfigurations(_configurations);
+        _context.Services.AddSingleton<IFactoryConfigurations>(held);
+
+        var cut = _context.Render<FactorySurface>();
+        cut.Render();
+        held.Release();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='factory-map']")));
+        // Each of the two passes reads the figures once on its way in.
+        cut.WaitForAssertion(() => Assert.Equal(2, Volatile.Read(ref reads)));
+        
+
+        _time.Advance(TimeSpan.FromSeconds(30));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, Volatile.Read(ref reads)));
+        _time.Advance(TimeSpan.FromSeconds(30));
+        cut.WaitForAssertion(() => Assert.Equal(4, Volatile.Read(ref reads)));
+    }
+
+    [Fact]
+    public async Task No_figures_are_read_once_the_tab_is_closed()
+    {
+        ReadyForFactory();
+        _wiring.Figures = (_, _) => Task.FromResult(new FactoryFigures(310_000, 4, null, 1));
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.Contains("4 of 5", cut.Find("[data-testid='factory-figure-agents']").TextContent, StringComparison.Ordinal));
+
+        var after = 0;
+        _wiring.Figures = (_, _) =>
+        {
+            Interlocked.Increment(ref after);
+            return Task.FromResult(FactoryFigures.Unknown);
+        };
+        await _context.DisposeComponentsAsync();
+        _time.Advance(TimeSpan.FromMinutes(5));
+
+        Assert.Equal(0, Volatile.Read(ref after));
     }
 
     [Theory]
@@ -400,7 +529,46 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.DoesNotContain("\"ship\"", cleared.ToJson(), StringComparison.Ordinal);
     }
 
-    private string FactoryContractDefaults() => _configurations.Open(Repository, "Tester").Live.Configuration;
+    private static string FactoryContractDefaults() => Backlog.Modules.Factory.Checking.FactoryContractResources.DefaultLanes;
+
+    /// <summary>A fake clock that keeps every timer it made reachable. A fake timer nobody holds
+    /// is collected within the test and stops firing, which would hide a timer the tab lost
+    /// without disposing; a real one keeps firing until it is collected.</summary>
+    private sealed class RootedTimeProvider(DateTimeOffset start) : FakeTimeProvider(start)
+    {
+        private readonly List<ITimer> _made = [];
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            lock (_made) _made.Add(timer);
+            return timer;
+        }
+    }
+
+    /// <summary>The real use case, with every configuration read held until <see cref="Release"/>,
+    /// so a test can re-render the tab while its first pass is still reading.</summary>
+    private sealed class HeldConfigurations(IFactoryConfigurations inner) : IFactoryConfigurations
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => _gate.SetResult();
+
+        public async Task<FactoryConfigurationRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default)
+        {
+            await _gate.Task;
+            return await inner.ReadAsync(repositoryAlias, cancellationToken);
+        }
+
+        public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
+            inner.SaveAsync(repositoryAlias, configuration, by, cancellationToken);
+
+        public Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default) =>
+            inner.ExportAsync(repositoryAlias, by, cancellationToken);
+
+        public Task<FactoryConfigurationRead> DiscardDraftAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
+            inner.DiscardDraftAsync(repositoryAlias, cancellationToken);
+    }
 
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore
     {

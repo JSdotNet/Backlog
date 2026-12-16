@@ -635,6 +635,7 @@ The system SHALL show a bounded context's click demo with the page it pairs with
 - **Given** a context holding `features.md` and `features.demo.html`
 - **When** the reader opens `features.md`
 - **Then** the demo is offered on that page and on no other
+- **And** while the `behaviour-view` switch is on, that page is the Behaviour row standing for it
 
 ### Requirement: A scenarios file's dot shows its worst journey
 
@@ -3537,6 +3538,23 @@ The system SHALL list one Behaviour row in place of a context's Features and Req
 - **Then** the menu lists a Behaviour row
 - **And** the Features row is gone
 
+### Requirement: The Behaviour page offers its files' click demos
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.The_Behaviour_row_offers_the_demos_of_its_features_and_requirements_files]
+```
+
+The system SHALL offer the click demos of a context's features and requirements files on its Behaviour page, as Demo options after a first Behaviour option, only when such a demo exists.
+
+#### Scenario: The Behaviour row offers the demos of its features and requirements files
+
+- **Given** the `behaviour-view` switch is on
+- **And** a context holding `features.md` and `features.demo.html`
+- **When** the reader picks the context's Behaviour row
+- **Then** a reading choice at the top offers Behaviour first and Demo after it
+- **And** no Unit view or As written choice is drawn
+
 ### Requirement: A followed features or requirements reference opens Behaviour
 
 ```meta
@@ -3635,6 +3653,29 @@ The system SHALL fold every node back to its first line when the reader presses 
 - **Then** every node shows only its first line
 - **And** *Unfold one level* is offered in place of *Fold all*
 
+### Requirement: An unfolded feature draws its flow after its lead
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.An_unfolded_feature_draws_its_flow_diagram_after_its_lead, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_feature_s_diagram_is_its_first_mermaid_block_before_its_first_sub_heading]
+```
+
+The system SHALL draw an unfolded feature's flow diagram after its lead, titled with the feature's title, taking the first mermaid block before the feature's first sub-heading.
+
+#### Scenario: An unfolded feature draws its flow diagram after its lead
+
+- **Given** a feature *Capture* whose chapter holds a mermaid flow
+- **When** the reader unfolds *Capture* on the Features root
+- **Then** its lead is followed by that flow drawn as a diagram
+- **And** the diagram is titled *Capture*
+
+#### Scenario: A feature's diagram is its first mermaid block before its first sub-heading
+
+- **Given** a feature chapter with two mermaid blocks before its first sub-heading
+- **And** a third mermaid block under that sub-heading
+- **When** the graph is read
+- **Then** the feature's diagram is the first of those blocks
+
 ### Requirement: The graph joins features, requirements, cases and journeys
 
 ```meta
@@ -3715,6 +3756,30 @@ The system SHALL read a journey that changed since its run as stale with its run
 - **And** the journey part that proves it changed since its run
 - **When** the reader opens the Requirements root
 - **Then** the requirement's mark reads *passed*
+
+### Requirement: An unfolded stale journey says why it proves less
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.An_unfolded_stale_journey_says_its_page_changed_since_its_run, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_stale_journey_carries_the_page_s_signature_and_the_one_its_run_proved]
+```
+
+The system SHALL warn on an unfolded stale journey of its page's signature and its run's, or that the run predates page signatures, that its shots are the old run's, and that its cases read passed until it runs again.
+
+#### Scenario: An unfolded stale journey says its page changed since its run
+
+- **Given** a journey whose page changed after its run
+- **When** the reader unfolds that journey
+- **Then** a warning names both signatures
+- **And** it says the shots are the old run's
+- **And** it says its cases read passed until it runs again
+
+#### Scenario: A stale journey carries the page's signature and the one its run proved
+
+- **Given** a journey whose run proved another signature than its page's
+- **When** the graph is read
+- **Then** the journey carries both signatures
+- **And** a run that proved no signature leaves the run's signature empty
 
 ### Requirement: The source line names where the proof came from
 

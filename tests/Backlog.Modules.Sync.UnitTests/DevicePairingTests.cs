@@ -7,6 +7,7 @@ using Backlog.Modules.Sync.Features.IssueDeviceToken;
 using Backlog.Modules.Sync.Features.IssuePairingCode;
 using Backlog.Modules.Sync.Features.RedeemPairingCode;
 using Backlog.Modules.Sync.Features.RegisterFirstDevice;
+using Backlog.Modules.Sync.Services;
 
 namespace Backlog.Modules.Sync.UnitTests;
 
@@ -211,7 +212,10 @@ public class DevicePairingTests
         var result = Assert.IsType<Failure>((await _sync.IssueToken.Handle(
             new IssueDeviceTokenCommand(scope.DeviceId.Value, "not-the-credential"), Cancellation)).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, result.Code);
+        // Coded by the rule that compared it, in the words every credential refusal uses; the
+        // edge publishes it as device.credential_invalid.
+        Assert.Equal(Sha256CredentialHasher.SecretComparedInConstantTime.Id, result.Code);
+        Assert.Equal("That device id and credential do not match a registered device.", result.Message);
         Assert.Empty(_sync.Tokens.Issued);
     }
 
@@ -235,7 +239,7 @@ public class DevicePairingTests
         var result = Assert.IsType<Failure>((await _sync.IssueToken.Handle(
             new IssueDeviceTokenCommand(first.DeviceId.Value, second.Credential), Cancellation)).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.DeviceCredentialInvalid, result.Code);
+        Assert.Equal(Sha256CredentialHasher.SecretComparedInConstantTime.Id, result.Code);
     }
 
     [Fact]

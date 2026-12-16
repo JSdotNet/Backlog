@@ -1,0 +1,155 @@
+{
+  "description": "The Spec lane with Check & Review together with Drafting, handing back once.",
+  "from": "conformance/valid-pairs.json",
+  "start": {
+    "flow": "flow-spec",
+    "target": "main",
+    "defaultBranch": "main"
+  },
+  "steps": [
+    {
+      "expect": {
+        "step": "update-base",
+        "phase": "phase-update-base",
+        "budgetLeft": null,
+        "fields": {}
+      }
+    },
+    {
+      "complete": {
+        "step": "update-base",
+        "outcome": "updated"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "scoped",
+        "kind": "arc42"
+      },
+      "expect": {
+        "together": [
+          {
+            "step": "drafting",
+            "phase": "phase-drafting",
+            "budgetLeft": null,
+            "fields": {}
+          },
+          {
+            "step": "check-review",
+            "phase": "phase-check-review",
+            "budgetLeft": 2,
+            "fields": {}
+          }
+        ],
+        "mode": "together",
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "drafting",
+        "outcome": "drafted"
+      },
+      "expect": {
+        "together": [
+          {
+            "step": "drafting",
+            "phase": "phase-drafting",
+            "budgetLeft": null,
+            "fields": {}
+          },
+          {
+            "step": "check-review",
+            "phase": "phase-check-review",
+            "budgetLeft": 2,
+            "fields": {}
+          }
+        ],
+        "mode": "together",
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "check-review",
+        "outcome": "failed"
+      },
+      "expect": {
+        "together": [
+          {
+            "step": "drafting",
+            "phase": "phase-drafting",
+            "budgetLeft": null,
+            "fields": {}
+          },
+          {
+            "step": "check-review",
+            "phase": "phase-check-review",
+            "budgetLeft": 1,
+            "fields": {}
+          }
+        ],
+        "mode": "together",
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "drafting",
+        "outcome": "drafted"
+      },
+      "expect": {
+        "together": [
+          {
+            "step": "drafting",
+            "phase": "phase-drafting",
+            "budgetLeft": null,
+            "fields": {}
+          },
+          {
+            "step": "check-review",
+            "phase": "phase-check-review",
+            "budgetLeft": 1,
+            "fields": {}
+          }
+        ],
+        "mode": "together",
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "check-review",
+        "outcome": "passed"
+      },
+      "expect": {
+        "step": "ready",
+        "phase": "phase-ready",
+        "budgetLeft": 2,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "ready",
+        "outcome": "ready"
+      },
+      "expect": {
+        "gate": {
+          "id": "personal-validation",
+          "kind": "personal-validation"
+        },
+        "skipped": []
+      }
+    }
+  ]
+}

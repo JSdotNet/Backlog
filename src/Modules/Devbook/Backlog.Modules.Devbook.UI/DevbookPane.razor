@@ -2742,11 +2742,10 @@
             _loadedMenuBrain = brain;
             RetallyRemarks();
 
-            // The Quality tab is no folder, so the menu never lists it, but it is
-            // still a tab on the strip: a reader who pressed it before the menu
-            // landed stays on it.
-            var selectedVisible = visibleKeys.Contains(_selectedSection, StringComparer.Ordinal)
-                || (_selectedSection == DevbookQualityView.Key && VisibleAreas.Any(area => area.Key == DevbookQualityView.Key));
+            // Against every visible tab, not only the folders the load listed: the
+            // Quality tab is no folder, and a load landing after it was picked must
+            // not send the reader back to the first folder.
+            var selectedVisible = VisibleAreas.Any(area => string.Equals(area.Key, _selectedSection, StringComparison.Ordinal));
             if (!selectedVisible && visibleKeys.Length > 0)
             {
                 _selectedSection = visibleKeys[0];

@@ -169,7 +169,8 @@ public sealed class ConnectorTokenTests
 
         Assert.IsType<Ok>(revoked.Value);
         Assert.Equal(OAuthErrors.InvalidClient, withOld.Code);
-        Assert.Equal(OAuthErrors.InvalidGrant, withNew.Code);
+        Assert.Equal(ConnectorClient.GenerationOutlivesNothingEarlier.Id, withNew.Code);
+        Assert.Equal("The refresh token has expired or was revoked.", withNew.Message);
     }
 
     [Fact]
@@ -195,7 +196,8 @@ public sealed class ConnectorTokenTests
             new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(fresh), code, ConnectorSettings.DefaultRedirectUri, verifier), Cancellation)).Value).Error;
 
         Assert.NotEqual(old, fresh);
-        Assert.Equal(OAuthErrors.InvalidGrant, tokens.Code);
+        Assert.Equal(ConnectorClient.GenerationOutlivesNothingEarlier.Id, tokens.Code);
+        Assert.Equal("The code, its redirect or its verifier does not match.", tokens.Message);
     }
 
     [Fact]

@@ -158,6 +158,32 @@
         <FlowSteps AriaLabel="Stages of the run" TestId="flow-steps-sample" Steps="@SampleFlow" />
     </Story>
 
+    <Story Name="FlowSteps that open"
+           Description="With OnToggle each step is a button that fills its node: it says whether it is open and names what it opens. Which steps are open, and what opening one shows, are the host's. Without OnToggle the flow draws exactly as above."
+           Code="@FlowStepsToggleCode">
+        <div class="sb-stack">
+            <FlowSteps AriaLabel="Stages of the run, each opening its notes"
+                       TestId="flow-steps-toggle-sample"
+                       Steps="@SampleFlow"
+                       OnToggle="ToggleStep"
+                       OpenSteps="_openSteps"
+                       ControlsId="@(index => $"flow-steps-sample-{index}")" />
+            @foreach (var (index, step) in SampleFlow.Index())
+            {
+                <p id="@($"flow-steps-sample-{index}")" hidden="@(!_openSteps.Contains(index))">@step.Title is @step.Status.ToLowerInvariant().</p>
+            }
+        </div>
+    </Story>
+
+    <Story Name="RunStages"
+           Description="The earlier stages of a delivery run on its approval question: a pressable flow with what each stage reported under it, in stage order. A blocked stage and one that left no evidence start open, the rest closed, and any number may be open. A Markdown view draws it from a run-stages fence; a fence with a line that is no stage stays a code block."
+           Code="@RunStagesCode"
+           Source="@RunStagesSource"
+           SourceLanguage="text"
+           SourceLabel="Fence">
+        <RunStages Stages="@SampleStages" TestId="run-stages-sample" />
+    </Story>
+
     <Story Name="StatusDot"
            Description="A FlowSteps node at the size of a row's head, for a list that already says the state in a word beside it. The five tones are told apart by shape as well as colour — done filled, active filled inside a ring, blocked a square, pending a hollow ring and skipped a dashed one — and the dot is aria-hidden, so a screen reader hears the word once and never a colour."
            Code="@StatusDotCode">
@@ -324,7 +350,8 @@ Bars inside a table's own cells — the tools pane's placeholder — are the Dat
         new("accessibility.md#reduced-motion", "What the pulse and the spin do when motion is unwelcome."),
         new("accessibility.md#save-state-announcements", "What a save announces, and how often."),
         new("color-scheme.md#semantic-soft-surface-tokens", "The tone each severity is drawn in."),
-        new("accessibility.md#iconography-accessibility", "Why a tick glyph never carries done on its own.")
+        new("accessibility.md#iconography-accessibility", "Why a tick glyph never carries done on its own."),
+        new("accessibility.md#target-sizes-and-text", "How large a step that opens has to be to press.")
     ];
 
     private bool _keyPasted;
@@ -369,6 +396,42 @@ Bars inside a table's own cells — the tools pane's placeholder — are the Dat
         new("Verification", FlowStepTone.Skipped, "Skipped"),
         new("Summary", FlowStepTone.Pending, "Pending")
     ];
+
+    private readonly HashSet<int> _openSteps = [3];
+
+    private void ToggleStep(int index)
+    {
+        if (!_openSteps.Remove(index)) _openSteps.Add(index);
+    }
+
+    private const string FlowStepsToggleCode = """
+        <FlowSteps AriaLabel="Stages of the run"
+                   Steps="@Steps"
+                   OnToggle="Toggle"
+                   OpenSteps="_open"
+                   ControlsId="@(index => $"report-{index}")" />
+
+        // One element per step, in the document while its step is closed too.
+        @foreach (var (index, step) in Steps.Index())
+        {
+            <div id="@($"report-{index}")" hidden="@(!_open.Contains(index))">...</div>
+        }
+        """;
+
+    private const string RunStagesSource = """
+        Scope · done: No evidence was reported.
+        Implement · done: One slice, **12 tests** added.
+        Review · done: No findings.
+        Verify · skipped: No runtime change.
+        Build & Test · blocked: 2 tests fail in `ToastHostTests`.
+        """;
+
+    private static readonly IReadOnlyList<RunStage> SampleStages =
+        RunStagesFence.Parse(RunStagesFence.Language, RunStagesSource);
+
+    private const string RunStagesCode = """
+        <RunStages Stages="@RunStagesFence.Parse(fence.Language, fence.Text)" InlineTarget="@InlineTarget" />
+        """;
 
     private const string StageStripCode = """
         <StageStrip Steps="@Steps" Summary="flow-code · Implementation (2 of 5)" />

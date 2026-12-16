@@ -79,6 +79,14 @@ public static class DomainBehaviourWords
 
     /// <summary>A run's date with its year: <c>8 Dec 2026</c>.</summary>
     public static string LongDate(DateTimeOffset at) => at.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>Why a stale journey's run no longer proves its page: the page's
+    /// signature and the one the run proved, or that the run recorded none. The
+    /// journey's own page and the Behaviour view say it in the same words.</summary>
+    public static string StaleReason(string? pageSignature, string? runSignature) =>
+        runSignature is null
+            ? "This run predates page signatures, so it cannot prove the page as it reads now."
+            : $"The page has changed since this run: its signature is {pageSignature}, the run proved {runSignature}.";
 }
 
 /// <summary>A requirement's mark: its rung, and the highest level its tests reach —
@@ -188,6 +196,10 @@ public sealed record DomainBehaviourFeature(
     IReadOnlyList<DomainBehaviourRequirement> Requirements,
     IReadOnlyList<DomainBehaviourLink> Journeys)
 {
+    /// <summary>Its flow: the source of its first <c>mermaid</c> block before its first
+    /// sub-heading, drawn after the lead when it is unfolded; null when it has none.</summary>
+    public string? Diagram { get; init; }
+
     /// <summary>The weakest rung among its requirements, or null when it has none.</summary>
     public DomainBehaviourRung? Weakest => Requirements.Count == 0 ? null : Requirements.Min(requirement => requirement.Mark.Rung);
 
@@ -233,7 +245,15 @@ public sealed record DomainBehaviourJourney(
     DomainBehaviourRun Run,
     IReadOnlyList<DomainBehaviourShot> Shots,
     IReadOnlyList<DomainBehaviourLink> Features,
-    IReadOnlyList<DomainBehaviourPart> Parts);
+    IReadOnlyList<DomainBehaviourPart> Parts)
+{
+    /// <summary>The signature of the journey's text on the page today.</summary>
+    public string? Signature { get; init; }
+
+    /// <summary>The signature of the text its last run walked; null when it never ran,
+    /// or ran before runs recorded one. A stale journey's differs from <see cref="Signature"/>.</summary>
+    public string? RunSignature { get; init; }
+}
 
 /// <summary>
 /// A bounded context's behaviour as one graph: feature → requirement by

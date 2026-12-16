@@ -32,11 +32,21 @@ public sealed class BrainBookShelfPaneTests
     }
 
     /// <summary>The Books tab, as it opens: on Up next.</summary>
-    private static IRenderedComponent<DevbookPane> OpenShelf(DevbookPaneBrainHarness harness)
+    /// <remarks>
+    /// Every press here is found and dispatched in one turn of the renderer
+    /// (<see cref="Backlog.Tests.RaceSafeTestHelpers"/>). The pane draws its tab
+    /// strip when the Brain is read and renders again as its menu load lands, and
+    /// each pane render redraws the shelf under new handler ids. Under load those
+    /// renders can land after the shelf has said what it holds, so a chip found on
+    /// the test thread and clicked from it names a handler that render replaced.
+    /// </remarks>
+    private static async Task<IRenderedComponent<DevbookPane>> OpenShelf(DevbookPaneBrainHarness harness)
     {
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("Books", DevbookPaneBrainHarness.Tabs(component)));
-        DevbookPaneBrainHarness.PressTab(component, "Books");
+        await component.InvokeAsync(() => component.FindAll(".devbook-stack__nav-item")
+            .Single(tab => tab.TextContent.Trim() == "Books")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
         component.WaitForAssertion(() =>
         {
             Assert.Equal("true", component.Find("[data-testid='brain-books-list-up-next']").GetAttribute("aria-checked"));
@@ -48,18 +58,16 @@ public sealed class BrainBookShelfPaneTests
     }
 
     /// <summary>The Books tab on Read, as the table.</summary>
-    private static IRenderedComponent<DevbookPane> OpenBooks(DevbookPaneBrainHarness harness, int read = 5)
+    private static async Task<IRenderedComponent<DevbookPane>> OpenBooks(DevbookPaneBrainHarness harness, int read = 5)
     {
-        var component = OpenShelf(harness);
-        ShowReadAsTableAsync(component).GetAwaiter().GetResult();
+        var component = await OpenShelf(harness);
+        await OpenReadAsTable(component);
         component.WaitForAssertion(() => Assert.Equal(read, Titles(component).Count));
         return component;
     }
 
-    /// <summary>Read, then its table layout. Each control is found and pressed in one
-    /// turn of the renderer: the shelf is still landing its reads, and a render
-    /// between a find and a separate press would leave the click on a stale handler.</summary>
-    private static async Task ShowReadAsTableAsync(IRenderedComponent<DevbookPane> component)
+    /// <summary>Read, then Table, each pressed race-safe (see <see cref="OpenShelf"/>).</summary>
+    private static async Task OpenReadAsTable(IRenderedComponent<DevbookPane> component)
     {
         await component.ClickAsync("[data-testid='brain-books-list-read']");
         component.WaitForElement("[data-testid='brain-books-layout-table']");
@@ -112,7 +120,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task The_books_tab_opens_on_up_next_and_read_is_the_table_in_series_order()
     {
         await using var harness = Shelf();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
 
         // The shelf takes the tab whole: no chapter tree beside it.
         Assert.Empty(component.FindAll(".devbook-stack__menu-column"));
@@ -121,7 +129,7 @@ public sealed class BrainBookShelfPaneTests
         Assert.Equal(["Caliban's War"], CardTitles(component));
         Assert.Equal("Caliban's War", Text(component, "brain-books-detail-title"));
 
-        await ShowReadAsTableAsync(component);
+        await OpenReadAsTable(component);
         component.WaitForAssertion(() => Assert.Equal(5, Titles(component).Count));
 
         Assert.Equal("· 5", component.Find("[data-testid='brain-books-count-read']").TextContent.Trim());
@@ -141,7 +149,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task An_author_narrows_the_series_chips_and_standalone_and_search_filter()
     {
         await using var harness = Shelf();
-        var component = OpenBooks(harness);
+        var component = await OpenBooks(harness);
 
         Assert.Equal(["All", "Mistborn", "The Expanse", "The Stormlight Archive", "Standalone"], Chips(component, "brain-books-series"));
 
@@ -165,7 +173,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task A_series_shows_what_is_read_then_the_books_that_follow_in_order()
     {
         await using var harness = Series();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
 
         await component.ClickAsync("[data-testid='brain-books-series-saga']");
         component.WaitForAssertion(() =>
@@ -185,7 +193,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task The_selected_books_series_line_opens_its_run()
     {
         await using var harness = Series();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
 
         await component.ClickAsync("[data-testid='brain-books-tile-resources-books-saga-3-md']");
         component.WaitForAssertion(() => Assert.Equal("Saga Three", Text(component, "brain-books-detail-title")));
@@ -200,7 +208,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task A_star_writes_the_rating_into_the_book()
     {
         await using var harness = Shelf();
-        var component = OpenBooks(harness);
+        var component = await OpenBooks(harness);
 
         await component.ClickAsync("[data-testid='brain-books-row-resources-books-the-way-of-kings-md']");
         component.WaitForAssertion(() => Assert.Equal("The Way of Kings", component.Find("[data-testid='brain-books-detail-title']").TextContent.Trim()));
@@ -217,7 +225,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read()
     {
         await using var harness = Shelf();
-        var component = OpenBooks(harness);
+        var component = await OpenBooks(harness);
 
         await component.ClickAsync("[data-testid='brain-books-list-wishlist']");
         component.WaitForAssertion(() => Assert.Equal(["Caliban's War"], Titles(component)));
@@ -244,7 +252,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task The_note_is_saved_into_the_body_when_the_field_is_left()
     {
         await using var harness = Shelf();
-        var component = OpenBooks(harness);
+        var component = await OpenBooks(harness);
 
         await component.ClickAsync("[data-testid='brain-books-row-resources-books-getting-things-done-md']");
         component.WaitForAssertion(() => Assert.Equal("Weekly review is the useful part.", component.Find("[data-testid='brain-books-note'] textarea").GetAttribute("value") ?? component.Find("[data-testid='brain-books-note'] textarea").TextContent));
@@ -264,7 +272,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task Add_book_writes_a_new_note_under_resources_books()
     {
         await using var harness = Shelf();
-        var component = OpenBooks(harness);
+        var component = await OpenBooks(harness);
 
         await component.ClickAsync("[data-testid='brain-books-add']");
         await component.InputAsync("[data-testid='brain-books-add-title'] input", "Oathbringer");
@@ -298,7 +306,7 @@ public sealed class BrainBookShelfPaneTests
         harness.WriteNote("resources/books/personal/words-of-radiance.md", Words);
         harness.WriteNote("resources/books/leviathan-wakes.md", Leviathan);
 
-        var component = OpenBooks(harness, read: 4);
+        var component = await OpenBooks(harness, read: 4);
 
         // Picked under All, Sanderson has no book under Work: the chip lets go.
         await component.ClickAsync("[data-testid='brain-books-author-brandon-sanderson']");
@@ -334,7 +342,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each()
     {
         await using var harness = Series();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
 
         component.WaitForAssertion(() => Assert.Equal(["Saga Six"], CardTitles(component)));
         Assert.Equal("You read #1\u20135 \u00b7 last 2026-09", Text(component, "brain-books-new-caption"));
@@ -360,7 +368,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task The_not_started_chips_pick_series_standalone_and_authors_i_read()
     {
         await using var harness = Series();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
         component.WaitForAssertion(() => Assert.Equal(2, CoverTitles(component, "brain-books-section-not-started").Count));
 
         await component.ClickAsync("[data-testid='brain-books-not-started-authors-i-read']");
@@ -380,7 +388,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task The_selected_book_shows_its_cover_and_series_progress()
     {
         await using var harness = Series();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
 
         await component.ClickAsync("[data-testid='brain-books-tile-resources-books-saga-3-md']");
 
@@ -401,7 +409,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task Mark_as_read_on_up_next_stays_on_up_next_and_the_book_leaves_it()
     {
         await using var harness = Series();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
 
         await component.ClickAsync("[data-testid='brain-books-tile-resources-books-saga-3-md']");
         component.WaitForAssertion(() => Assert.Equal("Saga Three", Text(component, "brain-books-detail-title")));
@@ -425,7 +433,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task Read_shows_covers_in_the_table_order_and_toggles_to_the_table()
     {
         await using var harness = Shelf();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
 
         await component.ClickAsync("[data-testid='brain-books-list-read']");
         component.WaitForAssertion(() => Assert.Equal("true", component.Find("[data-testid='brain-books-layout-covers']").GetAttribute("aria-checked")));
@@ -453,7 +461,7 @@ public sealed class BrainBookShelfPaneTests
         Directory.CreateDirectory(Path.GetDirectoryName(image)!);
         File.WriteAllBytes(image, [0x89, 0x50, 0x4E, 0x47]);
 
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
         await component.ClickAsync("[data-testid='brain-books-list-wishlist']");
         component.WaitForAssertion(() => Assert.Equal(4, CoverTitles(component).Count));
 
@@ -474,8 +482,9 @@ public sealed class BrainBookShelfPaneTests
         Assert.Equal(first.GetAttribute("class"), second.GetAttribute("class"));
         Assert.Contains($"brain-books__jacket--tone-{BrainBooks.CoverTone("Dune")}", first.GetAttribute("class"), StringComparison.Ordinal);
 
-        // An image the browser cannot load falls back to the jacket too.
-        await component.Find("[data-testid='brain-books-cover-resources-books-shown-md-image']").TriggerEventAsync("onerror", new Microsoft.AspNetCore.Components.Web.ErrorEventArgs());
+        // An image the browser cannot load falls back to the jacket too. Found and
+        // raised in one renderer turn: the cover pass keeps rendering as covers land.
+        await component.InvokeAsync(() => component.Find("[data-testid='brain-books-cover-resources-books-shown-md-image']").TriggerEventAsync("onerror", new Microsoft.AspNetCore.Components.Web.ErrorEventArgs()));
         component.WaitForAssertion(() => component.Find("[data-testid='brain-books-cover-resources-books-shown-md-jacket']"));
     }
 
@@ -490,7 +499,7 @@ public sealed class BrainBookShelfPaneTests
         harness.WriteNote("resources/books/personal/banks-alone.md", Book("Banks Alone", null, null, read: false, "Iain Banks"));
         harness.WriteNote("resources/books/work/gtd.md", Book("Getting Things Done", null, null, read: false, "David Allen"));
 
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
         component.WaitForAssertion(() => Assert.Equal("· 4", Text(component, "brain-books-count-up-next")));
         Assert.Equal(["Hain Two", "Saga Two"], CardTitles(component));
 
@@ -519,7 +528,7 @@ public sealed class BrainBookShelfPaneTests
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote("resources/books/fresh-1.md", Book("Fresh Start", "Fresh", "1", read: false, "Ann Leckie"));
         harness.WriteNote("resources/books/fresh-2.md", Book("Fresh Again", "Fresh", "2", read: false, "Ann Leckie"));
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
         component.WaitForAssertion(() => Assert.Equal(["Fresh Start", "Fresh Again"], CoverTitles(component, "brain-books-section-not-started")));
 
         // Nobody here has a read book, so the chip leaves Up next with nothing to show.
@@ -561,7 +570,7 @@ public sealed class BrainBookShelfPaneTests
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote("resources/books/personal/alone.md", Book("Alone", null, null, read: false, "Bea Nobody"));
         harness.WriteNote("resources/books/work/fresh-2.md", Book("Fresh Again", "Fresh", "2", read: false, "Ann Leckie"));
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
         component.WaitForAssertion(() => Assert.Equal(2, CoverTitles(component, "brain-books-section-not-started").Count));
 
         await component.ClickAsync("[data-testid='brain-books-not-started-standalone']");
@@ -584,7 +593,7 @@ public sealed class BrainBookShelfPaneTests
         harness.WriteNote("resources/books/personal/alone.md", Book("Alone", null, null, read: false, "Bea Nobody"));
         harness.WriteNote("resources/books/personal/fresh-1.md", Book("Fresh Start", "Fresh", "1", read: false, "Ann Leckie"));
         harness.WriteNote("resources/books/work/done.md", Book("Work Done", null, null, read: true, "Cy"));
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
         component.WaitForAssertion(() => Assert.Equal(2, CoverTitles(component, "brain-books-section-not-started").Count));
 
         await component.ClickAsync("[data-testid='brain-books-not-started-standalone']");
@@ -605,7 +614,7 @@ public sealed class BrainBookShelfPaneTests
     public async Task The_tab_counts_follow_the_lens_and_the_search_and_never_a_chip()
     {
         await using var harness = Series();
-        var component = OpenShelf(harness);
+        var component = await OpenShelf(harness);
         component.WaitForAssertion(() => Assert.Equal("· 4", Text(component, "brain-books-count-up-next")));
 
         await component.ClickAsync("[data-testid='brain-books-author-bea-nobody']");

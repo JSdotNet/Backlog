@@ -29,14 +29,13 @@ public sealed class FactoryAutonomyStoreTests : IDisposable
     public void The_record_survives_a_new_store_over_the_same_folder()
     {
         var autonomy = Autonomy();
-        autonomy.SaveSettings(
-            Repository,
-            new AutonomyLimits("2M tokens", "300k tokens", 3, 4, 2, 1),
-            new AutonomySwitches(false, true, false, 20),
-            new AutonomyReviewer(),
-            true,
-            ["infra/**"],
-            "Job");
+        new FactoryAutonomyStore(_temp.Path).Update(Repository, _ => AutonomyRecord.Default(Repository) with
+        {
+            Limits = new AutonomyLimits("2M tokens", "300k tokens", 3, 4, 2, 1),
+            Switches = new AutonomySwitches(false, true, false, 20),
+            AutoMerge = true,
+        });
+        autonomy.SaveProtectedPaths(Repository, ["infra/**"], "Job");
         autonomy.Lower(Repository, AutonomyLevel.Manual, "Job");
         var saved = autonomy.Get(Repository);
 

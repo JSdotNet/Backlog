@@ -1,5 +1,5 @@
 {
-  "description": "The default Feature, Bug, and Spec lanes, as Backlog seeds them.",
+  "description": "The default Feature, Bug, and Spec lanes.",
   "valid": true,
   "configuration": {
     "start": [
@@ -35,7 +35,6 @@
           },
           "implement": {
             "phase": "phase-implement",
-            "withReview": "in-turns",
             "next": {
               "built": "review",
               "revise-scope": "scope"
@@ -102,7 +101,6 @@
         "steps": {
           "implement": {
             "phase": "phase-implement",
-            "withReview": "in-turns",
             "next": {
               "built": "review",
               "revise-scope": "scope"

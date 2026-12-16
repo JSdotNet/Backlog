@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Checking;
@@ -6,8 +8,8 @@ namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
 /// The checker held to devbook's factory contract vectors
-/// (<c>JSdotNet/devbook:plugins/delivery-backlog/resources/conformance/*.json</c>), copied byte
-/// for byte to <c>tests/Fixtures/factory-conformance/</c>. A valid vector trips nothing; an
+/// (<c>JSdotNet/devbook:plugins/delivery/resources/factory/conformance/*.json</c>, delivery
+/// 1.46.0), copied byte for byte to <c>tests/Fixtures/factory-conformance/</c>. A valid vector trips nothing; an
 /// invalid one trips exactly its refusal and nothing else. When devbook ships new vectors, copy
 /// them over the fixtures and this suite says whether the checker still agrees.
 /// </summary>
@@ -75,5 +77,29 @@ public sealed class FactoryConformanceVectorTests
         lanes.Remove("$schema");
 
         Assert.True(JsonNode.DeepEquals(vector["configuration"], lanes));
+    }
+
+    [Theory]
+    [InlineData("factory.schema.json", "f0daef305210f881c0f739a2dc9aab3ceddc128f60ca5717df2eb8ad99914a5e")]
+    [InlineData("lanes.json", "61dfab581df69f5c30a460ede8cf307bc3efc28734a6d8facae33ec220805642")]
+    public void The_embedded_contract_files_are_delivery_1_46_0_byte_for_byte(string file, string sha256)
+    {
+        // The SHA-256 of plugins/delivery/resources/factory.schema.json and factory/lanes.json
+        // as delivery 1.46.0 ships them; a new release is a new copy and a new hash here.
+        var text = file == "lanes.json" ? FactoryContractResources.DefaultLanes : FactoryContractResources.Schema;
+
+        Assert.Equal(sha256, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
+    }
+
+    [Fact]
+    public void The_retired_with_review_is_refused_and_with_previous_is_accepted()
+    {
+        var lanes = JsonNode.Parse(FactoryContractResources.DefaultLanes)!.AsObject();
+        Assert.Empty(FactoryChecker.Check(lanes));
+
+        var retired = (JsonObject)lanes.DeepClone();
+        retired["lanes"]!["feature"]!["steps"]!["implement"]!["withReview"] = "in-turns";
+        Assert.Equal([new FactoryRefusal(FactoryRefusalCodes.UnknownField, "lanes.feature.steps.implement")], FactoryChecker.Check(retired));
+        Assert.DoesNotContain("gate-inside-together", FactoryRefusalCodes.All);
     }
 }

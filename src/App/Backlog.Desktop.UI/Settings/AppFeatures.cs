@@ -129,7 +129,7 @@ public static class AppFeatures
         new(
             FactoryFeatures.Factory,
             "Factory",
-            "Offer the Factory tab, the lanes a delivery run follows for the selected repository drawn as a map or a grid with the gates between their steps, and let Backlog decide that order and hold those gates: the delivery-backlog plugin's sequencer tools answer on the MCP server. Every edit saves at once; one that breaks the factory contract stays a draft and runs keep the last valid version. Off, every run follows the delivery engine's built-in order.",
+            "Offer the Factory tab, the lanes a delivery run follows for the selected repository drawn as a map or a grid with the gates between their steps, and let Backlog decide that order and hold those gates: Backlog's own backlog MCP server answers delivery.sequencer@1. An edit that passes the factory contract is proposed as a pull request; one it refuses stays a draft on this device. Runs follow the committed .devbook/factory.json. Off, a run walks its committed file or follows the delivery engine's built-in order.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(

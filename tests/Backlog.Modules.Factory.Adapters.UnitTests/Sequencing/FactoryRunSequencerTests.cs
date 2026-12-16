@@ -16,16 +16,22 @@ public sealed class FactoryRunSequencerTests
 
     private readonly Features _features = new();
 
+    private readonly Runs _runs = new();
+
+    /// <summary>The worktree's origin as owner/name, or null for none.</summary>
+    private string? _origin;
+
     private FactoryRunSequencer Sequencer() => new(
         new FactorySequencing(
-            new NoConfigurations(), new DefaultAutonomy(), new NoRuns(), new NoWorkspace(), new NoRecords(), new NoEntries(), new UnavailableStandInReviewer()),
+            new NoConfigurations(), new DefaultAutonomy(), _runs, new NoWorkspace(), new NoRecords(), new NoEntries(), new UnavailableStandInReviewer()),
         repository => repository == "JSdotNet/Example" ? ("example", "JSdotNet/Example") : null,
-        _features);
+        _features,
+        (_, _) => Task.FromResult(_origin));
 
     [Fact]
     public async Task With_the_flag_off_start_run_is_not_sequenced()
     {
-        Assert.Null(await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "example", null, Cancellation));
+        Assert.Null(await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation));
     }
 
     [Fact]
@@ -33,13 +39,71 @@ public sealed class FactoryRunSequencerTests
     {
         _features.On = true;
 
-        var unknown = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Unknown", "unknown", null, Cancellation);
-        var none = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "example", null, Cancellation);
+        var unknown = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Unknown", "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation);
+        var unnamed = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation);
+        var none = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation);
+        var alias = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", "JSdotNet/Example", "flow-code", "example", "c1", null, Cancellation);
 
         Assert.Null(unknown!.Answer);
         Assert.Contains("JSdotNet/Unknown", unknown.Refusal, StringComparison.Ordinal);
+        Assert.StartsWith("sequencer.no_repository: ", unnamed!.Refusal, StringComparison.Ordinal);
+        Assert.Contains("origin", unnamed.Refusal, StringComparison.Ordinal);
         Assert.Null(none!.Answer);
         Assert.StartsWith("sequencer.no_configuration: ", none.Refusal, StringComparison.Ordinal);
+        Assert.StartsWith("sequencer.configuration_mismatch: ", alias!.Refusal, StringComparison.Ordinal);
+    }
+
+    /// <summary>An attended run may leave out <c>repo</c>: the worktree's origin names the
+    /// repository then, so the start reaches the sequencer — here refused for the file it does
+    /// not find, not for a missing repository.</summary>
+    [Fact]
+    public async Task Without_repo_the_worktrees_origin_names_the_repository()
+    {
+        _features.On = true;
+        _origin = "JSdotNet/Example";
+
+        var answer = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, "c1", null, Cancellation);
+
+        Assert.StartsWith("sequencer.no_configuration: JSdotNet/Example ", answer!.Refusal, StringComparison.Ordinal);
+    }
+
+    /// <summary>A resumed session that leaves out <c>repo</c> reattaches to the run pinned under
+    /// its id, on the repository that run recorded, whatever the worktree's origin says.</summary>
+    [Fact]
+    public async Task Without_repo_a_reattach_finds_the_repository_the_run_pinned()
+    {
+        _features.On = true;
+        _origin = null;
+        _runs.Pinned = new SequencerRun
+        {
+            RunId = "run-1",
+            Worktree = @"D:\Repos\Example",
+            Repository = "JSdotNet/Example",
+            RepositoryAlias = "example",
+            Version = "0123456789abcdef0123456789abcdef01234567",
+            Configuration = """{"start":["update-base","scope"],"lanes":{}}""",
+            Level = "assisted",
+            Ceiling = "assisted",
+        };
+
+        var answer = await Sequencer().StartAsync(@"D:\Repos\Example", "run-1", null, "flow-code", FactoryConfigurationFile.Path, null, null, Cancellation);
+
+        Assert.Null(answer!.Refusal);
+        Assert.True(answer.Answer!["resumed"]!.GetValue<bool>());
+        Assert.Equal("update-base", answer.Answer["step"]!.GetValue<string>());
+    }
+
+    /// <summary>The flow a run follows comes from start_run's skill id, with or without its
+    /// plugin's prefix; any other skill names none, and the kind alone picks the lane.</summary>
+    [Theory]
+    [InlineData("flow-code", "flow-code")]
+    [InlineData("delivery:flow-spec", "flow-spec")]
+    [InlineData(" flow-spec ", "flow-spec")]
+    [InlineData("schedule-run", null)]
+    [InlineData("", null)]
+    public void The_flow_is_the_skill_ids(string skillId, string? flow)
+    {
+        Assert.Equal(flow, FactoryRunSequencer.FlowOf(skillId));
     }
 
     private sealed class Features : IAppFeatureSettings
@@ -59,13 +123,17 @@ public sealed class FactoryRunSequencerTests
 
     private sealed class NoConfigurations : IFactoryConfigurations
     {
-        public FactoryConfigurationRecord? Get(string repositoryAlias) => null;
+        public Task<FactoryConfigurationRead> ReadAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new FactoryConfigurationRead(repositoryAlias, FactoryConfigurationSource.None, null, null, null, [], null, null, null));
 
-        public FactoryConfigurationRecord Open(string repositoryAlias, string by) => throw new NotSupportedException();
+        public Task<FactorySaveResult> SaveAsync(string repositoryAlias, string configuration, string by, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
 
-        public FactorySaveResult Save(string repositoryAlias, string configuration, string by) => throw new NotSupportedException();
+        public Task<FactoryExportResult> ExportAsync(string repositoryAlias, string by, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
 
-        public FactorySaveResult Revert(string repositoryAlias, int version, string by) => throw new NotSupportedException();
+        public Task<FactoryConfigurationRead> DiscardDraftAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     private sealed class DefaultAutonomy : IFactoryAutonomy
@@ -75,13 +143,21 @@ public sealed class FactoryRunSequencerTests
         public Task<AutonomyPreconditions> CheckAsync(string repositoryAlias, AutonomyLevel target, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public AutonomySettingsResult SaveSettings(string repositoryAlias, AutonomyLimits limits, AutonomySwitches switches, AutonomyReviewer reviewer, bool autoMerge, IReadOnlyList<string> protectedPaths, string by) =>
+        public AutonomyRecord GetEdited(string repositoryAlias) => Get(repositoryAlias);
+
+        public Task<AutonomySettingsResult> SavePolicyAsync(string repositoryAlias, AutonomyLimits limits, AutonomySwitches switches, AutonomyReviewer reviewer, bool autoMerge, string by, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public AutonomySettingsResult SaveProtectedPaths(string repositoryAlias, IReadOnlyList<string> protectedPaths, string by) =>
             throw new NotSupportedException();
     }
 
-    private sealed class NoRuns : ISequencerRunStore
+    /// <summary>No run, or the one run a test pinned.</summary>
+    private sealed class Runs : ISequencerRunStore
     {
-        public SequencerRun? Find(string runId) => null;
+        public SequencerRun? Pinned { get; set; }
+
+        public SequencerRun? Find(string runId) => Pinned?.RunId == runId ? Pinned : null;
 
         public void Save(SequencerRun run) { }
 
@@ -98,6 +174,9 @@ public sealed class FactoryRunSequencerTests
             Task.FromResult<IReadOnlyList<string>?>(null);
 
         public Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+
+        public Task<string?> ReadFileAtCommitAsync(string worktree, string commit, string path, CancellationToken cancellationToken = default) =>
+            Task.FromResult<string?>(null);
     }
 
     private sealed class NoRecords : IRunRecords

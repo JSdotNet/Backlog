@@ -85,14 +85,25 @@ public sealed partial class ExchangeAuthorizationCodeCommandHandler(
             return ConnectorTokenGrants.InvalidGrant(CodeWorksOnce, "The code was already used.");
         }
 
+        // One description for every mismatch, so the answer says no more than that the code
+        // failed; a generation the client has moved past is coded by its rule.
+        const string Mismatch = "The code, its redirect or its verifier does not match.";
         var now = clock.GetUtcNow();
-        if (code.HasExpired(now)
-            || !ConnectorClient.GenerationOutlivesNothingEarlier.Check((code.ClientGeneration, client.Generation))
-            || !string.Equals(command.RedirectUri, code.RedirectUri, StringComparison.Ordinal)
+        if (code.HasExpired(now))
+        {
+            return ConnectorTokenGrants.InvalidGrant(Mismatch);
+        }
+
+        if (!ConnectorClient.GenerationOutlivesNothingEarlier.Check((code.ClientGeneration, client.Generation)))
+        {
+            return ConnectorTokenGrants.InvalidGrant(ConnectorClient.GenerationOutlivesNothingEarlier, Mismatch);
+        }
+
+        if (!string.Equals(command.RedirectUri, code.RedirectUri, StringComparison.Ordinal)
             || !EnrolmentPkce.IsWellFormedVerifier(command.CodeVerifier)
             || !EnrolmentPkce.Matches(command.CodeVerifier!, code.CodeChallenge))
         {
-            return ConnectorTokenGrants.InvalidGrant("The code, its redirect or its verifier does not match.");
+            return ConnectorTokenGrants.InvalidGrant(Mismatch);
         }
 
         var grant = new ConnectorGrant(owner, code.Scope, code.Resource, code.FamilyId);

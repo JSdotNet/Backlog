@@ -7,9 +7,12 @@
            Guidelines="@Rules">
 
     <Story Name="Read from Features"
-           Description="Two features. Capture is walked by one journey and holds a proven requirement and one linked at the unit level only, so its weakest mark reads 1 unit only; Steps holds none. Unfold Capture, then a requirement, then its case: Capturing keeps the words is walked by part 1 of Capture a task, so it shows that part's shot and Open part 1 instead of its steps."
-           Code="@ViewCode">
-        <DomainBehaviourView Graph="@Sample()" ShotImage="@Picture" TestId="story-domain-behaviour-features" />
+           Description="Two features. Capture is walked by one journey and holds a proven requirement and one linked at the unit level only, so its weakest mark reads 1 unit only; Steps holds none. Capture opens unfolded: its lead, then its flow — the first mermaid block before its first sub-heading, drawn by DiagramView — then Walked by and its requirements. Unfold a requirement, then its case: Capturing keeps the words is walked by part 1 of Capture a task, so it shows that part's shot and Open part 1 instead of its steps."
+           Code="@FeaturesCode"
+           Source="@CaptureFlow"
+           SourceLanguage="mermaid"
+           SourceLabel="Capture flow">
+        <DomainBehaviourView Graph="@Sample()" Open="@CaptureKey" ShotImage="@Picture" TestId="story-domain-behaviour-features" />
     </Story>
 
     <Story Name="Read from Requirements"
@@ -19,9 +22,9 @@
     </Story>
 
     <Story Name="Read from Journeys, stale"
-           Description="The journey changed since its run: its run reads stale · ran 3 Dec, its shots are greyed and badged stale, and the requirement its part proves drops from proven to passed."
-           Code="@JourneysCode">
-        <DomainBehaviourView Graph="@Sample(stale: true)" Root="DomainBehaviourRoot.Journeys" ShotImage="@Picture" TestId="story-domain-behaviour-stale" />
+           Description="The journey changed since its run: its run reads stale · ran 3 Dec, its shots are greyed and badged stale, and the requirement its part proves drops from proven to passed. Unfolded, it opens on a warning note naming the page's signature and the one its run proved, that its screenshots are that run's, and that the cases it proves read passed until it runs again."
+           Code="@StaleCode">
+        <DomainBehaviourView Graph="@Sample(stale: true)" Root="DomainBehaviourRoot.Journeys" Open="@JourneyKey" ShotImage="@Picture" TestId="story-domain-behaviour-stale" />
     </Story>
 
     <Story Name="From the committed run"
@@ -132,12 +135,19 @@
                 new DomainBehaviourPart(2, "Break it up", "break-it-up",
                     [new DomainBehaviourStep("When", "the person adds a step"), new DomainBehaviourStep("Then", "the task shows one step")],
                     Shot(stale) with { Label = "task-with-steps", Caption = "The task with one step" }, state, [])
-            ]);
+            ])
+        {
+            Signature = "9b1f04c2",
+            RunSignature = stale ? "3e7a8d51" : "9b1f04c2"
+        };
 
         var walked = journeys ? new[] { new DomainBehaviourLink(JourneyKey, "Capture a task") } : [];
         var features = new[]
         {
-            new DomainBehaviourFeature(CaptureKey, "Capture", "Write a task down in one line, from anywhere.", "Write a task down in one line, from anywhere.\nThe box sits in the header, and Enter files the task in the inbox.", 1, [keeps, lands], walked),
+            new DomainBehaviourFeature(CaptureKey, "Capture", "Write a task down in one line, from anywhere.", "Write a task down in one line, from anywhere.\nThe box sits in the header, and Enter files the task in the inbox.", 1, [keeps, lands], walked)
+            {
+                Diagram = CaptureFlow
+            },
             new DomainBehaviourFeature("tasks/features.md#steps", "Steps", "Break a task into steps.", "Break a task into steps.", 0, [failed], walked)
         };
 
@@ -151,6 +161,22 @@
     private const string ViewCode = """
         <DomainBehaviourView Graph="@DomainBehaviourGraph.Build(contextName, slug, files, trace, catalog)"
                              ShotImage="ReadShotAsync" />
+        """;
+
+    private const string CaptureFlow = """
+        flowchart LR
+          Header[Capture box in the header] -->|Enter| Inbox[Task in the inbox]
+          Header -->|Esc| Closed[Box closes, nothing filed]
+        """;
+
+    private const string FeaturesCode = """
+        <DomainBehaviourView Graph="@DomainBehaviourGraph.Build(contextName, slug, files, trace, catalog)"
+                             Open="tasks/features.md#capture"
+                             ShotImage="ReadShotAsync" />
+        """;
+
+    private const string StaleCode = """
+        <DomainBehaviourView Graph="@graph" Root="DomainBehaviourRoot.Journeys" Open="@journeyKey" ShotImage="ReadShotAsync" />
         """;
 
     private const string RequirementsCode = """

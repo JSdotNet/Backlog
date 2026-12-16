@@ -1,5 +1,5 @@
 {
-  "description": "Implement and Review together, conditional and fact gates, an inform notification, a dependency lane split off, who-and-how on steps, the ship flow, and the autonomy record.",
+  "description": "Review sliced with Implement, Review in turns stated outright, conditional and fact gates, an inform notification, a dependency lane split off, who-and-how on steps, the ship flow, and the autonomy record.",
   "valid": true,
   "configuration": {
     "start": [
@@ -49,7 +49,6 @@
           },
           "implement": {
             "phase": "phase-implement",
-            "withReview": "together",
             "agent": "csharp-coding:coding",
             "effort": "high",
             "next": {
@@ -64,7 +63,8 @@
               "clean": "build-test",
               "next-slice": "implement",
               "blockers": "implement"
-            }
+            },
+            "withPrevious": "sliced"
           },
           "build-test": {
             "phase": "phase-build-test",
@@ -142,7 +142,6 @@
           },
           "implement": {
             "phase": "phase-implement",
-            "withReview": "in-turns",
             "next": {
               "built": "review",
               "revise-scope": "scope"
@@ -155,7 +154,8 @@
               "clean": "build-test",
               "next-slice": "implement",
               "blockers": "implement"
-            }
+            },
+            "withPrevious": "in-turns"
           },
           "build-test": {
             "phase": "phase-build-test",
@@ -290,7 +290,6 @@
         "steps": {
           "implement": {
             "phase": "phase-implement",
-            "withReview": "in-turns",
             "next": {
               "built": "review",
               "revise-scope": "scope"
@@ -369,7 +368,6 @@
       "watchDays": 7
     },
     "autonomy": {
-      "level": "factory",
       "limits": {
         "dailyBudget": "2M tokens",
         "itemCap": "300k tokens",

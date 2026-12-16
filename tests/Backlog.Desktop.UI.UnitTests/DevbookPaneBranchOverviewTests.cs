@@ -225,31 +225,29 @@ public sealed class DevbookPaneBranchOverviewTests
         });
     }
 
-    /// <summary>The strip draws the Quality tab before the chapter menu has
-    /// loaded. Pressing it then still opens it when the menu lands. The Quality tab is
-    /// no folder, so the menu does not list it, and the landing must not mistake
-    /// it for a tab that went away.</summary>
+    /// <summary>The menu load that opening the pane starts lands after the reader
+    /// has picked Quality: Quality is no folder, so the load never listed it, and
+    /// still it stays the tab shown rather than falling back to the first folder.</summary>
     [Fact]
-    public async Task The_Quality_tab_pressed_before_the_chapter_menu_lands_stays_open()
+    public async Task A_menu_load_landing_after_the_Quality_click_keeps_Quality_shown()
     {
-        await using var harness = CreateHarness(branches: ["main"]);
-        var listing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var source = (IDevbookFolderSource)harness.Context.Services.Last(descriptor => descriptor.ServiceType == typeof(IDevbookFolderSource)).ImplementationInstance!;
-        harness.Context.Services.AddSingleton(new DevbookMenu(new ListingHeldFolderSource(source, listing.Task)));
+        await using var harness = CreateHarness(branches: ["main"], holdMenuListing: true);
+        var held = harness.Held!;
 
         var component = harness.Render();
-        component.WaitForAssertion(() => Assert.NotNull(harness.Overview.Current(harness.RepositoryAlias)));
+        component.WaitForAssertion(() => Assert.NotNull(Tab(component, "Quality")));
+
         Raise(component, () => Tab(component, "Quality").Click());
-        component.WaitForAssertion(() => component.Find("[data-testid='devbook-quality']"));
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='devbook-quality']")));
 
-        listing.SetResult();
-
-        // On the Quality tab nothing on screen says the menu landed, and the landing
-        // takes several renders; the pane's own flag does. One more turn of the
-        // renderer then puts the landing's last render on screen.
-        var menuLoading = typeof(DevbookPane).GetField("_menuLoading", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-        await Polling.WaitUntilAsync(() => component.InvokeAsync(() => !(bool)menuLoading.GetValue(component.Instance)!));
+        // Let the menu load land, and wait for the pane to take it: the tally of
+        // remarks it reads the remark branch for runs where the load lands, in the
+        // same dispatcher turn as the selection check and the render after it.
+        var readsBefore = held.RemarkBranchReads;
+        held.ReleaseListings();
+        component.WaitForAssertion(() => Assert.True(held.RemarkBranchReads > readsBefore));
         await component.InvokeAsync(() => { });
+
         Assert.Equal("true", Tab(component, "Quality").GetAttribute("aria-selected"));
         Assert.NotNull(component.Find("[data-testid='devbook-quality']"));
     }
@@ -433,7 +431,7 @@ public sealed class DevbookPaneBranchOverviewTests
         component.FindAll("[data-testid='devbook-source-select-list'] [role=option]")
             .Single(option => option.QuerySelector(".devbook-stack__source-name")?.TextContent.Trim() == name);
 
-    private static Harness CreateHarness(List<string> branches, string? failure = null, string? source = null)
+    private static Harness CreateHarness(List<string> branches, string? failure = null, string? source = null, bool holdMenuListing = false)
     {
         var temp = new TemporaryDirectory("backlog-devbook-pane-branch-overview-tests");
         var root = temp.Path;
@@ -466,7 +464,9 @@ public sealed class DevbookPaneBranchOverviewTests
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(featureSettings);
         context.Services.AddSingleton(gitHubSettings);
-        context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHubSettings, store));
+        IDevbookFolderSource folderSource = new DevbookFolderSource(gitHubSettings, store);
+        var held = holdMenuListing ? new HeldListingSource(folderSource) : null;
+        context.Services.AddSingleton(held ?? folderSource);
         context.Services.AddSingleton<ILocalGitRepositoryService>(git);
         // A snapshot cache, so a branch source has a version to check: the old
         // pane drew the control for it, and its absence is the change under test.
@@ -486,7 +486,7 @@ public sealed class DevbookPaneBranchOverviewTests
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<DevbookChapterWriter>();
 
-        return new Harness(temp, context, configuredRepository.Alias, git, catalog, comparisons);
+        return new Harness(temp, context, configuredRepository.Alias, git, catalog, comparisons, held);
     }
 
     private static void Write(string root, string relativePath, string content)
@@ -502,7 +502,8 @@ public sealed class DevbookPaneBranchOverviewTests
         string RepositoryAlias,
         ScriptedGitRepositoryService Git,
         StubBranchCatalog Catalog,
-        ScriptedBranchComparisons Comparisons) : IAsyncDisposable
+        ScriptedBranchComparisons Comparisons,
+        HeldListingSource? Held = null) : IAsyncDisposable
     {
         public DevbookBranchOverview Overview => Context.Services.GetRequiredService<DevbookBranchOverview>();
 
@@ -516,12 +517,19 @@ public sealed class DevbookPaneBranchOverviewTests
         }
     }
 
-    /// <summary>The folder source as the chapter menu sees it, every listing held
-    /// until <paramref name="release"/> completes, so the menu lands when the test
-    /// says. Registered for the menu alone; the pane reads the source it wraps.</summary>
-    // Differs from StubFolderSource: wraps the harness's real source and holds its listings.
-    private sealed class ListingHeldFolderSource(IDevbookFolderSource inner, Task release) : IDevbookFolderSource
+    /// <summary>The real folder source with its listings held until the test lets
+    /// them go, so the menu load lands when the test says rather than when the disk
+    /// answers; it counts the remark-branch reads the pane makes as a load lands.</summary>
+    // Differs from StubFolderSource: it decorates the real source over a clone and holds its listings until released.
+    private sealed class HeldListingSource(IDevbookFolderSource inner) : IDevbookFolderSource
     {
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _remarkBranchReads;
+
+        public int RemarkBranchReads => Volatile.Read(ref _remarkBranchReads);
+
+        public void ReleaseListings() => _release.TrySetResult();
+
         public event Action? Changed
         {
             add => inner.Changed += value;
@@ -538,9 +546,27 @@ public sealed class DevbookPaneBranchOverviewTests
 
         public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
         {
-            await release.WaitAsync(cancellationToken);
+            await _release.Task.WaitAsync(cancellationToken);
             return await inner.PrepareListingAsync(key, repositoryAlias, cancellationToken);
         }
+
+        public Task<DevbookFolderLocation> PrepareContentAsync(string key, string? repositoryAlias = null, IReadOnlyCollection<string>? relativePaths = null, CancellationToken cancellationToken = default) =>
+            inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
+
+        public string? RemarkBranch(string? repositoryAlias)
+        {
+            Interlocked.Increment(ref _remarkBranchReads);
+            return inner.RemarkBranch(repositoryAlias);
+        }
+
+        public Task<DevbookEvidence?> PrepareEvidenceAsync(string? repositoryAlias, CancellationToken cancellationToken = default) =>
+            inner.PrepareEvidenceAsync(repositoryAlias, cancellationToken);
+
+        public Task<DevbookEvidence?> PrepareBranchEvidenceAsync(string? repositoryAlias, string evidenceRef, CancellationToken cancellationToken = default) =>
+            inner.PrepareBranchEvidenceAsync(repositoryAlias, evidenceRef, cancellationToken);
+
+        public Task PrepareEvidenceFilesAsync(DevbookEvidence evidence, IReadOnlyCollection<string> fullPaths, CancellationToken cancellationToken = default) =>
+            inner.PrepareEvidenceFilesAsync(evidence, fullPaths, cancellationToken);
 
         public IDevbookFileTree FileTree(DevbookFolderLocation location) => inner.FileTree(location);
     }

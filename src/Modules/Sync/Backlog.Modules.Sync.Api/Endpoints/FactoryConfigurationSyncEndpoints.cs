@@ -16,6 +16,11 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// more than a megabyte, so a push carries few and a pull page is small. Neither route reads
 /// a configuration.
 /// </para>
+/// <para>
+/// Only the autonomy record still travels here. A change of the retired configuration kind
+/// passes the edge validation, so an older desktop's batch is not refused whole, and the handler
+/// drops it; a pull never hands one out (<see cref="FactoryRecordKinds"/>).
+/// </para>
 /// </summary>
 internal static class FactoryConfigurationSyncEndpoints
 {
@@ -88,7 +93,7 @@ internal static class FactoryConfigurationSyncEndpoints
         var result = await handler.Handle(
             new PullFactoryConfigurationsQuery(context.GetOwnerScope(), since, page), cancellationToken);
 
-        return SyncResults.From(context, result, Results.Ok);
+        return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }
 
     /// <summary>

@@ -54,6 +54,22 @@ public sealed class SurfaceToolsRefusalTests : IDisposable
     }
 
     [Fact]
+    public async Task An_unknown_stage_status_is_relayed_as_the_argument_exception_on_status()
+    {
+        var tools = Tools();
+        var started = await tools.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Ct);
+
+        var refused = await Assert.ThrowsAsync<ArgumentException>(() =>
+            tools.UpdateStageAsync(Worktree, started.RunId, 0, "completed", cancellationToken: Ct));
+
+        Assert.IsNotType<ArgumentOutOfRangeException>(refused);
+        Assert.Equal("status", refused.ParamName);
+        Assert.Equal(
+            "'completed' is not a stage status. Use one of: in_progress, done, blocked, skipped. (Parameter 'status')",
+            refused.Message);
+    }
+
+    [Fact]
     public async Task A_status_a_run_cannot_finish_on_is_relayed_as_the_argument_exception_on_status()
     {
         var tools = Tools();

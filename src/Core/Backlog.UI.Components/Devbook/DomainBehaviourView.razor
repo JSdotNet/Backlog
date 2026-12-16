@@ -8,9 +8,12 @@
     line: a feature its title, its lead's first sentence, its counts and its weakest
     mark; a requirement its SHALL sentence, its mark and its level; a case its name and
     result; a journey its title, first line and last run, its filmstrip below it.
-    Unfolded, a feature shows its lead and its requirements; a requirement its cases;
-    a journey the features it walks, then its parts, each with its steps, its shot and
-    what it proves. A case a part walks shows Proved by and that part's shot instead of
+    Unfolded, a feature shows its lead, its flow diagram when it has one (DiagramView,
+    titled with the feature), and its requirements; a requirement its cases; a journey
+    the features it walks, then its parts, each with its steps, its shot and what it
+    proves. A stale journey opens on a warning note (Callout): the page signature and
+    the one its run proved, that its screenshots are that run's, and that the cases it
+    proves read passed, not proven, until it runs again. A case a part walks shows Proved by and that part's shot instead of
     its steps, and opens the journey root at the part.
 
     Under the header, "Unfold one level" unfolds every folded node the root draws, so
@@ -358,6 +361,10 @@
                         {
                             <p class="domain-behaviour__lead">@paragraph</p>
                         }
+                        @if (feature.Diagram is { } diagram)
+                        {
+                            <DiagramView Source="@diagram" Language="mermaid" Title="@feature.Title" CssClass="domain-behaviour__diagram" />
+                        }
                         @if (feature.Journeys.Count > 0)
                         {
                             <p class="domain-behaviour__crumb">Walked by @Level("j")
@@ -526,6 +533,10 @@
                 @if (IsOpen(JourneyKey(journey.Key)))
                 {
                     <div class="domain-behaviour__body" data-testid="domain-behaviour-journey-body">
+                        @if (journey.Run.State == DomainBehaviourRunState.Stale)
+                        {
+                            <Callout Tone="warning" CssClass="domain-behaviour__stale" TestId="domain-behaviour-stale-note">@StaleNote(journey)</Callout>
+                        }
                         @if (journey.Features.Count > 0)
                         {
                             <p class="domain-behaviour__crumb" data-testid="domain-behaviour-walks">Walks @Level("f")
@@ -556,6 +567,11 @@
                 </div>
             }
         </div>;
+
+    /// <summary>Why a stale journey proves less, worded as the journey's own page words it.</summary>
+    private static string StaleNote(DomainBehaviourJourney journey) =>
+        DomainBehaviourWords.StaleReason(journey.Signature, journey.RunSignature)
+        + " Its screenshots are from that run, and the cases it proves read passed, not proven, until it runs again.";
 
     private static RenderFragment JourneyLabel(DomainBehaviourJourney journey) =>
         @<span class="domain-behaviour__line">

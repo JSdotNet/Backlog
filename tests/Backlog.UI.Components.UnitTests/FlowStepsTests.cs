@@ -99,4 +99,52 @@ public sealed class FlowStepsTests
 
         Assert.Equal("flow-steps sessions-run__flow", flow.Find("ol").ClassName);
     }
+
+    /// <summary>The markup of a flow nobody can press, as it was before steps could be pressed:
+    /// the session panes draw it and gain nothing.</summary>
+    [Fact]
+    public void Without_a_toggle_the_markup_is_the_plain_list()
+    {
+        using var context = new BunitContext();
+
+        var flow = context.Render<FlowSteps>(parameters => parameters
+            .Add(p => p.Steps, [Steps[0], Steps[1]])
+            .Add(p => p.AriaLabel, "Stages"));
+
+        // Razor keeps the source's line breaks between some elements; they are not markup.
+        Assert.Equal(PlainMarkup, System.Text.RegularExpressions.Regex.Replace(flow.Markup, @">\s+<", "><"));
+    }
+
+    private const string PlainMarkup =
+        """<ol class="flow-steps" aria-label="Stages">"""
+        + """<li class="flow-step flow-step--done" data-testid="flow-step" data-tone="done">"""
+        + """<span class="flow-step__head"><span class="flow-step__mark" aria-hidden="true">✓</span><span class="flow-step__title">Scope Discovery</span></span>"""
+        + """<span class="flow-step__status">Done · 1m 0s</span>"""
+        + """<ul class="flow-step__notes"><li class="flow-step__note"><span class="flow-step__note-label">Explore</span><span class="flow-step__note-detail">claude-opus-5-5</span></li></ul></li>"""
+        + """<li class="flow-step flow-step--active" data-testid="flow-step" data-tone="active" aria-current="step">"""
+        + """<span class="flow-step__head"><span class="flow-step__mark" aria-hidden="true">●</span><span class="flow-step__title">Implementation</span></span>"""
+        + """<span class="flow-step__status">In progress</span></li></ol>""";
+
+    [Fact]
+    public void With_a_toggle_each_step_is_a_button_that_says_what_it_opens_and_whether_it_is_open()
+    {
+        using var context = new BunitContext();
+        var pressed = new List<int>();
+
+        var flow = context.Render<FlowSteps>(parameters => parameters
+            .Add(p => p.Steps, Steps)
+            .Add(p => p.OnToggle, pressed.Add)
+            .Add(p => p.OpenSteps, new HashSet<int> { 2 })
+            .Add(p => p.ControlsId, index => $"report-{index}"));
+
+        var buttons = flow.FindAll("li.flow-step > button[type='button']");
+        Assert.Equal(Steps.Length, buttons.Count);
+        Assert.Equal(["false", "false", "true", "false", "false"], buttons.Select(button => button.GetAttribute("aria-expanded")));
+        Assert.Equal("report-2", buttons[2].GetAttribute("aria-controls"));
+        Assert.Equal("Build & Test", buttons[2].QuerySelector(".flow-step__title")!.TextContent);
+        Assert.Equal("Blocked", buttons[2].QuerySelector(".flow-step__status")!.TextContent);
+
+        buttons[3].Click();
+        Assert.Equal([3], pressed);
+    }
 }

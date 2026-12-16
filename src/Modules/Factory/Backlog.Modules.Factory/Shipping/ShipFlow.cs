@@ -224,10 +224,11 @@ public sealed partial class ShipFlow(
 
         // The watch runs wherever the merge queue merges, since the queue merges only a head
         // the watch cleared and scored (local ADR 0081 §7). Elsewhere the run ends at ready for
-        // review and merging is the person's; a level lowered since, or auto-merge switched off,
-        // stops a watch already running without a notice — the person set it.
+        // review and merging is the person's; a level lowered since stops a watch already
+        // running without a notice — the person set it. Auto-merge is the run's pinned file's:
+        // an edit merged since reaches the next run.
         var level = EffectiveLevel(run);
-        if (!AutonomyLevels.QueueMerges(level, autonomy.Get(run.RepositoryAlias).AutoMerge))
+        if (!AutonomyLevels.QueueMerges(level, run.WithPinnedPolicy(autonomy.Get(run.RepositoryAlias)).AutoMerge))
         {
             if (watch is not null)
             {
@@ -412,7 +413,7 @@ public sealed partial class ShipFlow(
     private async Task ReviewAgainAsync(SequencerRun run, ShipWatch watch, string head, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var configuration = LaneWalker.Parse(run.Configuration);
-        var record = autonomy.Get(run.RepositoryAlias);
+        var record = run.WithPinnedPolicy(autonomy.Get(run.RepositoryAlias));
         var changed = await workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken).ConfigureAwait(false);
         var flow = LaneWalker.Flow(configuration, run);
 

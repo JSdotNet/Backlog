@@ -1,0 +1,64 @@
+{
+  "description": "Plan skipped by its kind: the run enters the Implement and Review pair straight from Scope, with Plan's skip listed.",
+  "from": "conformance/valid-pairs.json",
+  "start": {
+    "flow": "flow-code"
+  },
+  "steps": [
+    {
+      "expect": {
+        "step": "update-base",
+        "phase": "phase-update-base",
+        "budgetLeft": null,
+        "fields": {}
+      }
+    },
+    {
+      "complete": {
+        "step": "update-base",
+        "outcome": "updated"
+      },
+      "expect": {
+        "step": "scope",
+        "phase": "phase-scope",
+        "budgetLeft": null,
+        "fields": {},
+        "skipped": []
+      }
+    },
+    {
+      "complete": {
+        "step": "scope",
+        "outcome": "scoped",
+        "kind": "feature"
+      },
+      "expect": {
+        "together": [
+          {
+            "step": "implement",
+            "phase": "phase-implement",
+            "budgetLeft": null,
+            "fields": {}
+          },
+          {
+            "step": "review",
+            "phase": "phase-review",
+            "budgetLeft": 3,
+            "fields": {}
+          }
+        ],
+        "mode": "sliced",
+        "skipped": [
+          {
+            "step": "plan",
+            "when": {
+              "kinds": [
+                "create"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -60,8 +60,8 @@ public sealed partial class DevbookMenu
         ("model", "Model")
     ];
 
-    /// <summary>The kinds the Behaviour row stands for.</summary>
-    private static readonly string[] BehaviourKinds = ["features", "requirements"];
+    /// <summary>The kinds the Behaviour row stands for, in the order it reads them.</summary>
+    internal static readonly IReadOnlyList<string> BehaviourKinds = ["features", "requirements"];
 
     private const string BehaviourKind = "behaviour";
 
@@ -88,6 +88,18 @@ public sealed partial class DevbookMenu
     /// <c>tasks/@behaviour</c>; null for any other path.</summary>
     public static string? BehaviourRowContext(string? path) =>
         IsBehaviourRowPath(path) ? path!.Replace('\\', '/').Trim('/')[..^(BehaviourRowName.Length + 1)] : null;
+
+    /// <summary>The kind of the Behaviour row a file stands for — <c>features</c> for
+    /// <c>features.plan.md</c> — or null for any other file.</summary>
+    internal static string? BehaviourKindOf(string path)
+    {
+        var name = path.Replace('\\', '/');
+        name = name[(name.LastIndexOf('/') + 1)..];
+        if (!name.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) return null;
+
+        var stem = name[..^".md".Length];
+        return BehaviourKinds.FirstOrDefault(kind => IsOfKind(stem, kind));
+    }
 
     /// <summary>Whether a file stem is of a kind: the kind's own file, or a split of it.</summary>
     private static bool IsOfKind(string stem, string kind) =>
@@ -255,7 +267,7 @@ public sealed partial class DevbookMenu
 
         if (string.Equals(name, "dependencies.md", StringComparison.OrdinalIgnoreCase)) return [context + "/context.md", context];
 
-        return name.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && BehaviourKinds.Any(kind => IsOfKind(name[..^".md".Length], kind))
+        return BehaviourKindOf(name) is not null
             ? [BehaviourRowPath(context)]
             : [];
     }

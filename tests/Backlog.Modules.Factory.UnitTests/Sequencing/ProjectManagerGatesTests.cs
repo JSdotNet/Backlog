@@ -198,7 +198,7 @@ public sealed class ProjectManagerGatesTests
 
     private async Task WalkToValidationAsync()
     {
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
         foreach (var (step, outcome) in new[]
@@ -223,10 +223,10 @@ public sealed class ProjectManagerGatesTests
         };
         _configurations.Hold(Alias, configuration.ToJsonString());
 
-        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, null, FactoryConfigurationFile.Path, "c1", Entry, Cancellation);
         await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
         var answer = await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "feature", Cancellation);
-        Assert.Equal("spec-approval", answer["gate"]!["step"]!.GetValue<string>());
+        Assert.Equal("spec-approval", answer["gate"]!["id"]!.GetValue<string>());
     }
 
     /// <summary>Project managers by repository, and the queue approval each run carries.</summary>

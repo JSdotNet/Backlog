@@ -342,7 +342,7 @@ internal static partial class ValidationQuestions
             .Select(stage => Cap(
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"- **{OneLine(Text(stage, "name"))}** · {Text(stage, "status")}: {(string.IsNullOrWhiteSpace(Text(stage, "output")) ? NoEvidence : OneLine(Text(stage, "output")))}"),
+                    $"{StageName(stage)} · {Text(stage, "status")}: {(string.IsNullOrWhiteSpace(Text(stage, "output")) ? NoEvidence : OneLine(Text(stage, "output")))}"),
                 MaxStageLineBytes))
             .ToList();
 
@@ -480,7 +480,7 @@ internal static partial class ValidationQuestions
     }
 
     /// <summary>What a stage line says for a stage that reported how it ended and sent no output.</summary>
-    internal const string NoEvidence = "no evidence was reported.";
+    internal const string NoEvidence = "No evidence was reported.";
 
     /// <summary>The line the Stages section ends with when no stage sent a screenshot.</summary>
     internal const string NoScreenshotsLine = "*No screenshots were reported: nothing on this run was verified on screen.*";
@@ -596,6 +596,17 @@ internal static partial class ValidationQuestions
     /// <summary>One stage line's bound, in UTF-8 bytes.</summary>
     internal const int MaxStageLineBytes = 600;
 
+    /// <summary>A stage name's bound on its line, in UTF-8 bytes: the line is cut from its end, so
+    /// a name this short always leaves the status and the start of the output on it.</summary>
+    private const int MaxStageNameBytes = 120;
+
+    /// <summary>The line that opens the stages' fence. Its language, and the line shape
+    /// <c>Name · status: output</c> inside it, are what the notification cards read to draw the
+    /// stages as steps (<c>RunStagesFence</c> in <c>Backlog.UI.Components</c>).</summary>
+    private const string StagesFenceOpen = "```run-stages";
+
+    private const string StagesFenceClose = "```";
+
     /// <summary>The stages before the gate, in run order — the gate's own attempt and what
     /// follows it say nothing yet about this one. Empty without a gate.</summary>
     private static List<JsonObject> EarlierStages(JsonObject run)
@@ -610,6 +621,15 @@ internal static partial class ValidationQuestions
     /// should look at; no stage-name constant names it, so it is read by name.</summary>
     private static bool IsReady(JsonObject stage) =>
         string.Equals(Text(stage, "name")?.Trim(), "Ready", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The stage's name as its line opens with it: one line, capped, and without the
+    /// marks that would make the line read as a code fence.</summary>
+    private static string StageName(JsonObject stage)
+    {
+        var name = OneLine(Text(stage, "name")).TrimStart('`', '~', ' ');
+
+        return name.Length == 0 ? "Stage" : Cap(name, MaxStageNameBytes);
+    }
 
     /// <summary>Whether a stage reported how it ended: done, skipped (its reason in the output)
     /// or blocked. A pending or running stage has nothing to say yet.</summary>
@@ -629,10 +649,8 @@ internal static partial class ValidationQuestions
         if (bytes.Length <= bound) return text;
 
         const string ellipsis = "…";
-        var room = bound - Encoding.UTF8.GetByteCount(ellipsis);
-        while (room > 0 && (bytes[room] & 0xC0) == 0x80) room--;
 
-        return Encoding.UTF8.GetString(bytes, 0, room).TrimEnd() + ellipsis;
+        return Within(bytes, bound - Encoding.UTF8.GetByteCount(ellipsis)).TrimEnd() + ellipsis;
     }
 
     /// <summary>
@@ -640,11 +658,13 @@ internal static partial class ValidationQuestions
     /// phone shows before anything else; then the review links any device can open (label,
     /// address, description) — the gate's, then those earlier stages recorded — under a heading
     /// only when there is one; then the evidence the gate's handoff often only points at: the
-    /// Ready stage's output under <c>## Ready</c> (cut to <see cref="MaxReadyBytes"/>), and one
-    /// line per earlier stage that reported an outcome with output under <c>## Stages</c>, each
-    /// cut to <see cref="MaxStageLineBytes"/>; and last the handoff text, its labelled
+    /// Ready stage's output under <c>## Ready</c> (cut to <see cref="MaxReadyBytes"/>), and under
+    /// <c>## Stages</c> one <c>run-stages</c> fence with a line <c>Name · status: output</c> per
+    /// earlier stage that reported how it ended, each cut to <see cref="MaxStageLineBytes"/>,
+    /// which the cards draw as steps; and last the handoff text, its labelled
     /// paragraphs laid out as lists (<see cref="HandoffText"/>). The whole is cut to
-    /// <see cref="MaxBodyBytes"/>, ending with a line that says so, when it is longer.
+    /// <see cref="MaxBodyBytes"/>, ending with a line that says so, when it is longer; a cut
+    /// inside the fence closes it first.
     /// The title, the summary and the origin already say which run, where, and what an answer
     /// does, and the buttons name the answers, so the body repeats none of it.
     /// </summary>
@@ -659,6 +679,7 @@ internal static partial class ValidationQuestions
         bool noScreenshots = false)
     {
         var body = new StringBuilder();
+        var fence = (Start: 0, End: 0);
 
         if (pulls.Count > 0)
         {
@@ -693,7 +714,16 @@ internal static partial class ValidationQuestions
         {
             if (body.Length > 0) body.Append('\n');
             body.Append("## Stages\n\n");
-            foreach (var line in stages) body.Append(line).Append('\n');
+            if (stages.Count > 0)
+            {
+                var start = body.Length;
+                body.Append(StagesFenceOpen).Append('\n');
+                foreach (var line in stages) body.Append(line).Append('\n');
+                body.Append(StagesFenceClose);
+                fence = (start, body.Length);
+                body.Append('\n');
+            }
+
             if (noScreenshots) body.Append(stages.Count > 0 ? "\n" : string.Empty).Append(NoScreenshotsLine).Append('\n');
         }
 
@@ -703,7 +733,7 @@ internal static partial class ValidationQuestions
             body.Append("## Handoff\n\n").Append(HandoffText.Structure(handoff)).Append('\n');
         }
 
-        return Fit(body.ToString(), MaxBodyBytes - headroom);
+        return Fit(body.ToString(), MaxBodyBytes - headroom, fence);
     }
 
     /// <summary>One list line: the link and its description.</summary>
@@ -765,19 +795,38 @@ internal static partial class ValidationQuestions
     }
 
     /// <summary>The body as it is when it fits <paramref name="bound"/> bytes; otherwise cut on a
-    /// character boundary so that, with the truncation line, it is within them.</summary>
-    private static string Fit(string body, int bound)
+    /// character boundary so that, with the truncation line, it is within them. A cut inside
+    /// <paramref name="fence"/> — where the stages' fence starts and ends, the only one
+    /// <see cref="Body"/> writes itself — falls back to the last whole stage line and closes the
+    /// fence, or leaves the fence out when no line is whole: an open fence would swallow the
+    /// truncation line, and half a line is no stage.</summary>
+    private static string Fit(string body, int bound, (int Start, int End) fence)
     {
         var bytes = Encoding.UTF8.GetBytes(body);
         if (bytes.Length <= bound) return body;
 
-        var tail = "\n\n" + TruncatedLine;
+        const string tail = "\n\n" + TruncatedLine;
+        const string close = "\n" + StagesFenceClose;
         var room = bound - Encoding.UTF8.GetByteCount(tail);
+        var kept = Within(bytes, room);
 
+        if (kept.Length > fence.Start && kept.Length < fence.End)
+        {
+            var lastBreak = Within(bytes, room - Encoding.UTF8.GetByteCount(close)).LastIndexOf('\n');
+            kept = lastBreak > fence.Start + StagesFenceOpen.Length ? body[..lastBreak] + close : body[..fence.Start];
+        }
+
+        return kept.TrimEnd() + tail;
+    }
+
+    /// <summary>The start of UTF-8 text that fits <paramref name="room"/> bytes, cut on a
+    /// character boundary.</summary>
+    private static string Within(byte[] bytes, int room)
+    {
         // Back off to the start of a UTF-8 sequence: a continuation byte is 10xxxxxx.
         while (room > 0 && (bytes[room] & 0xC0) == 0x80) room--;
 
-        return Encoding.UTF8.GetString(bytes, 0, room).TrimEnd() + tail;
+        return Encoding.UTF8.GetString(bytes, 0, room);
     }
 
     private static bool Waiting(JsonObject run, NotificationAnswer answer, out JsonObject asked)

@@ -104,10 +104,11 @@
     [Parameter]
     public MarkdownRender.MarkdownInlineTarget? InlineTarget { get; set; }
 
-    /// <summary>What a diagram is actually captioned with, which is
-    /// <c>DiagramView</c>'s own default and not <see cref="DiagramTitle"/>. Named
-    /// rather than written inline so the gap between the two is stated once.</summary>
-    private const string DiagramName = "Diagram";
+    /// <summary>What a diagram is actually titled with, which is <c>DiagramView</c>'s
+    /// own default — untitled: captioned "Diagram" and named by its language — and
+    /// not <see cref="DiagramTitle"/>. Named rather than written inline so the gap
+    /// between the two is stated once.</summary>
+    private const string? DiagramName = null;
 
     /// <summary>A list item here carries no class, so the hook is handed null
     /// rather than left at the read view's default — which is an empty string and

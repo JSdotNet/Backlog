@@ -4,6 +4,7 @@ using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Services;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
@@ -89,7 +90,7 @@ public class SyncCursorCodecTests
 
         var verified = Assert.IsType<Failure>(codec.Verify(Tamper(minted), Mine).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.SyncCursorMalformed, verified.Code);
+        AssertSignatureRefused(verified);
     }
 
     /// <summary>A payload edited to name another owner does not verify either,
@@ -108,7 +109,7 @@ public class SyncCursorCodecTests
 
         var verified = Assert.IsType<Failure>(codec.Verify(forged, Theirs).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.SyncCursorMalformed, verified.Code);
+        AssertSignatureRefused(verified);
     }
 
     /// <summary>
@@ -140,7 +141,17 @@ public class SyncCursorCodecTests
 
         var verified = Assert.IsType<Failure>(Codec().Verify(minted, Mine).Value).Error;
 
-        Assert.Equal(SyncErrorCodes.SyncCursorMalformed, verified.Code);
+        AssertSignatureRefused(verified);
+    }
+
+    /// <summary>A signature that is not ours is refused by the constant-time comparison's rule,
+    /// in the malformed refusal's words and type; the pull endpoints publish it as
+    /// <c>sync.cursor_malformed</c>.</summary>
+    private static void AssertSignatureRefused(Error refused)
+    {
+        Assert.Equal(Sha256CredentialHasher.SecretComparedInConstantTime.Id, refused.Code);
+        Assert.Equal("That is not a cursor this service issued. Pull again without one to start from the beginning.", refused.Message);
+        Assert.Equal(ErrorType.Validation, refused.Type);
     }
 
     private static string Tamper(string cursor)

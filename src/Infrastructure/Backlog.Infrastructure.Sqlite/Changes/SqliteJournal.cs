@@ -155,12 +155,10 @@ public static class SqliteJournal
     /// </para>
     /// </summary>
     /// <remarks>
-    /// Each <c>CREATE</c> says <c>IF NOT EXISTS</c>, from when the batch ran outside a
-    /// transaction and two connections setting up the same unstamped file could interleave:
-    /// both dropped, the first created, and a bare <c>CREATE</c> on the second failed with
-    /// "trigger … already exists". A setup is one write transaction now, so the two no
-    /// longer interleave; the clause stays because the text is part of the owner's
-    /// fingerprint, and changing it would set up every stamped file again.
+    /// Each <c>CREATE</c> says <c>IF NOT EXISTS</c>. The batch runs outside a transaction,
+    /// and two connections can set up the same unstamped file at once: both drop, the first
+    /// creates, and a bare <c>CREATE</c> on the second then failed with "trigger … already
+    /// exists". Both create the same body, so the second skipping is the right outcome.
     /// </remarks>
     /// <param name="table">The journalled table; a compile-time constant.</param>
     /// <param name="documentKind">What <c>revisions.document_kind</c> calls its rows.</param>

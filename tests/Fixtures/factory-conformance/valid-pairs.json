@@ -1,7 +1,6 @@
 {
-  "description": "A notification sits between Implement and Review that work together.",
-  "valid": false,
-  "refusal": "gate-inside-together",
+  "description": "Every pairing: Review sliced with Implement handing its blockers back past it to Plan, Verify together with Build & Test handing back to Implement, and Check & Review together with Drafting handing back to it, each within its own budget.",
+  "valid": true,
   "configuration": {
     "start": [
       "update-base",
@@ -36,9 +35,8 @@
           },
           "implement": {
             "phase": "phase-implement",
-            "withReview": "together",
             "next": {
-              "built": "hold",
+              "built": "review",
               "revise-scope": "scope"
             }
           },
@@ -48,8 +46,9 @@
             "next": {
               "clean": "build-test",
               "next-slice": "implement",
-              "blockers": "implement"
-            }
+              "blockers": "plan"
+            },
+            "withPrevious": "sliced"
           },
           "build-test": {
             "phase": "phase-build-test",
@@ -57,7 +56,13 @@
           },
           "verify": {
             "phase": "phase-verify",
-            "next": "spec-check"
+            "withPrevious": "together",
+            "budget": 2,
+            "next": {
+              "passed": "spec-check",
+              "failed": "implement",
+              "skipped": "spec-check"
+            }
           },
           "spec-check": {
             "phase": "phase-spec-check",
@@ -90,14 +95,6 @@
           "summary": {
             "phase": "phase-summary",
             "next": null
-          },
-          "hold": {
-            "gate": {
-              "kind": "notification",
-              "mode": "inform",
-              "text": "Slice built"
-            },
-            "next": "review"
           }
         }
       },
@@ -111,7 +108,6 @@
         "steps": {
           "implement": {
             "phase": "phase-implement",
-            "withReview": "in-turns",
             "next": {
               "built": "review",
               "revise-scope": "scope"
@@ -189,7 +185,12 @@
           },
           "check-review": {
             "phase": "phase-check-review",
-            "next": "ready"
+            "withPrevious": "together",
+            "budget": 2,
+            "next": {
+              "passed": "ready",
+              "failed": "drafting"
+            }
           },
           "ready": {
             "check": "ready",

@@ -90,7 +90,7 @@ internal static class AnnotationSyncEndpoints
         var result = await handler.Handle(
             new PullAnnotationsQuery(context.GetOwnerScope(), since, page), cancellationToken);
 
-        return SyncResults.From(context, result, Results.Ok);
+        return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }
 
     /// <summary>

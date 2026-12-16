@@ -17,7 +17,7 @@ namespace Backlog.Tests;
 /// CI step with <c>shell: bash</c> on an elevated runner read the "unreadable" folder while the
 /// same tests under <c>pwsh</c> passed. So the process's backup privilege is switched off first
 /// — the product never runs with it on — and the denial is then proved by a listing that must
-/// fail, or the test fails saying why rather than asserting on a folder that was readable.</para>
+/// fail, or the test skips saying why rather than asserting on a folder that was readable.</para>
 ///
 /// <para>Linked by the test projects that use it. Windows only.</para>
 /// </summary>
@@ -25,7 +25,8 @@ namespace Backlog.Tests;
 internal static class ListingDenial
 {
     /// <summary>Denies this process a listing of <paramref name="folder"/> until the answer is
-    /// disposed, or throws where the environment will not let it be denied.</summary>
+    /// disposed, or skips the test where the environment will not let it be denied: there an
+    /// unreadable-folder test would prove nothing.</summary>
     public static IDisposable Deny(DirectoryInfo folder)
     {
         DisableBackupPrivilege();
@@ -39,7 +40,7 @@ internal static class ListingDenial
         if (CanList(folder.FullName))
         {
             denial.Dispose();
-            throw new InvalidOperationException(
+            Assert.Skip(
                 $"Denying the current user ListDirectory on '{folder.FullName}' did not stop this process listing it, " +
                 "so the test cannot make an unreadable folder here. The process reads past the folder's rules, " +
                 "as one with a backup privilege that could not be switched off does.");

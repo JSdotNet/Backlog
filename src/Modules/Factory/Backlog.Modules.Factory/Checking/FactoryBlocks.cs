@@ -2,7 +2,9 @@ namespace Backlog.Modules.Factory.Checking;
 
 /// <summary>
 /// Delivery's building blocks as the factory contract arranges them: each block's flows,
-/// whether every lane of that flow must hold it, and the closed set of outcomes it reports.
+/// whether every lane of that flow must hold it, the closed set of outcomes it reports, and
+/// the one outcome that hands work back when the block is paired (the <b>Hands back</b>
+/// column).
 /// Written down from the <b>Blocks</b> tables of
 /// <c>JSdotNet/devbook:plugins/delivery/resources/engine-contract.md</c> under
 /// <b>The Sequencer</b>; the factory contract names them and never restates them, so a block
@@ -16,6 +18,7 @@ internal static class FactoryBlocks
     public const string UpdateBase = "phase-update-base";
     public const string Scope = "phase-scope";
     public const string Implement = "phase-implement";
+    public const string Drafting = "phase-drafting";
     public const string Review = "phase-review";
     public const string Verify = "phase-verify";
     public const string ReportBack = "phase-report-back";
@@ -25,8 +28,9 @@ internal static class FactoryBlocks
     public const string Notification = "notification";
     public const string PrChecks = "pr-checks";
 
-    /// <summary>One block: the flows it serves, whether it is required, and its outcomes.</summary>
-    public sealed record Block(IReadOnlyList<string> Flows, bool Required, IReadOnlyList<string> Outcomes);
+    /// <summary>One block: the flows it serves, whether it is required, its outcomes, and the
+    /// outcome that hands back to the step before it, or null for a block that never does.</summary>
+    public sealed record Block(IReadOnlyList<string> Flows, bool Required, IReadOnlyList<string> Outcomes, string? HandsBack = null);
 
     private static readonly string[] Both = [FlowCode, FlowSpec];
     private static readonly string[] Code = [FlowCode];
@@ -39,12 +43,12 @@ internal static class FactoryBlocks
         [Scope] = new(Both, true, ["scoped", "escalate"]),
         ["phase-plan"] = new(Code, false, ["planned", "revise-scope"]),
         [Implement] = new(Code, true, ["built", "revise-scope"]),
-        [Review] = new(Code, true, ["clean", "next-slice", "blockers"]),
-        ["phase-build-test"] = new(Code, true, ["green", "red"]),
-        [Verify] = new(Code, false, ["passed", "failed", "skipped"]),
-        ["phase-spec-check"] = new(Code, false, ["aligned", "drift"]),
-        ["phase-drafting"] = new(Spec, true, ["drafted", "revise-scope"]),
-        ["phase-check-review"] = new(Spec, true, ["passed", "failed"]),
+        [Review] = new(Code, true, ["clean", "next-slice", "blockers"], "blockers"),
+        ["phase-build-test"] = new(Code, true, ["green", "red"], "red"),
+        [Verify] = new(Code, false, ["passed", "failed", "skipped"], "failed"),
+        ["phase-spec-check"] = new(Code, false, ["aligned", "drift"], "drift"),
+        [Drafting] = new(Spec, true, ["drafted", "revise-scope"]),
+        ["phase-check-review"] = new(Spec, true, ["passed", "failed"], "failed"),
         [Ready] = new(Both, true, ["ready", "missing"]),
         [PersonalValidation] = new(Both, true, ["approve", "revise", "decline"]),
         [CreatePr] = new(Both, true, ["opened", "skipped"]),
@@ -80,6 +84,10 @@ internal static class FactoryBlocks
 
     /// <summary>Keys that would carry prompt text into a block.</summary>
     public static IReadOnlyList<string> PromptKeys { get; } = ["prompt", "instructions", "brief", "text"];
+
+    /// <summary>The <c>withPrevious</c> modes that pair a step with the one before it;
+    /// <c>in-turns</c>, the default, pairs nothing.</summary>
+    public static IReadOnlyList<string> PairModes { get; } = ["together", "sliced"];
 
     /// <summary>The keys a gate object may carry.</summary>
     public static IReadOnlyList<string> GateKeys { get; } = ["kind", "purpose", "prompt", "show", "mode", "text", "timeout", "approvingReview", "appliesWhen"];

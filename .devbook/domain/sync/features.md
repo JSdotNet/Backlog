@@ -58,7 +58,7 @@ depends-on: [.devbook/domain/sync/features.md#pairing-a-device]
 Work started on one machine is there on the next: each paired device pushes what
 changed on it and pulls what changed elsewhere, in the background. That covers
 tasks and the kinds riding with them, session records, Devbook remarks and subject
-states, and each repository's factory records.
+states, and each repository's autonomy record.
 
 Each device keeps its own store as the canonical copy, so working offline only
 delays when the others find out. Each kind's owner says what syncing means for it,

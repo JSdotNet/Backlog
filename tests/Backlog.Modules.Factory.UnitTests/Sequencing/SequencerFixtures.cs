@@ -6,8 +6,8 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 /// <summary>
 /// The configurations the sequencer suites walk: devbook's own conformance vectors, so a lane
 /// is never one this suite made up. <c>valid-default-lanes</c> is the seed's Feature, Bug and
-/// Spec lanes; <c>valid-every-field</c> carries a conditional approval, a <c>when</c>, a
-/// <c>together</c>, a fact gate, a conditional Personal Validation, and an inform.
+/// Spec lanes; <c>valid-every-field</c> carries a conditional approval, a <c>when</c>, Review
+/// <c>sliced</c> with Implement, a fact gate, a conditional Personal Validation, and an inform.
 /// </summary>
 internal static class SequencerFixtures
 {
@@ -20,6 +20,15 @@ internal static class SequencerFixtures
     /// <summary>Every field the contract defines.</summary>
     public static string EveryField { get; } = Read("valid-every-field.json");
 
+    /// <summary><paramref name="configuration"/> committing <paramref name="autonomy"/>, the
+    /// policy a run pinned on it follows.</summary>
+    public static string WithAutonomy(string configuration, string autonomy)
+    {
+        var parsed = JsonNode.Parse(configuration)!.AsObject();
+        parsed["autonomy"] = JsonNode.Parse(autonomy);
+        return parsed.ToJsonString();
+    }
+
     /// <summary>A run of <paramref name="configuration"/>, at its shared start.</summary>
     public static SequencerRun Run(string configuration, string? target = "plan/factory", string? defaultBranch = "main", string level = "assisted") => new()
     {
@@ -27,7 +36,7 @@ internal static class SequencerFixtures
         Worktree = @"D:\Repos\Example",
         Repository = "JSdotNet/Example",
         RepositoryAlias = "example",
-        Version = 1,
+        Version = "c1",
         Configuration = configuration,
         Level = level,
         Ceiling = level,

@@ -1,6 +1,28 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
+/// The kinds of factory record the wire has known, and the one it still carries. A repository's
+/// lanes now live in its own <c>.devbook/factory.json</c> and change only through a pull request
+/// (local ADR 0081 as amended), so kind <see cref="Configuration"/> no longer replicates: the
+/// service takes none on a push and hands none out on a pull, and a document already stored under
+/// it is left in place, unread. Kind <see cref="Autonomy"/> still travels through the same
+/// container and route.
+/// </summary>
+public static class FactoryRecordKinds
+{
+    /// <summary>The lanes, as the versioned store kept them: retired from replication.</summary>
+    public const string Configuration = "configuration";
+
+    /// <summary>The autonomy record: one version, the record as JSON.</summary>
+    public const string Autonomy = "autonomy";
+
+    /// <summary>Whether <paramref name="change"/> is of the one kind that still replicates. A
+    /// change with no record, as a caller's JSON may leave it, does not.</summary>
+    public static bool Replicates(FactoryConfigurationChange? change) =>
+        string.Equals(change?.Configuration?.Kind, Autonomy, StringComparison.Ordinal);
+}
+
+/// <summary>
 /// One valid version of a repository's factory configuration as it crosses the wire (local ADR
 /// 0081 §1): its number, the configuration itself as the JSON text devbook's factory contract
 /// shapes, who saved it and when, and the version it restored when it was a revert.
@@ -25,17 +47,17 @@ public sealed record FactoryConfigurationVersionPayload(
 
 /// <summary>
 /// A repository's factory record as it crosses the wire: which repository, which record kind,
-/// and its valid versions, oldest first. Kind <c>configuration</c> is the lanes. Kind
-/// <c>autonomy</c> is the autonomy record, under its own id in the same container: one version
-/// whose configuration text is the record as JSON, so this project still sees nothing of its
-/// shape (local ADR 0081 §1).
+/// and its valid versions, oldest first. Kind <c>autonomy</c> is the autonomy record, under its
+/// own id in the container: one version whose configuration text is the record as JSON, so this
+/// project still sees nothing of its shape (local ADR 0081 §1). Kind <c>configuration</c>, the
+/// lanes, no longer replicates — see <see cref="FactoryRecordKinds"/>.
 /// <para>
 /// No owner and no device id, for the reason <see cref="TaskChange"/> gives: both come from the
 /// caller's validated token.
 /// </para>
 /// </summary>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
-/// <param name="Kind">The record kind: <c>configuration</c> or <c>autonomy</c>.</param>
+/// <param name="Kind">The record kind: <c>autonomy</c>; <c>configuration</c> is retired.</param>
 /// <param name="Versions">Every valid version this device keeps, oldest first.</param>
 public sealed record FactoryConfigurationPayload(
     string RepositoryAlias,

@@ -69,11 +69,18 @@ public sealed partial class RefreshConnectorTokenCommandHandler(
             return await Replayed(presented.FamilyId, cancellationToken);
         }
 
+        // One description for both, so the answer does not say which; a generation the client
+        // has moved past is coded by its rule.
+        const string ExpiredOrRevoked = "The refresh token has expired or was revoked.";
         var now = clock.GetUtcNow();
-        if (presented.HasExpired(now)
-            || !ConnectorClient.GenerationOutlivesNothingEarlier.Check((presented.ClientGeneration, client.Generation)))
+        if (presented.HasExpired(now))
         {
-            return ConnectorTokenGrants.InvalidGrant("The refresh token has expired or was revoked.");
+            return ConnectorTokenGrants.InvalidGrant(ExpiredOrRevoked);
+        }
+
+        if (!ConnectorClient.GenerationOutlivesNothingEarlier.Check((presented.ClientGeneration, client.Generation)))
+        {
+            return ConnectorTokenGrants.InvalidGrant(ConnectorClient.GenerationOutlivesNothingEarlier, ExpiredOrRevoked);
         }
 
         // A change of owner or resource retires what was granted under the old one.
