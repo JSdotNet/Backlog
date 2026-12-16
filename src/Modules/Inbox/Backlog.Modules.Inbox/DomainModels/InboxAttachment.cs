@@ -1,5 +1,4 @@
 using System.Globalization;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.DomainModels;
@@ -21,7 +20,7 @@ namespace Backlog.Modules.Inbox.DomainModels;
 /// <see cref="InboxItem.MarkAttachmentFailed"/>.
 /// </para>
 /// </summary>
-public sealed record InboxAttachment : IValueObject
+public sealed record InboxAttachment
 {
     private InboxAttachment(
         Guid id,

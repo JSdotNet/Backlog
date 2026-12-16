@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Tasks;
@@ -21,7 +20,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// the aggregate holds one.
 /// </para>
 /// </summary>
-public sealed record AgendaTime : IValueObject
+public sealed record AgendaTime
 {
     /// <summary>What a start written without a duration means.</summary>
     public const int DefaultDurationMinutes = 30;

@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 
-using Backlog.SharedKernel.Domain;
-
+using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
@@ -235,7 +234,7 @@ public sealed record AgentSession(
     DateTimeOffset LastActivityAt,
     AgentSessionState State,
     int? TurnCount,
-    AgentSessionOrigin Origin) : IEntity
+    AgentSessionOrigin Origin) : IEntity<string>
 {
     /// <summary>
     /// The repository this product places the session in — <c>owner/name</c>, from
@@ -581,7 +580,7 @@ public enum AgentSessionDetail
 public sealed record AgentSessionCatalog(
     IReadOnlyList<AgentSession> Sessions,
     IReadOnlyList<string> Unreadable,
-    int Discovered) : IValueObject
+    int Discovered)
 {
     /// <summary>
     /// A reading that describes fewer sessions than exist says how many exist

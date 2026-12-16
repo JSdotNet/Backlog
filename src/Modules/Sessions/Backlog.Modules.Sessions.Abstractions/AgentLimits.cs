@@ -1,5 +1,3 @@
-using Backlog.SharedKernel.Domain;
-
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
@@ -21,7 +19,7 @@ public sealed record AgentLimitSettings(
     long? ItemCapTokens,
     bool KillSwitch,
     DateTimeOffset? KillSwitchSetAt,
-    IReadOnlyDictionary<string, DateTimeOffset> ResumedAt) : IValueObject
+    IReadOnlyDictionary<string, DateTimeOffset> ResumedAt)
 {
     /// <summary>No budget, no cap, the kill switch off and no repository ever resumed.</summary>
     public static AgentLimitSettings None { get; } =
@@ -50,7 +48,7 @@ public enum DispatchedSessionOutcome
 /// <param name="FailuresInRow">The dispatched sessions that failed in a row; at least
 /// <see cref="AgentLimits.FailuresToPause"/>.</param>
 /// <param name="Since">When the last of them was requested.</param>
-public sealed record PausedRepository(string Repository, int FailuresInRow, DateTimeOffset Since) : IValueObject;
+public sealed record PausedRepository(string Repository, int FailuresInRow, DateTimeOffset Since);
 
 /// <summary>
 /// Backlog's limits as they stand (local ADR 0080 §4–§6,
@@ -71,7 +69,7 @@ public sealed record AgentLimitsReading(
     long? SpentTodayTokens,
     IReadOnlyDictionary<Guid, long> SpentByEntry,
     IReadOnlyList<PausedRepository> Paused,
-    DateOnly Day) : IValueObject
+    DateOnly Day)
 {
     /// <summary>Whether the day's spend has reached the budget.</summary>
     public bool BudgetReached =>

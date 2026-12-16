@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using Backlog.SharedKernel.Domain;
 
 using JSdotNet.Domain.Rules;
 
@@ -77,7 +76,7 @@ public sealed record SessionTitleReading(
     PlanState? State,
     int? Step,
     string Shown,
-    string Raw) : IValueObject;
+    string Raw);
 
 /// <summary>
 /// Reading a session's title for its purpose and plan. A pure function over the

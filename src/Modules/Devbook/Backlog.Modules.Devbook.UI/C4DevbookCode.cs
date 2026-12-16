@@ -156,14 +156,50 @@ public sealed partial class C4DevbookCode(CSharpCodeReader reader, IFolderEditor
             IsPublic = type.Accessibility == CodeAccessibility.Public,
             IsNested = type.ContainingType is not null,
             IsEnum = type.Kind == CodeTypeKind.Enum,
-            Role = RoleOf(type.BaseList)
+            Role = RoleOf(type)
         };
     }
 
     /// <summary>
+    /// The part a type plays: the one its base list names (<see cref="RoleOf(IEnumerable{string})"/>),
+    /// else a value object by the record convention of local ADR 0079 §11, which carries no
+    /// marker — a <c>record</c> or <c>record struct</c> with a static <c>Create</c> that
+    /// returns <c>Result&lt;T&gt;</c> of itself.
+    /// </summary>
+    public static C4CodeRole RoleOf(CodeType type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+
+        var named = RoleOf(type.BaseList);
+        if (named != C4CodeRole.None) return named;
+
+        var self = MarkerName(type.Name);
+        return type.Kind is CodeTypeKind.Record or CodeTypeKind.RecordStruct && type.Members.Any(member => IsFactoryOf(member, self))
+            ? C4CodeRole.ValueObject
+            : C4CodeRole.None;
+    }
+
+    /// <summary><c>static Create(...) : Result&lt;Self&gt;</c>, the return type read off the
+    /// signature as written, namespaces and a trailing <c>?</c> taken off.</summary>
+    private static bool IsFactoryOf(CodeMember member, string self)
+    {
+        if (member is not { Kind: CodeMemberKind.Method, Name: "Create" } || !member.Modifiers.Contains("static")) return false;
+
+        var arrow = member.Signature.LastIndexOf(") : ", StringComparison.Ordinal);
+        if (arrow < 0) return false;
+
+        var returned = member.Signature[(arrow + 4)..].Trim().TrimEnd('?');
+        var open = returned.IndexOf('<', StringComparison.Ordinal);
+        if (open < 0 || !returned.EndsWith('>') || MarkerName(returned) != "Result") return false;
+
+        return MarkerName(returned[(open + 1)..^1]) == self;
+    }
+
+    /// <summary>
     /// The part a base list names a type for, read from the markers' names alone —
-    /// <c>IAggregateRoot</c> or <c>AggregateRoot&lt;TId&gt;</c> a root, <c>IEntity</c>
-    /// or <c>Entity&lt;TId&gt;</c> an entity, <c>IValueObject</c> or
+    /// <c>IAggregateRoot</c>, <c>AggregateRoot&lt;TId&gt;</c> or
+    /// <c>ImmutableAggregateRoot&lt;TSelf, TId&gt;</c> a root, <c>IEntity</c>,
+    /// <c>IEntity&lt;TId&gt;</c> or <c>Entity&lt;TId&gt;</c> an entity, <c>IValueObject</c> or
     /// <c>ValueObject</c> a value object — with type arguments, a namespace and
     /// <c>global::</c> taken off, since syntax cannot say which marker type is meant.
     /// A root marker wins over the others.
@@ -177,7 +213,7 @@ public sealed partial class C4DevbookCode(CSharpCodeReader reader, IFolderEditor
         {
             var named = name switch
             {
-                "IAggregateRoot" or "AggregateRoot" => C4CodeRole.Root,
+                "IAggregateRoot" or "AggregateRoot" or "ImmutableAggregateRoot" => C4CodeRole.Root,
                 "IEntity" or "Entity" => C4CodeRole.Entity,
                 "IValueObject" or "ValueObject" => C4CodeRole.ValueObject,
                 _ => C4CodeRole.None

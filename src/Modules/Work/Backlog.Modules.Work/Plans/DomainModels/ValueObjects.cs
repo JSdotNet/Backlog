@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 
-using Backlog.SharedKernel.Domain;
 
 using JSdotNet.Domain.Rules;
 
@@ -17,7 +16,7 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 /// possible piece of work indistinguishable from no work at all.
 /// </para>
 /// </summary>
-public sealed record PlannedWindow : IValueObject
+public sealed record PlannedWindow
 {
     /// <summary>A window ends on or after the day it starts (local ADR 0079).</summary>
     public static readonly Guard<(DateOnly Start, DateOnly End)> AWindowDoesNotEndBeforeItStarts =
@@ -94,7 +93,7 @@ public sealed record PlannedWindow : IValueObject
 /// broken plan.
 /// </para>
 /// </summary>
-public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
+public sealed class RepositoryScope : IEquatable<RepositoryScope>
 {
     /// <summary>Each alias is held once, trimmed and lower-cased, in one order whatever order it was typed in (local ADR 0079).</summary>
     public static readonly Effect ScopeAliasesAreNormalizedAndDistinct = Rule.Effect("work.plan.scope-aliases-are-normalized-and-distinct");
@@ -170,7 +169,7 @@ public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
 /// release every time someone invents a workstream.
 /// </para>
 /// </summary>
-public sealed record PlanningLane : IValueObject
+public sealed record PlanningLane
 {
     /// <summary>A blank lane is the default lane, and any other name is kept as written, trimmed (local ADR 0079).</summary>
     public static readonly Guard<string?> ABlankLaneIsTheDefaultLane = Rule.Guard<string?>(
