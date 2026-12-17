@@ -360,7 +360,7 @@ public class ModuleBoundaryTests
     /// Inside it the edge runs one way: the library renders the kernel's
     /// Markdown and metadata parsers, and the kernel references nothing but
     /// <c>JSdotNet.Domain</c>, the self-contained library under <c>src/Libraries</c>
-    /// that holds the <c>Result</c> union (local ADR 0079).
+    /// that brings the <c>Result</c> union along from <c>JSdotNet.Results</c> (local ADR 0079).
     /// </summary>
     [Fact]
     public void Nothing_in_core_depends_on_the_solution()
@@ -372,7 +372,7 @@ public class ModuleBoundaryTests
         foreach (var project in core)
         {
             // The kernel's one edge leaves the solution's own code: JSdotNet.Domain, the
-            // self-contained library its Result union lives in (local ADR 0079).
+            // self-contained library its Result union comes through (local ADR 0079).
             HashSet<string> allowed = project.Name switch
             {
                 "Backlog.UI.Components.csproj" => new(StringComparer.OrdinalIgnoreCase) { "Backlog.SharedKernel" },

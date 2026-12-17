@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using System.Reflection;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;

@@ -106,7 +106,7 @@ public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, I
 
         if (!Lengths.TryGetValue(length.Trim(), out var named))
         {
-            throw McpFailure.From(JSdotNet.Domain.Results.Error.Validation(
+            throw McpFailure.From(JSdotNet.Results.Error.Validation(
                 "work.iteration_length_unknown",
                 $"'{length}' is not an iteration length. Use day, week, two-weeks or month, or leave it out for the person's own."));
         }

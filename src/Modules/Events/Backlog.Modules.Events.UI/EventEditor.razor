@@ -722,7 +722,7 @@
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // Qualified: inside the editor, Error is the field-error lookup.
-            return global::JSdotNet.Domain.Results.Error.Unexpected("events_editor.write_threw", threw + exception.Message);
+            return global::JSdotNet.Results.Error.Unexpected("events_editor.write_threw", threw + exception.Message);
         }
         finally
         {

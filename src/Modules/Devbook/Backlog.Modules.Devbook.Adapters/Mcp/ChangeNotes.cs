@@ -1,7 +1,7 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 namespace Backlog.Modules.Devbook.Adapters.Mcp;
 

@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Goals.Rules;
 using Backlog.SharedKernel;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 namespace Backlog.Modules.Work.Abstractions.Goals;
 

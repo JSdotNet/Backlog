@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using JSdotNet.Domain.Rules;
+using JSdotNet.Results;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -185,7 +186,8 @@ public class RuleCatalogGeneratorTests
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Select(path => MetadataReference.CreateFromFile(path))
-            .Append(MetadataReference.CreateFromFile(typeof(Rule).Assembly.Location));
+            .Append(MetadataReference.CreateFromFile(typeof(Rule).Assembly.Location))
+            .Append(MetadataReference.CreateFromFile(typeof(Result).Assembly.Location));
 
         var compilation = CSharpCompilation.Create(
             assemblyName,

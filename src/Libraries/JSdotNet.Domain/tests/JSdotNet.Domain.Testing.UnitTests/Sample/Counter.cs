@@ -1,6 +1,6 @@
 using JSdotNet.Domain.Entities;
-using JSdotNet.Domain.Results;
 using JSdotNet.Domain.Rules;
+using JSdotNet.Results;
 
 namespace JSdotNet.Domain.Testing.UnitTests.Sample;
 

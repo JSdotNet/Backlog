@@ -533,7 +533,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             .SpotAsync(new Backlog.Modules.Events.Abstractions.SpotKnowledgeEventDto("Techorama 2026", null, null, null, null, null, null), ct);
         var noteId = Guid.NewGuid();
         var change = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments.ToChange(
-            new Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Domain.Results.Ok<Backlog.Modules.Events.Abstractions.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
+            new Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Abstractions.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
             new DateTimeOffset(2026, 10, 27, 9, 40, 0, TimeSpan.Zero));
         var record = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1);
 

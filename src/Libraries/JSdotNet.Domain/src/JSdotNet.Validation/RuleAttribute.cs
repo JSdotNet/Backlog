@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using JSdotNet.Domain.Results;
 using JSdotNet.Domain.Rules;
+using JSdotNet.Results;
 
 namespace JSdotNet.Validation;
 

@@ -146,6 +146,8 @@ public sealed class DevbookPaneBrainInboxQueueTests
 
         component.WaitForAssertion(() =>
         {
+            // The status first: a move the disk refused says why there, and no task is made.
+            Assert.Contains("The original is in archive/processed/meeting 01-10-2026.md.", component.Find("[data-testid='brain-inbox-status']").TextContent, StringComparison.Ordinal);
             var (path, lines, life) = Assert.Single(pickup.Batches);
             Assert.Equal("archive/processed/meeting 01-10-2026.md", path);
             Assert.Equal(["Grootboek — Amsterdam"], lines);

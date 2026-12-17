@@ -3,7 +3,7 @@ using System.Globalization;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 using ModelContextProtocol.Server;
 

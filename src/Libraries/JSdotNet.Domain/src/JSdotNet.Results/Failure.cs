@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace JSdotNet.Domain.Results;
+namespace JSdotNet.Results;
 
 /// <summary>
 /// The failure case of a <see cref="Result"/>: one <see cref="Results.Error"/>

@@ -1,6 +1,4 @@
-using JSdotNet.Domain.Results;
-
-namespace JSdotNet.Domain.UnitTests.Results;
+namespace JSdotNet.Results.UnitTests;
 
 /// <summary>An error is data: a stable code, a message a person can read, and a coarse kind.</summary>
 public class ErrorTests

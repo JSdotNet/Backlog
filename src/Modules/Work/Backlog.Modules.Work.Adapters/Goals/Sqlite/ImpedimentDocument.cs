@@ -191,7 +191,7 @@ internal sealed record HeldBackItemDocument
             Plan = item.PlanTag
         };
 
-    public JSdotNet.Domain.Results.Result<HeldBackItem> ToItem() =>
+    public JSdotNet.Results.Result<HeldBackItem> ToItem() =>
         Kind is { } kind
             ? HeldBackItem.Of(kind, TaskId, Repository, Number, Plan)
             : GoalsErrors.HeldBackItemWithoutIdentity();

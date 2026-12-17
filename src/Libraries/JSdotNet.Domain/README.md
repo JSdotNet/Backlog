@@ -2,8 +2,9 @@
 
 Domain building blocks for .NET applications:
 
-- `JSdotNet.Domain.Results` — `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Failure` and `Error`: the
-  outcome of an operation that can fail for a reason the caller is expected to handle, as a C#
+- `JSdotNet.Results`, a package of its own that depends on nothing and that `JSdotNet.Domain`
+  brings along — `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Failure` and `Error`: the outcome of
+  an operation that can fail for a reason the caller is expected to handle, as a C#
   union read with an exhaustive `switch`. A result is `Ok` (or `Ok<T>`, holding the value) or a
   `Failure` carrying one `Error` or more, in the order they were found; `Error` is a record struct,
   not a case. Returning an `Error`, or an `ImmutableArray<Error>`, where a result is expected
@@ -18,11 +19,26 @@ Domain building blocks for .NET applications:
   ```
 
   CS8509 is an error, so a switch that misses the `Failure` arm does not build.
-- `JSdotNet.Domain.Entities` — `IEntity<TId>`, `Entity<TId>` (equal by type and id),
-  `IAggregateRoot` and `AggregateRoot<TId>` with its `Version` concurrency token and the domain
-  events its behaviour raises — each an `IDomainEvent`, handed to the saving caller by
-  `DequeueEvents()` — and `ImmutableAggregateRoot<TSelf, TId>`, its immutable counterpart
-  (below).
+
+  The package carries its Roslyn analyzers, so taking it, or `JSdotNet.Domain`, switches them on:
+
+  | Id | Default | Reports |
+  | --- | --- | --- |
+  | `JSRES001` | error | A cast of a `Result` or `Result<T>`'s `Value`, typed `object?`, to `Ok`, `Ok<T>`, `Failure` or `Error`, which throws when the result holds another case; an `as` is not reported |
+  | `JSRES002` | error | A `switch` statement over a `Result` or `Result<T>`, or over its `Value`, with a label that names `Ok`, `Ok<T>`, `Failure` or `Error`: CS8509 checks a `switch` expression only |
+
+  Neither follows a `Value` kept in a variable first. Both read generated code too, because the
+  `@code` of a `.razor` file compiles as generated code.
+  A project that references `JSdotNet.Results` by `ProjectReference` adds
+  `src/JSdotNet.Results.Analyzers` as an `Analyzer` reference itself.
+- `JSdotNet.Domain.Entities` — three markers with no member, `IEntity`, `IAggregateRoot` and
+  `IDomainEvent`, and the types that carry state:
+  - `IEntity<TId>`, an `IEntity` with its `Id`, and `Entity<TId>`, equal by type and id.
+  - `IVersionedAggregateRoot`, an `IAggregateRoot` with a `Version` concurrency token and the
+    domain events its behaviour raised, which `DequeueEvents()` hands to the saving caller.
+  - `AggregateRoot<TId>` and its immutable counterpart `ImmutableAggregateRoot<TSelf, TId>`
+    (below), which both implement it. An aggregate that needs neither a version nor events
+    carries `IAggregateRoot` alone.
 - `JSdotNet.Domain.Rules` — named rules. `Rule.Guard<T>(id, predicate, message)` rejects a
   change: `Enforce` returns a `Result` whose `Failure` carries an `Error` coded by the rule id, `Check` answers the same
   question for callers that only read. `Rule.Effect(id)` makes a change happen through a
@@ -31,7 +47,8 @@ Domain building blocks for .NET applications:
   value replaces a value, such as a record updated with `with`, and returns it. A rule id is
   `<context>.<aggregate>.<rule>` in kebab case, as `work.task.status-lifecycle`.
 
-- Analyzers, shipped in the package under `analyzers/dotnet/cs` and on as soon as it is taken:
+- Analyzers, shipped in the `JSdotNet.Domain` package under `analyzers/dotnet/cs` and on as soon
+  as it is taken:
 
   | Id | Severity | Reports |
   | --- | --- | --- |
@@ -66,12 +83,12 @@ public Result ChangeStatus(EntryStatus target)
 }
 ```
 
-The package carries a source generator that writes a `RuleCatalog` into every assembly declaring
-a rule as a static field or property: each rule's id, declaring type and member. A rule it cannot
-list (an id that is not a constant, a generic declaring type, an instance member) or an id declared
-twice is a warning, `JSDOMGEN001` to `JSDOMGEN003`. A project that references `JSdotNet.Domain` by
-`ProjectReference` adds `src/JSdotNet.Domain.Generators` as an `Analyzer` reference itself;
-analyzers do not flow across project references.
+The `JSdotNet.Domain` package carries a source generator that writes a `RuleCatalog` into every
+assembly declaring a rule as a static field or property: each rule's id, declaring type and
+member. A rule it cannot list (an id that is not a constant, a generic declaring type, an
+instance member) or an id declared twice is a warning, `JSDOMGEN001` to `JSDOMGEN003`. A project
+that references `JSdotNet.Domain` by `ProjectReference` adds `src/JSdotNet.Domain.Generators` as an
+`Analyzer` reference itself; analyzers do not flow across project references.
 
 ## Immutable aggregates and value objects
 
@@ -102,7 +119,7 @@ public sealed record Booking : ImmutableAggregateRoot<Booking, BookingId>
 - `Version` is the concurrency token persistence sets (`protected init`); behaviour never moves it.
 - `PendingEvents` is an `ImmutableArray<IDomainEvent>`. `Raise(event)` returns a copy with the event
   appended and leaves the receiver as it was; `DequeueEvents()` returns the pending events and a
-  copy with none. `IAggregateRoot.DomainEvents` is `PendingEvents`.
+  copy with none. `IVersionedAggregateRoot.DomainEvents` is `PendingEvents`.
 - Equality is the type and `Id` alone, so two versions of one aggregate are the same aggregate. A
   screen deciding whether to refresh compares `Version`. C# writes a field-by-field equality into
   every record, so a subtype with state of its own declares the two members above to keep it on
@@ -254,15 +271,15 @@ public sealed class BookingRulesAreProved()
 
 ## Where it lives
 
-The package incubates in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), its first
-consumer, and is meant to move to [JSdotNet/app-defaults](https://github.com/JSdotNet/app-defaults)
-and be published from there. Until then it is packable but not published.
+These packages incubate in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), their first
+consumer, and are meant to move to [JSdotNet/app-defaults](https://github.com/JSdotNet/app-defaults)
+and be published from there. Until then they are packable but not published.
 
 This folder is self-contained so it can move as is: its own `JSdotNet.Domain.slnx`,
 `Directory.Build.props`, `Directory.Packages.props` and `global.json`, none of which imports
 anything from the repository around it. `JSdotNet.Domain.ArchitectureTests` fails when a project
 here references a `Backlog.*` project, a package this folder's `Directory.Packages.props` does
-not declare, or a path outside the folder. Every later `JSdotNet.Domain*` or
+not declare, or a path outside the folder. Every later `JSdotNet.Results*`, `JSdotNet.Domain*` or
 `JSdotNet.Validation*` package and its tests go in this folder too.
 
 ```powershell

@@ -20,6 +20,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\JSdotNet.Validation\JSdotNet.Validation.csproj" />
+    <ProjectReference Include="..\JSdotNet.Results.Analyzers\JSdotNet.Results.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

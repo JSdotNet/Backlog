@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Roslyn rules over JSdotNet.Results: how a Result is
+    read. Not a package of its own: the JSdotNet.Results package carries it under
+    analyzers/dotnet/cs, so taking the package switches the rules on.
+
+    netstandard2.0, because an analyzer loads into whichever compiler builds the
+    consumer, an IDE's included. It builds against the Microsoft.CodeAnalysis of
+    the SDK global.json pins, so a compiler older than that one refuses it; the
+    JSdotNet.Results package needs that SDK anyway for the C# 15 Result union.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>JSdotNet.Results.Analyzers</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+</Project>

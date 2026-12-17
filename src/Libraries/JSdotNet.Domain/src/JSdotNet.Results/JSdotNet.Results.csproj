@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Result union and its errors, in a package of their own so
+    code with no domain model can return a Result without taking JSdotNet.Domain.
+    It depends on nothing. Packable, but not published yet, like JSdotNet.Domain.
+  -->
+  <PropertyGroup>
+    <RootNamespace>JSdotNet.Results</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>JSdotNet.Results</PackageId>
+    <Description>Result and Result&lt;T&gt; as C# unions of Ok and Failure: the outcome of an operation that can fail for a reason the caller handles, carrying one coded Error or more.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!--
+    The package carries its analyzers (JSRES001-002) under analyzers/dotnet/cs, so
+    taking the package switches them on. Built first, never referenced as a library,
+    and never a dependency of the package.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\JSdotNet.Results.Analyzers\JSdotNet.Results.Analyzers.csproj"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackResultsAnalyzers</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <Target Name="PackResultsAnalyzers">
+    <MSBuild Projects="..\JSdotNet.Results.Analyzers\JSdotNet.Results.Analyzers.csproj"
+             Targets="GetTargetPath"
+             Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="ResultsAnalyzerAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(ResultsAnalyzerAssembly)" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

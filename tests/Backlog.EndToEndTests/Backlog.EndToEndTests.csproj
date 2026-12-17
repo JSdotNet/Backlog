@@ -7,7 +7,7 @@
      README.md beside this file says how to run them. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Reaches no JSdotNet.Domain, so it takes no global using of its Result namespace. -->
+  <!-- Reaches no JSdotNet.Domain, so it takes no global using of JSdotNet.Results. -->
   <PropertyGroup>
     <UseJSdotNetDomainResults>false</UseJSdotNetDomainResults>
   </PropertyGroup>

@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
-using JSdotNet.Domain.Results;
 
-namespace JSdotNet.Domain.UnitTests.Results;
+namespace JSdotNet.Results.UnitTests;
 
 /// <summary>
 /// The failure case of the result union: one error or

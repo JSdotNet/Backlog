@@ -594,7 +594,7 @@ public sealed class RunCaptureCommandHandlerTests
         [.. Enumerable.Range(0, count).Select(index =>
             Entry($"{prefix}{index}") with { Target = target, PublishedAt = Now.AddHours(-1 - index) })];
 
-    private static Task<JSdotNet.Domain.Results.Result<CaptureRunResultDto>> Run(
+    private static Task<JSdotNet.Results.Result<CaptureRunResultDto>> Run(
         MonitoredSource source, ICaptureDelivery delivery, ICaptureTargetLedger ledger, params ICaptureSourceAdapter[] adapters) =>
         new RunCaptureCommandHandler(new FakeSettings(), OfferingEverything, adapters, delivery, new FakeLog(), ledger, new FakeTimeProvider(Now))
             .Handle(new RunCaptureCommand(source), TestContext.Current.CancellationToken);
