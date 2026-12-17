@@ -1719,6 +1719,19 @@ public sealed class SyncLinkedTasksTests
             task.DevbookReferences);
     }
 
+    [Fact]
+    public async Task A_reference_the_person_removed_returns_while_the_source_names_it()
+    {
+        _connector.Items.Add(Item("I_1") with { References = [".devbook/domain/tasks/features.md"] });
+        await SyncAsync();
+        var task = Assert.Single(_tasks.Entries.Values);
+        task.SetDevbookReferences([]);
+
+        await SyncAsync();
+
+        Assert.Equal([".devbook/domain/tasks/features.md"], task.DevbookReferences);
+    }
+
     /// <summary>A reference the task already holds — in any spelling that normalises
     /// to it — is no change, so the quiet sync stays quiet.</summary>
     [Fact]

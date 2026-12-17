@@ -5751,9 +5751,9 @@
         State.RepositoryFor(row)?.Alias
         ?? (string.IsNullOrWhiteSpace(row.PreviewArea) ? UnfiledSection : row.PreviewArea!);
 
-    /// <summary>The section order, as the XML doc on <c>DependencyOptions</c>
-    /// spells it out. Only sections that actually have a candidate survive, and
-    /// "Unfiled" is last whether or not anything else came before it.</summary>
+    /// <summary>The sections <paramref name="candidates"/> fall in, in the order they are drawn.
+    /// Only a section with a candidate is named.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-dependency-picker-groups-entries-by-where-they-are-filed</remarks>
     private IReadOnlyList<string> DependencySections(IReadOnlyList<EntryRow> candidates)
     {
         var present = candidates.Select(SectionOf).ToHashSet(StringComparer.Ordinal);

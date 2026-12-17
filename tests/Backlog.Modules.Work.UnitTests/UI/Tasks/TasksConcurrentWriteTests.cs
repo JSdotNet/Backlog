@@ -143,6 +143,32 @@ public sealed class TasksConcurrentWriteTests
         Assert.Contains(host.Toasts.Visible, toast => toast.TestId == "entry-changed-elsewhere");
     }
 
+    /// <summary>The title and metadata lines merge as one: with a change to each, the
+    /// reader's version of both stands, and the reader is told to look.</summary>
+    [Fact]
+    public async Task A_rename_here_and_a_status_change_elsewhere_keep_the_readers_lines()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync("# Draft the rollout\n`task` `!ready`\n\nFirst paragraph.\n");
+
+        host.State.BeginEdit(row);
+        host.State.OnRawTextInput(row, "# Draft the rollout plan\n`task` `!ready`\n\nFirst paragraph.\n");
+
+        var elsewhere = host.EntriesElsewhere();
+        var entry = (await elsewhere.ListAsync(TestContext.Current.CancellationToken)).Single(e => e.Id == row.Id);
+        var theirs = EntryTextParser.ToRawText(entry).Replace("`!ready`", "`!in-progress`", StringComparison.Ordinal);
+        Assert.IsNotType<Failure>((await elsewhere.SaveFromTextAsync(entry.Id, theirs, entry.Order, cancellationToken: TestContext.Current.CancellationToken)).Value);
+        await host.State.ReloadFromStoreAsync();
+
+        await host.State.EndEditAsync(row);
+
+        var stored = (await host.EntriesElsewhere().ListAsync(TestContext.Current.CancellationToken)).Single(e => e.Id == row.Id);
+        Assert.Equal("Draft the rollout plan", stored.Title);
+        Assert.Equal(EntryStatus.Ready, stored.Status);
+
+        Assert.Contains(host.Toasts.Visible, toast => toast.TestId == "entry-changed-elsewhere");
+    }
+
     /// <summary>What <c>TrackerTools.CommentAsync</c> writes: a dated line appended
     /// to the parent text, through a use-case graph the list does not share.</summary>
     private static async Task CommentFromElsewhereAsync(TasksPaneHost host, Guid id)

@@ -966,7 +966,7 @@ A sync SHALL keep the day a person marked a linked task blocked when the source 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.An_items_references_become_its_tasks_devbook_references_and_one_naming_no_page_is_skipped, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.The_sources_references_are_added_to_the_tasks_and_never_removed]
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.An_items_references_become_its_tasks_devbook_references_and_one_naming_no_page_is_skipped, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.The_sources_references_are_added_to_the_tasks_and_never_removed, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_reference_the_person_removed_returns_while_the_source_names_it]
 ```
 
 A sync SHALL add each devbook page or chapter its item names to the linked task's references, and SHALL NOT remove any.
@@ -982,6 +982,13 @@ A sync SHALL add each devbook page or chapter its item names to the linked task'
 - **Given** an item whose references hold "not a page"
 - **When** the sync brings it in
 - **Then** its task carries no reference for it
+
+#### Scenario: A reference the person removed returns while the source names it
+
+- **Given** a linked task whose item names a page
+- **And** the person removed that reference from the task
+- **When** the sync runs
+- **Then** the task holds the reference again
 
 ### Requirement: A source dependency links two linked tasks
 
@@ -1011,7 +1018,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_waits_on_the_source_drops_is_removed_and_the_persons_own_dependency_stays]
 ```
 
-A sync SHALL remove a linked task's dependency when the source no longer names it, and SHALL NOT remove one the person added.
+A sync SHALL remove a linked task's dependency when the source no longer names it, and SHALL keep every dependency the source never named.
 
 #### Scenario: A waits on the source drops is removed and the persons own dependency stays
 
@@ -1047,7 +1054,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_closed_item_is_ticked_off_on_the_local_day_the_source_finished_it, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_closed_item_without_a_finish_day_is_ticked_off_today]
 ```
 
-A sync SHALL tick off the task of a finished item on the day the source finished it in the person's time zone, or on today when the source names no day.
+When a sync moves a task that is not ticked off to Done, it SHALL tick it off on the source's finish day in the person's time zone, or on today when the source names none.
 
 #### Scenario: A closed item is ticked off on the local day the source finished it
 
@@ -1923,7 +1930,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_offers_the_other_entries_and_writes_their_ids, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_excludes_completed_entries, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
 ```
 
-The dependency picker SHALL offer every other entry saved in the backlog that is not completed, whatever the filter bar leaves in the list.
+The dependency picker SHALL offer every other entry saved in the backlog that is not ticked off, whatever the filter bar leaves in the list.
 
 #### Scenario: The dependency picker reaches past the repository filter
 
@@ -1934,18 +1941,18 @@ The dependency picker SHALL offer every other entry saved in the backlog that is
 
 #### Scenario: The dependency picker excludes completed entries
 
-- **Given** a completed entry
+- **Given** an entry that is ticked off
 - **When** the person opens the picker on another entry
-- **Then** the completed entry is not offered
+- **Then** the ticked entry is not offered
 
 ### Requirement: The dependency picker groups entries by where they are filed
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_names_each_options_repository, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_names_each_options_repository, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_orders_its_sections, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
 ```
 
-The dependency picker SHALL group its entries by repository, else by area, else under Unfiled, listing the scope's repositories first, then the others in configured order, then the areas by name, then Unfiled.
+The dependency picker SHALL group its entries by configured repository, else area, else Unfiled, listing the scope's repositories first, then the others in configured order, the areas by name and Unfiled last.
 
 #### Scenario: The dependency picker names each options repository
 
@@ -1953,13 +1960,20 @@ The dependency picker SHALL group its entries by repository, else by area, else 
 - **And** one under the area `chores` alone
 - **And** one under neither
 - **When** the person opens the picker
-- **Then** they are listed under `backlog`, `chores` and Unfiled, in that order
+- **Then** they are listed under `backlog`, `chores` and Unfiled
 
 #### Scenario: The scope's repository leads
 
 - **Given** the scope holds `backlog` only
 - **When** the person opens the picker
 - **Then** the `backlog` section comes before the `docs` section
+
+#### Scenario: The dependency picker orders its sections
+
+- **Given** `backlog`, `docs` and `site` configured in that order, with `site` in scope
+- **And** open entries in each, under the areas `errands` and `chores`, and under neither
+- **When** the person opens the picker
+- **Then** the sections read `site`, `backlog`, `docs`, `chores`, `errands`, Unfiled
 
 ### Requirement: A dependency link that could never hold is refused
 
@@ -1968,18 +1982,18 @@ type: requirement
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.TaskChainLinkTests.A_finished_row_refuses_the_drop_and_says_so, seam:dotnet:Backlog.UI.Components.UnitTests.TaskChainLinkTests.A_finished_row_asked_to_wait_is_told_why_rather_than_ignored, seam:dotnet:Backlog.UI.Components.UnitTests.TaskChainLinkTests.A_row_already_waited_on_refuses_the_drop_and_says_so]
 ```
 
-The task list SHALL refuse a dependency link when either task is done or the one already waits for the other, and say which.
+The task list SHALL refuse a dependency link when either task is ticked off or the one already waits for the other, and say which.
 
 #### Scenario: A finished row refuses the drop and says so
 
-- **Given** the task "Third" is done
+- **Given** the task "Third" is ticked off
 - **When** the person links "First" to wait for "Third"
 - **Then** no link is made
 - **And** the list says "Third is finished, so nothing can wait for it."
 
 #### Scenario: A finished row asked to wait is told why rather than ignored
 
-- **Given** the task "Second" is done
+- **Given** the task "Second" is ticked off
 - **When** the person links "Second" to wait for another task
 - **Then** no link is made
 - **And** the list says "Second is finished, so it cannot be made to wait."
@@ -2135,6 +2149,21 @@ Unticking a task SHALL clear its `completed_on` and leave its status and every o
 - **When** the person unticks it
 - **Then** the task is back on the open list, unticked and still `done`
 
+### Requirement: No agent tool deletes a backlog entry
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BacklogMcpToolsTests.No_tool_in_the_catalog_is_a_delete]
+```
+
+The MCP server SHALL offer no tool that deletes a backlog entry.
+
+#### Scenario: No tool in the catalog is a delete
+
+- **Given** an agent connected to the MCP server
+- **When** it lists the tools
+- **Then** none of them deletes a backlog entry
+
 ## Multi-device sync
 
 ```meta
@@ -2285,7 +2314,7 @@ type: requirement
 tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_a_keystroke_save_is_pending_survives_that_save, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_the_raw_hatch_is_open_survives_the_hatch_closing, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Edits_to_different_lines_both_land, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_comment_appended_after_the_line_being_typed_is_carried_onto_it, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.The_same_edit_made_twice_lands_once]
 ```
 
-When a task was saved elsewhere while the person edits it, the system SHALL merge the two texts line by line and keep every change made to a different line.
+When a task was saved elsewhere while the person edits it, the system SHALL merge the two texts line by line and keep every change to a body line the other side left alone.
 
 #### Scenario: A comment that lands while a keystroke save is pending survives that save
 
@@ -2311,14 +2340,14 @@ When both sides rewrote the same line of a task's body, the system SHALL keep bo
 - **Then** the task holds both wordings, the person's first
 - **And** a warning asks the person to check the text
 
-### Requirement: Two rewrites of the title or metadata line keep the person's
+### Requirement: Two changes to the title and metadata lines keep the person's
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_writes_to_the_metadata_line_keep_the_readers_and_say_so, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Two_rewrites_of_the_metadata_line_keep_the_readers]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_writes_to_the_metadata_line_keep_the_readers_and_say_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_rename_here_and_a_status_change_elsewhere_keep_the_readers_lines, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Two_rewrites_of_the_metadata_line_keep_the_readers]
 ```
 
-When both sides rewrote a task's title line or metadata line, the system SHALL keep only the person's version and warn the person to check the text.
+When both sides changed a task's title or metadata line, the system SHALL keep the person's version of both lines and warn the person to check the text.
 
 #### Scenario: Two writes to the metadata line keep the readers and say so
 
@@ -2326,6 +2355,14 @@ When both sides rewrote a task's title line or metadata line, the system SHALL k
 - **And** another writer saved it as a draft
 - **When** the person's edit is saved
 - **Then** the task is in progress
+- **And** a warning asks the person to check the text
+
+#### Scenario: A rename here and a status change elsewhere keep the readers lines
+
+- **Given** the person renaming a ready task
+- **And** another writer moved it to in progress
+- **When** the person's edit is saved
+- **Then** the task has the new title and is still ready
 - **And** a warning asks the person to check the text
 
 ## Acceptance from scenario parts
@@ -2916,18 +2953,3 @@ The system SHALL leave the checkpoints out of every backup.
 - **Given** three checkpoints beside the database
 - **When** a backup is taken
 - **Then** the backup holds none of them
-
-### Requirement: No agent tool deletes a backlog entry
-
-```meta
-type: requirement
-tests: [seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BacklogMcpToolsTests.No_tool_in_the_catalog_is_a_delete]
-```
-
-The MCP server SHALL offer no tool that deletes a backlog entry.
-
-#### Scenario: No tool in the catalog is a delete
-
-- **Given** an agent connected to the MCP server
-- **When** it lists the tools
-- **Then** none of them deletes a backlog entry

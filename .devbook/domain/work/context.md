@@ -179,7 +179,7 @@ the next load.
 
 | Pace | How it is counted | Stored |
 |---|---|---|
-| Set by hand | The figure the reader sets on one band | Yes |
+| Set by hand | The figure the reader sets on one repository band; on the default band it is the typed pace | Yes |
 | Measured over two weeks | Effort completed in the measuring period ÷ its working hours, per working week | No, counted afresh on every read |
 | Measured over four weeks | The same, over four weeks | No |
 | Measured over eight weeks | The same, over eight weeks | No |
@@ -205,7 +205,7 @@ for its own repository:
 | The part is filed under | Pace in use |
 |---|---|
 | A repository with its own pace | That repository's pace set by hand or chosen measured pace, counted over the entries filed under it |
-| A repository nobody has set a pace for | The global typed pace and choice, measured over that repository's own entries |
+| A repository nobody has set a pace for | The global typed pace and chosen period, measured over that repository's own entries; a global pace set by hand counts here as no choice made |
 | No repository, or a repository nobody configured | The global pace, measured over every finished entry once |
 | Any of these, when the chosen measuring period has since gone empty | The next measuring period that measured something, else the typed pace, and the roadmap says so |
 
@@ -376,7 +376,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 
 `TrackerTools` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. `DecisionTools` and `SyncDirectionTools` compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
 
-[No tool deletes a backlog entry](requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry), on purpose. A deleted entry disappears from every device, and only a person can bring it back, by restoring its change set in the Changes surface.
+[No tool deletes a backlog entry](requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry), on purpose. A deleted entry disappears from every device, and no tool call brings it back: a person restores its change set in the Changes surface. A [linked task](requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target) can also return with its target.
 
 Every group that takes a `repository` argument resolves it through Work's `IRepositoryDirectory`. That is a lookup, not a second context.
 
