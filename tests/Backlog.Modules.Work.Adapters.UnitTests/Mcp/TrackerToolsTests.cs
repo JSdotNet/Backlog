@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 
 using ModelContextProtocol;
 
-using ResultError = JSdotNet.Domain.Results.Error;
+using ResultError = JSdotNet.Results.Error;
 
 namespace Backlog.Modules.Work.Adapters.UnitTests.Mcp;
 

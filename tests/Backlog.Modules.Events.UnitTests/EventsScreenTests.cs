@@ -1067,7 +1067,7 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         pane.WaitForAssertion(() => pane.Find("[data-testid='events-prep-title'] input"));
 
         Tasks.FileGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Tasks.RefuseWith = JSdotNet.Domain.Results.Error.Validation("entry.needs_title", "Refused.");
+        Tasks.RefuseWith = JSdotNet.Results.Error.Validation("entry.needs_title", "Refused.");
         pane.Find("[data-testid='events-prep-title'] input").Input("Book hotel in Antwerp");
         pane.Find("[data-testid='events-prep-add']").Click();
 

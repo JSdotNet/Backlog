@@ -97,9 +97,9 @@ public class ImmutableAggregateRootTests
     }
 
     [Fact]
-    public void Should_HandOverTheSameThroughTheInterface_When_DequeuedAsAnAggregateRoot()
+    public void Should_HandOverTheSameThroughTheInterface_When_DequeuedAsAVersionedAggregateRoot()
     {
-        IAggregateRoot book = new Book(Guid.NewGuid(), "Draft").Rename("First");
+        IVersionedAggregateRoot book = new Book(Guid.NewGuid(), "Draft").Rename("First");
 
         var (events, cleared) = book.DequeueEvents();
 
@@ -109,11 +109,11 @@ public class ImmutableAggregateRootTests
     }
 
     [Fact]
-    public void Should_ExposeThePendingEvents_When_ReadAsAnAggregateRoot()
+    public void Should_ExposeThePendingEvents_When_ReadAsAVersionedAggregateRoot()
     {
         var book = new Book(Guid.NewGuid(), "Draft").Rename("First");
 
-        Assert.Equal(book.PendingEvents, ((IAggregateRoot)book).DomainEvents);
+        Assert.Equal(book.PendingEvents, ((IVersionedAggregateRoot)book).DomainEvents);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public class ImmutableAggregateRootTests
     {
         var book = new Book(Guid.NewGuid(), "Draft").ReadAt(7);
 
-        Assert.Equal(7u, ((IAggregateRoot)book).Version);
+        Assert.Equal(7u, ((IVersionedAggregateRoot)book).Version);
         Assert.Equal(7u, book.Rename("First").Version);
     }
 

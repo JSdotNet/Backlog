@@ -1,6 +1,6 @@
 using System.Reflection;
-using JSdotNet.Domain.Results;
 using JSdotNet.Domain.Rules;
+using JSdotNet.Results;
 
 namespace JSdotNet.Domain.UnitTests.Rules;
 

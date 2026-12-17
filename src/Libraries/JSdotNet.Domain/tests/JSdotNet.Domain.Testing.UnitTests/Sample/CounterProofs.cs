@@ -1,4 +1,4 @@
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 namespace JSdotNet.Domain.Testing.UnitTests.Sample;
 

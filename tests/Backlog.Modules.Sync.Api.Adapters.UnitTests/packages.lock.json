@@ -576,6 +576,12 @@
         }
       },
       "jsdotnet.domain": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Results": "[1.0.0, )"
+        }
+      },
+      "jsdotnet.results": {
         "type": "Project"
       },
       "Aspire.Azure.Messaging.WebPubSub": {

@@ -1,4 +1,4 @@
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 using JSdotNet.Validation.UnitTests.Sample;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
