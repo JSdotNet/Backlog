@@ -33,7 +33,7 @@ public sealed class BookingRuleProofs
         var result = await CommandValidator.ValidateAsync(
             new BookStay { Guest = "Grace", Nights = 0 }, services, TestContext.Current.CancellationToken);
 
-        Assert.Equal("sample.booking.stay-is-a-night-or-more", Assert.Single(Assert.IsType<JSdotNet.Domain.Results.Failure>(result.Value).Errors).Code);
+        Assert.Equal("sample.booking.stay-is-a-night-or-more", Assert.Single(Assert.IsType<JSdotNet.Results.Failure>(result.Value).Errors).Code);
     }
 }
 

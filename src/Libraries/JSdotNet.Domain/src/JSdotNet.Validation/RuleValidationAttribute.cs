@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 namespace JSdotNet.Validation;
 

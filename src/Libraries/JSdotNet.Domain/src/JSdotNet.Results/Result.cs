@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace JSdotNet.Domain.Results;
+namespace JSdotNet.Results;
 
 /// <summary>
 /// The outcome of an operation that can fail for a reason the caller is

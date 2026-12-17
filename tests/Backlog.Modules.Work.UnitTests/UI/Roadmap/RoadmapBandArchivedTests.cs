@@ -133,7 +133,7 @@ public class RoadmapBandArchivedTests : RoadmapBandHarness
             $"# Count the ledger\n`task` `+{tag}` `repo:budgetbeheer` `effort:3` `!done` `started:{Day(month.AddDays(6))}` `completed:{Day(month.AddDays(10))}`\n" +
             $"# Close the year\n`task` `+{tag}` `repo:budgetbeheer` `effort:3` `!done` `started:{Day(month.AddDays(13))}` `completed:{Day(month.AddDays(17))}`\n",
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<JSdotNet.Domain.Results.Error>(written.Value);
+        Assert.IsNotType<JSdotNet.Results.Error>(written.Value);
     }
 
     private static IRenderedComponent<RoadmapBand> DrawnOn(BunitContext context, DateOnly today)

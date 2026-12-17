@@ -6,12 +6,13 @@ related: [".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-
 ```
 
 The `JSdotNet.Domain` package family gives Backlog its results and errors: an operation that
-can fail for a reason its caller must handle returns a `Result`, a C# 15 union in
-`JSdotNet.Domain.Results`, and a fault nobody can anticipate stays an exception. It also
-carries the entity base types and the named rules of
+can fail for a reason its caller must handle returns a `Result`, a C# 15 union, and a fault
+nobody can anticipate stays an exception. `Result` lives in its own package,
+`JSdotNet.Results`, with the namespace of the same name and no dependencies. `JSdotNet.Domain`
+depends on it and carries the entity base types and the named rules of
 [local ADR 0079](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md).
-It is built in this repository first, under `src/Libraries/JSdotNet.Domain`, and becomes a
-package Backlog takes from outside.
+The family is built in this repository first, under `src/Libraries/JSdotNet.Domain`, and becomes
+packages Backlog takes from outside.
 
 ## Interfaces
 

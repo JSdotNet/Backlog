@@ -131,7 +131,7 @@ public class RoadmapCompletedWorkTests
             "# Count the ledger\n`task` `repo:JSdotNet/Site` `effort:3` `!done` `completed:2026-09-14`\n" +
             "# Close the year\n`task` `repo:JSdotNet/Site` `effort:5` `!done` `completed:2026-09-21`\n",
             cancellationToken: TestContext.Current.CancellationToken);
-        Assert.IsNotType<JSdotNet.Domain.Results.Error>(written.Value);
+        Assert.IsNotType<JSdotNet.Results.Error>(written.Value);
 
         IReadOnlyList<TasksRepositoryRef> registry = Configured;
         var work = new RoadmapCompletedWork(() => entries, () => new FixedDirectory(registry));

@@ -1,4 +1,4 @@
-namespace JSdotNet.Domain.Results;
+namespace JSdotNet.Results;
 
 /// <summary>
 /// Why an operation did not succeed. An error is data, not an exception: it

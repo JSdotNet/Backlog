@@ -1,4 +1,4 @@
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 using JSdotNet.Validation.Blazor;
 using JSdotNet.Validation.UnitTests.Sample;
 using Microsoft.AspNetCore.Components.Forms;
