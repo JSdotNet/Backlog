@@ -145,10 +145,8 @@ public sealed record LimitHitRecord(
 /// <param name="StartedAt">When the session began, or null where the agent did not record
 /// it.</param>
 /// <param name="LastActivityAt">When it was last seen alive.</param>
-/// <param name="TurnCount">How many turns it has taken, or null where the agent recorded
-/// nothing to count from. <c>0</c> is a count — a session the person never spoke in — and
-/// never a stand-in for "not recorded". Rule:
-/// .devbook/domain/sessions/domain.session-log.invariants.md#invariant-the-log-never-fills-a-gap</param>
+/// <param name="TurnCount">The number of the session's human turns, or null where the source
+/// records none. Term: .devbook/domain/sessions/domain.md#human-turn</param>
 /// <param name="DurationSeconds">How long it has been running.</param>
 /// <param name="ResolvedRepositoryAlias">The repository the pushing machine placed the session
 /// in from its working folder lying inside a registered clone — the alias where that machine

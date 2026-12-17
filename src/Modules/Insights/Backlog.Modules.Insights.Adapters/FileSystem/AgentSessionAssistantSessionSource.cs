@@ -69,10 +69,9 @@ public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessi
             // where it gives one, else Sessions' own title, unchanged.
             Title = session.DesktopTitle ?? (string.IsNullOrWhiteSpace(session.Title) ? null : session.Title),
 
-            // A turn is one prompt the person sent — that is how Sessions defines it,
-            // and Insights says "prompts" because that is the word a reader has.
-            // Null crosses as null: the source already refuses to write 0 for a
-            // transcript with nothing to count, and the seam must not undo that.
+            // The session's human turns (.devbook/domain/sessions/domain.md#human-turn),
+            // shown as "prompts", the reader's word. Null crosses as null: the seam must
+            // not turn a source's "nothing to count" into 0.
             Prompts = session.TurnCount,
 
             // Recorded first, then the one Sessions placed the folder under. Both are
