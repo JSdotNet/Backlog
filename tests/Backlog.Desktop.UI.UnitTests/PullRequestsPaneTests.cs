@@ -2845,6 +2845,71 @@ public sealed class PullRequestsPaneTests : IDisposable
         });
     }
 
+    /// <summary>requirements.md#requirement-a-pin-is-read-outside-the-registry-and-the-scope</summary>
+    [Fact]
+    public void A_pin_in_a_repository_no_longer_registered()
+    {
+        // Given
+        var client = new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1));
+        client.Finds(Pull("octo/retired", 7));
+        using var context = Context(client, pins: Pins(("octo/retired", 7)));
+        Assert.DoesNotContain(SettingsOf(context).Current.Repositories, repository => repository.FullName == "octo/retired");
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal(["octo/retired#7", "JSdotNet/Backlog#1"], RowKeys(pane));
+            Assert.Equal(("pinned", "Pinned", 1), Groups(pane)[0]);
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-pin-is-read-outside-the-registry-and-the-scope</summary>
+    [Fact]
+    public void A_pin_outside_the_scope()
+    {
+        // Given: #2 merged, so only the read by number can bring it in.
+        var client = new StubClient()
+            .Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1))
+            .Lists("JSdotNet/Almanac", Pull("JSdotNet/Almanac", 3));
+        client.Finds(Pull("JSdotNet/Backlog", 2) with { IsMerged = true, MergedAt = Noon.AddHours(-1) });
+        using var context = Context(client, pins: Pins(("JSdotNet/Backlog", 2)));
+
+        // When
+        var pane = context.Render<PullRequestsPane>(parameters => parameters.Add(p => p.RepositoryScope, ["almanac"]));
+
+        // Then
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal(["JSdotNet/Backlog#2", "JSdotNet/Almanac#3"], RowKeys(pane));
+            Assert.Equal(("pinned", "Pinned", 1), Groups(pane)[0]);
+        });
+    }
+
+    /// <summary>requirements.md#requirement-a-pin-is-read-outside-the-registry-and-the-scope</summary>
+    [Fact]
+    public void A_pin_in_an_archived_repository()
+    {
+        // Given
+        var client = new StubClient()
+            .Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1))
+            .Refuses("octo/broken", "Could not resolve to a Repository with the name 'octo/broken'.");
+        client.Finds(Pull("JSdotNet/Backlog", 5));
+        client.PinnedGate = numbers => numbers.Contains(7) ? throw new GitHubException("Could not resolve to a Repository with the name 'octo/broken'.") : Task.CompletedTask;
+        using var context = Context(client, pins: Pins(("JSdotNet/Backlog", 5), ("octo/broken", 7)));
+        Assert.IsType<Ok>(SettingsOf(context).SetRepositoryArchived("broken", archived: true).Value);
+
+        // When
+        var pane = context.Render<PullRequestsPane>();
+
+        // Then
+        pane.WaitForAssertion(() => Assert.Equal(["JSdotNet/Backlog#5", "JSdotNet/Backlog#1"], RowKeys(pane)));
+        Assert.Equal(["JSdotNet/Backlog 5"], client.PinnedListed);
+        Assert.Empty(pane.FindAll("[data-testid='pull-requests-unreadable']"));
+    }
+
     /// <summary>requirements.md#requirement-lane-counts-match-the-list</summary>
     [Fact]
     public void Mine_and_Needs_you()
