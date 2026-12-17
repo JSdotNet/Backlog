@@ -37,7 +37,19 @@ internal static class ListingDenial
         folder.SetAccessControl(security);
 
         var denial = new Denial(folder, rule);
-        if (CanList(folder.FullName))
+        bool listed;
+        try
+        {
+            listed = CanList(folder.FullName);
+        }
+        catch
+        {
+            // Any other failure of the probe still lifts the rule, or the folder's cleanup fails.
+            denial.Dispose();
+            throw;
+        }
+
+        if (listed)
         {
             denial.Dispose();
             Assert.Skip(
