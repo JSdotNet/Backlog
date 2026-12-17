@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Result union and its errors (local ADR 0079), in a package of their own so
+    code with no domain model can return a Result without taking JSdotNet.Domain.
+    It depends on nothing. Packable, but not published yet, like JSdotNet.Domain.
+  -->
+  <PropertyGroup>
+    <RootNamespace>JSdotNet.Results</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>JSdotNet.Results</PackageId>
+    <Description>Result and Result&lt;T&gt; as C# unions of Ok and Failure: the outcome of an operation that can fail for a reason the caller handles, carrying one coded Error or more.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

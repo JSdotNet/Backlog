@@ -2,7 +2,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Adapters.Mcp;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Devbook;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests.Mcp;
 

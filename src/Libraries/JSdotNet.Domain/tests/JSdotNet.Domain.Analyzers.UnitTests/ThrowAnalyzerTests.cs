@@ -8,7 +8,7 @@ public class ThrowAnalyzerTests
     private const string Counter = """
         using System;
         using JSdotNet.Domain.Entities;
-        using JSdotNet.Domain.Results;
+        using JSdotNet.Results;
 
         public sealed class CounterOverflowException() : Exception("Overflow.");
 
@@ -92,7 +92,7 @@ public class ThrowAnalyzerTests
     private const string Booking = """
         using System;
         using JSdotNet.Domain.Entities;
-        using JSdotNet.Domain.Results;
+        using JSdotNet.Results;
 
         public sealed record Booking : ImmutableAggregateRoot<Booking, int>
         {

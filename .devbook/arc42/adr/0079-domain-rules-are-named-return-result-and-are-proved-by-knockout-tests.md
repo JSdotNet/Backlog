@@ -1,7 +1,7 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-16
+date: 2026-12-17
 related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
@@ -61,10 +61,14 @@ other repository could reuse them.
 
 | Package | Holds |
 | --- | --- |
-| `JSdotNet.Domain` | `Result`, `Ok`, `Error`, `Failure`, `Result<T>`; `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM008` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
+| `JSdotNet.Results` | `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Error`, `Failure` and `ErrorType`, in the namespace `JSdotNet.Results`. It depends on no package |
+| `JSdotNet.Domain` | `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM008` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope, the verdicts and the `RuleCoverageGate` |
 | `JSdotNet.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result, for the UI and API edge |
 | `JSdotNet.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
+
+`JSdotNet.Domain` depends on `JSdotNet.Results`, because behaviour returns a `Result`. A handler, an
+endpoint or an MCP tool that returns one needs only `JSdotNet.Results`.
 
 The validation packages carry no `Domain` in their name: they serve the UI and API edge, not the
 domain layer, and depend on `JSdotNet.Domain` for the rules they surface. They incubate in the
@@ -75,8 +79,8 @@ app-defaults guidance is a follow-up plan, outside `proven-domain-rules`.
 
 ### 2. `Result` moves out of the SharedKernel
 
-`Result`, `Ok`, `Error` and `Result<T>` move from `Backlog.SharedKernel/Results` into
-`JSdotNet.Domain`. SharedKernel keeps no copy.
+`Result`, `Ok`, `Error` and `Result<T>` move from `Backlog.SharedKernel/Results` into the
+library, where `JSdotNet.Results` holds them. SharedKernel keeps no copy.
 
 `Result` and `Result<T>` gain a `Failure` case beside `Ok` and `Ok<T>`:
 
@@ -308,6 +312,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-17 | Amended in place: §1 and §2 put `Result` and its cases in a package of their own, `JSdotNet.Results`, namespace `JSdotNet.Results`, split out of `JSdotNet.Domain` (namespace `JSdotNet.Domain.Results`), which now depends on it. | Entry `split-results` of plan `jsdotnet-domain-to-app-defaults`: a caller returns a `Result` without taking the domain package, and renaming the namespace after the first publish would be a breaking change. |
 | 2026-12-16 | §3 states the exception: an edge that never published a code a client relied on for a refusal may publish the rule id, as Work's goal and impediment refusals do. | Final check of plan `proven-domain-rules`: PR #2388 published Work's goal and impediment rule ids by the person's choice; decision 30's text had not said so. |
 | 2026-12-16 | §1 and §10 name `JSDOM008`, an immutable aggregate's equality by `Id`; §10 extends `JSDOM002` and `JSDOM003` to immutable aggregates and `JSDOM002` to a discarded new version. | Entry `immutability-analyzer-gaps` of plan `jsdotnet-domain-refactor-prep` closes what the analyzers left to documentation. |
 | 2026-12-16 | Built: SharedKernel's `IDomainEvent`, `IValueObject` and `IEntity` are gone and the C4 Code view reads §11's record convention and `ImmutableAggregateRoot`; Consequences keep the kernel's `IAggregateRoot` until the app-defaults move; Rejected no longer says no code reads a value object's shape. | Entry `retire-sharedkernel-markers` of plan `jsdotnet-domain-refactor-prep`. |

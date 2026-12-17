@@ -1,5 +1,5 @@
-using JSdotNet.Domain.Results;
 using JSdotNet.Domain.Testing.UnitTests.Sample;
+using JSdotNet.Results;
 
 namespace JSdotNet.Domain.Testing.UnitTests;
 

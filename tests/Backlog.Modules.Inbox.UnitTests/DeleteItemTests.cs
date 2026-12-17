@@ -172,7 +172,7 @@ public sealed class DeleteItemTests
         Assert.Empty(files.RemovedFolders);
     }
 
-    private static Task<JSdotNet.Domain.Results.Result> Delete(
+    private static Task<JSdotNet.Results.Result> Delete(
         InMemoryInboxStore store,
         Guid id,
         FakeAttachmentFiles? files = null) =>

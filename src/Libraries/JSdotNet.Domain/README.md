@@ -2,8 +2,9 @@
 
 Domain building blocks for .NET applications:
 
-- `JSdotNet.Domain.Results` — `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Failure` and `Error`: the
-  outcome of an operation that can fail for a reason the caller is expected to handle, as a C#
+- `JSdotNet.Results`, a package of its own that depends on nothing and that `JSdotNet.Domain`
+  brings along — `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Failure` and `Error`: the outcome of
+  an operation that can fail for a reason the caller is expected to handle, as a C#
   union read with an exhaustive `switch`. A result is `Ok` (or `Ok<T>`, holding the value) or a
   `Failure` carrying one `Error` or more, in the order they were found; `Error` is a record struct,
   not a case. Returning an `Error`, or an `ImmutableArray<Error>`, where a result is expected
@@ -31,7 +32,8 @@ Domain building blocks for .NET applications:
   value replaces a value, such as a record updated with `with`, and returns it. A rule id is
   `<context>.<aggregate>.<rule>` in kebab case, as `work.task.status-lifecycle`.
 
-- Analyzers, shipped in the package under `analyzers/dotnet/cs` and on as soon as it is taken:
+- Analyzers, shipped in the `JSdotNet.Domain` package under `analyzers/dotnet/cs` and on as soon
+  as it is taken:
 
   | Id | Severity | Reports |
   | --- | --- | --- |
@@ -66,12 +68,12 @@ public Result ChangeStatus(EntryStatus target)
 }
 ```
 
-The package carries a source generator that writes a `RuleCatalog` into every assembly declaring
-a rule as a static field or property: each rule's id, declaring type and member. A rule it cannot
-list (an id that is not a constant, a generic declaring type, an instance member) or an id declared
-twice is a warning, `JSDOMGEN001` to `JSDOMGEN003`. A project that references `JSdotNet.Domain` by
-`ProjectReference` adds `src/JSdotNet.Domain.Generators` as an `Analyzer` reference itself;
-analyzers do not flow across project references.
+The `JSdotNet.Domain` package carries a source generator that writes a `RuleCatalog` into every
+assembly declaring a rule as a static field or property: each rule's id, declaring type and
+member. A rule it cannot list (an id that is not a constant, a generic declaring type, an
+instance member) or an id declared twice is a warning, `JSDOMGEN001` to `JSDOMGEN003`. A project
+that references `JSdotNet.Domain` by `ProjectReference` adds `src/JSdotNet.Domain.Generators` as an
+`Analyzer` reference itself; analyzers do not flow across project references.
 
 ## Immutable aggregates and value objects
 
@@ -254,15 +256,15 @@ public sealed class BookingRulesAreProved()
 
 ## Where it lives
 
-The package incubates in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), its first
-consumer, and is meant to move to [JSdotNet/app-defaults](https://github.com/JSdotNet/app-defaults)
-and be published from there (Backlog local ADR 0079). Until then it is packable but not published.
+These packages incubate in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), their first
+consumer, and are meant to move to [JSdotNet/app-defaults](https://github.com/JSdotNet/app-defaults)
+and be published from there (Backlog local ADR 0079). Until then they are packable but not published.
 
 This folder is self-contained so it can move as is: its own `JSdotNet.Domain.slnx`,
 `Directory.Build.props`, `Directory.Packages.props` and `global.json`, none of which imports
 anything from the repository around it. `JSdotNet.Domain.ArchitectureTests` fails when a project
 here references a `Backlog.*` project, a package this folder's `Directory.Packages.props` does
-not declare, or a path outside the folder. Every later `JSdotNet.Domain*` or
+not declare, or a path outside the folder. Every later `JSdotNet.Results*`, `JSdotNet.Domain*` or
 `JSdotNet.Validation*` package and its tests go in this folder too.
 
 ```powershell
