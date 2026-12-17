@@ -15,21 +15,11 @@ namespace Backlog.Modules.Insights.Services;
 /// rate-limited call.
 /// </para>
 /// <para>
-/// A task counts when any repository it targets is in scope, which is how the task
-/// list's own chips match a row. With no chips every task counts, including one that
-/// names no repository — "all repositories" is the whole backlog, not the part of it
-/// somebody filed against one.
-/// </para>
-/// <para>
 /// The buckets start on the Monday of the window's first week, so the oldest week is
 /// whole; the read reaches back as far again for the previous window.
 /// </para>
-/// <para>
-/// The plan is narrowed the same way with one difference: an item that names no
-/// repository is plan-wide and every scope keeps it, where a task naming none only
-/// counts under "all repositories". A plan-wide item is work every repository takes
-/// part in; a task nobody filed is work nobody placed.
-/// </para>
+/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-a-task-counts-when-a-repository-it-names-is-in-scope</para>
+/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-a-plan-that-names-no-repository-shows-under-every-scope</para>
 /// </remarks>
 internal sealed class TaskInsights(ICompletedTaskSource source, IPlanProgressSource plan, TimeProvider time) : ITaskInsights
 {

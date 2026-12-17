@@ -144,12 +144,12 @@ public sealed record AssistantSessionsInsight(
     public TimeSpan Waiting { get; init; }
 
     /// <summary>
-    /// The 168 cells of the last seven dated local days, oldest day first and hour 00
+    /// The 168 cells of the latest calendar week in <see cref="Grids"/>, oldest day first and hour 00
     /// first within a day — or empty when the scoped set has no parsable activity at
     /// all. Otherwise every cell is present: an hour nobody worked is a zero, never a gap.
     /// <para>
     /// The one figure here that does not follow the period control, so the part labels
-    /// the grid with its seven days.
+    /// the grid with its week.
     /// </para>
     /// </summary>
     public IReadOnlyList<ActivityHour> ActivityByHour { get; init; } = [];

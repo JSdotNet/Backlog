@@ -61,12 +61,11 @@ public static class WeeklyBriefSentences
     }
 
     /// <summary>
-    /// The brief's title (decision Q5, AC33): "Your best shipping week this quarter" when
-    /// the week merged the most of the weeks read, "Your quietest …" when the fewest,
-    /// otherwise the week's counts — and ", at a cost" when any provider is projected
-    /// past its budget. A quarter where every week merged the same names no best and no
-    /// quietest: there is nothing to tell apart.
+    /// The brief's title, ending in a full stop: the week's standing among
+    /// <paramref name="quarter"/>, or its counts, with ", at a cost" when
+    /// <paramref name="atACost"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-briefs-title-names-the-best-or-quietest-shipping-week</remarks>
     /// <param name="merged">The reported week's merged pull requests.</param>
     /// <param name="quarter">Every week read up to and including the reported one.</param>
     /// <param name="points">The week's story points done, or null when not read.</param>
