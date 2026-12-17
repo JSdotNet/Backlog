@@ -16,6 +16,10 @@
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sync</RootNamespace>
+    <!-- The Sync component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Device pairing and the push and pull loops against the cloud service.</Description>
+    <C4Tags>Generic</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>

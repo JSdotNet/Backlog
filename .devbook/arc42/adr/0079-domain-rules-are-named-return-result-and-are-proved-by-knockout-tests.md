@@ -27,6 +27,8 @@ Amended 2026-12-15 by the person in
 `jsdotnet-domain-refactor-prep`: §2's `Failure` case, §8's transition and §9–§11.
 Built on the plan's branch `plan/jsdotnet-domain-refactor-prep`, PRs #2567–#2592; §8 completed
 in PR #2592.
+Amended 2026-12-17 by plan `jsdotnet-domain-to-app-defaults`: §1 and §2 put `Result` in its own
+package with its analyzers, and §1 and §9 name the domain markers.
 A **local** decision; bare ADR numbers are local.
 
 ## Context
@@ -57,12 +59,12 @@ other repository could reuse them.
 `src/Libraries/JSdotNet.Domain/` is a self-contained folder: its own `JSdotNet.Domain.slnx`,
 `Directory.Build.props`, `Directory.Packages.props`, `src/` and `tests/`. It references no
 `Backlog.*` project and no file outside the folder. Backlog references its projects by
-`ProjectReference`.
+`ProjectReference`. The family is five packages:
 
 | Package | Holds |
 | --- | --- |
 | `JSdotNet.Results` | `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Error`, `Failure` and `ErrorType`, in the namespace `JSdotNet.Results`. It depends on no package. Under `analyzers/dotnet/cs` it carries the Roslyn rules `JSRES001` and `JSRES002` over how a result is read (§2), built from the unpackable `JSdotNet.Results.Analyzers` project |
-| `JSdotNet.Domain` | `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM008` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
+| `JSdotNet.Domain` | `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; the memberless markers `IEntity`, `IAggregateRoot` and `IDomainEvent`; `IEntity<TId>`, an `IEntity` with its Id; `IVersionedAggregateRoot`, an `IAggregateRoot` with the version and events both aggregate bases carry; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM008` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope, the verdicts and the `RuleCoverageGate` |
 | `JSdotNet.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result, for the UI and API edge |
 | `JSdotNet.Validation.Blazor` | The bridge from a violation to a Blazor form's field messages |
@@ -206,7 +208,7 @@ case, and CS8509 is an error again.
 
 Domain events implement an `IDomainEvent` marker. Behaviour raises one with
 `Raise(IDomainEvent)`, and the caller that saves an aggregate takes its events with
-`IAggregateRoot.DequeueEvents()`, which returns and clears them in one call and replaces
+`IVersionedAggregateRoot.DequeueEvents()`, which returns and clears them in one call and replaces
 `ClearDomainEvents()`. `Backlog.SharedKernel.Domain.IDomainEvent` gives way to the package's.
 
 ### 10. Immutable aggregates derive from `ImmutableAggregateRoot<TSelf, TId>`
@@ -271,13 +273,14 @@ aggregate.
 - `JSdotNet.Domain`'s analyzers grow the immutability and identity-equality rules for
   `ImmutableAggregateRoot` subtypes, reported as errors; `JSDOM002` and `JSDOM003` cover both
   bases.
-- Every caller of `ClearDomainEvents()` moves to `DequeueEvents()`, and SharedKernel's
-  `IDomainEvent`, `IValueObject` and `IEntity` markers are gone; an entity implements the
-  package's `IEntity<TId>`.
-- `Backlog.SharedKernel.Domain.IAggregateRoot` stays until `JSdotNet.Domain` moves to
-  app-defaults (proposal R10). Its eight aggregates, six in Sync and two in Devbook, hold no
-  `Version` and raise no events, so the package's `IAggregateRoot` would invent both; they move
-  onto the package's types with that move, and the folder goes then.
+- Every caller of `ClearDomainEvents()` moves to `DequeueEvents()`.
+- The markers `IAggregateRoot`, `IEntity` and `IDomainEvent` live in `JSdotNet.Domain`. Backlog has
+  none of its own: `Backlog.SharedKernel.Domain` is gone. An entity implements `IEntity<TId>`, so a
+  reader finds it as `IEntity` without naming its id type.
+- An aggregate that keeps no version and raises no events carries `IAggregateRoot` alone. Eight do,
+  six in Sync and two in Devbook, and they keep a record's equality by value.
+- `IAggregateRoot` is no `IEntity`. A scan for `IEntity` finds a mutable root, through `Entity<TId>`,
+  and never an immutable one.
 - An `Effect` knockout counts its evaluations as a guard's does, so an effect proof whose rule
   never ran reads MISWIRED (§4). An effect that replaces a value uses the value-returning
   `Apply<T, TArg>(T, TArg, Func<T, TArg, T>)`.
@@ -306,6 +309,11 @@ aggregate.
 - **FluentValidation for commands.** A second validation library beside the
   `Microsoft.Extensions.Validation` and `[Rule<T>]` forms already use, with a second copy of
   each rule.
+- **Deriving every aggregate from a base.** Both bases are equal by `Id`. Sync's in-memory stores
+  spend a one-time code or a refresh token by comparing the stored record by value, so two racing
+  callers could then both spend it.
+- **`Version` and `DequeueEvents()` on `IAggregateRoot` itself.** An aggregate that has neither would
+  have to invent both, and a constant version reads as a concurrency token nobody checks.
 - **Making every aggregate immutable at once.** `TaskItem` is large and widely called; the mutable
   base stays until each aggregate moves.
 - **Validation attributes as the only check.** Validation is opt-in and silently skipped when
@@ -318,6 +326,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-17 | Amended in place: §1 and §9 make `IAggregateRoot` a marker with no member, add the marker `IEntity`, and move the version and events to `IVersionedAggregateRoot`. Backlog's own `IAggregateRoot` is gone, and its eight aggregates carry the package's. | Entry `reshape-library` of plan `jsdotnet-domain-to-app-defaults`: those eight hold no version and raise no events, and moving members off an interface after the first publish would be a breaking change. |
 | 2026-12-17 | Amended in place: §1 and §2 name `JSRES001` and `JSRES002`, shipped in `JSdotNet.Results`, which replace Backlog's `ResultPayloadCastTests` and `ResultSwitchStatementTests`. | Entry `results-analyzers` of plan `jsdotnet-domain-to-app-defaults`: the two architecture tests scanned Backlog's `src/` for text, and an analyzer also reaches another application that takes the package, at build time. |
 | 2026-12-17 | Amended in place: §1 and §2 put `Result` and its cases in a package of their own, `JSdotNet.Results`, namespace `JSdotNet.Results`, split out of `JSdotNet.Domain` (namespace `JSdotNet.Domain.Results`), which now depends on it. | Entry `split-results` of plan `jsdotnet-domain-to-app-defaults`: a caller returns a `Result` without taking the domain package, and renaming the namespace after the first publish would be a breaking change. |
 | 2026-12-16 | §3 states the exception: an edge that never published a code a client relied on for a refusal may publish the rule id, as Work's goal and impediment refusals do. | Final check of plan `proven-domain-rules`: PR #2388 published Work's goal and impediment rule ids by the person's choice; decision 30's text had not said so. |

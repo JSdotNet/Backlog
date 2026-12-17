@@ -1,4 +1,4 @@
-using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Sync.DomainModels;
 

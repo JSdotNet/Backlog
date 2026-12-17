@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.sync]
 related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/capture/domain.md#capture, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#ownerid, .devbook/domain/work/domain.task.md#task, .devbook/domain/sessions/features.md#sessions-from-another-machine]
+code: [src/Modules/Sync]
 ```
 
 Sync keeps one person's data the same on each of their devices. It knows which
@@ -314,6 +315,23 @@ client branches on. A handler's error is a `Result`'s `Error`, from the
   this list, so a new root route must be placed on one side.
 - **API reference:** in Development the service maps its OpenAPI document and renders it with
   Scalar at `/scalar`. A deployed service maps neither.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Sync.Abstractions` | The wire contracts, routes and error codes both halves share |
+| `Backlog.Modules.Sync` | The service's aggregates, its ports and one handler per use case |
+| `Backlog.Modules.Sync.Api` | The sync service's HTTP host, with the connector's OAuth and `/mcp` endpoints |
+| `Backlog.Modules.Sync.Api.Adapters` | The service's Cosmos, Blob Storage, Web PubSub and Notification Hubs adapters |
+| `Backlog.Modules.Sync.Adapters` | The sync client: pairing, the device's keys, and the push and pull loops |
+| `Backlog.Modules.Sync.UI` | The Devices settings |
+
+`Backlog.Modules.Sync` holds six aggregates: a device, a pairing code, an enrolment ticket,
+and the connector's client, authorization and refresh token. They run in the sync service,
+not on the desktop that hosts this context's component:
+
+![Code — Sync](c4:backlog-desktop-sync-code)
 
 ## Dependencies
 

@@ -5,7 +5,7 @@ namespace JSdotNet.Domain.Entities;
 /// read at and the domain events its behaviour raises until they are dequeued.
 /// </summary>
 /// <typeparam name="TId">The identity's type.</typeparam>
-public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot
+public abstract class AggregateRoot<TId> : Entity<TId>, IVersionedAggregateRoot
     where TId : notnull
 {
     private readonly List<IDomainEvent> _domainEvents = [];
@@ -31,7 +31,7 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot
 
     /// <inheritdoc />
     /// <remarks>Returns this instance, emptied; the events handed over are a copy.</remarks>
-    public (IReadOnlyList<IDomainEvent> Events, IAggregateRoot Cleared) DequeueEvents()
+    public (IReadOnlyList<IDomainEvent> Events, IVersionedAggregateRoot Cleared) DequeueEvents()
     {
         IDomainEvent[] events = [.. _domainEvents];
         _domainEvents.Clear();
