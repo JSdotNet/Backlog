@@ -129,10 +129,11 @@ recorded shows nothing rather than a zero.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/sessions/requirements.md#sessions-from-another-machine, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
 ```
 
-With sync on, a session run on one of the person's machines joins the list on the
+[With sync on](requirements.md#requirement-no-session-from-another-machine-shows-while-sync-is-off),
+a session run on one of the person's machines joins the list on the
 others, saying only what
 [travels](domain.session-log.invariants.md#invariant-only-the-published-fields-travel).
 Each machine keeps its own record of its sessions, so a row outlives its transcript;

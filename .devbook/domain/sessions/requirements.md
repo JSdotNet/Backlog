@@ -9,6 +9,34 @@ type: requirements
 > chapter says what the capability is and why it exists; this file says what it
 > promises.
 
+## Sessions from another machine
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/domain/sync/context.md]
+```
+
+### Requirement: No session from another machine shows while sync is off
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Nothing_is_answered_while_the_feature_is_off]
+```
+
+The system SHALL leave other machines' sessions out of every reading while the `sync` flag is off, and keep their records on this machine so they show again once it is on.
+
+#### Scenario: Sync is turned off
+
+- **Given** a session list that shows another machine's session
+- **When** the person turns sync off and the list is read again
+- **Then** that session is not in the list
+
+#### Scenario: Sync is turned on again
+
+- **Given** sync is off and this machine still holds another machine's session records
+- **When** the person turns sync on and the list is read again
+- **Then** those sessions show without waiting for the next exchange
+
 ## Re-read on request
 
 ```meta

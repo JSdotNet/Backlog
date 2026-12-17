@@ -901,7 +901,8 @@ One question a session asked the person and is waiting on. It carries:
   `backlog` when asked while they were away. The route decides when the question is
   published, never whether the session asks it;
 - when it was **asked**, and when it **escalates**: the moment it becomes a
-  notification if still open, the notify delay after it was asked;
+  notification if still open. That is the notify delay after it was asked, or at once
+  when the person was away;
 - its **delivery state**, once Backlog accepted an answer for the Manager to send to
   the session;
 - the **device** each answer came from, as the sync service authenticated it, or this
@@ -913,10 +914,9 @@ One question a session asked the person and is waiting on. It carries:
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> InSession: asked while the person is at the keyboard
-  [*] --> Notified: asked while the person is away
-  InSession --> Notified: escalate at passes
-  InSession --> Answered: answered in the session
+  [*] --> InSession: the session asks
+  InSession --> Notified: escalate at passes, at once when away
+  InSession --> Answered: answered in the session or by a project manager
   Notified --> Answered: answered in the session or in Backlog
   InSession --> Closed: the session ends
   Notified --> Closed: the session ends
@@ -924,8 +924,10 @@ stateDiagram-v2
   Closed --> [*]
 ```
 
-- **InSession.** Asked while the person was at the keyboard. Nothing is published
-  until its escalate at.
+- **InSession.** Every question starts here, and nothing is published until its
+  escalate at. While a project manager is checked in for the repository, it holds every
+  question here for one of its ticks, one asked while the person is away included (local
+  [ADR 0080 §3](../../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md#3-a-question-or-a-gate-goes-to-the-project-manager-first)).
 - **Notified.** Published as one notification per question, under the session as
   subject. [Coming back to the keyboard never takes it
   back](domain.invariants.md#invariant-presence-never-takes-a-question-back).
@@ -1446,7 +1448,14 @@ Sessions
 never its text. A session
 whose transcript does not record who made a turn has no human turns; a Copilot
 session is one. A session's turn count is the number of its human turns, absent where
-it has none. Work draws the person's
+it has none.
+
+Screens call these turns **prompts**, as in "9 prompts": the Work links row, Insights and
+the roadmap's hours. That stays the reader's word now that an answer to the agent's
+question counts too, because the person sent the agent that answer as well. This model
+says human turn, because a prompt here may also come from automation.
+
+Work draws the person's
 [working stretches](../work/domain.md#working-stretch) from these instants, and
 Insights' [Hours worked](../insights/features.md#hours-worked) part
 counts the same stretches.
