@@ -56,7 +56,7 @@ public static class NotificationFilters
 
     /// <summary>
     /// The Repository filter's options: <see cref="Brain"/> first when any notification is the
-    /// Brain's — it leads wherever repositories are offered (local ADR 0027 §1, §2) — then every
+    /// Brain's — it leads wherever repositories are offered (<c>.devbook/domain/brain/features.md#brain-scope</c>) — then every
     /// repository the notifications name, once each without regard to case, in alphabetical
     /// order. One whose repository is not known adds no option. <paramref name="chosen"/> is
     /// added at its place when nothing matches it any longer, matched without regard to case as

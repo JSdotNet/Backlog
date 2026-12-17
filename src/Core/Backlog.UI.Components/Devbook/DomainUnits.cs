@@ -171,8 +171,7 @@ public sealed record DomainGuarantee(string Title, string Reference);
 public sealed record DomainTerm(string Title, string Summary);
 
 /// <summary>
-/// Reads the units of a <c>.domain</c> file for the Domain view (local ADR 0047
-/// §4–6). Pure: text in, records out, so the storybook draws the same pages from a
+/// Reads the units of a <c>.domain</c> file for the Domain view (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>). Pure: text in, records out, so the storybook draws the same pages from a
 /// sample string that the app draws from a repository.
 /// <para>
 /// Everything is read from what the chapters already say, as §5 decides: headings

@@ -88,8 +88,7 @@ public sealed class DevbookUnifiedSearch
     /// (<paramref name="only"/> null), or the one source a chip names.
     /// Synchronous, so the panel draws it on the keystroke that asked.
     /// <paramref name="brainFilter"/> narrows the Brain's group to the notes it
-    /// keeps, by path — the life lens, while the pane shows the Brain (local ADR
-    /// 0076 §1); null keeps every note.
+    /// keeps, by path — the life lens, while the pane shows the Brain (<c>.devbook/domain/brain/features.md#life-lens</c>); null keeps every note.
     /// </summary>
     public IReadOnlyList<DevbookSearchGroup> Search(string? query, DevbookSearchSource? only, int limit, Func<string, bool>? brainFilter = null) =>
         DevbookSearchMerge.Group(Words(query, only, limit, brainFilter));

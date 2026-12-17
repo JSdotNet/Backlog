@@ -43,8 +43,7 @@
        because it qualifies all five of them at once — the same reason the update
        control outlives the section it was pressed on. *@
     <ListLeading>
-        @* The pane's title, only where it has something to qualify (local ADR 0027
-           §4): which devbook this is once there can be two. A pane reading one
+        @* The pane's title, only where it has something to qualify (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): which devbook this is once there can be two. A pane reading one
            repository with no Brain beside it keeps the strip it always had. On the
            strip rather than a row above it, for the reason the repository line was
            dropped — a row of height for one word. *@
@@ -264,7 +263,7 @@
             </AppButton>
         }
         @* The mode's control right of the tab strip, last so it sits at the far
-           right — the Brain's All / Work / Personal lens (local ADR 0076 §1). It
+           right — the Brain's All / Work / Personal lens (.devbook/domain/brain/features.md#life-lens). It
            narrows every tab and the search, so it is offered only on a Brain the
            pane can read. *@
         @if (BrainMode && _brainRoot is not null && _brainUnavailable is null)
@@ -505,7 +504,7 @@
     private string? _checkedRepositoryAlias;
 
     /// <summary>The repository scope to read knowledge for. Empty or null is the
-    /// Brain (local ADR 0027 §4) — both "the Brain is the anchor" and "nothing is
+    /// Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>) — both "the Brain is the anchor" and "nothing is
     /// pressed" arrive as the empty string — in a host that composes one; in a host
     /// that composes no Brain it is no scope, and the pane has nothing to read.</summary>
     [Parameter]
@@ -575,11 +574,11 @@
     private IReadOnlySet<string> _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>The Brain tabs a divider comes before: the first collection after
-    /// the areas (local ADR 0076 §3).</summary>
+    /// the areas (<c>.devbook/domain/brain/features.md#collections</c>).</summary>
     private IReadOnlySet<string> _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>The Brain's tabs by key, as the source listed them, so a tab the
-    /// mode draws whole — the Books shelf — is handed to it (local ADR 0076 §6).</summary>
+    /// mode draws whole — the Books shelf — is handed to it (<c>.devbook/domain/brain/features.md#books</c>).</summary>
     private IReadOnlyDictionary<string, DevbookTab> _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
 
     /// <summary>Whether the mode draws the tab on screen whole, with no chapter

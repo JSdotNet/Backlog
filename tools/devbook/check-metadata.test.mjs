@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -619,6 +619,7 @@ async function commentFixture(sources, fixtures) {
     const files = {
         '.devbook/domain/work/domain.md': '# Work\n\n## My Day\n\n## My Day\n',
         '.devbook/arc42/adr/0005-a-decision.md': '# ADR 0005\n',
+        '.devbook/arc42/adr/0006-in-sections.md': '# ADR 0006\n\n## Decision\n\n### 1. One\n\n### 2. Two\n\n### 3. Three\n\n```\n### 4. Fenced\n```\n',
         '.devbook/arc42/workspace.dsl': 'workspace {}\n',
         ...sources
     };
@@ -688,6 +689,55 @@ test('a missing anchor, a missing decision record and a missing path block; reso
     assert.match(findings[0], /^src\/A\.cs:2: .*no heading .* renders the anchor "#my-night"/);
     assert.match(findings[1], /^src\/A\.cs:4: .*local ADR 0099/);
     assert.match(findings[2], /^src\/A\.cs:5: .*"#my-day-1"/);
+});
+
+test('a cited section is read in every form a comment writes it', () => {
+    const sections = (text) => commentLinks(text).map((link) => [link.number, ...link.sections]);
+    assert.deepEqual(sections('/// (local ADR 0006 §2).'), [['0006', '2']]);
+    assert.deepEqual(sections('// local ADR 0006, §1, §2 and §3'), [['0006', '1', '2', '3']]);
+    assert.deepEqual(sections('// local ADR 0006, §§1 and 3)'), [['0006', '1', '3']]);
+    assert.deepEqual(sections('// local ADR 0006 §4 to §6, local ADR 0007 §5–6'), [['0006', '4', '5', '6'], ['0007', '5', '6']]);
+    assert.deepEqual(sections('// local ADRs 0005 and 0006 §2'), [['0005'], ['0006', '2']], 'the section is the last record\'s');
+    assert.deepEqual(sections('// local ADR 0006 §2, 2 of them, and 3 more'), [['0006', '2']]);
+    assert.deepEqual(sections('// local ADR 0006 §2 – 30 seconds at most'), [['0006', '2']], 'a spaced dash is prose');
+    assert.deepEqual(sections('// (.devbook/arc42/adr/0006, §2)'), [['0006', '2']]);
+    assert.deepEqual(sections('/// local ADR 0005 §Identity'), [['0005']], 'a section cited by name has no number to resolve');
+});
+
+test('a section the record does not number blocks, and any §n into a record with none', async () => {
+    const findings = await commentFindings({
+        'src/A.cs': [
+            '/// local ADR 0006 §1 and §3, .devbook/arc42/adr/0006, §2',
+            '/// local ADR 0006 §4',
+            '/// local ADR 0005 §1',
+            '/// .devbook/arc42/adr/0006-in-sections.md §5'
+        ].join('\n')
+    });
+    assert.equal(findings.length, 3, findings.join('\n'));
+    assert.match(findings[0], /^src\/A\.cs:2: .*cites §4, and \.devbook\/arc42\/adr\/0006-in-sections\.md has no section 4$/);
+    assert.match(findings[1], /^src\/A\.cs:3: .*cites §1, .* has no numbered sections$/);
+    assert.match(findings[2], /^src\/A\.cs:4: .*cites §5, .* has no section 5$/);
+});
+
+test('a comment after code is read, and a URL or path inside a string is not', async () => {
+    const findings = await commentFindings({
+        'src/A.cs': [
+            'x(); // .devbook/domain/gone/trailing.md',
+            'Get("https://example.com/.devbook/domain/gone/url.md");',
+            'Get("https://example.com/.devbook/domain/gone/url.md"); // .devbook/domain/gone/after.md'
+        ].join('\n'),
+        'tests/b.ts': "get('//host/.devbook/domain/gone/url.md'); // local ADR 0099\n"
+    });
+    assert.equal(findings.length, 3, findings.join('\n'));
+    assert.match(findings[0], /^src\/A\.cs:1: .*trailing\.md" does not exist/);
+    assert.match(findings[1], /^src\/A\.cs:3: .*after\.md" does not exist/);
+    assert.match(findings[2], /^tests\/b\.ts:1: .*local ADR 0099/);
+});
+
+test('the workflow runs on pull requests into main and into a plan branch', async () => {
+    const workflow = await readFile(join(REPO, '.github', 'workflows', 'devbook-metadata.yml'), 'utf8');
+    const branches = /^  pull_request:\r?\n    branches:\r?\n((?:      - .*\r?\n)+)/m.exec(workflow)?.[1] ?? '';
+    assert.deepEqual(branches.match(/[^\s'-][^\s']*/g), ['main', 'plan/**']);
 });
 
 test('a listed fixture is skipped, and the list holds real fixtures only', async () => {

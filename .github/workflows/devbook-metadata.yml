@@ -40,6 +40,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'plan/**'
     paths:
       - '.devbook/arc42/**'
       - '.devbook/domain/**'
@@ -81,7 +82,7 @@ jobs:
       # The gate. Fails on a status outside the folder's ladder, an unknown
       # `type`, a field the schema does not list, every other error the
       # installed `validateDocument` reports, and a `.devbook/` path or `local
-      # ADR nnnn` in a code comment under src/ or tests/ that does not resolve.
+      # ADR nnnn §n` in a code comment under src/ or tests/ that does not resolve.
       - name: Check metadata blocks
         run: node tools/devbook/check-metadata.mjs
 

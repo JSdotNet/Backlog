@@ -27,13 +27,14 @@ export const HISTORY = /used to|was renamed|no longer|back when|previously|forme
 /**
  * The comment lines of one source text, each `{ line, text }` with `line`
  * counted from 1: lines that open with `//` (and so `///`), `/*`, `*` or `@*`,
- * and every line inside a `/* … *\/` or `@* … *@` block until it closes.
- * A comment after code on the same line is left out: telling one from a `//`
- * inside a string such as a URL takes a tokenizer per language.
+ * and every line inside a `/* … *\/` or `@* … *@` block until it closes. A `//`
+ * comment after code on the same line is one too, its `text` the comment alone
+ * (`trailingComment` below); a block comment that opens after code is not read.
  */
 export function commentLines(source) {
     const found = [];
     let closer = null;
+    let open = null;
     source.split(/\r?\n/).forEach((text, index) => {
         const line = index + 1;
         if (closer) {
@@ -41,6 +42,9 @@ export function commentLines(source) {
             if (text.includes(closer)) closer = null;
             return;
         }
+        const wasOpen = open;
+        const trailing = trailingComment(text, open);
+        open = trailing.open;
         const trimmed = text.trimStart();
         if (trimmed.startsWith('//') || trimmed.startsWith('*')) {
             found.push({ line, text });
@@ -50,10 +54,80 @@ export function commentLines(source) {
             if (!trimmed.startsWith(opener)) continue;
             found.push({ line, text });
             if (!trimmed.slice(opener.length).includes(close)) closer = close;
+            // A block comment's text opens no string; only one already open goes on.
+            if (!wasOpen) open = null;
             return;
         }
+        if (trailing.at !== -1) found.push({ line, text: text.slice(trailing.at) });
     });
     return found;
+}
+
+/** A `/…/` regex literal, recognised only where a value can start. */
+const REGEX_LITERAL = /\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\[])+\//y;
+const BEFORE_A_VALUE = /(?:^|[=(,:;!&|?{}[]|=>|\breturn)\s*$/;
+
+/** A `'…'` closed on its line: a C# character or a JavaScript string. An
+ *  apostrophe in Razor text closes nothing and is passed over. */
+const SINGLE_QUOTED = /'(?:\\.|[^'\\])*'/y;
+
+/**
+ * Where a `//` comment opens on one line of C#, Razor or JavaScript, outside
+ * every string literal: `{ at, open }`, `at` being -1 without one. `open` is the
+ * string a line leaves open — a C# raw `"""` or verbatim `@"`, a JavaScript
+ * template — and is handed back in for the next line; any other string ends with
+ * its line. One reading serves the three languages: an interpolation's code is
+ * read as part of its string, and a `//` right after `word:` is a URL's.
+ */
+export function trailingComment(text, open = null) {
+    let i = 0;
+    while (i < text.length) {
+        if (open) {
+            const end = closingQuote(text, i, open);
+            if (end === -1) return { at: -1, open: open.multiline ? open : null };
+            i = end;
+            open = null;
+            continue;
+        }
+        const char = text[i];
+        if (char === '"') {
+            const verbatim = /(?:@\$?|\$@)$/.test(text.slice(0, i));
+            const run = /^"+/.exec(text.slice(i))[0].length;
+            if (verbatim) open = { quote: '"', doubled: true, multiline: true };
+            else if (run >= 3) open = { quote: '"'.repeat(run), raw: true, multiline: true };
+            else open = { quote: '"' };
+            i += open.quote.length;
+        } else if (char === '`') {
+            open = { quote: '`', multiline: true };
+            i++;
+        } else if (char === "'") {
+            SINGLE_QUOTED.lastIndex = i;
+            i += SINGLE_QUOTED.exec(text)?.[0].length ?? 1;
+        } else if (text.startsWith('//', i)) {
+            if (!/\w:$/.test(text.slice(0, i))) return { at: i, open: null };
+            i += 2;
+        } else if (text.startsWith('/*', i) || text.startsWith('@*', i)) {
+            const end = text.indexOf(char === '/' ? '*/' : '*@', i + 2);
+            if (end === -1) return { at: -1, open: null };
+            i = end + 2;
+        } else if (char === '/' && BEFORE_A_VALUE.test(text.slice(0, i))) {
+            REGEX_LITERAL.lastIndex = i;
+            i += REGEX_LITERAL.exec(text)?.[0].length ?? 1;
+        } else {
+            i++;
+        }
+    }
+    return { at: -1, open: open?.multiline ? open : null };
+}
+
+/** The index after the quote that closes `open`, read from `from`, or -1. */
+function closingQuote(text, from, open) {
+    for (let i = from; i < text.length; i++) {
+        if (text[i] === '\\' && !open.raw && !open.doubled) i++;
+        else if (open.doubled && text.startsWith('""', i)) i++;
+        else if (text.startsWith(open.quote, i)) return i + open.quote.length;
+    }
+    return -1;
 }
 
 /** Every run of consecutive `///` lines, as `{ line, length }` with `line` its first. */

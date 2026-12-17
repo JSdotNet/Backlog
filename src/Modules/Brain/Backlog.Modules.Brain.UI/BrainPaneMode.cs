@@ -45,8 +45,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     private IBrainSetup? Setup => services.GetService<IBrainSetup>();
 
-    /// <summary>Right of the tab strip: the All / Work / Personal lens (local ADR
-    /// 0076 §1), where the host composed the choice, then <b>Setup</b> at the
+    /// <summary>Right of the tab strip: the All / Work / Personal lens (<c>.devbook/domain/brain/features.md#life-lens</c>), where the host composed the choice, then <b>Setup</b> at the
     /// row's right end, where it composed the setup port — the templates, the
     /// conventions, the collections and the hidden folders, each file opened
     /// through the pane outside its tabs.</summary>
@@ -188,7 +187,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     private IBrainJournal? Journal => services.GetService<IBrainJournal>();
 
-    /// <summary>Whether <paramref name="tab"/> is drawn whole, with no chapter tree: the Books shelf (local ADR 0076 §6), the Meetings, People and Events views
+    /// <summary>Whether <paramref name="tab"/> is drawn whole, with no chapter tree: the Books shelf (<c>.devbook/domain/brain/features.md#books</c>), the Meetings, People and Events views
     /// (<c>.devbook/domain/brain/features.md#collections</c>), the journal (local ADR 0076 §7), and the inbox area as a clarify queue (local ADR 0076 §5),
     /// that area picked as <see cref="BrainNoteText.InboxArea"/> picks it. Each only where the host composed its port.</summary>
     /// <remarks>Asked on every render: a name compare, no disk walk.</remarks>

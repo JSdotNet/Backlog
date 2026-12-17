@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { commentLines, parseArguments, xmlDocRuns } from './comment-blocks.mjs';
+import { commentLines, parseArguments, trailingComment, xmlDocRuns } from './comment-blocks.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'comment-blocks.mjs');
 
@@ -21,7 +21,38 @@ test('runs of /// lines are counted, and a plain // or a code line ends one', ()
 
 test('comment lines are //, ///, /* */, * and @* *@, and code lines are not', () => {
     const source = ['// a', 'var x = 1; // trailing', '/* b', 'inside', '*/', ' * c', '@* d', 'e *@', '<p>f</p>'].join('\n');
-    assert.deepEqual(commentLines(source).map((comment) => comment.line), [1, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(commentLines(source).map((comment) => comment.line), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.equal(commentLines(source)[1].text, '// trailing', 'the code before a trailing comment is no comment');
+});
+
+test('a trailing comment opens at the first // outside a string literal', () => {
+    const cases = [
+        ['x(); // note', '// note'],
+        ['Get("https://example.com/a");', null],
+        ['Get("https://example.com/a"); // note', '// note'],
+        ['Say("a \\" // b"); // note', '// note'],
+        ['var p = @"C:\\"; // note', '// note'],
+        ['var p = @"a "" // b";', null],
+        ['var r = """a "//" b"""; // note', '// note'],
+        ["var c = '\"'; // note", '// note'],
+        ["get('http://a//b'); // note", '// note'],
+        ['get(`//${host}/a`); // note', '// note'],
+        ["const q = /[\"'`]/; // note", '// note'],
+        ['f(/* a // b */ 1);', null],
+        ['<p>See https://example.com, don\'t wait</p>', null],
+        ['<br /> @* https://example.com *@', null]
+    ];
+    for (const [text, comment] of cases) {
+        const { at } = trailingComment(text);
+        assert.equal(at === -1 ? null : text.slice(at), comment, text);
+    }
+});
+
+test('a // inside a string that spans lines is no trailing comment, and the one after it is', () => {
+    const csharp = ['var a = """', '  x(); // inside', '  """; // after raw', 'var b = @"', 'y(); // inside', '"; // after verbatim'].join('\n');
+    assert.deepEqual(commentLines(csharp).map((comment) => comment.text), ['// after raw', '// after verbatim']);
+    const script = ['const a = `', 'x(); // inside', '`; // after'].join('\n');
+    assert.deepEqual(commentLines(script).map((comment) => comment.text), ['// after']);
 });
 
 test('the command prints long runs and, with --history, the lines that narrate history', async () => {

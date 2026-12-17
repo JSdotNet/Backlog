@@ -167,7 +167,7 @@ public sealed class InboxBrainTargetTests : IDisposable
     }
 
     /// <summary>The destination the picker named is where the note lands, and the
-    /// area it names is the toast's (local ADR 0054 §2).</summary>
+    /// area it names is the toast's (<c>.devbook/domain/inbox/features.md#route-to-brain</c>).</summary>
     [Fact]
     public async Task A_route_with_a_destination_lands_in_it_and_names_its_area()
     {

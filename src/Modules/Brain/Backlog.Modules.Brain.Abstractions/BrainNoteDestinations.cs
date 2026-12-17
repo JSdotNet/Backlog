@@ -10,7 +10,7 @@ public sealed record BrainNoteDestination(string Folder, string Label, string Ar
 
 /// <summary>Where a new note may go: the inbox area, the Brain's other areas in tab order, and the folder of each note in its <c>projects</c> area.
 /// Pure: the caller lists the areas and the project notes; this orders them, names them, and decides which folder a requested destination is.</summary>
-/// <remarks>Rule: .devbook/domain/inbox/features.md#route-to-brain, local ADR 0054 §2.</remarks>
+/// <remarks>Rule: .devbook/domain/inbox/features.md#route-to-brain.</remarks>
 public static class BrainNoteDestinations
 {
     /// <summary>The folder of the PARA set's projects area.</summary>

@@ -4,7 +4,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>The Brain notes whose <c>review</c> date has come, read from the Brain's own database and never written.
 /// With no Brain set, or no database built yet, the answer is <see cref="BrainReviewsDue.None"/>.</summary>
-/// <remarks>Term: .devbook/domain/brain/domain.md#knowledge-note; local ADR 0054 §6 and §8.</remarks>
+/// <remarks>Term: .devbook/domain/brain/domain.md#knowledge-note; local ADR 0054 §6, .devbook/domain/work/features.goals.md#the-weekly-review.</remarks>
 public interface IBrainReviewDates
 {
     /// <summary>

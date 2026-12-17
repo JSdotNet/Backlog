@@ -26,8 +26,8 @@
 //
 // And it checks the links that point the other way, code → devbook, which no
 // installed checker reads: every `.devbook/<path>[#anchor]` and every `local ADR
-// nnnn` on a comment line of a tracked `.cs`, `.razor`, `.mjs`, `.js` or `.ts`
-// file under `src/` and `tests/` must resolve. A test's deliberately fake path is
+// nnnn`, with the `§n` after it, in a comment of a tracked `.cs`, `.razor`, `.mjs`,
+// `.js` or `.ts` file under `src/` and `tests/` must resolve. A test's deliberately fake path is
 // listed, exactly, in `comment-link-fixtures.json` beside this file.
 //
 // The root-level layout (`.domain/`, `.arc42/`, ...) and the predecessor
@@ -338,6 +338,19 @@ const LOCAL_ADR = /\blocal ADRs?\s+(\d{4}(?![\d-])(?:(?:\s*,\s*|,?\s+and\s+|\s+o
  *  ADR` citation rather than as a file name. */
 const ADR_BY_NUMBER = /^\.devbook\/arc42\/adr\/(\d{4})-?$/;
 
+/** The same citation by its record's whole file name. */
+const ADR_FILE = /^\.devbook\/arc42\/adr\/(\d{4})-.+\.md$/;
+
+/** The first `§n` right after a decision record is named, over a shortened
+ *  slug's `….md`, a closing `</c>` or backtick, and a comma. */
+const FIRST_SECTION = /(?:…(?:\.md)?)?(?:<\/c>|`)?,?\s*(§{1,2})(\d{1,2}(?:\.\d+)*)(?!\d)/y;
+
+/** Each further section: `, §5`, `and §5`, `to §7`, `–6`. */
+const NEXT_SECTION = /(\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or|to)\s+|[–-])(§{0,2})(\d{1,2}(?:\.\d+)*)(?!\d)/y;
+
+/** An ADR heading that carries a section number: `### 5. What is sent`. */
+const NUMBERED_HEADING = /^(\d+(?:\.\d+)*)\.\s/;
+
 /** The folders a comment's `.devbook/` path is resolved in: the chapter folders.
  *  A path elsewhere under `.devbook/` — `config.json`, `factory.json`, `_meta/`,
  *  `_tools/` — names the layout a devbook repository has, which this one need
@@ -345,21 +358,52 @@ const ADR_BY_NUMBER = /^\.devbook\/arc42\/adr\/(\d{4})-?$/;
 const CHAPTER_FOLDERS = DEVBOOK_FOLDERS.map((folder) => `${folder}/`);
 
 /**
+ * The section numbers cited at `from`, right after a decision record is named:
+ * `§5`, `, §5 and §6`, `§§4 and 5`, and each number of a range such as `§4 to §7`.
+ * A bare number counts only after `§§` or a dash. A section cited by its name,
+ * `§Identity`, carries no number and answers none, and neither does one the line
+ * wraps before.
+ */
+function citedSections(text, from) {
+    FIRST_SECTION.lastIndex = from;
+    const first = FIRST_SECTION.exec(text);
+    if (!first) return [];
+    const plural = first[1] === '§§';
+    const sections = [first[2]];
+    NEXT_SECTION.lastIndex = FIRST_SECTION.lastIndex;
+    for (let next; (next = NEXT_SECTION.exec(text));) {
+        const [, separator, sign, number] = next;
+        const dash = /[–-]/.test(separator);
+        if (!sign && !plural && !dash) break;
+        if (dash || separator.trim() === 'to') {
+            for (let between = Number(sections.at(-1)) + 1; between < Number(number); between++) sections.push(String(between));
+        }
+        sections.push(number);
+    }
+    return sections;
+}
+
+/**
  * The devbook links one comment line carries: `{ kind: 'path', target, path,
- * anchor }` for each `.devbook/…` path and `{ kind: 'adr', target, number }` for
- * each number a `local ADR` names. A path's trailing `.` or `/`-less punctuation
+ * anchor }` for each `.devbook/…` path and `{ kind: 'adr', target, number,
+ * sections }` for each number a `local ADR` names, the `§n` after a list of them
+ * belonging to the last. A path's trailing `.` or `/`-less punctuation
  * is a sentence's, not the path's.
  */
 export function commentLinks(text) {
     const links = [];
-    for (const [match] of text.matchAll(DEVBOOK_LINK)) {
+    for (const found of text.matchAll(DEVBOOK_LINK)) {
+        const [match] = found;
+        const sections = citedSections(text, found.index + match.length);
         const target = match.replace(/[.]+$/, '');
         if (!CHAPTER_FOLDERS.some((folder) => target.startsWith(folder))) continue;
         const byNumber = ADR_BY_NUMBER.exec(target);
         if (byNumber) {
-            links.push({ kind: 'adr', target, number: byNumber[1] });
+            links.push({ kind: 'adr', target, number: byNumber[1], sections });
             continue;
         }
+        const adrFile = ADR_FILE.exec(target);
+        if (adrFile && sections.length) links.push({ kind: 'adr', target, number: adrFile[1], sections });
         const hash = target.indexOf('#');
         links.push({
             kind: 'path',
@@ -368,10 +412,13 @@ export function commentLinks(text) {
             anchor: hash === -1 ? null : target.slice(hash + 1)
         });
     }
-    for (const [match, numbers] of text.matchAll(LOCAL_ADR)) {
-        for (const [number] of numbers.matchAll(/\d{4}/g)) {
-            links.push({ kind: 'adr', target: match.trim(), number });
-        }
+    for (const found of text.matchAll(LOCAL_ADR)) {
+        const [match, list] = found;
+        const numbers = list.match(/\d{4}/g);
+        const sections = citedSections(text, found.index + match.length);
+        numbers.forEach((number, index) => links.push({
+            kind: 'adr', target: match.trim(), number, sections: index === numbers.length - 1 ? sections : []
+        }));
     }
     return links;
 }
@@ -381,6 +428,11 @@ export function commentLinks(text) {
  *  nothing, since the graph drops it. */
 export function headingAnchors(markdown) {
     return new Set(parseDocument(markdown).chapters.map(({ slug }) => slug));
+}
+
+/** The section numbers a decision record's headings carry. */
+export function headingSections(markdown) {
+    return new Set(parseDocument(markdown).chapters.map(({ text }) => NUMBERED_HEADING.exec(text)?.[1]).filter(Boolean));
 }
 
 /** The tracked commented files under `src/` and `tests/`, repository-relative
@@ -432,9 +484,10 @@ async function readFixtures(repoRoot) {
 }
 
 /**
- * Check every devbook link on a comment line under `src/` and `tests/`: each
+ * Check every devbook link in a comment under `src/` and `tests/`: each
  * `.devbook/<path>` exists, its `#anchor` is a heading the file renders, and
- * each `local ADR nnnn` has its `.devbook/arc42/adr/nnnn-*.md`. A path listed in
+ * each `local ADR nnnn` has its `.devbook/arc42/adr/nnnn-*.md`, with a numbered
+ * heading for each `§n` cited after it on the same line. A path listed in
  * `comment-link-fixtures.json` is a test's deliberate fake and is skipped; a
  * listed path that exists, or that no comment cites, is itself a finding, so
  * the list holds real fixtures and nothing else.
@@ -451,10 +504,13 @@ export async function checkCommentLinks(root = DEFAULT_ROOT) {
     const fixtureSet = new Set(fixtures.paths);
     const citedFixtures = new Set();
 
-    let adrNumbers = new Set();
+    /** decision record number -> its path. */
+    const adrFiles = new Map();
     try {
-        adrNumbers = new Set((await readdir(join(repoRoot, '.devbook', 'arc42', 'adr')))
-            .map((name) => /^(\d{4})-.+\.md$/.exec(name)?.[1]).filter(Boolean));
+        for (const name of await readdir(join(repoRoot, '.devbook', 'arc42', 'adr'))) {
+            const number = /^(\d{4})-.+\.md$/.exec(name)?.[1];
+            if (number) adrFiles.set(number, `.devbook/arc42/adr/${name}`);
+        }
     } catch {
         // No decision records: every `local ADR` citation is a finding.
     }
@@ -473,6 +529,13 @@ export async function checkCommentLinks(root = DEFAULT_ROOT) {
         }
         return anchorsOf.get(relPath);
     };
+    const sectionsOf = new Map();
+    const numberedSections = async (relPath) => {
+        if (!sectionsOf.has(relPath)) {
+            sectionsOf.set(relPath, readFile(join(repoRoot, relPath), 'utf8').then(headingSections));
+        }
+        return sectionsOf.get(relPath);
+    };
 
     for (const file of await commentedFiles(repoRoot)) {
         result.files++;
@@ -488,8 +551,19 @@ export async function checkCommentLinks(root = DEFAULT_ROOT) {
                 result.links++;
                 const at = `${file}:${comment.line}`;
                 if (link.kind === 'adr') {
-                    if (!adrNumbers.has(link.number)) {
+                    const adrFile = adrFiles.get(link.number);
+                    if (!adrFile) {
                         result.blocking.push({ path: at, message: `"${link.target}" cites local ADR ${link.number}, and no .devbook/arc42/adr/${link.number}-*.md exists` });
+                        continue;
+                    }
+                    if (!link.sections.length) continue;
+                    const numbered = await numberedSections(adrFile);
+                    for (const section of link.sections.filter((cited) => !numbered.has(cited))) {
+                        result.blocking.push({
+                            path: at,
+                            message: `"${link.target}" cites §${section}, and ${adrFile} has `
+                                + (numbered.size ? `no section ${section}` : 'no numbered sections')
+                        });
                     }
                     continue;
                 }

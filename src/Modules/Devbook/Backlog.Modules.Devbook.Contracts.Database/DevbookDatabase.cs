@@ -314,7 +314,7 @@ public sealed partial class DevbookDatabase : IDisposable
             reader => new DevbookReviewDateRow(reader.GetString(0), reader.GetString(1), Text(reader, 2)));
 
     /// <summary>
-    /// Every Brain note's <c>life</c> (local ADR 0076 §1), by the file's path: the
+    /// Every Brain note's <c>life</c> (<c>.devbook/domain/brain/features.md#life-lens</c>), by the file's path: the
     /// value the builder resolved from the note's field or its folders. A note
     /// with no life has no row. Empty for a repository's database, which stores no
     /// such field.
@@ -341,7 +341,7 @@ public sealed partial class DevbookDatabase : IDisposable
 
     /// <summary>
     /// Every file's <c>type</c>, as its top <c>meta</c> block states it, in path
-    /// order: what a Brain collection lists by (local ADR 0076 §3). A file whose
+    /// order: what a Brain collection lists by (<c>.devbook/domain/brain/features.md#collections</c>). A file whose
     /// block names none is not listed.
     /// </summary>
     public IReadOnlyList<DevbookFileKindRow> FileKinds() =>

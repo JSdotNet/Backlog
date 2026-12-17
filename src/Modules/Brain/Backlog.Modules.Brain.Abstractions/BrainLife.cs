@@ -4,11 +4,10 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>
-/// A Brain note's life (local ADR 0076 §1, <c>.devbook/domain/brain/domain.md#life</c>):
+/// A Brain note's life (<c>.devbook/domain/brain/domain.md#life</c>):
 /// <c>work</c> or <c>personal</c>, from its top <c>meta</c> block's <c>life</c>
 /// field, else from the lens folder it is filed in — a top folder
-/// <c>CONVENTIONS.md</c> lists under <c>## Lens</c>, whatever its name (local ADR
-/// 0076 §2) — else from a folder named <c>work</c> or <c>personal</c>, in any case,
+/// <c>CONVENTIONS.md</c> lists under <c>## Lens</c>, whatever its name (<c>.devbook/domain/brain/domain.md#lens-folder</c>) — else from a folder named <c>work</c> or <c>personal</c>, in any case,
 /// anywhere in its path. The field wins over the folder; a note with none of them
 /// has no life. <c>noteLife</c> in <c>tools/devbook/brain.mjs</c> is the twin
 /// the database build holds this to.
@@ -127,8 +126,7 @@ public static class BrainLife
 }
 
 /// <summary>
-/// The All / Work / Personal lens over the Brain mode of the Devbook pane (local
-/// ADR 0076 §1): All shows every note, those with no life too; Work and Personal
+/// The All / Work / Personal lens over the Brain mode of the Devbook pane (<c>.devbook/domain/brain/features.md#life-lens</c>): All shows every note, those with no life too; Work and Personal
 /// show only the notes of that life.
 /// </summary>
 public enum BrainLifeLens
@@ -172,7 +170,7 @@ public static class BrainLifeLenses
 }
 
 /// <summary>
-/// The lens's choice, kept on this device and never synced (local ADR 0076 §1, on
+/// The lens's choice, kept on this device and never synced (<c>.devbook/domain/brain/requirements.md#requirement-the-lens-is-kept-per-device</c>, on
 /// the footing of Show hidden, <see cref="IBrainShowHidden"/>): not in the Brain
 /// folder, which another machine reads, and not on <see cref="IBrainSettings"/>,
 /// whose change reloads the Brain. A host that composes none leaves the pane on
@@ -192,7 +190,7 @@ public interface IBrainLifeLensChoice
 }
 
 /// <summary>
-/// Every Brain note's life as the Brain's database carries it (local ADR 0076 §1):
+/// Every Brain note's life as the Brain's database carries it (<c>.devbook/domain/brain/features.md#life-lens</c>):
 /// what the lens filters the tree and the search by.
 /// </summary>
 public interface IBrainLives

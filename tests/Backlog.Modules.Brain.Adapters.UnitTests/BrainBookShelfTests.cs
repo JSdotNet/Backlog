@@ -6,8 +6,7 @@ using Backlog.Modules.Brain.Abstractions;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Books shelf against a real Brain folder (local ADR 0076 §6,
-/// <c>.devbook/domain/brain/features.md#books</c>): it lists every <c>book</c> note
+/// The Books shelf against a real Brain folder (<c>.devbook/domain/brain/features.md#books</c>): it lists every <c>book</c> note
 /// in shelf order, and each of its four writes lands in one book's own file — its
 /// top <c>meta</c> block or its body — and nowhere else.
 /// </summary>

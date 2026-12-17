@@ -2,7 +2,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>The Books shelf over the Brain folder: every <c>book</c> note wherever it is filed, and the four edits the shelf makes,
 /// each written into the book's own note through <see cref="BrainBooks"/>. A refusal is answered in words, never thrown.</summary>
-/// <remarks>Rule: .devbook/domain/brain/features.md#books, local ADR 0076 §3 and §6.</remarks>
+/// <remarks>Rule: .devbook/domain/brain/features.md#books.</remarks>
 public interface IBrainBookShelf
 {
     /// <summary>Every book in the Brain, in shelf order
