@@ -168,7 +168,7 @@ install), `to_version` (the version the run was taking it to), `outcome`
 ```meta
 type: value-object
 aliases: [DevToolApplication, DevToolMcpServer, catalog entry]
-related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/dev-pc-management/features.md#overview-tab]
+related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/dev-pc-management/features.md#overview-tab, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
 ```
 
 One tool the repository's catalog declares. It holds:
@@ -189,6 +189,27 @@ Its invariants are:
   `download` existed reads as naming no page.
 - The Add tool path writes `download` only as an http or https address. A
   hand-edited value is kept as written and only ever linked when it is one.
+
+### Version Authority
+
+```meta
+type: enum
+aliases: [DevToolVersionAuthority]
+related: [.devbook/domain/dev-pc-management/domain.invariants.md#invariant-versions-are-compared-only-within-one-authority, .devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+```
+
+The source a tool's installed or available version was read from. Each of the two
+versions names its own, because
+[only versions from one authority are compared](domain.invariants.md#invariant-versions-are-compared-only-within-one-authority).
+An authority is a source, not a command: two commands that read one source share an
+authority.
+
+| Member | The version comes from |
+|---|---|
+| `Unattributed` | A source nobody named. This is the default, and what every entry except a plugin has |
+| `ClaudeMarketplace` | Claude's copy of the marketplace, which Claude installs and updates its plugins from |
+| `CopilotSource` | The default branch of the plugin's source repository, which Copilot installs and updates from |
+| `RepositoryMirror` | The app's own clone of a repository, for an entry that copies skills or canvases out of it |
 
 ### Tool Baseline
 
