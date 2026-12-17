@@ -10,11 +10,11 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// shipped from its adapters as its screens ship from its UI (local ADR 0074 §2); the channel
 /// composes it into the catalog.
 /// <para>
-/// Nothing here registers a repository (see <c>RepositoryScope</c>), nothing deletes a
-/// backlog entry, and every backlog write goes through the Tasks port's one text grammar
-/// rather than setting a field.
+/// Nothing here registers a repository (see <c>RepositoryScope</c>), and every backlog write
+/// goes through the Tasks port's one text grammar rather than setting a field.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</remarks>
 public static class WorkMcpTools
 {
     /// <summary>The notice every backlog write raises.</summary>

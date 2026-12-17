@@ -918,6 +918,156 @@ The system SHALL delete none of a disconnected source's tasks when its target wa
 - **When** the target is connected again before the person confirms
 - **Then** no task is deleted
 
+### Requirement: The blocked mark follows the source's moves
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.An_item_blocked_at_the_source_is_created_blocked_today_with_its_reason, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.An_item_the_source_blocks_marks_its_task_blocked_on_the_day_of_the_move, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.An_item_the_source_unblocks_unblocks_its_task_and_drops_the_reason, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_blocked_mark_the_person_changed_stands_while_the_source_does_not_move]
+```
+
+A sync SHALL mark a linked task blocked, or clear the mark, only when its item arrives blocked or was blocked or unblocked at the source since the last sync.
+
+#### Scenario: An item the source blocks marks its task blocked on the day of the move
+
+- **Given** a linked task that is not blocked
+- **When** the source blocks its item with the reason "Impeded" and the sync runs
+- **Then** the task is marked blocked from today
+- **And** it names the reason "Impeded"
+
+#### Scenario: An item the source unblocks unblocks its task and drops the reason
+
+- **Given** a linked task the source blocked
+- **When** the source unblocks its item and the sync runs
+- **Then** the task is no longer blocked and names no reason
+
+#### Scenario: A blocked mark the person changed stands while the source does not move
+
+- **Given** a linked task the source blocked
+- **And** the person cleared its mark
+- **When** the sync runs with the item still blocked
+- **Then** the task stays unblocked
+
+### Requirement: A task already blocked keeps its day
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_task_the_person_marked_blocked_keeps_its_day_when_the_source_blocks_it_too]
+```
+
+A sync SHALL keep the day a person marked a linked task blocked when the source blocks its item as well.
+
+#### Scenario: A task the person marked blocked keeps its day when the source blocks it too
+
+- **Given** a linked task the person marked blocked three days ago
+- **When** the source blocks its item and the sync runs
+- **Then** the task is still blocked from three days ago
+
+### Requirement: The source's devbook references are only added
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.An_items_references_become_its_tasks_devbook_references_and_one_naming_no_page_is_skipped, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.The_sources_references_are_added_to_the_tasks_and_never_removed, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_reference_the_person_removed_returns_while_the_source_names_it]
+```
+
+A sync SHALL add each devbook page or chapter its item names to the linked task's references, and SHALL NOT remove any.
+
+#### Scenario: The sources references are added to the tasks and never removed
+
+- **Given** a linked task with one reference from the source and one the person added
+- **When** the item names a different page and the sync runs
+- **Then** the task holds all three
+
+#### Scenario: An items references become its tasks devbook references and one naming no page is skipped
+
+- **Given** an item whose references hold "not a page"
+- **When** the sync brings it in
+- **Then** its task carries no reference for it
+
+#### Scenario: A reference the person removed returns while the source names it
+
+- **Given** a linked task whose item names a page
+- **And** the person removed that reference from the task
+- **When** the sync runs
+- **Then** the task holds the reference again
+
+### Requirement: A source dependency links two linked tasks
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.Waits_on_becomes_a_dependency_when_both_ends_are_linked, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_waited_on_item_linked_later_becomes_a_dependency_then, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_waited_on_item_whose_task_the_person_deleted_is_not_a_dependency]
+```
+
+A sync SHALL make a linked task wait on the task of each item its own item waits on, once both tasks exist.
+
+#### Scenario: Waits on becomes a dependency when both ends are linked
+
+- **Given** two linked tasks
+- **When** the first one's item waits on the second one's and the sync runs
+- **Then** the first task waits on the second
+
+#### Scenario: A waited on item linked later becomes a dependency then
+
+- **Given** a linked task whose item waits on an item with no task
+- **When** a later sync brings that item in
+- **Then** the first task waits on the new one
+
+### Requirement: A sync removes only dependencies the source named
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_waits_on_the_source_drops_is_removed_and_the_persons_own_dependency_stays]
+```
+
+A sync SHALL remove a linked task's dependency when the source no longer names it, and SHALL keep every dependency the source never named.
+
+#### Scenario: A waits on the source drops is removed and the persons own dependency stays
+
+- **Given** a linked task with one dependency from the source and one the person added
+- **When** the source drops its own and the sync runs
+- **Then** the task keeps only the one the person added
+
+### Requirement: A write-back refusal stays until it is settled
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_write_back_refusal_is_kept_while_the_task_is_done_here_and_open_at_the_source, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_write_back_refusal_is_dropped_once_the_source_finishes_the_item, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_write_back_refusal_is_dropped_once_the_task_is_no_longer_done, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.CompleteLinkedTaskTests.A_later_success_clears_an_earlier_refusal, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SaveTaskFromTextWriteBackTests.Reopening_a_task_clears_the_refusal_it_carried]
+```
+
+When the source refuses to finish a linked task's item, the system SHALL keep the refusal on the task until a later attempt succeeds, the task is no longer done here, or the source finishes the item.
+
+#### Scenario: A write back refusal is kept while the task is done here and open at the source
+
+- **Given** a task done here whose item the source refused to finish
+- **When** the sync finds the item still open
+- **Then** the task keeps the refusal
+
+#### Scenario: Reopening a task clears the refusal it carried
+
+- **Given** a done task that carries a refusal
+- **When** the person reopens it
+- **Then** the refusal is gone
+
+### Requirement: A finished item ticks its task off on the source's day
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_closed_item_is_ticked_off_on_the_local_day_the_source_finished_it, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_closed_item_without_a_finish_day_is_ticked_off_today]
+```
+
+When a sync moves a task that is not ticked off to Done, it SHALL tick it off on the source's finish day in the person's time zone, or on today when the source names none.
+
+#### Scenario: A closed item is ticked off on the local day the source finished it
+
+- **Given** an item the source finished on Monday
+- **When** the sync runs on Wednesday
+- **Then** its task is completed on Monday
+
+#### Scenario: A closed item without a finish day is ticked off today
+
+- **Given** an item the source finished without saying when
+- **When** the sync runs on Wednesday
+- **Then** its task is completed on Wednesday
+
 ## Projection
 
 ```meta
@@ -990,6 +1140,29 @@ The system SHALL keep a `view:` token found on a task's metadata line, as writte
 - **Given** a task whose metadata line carries no `view:` token
 - **When** the task's text is saved and the backlog is opened again
 - **Then** its metadata line still carries none
+
+### Requirement: A comment cannot change a task's steps
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_comment_that_would_restructure_the_entry_is_refused, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.A_comment_may_run_to_several_lines_of_prose]
+```
+
+The system SHALL refuse a comment in which any line reads as a heading, a checklist item or a code fence, and write nothing.
+
+#### Scenario: A comment that would restructure the entry is refused
+
+- **Given** a task with one step
+- **When** an agent comments "Picked this up." with "- [ ] Injected step" on the next line
+- **Then** the comment is refused as `comment.not_prose`, naming that line
+- **And** the task is unchanged
+
+#### Scenario: A comment may run to several lines of prose
+
+- **Given** a task with one step
+- **When** an agent comments two lines of prose, one naming `#deploy`
+- **Then** the comment is added whole
+- **And** the task still has one step
 
 ## Recurring tasks
 
@@ -1727,6 +1900,127 @@ The system SHALL leave alone a task that carries a re-imported plan's tag but wa
 - **When** the new version is imported
 - **Then** the task is unchanged
 
+## Task dependencies
+
+```meta
+type: requirements
+related: [.devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/domain.md#task-dependency, .devbook/design/interaction-guidelines.md#task-rows]
+```
+
+### Requirement: A follow-up made from an entry takes only where it is filed
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryFollowUpActionTests.Creating_a_follow_up_adds_a_row_that_waits_on_the_open_one]
+```
+
+The desktop SHALL start a follow-up made from an entry as an untitled draft task of medium priority that waits on the entry, filed under its area and repositories, and copy nothing else.
+
+#### Scenario: Creating a follow up adds a row that waits on the open one
+
+- **Given** a high-priority entry under `@backlog` and `repo:backlog-desktop`
+- **When** the person makes a follow-up from it
+- **Then** an untitled draft of medium priority waits on it
+- **And** the draft is filed under the same area and repository
+
+### Requirement: The dependency picker offers every other open entry
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_offers_the_other_entries_and_writes_their_ids, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_excludes_completed_entries, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
+```
+
+The dependency picker SHALL offer every other entry saved in the backlog that is not ticked off, whatever the filter bar leaves in the list.
+
+#### Scenario: The dependency picker reaches past the repository filter
+
+- **Given** the scope holds `backlog` only
+- **And** an open entry is filed under `docs`
+- **When** the person opens the picker on an entry
+- **Then** the entry under `docs` is offered
+
+#### Scenario: The dependency picker excludes completed entries
+
+- **Given** an entry that is ticked off
+- **When** the person opens the picker on another entry
+- **Then** the ticked entry is not offered
+
+### Requirement: The dependency picker groups entries by where they are filed
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_names_each_options_repository, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_orders_its_sections, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
+```
+
+The dependency picker SHALL group its entries by configured repository, else area, else Unfiled, listing the scope's repositories first, then the others in configured order, the areas by name and Unfiled last.
+
+#### Scenario: The dependency picker names each options repository
+
+- **Given** one entry under the repository `backlog` and the area `chores`
+- **And** one under the area `chores` alone
+- **And** one under neither
+- **When** the person opens the picker
+- **Then** they are listed under `backlog`, `chores` and Unfiled
+
+#### Scenario: The scope's repository leads
+
+- **Given** the scope holds `backlog` only
+- **When** the person opens the picker
+- **Then** the `backlog` section comes before the `docs` section
+
+#### Scenario: The dependency picker orders its sections
+
+- **Given** `backlog`, `docs` and `site` configured in that order, with `site` in scope
+- **And** open entries in each, under the areas `errands` and `chores`, and under neither
+- **When** the person opens the picker
+- **Then** the sections read `site`, `backlog`, `docs`, `chores`, `errands`, Unfiled
+
+### Requirement: A dependency link that could never hold is refused
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.TaskChainLinkTests.A_finished_row_refuses_the_drop_and_says_so, seam:dotnet:Backlog.UI.Components.UnitTests.TaskChainLinkTests.A_finished_row_asked_to_wait_is_told_why_rather_than_ignored, seam:dotnet:Backlog.UI.Components.UnitTests.TaskChainLinkTests.A_row_already_waited_on_refuses_the_drop_and_says_so]
+```
+
+The task list SHALL refuse a dependency link when either task is ticked off or the one already waits for the other, and say which.
+
+#### Scenario: A finished row refuses the drop and says so
+
+- **Given** the task "Third" is ticked off
+- **When** the person links "First" to wait for "Third"
+- **Then** no link is made
+- **And** the list says "Third is finished, so nothing can wait for it."
+
+#### Scenario: A finished row asked to wait is told why rather than ignored
+
+- **Given** the task "Second" is ticked off
+- **When** the person links "Second" to wait for another task
+- **Then** no link is made
+- **And** the list says "Second is finished, so it cannot be made to wait."
+
+#### Scenario: A row already waited on refuses the drop and says so
+
+- **Given** "First" waits for "Third"
+- **When** the person links "First" to wait for "Third" again
+- **Then** nothing changes
+- **And** the list says "First already waits for Third."
+
+### Requirement: A dependency link that closes a loop is accepted
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.TaskChainLinkTests.A_link_that_closes_a_loop_is_accepted_and_narrated]
+```
+
+The task list SHALL accept a dependency link that closes a loop and say that it does.
+
+#### Scenario: A link that closes a loop is accepted and narrated
+
+- **Given** "Third" waits for "First"
+- **When** the person links "First" to wait for "Third"
+- **Then** the link is made
+- **And** the list says "First now waits for Third. This closes a loop."
+
 ## Filing a follow-up after an entry
 
 ```meta
@@ -1854,6 +2148,21 @@ Unticking a task SHALL clear its `completed_on` and leave its status and every o
 - **Given** a task the person ticked off, now `done`
 - **When** the person unticks it
 - **Then** the task is back on the open list, unticked and still `done`
+
+### Requirement: No agent tool deletes a backlog entry
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BacklogMcpToolsTests.No_tool_in_the_catalog_is_a_delete]
+```
+
+The MCP server SHALL offer no tool that deletes a backlog entry.
+
+#### Scenario: No tool in the catalog is a delete
+
+- **Given** an agent connected to the MCP server
+- **When** it lists the tools
+- **Then** none of them deletes a backlog entry
 
 ## Multi-device sync
 
@@ -1997,6 +2306,64 @@ The system SHALL decide a copy pulled from the replica by [the later edit wins w
 - **When** a copy stamped later arrives from another device
 - **Then** the pulled copy is written
 - **And** a local save based on the earlier read is refused
+
+### Requirement: Edits to different lines both land
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_a_keystroke_save_is_pending_survives_that_save, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_the_raw_hatch_is_open_survives_the_hatch_closing, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Edits_to_different_lines_both_land, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_comment_appended_after_the_line_being_typed_is_carried_onto_it, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.The_same_edit_made_twice_lands_once]
+```
+
+When a task was saved elsewhere while the person edits it, the system SHALL merge the two texts line by line and keep every change to a body line the other side left alone.
+
+#### Scenario: A comment that lands while a keystroke save is pending survives that save
+
+- **Given** the person typing in the last paragraph of a task
+- **When** an agent's comment is added below that paragraph
+- **And** the typing is saved
+- **Then** the task holds both the typed text and the comment
+
+### Requirement: Two rewrites of one line are both kept
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_writes_to_the_same_line_keep_both_and_say_so, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Two_rewrites_of_the_same_body_line_keep_both_the_readers_first]
+```
+
+When both sides rewrote the same line of a task's body, the system SHALL keep both versions, the person's first, and warn the person to check the text.
+
+#### Scenario: Two writes to the same line keep both and say so
+
+- **Given** the person rewording the first paragraph of a task
+- **And** another writer saved a different wording of it
+- **When** the person's edit is saved
+- **Then** the task holds both wordings, the person's first
+- **And** a warning asks the person to check the text
+
+### Requirement: Two changes to the title and metadata lines keep the person's
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_writes_to_the_metadata_line_keep_the_readers_and_say_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_rename_here_and_a_status_change_elsewhere_keep_the_readers_lines, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Two_rewrites_of_the_metadata_line_keep_the_readers]
+```
+
+When both sides changed a task's title or metadata line, the system SHALL keep the person's version of both lines and warn the person to check the text.
+
+#### Scenario: Two writes to the metadata line keep the readers and say so
+
+- **Given** the person changing a task's status to in progress
+- **And** another writer saved it as a draft
+- **When** the person's edit is saved
+- **Then** the task is in progress
+- **And** a warning asks the person to check the text
+
+#### Scenario: A rename here and a status change elsewhere keep the readers lines
+
+- **Given** the person renaming a ready task
+- **And** another writer moved it to in progress
+- **When** the person's edit is saved
+- **Then** the task has the new title and is still ready
+- **And** a warning asks the person to check the text
 
 ## Acceptance from scenario parts
 
@@ -2443,6 +2810,60 @@ The system SHALL offer in the source and type filters only the values with open 
 - **Given** no open task of the type idea
 - **When** the person opens the type filter
 - **Then** idea is not offered
+
+### Requirement: A tag chip is offered while open work wears the tag
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.A_tag_only_finished_entries_wear_is_not_offered, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.Archived_is_finished_on_the_same_terms_as_done, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.Finishing_the_last_entry_wearing_a_pressed_tag_drops_it_from_the_selection, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.A_shown_plan_whose_tasks_are_all_finished_counts_them]
+```
+
+The filter bar SHALL offer a tag only while an entry in scope that is neither done nor archived wears it, except the plan opened from the roadmap, which stays until the person lets it go.
+
+#### Scenario: A tag only finished entries wear is not offered
+
+- **Given** `#sync` on an open entry
+- **And** `#qascenario` on a done entry alone
+- **When** the person reads the filter bar
+- **Then** it offers `#sync` and not `#qascenario`
+
+#### Scenario: A shown plan whose tasks are all finished counts them
+
+- **Given** every task of `+plan-done` is done
+- **When** the person opens the plan from the roadmap
+- **Then** its chip leads the bar with 0 open
+
+### Requirement: A tag chip counts the open entries
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.One_live_entry_keeps_the_chip_and_the_face_counts_only_the_open_work, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.The_tooltip_leaves_the_completed_clause_off_while_nothing_is_finished]
+```
+
+A tag chip SHALL show the number of open entries that wear its tag, and name the finished ones in its tooltip when there are any.
+
+#### Scenario: One live entry keeps the chip and the face counts only the open work
+
+- **Given** `#sync` on one open and one done entry
+- **When** the person reads the chip
+- **Then** it shows 1
+- **And** its tooltip reads "1 open, 1 completed"
+- **And** pressing it lists both entries
+
+### Requirement: A tag chip spells its tag as the rows do
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.The_options_are_the_tags_people_actually_typed, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.A_filter_chip_wears_the_kind_of_the_tag_it_filters_for]
+```
+
+A tag chip SHALL show a general tag with a `#` and a person or plan tag with its own sigil.
+
+#### Scenario: A filter chip wears the kind of the tag it filters for
+
+- **Given** an entry wearing `#sync`, `@bob` and `+release-q4`
+- **When** the person reads the filter bar
+- **Then** the chips read "+release-q4", "@bob" and "#sync"
 
 ## Backup to a repository
 

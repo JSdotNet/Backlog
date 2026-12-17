@@ -6,9 +6,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 /// <summary>
 /// How many story points the reader gets through in a week, per repository or
 /// globally: the figure placing an imported plan divides by (<see cref="EffortWindow"/>).
-/// Which pace is in use is the reader's choice on the roadmap (<see cref="IPlanningPace"/>); a
-/// repository with no stretch chosen reads the global choice, and the typed pace is used
-/// only when no stretch measured anything.
+/// Which pace is in use is the reader's choice on the roadmap (<see cref="IPlanningPace"/>).
 /// </summary>
 /// <remarks>Setting: .devbook/domain/work/context.md#story-points-a-week</remarks>
 public interface IPlanningVelocity

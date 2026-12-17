@@ -278,6 +278,36 @@ The system SHALL show what a goal now holds as soon as an attach, a move or a de
 - **When** the person attaches it to "Customers get paid faster"
 - **Then** the goal lists it under Tasks before the view is read again
 
+### Requirement: Goals are listed in the person's order
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.GoalsViewTests.Goals_are_listed_in_the_persons_order_a_rank_ahead_of_when_they_were_set, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.Goals_list_in_the_persons_order_and_the_copies_too, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderTests.A_rank_places_a_goal_among_the_creation_keys_of_the_others]
+```
+
+The system SHALL list goals in the order they were set, with each goal the person moved at the place they gave it, on the desktop and on the phone alike.
+
+#### Scenario: Goals list in the persons order and the copies too
+
+- **Given** the goals "First", "Second" and "Third", set in that order
+- **When** the person moves "Third" to the top
+- **Then** both devices list "Third", "First", "Second"
+
+### Requirement: A new goal is listed last
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.Goals_list_in_the_order_they_were_set_and_a_save_replaces_the_row, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_a_move_to_the_bottom, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_the_goals_at_the_bottom_were_ranked_again]
+```
+
+The system SHALL list a new goal below every other goal, even after the person moved one to the bottom.
+
+#### Scenario: A new goal lands last after a move to the bottom
+
+- **Given** three goals, the first just moved to the bottom
+- **When** the person sets a new goal
+- **Then** the new goal is listed last
+
 ## Setting a goal
 
 ```meta

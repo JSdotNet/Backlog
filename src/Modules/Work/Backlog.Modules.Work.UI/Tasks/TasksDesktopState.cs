@@ -2007,40 +2007,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>Appends a new, unsaved draft row that waits on
-    /// <paramref name="parent"/>, and opens it the way <see cref="NewRow"/> opens any
-    /// new entry — on its title, with nothing typed in it yet.
-    /// <para>
-    /// A follow-up is a relationship rather than a kind of entry: an ordinary task
-    /// carrying <c>`after:`</c> pointing at the one it comes after. So this seeds the
-    /// same text a person would have typed, and <c>SaveFromTextAsync</c> reads it
-    /// through the same grammar as every other save — there is no follow-up command,
-    /// no follow-up use case, and nothing that could disagree with the token.
-    /// </para>
-    /// <para>
-    /// What it inherits is the parent's <em>filing</em>: the parent's own
-    /// <c>`@area`</c> and <c>`repo:`</c> targets, and deliberately not the reader's
-    /// current filter or scope the way <see cref="NewRow"/> uses. A follow-up belongs
-    /// beside the work it follows, and the reader may well be looking at the parent
-    /// from somewhere else entirely.
-    /// </para>
-    /// <para>
-    /// What it deliberately does not inherit is everything that was a judgement about
-    /// the parent rather than a fact about where it lives: tags, priority, due date,
-    /// reminder, and recurrence. Each of those would be a claim nobody made. A
-    /// deadline is the sharpest case — the parent's due date is the day the parent
-    /// stops being possible, and copying it onto the step that only starts once the
-    /// parent is done invents a deadline that is already wrong. A repeat is the same
-    /// mistake twice over, since it would spawn occurrences of a one-off step. The
-    /// new entry therefore starts as any other does: <c>`*medium`</c> and
-    /// <c>`!draft`</c>, which is what a silent entry means.
-    /// </para>
-    /// <para>
-    /// The title stays empty and the caret is owed to it. It is the one thing the new
-    /// entry cannot be saved without, so nothing about it is guessed from the parent
-    /// either — a follow-up titled "Ship the sync spike (follow-up)" would be a
-    /// sentence the product wrote and the reader has to delete.
-    /// </para></summary>
+    /// <summary>Appends a new, unsaved draft row that waits on <paramref name="parent"/> and opens
+    /// it on its empty title, as <see cref="NewRow"/> does. It seeds the text a person would have
+    /// typed, so every save goes through the one grammar. Does nothing for a parent with no id,
+    /// which no <c>after:</c> token can name.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-follow-up-made-from-an-entry-takes-only-where-it-is-filed</remarks>
     public void NewFollowUpRow(EntryRow parent)
     {
         ArgumentNullException.ThrowIfNull(parent);
@@ -6211,46 +6182,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private void ForgetStaleRepositoryScope() =>
         ReplaceRepositoryScope(FollowedRepositoryScope(_selectedRepositoryAliases));
 
-    /// <summary>
-    /// Tags exist for the same reason areas do — somebody typed one — so the group
-    /// is rebuilt from what the scopes — the repository and Brain, My Day and Not
-    /// waiting — leave in view, and disappears entirely while nothing in scope
-    /// carries a tag. A bar that grew a fourth group
-    /// with nothing pressable in it would be charging every reader for a feature only
-    /// the taggers use.
-    /// <para>
-    /// Read off <c>PreviewTags</c>, which is the union of the metadata line, the
-    /// title and the body: a <c>#tag</c> written mid-sentence, or an <c>@bob</c>
-    /// or <c>+release-q4</c> typed into the title, is a tag the reader can see on
-    /// the row, so it is one they can filter by. Values stay lower-cased exactly as
-    /// the parser stores them, which for a person tag includes its <c>@</c> and for
-    /// a plan tag its <c>+</c>.
-    /// </para>
-    /// <para>
-    /// The label is what the tag <em>reads</em> as, which is not always the
-    /// value with a hash bolted on: a person or plan tag already carries its own
-    /// sigil, so <c>TagText.Display</c> decides — the same helper the chips on the
-    /// rows use, so the filter and the row it filters cannot spell a tag differently.
-    /// </para>
-    /// <para>
-    /// Offered off the entries still in play, though — a tag whose every entry is
-    /// finished is not a place anyone is going to file anything, so it is not one of
-    /// the places the bar names. It would be a dead end wearing the same shape as a
-    /// destination, and a backlog accumulates them: every tag ever typed would stay
-    /// on the bar forever, and the ones worth pressing would be the minority.
-    /// </para>
-    /// <para>
-    /// The count follows the same reading. The number on the chip is the
-    /// <em>open</em> count — the entries wearing the tag that are not finished —
-    /// because that is the question a reader glancing along the bar is asking: how
-    /// much is still to do over there. What is finished is counted too, separately,
-    /// and carried by the chip's tooltip rather than its face. That split is what
-    /// keeps the chip honest twice over: the face answers the question actually
-    /// asked, and the tooltip explains why pressing the chip can list more rows
-    /// than the number — finished entries are still in the list while no status is
-    /// pressed, so they still appear under the tag, they are just not the work.
-    /// </para>
-    /// </summary>
     /// <summary>The ids of every row that is open and waiting on nothing, derived over the
     /// whole store by <see cref="TaskChain.Resolve"/>, so the chip and the row's
     /// "Waiting for" line cannot disagree.</summary>
@@ -6390,6 +6321,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return [.. tags.Select(tag => WholePlanChip(new TagFilterOption(TagText.Display(tag), tag, 0, 0)))];
     }
 
+    /// <summary>Rebuilds <see cref="TagFilters"/> from the tags <paramref name="scopedRows"/> wear on
+    /// their metadata line, title or body, and lets go of a pressed tag that has lost its chip. Empty
+    /// when no open row wears a tag, so the bar draws no group.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-tag-chip-is-offered-while-open-work-wears-the-tag</remarks>
     private void RebuildTagFilters(IReadOnlyList<EntryRow> scopedRows)
     {
         // Held only while it is still pressed: a widening that cleared the selection

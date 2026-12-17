@@ -807,30 +807,10 @@
         return RefusalFor(waiter, task) is null ? TaskLinkRole.Target : TaskLinkRole.Refused;
     }
 
-    /// <summary>
-    /// Why this list will not write a link, in the words the reader would hear —
-    /// or <c>null</c> when it will.
-    /// <para>
-    /// One function doing both jobs on purpose. The row wears its refusal as a
-    /// class and the drop says the refusal out loud, and two copies of the rule
-    /// would be two chances for a row to refuse something the drop then accepted.
-    /// Every route in — the pointer, the keyboard chord — comes through here.
-    /// </para>
-    /// <para>
-    /// Three facts decide it, all already on the rows. A finished row cannot be
-    /// made to wait, because it has nothing left to wait for. A finished row
-    /// cannot be waited for either, because that dependency was satisfied before
-    /// it was written. And a row the waiter already waits for has nothing to add.
-    /// </para>
-    /// <para>
-    /// <see cref="TaskChainStatus"/> decides nothing here, deliberately. Ready,
-    /// blocked and in-a-cycle are all irrelevant to whether a row may be waited
-    /// on: blocking is transitive by design, and a cycle is accepted and named
-    /// rather than refused. <see cref="Universe"/> decides nothing either — it
-    /// widens where an id is looked up, and legality is about the two rows the
-    /// reader can see.
-    /// </para>
-    /// </summary>
+    /// <summary>Why this list will not write a link, in the words the reader would hear, or
+    /// <c>null</c> when it will. The row's refused class, the drop and the keyboard chord all ask here,
+    /// so none can accept what another refuses.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-dependency-link-that-could-never-hold-is-refused</remarks>
     private static string? RefusalFor(TaskRow waiter, TaskRow target) =>
         waiter.Done ? FinishedWaiter(waiter)
         : target.Done ? $"{target.Title} is finished, so nothing can wait for it."

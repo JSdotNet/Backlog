@@ -216,18 +216,9 @@ public static class NormalisedSourceStates
     };
 }
 
-/// <summary>
-/// One item from a source, normalised.
-/// <para>
-/// The title, the state and the assignee are what the source goes on owning; the
-/// body, the labels, the effort and the due date are copied once, when the task is
-/// created, and the person owns them after that (ADR 0020, §4).
-/// </para>
-/// <para>
-/// <see cref="WaitsOn"/> becomes the task's <c>after:</c> dependencies where the
-/// waited-on item is a linked task too, and follows the source on every sync.
-/// </para>
-/// </summary>
+/// <summary>One item from a source, normalised. What the sync does with each value is the
+/// linked-task requirements', not the connector's.</summary>
+/// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0020 §4)</remarks>
 /// <param name="ExternalId">The source's stable id for the item.</param>
 /// <param name="DisplayKey">How a person names it, such as <c>#412</c>.</param>
 /// <param name="Title">The item's title.</param>
@@ -242,16 +233,12 @@ public static class NormalisedSourceStates
 /// <param name="Effort">Its size, when the source has one.</param>
 /// <param name="DueOn">The day it is due, when the source has one.</param>
 /// <param name="WaitsOn">The external ids of the items it waits on.</param>
-/// <param name="IsBlocked">Whether it cannot be worked on now. The source owns this
-/// by its moves, the way it owns the state: the task is marked blocked the day the
-/// source blocks the item and unmarked the day it unblocks it.</param>
+/// <param name="IsBlocked">Whether it cannot be worked on now.</param>
 /// <param name="BlockedReason">Why, when the source says.</param>
 /// <param name="References">The devbook pages and chapters the item points at,
-/// written <c>path</c> or <c>path#anchor</c>. Added to the task's own references on
-/// every sync and never taken away; one that names no page is skipped.</param>
-/// <param name="CompletedAt">When the source says the item was finished, if it says.
-/// The day the task is ticked off on when the item closes; today when this is
-/// null.</param>
+/// written <c>path</c> or <c>path#anchor</c>; one that names no page is skipped.</param>
+/// <param name="CompletedAt">When the source says the item was finished, or null when it
+/// does not say.</param>
 public sealed record SourceItem(
     string ExternalId,
     string DisplayKey,

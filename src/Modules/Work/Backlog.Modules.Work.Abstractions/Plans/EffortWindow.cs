@@ -6,13 +6,11 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 
 /// <summary>
 /// The window an effort sizes: the hours it needs, counted forward through the person's
-/// working week from its start. One formula for the import that stores a window and for every
-/// reader that draws or reports one still sized by its effort. A day counts whole; a start on a
-/// day not worked moves to the next worked day; a week with no working hours reads as
-/// <see cref="WorkingHours.Default"/>.
+/// working week from its start, each day whole. One formula for the import that stores a window
+/// and for every reader that draws or reports one still sized by its effort.
 /// <para>Here so the roadmap view, Insights and the MCP tool reach it. A pace or week change
 /// never writes a window: that write would overwrite another PC's edit.</para></summary>
-/// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0019 §1)</remarks>
+/// <remarks>Rules: .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time (local ADR 0019 §1)</remarks>
 public static class EffortWindow
 {
     /// <summary>The first worked day on or after <paramref name="day"/> — where a window

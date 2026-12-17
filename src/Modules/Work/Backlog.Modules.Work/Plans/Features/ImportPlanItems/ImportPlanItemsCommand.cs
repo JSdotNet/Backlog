@@ -229,14 +229,12 @@ public sealed class ImportPlanItemsCommandHandler(
     }
 
     /// <summary>
-    /// Where the import places <paramref name="item"/>'s window, and the rule that placed
-    /// it (local ADR 0013 §4 and §5). From the later of today, the predecessors' end and a chosen
+    /// Where the import places <paramref name="item"/>'s window, and the rule that placed it
+    /// (local ADR 0013 §4 and §5). From the later of today, the predecessors' end and a chosen
     /// <paramref name="start"/>, the window ends on <paramref name="due"/>, else spans the item's
-    /// parts (<see cref="RoadmapProjection.One"/>), else takes one working week. A chosen start wins over work already begun, a day already
-    /// past reading as today.
+    /// parts (<see cref="RoadmapProjection.One"/>), else takes one working week.
     /// </summary>
-    /// <remarks>Rules: .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time,
-    /// .devbook/domain/work/domain.plan.md#roadmap-item</remarks>
+    /// <remarks>Rules: .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time</remarks>
     private static (PlannedWindow Window, ImportPlacement Placement) Place(
         RoadmapPlan plan,
         RoadmapItem item,

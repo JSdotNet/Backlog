@@ -5,12 +5,11 @@ using JSdotNet.Domain.Results;
 namespace Backlog.Modules.Work.Abstractions.Goals;
 
 /// <summary>
-/// One window over the calendar (<c>.devbook/domain/work/domain.md#iteration</c>): its
-/// length and its first and last day, both included. Nobody creates or closes one; it is
-/// read from today on every reading. Equality is by length and first day, the last day
-/// following from both. A Day steps over the days not worked; a week with no worked day
-/// reads as Monday to Friday, so a step always ends.
+/// One window over the calendar: its length and its first and last day, both included. Nobody
+/// creates or closes one; it is read from today on every reading. Equality is by length and first
+/// day, the last day following from both.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#iteration</remarks>
 public readonly record struct IterationWindow(IterationLength Length, DateOnly First, DateOnly Last)
 {
     public bool Contains(DateOnly day) => day >= First && day <= Last;
@@ -45,6 +44,7 @@ public static class Iterations
     }
 
     /// <summary>The worked day holding <paramref name="today"/>, or the first after it.</summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.invariants.md#invariant-a-day-window-is-a-worked-day</remarks>
     private static IterationWindow DayOf(DateOnly today, WorkingHours week)
     {
         var day = Worked(today, Usable(week), forward: true);

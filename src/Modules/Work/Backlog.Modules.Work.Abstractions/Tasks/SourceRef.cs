@@ -95,17 +95,10 @@ public sealed record SourceRef
     /// </summary>
     public string? SourceTitle { get; init; }
 
-    /// <summary>
-    /// Whether the source says the item cannot be worked on now; false on a
-    /// reference written before this was kept. The source's, not a Backlog flag:
-    /// the sync overwrites it on every run.
-    /// <para>
-    /// Also what the sync compares against to decide whether the source's
-    /// blocked-ness <em>moved</em>. The task's own blocked mark follows the source
-    /// only on a move, the way its status does, so a person who marks or clears it
-    /// between two moves keeps what they set.
-    /// </para>
-    /// </summary>
+    /// <summary>Whether the source held the item blocked at the last sync, overwritten on every run;
+    /// false on a reference written before this was kept. The sync compares against it to tell whether
+    /// the source's blocked-ness <em>moved</em>, so it is not the task's own mark.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-blocked-mark-follows-the-sources-moves</remarks>
     public bool Blocked { get; init; }
 
     /// <summary>Why the source says the item is blocked, or null when it gave no
@@ -116,34 +109,20 @@ public sealed record SourceRef
         init => _blockedReason = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
-    /// <summary>
-    /// The external ids of the items the source says this one waits on, as the
-    /// last sync saw them — trimmed, de-duplicated and in ordinal order, so they
-    /// compare as a set; empty on a reference written before this was kept.
-    /// <para>
-    /// The source's word, overwritten on every sync. It is also how the sync tells
-    /// the dependencies it gave the task from the ones the person added: a waits-on
-    /// recorded here that the source no longer names is taken off the task, and
-    /// nothing else is.
-    /// </para>
-    /// </summary>
+    /// <summary>The external ids of the items the source said this one waits on at the last sync —
+    /// trimmed, de-duplicated and in ordinal order, so they compare as a set; empty on a reference
+    /// written before this was kept. The sync reads from it which dependencies the source gave.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-sync-removes-only-dependencies-the-source-named</remarks>
     public IReadOnlyList<string> WaitsOn
     {
         get => _waitsOn;
         init => _waitsOn = Normalise(value);
     }
 
-    /// <summary>
-    /// Why the source refused to finish the item when the person finished its task
-    /// here, or null when nothing was refused — or nothing was asked. Backlog's, not
-    /// the source's: the write-back sets it, and it is cleared by a later write-back
-    /// that succeeds, by the task reopening, and by the sync once the task is no
-    /// longer done here while the source holds the item open.
-    /// <para>
-    /// Kept beside <see cref="Flags"/> rather than as one, because a flag carries no
-    /// text and this is read for its reason.
-    /// </para>
-    /// </summary>
+    /// <summary>The source's reason for not finishing the item when the person finished its task,
+    /// or null when it gave none or was not asked. Set by Backlog's write-back, not by the source.
+    /// Beside <see cref="Flags"/> rather than one of them, because a flag carries no text.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-write-back-refusal-stays-until-it-is-settled</remarks>
     public string? WriteBackRefusal
     {
         get => _writeBackRefusal;
