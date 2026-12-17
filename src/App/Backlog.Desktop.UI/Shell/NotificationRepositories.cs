@@ -7,32 +7,11 @@ using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// Which repository each notification is about, worked out at read time from what its producer
-/// left on it — the notification carries no repository of its own (no change to the
-/// Notifications model, <c>.devbook/domain/notifications/domain.md#origin</c>). The centre's
-/// scope and its Group by Repository read the answer through <c>NotificationsSurfaceWiring</c>;
-/// the push publishes the same answer on the replicated document through
-/// <see cref="PublishedNotificationRepositories"/> (local ADR 0039 §6).
-/// <list type="bullet">
-/// <item>A run's Personal Validation: the worktree its source key names, placed in a
-/// registered clone; else the repository at the head of its origin's place.</item>
-/// <item>A question about a session — the relay's, an MCP <c>ask</c> or <c>notify</c> from a
-/// session: the session's resolved, else recorded, repository.</item>
-/// <item>A pull request's: the repository its subject names.</item>
-/// <item>A schedule alert's: the repository at the head of its origin's place. A loop's alert,
-/// and a schedule's that reported no repository, name none and are the Brain's.</item>
-/// <item>A spec-manager question on a linked task: the task's repository. Any other
-/// spec-manager notification: its product's connected target's repository, the product read
-/// from the source key or the head of the place, matched against the target either way.</item>
-/// <item>A Devbook remark: the repository its chapter link names.</item>
-/// <item>Anything else — pairing, the settings test, an MCP call from no session — names no
-/// repository and is the Brain's.</item>
-/// </list>
-/// Each answer is the configured alias the header scope is written in, or null for the Brain's —
-/// a repository this workspace does not know included. A notification whose source could not be
-/// read (the session catalog failed, or does not hold its session) is left out of the answer,
-/// so the centre shows it under every scope rather than hiding it.
+/// Which repository each notification is about, worked out at read time: the configured alias
+/// the header scope is written in, or null for the Brain's. A notification whose repository
+/// could not be worked out is left out of the answer, so a caller can tell it from the Brain's.
 /// </summary>
+/// <remarks>Rules: .devbook/domain/notifications/context.md#owner-screens</remarks>
 /// <param name="aliasOf">The configured alias for a repository named as <c>owner/name</c> or by
 /// its alias, archived ones included; null for one this workspace does not know.</param>
 /// <param name="sessions">The session catalog; null leaves session questions unresolved.</param>

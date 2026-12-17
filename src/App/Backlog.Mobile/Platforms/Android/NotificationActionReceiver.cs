@@ -12,26 +12,16 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Mobile;
 
 /// <summary>
-/// Where a set answer or an inline reply tapped in the tray arrives (local ADR 0039 §4). The
-/// reply is queued exactly as one made in the app — <see cref="PushActions.ReplyAsync"/> through
-/// <see cref="NotificationViewProjection.ReplyAsync"/>, a <see cref="ReplyOutboxKind"/> entry —
-/// and the outbox is flushed once, so it leaves now when there is signal and waits in the outbox
-/// when there is none.
+/// Receives a set answer or an inline reply given in the tray, queues it and flushes the outbox
+/// once. Not exported: only this app's own pending intents reach it.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Android gives a receiver about ten seconds, and only while <see cref="BroadcastReceiver.OnReceive"/>
-/// runs; <see cref="BroadcastReceiver.GoAsync"/> keeps the process for the asynchronous work,
-/// which is held under <see cref="Budget"/> so it finishes inside that (guideline ADR 0015).
-/// Services are resolved from <see cref="IPlatformApplication.Current"/> on each broadcast, as
-/// <see cref="MainActivity"/> does: Android creates a fresh receiver for every one.
+/// runs; <see cref="BroadcastReceiver.GoAsync"/> keeps the process for the asynchronous work, held
+/// under <see cref="Budget"/>. Each broadcast gets a fresh receiver, so services are resolved per call.
 /// </para>
-/// <para>
-/// A reply queued takes the entry out of the tray; the owner's verdict comes back as the next
-/// push. One that could not be queued — the question settled since, the phone not holding
-/// it — puts the entry back without actions, so the tray stops waiting and the tap opens the app.
-/// Not exported: only this app's own pending intents reach it.
-/// </para>
+/// <para>Rules: .devbook/domain/notifications/context.md#owner-screens</para>
 /// </remarks>
 [BroadcastReceiver(Enabled = true, Exported = false)]
 public sealed partial class NotificationActionReceiver : BroadcastReceiver
