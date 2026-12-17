@@ -456,7 +456,7 @@ dependency**.
 - **How** — a person opens it at `app.c4hero.com`, or runs it from a clone
   (Node 22+), and points it at the `.devbook/arc42/` folder. Nothing here
   installs, vendors, or shells out to it, and it has no CLI. The app reads the DSL
-  with its own reader in `src/Core/Backlog.UI.Components/Diagrams/C4/`, a second
+  with its own reader in `src/Core/Backlog.SharedKernel/C4/`, a second
   implementation of c4hero's dialect. It is pinned against c4hero's conformance
   fixture and must report what it cannot read rather than guess;
   `tools/diagrams/C4.md` says why.
