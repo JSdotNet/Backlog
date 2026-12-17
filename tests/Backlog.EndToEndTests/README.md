@@ -98,8 +98,11 @@ names that evidence commit, a requirement carries a *passed* proof mark from the
 table there, and a finished delivery run whose worktree was deleted draws its Verify
 screenshots *From evidence @… on evidence/main*. It reads this journey's own previous run,
 so its first walk in a repository fails parts 1, 2 and 4 until that walk is published
-(`.agents/skills/journey-run.md`, `.agents/skills/publish-evidence.md`). A failed part is
-recorded and the walk goes on; the test fails after the run is written.
+(`.agents/skills/journey-run.md`, `.agents/skills/publish-evidence.md`). The harness reads
+that evidence from GitHub through `gh`, so it needs a `gh` that can read `backlog`: a
+signed-in login, or, as the nightly's e2e job gives it, a `GH_TOKEN` holding the
+workflow's own token. A failed part is recorded and the walk goes on; the test fails after
+the run is written.
 
 `TabsKeyboardTests` — the shared Tabs strip under a real keyboard on the storybook's
 Layout page (`ui-storybook`, `/layout`). It needs only `ui-storybook` and writes nothing:
