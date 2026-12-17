@@ -119,7 +119,7 @@ public sealed class BrainNoteWriter : IBrainNoteWriter
         var areas = _brain.Areas();
         var inbox = BrainNoteText.InboxArea(areas, BrainConventions.ReadIgnored(root));
 
-        // The picker offers the area tabs the pane draws (local ADR 0076 §2, §3): a
+        // The picker offers the area tabs the pane draws (.devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections): a
         // lens folder gives a note its life and a collection gathers it by its type,
         // wherever it is filed, so neither is a place a note is filed into. A write
         // asked for one by name still lands there (Resolve takes every area).

@@ -200,7 +200,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         // A lens folder's sub-folder named like this area, then — on the Areas
         // tab — the rest of each lens folder: one row each, named after the lens
         // folder, keyed apart so `Work/projects/plan.md` never shares a key with
-        // `projects/plan.md` (local ADR 0076 §2).
+        // `projects/plan.md` (.devbook/domain/brain/domain.md#lens-folder).
         foreach (var group in tab.MergedFolders.Concat(tab.Groups))
         {
             if (!tree.DirectoryExists(Path.Combine(root, group.Folder))) continue;
@@ -211,7 +211,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         }
 
         // A collection's notes filed elsewhere, one row each, by the name on disk
-        // (local ADR 0076 §3).
+        // (.devbook/domain/brain/features.md#collections).
         if (tab.Chapters is { } chapters)
         {
             rows.AddRange(chapters

@@ -301,7 +301,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// device. Read through the Factory module's <c>IFactoryViewPreferences</c>.</summary>
     public bool FactoryPanelCollapsed { get; private set; }
 
-    /// <summary>The Brain's life lens on this device (local ADR 0076 §1), as
+    /// <summary>The Brain's life lens on this device (<c>.devbook/domain/brain/requirements.md#requirement-the-lens-is-kept-per-device</c>), as
     /// stored — <c>work</c> or <c>personal</c> — or null for All, the default.
     /// Read through the Brain module's <c>IBrainLifeLensChoice</c>, which says what
     /// a stored value means.</summary>

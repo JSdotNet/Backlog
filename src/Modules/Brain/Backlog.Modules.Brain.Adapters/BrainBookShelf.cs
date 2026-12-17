@@ -5,7 +5,7 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Answers <see cref="IBrainBookShelf"/> over the Brain folder the person picked, writing only what <see cref="BrainBooks"/> edits (local ADR 0076 §6).
+/// <summary>Answers <see cref="IBrainBookShelf"/> over the Brain folder the person picked, writing only what <see cref="BrainBooks"/> edits (<c>.devbook/domain/brain/features.md#books</c>).
 /// The books are the database's <c>type: book</c> notes, the Books collection's folder and <c>resources/books/</c>, each kept only when its own block
 /// says <c>type: book</c>; ignored folders are left out. After a write the source is told its content changed.</summary>
 /// <remarks><c>resources/books/</c> is where Add book writes, so a new book is on the shelf before the database is rebuilt. An edit is written as the link

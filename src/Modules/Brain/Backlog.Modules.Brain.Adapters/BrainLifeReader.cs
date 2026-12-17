@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary><see cref="IBrainLives"/> over the Brain's own database (local ADR 0076 §1): the <c>life</c> the builder resolved for each note, held until the
+/// <summary><see cref="IBrainLives"/> over the Brain's own database (<c>.devbook/domain/brain/features.md#life-lens</c>): the <c>life</c> the builder resolved for each note, held until the
 /// folder source says the folder moved or the database was rebuilt. A database that will not answer reads as empty.</summary>
 /// <remarks>A note the database does not hold yet takes the life its folders give it (<see cref="BrainLife.FromPath(string, IReadOnlyList{BrainLensFolder})"/>) until the next build.</remarks>
 public sealed class BrainLifeReader : IBrainLives, IDisposable

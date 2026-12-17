@@ -60,7 +60,7 @@ public sealed class RouteToBrainTests
     }
 
     /// <summary>The destination the picker named goes to the Brain with the item,
-    /// and the area the Brain answers comes back for the toast (local ADR 0054 §2).</summary>
+    /// and the area the Brain answers comes back for the toast (<c>.devbook/domain/inbox/features.md#route-to-brain</c>).</summary>
     [Fact]
     public async Task A_picked_destination_is_handed_to_the_brain_and_its_area_comes_back()
     {

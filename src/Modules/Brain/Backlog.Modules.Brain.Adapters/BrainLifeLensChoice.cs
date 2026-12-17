@@ -4,7 +4,7 @@ using Backlog.Modules.Brain.Abstractions;
 namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>Answers <see cref="IBrainLifeLensChoice"/> from the device's <see cref="ShellNavigationStore"/>, key <c>brainLifeLens</c>, as
-/// <see cref="BrainShowHidden"/> does (local ADR 0076 §1). <see cref="Changed"/> fires only when the lens moves.</summary>
+/// <see cref="BrainShowHidden"/> does (<c>.devbook/domain/brain/requirements.md#requirement-the-lens-is-kept-per-device</c>). <see cref="Changed"/> fires only when the lens moves.</summary>
 /// <remarks>Read from the store on every access, so a pane the Router built afresh reads the lens as it was left.
 /// A host that composed no store still resolves the port: the lens is then held for the life of this instance.</remarks>
 public sealed class BrainLifeLensChoice : IBrainLifeLensChoice, IDisposable

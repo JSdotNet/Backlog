@@ -4,7 +4,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// A Brain note's life (local ADR 0076 §1, <c>.devbook/domain/brain/features.md#life-lens</c>):
+/// A Brain note's life (<c>.devbook/domain/brain/features.md#life-lens</c>):
 /// its <c>life</c> field, else a <c>work</c> or <c>personal</c> folder in its path,
 /// the field winning — derived, built into the Brain's own database on the file's
 /// node, and read back by path for the lens; and what each lens lets through.

@@ -85,14 +85,14 @@ public static partial class BrainConventions
     /// (<see cref="IgnoredOrDefault"/>).</summary>
     public static IReadOnlyList<string> DefaultIgnored { get; } = ["_templates", "archive/processed"];
 
-    /// <summary>The heading the lens folders are listed under (local ADR 0076 §2).</summary>
+    /// <summary>The heading the lens folders are listed under (<c>.devbook/domain/brain/domain.md#lens-folder</c>).</summary>
     public const string LensHeading = "Lens";
 
-    /// <summary>The heading the collections are declared under (local ADR 0076 §3).</summary>
+    /// <summary>The heading the collections are declared under (<c>.devbook/domain/brain/features.md#collections</c>).</summary>
     public const string CollectionsHeading = "Collections";
 
     /// <summary>The collections a Brain has when its <c>CONVENTIONS.md</c>
-    /// declares none — the five the shipped template declares (local ADR 0076 §3).</summary>
+    /// declares none — the five the shipped template declares (<c>.devbook/domain/brain/features.md#collections</c>).</summary>
     public static IReadOnlyList<BrainCollection> DefaultCollections { get; } =
     [
         new("Journal", "journal", true),
@@ -104,7 +104,7 @@ public static partial class BrainConventions
 
     /// <summary>The PARA set, in its reading order: the areas a Brain has when it
     /// declares none — Inbox, Projects, Areas, Resources, Someday, Archive. People
-    /// and the journal are collections, not areas (local ADR 0076 §3).</summary>
+    /// and the journal are collections, not areas (<c>.devbook/domain/brain/features.md#collections</c>).</summary>
     public static IReadOnlyList<BrainArea> Para { get; } =
     [
         new("Inbox", "_inbox", 1, "Notes not yet filed; where a capture lands."),
@@ -346,7 +346,7 @@ public static partial class BrainConventions
 
     /// <summary>
     /// The lens folders <paramref name="markdown"/> lists under <c>Lens</c>
-    /// (local ADR 0076 §2): a table with a <c>Folder</c> column and a <c>Life</c>
+    /// (<c>.devbook/domain/brain/domain.md#lens-folder</c>): a table with a <c>Folder</c> column and a <c>Life</c>
     /// column reading <c>work</c> or <c>personal</c>. A row with another life, or
     /// a folder that is not one plain segment, is skipped; a folder listed twice
     /// counts once. Empty when there is no such section or it has no rows — a
@@ -369,7 +369,7 @@ public static partial class BrainConventions
 
     /// <summary>
     /// The collections <paramref name="markdown"/> declares under
-    /// <c>Collections</c> (local ADR 0076 §3), in the order written: a table with
+    /// <c>Collections</c> (<c>.devbook/domain/brain/features.md#collections</c>), in the order written: a table with
     /// a <c>Collection</c> (or <c>Name</c>) column, a <c>Type</c> column and a
     /// <c>Dated</c> column reading <c>yes</c> for a collection that lists newest
     /// first. A row without a type is skipped, one without a name is named after
@@ -462,7 +462,7 @@ public static partial class BrainConventions
 
     /// <summary>The tabs over <paramref name="areas"/>: a lens folder is no tab, and an area whose folder names a collection is that collection's folder.
     /// Collections follow the areas, in their declared order. Orders run from 1.</summary>
-    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-a-lens-folder-is-no-tab, local ADR 0076 §2 and §3.
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-a-lens-folder-is-no-tab.
     /// A Brain with no Areas tab keeps a lens folder as a tab of its own, so no note goes unlisted.</remarks>
     /// <param name="subfolders">The first-level folders of a top folder, by its name.</param>
     public static BrainLayout Arrange(
@@ -908,7 +908,7 @@ public static partial class BrainConventions
 /// (empty where the declaration gives none).</summary>
 public sealed record BrainArea(string Name, string Folder, int Order, string Holds = "");
 
-/// <summary>A lens folder (local ADR 0076 §2): a top folder <c>CONVENTIONS.md</c>
+/// <summary>A lens folder (<c>.devbook/domain/brain/domain.md#lens-folder</c>): a top folder <c>CONVENTIONS.md</c>
 /// lists under <c>## Lens</c>, with the life every note in it takes unless its
 /// own <c>life</c> field says otherwise. Never a tab.</summary>
 public sealed record BrainLensFolder(string Folder, string Life)
@@ -920,7 +920,7 @@ public sealed record BrainLensFolder(string Folder, string Life)
     public const string Personal = "personal";
 }
 
-/// <summary>A collection (local ADR 0076 §3): a tab over every note whose
+/// <summary>A collection (<c>.devbook/domain/brain/features.md#collections</c>): a tab over every note whose
 /// <c>type</c> is <paramref name="Type"/>, wherever it is filed, newest first
 /// when <paramref name="Dated"/>.</summary>
 public sealed record BrainCollection(string Name, string Type, bool Dated);

@@ -4,7 +4,7 @@ using Backlog.Modules.Brain.Abstractions;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain's life lens kept on this device (local ADR 0076 §1): the shell
+/// The Brain's life lens kept on this device (<c>.devbook/domain/brain/requirements.md#requirement-the-lens-is-kept-per-device</c>): the shell
 /// navigation file holds it under <c>brainLifeLens</c>, written only while not All,
 /// never in the Brain folder, and the port reads it from there and says when it
 /// moves. The key is a stored name.

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>Which list a book is on (local ADR 0076 §6): its <c>status</c>.</summary>
+/// <summary>Which list a book is on (<c>.devbook/domain/brain/features.md#books</c>): its <c>status</c>.</summary>
 public enum BrainBookStatus
 {
     /// <summary><c>status: wishlist</c>, or any status that is not <c>read</c>.</summary>
@@ -13,7 +13,7 @@ public enum BrainBookStatus
     Read,
 }
 
-/// <summary>A <c>book</c> note as the Books shelf shows it (local ADR 0076 §6), read from the note alone.</summary>
+/// <summary>A <c>book</c> note as the Books shelf shows it (<c>.devbook/domain/brain/features.md#books</c>), read from the note alone.</summary>
 /// <param name="Path">The note's path from the Brain's root, with <c>/</c>.</param>
 /// <param name="Title">Its title heading, or its file name without one.</param>
 /// <param name="Author">Its <c>author</c>; null when empty.</param>
@@ -102,7 +102,7 @@ public sealed record BrainUpNext(
         [.. New.Select(entry => entry.Book).Concat(Continue.Select(entry => entry.Book)).Concat(NotStarted).Distinct()];
 }
 
-/// <summary>A book to add (local ADR 0076 §6): what the shelf's <b>Add book</b>
+/// <summary>A book to add (<c>.devbook/domain/brain/features.md#books</c>): what the shelf's <b>Add book</b>
 /// asks for.</summary>
 /// <param name="Title">Its title; the note's heading and its file name.</param>
 /// <param name="Author">Who wrote it; null or blank for nobody yet.</param>
@@ -117,8 +117,7 @@ public sealed record BrainBookDraft(
     BrainBookStatus Status);
 
 /// <summary>
-/// Reads and edits a <c>book</c> note (local ADR 0076 §6,
-/// <c>.devbook/domain/brain/features.md#books</c>). Every edit lands in the note's
+/// Reads and edits a <c>book</c> note (<c>.devbook/domain/brain/features.md#books</c>). Every edit lands in the note's
 /// top <c>meta</c> block or its body, through <see cref="BrainNoteLinks"/>, so a
 /// note the shelf changed differs from the one it read only in the fields it set.
 /// </summary>

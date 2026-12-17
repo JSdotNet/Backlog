@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// The phone takes a recording as a file of its own (local ADR 0048 §5,
+/// The phone takes a recording as a file of its own (local ADR 0048,
 /// .devbook/domain/inbox/requirements.md#recordings-on-a-note): AAC in ADTS or in MPEG-4 is
 /// not refused, reads as "AAC audio", is no picture, and goes up as it was recorded.
 /// </summary>

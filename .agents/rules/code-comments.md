@@ -41,5 +41,7 @@ A `//` comment explains a non-obvious why. It never says what the next line does
 
 ## Checked
 
-`tools/devbook/check-metadata.mjs` resolves every `.devbook/` path, anchor and `local ADR`
-in a comment under `src/` and `tests/`; a dead link fails CI.
+`tools/devbook/check-metadata.mjs` resolves every `.devbook/` path, anchor and `local ADR nnnn §n`
+in a comment under `src/` and `tests/`, one after code included; a dead link fails CI. It reads
+one line at a time, so keep `local ADR nnnn §n` on one line. An ADR
+without numbered headings is cited without a `§n`.

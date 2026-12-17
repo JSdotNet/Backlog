@@ -6837,9 +6837,8 @@ public sealed class EntryRow
     /// the whole set <c>EntryTextParser.WithTags</c> takes, so what the picker shows and a
     /// bulk edit starts from. The metadata line alone would drop a person tag on the next pick.</summary>
     /// <remarks>People are read off the title, not <see cref="PreviewTags"/>: a body context
-    /// <c>#@pc</c> or body <c>#tag</c> is prose the editor does not own,
-    /// and handed to the writer it would be copied on to the title.
-    /// Term: .devbook/domain/work/domain.md#context</remarks>
+    /// <c>#@pc</c> (<c>.devbook/domain/work/domain.md#context</c>) or body <c>#tag</c> is prose the editor does not own,
+    /// and handed to the writer it would be copied on to the title.</remarks>
     public IReadOnlyList<string> PreviewEditableTags
     {
         get

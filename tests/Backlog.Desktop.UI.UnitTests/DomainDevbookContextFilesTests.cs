@@ -332,7 +332,7 @@ public sealed class DomainDevbookContextFilesTests : IDisposable
     public async Task A_legacy_flow_file_is_a_page_like_any_other_that_opens_as_written()
     {
         // Devbook contract 37 retired flow.md: each lifecycle opens the chapter it
-        // draws (local ADR 0047 §7). A flow.md a devbook still holds is a file the
+        // draws (.devbook/domain/devbook/features.md#domain-view-by-unit). A flow.md a devbook still holds is a file the
         // convention does not name — titled by its heading, read after the listed
         // files, and opened as written, as actors.md is — never a Flow page.
         var repo = TempDir();

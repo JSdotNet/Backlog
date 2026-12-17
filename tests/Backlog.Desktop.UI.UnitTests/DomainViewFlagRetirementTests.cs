@@ -113,7 +113,7 @@ public sealed class DomainViewFlagRetirementTests : IDisposable
         Assert.Equal("tasks/domain.md", component.FindComponent<DomainView>().Instance.SelectedPath);
     }
 
-    /// <summary>The Domain row opens one unit at a time (local ADR 0047 §4): an
+    /// <summary>The Domain row opens one unit at a time (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>): an
     /// unsplit domain.md offers its units in a chapter bar, and a requirement a
     /// domain service lists opens the Requirements page.</summary>
     [Fact]

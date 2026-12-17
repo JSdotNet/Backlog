@@ -46,8 +46,8 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
 
     /// <summary>The tag, and with it the profile's version: changing it rebuilds
     /// every Brain database once, so a field the profile starts storing reaches
-    /// notes nobody touched. <c>-2</c> added <c>life</c> (local ADR 0076 §1);
-    /// <c>-3</c> gave a lens folder's notes its life whatever its name (§2).</summary>
+    /// notes nobody touched. <c>-2</c> added <c>life</c> (<c>.devbook/domain/brain/features.md#life-lens</c>);
+    /// <c>-3</c> gave a lens folder's notes its life whatever its name.</summary>
     public override string? FingerprintTag => "brain-3";
 
     private readonly Lock _lensGate = new();
@@ -104,7 +104,7 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
             node.AddAttribute(BrainReviewDate.Field, [review]);
         }
 
-        // A file's life, its field else its folders (local ADR 0076 §1), stored
+        // A file's life, its field else its folders (.devbook/domain/brain/features.md#life-lens), stored
         // resolved so the lens asks the database one question per note.
         if (node.IsFile && BrainLife.Of(node.Scalar(BrainLife.Field), node.Path, LensOf(node.Root)) is { } life)
         {

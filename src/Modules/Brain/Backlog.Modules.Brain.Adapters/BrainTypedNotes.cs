@@ -4,7 +4,7 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Where the views over one note <c>type</c> look for their notes (local ADR 0076 §3): the database's notes of that type, the collection's own top
+/// <summary>Where the views over one note <c>type</c> look for their notes (<c>.devbook/domain/brain/features.md#collections</c>): the database's notes of that type, the collection's own top
 /// folder, and the folders the view writes into, so a note just written shows before the rebuild; never a path in a dot-folder. Each caller keeps those
 /// whose own block names the type; <see cref="Read{T}"/> also walks the deeper ignored folders for <b>Show hidden</b>.
 /// <see cref="WriteNewAsync"/> is the one way such a view writes a new note.</summary>
