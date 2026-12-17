@@ -257,8 +257,8 @@ public sealed partial class GitHubIntegration(
         repository.Archived || IsArchived(repository.FullName);
 
     /// <summary>Whether the configured repository an <c>owner/name</c> names is archived.
-    /// A name nothing configured answers to is not: a pin or link outlives the
-    /// repository's configuration and is still read.</summary>
+    /// A name nothing configured answers to is not.</summary>
+    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-github-reads-skip-an-archived-repository</remarks>
     private bool IsArchived(string repositoryFullName) =>
         settings.Current.Find(repositoryFullName.Trim()) is { Archived: true };
 
@@ -281,16 +281,10 @@ public sealed partial class GitHubIntegration(
     /// The pinned pull requests, whatever state each is in, most recently updated
     /// first — one query per repository that has pins, read side by side, each
     /// repository's refusal kept as its failure, exactly as
-    /// <see cref="ListOpenPullRequestsAsync"/> reads.
-    /// <para>
-    /// A pin names its repository by <c>owner/name</c> and is read through it whether
-    /// or not that repository is still configured or in scope: a pin is somebody
-    /// saying "keep this one in front of me", and that outlives the filter it was
-    /// made under. The one exception is a configured repository that is archived
-    /// (local ADR 0029): its pins are not read, and that is no failure. Pins differing
-    /// only in the case of their repository are one repository's.
-    /// </para>
+    /// <see cref="ListOpenPullRequestsAsync"/> reads. Pins differing only in the case
+    /// of their repository are one repository's.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-a-pin-is-read-outside-the-registry-and-the-scope</remarks>
     public async Task<GitHubPullRequestListing> ListPinnedPullRequestsAsync(
         IEnumerable<PullRequestPin> pins,
         CancellationToken cancellationToken = default)
