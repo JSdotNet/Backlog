@@ -26,24 +26,14 @@ public sealed class DesktopServiceRegistrations(IReadOnlyList<ServiceDescriptor>
 }
 
 /// <summary>
-/// The pop-out pages the desktop app serves on its loopback MCP listener (local ADR
-/// 0043 §7): <c>/window/{surfaceId}</c> as an interactive server page rendering
+/// The pop-out pages the desktop app serves on its loopback MCP listener:
+/// <c>/window/{surfaceId}</c> as an interactive server page rendering
 /// <see cref="SurfaceWindow"/>, for Claude Desktop's browser pane, and the web files
-/// that page loads.
-/// <para>
-/// Beside <see cref="McpServerWorker"/> rather than inside it, because what a page
-/// needs is a second concern on that listener: Razor components and their circuit,
-/// the static files, and a container that answers for everything a pane injects.
-/// It takes no MAUI type, so the test project that compiles the worker from source
-/// compiles this beside it.
-/// </para>
-/// <para>
-/// <b>Guarded by a link token.</b> A browser loading a page has no bearer token to
-/// send, so a page and its files are held instead to the <c>Origin</c> check, a
-/// loopback <c>Host</c>, and the cookie the first load of a tokenized link sets; see
-/// <see cref="Admit"/>.
-/// </para>
+/// that page loads. A page is held to the <c>Origin</c> check, a loopback <c>Host</c> and
+/// the link token's cookie, never a bearer token; see <see cref="AdmitAsync"/>.
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §7. Takes no MAUI type, so the test project that compiles
+/// the worker from source compiles this beside it.</remarks>
 internal static partial class SurfaceWindowPages
 {
     /// <summary>The query key a web link carries its link token under.</summary>
@@ -71,17 +61,10 @@ internal static partial class SurfaceWindowPages
     private static readonly string[] PageFiles = ["/app.css", "/app.js"];
 
     /// <summary>
-    /// Namespaces whose registrations a page never takes from the desktop container.
-    /// The listener has its own web stack — routing, the renderer, its
-    /// <c>NavigationManager</c> and <c>IJSRuntime</c> — and the head's MAUI and
-    /// BlazorWebView plumbing belongs to its windows, not to a page; the framework's
-    /// logging, options, configuration and hosting are the listener's own as well.
-    /// <para>
-    /// So a pane that injected <c>IOptions&lt;T&gt;</c>, <c>IConfiguration</c> or
-    /// another framework service would get the listener's, not the head's. None does:
-    /// a pane takes the app's own ports and stores, and the head configures those.
-    /// A pane that needs the head's configuration reaches it through one of them.
-    /// </para>
+    /// Namespaces whose registrations a page never takes from the desktop container: the
+    /// listener's own web stack, the head's MAUI and BlazorWebView plumbing, and the
+    /// framework's logging, options, configuration and hosting. A pane injects the app's own
+    /// ports and stores, never one of these.
     /// </summary>
     private static readonly string[] HostOnlyNamespaces =
     [
@@ -121,23 +104,12 @@ internal static partial class SurfaceWindowPages
     /// <summary>
     /// The link token's half of the guard in front of a page and its files, after the
     /// <c>Origin</c> and <c>Host</c> checks: whether the request goes on to the page.
-    /// When it does not, the response is already written.
-    /// <list type="bullet">
-    /// <item><b>A <c>/window</c> load with a token</b> redeems it, sets the cookie —
-    /// HttpOnly, SameSite=Strict, for this loopback origin — and redirects to the same
-    /// address without the token, so the token never stays in the address bar, the
-    /// history or a reload. A token that does not redeem is 401, unless the request
-    /// already carries the cookie: then it is a page reloaded from a stale address,
-    /// and only the token is dropped.</item>
-    /// <item><b>Any other page request</b> — the page itself, its files and its
-    /// circuit — goes on only with the cookie, and is 401 without it. The request
-    /// holds the cookie in use while it runs, so a page whose circuit is connected
-    /// never goes idle (local ADR 0058 §4).</item>
-    /// </list>
-    /// A refused <c>/window</c> load answers <see cref="ExpiredPage"/>, which asks for the
-    /// window to be opened again: a cookie idle for 8 hours, or forgotten by a restart,
-    /// is the usual reason. A listener without <paramref name="tokens"/> admits nothing.
+    /// When it does not, the response is already written. A <c>/window</c> load with a
+    /// token redeems it, sets the HttpOnly, SameSite=Strict cookie and redirects without
+    /// the token; any other page request needs the cookie. A refused load answers
+    /// <see cref="ExpiredPage"/>. A listener without <paramref name="tokens"/> admits nothing.
     /// </summary>
+    /// <remarks>Decision: local ADR 0043 §7.</remarks>
     public static async Task<bool> AdmitAsync(HttpContext context, WindowLinkTokens? tokens)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -234,31 +206,14 @@ internal static partial class SurfaceWindowPages
     }
 
     /// <summary>
-    /// Forwards every service the desktop head composed that the listener does not
-    /// answer for itself, so a page renders the head's panes over the head's own
-    /// instances. A Blazor circuit is one scope of the listener's container, and the
-    /// listener opens one desktop scope per scope of its own, so a page has the view
-    /// state of a window of its own, and the data, the stores and their change
-    /// signals every native window shares.
-    /// <list type="bullet">
-    /// <item><b>A singleton is handed over as the instance</b>, resolved from the
-    /// desktop root here, at build. The listener's container disposes whatever a
-    /// factory gives it when the scope that asked ends, so a singleton forwarded
-    /// through one would be disposed with the first page that closed, and a
-    /// disposed store would go on serving the main window, stale. An instance
-    /// registered as one is never the container's to dispose. One that cannot be
-    /// resolved is logged and left out, and a pane that asks for it fails
-    /// loudly.</item>
-    /// <item><b>A scoped or transient service comes out of the page's desktop
-    /// scope</b>, whose disposal is what ends it.</item>
-    /// <item><b>A type registered several times</b> is forwarded as many times, each to
-    /// its own registration, so a pane that injects all of them — the settings
-    /// sections, the shell surfaces — still gets all of them.</item>
-    /// </list>
-    /// An open generic or a keyed registration is left alone: neither is something
-    /// a pane injects, and forwarding either would need a registration this
-    /// container cannot express.
+    /// Forwards every service the desktop head composed that the listener does not answer
+    /// for itself, so a page renders the head's panes over the head's own instances, one
+    /// desktop scope per circuit. A singleton goes over as the instance (one that cannot be
+    /// resolved is logged and left out); a scoped or transient service comes out of the page's
+    /// desktop scope; a type registered several times is forwarded as many times.
     /// </summary>
+    /// <remarks>Instances, because the listener's container disposes what a factory gives it.
+    /// Open generics and keyed registrations are left alone: no pane injects one.</remarks>
     public static void Forward(
         IServiceCollection listener,
         IEnumerable<ServiceDescriptor> host,

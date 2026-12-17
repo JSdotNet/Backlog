@@ -6,16 +6,13 @@ namespace Backlog.Modules.Calendar.Services;
 
 /// <summary>
 /// The Plans layer's read policy (local ADR 0055 §3): the last read of
-/// <see cref="ICalendarPlans"/>, and when the next one is owed.
-/// <para>
-/// A read gathers the backlog per plan, so it is never taken on every render: only on
-/// arriving at the Calendar, after the port said the plans, their work or the pace
-/// changed, and on a new day, when the windows the roadmap draws move on. Show plans ticked reads at once.
-/// </para>
-/// <para>
-/// Without a port — a host that composed no roadmap — nothing is offered, read or started.
-/// </para>
+/// <see cref="ICalendarPlans"/>, and when the next one is owed. Without a port nothing is
+/// offered, read or started.
 /// </summary>
+/// <remarks>
+/// A read gathers the backlog per plan, so it is taken only on arriving, after the port's
+/// <c>Changed</c>, and on a new day, never per render.
+/// </remarks>
 internal sealed class CalendarPlansLayer : ICalendarPlansLayer, IDisposable
 {
     private readonly ICalendarPlans? _plans;

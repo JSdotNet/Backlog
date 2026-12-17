@@ -5,15 +5,10 @@ using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Repositories.Adapters.GitHub;
 
 /// <summary>
-/// This adapter's pull request records mapped to Repositories' published
-/// status and back (local ADR 0042).
-/// <para>
-/// One mapping for every reader, so the pane, the session card and a task's row hand
-/// the verdict the same status. The way back, <see cref="ToGitHub"/>, rebuilds the
-/// record the acts on <see cref="GitHubIntegration"/> take — every field
-/// <see cref="GitHubOpenPullRequest.ToStatus"/>, the branch update and the re-run read —
+/// This adapter's pull request records mapped to Repositories' published status and back
+/// (local ADR 0042), one mapping for every reader, so each hands the verdict the same status.
+/// <see cref="ToGitHub"/> rebuilds the record the acts on <see cref="GitHubIntegration"/> take,
 /// for as long as the screens still act through it.
-/// </para>
 /// </summary>
 public static class GitHubPullRequestStatuses
 {

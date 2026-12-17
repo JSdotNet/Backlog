@@ -8,20 +8,8 @@ namespace Backlog.Mobile.Services;
 /// <see cref="ISharedContentReceiver"/> over Android's own share sheet.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The platform API is used directly rather than through a wrapper package: the
-/// head targets <c>net11.0-android</c> only, so there is no second platform to
-/// abstract over, and a new central package version would be carrying a
-/// dependency for two <c>GetStringExtra</c> calls.
-/// </para>
-/// <para>
-/// It is registered as a singleton, not a scoped service. The activity is what
-/// receives an intent, and it does so both before the <c>BlazorWebView</c> exists
-/// and again — through <c>OnNewIntent</c> — while the app is already on
-/// screen. A scoped receiver would give the activity nothing to hand
-/// the payload to on the first share and the wrong instance on the next one, so
-/// the buffer has to outlive the WebView.
-/// </para>
+/// A singleton, not scoped: the activity receives an intent before the <c>BlazorWebView</c>
+/// exists and again through <c>OnNewIntent</c>, so the buffer has to outlive the WebView.
 /// </remarks>
 public sealed class AndroidShareTargetReceiver : BufferedSharedContentReceiver
 {

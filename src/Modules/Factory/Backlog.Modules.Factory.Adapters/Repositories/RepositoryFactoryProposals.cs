@@ -7,12 +7,10 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Modules.Factory.Adapters.Repositories;
 
 /// <summary>
-/// The Factory's configuration proposals through Repository Management's contracts (local ADR
-/// 0042): the file written and the pull request opened through <see cref="IPullRequestProposals"/>,
-/// later edits committed onto its branch the same way, and its state read through
-/// <see cref="IPullRequests"/>. The repository's alias becomes its <c>owner/name</c> through the
-/// registry. Nothing throws for GitHub's sake: a refusal is a failed result, and a state that
-/// cannot be read is <see cref="FactoryPendingState.Unknown"/>.
+/// The Factory's configuration proposals through Repository Management's contracts (local ADR 0042):
+/// written and opened through <see cref="IPullRequestProposals"/>, read through
+/// <see cref="IPullRequests"/>. Nothing throws for GitHub's sake: a refusal is a failed result,
+/// and a state that cannot be read is <see cref="FactoryPendingState.Unknown"/>.
 /// </summary>
 /// <param name="proposals">Repository Management's file proposals.</param>
 /// <param name="pullRequests">Its pull request reads; null reads every state as unknown.</param>

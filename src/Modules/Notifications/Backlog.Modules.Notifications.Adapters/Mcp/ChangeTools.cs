@@ -11,33 +11,15 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Notifications.Adapters.Mcp;
 
 /// <summary>
-/// What an agent may do with the change journal (local ADR 0071 §5): read the change sets
-/// back, and propose that the person restore one. <c>list_change_sets</c> reads; and
-/// <c>propose_restore</c> asks the person a question and nothing more.
-/// <para>
-/// <b>No tool restores.</b> A proposal is an <c>ask</c> notification with the answers
-/// "Restore" and "Keep". "Restore" opens the Changes view on that change set's confirmation
-/// panel, where the person still confirms or cancels; "Keep" does nothing at all. The
-/// answer's handler is the host's (<see cref="RestoreProposals"/> reads its key), because what
-/// opens a view lives under <c>src/App</c>, which this project may not reference.
-/// </para>
-/// <para>
-/// <b>The question is the <c>mcp</c> source's,</b> keyed and about what <c>ask</c> keys and
-/// names its own, so <c>get_answer</c> and <c>close</c> take the id it answers exactly as they
-/// take one <c>ask</c> answered.
-/// </para>
-/// <para>
-/// <b>Its own group, behind no key,</b> beside the tracker tools: the journal is not
-/// switchable. <c>propose_restore</c> publishes through the Notifications port, and with
-/// notifications off that port refuses rather than the tool being absent.
-/// </para>
-/// <para><b>An instance per call</b>, for the reason <see cref="WorkTools"/> states.</para>
+/// What an agent may do with the change journal (local ADR 0071 §5): <c>list_change_sets</c>
+/// reads, and <c>propose_restore</c> asks the person an <c>mcp</c>-source question and no tool
+/// restores. The answer's handler is the host's (<see cref="RestoreProposals"/>), since what opens
+/// a view lives under <c>src/App</c>. An instance per call, as <see cref="WorkTools"/> states.
 /// </summary>
 /// <param name="notifications">The Notifications port the proposal is published through.</param>
 /// <param name="journal">The change journal, or null when the host composes none; both tools
 /// then refuse as <c>change_journal.not_available</c>.</param>
-/// <param name="call">The principal of the current call, which names the caller a proposal's
-/// origin shows; null where the host sets none.</param>
+/// <param name="call">The principal of the current call, named in a proposal's origin; or null.</param>
 [McpServerToolType]
 public sealed class ChangeTools(INotifications notifications, IChangeJournal? journal = null, McpCallContext? call = null)
 {

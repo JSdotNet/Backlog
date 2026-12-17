@@ -7,22 +7,14 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers the Calendar's <see cref="ICalendarTasks"/> (local ADR 0056 §2) from
-/// Work's published port, <see cref="ITaskItems"/>, the way <see cref="RoadmapCalendarPlans"/>
-/// answers the plans from Work's plan ports.
-/// <para>
-/// It reads the whole list and keeps the window — acceptable at today's backlog sizes: the
-/// live, unarchived tasks due on a day of the window, and every block of planned hours on
-/// such a day from any of them, dated or not, since an undated task's hours still draw.
-/// Which tasks the repository scope keeps is the window's, not this adapter's.
-/// </para>
-/// <para>
-/// Writes go through the module's port rather than the pane's self-attributed one, so the
-/// repository raises the task signal and the Tasks pane reloads; the Calendar hears the
-/// same signal and reads again. A pane and a Calendar write racing on one entry are not
-/// gated against each other — a known, low-risk gap.
-/// </para>
+/// ADAPTER — answers <see cref="ICalendarTasks"/> (local ADR 0056 §2) from Work's published
+/// <see cref="ITaskItems"/>: the live tasks due in the window, and every block of planned
+/// hours in it, dated task or not.
 /// </summary>
+/// <remarks>
+/// Reads the whole list, acceptable at today's backlog sizes. Writes go through the module's
+/// port so the task signal fires; a racing pane write is not gated, a known low-risk gap.
+/// </remarks>
 public sealed class TasksCalendarTasks : ICalendarTasks, IDisposable
 {
     private const string Gone = "That task no longer exists.";

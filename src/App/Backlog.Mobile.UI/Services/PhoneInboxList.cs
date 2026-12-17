@@ -42,11 +42,9 @@ public sealed record PhoneCaptureRow(InboxItem Item, OutboxEntry? Pending, Outbo
 /// One line of today's journal as the Inbox stream shows it: read-only, so it carries
 /// what the line says and nothing to act on.
 /// </summary>
-/// <param name="Id">The row's key, the same on every read: the journal note's id with
-/// the line's place in it folded in. Lines are only ever appended, so a line keeps its
-/// place and its key.</param>
-/// <param name="Entry">The line as <see cref="JournalLine.Parse"/> reads it, its marks
-/// included.</param>
+/// <param name="Id">The row's key, stable across reads: the journal note's id with the line's
+/// place folded in, which holds because lines are only appended.</param>
+/// <param name="Entry">The line as <see cref="JournalLine.Parse"/> reads it, marks included.</param>
 /// <param name="At">Its stamp, today on the phone's clock.</param>
 /// <param name="HasPhoto">A photo was sent with it (<see cref="JournalLine.PhotoTimes"/>).</param>
 public sealed record PhoneJournalLine(Guid Id, JournalEntry Entry, DateTimeOffset At, bool HasPhoto);
@@ -107,21 +105,13 @@ public sealed record PhoneInboxStream(IReadOnlyList<PhoneInboxRow> Rows, IReadOn
 public static class PhoneInboxList
 {
     /// <summary>
-    /// The phone Inbox as today's stream (<c>/inbox</c>), read on the phone's clock in
-    /// <paramref name="zone"/>.
-    /// <list type="bullet">
-    /// <item><b>All</b>: today's journal lines, today's captures, and the notes and
-    /// meetings that changed today, newest first. Captures from earlier days still on
-    /// their way come back apart, as <see cref="PhoneInboxStream.Earlier"/>.</item>
-    /// <item><b>Journal</b>: today's lines only.</item>
-    /// <item><b>Captures</b>, <b>Notes</b>, <b>Meetings</b>: every item of the kind,
-    /// whatever its day, newest first.</item>
-    /// </list>
-    /// <paramref name="journal"/> is today's journal note, or null when there is none
-    /// yet; a note of another day gives no lines, because the phone shows no other day's
-    /// journal. The journal note itself is never a row: it is no Inbox note to the person
-    /// (local ADR 0076 §7).
+    /// The phone Inbox as today's stream (<c>/inbox</c>) for the chosen chip, on the phone's
+    /// clock in <paramref name="zone"/>; earlier captures still on their way come back as
+    /// <see cref="PhoneInboxStream.Earlier"/>. <paramref name="journal"/> is today's journal
+    /// note, or null when there is none; another day's gives no lines, and the journal note
+    /// itself is never a row.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-kind-chips-narrow-the-phone-inbox</remarks>
     public static PhoneInboxStream Of(
         IEnumerable<PhoneCaptureRow> captures,
         IEnumerable<NoteViewRow> notes,

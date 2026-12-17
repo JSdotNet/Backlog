@@ -9,16 +9,12 @@ namespace Backlog.Desktop.UI.Shell;
 /// The Settings screen's own pages, described the way a module describes the pages
 /// it registers, and the menu order over both.
 /// <para>
-/// The app-wide pages are drawn by the screen itself, because each takes the
-/// screen's shared context, but they are listed here as <see cref="SettingsSection"/>
-/// records so the menu, the addresses and the settings search see one list of pages
-/// rather than the built-in ones and the rest. Each declares the titles of the
-/// cards it draws, which is what the search matches without rendering a page; a
-/// change to a page's cards changes its list here in the same change. A page
-/// whose cards depend on a feature declares them through
-/// <see cref="BuiltInAsDrawn"/>, so the screen offers only the cards it currently draws.
+/// The app-wide pages are drawn by the screen itself but listed here as
+/// <see cref="SettingsSection"/> records, so the menu, the addresses and the search see one
+/// list. A page whose cards depend on a feature declares them through <see cref="BuiltInAsDrawn"/>.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/design/settings-pages.md#card-titles-and-search</remarks>
 public static class SettingsPages
 {
     public const string Features = "features";
@@ -99,11 +95,10 @@ public static class SettingsPages
     public static string Href(string id) => "settings/" + id;
 
     /// <summary>
-    /// The page ids an older build gave out, each with the id the page has now:
-    /// <c>dashboard</c> became <c>insights</c> when the Dashboard module was renamed
-    /// (local ADR 0073 §10). A link or a card address saved before the rename still
-    /// opens the page.
+    /// The page ids an older build gave out, each with the id the page has now, so a link
+    /// or a card address saved by that build still opens the page.
     /// </summary>
+    /// <remarks>Decision: local ADR 0073 §10</remarks>
     public static IReadOnlyDictionary<string, string> RetiredIds { get; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

@@ -22,7 +22,7 @@ public interface IFactoryPauses
 
     /// <summary>
     /// Lifts a pause for failures in a row, records when, and tells the person it resumed: the
-    /// failures before it no longer count. Answers false, changing nothing, when the repository
+    /// failures before it stop counting. Answers false, changing nothing, when the repository
     /// has no such pause — a red target's pause lifts only once the target is green.
     /// </summary>
     Task<bool> ResumeAsync(string repositoryAlias, CancellationToken cancellationToken = default);

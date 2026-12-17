@@ -88,12 +88,8 @@ public enum PauseCause
     FailuresInARow = 1,
 }
 
-/// <summary>
-/// A repository the Factory paused (local ADR 0081 §7): a merge turned its target branch red, or
-/// its runs failed as many times in a row as its limit. While paused, the queue merges nothing
-/// there and the sequencer starts no run. A red target's pause lifts once the target branch reads
-/// green again; a failures pause lifts only when the person resumes it. Pausing changes no level.
-/// </summary>
+/// <summary>A repository the Factory paused: a merge turned its target branch red, or its runs
+/// failed as many times in a row as its limit (local ADR 0081 §7).</summary>
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="Target">The branch that turned red; for a failures pause, the last failed run's
 /// target, or empty.</param>
@@ -240,7 +236,7 @@ public interface IMergeQueueNotices
     /// none.</summary>
     Task<SpotCheckAnswer?> ReadSpotCheckAsync(string handle, CancellationToken cancellationToken = default);
 
-    /// <summary>Closes a spot-check the person no longer needs to answer.</summary>
+    /// <summary>Closes a spot-check the person need not answer any more.</summary>
     Task CloseSpotCheckAsync(string handle, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>Tells the person a merge turned its target red, what was reverted, and that the

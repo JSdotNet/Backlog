@@ -10,10 +10,8 @@ namespace Backlog.Desktop.UI.ShellGoals;
 /// task list and the pull requests its <see cref="WorkInProgressReader"/> found, as
 /// GoalsCandidates, read when the view opens and on Refresh.
 /// <para>
-/// One per window, with the window's view state. It holds the window's reader, which a
-/// task's side panel shares: the main window's shell takes a fresh one each time it
-/// mounts (<see cref="Renew"/>), so a trip to Settings and back reads again, as it did
-/// while the shell built its own.
+/// One per window, holding the reader a task's side panel shares; the main window's shell
+/// takes a fresh one each time it mounts (<see cref="Renew"/>).
 /// </para>
 /// </summary>
 public sealed class ShellGoalsViewSource : IGoalsViewSource, IDisposable

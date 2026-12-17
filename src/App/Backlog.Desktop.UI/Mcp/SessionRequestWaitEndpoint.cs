@@ -9,52 +9,15 @@ using Backlog.SharedKernel;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The long poll a dispatcher waits on for session requests (local ADR 0038 §4):
-/// <c>GET /session-requests/wait</c>, on the MCP listener beside <c>/telemetry</c> and
-/// behind the same <c>Origin</c> check and bearer token.
-/// <para>
-/// It answers <c>200</c> as soon as there is work, and <c>204</c> once <see cref="Hold"/>
-/// has passed without any. While <c>session-requests</c> is off it answers <c>404</c> at
-/// once (§5). The work is one item whose <c>kind</c> says what it is:
-/// <list type="bullet">
-/// <item><c>delivery</c> — an answer delivery (local ADR 0041, Amends), Pending and not held
-/// back by a release, for a session the Claude desktop app holds open:
-/// <see cref="AnswerDeliveryPayload"/>. Deliveries come first, oldest answer first, because
-/// their sessions already hold a worktree. One whose session the desktop app holds no record
-/// of — a CLI session, an ended one — is never offered: nobody could send it.</item>
-/// <item><c>request</c> — the Requested session request at the head of the queue, in the
-/// order the person set (oldest first among requests never moved), a lapsed claim included:
-/// <see cref="SessionRequestPayload"/> with its own entry-or-plan kind as <c>requestKind</c>.
-/// None while the person has paused the queue: <see cref="ISessionRequestStore.NextAsync"/>
-/// answers null then, so a paused queue holds and answers <c>204</c> as an empty one does,
-/// while deliveries keep flowing — they answer sessions already running.</item>
-/// </list>
-/// </para>
-/// <para>
-/// <b>It hands a request out; it does not claim it.</b> Two dispatchers waiting at once
-/// may both be answered with the same request, and the claim tool decides which of them
-/// starts it. That keeps the route a read, and a dispatcher that dies between the answer
-/// and the claim leaves nothing to clean up.
-/// </para>
-/// <para>
-/// The queue is asked every <see cref="PollInterval"/> while the call is held. The store
-/// raises no change event, and one indexed read a second against the local database
-/// costs nothing a person would notice; what the long poll saves is the dispatcher's
-/// model turn, not the server's read.
-/// </para>
-/// <para>
-/// <b>A wait is a check-in.</b> A Manager names its own session in the <c>sessionId</c>
-/// query parameter, and local ADR 0051 §3 counts the call as a loop check-in with only the
-/// session and the time: on arrival, while <c>sessions</c> is on, the Loop Register moves
-/// that session's check-in time and nothing else, so a Manager whose model only waits does
-/// not read Stalled. A session the register does not know stays unknown, and a register
-/// that cannot be written never fails the wait: its failure is kept for the head to log.
-/// </para>
-/// <para>
-/// Here rather than in either head because both map it and the handling is what is
-/// worth testing, the arrangement <see cref="BacklogTelemetryEndpoint"/> describes.
-/// </para>
+/// The long poll a dispatcher waits on: <c>GET /session-requests/wait</c>, behind <c>/mcp</c>'s
+/// guard. Answers <c>200</c> with one item as soon as there is work, <c>204</c> once
+/// <see cref="Hold"/> passes without any, and <c>404</c> while <c>session-requests</c> is off. The
+/// item's <c>kind</c> is <c>delivery</c> (<see cref="AnswerDeliveryPayload"/>, first, for a session
+/// the desktop app holds open) or <c>request</c> (<see cref="SessionRequestPayload"/>, the head of
+/// the queue, none while paused). It hands a request out and never claims it. A <c>sessionId</c>
+/// query parameter records the call as that Manager's check-in; a register failure never fails it.
 /// </summary>
+/// <remarks>Decision: local ADR 0038 §4; local ADR 0041 §3; local ADR 0051 §3.</remarks>
 public static class SessionRequestWaitEndpoint
 {
     /// <summary>Where the route is served, under the listener's address.</summary>
@@ -85,18 +48,9 @@ public static class SessionRequestWaitEndpoint
     /// <summary>
     /// Waits for a delivery or the Requested request at the head of the queue, for up to <paramref name="hold"/>
     /// (<see cref="Hold"/> when null), asking the queue every
-    /// <paramref name="pollInterval"/> (<see cref="PollInterval"/> when null).
-    /// <para>
-    /// The flag is read on arrival and again on every poll, so a call held when the
-    /// flag goes off answers <c>404</c> rather than handing out work. A queue that cannot
-    /// be read answers <c>503</c> with a <c>Retry-After</c>, so a dispatcher backs off
-    /// rather than calling again at once. A caller that goes away ends the wait through
-    /// <paramref name="cancellationToken"/>.
-    /// </para>
-    /// <para>
-    /// The session list is read for a delivery's desktop session once per session per call,
-    /// not on every poll: a delivery for a session read as having none waits for the next call.
-    /// </para>
+    /// <paramref name="pollInterval"/> (<see cref="PollInterval"/> when null). The flag is read on
+    /// every poll, so a held call answers <c>404</c> once it goes off; an unreadable queue answers
+    /// <c>503</c> with <c>Retry-After</c>. A delivery's desktop session is read once per call.
     /// </summary>
     /// <param name="questions">The waiting questions whose deliveries are handed out; null
     /// where the host composed no relay, and then only requests are.</param>
@@ -105,15 +59,10 @@ public static class SessionRequestWaitEndpoint
     /// moves; null or blank when the call names none, and then nothing is recorded.</param>
     /// <param name="loops">The Loop Register the wait is recorded in; null where the host
     /// composed none.</param>
-    /// <param name="contact">Where the call is recorded as dispatcher contact: held for as
-    /// long as the call is, and heard again when it is answered. A call answered <c>404</c>
-    /// because the flag is off is no contact — the queue is not there to be served — and
-    /// one whose caller went away is recorded by its arrival alone. Null where the host
-    /// keeps no record.</param>
-    /// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6):
-    /// a request they hold — the kill switch, its repository paused, the day's budget or its
-    /// entry's cap spent — is not handed out, so the dispatcher is never sent to a claim that
-    /// would be refused. Null where the host reads none, and then nothing is held.</param>
+    /// <param name="contact">Where the call is recorded as dispatcher contact while held and
+    /// when answered; a <c>404</c> is no contact. Null where the host keeps no record.</param>
+    /// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6); a
+    /// request they hold is not handed out. Null where the host reads none.</param>
     public static async Task<Reply> WaitAsync(
         ISessionRequestStore requests,
         IAppFeatureSettings features,

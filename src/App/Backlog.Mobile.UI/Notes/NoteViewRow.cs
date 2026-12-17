@@ -8,14 +8,10 @@ namespace Backlog.Mobile.UI.Notes;
 /// <c>note_view</c> row of <c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>.
 /// </summary>
 /// <param name="UpdatedAt">The note's own last-write-wins stamp.</param>
-/// <param name="DeletedAt">Set on a tombstone: the desktop archived or deleted
-/// the note. The row is kept, hidden, so an older copy arriving in a later page
-/// cannot bring it back.</param>
-/// <param name="ServerTimestamp">The replica's ordering stamp, which breaks a tie
-/// between two copies with the same <paramref name="UpdatedAt"/>. Zero on a note
-/// this phone wrote itself and has not pulled back yet.</param>
-/// <param name="Note">The document, kept whole, so a field this build does not
-/// know is carried rather than dropped when the phone edits it.</param>
+/// <param name="DeletedAt">Set on a tombstone; the row is kept, hidden, so an older copy cannot bring it back.</param>
+/// <param name="ServerTimestamp">The replica's stamp, breaking a tie on <paramref name="UpdatedAt"/>;
+/// zero on a note this phone wrote and has not pulled back yet.</param>
+/// <param name="Note">The document, kept whole so a field this build does not know survives an edit.</param>
 public sealed record NoteViewRow(
     Guid Id,
     DateTimeOffset UpdatedAt,

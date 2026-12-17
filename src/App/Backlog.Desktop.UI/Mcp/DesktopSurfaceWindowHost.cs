@@ -13,24 +13,12 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <see cref="ISurfaceWindowHost"/> for the desktop app (local ADR 0043 §7): a native
 /// window is one more of the head's own windows, and a web link is the loopback
 /// listener's page with a token minted for that link alone.
-/// <para>
-/// A singleton of the head, built over the head's <see cref="IShellWindows"/> — its
-/// OS windows. The listener serves its pages with a browser's <see cref="IShellWindows"/>
-/// of its own, so the tool, which runs on that listener, reaches the head's windows only
-/// through this instance, which the listener forwards from the head's container.
-/// </para>
-/// <para>
-/// The link names <c>localhost</c>, as the entry that asked for the tool spelled it,
-/// with the listener's port: the listener binds both loopback addresses, and the page's
-/// cookie is set under whichever name the link carries.
-/// </para>
 /// </summary>
-/// <param name="windows">The head's windows.</param>
+/// <remarks>The link names <c>localhost</c>: the listener binds both loopback addresses and sets the cookie under the link's name.</remarks>
+/// <param name="windows">The head's OS windows; the listener's own are a browser's.</param>
 /// <param name="tokens">The link tokens the listener redeems.</param>
-/// <param name="listenerPort">The port the loopback listener is listening on now, or null
-/// while it is not.</param>
-/// <param name="log">Where every minted link is recorded (local ADR 0058 §4); none
-/// records nothing.</param>
+/// <param name="listenerPort">The listener's port now, or null while it is not listening.</param>
+/// <param name="log">Where every minted link is recorded (local ADR 0058 §4); none records nothing.</param>
 public sealed partial class DesktopSurfaceWindowHost(
     IShellWindows windows,
     WindowLinkTokens tokens,

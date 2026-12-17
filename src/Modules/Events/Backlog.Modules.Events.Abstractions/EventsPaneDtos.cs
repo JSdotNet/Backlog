@@ -1,17 +1,12 @@
 namespace Backlog.Modules.Events.Abstractions;
 
 /// <summary>
-/// Where the event happens: online, or in person with a venue name, an address, or both
-/// (<c>domain.md#place</c>). Read back, an address carries its <paramref name="Lookup"/>, and its
-/// <paramref name="Point"/> when that lookup placed it.
-/// <para>
-/// Sent to <see cref="IEventsPane.SetPlaceAsync"/> or in a <see cref="NewKnowledgeEventDto"/>,
-/// <paramref name="Lookup"/> and <paramref name="Point"/> are not read: the event decides them.
-/// An address that differs from the one held is Not looked up yet and is sent to the geocoder;
-/// an unchanged one keeps its lookup and point. Send null for no address, never one whose parts
-/// are all blank (<c>events.knowledge-event.address-has-a-part</c>).
-/// </para>
+/// Where the event happens: online, or in person with a venue name, an address, or both. Read back,
+/// an address carries its <paramref name="Lookup"/>, and its <paramref name="Point"/> when placed.
+/// Sent in, <paramref name="Lookup"/> and <paramref name="Point"/> are not read: the event decides them.
+/// Send null for no address, never one whose parts are all blank.
 /// </summary>
+/// <remarks>Term: .devbook/domain/events/domain.md#place</remarks>
 public sealed record PlaceDto(
     string? Venue,
     bool IsOnline,
@@ -74,9 +69,9 @@ public sealed record EventSeriesDto(Guid Id, string Name, string? Organiser, str
 public sealed record EventEditionDto(Guid Id, string Title, EventDateDto? Start, KnowledgeEventState State);
 
 /// <summary>
-/// A note the event links (<c>domain.md#note-link</c>). <paramref name="Title"/> is the Brain
+/// A note the event links (<c>.devbook/domain/events/domain.md#note-link</c>). <paramref name="Title"/> is the Brain
 /// note's current title when it is there, else the title stored when it was linked.
-/// <paramref name="Missing"/> is true for a Brain note no longer at its path: moved, renamed, or a
+/// <paramref name="Missing"/> is true for a Brain note not at its path any more: moved, renamed, or a
 /// Brain this desktop cannot read. A Talk note is never missing here; it shows by its stored title.
 /// </summary>
 public sealed record EventNoteLinkDto(NoteLinkKind Kind, string Reference, string Title, bool Missing);

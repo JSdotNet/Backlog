@@ -5,16 +5,12 @@ using System.Text;
 namespace Backlog.Modules.Events.Adapters.AzureMaps;
 
 /// <summary>
-/// The ISO 3166-1 alpha-2 code a typed country names, for Get Geocoding's <c>countryRegion</c>,
-/// which takes only that code (local ADR 0061 §1). The address's country is free text
-/// (<c>domain.md#address</c>), so "Belgium", "België", "be" and "BEL" all read as <c>BE</c>.
-/// <para>
-/// An alpha-2 or alpha-3 code is taken as the region it is; a name is matched against each
-/// region's English and native names as the platform's cultures give them, ignoring case,
-/// accents, surrounding space and a leading "the". Anything else names no country and reads as
-/// null, so the adapter leaves the parameter out rather than send a value the service cannot read.
-/// </para>
+/// The ISO 3166-1 alpha-2 code a typed country names, for Get Geocoding's <c>countryRegion</c>
+/// (local ADR 0061 §1): "Belgium", "België", "be" and "BEL" all read as <c>BE</c>. Codes are taken as
+/// they are; names match English and native region names, ignoring case, accents, spaces and a leading
+/// "the". Anything else is null, so the parameter is left out.
 /// </summary>
+/// <remarks>Term: .devbook/domain/events/domain.md#address</remarks>
 internal static class AzureMapsCountry
 {
     private static readonly Lazy<FrozenDictionary<string, string>> Codes = new(Build);

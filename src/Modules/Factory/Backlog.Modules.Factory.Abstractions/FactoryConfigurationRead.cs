@@ -78,16 +78,14 @@ public enum FactoryPendingState
 }
 
 /// <summary>The pull request a repository's configuration edits wait in, one per repository at
-/// a time: a later edit that passes is committed onto its branch rather than opening
-/// another.</summary>
+/// a time (local ADR 0081 §1).</summary>
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="Number">The pull request's number.</param>
 /// <param name="Url">Where it is on GitHub.</param>
-/// <param name="Branch">The branch it proposes from, <c>factory/&lt;alias-slug&gt;-…</c>, new for
-/// this pull request.</param>
+/// <param name="Branch">The branch it proposes from, <c>factory/&lt;alias-slug&gt;-…</c>.</param>
 /// <param name="OpenedAt">When Backlog opened it.</param>
-/// <param name="Configuration">The configuration last written on its branch, as JSON text — what
-/// the map draws and edits while the pull request is pending — or null when not known.</param>
+/// <param name="Configuration">The configuration last written on its branch, as JSON text, or
+/// null when not known.</param>
 /// <param name="State">Its state as last read.</param>
 public sealed record FactoryPendingPullRequest(
     string Repository,
@@ -104,27 +102,21 @@ public sealed record FactoryPendingPullRequest(
 /// <param name="At">When it was opened.</param>
 public sealed record FactoryExport(int Number, string Url, DateTimeOffset At);
 
-/// <summary>
-/// A repository's factory configuration as the map shows it: the committed file, where it was
-/// read from and at which commit, the refusals the checker gives it, and what this device keeps
-/// beside it — the draft, the pending pull request and the export.
-/// </summary>
+/// <summary>A repository's factory configuration as the map shows it, with what this device
+/// keeps beside it.</summary>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
 /// <param name="Source">Where the file was read from.</param>
 /// <param name="Configuration">The text the map draws: the file's, devbook's default lanes for
 /// <see cref="FactoryConfigurationSource.None"/>, or null for
 /// <see cref="FactoryConfigurationSource.Unreadable"/>.</param>
 /// <param name="Commit">The commit the file was read at, or null when nothing was read.</param>
-/// <param name="Branch">The branch that commit is on: the clone's checked-out branch, or the
-/// default branch; null when not known.</param>
-/// <param name="Refusals">Every refusal the checker gives <paramref name="Configuration"/>; empty
-/// when it passes or nothing was read.</param>
+/// <param name="Branch">The clone's checked-out branch or the default branch; null when not known.</param>
+/// <param name="Refusals">Every refusal the checker gives <paramref name="Configuration"/>.</param>
 /// <param name="Draft">The edit this device keeps beside the file, or null.</param>
 /// <param name="Pending">The pull request edits wait in, or null.</param>
 /// <param name="Export">The one-time export's pull request, or null when none was opened.</param>
-/// <param name="CanExport">Whether the one-time export is on offer: the store Backlog kept before
-/// holds a configuration for the repository, none was exported, no pull request is pending, this
-/// device keeps no draft, and the repository commits no file.</param>
+/// <param name="CanExport">Whether the one-time export is on offer: an earlier stored configuration,
+/// no export, no pending pull request, no draft, and no committed file.</param>
 public sealed record FactoryConfigurationRead(
     string RepositoryAlias,
     FactoryConfigurationSource Source,

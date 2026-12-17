@@ -10,22 +10,13 @@ namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// The route the herdr Changes mod posts a note on a changed line to: <c>POST /change-notes</c>,
-/// on the MCP listener behind the same <c>Origin</c> check and bearer token as <c>/mcp</c>, and
-/// for the Herdr mods grant alone (<see cref="McpScopePolicies.RoutePolicy"/>, local ADR 0058 §4).
-/// The body is a <see cref="ChangeNoteRequest"/> as JSON — <c>repository</c>, <c>path</c>,
-/// <c>line</c>, <c>body</c>, and <c>side</c>, <c>excerpt</c>, <c>session</c> and <c>entry</c>
-/// where known — saved through <see cref="ChangeNotes.Post"/> as one of Backlog's private notes,
-/// which the session reads with <c>list_annotations</c>.
-/// <para>
-/// It answers <c>201</c> with the saved note (<see cref="ChangeNotePayload"/>), <c>400</c> for a
-/// body it cannot read or a note it refuses, <c>404</c> for a repository Backlog does not know,
-/// <c>409</c> for an archived one, and <c>413</c> for a body over <see cref="MaxBodyBytes"/>.
-/// </para>
-/// <para>
-/// A route rather than a tool on <c>/mcp</c> because only the app grants <c>herdr:mods</c>: no
-/// agent can hold the scope it requires, so no session can post a note in the person's name.
-/// </para>
+/// behind <c>/mcp</c>'s guard and for the Herdr mods grant alone (<see cref="McpScopePolicies.RoutePolicy"/>).
+/// The body is a <see cref="ChangeNoteRequest"/> as JSON, saved through <see cref="ChangeNotes.Post"/>
+/// as a private note. Answers <c>201</c> with the <see cref="ChangeNotePayload"/>, <c>400</c> for an
+/// unreadable or refused note, <c>404</c> for an unknown repository, <c>409</c> for an archived
+/// one, and <c>413</c> for a body over <see cref="MaxBodyBytes"/>.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §4; a route, so no session can post a note in the person's name.</remarks>
 public static class ChangeNoteEndpoint
 {
     /// <summary>Where the route is served, under the listener's address.</summary>

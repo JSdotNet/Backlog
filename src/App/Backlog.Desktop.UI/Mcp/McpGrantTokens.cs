@@ -9,31 +9,13 @@ using Microsoft.IdentityModel.Tokens;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// Mints and validates the grant tokens of local ADR 0058 §3: a JWT for one grant, HS256,
+/// Mints and validates the grant tokens: a JWT for one grant, HS256,
 /// <see cref="McpGrantClaims.Lifetime"/> long, signed with 32 random bytes this process draws
-/// at construction and never writes anywhere.
-/// <para>
-/// <b>One instance per process, and the key dies with it.</b> Every token outstanding when the
-/// app restarts is refused after it; Claude Code runs its <c>headersHelper</c> again on the
-/// 401, so a restart heals itself. The broker that mints and the listener that validates are
-/// in the same process and so share one instance, which is also why the clock skew is zero.
-/// </para>
-/// <para>
-/// <b>Lifetime is checked here, against the injected <see cref="TimeProvider"/>,</b> rather
-/// than by the handler, whose clock cannot be injected: the handler validates the signature,
-/// the algorithm, the issuer and the audience with its own lifetime check off, and
-/// <see cref="ValidateAsync"/> then reads <c>nbf</c> and <c>exp</c> itself.
-/// </para>
-/// <para>
-/// <b>The grant is looked up on every validation,</b> because that is what makes a revoke
-/// immediate: a token is refused once its grant is revoked, and once the stored version has
-/// moved past the token's <c>ver</c>.
-/// </para>
-/// <para>
-/// No method logs, and no refusal carries the token: the caller logs the grant id and the
-/// refusal and nothing else.
-/// </para>
+/// at construction and never writes anywhere, so a restart refuses every outstanding token.
+/// The grant is looked up on every validation, so a revoke or a version bump is immediate.
+/// No method logs, and no refusal carries the token.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §3. Lifetime is checked in <see cref="ValidateAsync"/>, as the JWT handler's clock cannot be injected.</remarks>
 public sealed class McpGrantTokens
 {
     /// <summary>What a validated principal's identity is authenticated as.</summary>
@@ -235,7 +217,7 @@ public sealed class McpGrantTokens
 
     /// <summary>
     /// Why a delegated grant mints nothing now (local ADR 0058 §5), or null with its granter's
-    /// scopes: past its expiry; or its granter is gone, revoked, pending, no longer holds
+    /// scopes: past its expiry; or its granter is gone, revoked, pending, lacks
     /// <c>agents:grant</c>, or is delegated itself —
     /// delegation is one level deep, so a grant whose granter was granted by an agent fails closed.
     /// </summary>
@@ -295,7 +277,7 @@ public enum McpGrantRefusal
     /// 0058 §5).</summary>
     GrantExpired,
 
-    /// <summary>For a delegated grant whose granter is gone, revoked, pending, no longer holds
+    /// <summary>For a delegated grant whose granter is gone, revoked, pending, lacks
     /// <c>agents:grant</c>, or is itself delegated (local ADR 0058 §5).</summary>
     GranterRevoked
 }

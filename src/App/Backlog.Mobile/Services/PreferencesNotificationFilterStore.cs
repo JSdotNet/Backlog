@@ -8,7 +8,7 @@ namespace Backlog.Mobile.Services;
 /// </summary>
 /// <remarks>
 /// Each choice is kept by its own key as the text the filter compares, an empty one meaning
-/// All; a choice that no longer matches anything is cleared on screen with Clear filters.
+/// All; a choice that matches nothing any more is cleared on screen with Clear filters.
 /// </remarks>
 public sealed class PreferencesNotificationFilterStore(IPreferences preferences) : INotificationFilterStore
 {

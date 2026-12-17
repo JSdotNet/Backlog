@@ -4,22 +4,15 @@ using System.Runtime.InteropServices;
 namespace Backlog.Desktop.Services;
 
 /// <summary>
-/// Backlog's icon in the Windows notification area (local ADR 0043 §5): the
-/// executable's own icon, the main window's title as its tooltip, a right-click menu
-/// with <b>Open Backlog</b> and <b>Quit</b>, and a double-click — or Enter on the
-/// focused icon — that opens the main window. Hand-written <c>Shell_NotifyIcon</c> interop, because the Windows App SDK
-/// has no notify-icon API and a package for one icon is more than it is worth.
-/// <list type="bullet">
-/// <item>The icon's messages go to a window of its own that is never shown. Not a
-/// message-only window: those receive no broadcast, and both <c>TaskbarCreated</c> —
-/// which says Explorer restarted and the icon must be added again — and the
-/// sign-out and shutdown messages are broadcasts.</item>
-/// <item>Created on the main thread, whose message loop the app already runs, so
-/// every callback arrives there.</item>
-/// <item>Removed on <see cref="Dispose"/>, and on process exit as a backstop, so no
-/// dead icon lingers until the person hovers over it.</item>
-/// </list>
+/// Backlog's icon in the Windows notification area: the executable's own icon, the main
+/// window's title as its tooltip, a right-click menu with <b>Open Backlog</b> and
+/// <b>Quit</b>, and a double-click — or Enter on the focused icon — that opens the main
+/// window. Created on the main thread; removed on <see cref="Dispose"/> and on process exit.
 /// </summary>
+/// <remarks>
+/// Decision: local ADR 0043 §5. Hand-written <c>Shell_NotifyIcon</c> interop. The messages go to
+/// a hidden window, not a message-only one, which receives no broadcast such as <c>TaskbarCreated</c>.
+/// </remarks>
 internal sealed class TrayIcon : IDisposable
 {
     private const int CallbackMessage = WmApp + 1;
@@ -78,7 +71,7 @@ internal sealed class TrayIcon : IDisposable
 
     /// <summary>The tray icon, or null when Windows refused one. Closing the main
     /// window hides it only while <see cref="IsShown"/>: with no icon to bring it back,
-    /// a close quits as it used to.</summary>
+    /// a close quits the app.</summary>
     /// <param name="tooltip">The main window's title, so a Debug build keeps the name of
     /// the worktree it came from.</param>
     /// <param name="open">Open Backlog, and a double-click.</param>

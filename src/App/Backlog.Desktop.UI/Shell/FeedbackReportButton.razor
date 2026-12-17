@@ -9,14 +9,8 @@
     its own copy.
 
     It is mounted in exactly one place: AppFooter, which MainLayout renders below
-    the routed body. Both routes used to mount it themselves, which was the only
-    arrangement available while the layout was a bare `@Body` — and it meant
-    adding a route meant remembering to add this tag. Now a third route gets the
-    button by existing, and nothing about reporting an issue is a page's business
-    any more.
-
-    So the shape it wears is `.header-util`, which is the utility-button shape
-    rather than a header-only class, and it is unchanged by the move.
+    the routed body, so every route gets the button. It wears `.header-util`, the
+    utility-button shape rather than a header-only class.
 *@
 
 <AppButton BaseClass="header-util"
@@ -212,13 +206,9 @@
     /// The dialog opened from somewhere else, with its text already written —
     /// today the app's error screen, handing over the exception it caught.
     /// <para>
-    /// The draft replaces whatever was typed rather than appending to it: a
-    /// request arrives because something broke just now, and a half-written
-    /// report about something else is not what the reader is looking at any
-    /// more. A screenshot already attached is kept, on the same reasoning the
-    /// paste path uses — it was attached deliberately. Re-entered through
-    /// InvokeAsync because the channel raises on the caller's thread and nothing
-    /// says that is the renderer's.
+    /// The draft replaces whatever was typed; a screenshot already attached is kept, as it
+    /// was attached deliberately. Re-entered through InvokeAsync because the channel raises
+    /// on the caller's thread.
     /// </para>
     /// </summary>
     private void HandleReportRequested(FeedbackReportDraft draft) => _ = InvokeAsync(() =>
@@ -297,12 +287,8 @@
     /// <summary>
     /// The clipboard's image, attached exactly as a capture is.
     /// <para>
-    /// The one place it differs is the empty answer. A capture that produced
-    /// nothing failed; a clipboard holding text or nothing at all is the normal
-    /// state of a clipboard, so it is reported and nothing else changes — in
-    /// particular the attachment already made stays made, because clearing it
-    /// would lose a screenshot the reporter took deliberately over one wrong
-    /// click.
+    /// Except the empty answer: a clipboard with no image is normal, so it is reported and
+    /// nothing else changes - an attachment already made stays.
     /// </para>
     /// </summary>
     private async Task PasteScreenshotAsync()

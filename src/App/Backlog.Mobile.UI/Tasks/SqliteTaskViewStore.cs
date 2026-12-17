@@ -9,15 +9,9 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Mobile.UI.Tasks;
 
 /// <summary>
-/// <see cref="ITaskViewStore"/> in the device's SQLite file, beside the outbox and
-/// the cached inbox. Its own tables and its own class, because a projection of the
-/// task feed is not what the outbox is — but the same file, because the phone keeps
-/// one.
-/// <para>
-/// The document is kept whole, as JSON, so a field this build does not know is
-/// carried rather than dropped; the columns beside it are only what the list is
-/// read by. Unpooled, like the device store: a connection per call.
-/// </para>
+/// <see cref="ITaskViewStore"/> in the device's SQLite file, beside the outbox and the cached
+/// inbox, in tables of its own. The document is kept whole as JSON, so a field this build does
+/// not know survives; the columns beside it are what the list is read by. Unpooled.
 /// </summary>
 public sealed class SqliteTaskViewStore : ITaskViewStore
 {
@@ -62,10 +56,8 @@ public sealed class SqliteTaskViewStore : ITaskViewStore
         var hadPreferences = HasTable(connection, transaction, "my_day_preferences");
         var hadPlan = HasTable(connection, transaction, PlanTable);
 
-        // The plan's table was roadmap_plan before Tasks and Roadmap Planning merged into
-        // Work (local ADR 0073 §10). A file that still has it renames it once, so the plan
-        // a build before the rename kept is read on, and the cursor beside it stays where
-        // it was. Nothing else reads the old table, so it is renamed, not copied.
+        // A file holding roadmap_plan renames it once (local ADR 0073 §10), keeping the plan
+        // and its cursor; nothing else reads that table, so it is renamed, not copied.
         if (!hadPlan && HasTable(connection, transaction, LegacyPlanTable))
         {
             using var rename = connection.CreateCommand();

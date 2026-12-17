@@ -8,18 +8,11 @@ namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
 /// Turns an in-app bug report into an issue on this app's own repository.
-/// <para>
-/// Split out of the GitHub adapter rather than left inside it. The adapter
-/// answers "file this issue in that repository"; this answers "what does a good
-/// Desktop-app bug report look like, and which repository does it go to" — a
-/// question about this product, hard-coded to <c>JSdotNet/Backlog</c> and
-/// formatted around a screen area and a screenshot. That is app chrome, and the
-/// chrome is the Shell. Keeping it in the adapter would have put one product's
-/// repository name in a cross-cutting adapter that is meant to know nothing in
-/// particular, and would have left the feedback half sitting in a class
-/// Work injects for an entirely different reason.
-/// </para>
 /// </summary>
+/// <remarks>
+/// App chrome, so the Shell's and not the GitHub adapter's: it hard-codes this product's
+/// repository and report format, which a cross-cutting adapter must not know.
+/// </remarks>
 /// <param name="time">The clock the screenshot's file name is stamped from (app-defaults
 /// ADR 0005); optional because the tests build the reporter directly in many places.</param>
 public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? time = null)
@@ -104,13 +97,8 @@ public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? tim
     {
         if (screenshot is null || string.IsNullOrWhiteSpace(screenshotUrl))
         {
-            // The failure is printed in the words it was reported in. The sentence
-            // used to be written here — "Screenshot capture failed:" in front of
-            // whatever arrived — which was true for as long as a screen capture
-            // was the only way an image reached a report. It stopped being true
-            // twice over: a clipboard the WebView refuses read as a capture
-            // nobody attempted, and the upload failure above, which already says
-            // what it is, came out doubled. Each origin says its own sentence now.
+            // The failure is printed in the words its origin reported it in: a
+            // capture, a clipboard read and an upload each say their own sentence.
             return string.IsNullOrWhiteSpace(screenshotError)
                 ? "No screenshot was attached."
                 : screenshotError.Trim();
@@ -129,18 +117,12 @@ public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? tim
     private string ScreenshotPath(string mediaType) =>
         $"feedback-screenshots/{_time.GetUtcNow():yyyyMMdd-HHmmss}-{Guid.NewGuid():N}{ExtensionFor(mediaType)}";
 
-    /// <summary>The extension for the media type the reader reports. It used to
-    /// be a literal <c>.jpg</c>, which was true for as long as a screen capture
-    /// was the only origin — a file committed under the wrong extension is one
-    /// GitHub serves under the wrong type, and the embed in the issue body then
-    /// does not render.
-    /// <para>
-    /// In practice today that type is <c>image/jpeg</c> or <c>image/webp</c>:
-    /// <c>backlogScreenshotMediaType</c> in <c>app.js</c> re-encodes anything
-    /// else, because <c>toDataURL</c> takes a quality only for those two and
-    /// quality is how the size budget is met. The other arms are what keeps this
-    /// honest if that ever changes, and the committed test pins all four.
-    /// </para></summary>
+    /// <summary>The extension for the media type the reader reports; a file committed under
+    /// the wrong extension is served under the wrong type and its embed does not render.</summary>
+    /// <remarks>
+    /// <c>app.js</c> re-encodes to <c>image/jpeg</c> or <c>image/webp</c> today; the other arms
+    /// keep this right if that changes, and the tests pin all four.
+    /// </remarks>
     private static string ExtensionFor(string mediaType) => mediaType?.Trim().ToLowerInvariant() switch
     {
         "image/png" => ".png",

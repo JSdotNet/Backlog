@@ -678,8 +678,8 @@
         _ => "backlog"
     };
 
-    // "open", the slug of the Kind option Show settled replaced, is no longer one: a device that
-    // remembered it reads it as All, with settled ones hidden, which is where it was.
+    // "open" is not a Kind slug: a device that remembered it reads it as All, with settled ones
+    // hidden, the same view it named.
     private static string KindSlug(NotificationKindFilter kind) =>
         kind == NotificationKindFilter.Questions ? "questions" : "alerts";
 

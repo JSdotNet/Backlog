@@ -3,16 +3,9 @@ using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
-/// The Tasks layer port the Calendar owns (local ADR 0056 §2): the tasks due in a window
-/// and the hours planned in it, and the two things the Calendar does to a task — move its
-/// due date to a day, and set a day's planned hours.
-/// <para>
-/// A port on the Calendar's own surface, the shape <see cref="ICalendarPlans"/> takes: an
-/// adapter in Backlog.Modules.Calendar.Adapters answers it through Work's published port, so neither module
-/// references the other. Whether the tasks are shown is the Calendar's own view choice,
-/// not this port's; which tasks the window's repository scope keeps is
-/// <see cref="ICalendarWindowScope"/>'s.
-/// </para>
+/// The Tasks layer port the Calendar owns (local ADR 0056 §2): the tasks due in a window and
+/// the hours planned in it, and moving a due date or setting a day's planned hours. Which
+/// tasks the repository scope keeps is <see cref="ICalendarWindowScope"/>'s.
 /// </summary>
 public interface ICalendarTasks
 {

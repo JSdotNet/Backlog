@@ -6,37 +6,15 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Desktop.UI.ShellGoals;
 
 /// <summary>
-/// The sessions and the open pull requests the Goals view and a task's
-/// "Sessions and pull requests" section draw from, read on demand and kept until the
-/// next read.
-/// <para>
-/// One reader the shell owns and hands to both, so opening a task after the view
-/// has read costs nothing, and the side panel never reads GitHub on its own: it reads
-/// the session record — local files — and leaves the pull requests to the view, or to
-/// the section's own "Link a session or pull request…", which is an act a person asked
-/// for. A task's recorded pull requests still draw from what the task list already
-/// read about them, so the panel is never empty for want of a GitHub read.
-/// </para>
-/// <para>
-/// Both sources are optional, the way the pull requests list resolves them: a host
-/// without Repositories reads no pull requests, a host without Sessions reads
-/// no sessions, and a source that cannot be read is said rather than thrown.
-/// </para>
-/// <para>
-/// Pull requests are read through Repositories' contract
-/// (<see cref="IPullRequests"/>, local ADR 0042) and its one cache, which every other
-/// reader of a pull request shares: the open list, and beside it the pull requests
-/// tasks link that it did not list — merged, closed, or open in a repository no longer
-/// configured — by number (<see cref="LinkedPullRequests"/>), once the open read has
-/// landed rather than as part of it. What the cache keeps — a merged one for good, a
-/// number GitHub answered without for good, the rest for a minute — is the contract's;
-/// so is skipping an archived repository (local ADR 0029). A pull request this reader
-/// read is not read again by Goals within the minute (V3).
-/// </para>
+/// The sessions and open pull requests the Goals view and a task's "Sessions and pull
+/// requests" section draw from, read on demand and kept until the next read; one reader
+/// for both, so the side panel never reads GitHub on its own. A source absent or unreadable
+/// is said, not thrown. Linked pull requests the open list missed are read by number
+/// (<see cref="LinkedPullRequests"/>) through <see cref="IPullRequests"/>.
 /// </summary>
-/// <param name="linked">The pull requests the tasks link, asked at the start of every
-/// read of the pull requests; null reads none by number. A read that starts before the
-/// task list has loaded finds no links, and the next read reads them.</param>
+/// <remarks>Rule: .devbook/domain/sessions/features.md#what-a-linked-pull-request-is-read-for; local ADR 0042</remarks>
+/// <param name="linked">The pull requests the tasks link, asked at the start of every read;
+/// null reads none by number.</param>
 public sealed class WorkInProgressReader(
     IPullRequests? pullRequests,
     IAgentSessionSource? sessions,
@@ -267,11 +245,8 @@ public sealed class WorkInProgressReader(
     /// One read by number of the linked pull requests the open read did not list, kept
     /// only if no read started after it has landed first.
     /// <para>
-    /// Quiet: a repository that refuses is not added to <see cref="Failures"/>, which
-    /// the view draws as a line of its own — the open read already says when a
-    /// configured repository cannot be read, and a linked pull request that cannot be
-    /// read is asked about again on the next read, as the task list's own background
-    /// check of them does.
+    /// Quiet: a refusal is not added to <see cref="Failures"/>, since the open read already
+    /// says when a repository cannot be read, and the next read asks again.
     /// </para>
     /// </summary>
     private async Task ReadLinkedAsync(
@@ -322,11 +297,8 @@ public sealed class WorkInProgressReader(
     /// One pull request, read by number whatever its state — what "Link a session or
     /// pull request…" asks before it records a pull request named by number or URL.
     /// <para>
-    /// Read fresh through the contract, a person having just named it; a merged one the
-    /// cache already holds is not read again. It joins <see cref="LinkedPullRequests"/>
-    /// at once, so the link carries the state GitHub gave here, for a reader that counts
-    /// what merged, rather than waiting for the next read of the open list. The card
-    /// still draws the task list's record, as it does for every linked pull request.
+    /// Read fresh, unless the cache already holds it merged, and joins
+    /// <see cref="LinkedPullRequests"/> at once so the link carries the state read here.
     /// </para>
     /// </summary>
     /// <returns>The pull request; else null and why not — no GitHub, the repository's

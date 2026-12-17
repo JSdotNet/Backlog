@@ -6,18 +6,15 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Factory.Adapters.Sessions;
 
 /// <summary>
-/// The Factory's answer to <c>start_run</c>'s sequencing half (local ADR 0081 §1): pins the run
-/// on the repository's <c>.devbook/factory.json</c> at the commit <c>get_configuration</c>
-/// answered, with the flow its skill names. Behind the <c>factory</c> flag: off, it answers null
-/// and the run follows the built-in order, as the tools that would drive it are gone too.
+/// The Factory's answer to <c>start_run</c>'s sequencing half (local ADR 0081 §1): pins the run on
+/// the repository's <c>.devbook/factory.json</c> at the commit <c>get_configuration</c> answered.
+/// With the <c>factory</c> flag off it answers null and the run follows the built-in order.
 /// </summary>
 /// <param name="sequencing">The sequencer.</param>
 /// <param name="repositories">Resolves an <c>owner/name</c> or an alias to the registry's
 /// <c>(alias, owner/name)</c>, or null for a repository it does not know.</param>
-/// <param name="features">The feature switches, or null in a host without them, where the flag
-/// reads off.</param>
-/// <param name="originOf">The worktree's <c>origin</c> remote as <c>owner/name</c>, or null when
-/// it has none that reads; null reads none for every worktree.</param>
+/// <param name="features">The feature switches, or null, where the flag reads off.</param>
+/// <param name="originOf">The worktree's <c>origin</c> as <c>owner/name</c>, or null; itself null, every worktree reads none.</param>
 public sealed class FactoryRunSequencer(
     FactorySequencing sequencing,
     Func<string, (string Alias, string FullName)?> repositories,

@@ -28,20 +28,11 @@ public interface IEventsPane
     Task<Result<KnowledgeEventDto>> AddAsync(string title, Guid? seriesId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds a Spotted event with every field <paramref name="request"/> carries, in one save, its
-    /// dates with date source Typed: the editor's fields filled at once, as
-    /// <c>add_knowledge_event</c> does over MCP. Every rule the aggregate holds refuses with its
-    /// own code, and a refusal writes nothing — no event, and no series.
-    /// <para>
-    /// The series is named by its name. One series with that name, trimmed and without regard to
-    /// case, is joined; none starts one with that name, saved only once the event is known to
-    /// be valid; two or more are refused (<c>event_series.ambiguous</c>).
-    /// </para>
-    /// <para>
-    /// An address is looked up after the save, as <see cref="SetPlaceAsync"/> does: the answer is
-    /// the event as saved, Not looked up yet.
-    /// </para>
+    /// Adds a Spotted event with every field <paramref name="request"/> carries, in one save, its dates
+    /// with date source Typed. A refusal writes nothing and carries the rule's code; an address is
+    /// looked up after the save, as <see cref="SetPlaceAsync"/> does.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write</remarks>
     Task<Result<KnowledgeEventDto>> AddAsync(NewKnowledgeEventDto request, CancellationToken cancellationToken = default);
 
     Task<Result<KnowledgeEventDto>> RenameAsync(Guid id, string title, CancellationToken cancellationToken = default);
@@ -65,16 +56,12 @@ public interface IEventsPane
     Task<Result<KnowledgeEventDto>> SetDatesAsync(Guid id, EventDateDto? start, EventDateDto? end, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sets where the event happens, or clears it with null, and answers the event as saved —
-    /// before any geocoder call. A place whose address is new or changed, or still Not looked up
-    /// yet, is then sent to the geocoder once, after the save and outside the caller's call: one
-    /// lookup at a time per event, its answer kept on the event as it reads by then — Placed with
-    /// its point, Address not found, or, with no answer back (offline, no map key, the call
-    /// failed), Not looked up yet. <see cref="IsLookingUp"/> is true meanwhile, and the pane
-    /// raises <see cref="Changed"/> once the lookup is over, whatever it answered. An unchanged
-    /// address that is Placed or not found, an online place, and a venue name alone send nothing
-    /// (local ADR 0061 §5). The caller's cancellation token covers the save only.
+    /// Sets where the event happens, or clears it with null, and answers the event as saved, before any
+    /// geocoder call; an address still Not looked up yet is then sent once, outside the caller's call
+    /// (local ADR 0061 §5). <see cref="IsLookingUp"/> is true meanwhile and <see cref="Changed"/> is
+    /// raised once it is over. The cancellation token covers the save only.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved</remarks>
     Task<Result<KnowledgeEventDto>> SetPlaceAsync(Guid id, PlaceDto? place, CancellationToken cancellationToken = default);
 
     /// <summary>

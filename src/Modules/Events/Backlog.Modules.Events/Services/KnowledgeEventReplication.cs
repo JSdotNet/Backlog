@@ -9,17 +9,10 @@ namespace Backlog.Modules.Events.Services;
 /// The published <see cref="IKnowledgeEventReplication"/> port: each event and each series one
 /// whole document, the later stamp winning per id (local ADR 0050 §2, the devbook subject
 /// feed's terms of local ADR 0044).
-/// <para>
-/// It maps between the aggregates and the travelling shape and decides whether a copy reads
-/// as an event at all. Which copy wins is the store's, decided in the step that writes
-/// (<see cref="IKnowledgeEventReplicaStore.SaveReplicatedAsync"/>), so a change the pane saves
-/// while a page is merged is never overwritten by an older copy.
-/// </para>
-/// <para>
-/// A copy is rehydrated as a stored event is — trusted, because the desktop that wrote it held
-/// the aggregate's rules — except for what would make a value object its own rules refuse or a
-/// link the aggregate cannot hold: those read as <see cref="KnowledgeEventReplicaOutcome.Unreadable"/>.
-/// </para>
+/// Which copy wins is decided where it is written
+/// (<see cref="IKnowledgeEventReplicaStore.SaveReplicatedAsync"/>), so a pane save during a merge is
+/// never overwritten. A copy is trusted like a stored event, except a value or link the aggregate
+/// would refuse, which reads as <see cref="KnowledgeEventReplicaOutcome.Unreadable"/>.
 /// </summary>
 internal sealed class KnowledgeEventReplication : IKnowledgeEventReplication
 {

@@ -2,21 +2,11 @@
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// Every way publishing, closing or answering a notification can be refused, named once.
-/// <para>
-/// A refusal a named rule makes is coded with that rule's id — the <c>rule:</c> of its invariant
-/// in <c>.devbook/domain/notifications/domain.invariants.md</c>, kept in
-/// <see cref="NotificationRuleIds"/> (local ADR 0079 §3) — and keeps the error type and the
-/// message it always had. Where several rules make the same refusal the factory takes the rule
-/// that made it. The codes the sources, the MCP tools and the viewers' replicas match on
-/// (<c>notification.not_owner</c> and the rest) are each edge's to publish, through the one
-/// mapping <see cref="NotificationsPublishedCodes"/>, which tells them apart by these messages.
-/// </para>
-/// <para>
-/// A refusal no rule makes — a missing title, source or id, a notification not found, a reply
-/// to another owner instance, a check an edge makes before the aggregate does — keeps the code
-/// it has always published.
-/// </para>
+/// Every way publishing, closing or answering a notification can be refused, named once. A
+/// named rule's refusal is coded with its <see cref="NotificationRuleIds"/> id (local ADR 0079
+/// §3), the rule that made it where several share one; any other keeps the code it publishes.
+/// Edges publish through <see cref="NotificationsPublishedCodes"/>, which tells refusals apart
+/// by these messages, so a message never changes.
 /// </summary>
 public static class NotificationsErrors
 {

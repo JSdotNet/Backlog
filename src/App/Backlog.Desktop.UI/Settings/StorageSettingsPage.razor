@@ -50,12 +50,9 @@
     <SettingsCard Title="Where the backlog is stored"
                   Id="storage-folder-title"
                   TestId="storage-folder-settings">
-        @* This paragraph used to say every entry was its own markdown file
-           and to suggest pointing the folder at a synced one. Both halves
-           stopped being true when the store became one database, and the
-           suggestion cost somebody their edits - see R9 in
-           .devbook/arc42/11-risks-and-technical-debt.md. The warning is the copy
-           now, and SettingsStorageCopyTests pins it. *@
+        @* The warning against a synced folder is the copy, and
+           SettingsStorageCopyTests pins it: R9 in
+           .devbook/arc42/11-risks-and-technical-debt.md. *@
         <p class="setting__body" data-testid="storage-path-description">
             The whole backlog is one SQLite database in this folder. Your text stays
             markdown inside it, but it is a single binary file - so keep this on a local
@@ -81,11 +78,9 @@
            page reports the reason in its own status paragraph below, and
            ErrorMessage would render a second one as an Alert.
 
-           No @onchange, and deliberately. The field used to commit a move
-           on change, which fires on blur - so clicking "Switch without
-           moving" after typing a folder moved the backlog there first and
-           then switched to it, and the button could never do what it said.
-           Enter still moves, because a key pressed on purpose is a choice;
+           No @onchange, and deliberately: change fires on blur, so clicking
+           "Switch without moving" after typing a folder would move the backlog
+           first. Enter moves, because a key pressed on purpose is a choice;
            leaving the field is not.
 
            Browse fills the field and commits nothing either, for the same
@@ -138,11 +133,7 @@
         @* Two ways to leave a folder, each a button, plus the default
            folder as the move it most often is. Moving takes the backlog
            along; switching leaves it behind and reads whatever the other
-           folder holds. Switching used to be the only way, which is how
-           "Use the default folder" came to empty a backlog whose database
-           was still sitting on OneDrive - and moving used to be only the
-           default button and the field's own change event, so the folder
-           somebody typed had no button that said "move" over it. *@
+           folder holds. *@
         <div class="setting__actions">
             @* The pressed one is busy while the folder changes. The other two
                say they are blocked and drop a press meanwhile, because a second
@@ -642,8 +633,8 @@
     /// worst a slip here can do is leave everything where it was and say why.</summary>
     private Task ApplyAsync() => ChangeRootAsync(RootAct.Move, _draftPath, Store.PrepareMoveRoot);
 
-    /// <summary>The old behaviour, kept for opening a backlog that already
-    /// lives in the folder: the app is pointed there and nothing is copied.</summary>
+    /// <summary>Opens a backlog that already lives in the folder: the app is pointed
+    /// there and nothing is copied.</summary>
     private Task SwitchAsync() => ChangeRootAsync(RootAct.Switch, _draftPath, Store.PrepareUseRoot);
 
     /// <summary>Which of the three folder changes is under way, so its button
@@ -672,12 +663,9 @@
     /// Runs one folder change with its button busy from the press. A press - or
     /// Enter - while one is under way is ignored.
     /// <para>
-    /// The store's two halves run on two threads. The preparation - resolving
-    /// the folder and, for a move, copying the backlog into it - runs on the
-    /// pool, so the window stays live however big the backlog is. The commit
-    /// runs back here on the dispatcher, because it raises <c>RootChanged</c>
-    /// and its listeners (the task list's reload among them) replace state the
-    /// renderer reads.
+    /// The preparation (resolve, and copy for a move) runs on the pool so the window stays
+    /// live; the commit runs on the dispatcher, because its <c>RootChanged</c> listeners
+    /// replace state the renderer reads.
     /// </para>
     /// </summary>
     private async Task ChangeRootAsync(RootAct act, string path, Func<string?, PreparedRoot> prepare)
@@ -706,9 +694,7 @@
     /// What the status line says after a commit. A commit that changed nothing
     /// and failed nothing leaves the last outcome standing: Enter pressed again
     /// on a field that now names the folder the app is in must not wipe "Moved"
-    /// off the screen before anybody read which folder still holds the old copy.
-    /// (It used to happen without a second key: the field committed on change
-    /// as well, and Enter caused both.)
+    /// off the screen before anybody read which folder still holds the previous copy.
     /// </summary>
     private void RecordRootChange(string previous, string? error, bool copied)
     {

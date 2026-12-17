@@ -6,27 +6,15 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The fixed tool list a herdr mods grant (<see cref="McpScopes.HerdrMods"/>) may call (local ADR
-/// 0058 §4): the reads a herdr mod draws — entries, plans with their progress, goals, the session
-/// queue and the answers waiting delivery, the sessions, the delivery runs and the devbook's
-/// chapters, notes and records' workflow state, Backlog's repositories, and Backlog's limits on the orchestrating agents — and the few writes it
-/// offers: a Devbook note, answering a question, starting a session, pausing the dispatch queue,
-/// the kill switch and resuming a paused repository (local ADR 0080 §5–§6). Nothing else: every other tool, every route
-/// but <c>/mcp</c> itself and <c>request_access</c> are refused to that grant.
-/// <para>
-/// The names are string literals because the modules keep their tool-name constants internal; a
-/// name here that no module serves is a failing test (<c>McpModAccessTests</c>), not a hole. The
-/// tools whose own scope is <see cref="McpScopes.HerdrMods"/> — <c>list_needs_you</c>,
-/// <c>answer_question</c>, <c>start_session</c>, <c>set_dispatch_paused</c>, <c>get_agent_limits</c>,
-/// <c>set_kill_switch</c>, <c>resume_repository</c> — pass their scope's
-/// policy anyway; they are listed so this one list says what the grant can do.
-/// </para>
-/// <para>
-/// The diff-line note route, <see cref="ChangeNoteEndpoint"/>, requires <see cref="McpScopes.HerdrMods"/>
-/// itself: <see cref="McpScopePolicies.RoutePolicy"/> refuses a route to a principal without that
-/// route's scope, so nothing here admits it.
-/// </para>
+/// The fixed tool list a herdr mods grant (<see cref="McpScopes.HerdrMods"/>) may call: the reads
+/// a herdr mod draws and its few writes. Every other tool, every route but <c>/mcp</c> and
+/// <c>request_access</c> are refused for that grant. Tools whose own scope is
+/// <see cref="McpScopes.HerdrMods"/> are listed too, so this one list says what the grant can do.
 /// </summary>
+/// <remarks>
+/// Rule: local ADR 0058 §4; local ADR 0080 §5. String literals because the modules keep their
+/// tool names internal; <c>McpModAccessTests</c> fails on a name no module serves.
+/// </remarks>
 public static class McpModAccess
 {
     /// <summary>The tools a herdr mod reads through.</summary>

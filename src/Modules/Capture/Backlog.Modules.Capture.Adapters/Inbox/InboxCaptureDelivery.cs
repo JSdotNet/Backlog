@@ -9,34 +9,12 @@ namespace Backlog.Modules.Capture.Adapters.Inbox;
 /// Answers Capture's <see cref="ICaptureDelivery"/> port over the Inbox's
 /// published <see cref="IInboxIntake"/>: the one place a capture becomes an
 /// inbox capture.
-/// <para>
-/// Here and not in either module, for the reason the Inbox's own backlog
-/// target lives under <c>src/Infrastructure</c>: Capture may not see the
-/// Inbox, and the Inbox does not know Capture exists. What is translated is
-/// small and worth having in one place — the kind becomes the channel slug
-/// the Inbox badge reads, the id travels as it is so the intake's own
-/// idempotency does the deduplication, and the intake's four answers fold
-/// into the run's three. <c>Withdrawn</c> cannot happen for a live capture and
-/// is read as already known because that is what it would mean if it did.
-/// And the capture says it is not replica-backed: the replica has never seen
-/// this id, so there is nothing to acknowledge to it when the reader routes
-/// or archives the item.
-/// </para>
-/// <para>
-/// Where a capture came from rides on the Inbox's source channel and nowhere
-/// else: no <c>#capture/&lt;source&gt;</c> tag is put on the item, because the
-/// domain's Tag concept is still a draft and a convention minted here would
-/// outlive whatever it decides.
-/// </para>
-/// <para>
-/// The facts an import manifest adds travel the same way: the content kind,
-/// tags and person as the intake already takes them, and the list by name.
-/// A name is looked up among the Inbox's own lists — once per run, since this
-/// adapter lives for one — and filed by id when it is there. When it is not,
-/// the item still lands, unfiled, and the answer says so: an import never
-/// creates a list (local ADR 0017), because lists are the reader's organisation.
-/// </para>
+/// The kind becomes the channel slug, the id travels as is so the intake deduplicates, and a named
+/// list is filed by id when it exists, else unfiled. <c>Withdrawn</c> reads as already known; the
+/// capture is not replica-backed, so nothing is acknowledged to the replica. No
+/// <c>#capture/&lt;source&gt;</c> tag: the source rides on the channel alone while Tag is a draft.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/inbox/requirements.md#imported-items</remarks>
 internal sealed class InboxCaptureDelivery(IInboxIntake intake, IInboxListLookup? lists = null) : ICaptureDelivery
 {
     private IReadOnlyList<InboxListDto>? _lists;

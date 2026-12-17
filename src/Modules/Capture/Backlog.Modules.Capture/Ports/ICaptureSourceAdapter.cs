@@ -4,21 +4,10 @@ using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Capture.Ports;
 
 /// <summary>
-/// One source's monitor: what actually looks at a channel, a page or a mailbox
-/// and says what is there.
-/// <para>
-/// A port declared here and answered in <c>Backlog.Modules.Capture.Adapters</c>, one adapter
-/// per <see cref="Kind"/>. An adapter only fetches and normalises: it does not
-/// know what the Inbox already holds, does not decide what is new, and does not
-/// deliver anything. The run does all three, which is what keeps every rule in
-/// the handler and every adapter a thin reader of one kind of source.
-/// </para>
-/// <para>
-/// A source with no adapter is still an ordinary thing — the run reports it as
-/// such per source, so the settings screen can offer a kind before its monitor
-/// ships.
-/// </para>
+/// One source's monitor, one adapter per <see cref="Kind"/> in <c>Backlog.Modules.Capture.Adapters</c>:
+/// it only fetches and normalises; deciding what is new and delivering are the run's.
 /// </summary>
+/// <remarks>Term: .devbook/domain/capture/domain.md#source-adapter</remarks>
 public interface ICaptureSourceAdapter
 {
     /// <summary>Which source this adapter answers for.</summary>

@@ -16,18 +16,9 @@ namespace Backlog.Desktop.UI.Mcp;
 /// Windows Hello before a <see cref="McpScopes.WorkAdmin"/> tool runs (local ADR 0058 §6):
 /// deleting a goal, and any bulk change that joins that scope. The call waits while the desktop
 /// asks the person through <see cref="IUserConsent"/>, runs only when they confirm, and is
-/// refused when they cancel or nothing here can ask.
-/// <para>
-/// <b>Per scope, not per tool.</b> The step-up reads <see cref="McpToolScopes"/>, so a tool
-/// mapped to <c>work:admin</c> later asks without this file being touched, and a tool under
-/// any other scope — <c>transition</c> to Done included — never asks.
-/// </para>
-/// <para>
-/// <b>The web harness asks for nothing</b> (§9): it keeps no grant, broker or step-up, so its
-/// own caller passes. A grant's caller, or the debug escape hatch's, is asked on every call,
-/// never answered from a confirmation the desktop remembers
-/// (<see cref="IUserConsent.VerifyEveryTimeAsync"/>): the person did not start the call.
-/// </para>
+/// refused when they cancel or nothing here can ask. Read per scope from
+/// <see cref="McpToolScopes"/>; the web harness's own caller passes (local ADR 0058 §9), and every
+/// other caller is asked every time (<see cref="IUserConsent.VerifyEveryTimeAsync"/>).
 /// </summary>
 public static class McpStepUp
 {

@@ -28,7 +28,7 @@
     send stamps the line with the time now and writes it into today's journal note
     (NoteViewProjection.AppendJournalLineAsync), on the phone first. Unsent words wait
     in JournalDrafts while another tab is open. The Journal widget opens the page at
-    ComposeHref, and the page puts the focus in the field once drawn; the old journal
+    ComposeHref, and the page puts the focus in the field once drawn; the /journal
     addresses lead here too (JournalRedirect).
 
     The stream (PhoneInboxList) holds today's journal lines, today's captures and the
@@ -467,14 +467,10 @@ else if (_notesNotice is not null)
     /// What the outbox still holds, above what the service has sent back. A capture
     /// the service has but the outbox has not yet heard back about is shown once, as
     /// the outbox's. One the outbox has delivered is shown as delivered, whether or
-    /// not a pull has brought it back yet.
+    /// not a pull has brought it back yet. The phone's own edits and Deletes are laid
+    /// over every capture at once (<see cref="CaptureEdits.Overlay"/>).
     /// </summary>
-    /// <para>
-    /// The phone's own edits and Deletes are laid over every capture
-    /// (<see cref="CaptureEdits.Overlay"/>): a reworded capture reads its new words
-    /// at once and a deleted one leaves the list at once, whether or not the change
-    /// has reached the service — and, until a pull catches up, after it has.
-    /// </para>
+    /// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-a-phone-delete-archives-the-open-item</remarks>
     private IReadOnlyList<PhoneCaptureRow> Captures => _captures ??= BuildCaptures();
 
     private IReadOnlyList<PhoneCaptureRow> BuildCaptures()
@@ -504,7 +500,7 @@ else if (_notesNotice is not null)
     }
 
     /// <summary>The open capture as the list now has it — reworded — or the row it
-    /// was opened from when the list no longer holds it.</summary>
+    /// was opened from when the list does not hold it any more.</summary>
     private PhoneCaptureRow? SelectedRow => _selected is { } selected
         ? Captures.FirstOrDefault(row => row.Item.Id == selected.Item.Id) ?? selected
         : null;
@@ -907,17 +903,12 @@ else if (_notesNotice is not null)
     });
 
     /// <summary>
-    /// Pulls the inbox and the notes. The inbox is kept as this device's cached
-    /// copy. A failure keeps whatever is on screen and says why in one line: a
-    /// replica still warming up (503 <c>sync.replica_unavailable</c>) is a wait,
-    /// anything else is a network the phone cannot reach — and neither is a reason
-    /// to blank the list.
-    /// <para>
-    /// A refresh asked for while one is out runs once that one answers, never
-    /// instead of it: the pull in flight may have been read before the capture
-    /// that asked for the next one landed.
-    /// </para>
+    /// Pulls the inbox and the notes, keeping the inbox as this device's cached copy.
+    /// A failure keeps what is on screen and says why in one line: 503
+    /// <c>sync.replica_unavailable</c> is a wait, anything else an unreachable network.
     /// </summary>
+    /// <remarks>A refresh asked for while one is out runs after it, never instead: the
+    /// pull in flight may predate the capture that asked for the next.</remarks>
     private async Task RefreshAsync()
     {
         if (_refreshing)

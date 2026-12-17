@@ -7,22 +7,14 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Factory.Adapters.Sync;
 
 /// <summary>
-/// Where the factory configuration exchange's wire shape and the Factory's autonomy record meet,
-/// in both directions (local ADR 0081 §1). A repository's lanes no longer cross: they live in its
-/// own <c>.devbook/factory.json</c> and change only through a pull request, so nothing here maps
-/// a configuration.
-/// <para>
-/// The autonomy record crosses as kind <c>autonomy</c> under its own id: one version whose text
-/// is the record as JSON — its level and <see cref="AutonomyRecord.LevelSetAt"/>, the limits,
-/// switches, reviewer, auto-merge and protected paths — and whose by and at are the record's.
-/// <see cref="AutonomyRecord.OtherDeviceLevel"/> never crosses: a push carries this desktop's
-/// own level alone. A change this device could not file reads as null rather than throwing: one
-/// the wire's own rule refuses, one of any other kind, one filed under any id but
-/// <see cref="FactoryConfigurationIds.For"/> of its alias and kind, one whose text does not read
-/// as a record, whose settings devbook's contract refuses, or whose level was set after the
-/// record last changed.
-/// </para>
+/// Where the factory configuration exchange's wire shape and the autonomy record meet, both ways:
+/// the record crosses as kind <c>autonomy</c>, one version whose text is the record as JSON,
+/// without <see cref="AutonomyRecord.OtherDeviceLevel"/>. Lanes never cross: they live in the
+/// repository's <c>.devbook/factory.json</c>. A change this device could not file — refused by
+/// the wire's rule, of another kind or id, unreadable, refused by the contract, or with a level
+/// set after the record last changed — reads as null rather than throwing.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1</remarks>
 public static class FactoryConfigurationReplicaDocuments
 {
     private static readonly JsonSerializerOptions AutonomyJson = new()

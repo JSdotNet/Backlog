@@ -5,21 +5,13 @@ using Backlog.Modules.Factory.Abstractions;
 namespace Backlog.Modules.Factory.Checking;
 
 /// <summary>
-/// The factory contract's checker (local ADR 0081 §1): every refusal
-/// <c>factory-contract.md</c> lists, each by its code and where it applies, run on every save.
-/// <para>
-/// A configuration that breaks the schema is refused <c>shape</c> alone, because the other
-/// rules read a well-formed graph. Otherwise every rule runs and every refusal found is
-/// reported. The rules follow devbook's reference checker
-/// (<c>plugins/delivery/tools/factory/check.mjs</c>, delivery 1.46.0) rule for rule; the
-/// conformance vectors under <c>tests/Fixtures/factory-conformance/</c> are what this class is
-/// held to.
-/// </para>
-/// <para>
-/// An <c>agent</c> or <c>skill</c> is checked for shape only: Backlog cannot see which plugins a
-/// machine has, and the runner resolves the name when the phase starts.
-/// </para>
+/// The factory contract's checker: every refusal <c>factory-contract.md</c> lists, each by its
+/// code and where it applies, run on every save. A configuration that breaks the schema is
+/// refused <c>shape</c> alone, because the other rules read a well-formed graph; otherwise every
+/// refusal found is reported. An <c>agent</c> or <c>skill</c> is checked for shape only: Backlog
+/// cannot see a machine's plugins, and the runner resolves the name when the phase starts.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1; held to the vectors under <c>tests/Fixtures/factory-conformance/</c>.</remarks>
 public static class FactoryChecker
 {
     private static readonly JsonDocumentOptions ParseOptions = new() { MaxDepth = 64 };
@@ -347,7 +339,7 @@ public static class FactoryChecker
     internal static bool IsPaired(JsonObject? step) =>
         step is not null && step.ContainsKey("phase") && Text(step["withPrevious"]) is { } mode && FactoryBlocks.PairModes.Contains(mode);
 
-    /// <summary>The outcome that hands back when the step's block is paired, or null.</summary>
+    /// <summary>The outcome that hands back if the step's block is paired, or null.</summary>
     internal static string? HandsBack(JsonObject step) =>
         FactoryBlocks.Blocks.TryGetValue(BlockOf(step), out var block) ? block.HandsBack : null;
 

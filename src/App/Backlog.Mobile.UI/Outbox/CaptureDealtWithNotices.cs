@@ -1,18 +1,11 @@
 namespace Backlog.Mobile.UI.Outbox;
 
 /// <summary>
-/// The captures whose edit or withdrawal reached the service after the desktop
-/// had already decided them. Nothing was lost the person could have kept — the
-/// desktop's decision stands — but an edit must never vanish without a word
-/// (<c>.devbook/design/interaction-guidelines.md</c>, Conflict Handling), so the
-/// outbox kinds record each one here and the Inbox tab says so once.
-/// <para>
-/// A singleton with no dependencies of its own, because the kinds that write it
-/// are built with the outbox and the screen that reads it outlives neither. Held
-/// in memory only: a notice for a change made in another run of the app has
-/// nobody left to read it.
-/// </para>
+/// The captures whose edit or withdrawal reached the service after the desktop had already
+/// decided them; the outbox kinds record each one here and the Inbox tab says so once. A
+/// singleton with no dependencies, held in memory only.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-the-phone-says-when-the-desktop-already-dealt-with-a-capture</remarks>
 public sealed class CaptureDealtWithNotices
 {
     private readonly Lock _gate = new();

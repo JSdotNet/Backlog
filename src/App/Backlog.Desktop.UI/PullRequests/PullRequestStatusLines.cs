@@ -10,14 +10,10 @@ namespace Backlog.Desktop.UI.PullRequests;
 /// (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>): checks as
 /// <c>passed/total</c> from the head commit's counts, approvals as
 /// <c>received/required</c> against what its base branch's rules ask, and "your review"
-/// where a pending request names the person the repository is read as.
-/// <para>
-/// One home for the desktop's open read, so the Pull requests pane's row and a task's
-/// work-link card draw the same marks for the same pull request. The required total is
+/// where a pending request names the person the repository is read as. The required total is
 /// a verdict only where the rules were read
-/// (<see cref="Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestApprovals.RequiredRead"/>);
-/// otherwise the received count stands alone with no verdict.
-/// </para>
+/// (<see cref="Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestApprovals.RequiredRead"/>).
+/// Shared so the pane's row and a task's work-link card draw the same marks.
 /// </summary>
 public static class PullRequestStatusLines
 {

@@ -23,17 +23,8 @@ public sealed class InMemoryAppUpdateCheckStamp : IAppUpdateCheckStamp
 /// last answer, and the quiet check the app makes on its own after it is on screen.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The quiet check runs at most once every <see cref="QuietInterval"/> — the
-/// desktop's App Installer checks on launch every eight hours — only on a build that
-/// can update itself, and never says anything when it fails: a person who did not ask
-/// is not told that the network was down. An answer only marks the version control.
-/// Installing is never started from here.
-/// </para>
-/// <para>
-/// Only an answer is stamped. A failed check leaves the stamp alone, so the next
-/// launch tries again instead of waiting eight hours behind a dead network.
-/// </para>
+/// Never starts an install. Only an answer is stamped, so a failed quiet check retries on
+/// the next launch. Rule: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public sealed class AppUpdateWatch(IAppUpdateService updates, IAppUpdateCheckStamp stamp, TimeProvider time)
 {

@@ -1,15 +1,7 @@
-// The three drag listeners that used to be here moved into the component
-// library's components.js, along with the drag itself. They existed for the
-// backlog pane's hand-rolled grab rails and drop zones, keyed on
-// `data-drag-grip` and `data-drop-zone`; the pane's entries and steps are
-// TaskListView now, so the payload Chromium insists on belongs beside the
-// component that starts the drag rather than in whichever app happens to render
-// it.
-
 // components.js owns the renderers. The Devbook atlas is this app's own
 // reading of the data, so it is attached to the shared object rather than
 // replacing it. The guard means app.js still parses if it is ever loaded alone.
-// The Technology area no longer draws an atlas: its views are Blazor components
+// The Technology area draws no atlas: its views are Blazor components
 // (.devbook/domain/devbook/features.md#technology-view).
 window.backlogDiagrams = window.backlogDiagrams || {};
 

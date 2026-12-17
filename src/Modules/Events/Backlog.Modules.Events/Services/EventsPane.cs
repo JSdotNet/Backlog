@@ -23,18 +23,13 @@ internal sealed partial class EventsPane(
     ILogger<EventsPane>? log = null) : IEventsPane
 {
     /// <summary>
-    /// The write running on this flow: the self-write mark. Begun at the top of each write method,
-    /// so it reaches <see cref="KnowledgeEventSaved"/>'s raise, and the policy the move into
-    /// Harvested calls, and ended when the method returns. A save this pane made is then not
-    /// heard back as one made elsewhere (<see cref="OnSaved"/>), while every other pane still
-    /// hears it.
-    /// <para>
-    /// Work the save starts carries the flow's execution context, and with it the mark: the sync
-    /// loop's settle timer, a <c>Task.Run</c>. So the mark holds the pane's identity token rather
-    /// than the pane, which keeps no window's pane alive, and it stops counting once its write
-    /// is over, so a save announced from that later work is heard as made elsewhere.
-    /// </para>
+    /// The self-write mark: the write running on this flow, begun at the top of each write method and
+    /// ended when it returns, so this pane's own save is not heard back by <see cref="OnSaved"/>.
     /// </summary>
+    /// <remarks>
+    /// Later work the save starts (a settle timer, a <c>Task.Run</c>) inherits the mark, so it holds the
+    /// pane's identity token, not the pane, and stops counting once its write is over.
+    /// </remarks>
     private static readonly AsyncLocal<WriteMark?> Writing = new();
 
     private readonly ILogger _log = log ?? NullLogger<EventsPane>.Instance;
@@ -592,29 +587,13 @@ internal sealed partial class EventsPane(
         e.Place is { Lookup: AddressLookup.NotLookedUpYet, Address: { } address } ? address : null;
 
     /// <summary>
-    /// Queues a lookup of the event's address behind any already running for it, and answers
-    /// what the geocoder said, or null when nothing was sent. It reads the event when its turn
-    /// comes, so it sends the address the event holds then: one Not looked up yet, or with
-    /// <paramref name="retry"/> (Look up now) one not found too. A Placed address, one changed
-    /// to none, or a gone event sends nothing.
-    /// <para>
-    /// It runs on the thread pool with the flow's context left behind: no self-write mark and no
-    /// caller's token reach it, so the person's save is over and a cancelled request still has
-    /// its address looked up. The answer's own save marks itself; once the lookup is over the
-    /// pane tells its own <see cref="Changed"/> handlers, which hear no own save otherwise.
-    /// </para>
-    /// <para>
-    /// The answer's save files under <paramref name="origin"/>, the change set of the write
-    /// that queued it, captured on that write's flow (local ADR 0071 §2): the save moves the
-    /// event's stamp, so filed anywhere else it would make restoring that write a conflict.
-    /// With none — Look up now in the pane, Look up pending — it is the system's own pass. A
-    /// lookup that serves a later write too (<paramref name="setsPlace"/>) files under that
-    /// later write's change set: it records the address the latest write set, so filed under
-    /// the first, restoring the first would find no conflict and wipe the later address (§4).
-    /// An ask that writes nothing — Look up now, Look up pending — leaves the change set as it
-    /// is, since the address is still that write's.
-    /// </para>
+    /// Queues a lookup of the event's address behind any already running for it, and answers what the
+    /// geocoder said, or null when nothing was sent. It sends the address the event holds when its turn
+    /// comes: one Not looked up yet, or with <paramref name="retry"/> (Look up now) one not found too.
+    /// The answer's save files under <paramref name="origin"/>, or under the latest write's change set
+    /// when <paramref name="setsPlace"/>; null is the system's own pass (local ADR 0071 §2, §4).
     /// </summary>
+    /// <remarks>Runs on the thread pool without the flow's context: no self-write mark or caller's token reaches it.</remarks>
     private Task<GeocodeAnswer?> QueueLookUp(Guid id, bool retry, ChangeSet? origin, bool setsPlace)
     {
         lock (_gate)

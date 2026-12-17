@@ -12,19 +12,9 @@ namespace Backlog.Mobile.UI.Services;
 /// the person shared to the Journal target, into a line in today's journal note.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A share is the person saying "keep this" from somewhere else — a YouTube video,
-/// a browser tab — and they are usually on their way back there. Leaving it
-/// waiting for a Capture press they may never make would lose it, so it goes
-/// into the device outbox exactly as a pressed Capture does, and the
-/// app lands on the Inbox where the new row is.
-/// </para>
-/// <para>
-/// It lives outside any page because a share can arrive on any tab, and only
-/// the Inbox was ever listening: on the Note or Tasks tab the payload sat in the
-/// receiver's buffer until the person happened to go back. The layout is the
-/// one component that is always mounted, so it starts this once per scope.
-/// </para>
+/// It goes into the device outbox as a pressed Capture does, and the app lands on the Inbox.
+/// Outside any page because a share can arrive on any tab; the always-mounted layout starts
+/// it once per scope. Feature: .devbook/domain/capture/features.md#share-sheet-and-shortcuts
 /// </remarks>
 public sealed class SharedContentCapture : IDisposable
 {
@@ -80,11 +70,8 @@ public sealed class SharedContentCapture : IDisposable
     /// Starts listening for shares, beginning with one that is already waiting.
     /// </summary>
     /// <remarks>
-    /// The Android receiver publishes on the platform's main thread and the
-    /// harness's on the circuit, so every share is handed to
-    /// <paramref name="dispatch"/> — the starting component's <c>InvokeAsync</c> —
-    /// before it navigates or changes state. A second call is a no-op: two
-    /// subscriptions would put every share in the outbox twice.
+    /// Every share goes through <paramref name="dispatch"/> first, because the receivers publish
+    /// off the renderer. A second call is a no-op: two subscriptions would queue every share twice.
     /// </remarks>
     /// <param name="dispatch">Runs work on the renderer's dispatcher.</param>
     public void Start(Func<Func<Task>, Task> dispatch)

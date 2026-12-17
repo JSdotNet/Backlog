@@ -10,23 +10,11 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// Agents that grant other agents (local ADR 0058 §5): the person switches <c>agents:grant</c> on
-/// for an orchestrator, with Windows Hello, and after that it answers its workers' requests and
-/// grants, trims, renews and revokes them without the person — inside rules this desk holds,
-/// under the same lock as the person's own answers, so a granter and the person cannot both
-/// answer one request.
-/// <list type="bullet">
-/// <item>Only scopes the granter holds, and never <see cref="McpScopes.NonDelegable"/>.</item>
-/// <item>One level deep: a grant another agent made never grants.</item>
-/// <item>Never its own grant, and never its granter's.</item>
-/// <item>The grants the person or another granter made are read-only to it.</item>
-/// <item>A delegated grant lives <see cref="McpGrantClaims.DelegationLifetime"/>; an edit renews
-/// it. Its tokens are cut to the granter's scopes at each mint, and revoking the granter
-/// revokes it in the same write (<see cref="McpGrantTokens"/>, <see cref="IMcpGrantStore"/>).</item>
-/// </list>
-/// Each grant, edit and revoke raises a quiet notification — an Info alert, nothing to answer —
-/// and writes an audit record naming the granter as caller and the grant it touched as target.
+/// Agents that grant other agents: a granter with <c>agents:grant</c> answers its workers'
+/// requests and grants, trims, renews and revokes them, under the same lock as the person's own
+/// answers so one request is answered once. Each change raises an Info alert and an audit record.
 /// </summary>
+/// <remarks>Rule: local ADR 0058 §5 (the five delegation rules).</remarks>
 public sealed partial class McpAccessDesk : IAgentGrants
 {
     /// <inheritdoc />

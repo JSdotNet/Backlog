@@ -9,27 +9,14 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// Retires the shared MCP token (local ADR 0058, Phase 1), once, on the first start after the
-/// upgrade. It makes the grants the app's own installs use in its place — "Backlog
-/// delivery", "Question hook", "Telemetry", the dispatch-sessions "Manager" and "Herdr mods" —
-/// and one "Project manager" grant bound to each registered repository (local ADR 0080 §2),
-/// records their ids in <c>settings.json</c>, and
-/// rewrites what still names a retired token in Claude Code's own files: the <c>backlog</c>
-/// server the Dev PC row registered, and the telemetry block the Settings page had a person
-/// paste. Then it drops the retired tokens from <c>settings.json</c>.
-/// <para>
-/// <b>Only what names a retired token is touched.</b> An entry is rewritten when the bearer it
-/// carries is, byte for byte, one of <see cref="WorkspaceSettingsStore.RetiredMcpTokens"/> — that
-/// is the entry this app installed — and nothing else in either file changes. The question hook
-/// needs no rewrite: the app writes its script on every start, and the script reads its grant
-/// from <c>mcpServer.grants.questionHook</c> beside it.
-/// </para>
-/// <para>
-/// <b>Idempotent.</b> The grants are made only while <see cref="WorkspaceSettingsStore.McpServerGrants"/>
-/// is unrecorded, so a revoked one stays revoked; the rewrite runs only while a retired token is
-/// still recorded, and a failed write keeps it recorded so the next start tries again.
-/// </para>
+/// Makes the grants the app's own installs use (the delivery, question hook, telemetry, Manager
+/// and Herdr mods grants, and one project manager grant per registered repository), records their
+/// ids in <c>settings.json</c>, rewrites the Claude Code entries whose bearer is byte for byte one
+/// of <see cref="WorkspaceSettingsStore.RetiredMcpTokens"/>, then drops those tokens. Idempotent:
+/// grants are made only while unrecorded, so a revoked one stays revoked, and a failed write
+/// keeps its token recorded for the next start.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §3; local ADR 0080 §2.</remarks>
 public static class McpTokenRetirement
 {
     /// <summary>The delivery grant's name on the Agents card.</summary>
@@ -336,18 +323,10 @@ public static class McpTokenRetirement
     /// Reads <paramref name="path"/>, runs <paramref name="edit"/> on it and, when it answers true,
     /// writes the result to a temporary file beside it and moves that over the file in one
     /// replace. A file that is not there has nothing to rewrite; one that does not parse, or
-    /// cannot be written, is a problem.
-    /// <para>
-    /// <b>Claude Code writes <c>~/.claude.json</c> all the time</b> — every session start, every
-    /// project switch. So the file is read again right before the replace, and when it is no
-    /// longer the text the edit was made on, the edit starts over on what is there now rather
-    /// than overwriting that write with a copy of the old file. A file still changing after
-    /// <see cref="EditAttempts"/> tries is a problem, kept for the next start. The window
-    /// between that last read and the replace is narrowed to a compare and a rename, not
-    /// closed: Claude Code takes no lock another process could share.
-    /// <paramref name="beforeReplace"/> is the test seam for that window.
-    /// </para>
+    /// cannot be written, or still changes after <see cref="EditAttempts"/> tries, is a problem.
+    /// <paramref name="beforeReplace"/> is the test seam before the replace.
     /// </summary>
+    /// <remarks>Claude Code writes <c>~/.claude.json</c> constantly, unlocked: the file is re-read before the replace and the edit restarts if it changed.</remarks>
     internal static void Edit(string path, Func<JsonObject, bool> edit, List<string> problems, Action? beforeReplace = null)
     {
         if (!File.Exists(path)) return;

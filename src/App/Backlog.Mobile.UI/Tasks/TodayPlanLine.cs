@@ -28,23 +28,17 @@ public enum TodayPlanState
 }
 
 /// <summary>
-/// One plan in today's My Day as the phone's Today tab draws it (local ADR 0072 §8;
-/// <c>.devbook/domain/work/features.task.md#my-day</c>): its name, how many of its entries are
-/// done, and its run state — one line, without its entries.
-/// <para>
-/// Pure: handed the plans on My Day, the tasks the phone holds and the day, it decides
-/// nothing else. A plan is in today's My Day by exactly the rule a task is
-/// (<see cref="MyDayRule.Includes"/>) under the same Clear My Day overnight switch, with
-/// the plan finished on the day its last entry was ticked off.
-/// </para>
+/// One plan in today's My Day as the phone's Today tab draws it: its name, how many of its
+/// entries are done, and its run state, without its entries. Pure; a plan is on My Day by
+/// <see cref="MyDayRule.Includes"/>, finished on the day its last entry was ticked.
 /// </summary>
+/// <remarks>Decision: local ADR 0072 §8</remarks>
 /// <param name="Name">The plan's name: its tag without the <c>+</c>.</param>
 /// <param name="Done">Its entries ticked off.</param>
 /// <param name="Total">All its entries, open and ticked.</param>
 /// <param name="State">Its run state.</param>
-/// <param name="ReadyCount">Its open entries that read under Next, as the desktop's plan
-/// sections read them, and are not marked blocked: an entry still waiting on another open
-/// one is not among them.</param>
+/// <param name="ReadyCount">Its open entries that read under Next, as the desktop reads them,
+/// and are not marked blocked.</param>
 public sealed record TodayPlanLine(string Name, int Done, int Total, TodayPlanState State, int ReadyCount)
 {
     /// <summary>The run state in the line's words — <c>In progress</c>, <c>Blocked</c>,

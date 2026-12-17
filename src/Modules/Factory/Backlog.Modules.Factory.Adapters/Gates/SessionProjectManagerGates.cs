@@ -5,22 +5,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
-/// <summary>
-/// The project manager as the sequencer sees it (local ADR 0080 §3), read through the Sessions
-/// context's published surface: whether one is checked in for a repository, from the loops'
-/// check-ins; and the person's queue approval a run carries — the entry or plan request the run
-/// was started from: one whose started session is one of the run's sessions, or a plan request its
-/// entry belongs to whose session still runs the plan and that was queued before the run started
-/// (<see cref="ProjectManagers.QueueApprovalOf"/>). Every part the host did not compose, and every
-/// read that fails, answers none: nothing is held on a guess, and no gate is decided under an
-/// approval that could not be read.
-/// </summary>
-/// <param name="presence">Whether a project manager is checked in; null where the host composed none.</param>
-/// <param name="requests">The session request queue; null where the host composed none.</param>
+/// <summary>The project manager as the sequencer sees it, through Sessions' published surface:
+/// whether one is checked in for a repository, and the queue approval a run carries
+/// (<see cref="ProjectManagers.QueueApprovalOf"/>). Anything not composed or not read answers none.</summary>
+/// <remarks>Rule: local ADR 0080 §3</remarks>
+/// <param name="presence">Whether a project manager is checked in; null where none.</param>
+/// <param name="requests">The session request queue; null where none.</param>
 /// <param name="surface">The delivery surface, read for the run's sessions; null where none.</param>
-/// <param name="scopes">Where Work's scoped entries are resolved, for the plan an entry belongs to; null where none.</param>
-/// <param name="sessions">The session inventory, read for whether a plan request's session still
-/// runs; null where none, which leaves a plan's child run with no approval.</param>
+/// <param name="scopes">Where Work's entries are resolved, for an entry's plan; null where none.</param>
+/// <param name="sessions">The session inventory, for whether a plan request's session still runs;
+/// null leaves a plan's child run with no approval.</param>
 public sealed class SessionProjectManagerGates(
     Func<IProjectManagerPresence?> presence,
     Func<ISessionRequestStore?> requests,

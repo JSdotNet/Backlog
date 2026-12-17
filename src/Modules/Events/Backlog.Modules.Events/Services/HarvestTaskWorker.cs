@@ -8,23 +8,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Events.Services;
 
 /// <summary>
-/// The Desktop clock (<c>.devbook/domain/events/context.md#desktop-clock</c>): runs the
-/// <see cref="HarvestTaskPolicy"/>'s filing shortly after the app starts, and again each time
-/// the local day turns while it runs.
-/// <para>
-/// A plain object with a timer in it, resolved by the desktop heads after <c>Build()</c>, for
-/// the reason <c>LinkedTaskSyncWorker</c> gives: the MAUI head has no generic host to start an
-/// <c>IHostedService</c>. The timer is a one-shot re-armed after every check, as
-/// <c>BackupWorker</c>'s is, because the day turns at a time of day rather than on a period.
-/// The policy is resolved from a fresh scope per check, because the task target it holds is
-/// scoped.
-/// </para>
-/// <para>
-/// With the <c>events</c> area off, or no feature settings to ask, a check files nothing: the
-/// flag starts off, so off is the fail-closed answer, as it is for the Calendar's events layer.
-/// The flag is read at each check, so switching the area on takes effect the next day.
-/// </para>
+/// The Desktop clock: runs the <see cref="HarvestTaskPolicy"/>'s filing shortly after the app starts
+/// and each time the local day turns; files nothing while the <c>events</c> flag is off or unknown.
 /// </summary>
+/// <remarks>
+/// A plain object, not an <c>IHostedService</c>: the MAUI head has no generic host. A one-shot timer
+/// re-armed per check, since the day turns at a time of day; the policy comes from a fresh scope each check.
+/// Term: .devbook/domain/events/context.md#desktop-clock
+/// </remarks>
 public sealed partial class HarvestTaskWorker : IDisposable
 {
     /// <summary>How long after the app starts the first check runs. Not zero: the first

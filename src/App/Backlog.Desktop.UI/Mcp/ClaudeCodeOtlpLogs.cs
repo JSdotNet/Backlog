@@ -12,28 +12,11 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <summary>
 /// Reads an OTLP logs export — <c>ExportLogsServiceRequest</c>, in either of the two
 /// encodings OTLP/HTTP allows — and keeps Claude Code's <c>claude_code.api_request</c>
-/// events, as <see cref="ClaudeApiRequest"/>s. Every other event is dropped here.
-/// <para>
-/// <b>Written out rather than taken from a package.</b> The OpenTelemetry .NET SDK
-/// exports and does not receive: its generated protobuf types are internal, and the
-/// only public ones are behind a collector or a gRPC stack this application does not
-/// otherwise need. What a receiver of one event needs from the protocol is small and
-/// fixed — five nested messages, four scalar kinds — so it is decoded by hand, and
-/// every field this reader does not use is skipped by its wire type, which is what
-/// keeps a newer exporter's fields from breaking it.
-/// </para>
-/// <para>
-/// <b>Which event.</b> Claude Code names the event three ways at once: the record's
-/// body is <c>claude_code.api_request</c>, its <c>event.name</c> attribute is
-/// <c>api_request</c>, and a newer exporter may set the record's own
-/// <c>event_name</c>. Any one of them is enough.
-/// </para>
-/// <para>
-/// <b>Which events are kept.</b> An api_request with no <c>request_id</c> is dropped
-/// too: storing is idempotent by that id, and an event without one could not be told
-/// from its own retry.
-/// </para>
+/// events, as <see cref="ClaudeApiRequest"/>s. Every other event, and an api_request with no
+/// <c>request_id</c>, is dropped here. The event is recognised by its body, its <c>event.name</c>
+/// attribute or its <c>event_name</c>, any one being enough.
 /// </summary>
+/// <remarks>Decision: local ADR 0024 §3. Hand-decoded (the SDK's protobuf types are internal); unused fields are skipped by wire type.</remarks>
 public static class ClaudeCodeOtlpLogs
 {
     /// <summary>The event this reader keeps, as the record's body and its

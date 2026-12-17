@@ -10,17 +10,11 @@ using Backlog.Modules.Calendar.Adapters.FileSystem;
 namespace Backlog.Modules.Calendar.Adapters;
 
 /// <summary>
-/// What the Calendar reads from the contexts it draws layers of (local ADR 0055 §2),
-/// answered by adapters that may see both sides: the roadmap's plans
-/// (<see cref="ICalendarPlans"/>) and the hours worked a day
-/// (<see cref="ICalendarCapacity"/>), each over Work's own abstractions, and the
-/// knowledge events (<see cref="ICalendarEvents"/>) over Events' published read contract, and
-/// the tasks (<see cref="ICalendarTasks"/>) over Work's published port (local ADR 0056 §2).
-/// <para>
-/// Registered here — in one place both hosts and the scope-validation guard call — so
-/// the lifetimes cannot drift between the desktop app and the web harness.
-/// </para>
+/// The adapters that answer the Calendar's layer ports from the contexts it draws (local
+/// ADR 0055 §2, local ADR 0056 §2): <see cref="ICalendarPlans"/>, <see cref="ICalendarCapacity"/>,
+/// <see cref="ICalendarEvents"/> and <see cref="ICalendarTasks"/>.
 /// </summary>
+/// <remarks>One place both hosts and the scope-validation guard call, so lifetimes cannot drift.</remarks>
 public static class CalendarAdaptersRegistration
 {
     /// <summary>

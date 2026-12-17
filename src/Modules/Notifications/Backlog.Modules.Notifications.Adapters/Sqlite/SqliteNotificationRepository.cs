@@ -14,15 +14,11 @@ namespace Backlog.Modules.Notifications.Adapters.Sqlite;
 
 /// <summary>
 /// Local-first <see cref="INotificationRepository"/>: one row per notification in
-/// <c>notifications</c>, in the same SQLite database the tasks live in (local ADR 0003, ADR 0039
-/// §3), each row the whole notification as one JSON document beside the two columns the module
-/// queries on — its state, and whether an accepted answer still waits for its handler.
-/// <para>
-/// This repository creates only its own table (inherited ADR 0014), under its own schema stamp
-/// (local ADR 0006). A document that will not parse is skipped rather than rewritten, so a bad
-/// write never becomes data loss.
-/// </para>
+/// <c>notifications</c> in the tasks' SQLite database (local ADR 0003, local ADR 0039 §3), the
+/// whole notification as one JSON document beside its state and whether an answer awaits its
+/// handler. Creates only its own table under its own schema stamp (local ADR 0006).
 /// </summary>
+/// <remarks>A document that will not parse is skipped, not rewritten, so a bad write never becomes data loss.</remarks>
 public sealed class SqliteNotificationRepository : INotificationRepository
 {
     private readonly string _databasePath;

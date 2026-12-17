@@ -10,28 +10,13 @@ namespace Backlog.Mobile.Services;
 
 /// <summary>
 /// Where Android's package installer reports on a session
-/// <see cref="AndroidApkInstaller"/> committed.
+/// <see cref="AndroidApkInstaller"/> committed. <c>STATUS_PENDING_USER_ACTION</c> starts the
+/// confirmation at once with Backlog on screen, or holds it until <see cref="MainActivity"/>
+/// resumes; a refusal or a cancel completes the install, and a success never arrives because
+/// Android ends this process to replace the app.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Android creates a fresh receiver for every broadcast, so the waiting install is
-/// found by session id in a static table rather than through an instance.
-/// </para>
-/// <para>
-/// The first report is usually <c>STATUS_PENDING_USER_ACTION</c>: Android wants the
-/// person to confirm, and hands over the activity that asks them. With Backlog on
-/// screen it is started at once, over the app. With Backlog in the background - the
-/// person switched away while the APK downloaded - it is held until
-/// <see cref="MainActivity"/> resumes, because Android 10 and later block an activity
-/// started from the background, and the prompt would silently never appear. The final
-/// report - a refusal or a cancel - completes the install; a success never arrives,
-/// because Android ends this process to replace the app.
-/// </para>
-/// <para>
-/// Not exported: only the installer, through the explicit intent this app gave it,
-/// can reach it.
-/// </para>
-/// </remarks>
+/// <remarks>Held because Android 10 and later block an activity started from the background. A
+/// fresh receiver per broadcast, so the waiting install is found by session id in a static table.</remarks>
 [BroadcastReceiver(Enabled = true, Exported = false)]
 public sealed class ApkInstallStatusReceiver : BroadcastReceiver
 {

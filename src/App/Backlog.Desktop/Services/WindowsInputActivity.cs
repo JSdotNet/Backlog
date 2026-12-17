@@ -8,16 +8,15 @@ using Microsoft.Win32;
 namespace Backlog.Desktop.Services;
 
 /// <summary>
-/// This desktop's reading of the person's input, for <see cref="Presence"/> (local ADR 0041):
-/// the last keyboard or mouse input from <c>GetLastInputInfo</c>, sampled each time it is
-/// read, and whether the screen is locked, from the session-switch events Windows raises on
-/// lock and unlock.
-/// <para>
-/// Nothing is polled and nothing leaves the process. The lock state starts unlocked, because
-/// the application is started by somebody at the keyboard; a lock that happened before it
-/// started is caught by the input's age instead.
-/// </para>
+/// This desktop's reading of the person's input, for <see cref="Presence"/>: the last
+/// keyboard or mouse input from <c>GetLastInputInfo</c>, sampled each time it is read, and
+/// whether the screen is locked, from the session-switch events. Nothing is polled and
+/// nothing leaves the process.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/sessions/domain.md#presence. The lock state starts unlocked: a lock
+/// from before the app started is caught by the input's age instead.
+/// </remarks>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsInputActivity : IInputActivity, IDisposable
 {

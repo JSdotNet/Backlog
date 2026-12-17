@@ -7,8 +7,7 @@ using Backlog.SharedKernel.Metadata;
 namespace Backlog.Modules.Capture.Adapters.Import;
 
 /// <summary>One item a manifest carries, read and checked.</summary>
-/// <param name="ExternalId">The tool's id for the item, or the fallback derived
-/// from its title and <c>captured_at</c> when the item gave none.</param>
+/// <param name="ExternalId">The tool's id, else the fallback from title and <c>captured_at</c>.</param>
 /// <param name="Title">The <c>#</c> line, trimmed.</param>
 /// <param name="CapturedAt">When the item was made in the tool.</param>
 /// <param name="Url">The original link, or null.</param>
@@ -43,27 +42,11 @@ internal sealed record ImportManifestReading(
 /// Reads an inbox import manifest — Markdown with front matter, local ADR 0017;
 /// every key's rule is in the generating skill's grammar,
 /// <c>plugins/backlog-tools/skills/import-inbox/assets/inbox-import-manifest.md</c>.
-/// <para>
-/// Never throws for what is in the file. A manifest is often edited by hand
-/// before it is imported, so a broken one is the expected case rather than the
-/// exceptional one: an item that cannot be read is skipped and named, the rest
-/// still come in, and each problem is written as a proofreading note — which
-/// item, what is wrong, and what to write instead. Only the front matter can
-/// refuse the whole file, because without its <c>tool</c> no item has an
-/// identity.
-/// </para>
-/// <para>
-/// Strict where identity is at stake — the title, <c>captured_at</c>, the
-/// fence that holds them — and lenient where it is not: a key it does not know
-/// is ignored, a blank line inside the fence is skipped, and a <c>url</c> that
-/// is not a web address costs the item its link rather than the item.
-/// </para>
-/// <para>
-/// This is not the entry-text grammar and borrows nothing from it (local ADR
-/// 0002): the shape is a title, a <c>meta</c> fence and a body, and the keys
-/// are capture facts.
-/// </para>
+/// Never throws for what is in the file: an unreadable item is skipped and named in a proofreading
+/// note; only unreadable front matter refuses the whole file. Strict on identity (title,
+/// <c>captured_at</c>, the fence), lenient elsewhere: an unknown key is ignored, a bad <c>url</c> drops only the link.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-an-unreadable-item-is-skipped-and-named</remarks>
 internal static partial class ImportManifestReader
 {
     /// <summary>The only manifest version there is.</summary>

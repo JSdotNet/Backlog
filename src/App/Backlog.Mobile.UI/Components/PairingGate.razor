@@ -89,13 +89,9 @@
     /// Redeems the code somebody read out on the device that is already in. The
     /// client stores the credential it gets back, and storing it is what takes
     /// this gate down — there is nothing further to do here.
-    /// <para>
-    /// The device is named rather than asked about: a phone has one name that
-    /// matters and it is already on the phone, and a second field between a
-    /// person and the one thing this screen is for would be a field they type
-    /// through rather than read.
-    /// </para>
     /// </summary>
+    /// <remarks>The device is named from the phone rather than asked: a second field on
+    /// this screen would be typed through rather than read.</remarks>
     private async Task PairAsync()
     {
         _pairingError = null;
@@ -117,7 +113,7 @@
 
             _pairingCode = string.Empty;
 
-            // What waited through the old pairing, or through none, goes now:
+            // What waited through the earlier pairing, or through none, goes now:
             // a person who just paired expects their captures to follow.
             Outbox.Resume();
         }

@@ -5,20 +5,12 @@ namespace Backlog.Mobile.UI.Tasks;
 /// <summary>
 /// The three edits the phone makes to a task already in My Day — done or
 /// undone, a step ticked or unticked, and the task moved to tomorrow — as the
-/// one service the Tasks tab's screens call
-/// (<c>.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push</c>).
-/// <para>
-/// Each rewrites the task's entry text the desktop's way
-/// (<see cref="TaskEntryRewrite"/>), and <see cref="TaskViewProjection.EditAsync"/>
-/// queues the whole document in the device outbox and shows the edit in the
-/// view at once. The day is the phone's own local date, as My Day's is.
-/// </para>
-/// <para>
-/// Every method answers with the task's row as it now stands, or null when the
-/// view holds no live task by that id. An edit that changes nothing — ticking a
-/// task already ticked — queues nothing and answers with the row unchanged.
-/// </para>
+/// one service the Tasks tab's screens call. Each rewrites the entry text through
+/// <see cref="TaskEntryRewrite"/> and queues it through <see cref="TaskViewProjection.EditAsync"/>.
+/// Every method answers the task's row as it now stands, or null when the view holds no live
+/// task by that id; an edit that changes nothing queues nothing.
 /// </summary>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push</remarks>
 public sealed class TaskEdits(TaskViewProjection view, DeviceOutbox outbox)
 {
     /// <summary>Ticks the task off today, the way the desktop's checkbox does.</summary>

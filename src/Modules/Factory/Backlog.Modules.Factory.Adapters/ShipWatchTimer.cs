@@ -7,14 +7,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters;
 
 /// <summary>
-/// Drives the ship flow (local ADR 0081 §6) and the merge queue (§7): every <see cref="Interval"/>,
-/// while the <c>factory</c> flag is on, one <see cref="ShipFlow.TickAsync"/> over the sequenced
-/// runs, then one <see cref="MergeQueue.TickAsync"/>.
+/// Drives the ship flow and the merge queue (local ADR 0081 §6 and §7): every
+/// <see cref="Interval"/>, while the <c>factory</c> flag is on, one <see cref="ShipFlow.TickAsync"/>
+/// then one <see cref="MergeQueue.TickAsync"/>.
 /// <para>
-/// A plain singleton the head resolves once at startup, as <c>RunSubjectWatch</c> is: neither
-/// desktop head has a generic host to start an <c>IHostedService</c>. A tick that finds the
-/// previous one still running is skipped, one that outlasts <see cref="ReadBound"/> is abandoned,
-/// and one that fails is logged and never stops the timer.
+/// A plain singleton the head resolves once at startup: neither desktop head has a generic host
+/// to start an <c>IHostedService</c>. A tick still running skips the next, one past
+/// <see cref="ReadBound"/> is abandoned, and a failure is logged and never stops the timer.
 /// </para>
 /// </summary>
 public sealed partial class ShipWatchTimer : IDisposable

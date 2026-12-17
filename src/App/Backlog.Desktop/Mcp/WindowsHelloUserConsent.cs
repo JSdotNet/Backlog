@@ -9,17 +9,14 @@ using Windows.Security.Credentials.UI;
 namespace Backlog.Desktop.Mcp;
 
 /// <summary>
-/// <see cref="IUserConsent"/> for the desktop head (local ADR 0058 §6): Windows Hello, through
-/// <c>UserConsentVerifier</c> — face, fingerprint or PIN, which a script or UI automation cannot
-/// pass.
-/// <para>
-/// An unpackaged desktop process has no core window for the prompt to stand over, so it is asked
-/// through <c>UserConsentVerifierInterop</c> for the main window's handle, on the UI thread, the
-/// way <see cref="WindowsBrainFolderPicker"/> opens its picker. A device with no Hello set up —
-/// or one whose prompt cannot be raised — answers <see cref="UserConsentOutcome.NotAvailable"/>,
-/// and the caller refuses what it was about to allow.
-/// </para>
+/// <see cref="IUserConsent"/> for the desktop head: Windows Hello through
+/// <c>UserConsentVerifier</c>. A device with no Hello, or a prompt that cannot be raised,
+/// answers <see cref="UserConsentOutcome.NotAvailable"/>.
 /// </summary>
+/// <remarks>
+/// Asked through <c>UserConsentVerifierInterop</c> for the main window's handle, on the UI
+/// thread: an unpackaged process has no core window for the prompt. Decision: local ADR 0058 §6.
+/// </remarks>
 public sealed class WindowsHelloUserConsent(ShellWindows windows) : IUserConsent
 {
     /// <inheritdoc />

@@ -1,16 +1,14 @@
 namespace Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// The knowledge events in the Calendar's words: the Calendar's own shape, so nothing of
-/// Events' crosses into this module (local ADR 0055 §2). Neither record carries an event
-/// id — the Calendar opens and writes nothing, so it keys what it draws by position.
+/// The knowledge events in the Calendar's own shape (local ADR 0055 §2). No record carries
+/// an event id: the Calendar opens and writes nothing, so it keys what it draws by position.
 /// </summary>
 /// <param name="Events">Every decided event that has a start, in the order the events
 /// were first saved.</param>
 /// <param name="KeyDates">The key dates of every decided event, dated or not, event by
 /// event in that order, each event's in its own order.</param>
-/// <param name="Available">Whether there are events to show at all; false while the
-/// Events area is switched off, when the Calendar offers no events.</param>
+/// <param name="Available">False while the Events area is switched off.</param>
 public sealed record CalendarEventsDto(
     IReadOnlyList<CalendarEventDto> Events,
     IReadOnlyList<CalendarKeyDateDto> KeyDates,

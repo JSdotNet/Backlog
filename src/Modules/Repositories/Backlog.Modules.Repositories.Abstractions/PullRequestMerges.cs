@@ -28,21 +28,11 @@ public enum PullRequestMergeChoice
 public static class PullRequestMerges
 {
     /// <summary>
-    /// The merge offered, or null for none.
-    /// <list type="bullet">
-    /// <item>Not open: none — nothing is left to merge.</item>
-    /// <item>Held for auto-merge: withdraw it, whatever else holds — enabling again would
-    /// be refused, merging now would jump the queue it was put in on purpose, and a
-    /// withdrawal undoes a request rather than making one, so even a stacked pull request
-    /// keeps it.</item>
-    /// <item>A draft, a branch in conflict, or a pull request stacked on another: none.
-    /// GitHub merges no draft; a conflict only a change to the branch resolves; and a
-    /// stacked one merged now would land on its parent's branch rather than where the
-    /// stack is going.</item>
-    /// <item>Mergeable now: merge now, since GitHub refuses to queue auto-merge then.</item>
-    /// <item>Otherwise: merge when ready.</item>
-    /// </list>
+    /// The merge offered, or null for none: none when not open, a draft, in conflict or stacked on
+    /// another; withdraw when held for auto-merge, whatever else holds; merge now when mergeable,
+    /// since GitHub refuses to queue auto-merge then; otherwise merge when ready.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.md#readiness-verdict</remarks>
     public static PullRequestMergeChoice? For(PullRequestStatus pull)
     {
         ArgumentNullException.ThrowIfNull(pull);

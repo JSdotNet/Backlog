@@ -10,18 +10,11 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <summary>
 /// <see cref="IDeviceStore"/> in one SQLite file: the MAUI head keeps it in the
 /// app's data directory, the browser harness under its own <c>obj/local-development</c>
-/// beside the device credential.
-/// <para>
-/// The reads are synchronous on purpose. The Inbox draws what the phone already
-/// has before it asks the service for anything — that is the whole point of the
-/// cache — and a first render cannot await. They are a handful of rows from a
-/// local file.
-/// </para>
-/// <para>
-/// Unpooled: a connection per call, closed when the call ends, so nothing holds
-/// the file open between them. A phone writes a few rows a minute at most.
-/// </para>
+/// beside the device credential. Unpooled: a connection per call, so nothing holds the
+/// file open between calls.
 /// </summary>
+/// <remarks>The reads are synchronous on purpose: the Inbox draws the cache on its first
+/// render, which cannot await, and they are a handful of rows from a local file.</remarks>
 public sealed class SqliteDeviceStore : IDeviceStore
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

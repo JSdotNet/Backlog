@@ -4,21 +4,15 @@ using Backlog.Modules.Calendar.Abstractions.Services;
 namespace Backlog.Modules.Calendar.Services;
 
 /// <summary>
-/// The Tasks layer's read policy (local ADR 0056 §2, after local ADR 0055 §3): the last
-/// read of <see cref="ICalendarTasks"/>, and when the next one is owed.
-/// <para>
-/// A read lists the backlog, so it is never taken on every render: only on arriving at the
-/// Calendar, after the port said a task was written or the store moved, on a new day, and
-/// when the grid shows a day the last read did not cover — paging to another month. A week
-/// inside the month last read is already known.
-/// </para>
-/// <para>
-/// Each arrival is Off until its own read lands, as the Events layer is: the layer lives
-/// as long as the window, so a Calendar it arrives at again must not offer the box from
-/// the read it left with. Without a port — a host composed without Tasks — nothing is
+/// The Tasks layer's read policy (local ADR 0056 §2): the last read of
+/// <see cref="ICalendarTasks"/>, and when the next one is owed. Without a port nothing is
 /// offered or read, and every write is refused.
-/// </para>
 /// </summary>
+/// <remarks>
+/// A read lists the backlog: taken on arriving, after the port's <c>Changed</c>, on a new day
+/// and for a day the last read did not cover, never per render. Each arrival is Off until its
+/// own read lands, because the layer outlives the Calendar it arrives at.
+/// </remarks>
 internal sealed class CalendarTasksLayer : ICalendarTasksLayer, IDisposable
 {
     private const string NoTasks = "There are no tasks on this Calendar.";

@@ -6,21 +6,13 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// A project manager's grant (local ADR 0080 §2, ADR 0058 §3): the app makes one per registered
-/// repository, bound to it, and its token carries <see cref="RepositoryClaim"/>, read from the
-/// grant store and never from the token. A caller holding it reaches the fixed list in
-/// <see cref="Tools"/> — the read tools, <c>list_needs_you</c>, <c>list_sessions</c>,
-/// <c>answer_question</c>, <c>decide_gate</c> and <c>list_held_gates</c>, <c>transition</c>, its runs'
-/// <c>list_runs</c> and <c>get_run</c>, <c>comment</c> on its entries (the verdict note), <c>notify</c>,
-/// its own <c>check_in</c> and its digest's <c>record_digest</c> and <c>list_digest</c> — whatever scopes
-/// the grant holds, and nothing else: nothing that starts, stops or edits, no <c>start_session</c>.
-/// <para>
-/// <b>Each call reaches its own repository alone.</b> <see cref="RefusalAsync"/> reads the
-/// repository every listed call reaches from its arguments — a <c>repository</c> it names, the
-/// entry, plan, question or run it names, read through <see cref="McpRepositoryReach"/> — and
-/// refuses any other repository, and any call whose repository it cannot read.
-/// </para>
+/// A project manager's grant, one per registered repository and bound to it: its token carries
+/// <see cref="RepositoryClaim"/>, read from the grant store, never from the token. It reaches the
+/// fixed list in <see cref="Tools"/> whatever scopes it holds, and nothing else.
+/// <see cref="RefusalAsync"/> refuses a call reaching another repository, or one whose
+/// repository <see cref="McpRepositoryReach"/> cannot read.
 /// </summary>
+/// <remarks>Decision: local ADR 0080 §2.</remarks>
 public static class McpProjectManagerAccess
 {
     /// <summary>The claim a token of a grant bound to one repository carries: the repository,

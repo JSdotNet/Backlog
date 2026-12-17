@@ -1,15 +1,10 @@
 namespace Backlog.Mobile.UI.Tasks;
 
 /// <summary>
-/// Today's My Day as the phone's Today screen draws it: one open list, then Done
-/// today (<c>.devbook/domain/work/features.task.md#my-day</c>).
-/// <para>
-/// Pure: handed the day's rows in My Day order and the phone's date, it decides
-/// nothing else. A task is done when it is ticked — it carries a
-/// <c>completed_on</c> — because the tick is what the phone writes and unwrites;
-/// its status plays no part.
-/// </para>
+/// Today's My Day as the phone's Today screen draws it: one open list, then Done today. Pure.
+/// A task is done when ticked (it carries a <c>completed_on</c>), whatever its status.
 /// </summary>
+/// <remarks>Feature: .devbook/domain/work/features.task.md#my-day</remarks>
 /// <param name="Open">The open tasks: those with an agenda time today first, by
 /// start, then the rest in My Day order.</param>
 /// <param name="Done">The ticked tasks, in My Day order.</param>

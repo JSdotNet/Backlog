@@ -9,22 +9,12 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Events.Adapters.Mcp;
 
 /// <summary>
-/// <c>add_knowledge_event</c>: adds a knowledge event the way the Events pane's Add does, with
-/// the editor's fields filled at once (<c>.devbook/domain/events/features.md#adding-an-event</c>).
-/// <para>
-/// <b>Through <see cref="IEventsPane"/>, never the database.</b> The event is built on the
-/// aggregate and saved once by the module's own
-/// <see cref="IEventsPane.AddAsync(NewKnowledgeEventDto, CancellationToken)"/>, so every rule the
-/// pane meets refuses here with the same code, and a refusal writes nothing. The save announces
-/// itself on the module's notice, so an open Events pane lists the event and the sync loop
-/// pushes it, as it does a pane add. What this class owns is only the reading of the arguments
-/// a model sends as text: ISO 8601 dates, a ticket word, a place from a venue and a flag.
-/// </para>
-/// <para>
-/// Its own group behind <c>events</c> (local ADR 0050 §6, ADR 0012 §7): with the area off the
-/// tool is absent from <c>tools/list</c>, and a call to it is an unknown tool.
-/// </para>
+/// <c>add_knowledge_event</c>: adds a knowledge event through
+/// <see cref="IEventsPane.AddAsync(NewKnowledgeEventDto, CancellationToken)"/>, never the database, so
+/// the pane's rules refuse with the same code. This class only reads the text arguments a model sends.
+/// Its own group behind <c>events</c> (local ADR 0050 §6).
 /// </summary>
+/// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write</remarks>
 [McpServerToolType]
 public sealed class EventTools(IEventsPane events, TimeProvider? clock = null)
 {

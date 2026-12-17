@@ -11,31 +11,12 @@ using Backlog.Modules.Capture.Ports;
 namespace Backlog.Modules.Capture.Adapters.Website;
 
 /// <summary>
-/// Answers <see cref="ICaptureSourceAdapter"/> for a web page through the feed
-/// behind it. A target that is a feed is read as one; a target that is a page
-/// is read for the feed it advertises in its head — the
-/// <c>&lt;link rel="alternate" type="application/rss+xml"&gt;</c> autodiscovery
-/// every blog engine emits — and that feed is read instead.
-/// <para>
-/// Not every page advertises. When the head names no feed, the page is read
-/// again for an anchor to one — an <c>&lt;a href&gt;</c> on the same host whose
-/// path ends the way a feed's does, the footer "RSS" link WordPress and its
-/// kin emit — and when there is none either, the well-known names are probed
-/// in turn: each of <c>feed/</c>, <c>feed</c>, <c>rss.xml</c>,
-/// <c>atom.xml</c>, <c>index.xml</c>, <c>feed.xml</c>, <c>rss</c> at the
-/// target's own path and then at the site root, at most
-/// <see cref="MaxProbes"/> requests in all, stopping at the first that parses
-/// as a feed. A probe that 404s or answers with a page is skipped without a
-/// word; only when every step has failed is the target "no feed found".
-/// </para>
-/// <para>
-/// "A change on a page" (the domain's words for this source) is answered here
-/// as "a new entry in the page's feed", which is what a page that publishes
-/// anything means by it. A page with no feed is noted rather than diffed:
-/// snapshotting HTML and reporting a change would report every rotated
-/// banner, and is a different adapter for a later day.
-/// </para>
+/// Answers <see cref="ICaptureSourceAdapter"/> for a web page through the feed behind it: a feed target
+/// is read as one; a page is read for the feed its head advertises, else a same-host feed link, else
+/// well-known paths at the target's path then the site root (at most <see cref="MaxProbes"/> requests).
+/// Only when every step fails is the target "no feed found"; a page is never diffed.
 /// </summary>
+/// <remarks>Feature: .devbook/domain/capture/features.md#website-monitor</remarks>
 internal sealed partial class WebsiteFeedAdapter(FeedFetcher fetcher) : ICaptureSourceAdapter
 {
     /// <summary>How many well-known paths a page that advertises nothing is

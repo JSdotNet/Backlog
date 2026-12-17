@@ -3,41 +3,24 @@ using Backlog.Modules.Factory.Abstractions;
 namespace Backlog.Modules.Factory.Autonomy;
 
 /// <summary>
-/// How an autonomy record another device sent meets the one this desktop holds (local ADR 0081
-/// §1 and §3). The two halves of the record follow two rules:
-/// <list type="bullet">
-/// <item>The settings — limits, switches, reviewer, auto-merge, protected paths — are saved by a
-/// plain edit on any device, so they follow whole-record last-write-wins: a strictly later
-/// <see cref="AutonomyRecord.UpdatedAt"/> replaces them, a tie or an older one does not.</item>
-/// <item>The level is raised only by a person's click with Windows Hello on the desktop it
-/// applies to, so a replica never raises it. A lower level applies only when a person set it
-/// later than this desktop's level was set (<see cref="AutonomyRecord.LevelSetAt"/>): a device
-/// that never raised still reads Assisted, and saving a switch there must not lower a desktop
-/// raised since. A higher level is kept as <see cref="AutonomyRecord.OtherDeviceLevel"/>, to be
-/// shown, never applied.</item>
-/// </list>
+/// How an autonomy record another device sent meets the one this desktop holds: the settings
+/// follow whole-record last-write-wins on <see cref="AutonomyRecord.UpdatedAt"/>; a replica never
+/// raises the level, a lower one applies only when set later than
+/// <see cref="AutonomyRecord.LevelSetAt"/>, and a higher one is kept as
+/// <see cref="AutonomyRecord.OtherDeviceLevel"/>.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1</remarks>
 public static class AutonomyReplicas
 {
     /// <summary>
     /// The record this desktop keeps once <paramref name="arriving"/> is taken into
     /// <paramref name="held"/> — a repository with none holds its default record — or null when
     /// nothing changes. <paramref name="arriving"/>'s own <see cref="AutonomyRecord.OtherDeviceLevel"/>
-    /// is never read.
-    /// <para>
-    /// A lower level taken from a record no later than this desktop's is stamped at
+    /// is never read. A lower level taken from a record no later than this desktop's is stamped at
     /// <paramref name="stampFloor"/> or one tick past this desktop's stamp, whichever is later.
-    /// The push sends only what is past its watermark, which may already stand past this
-    /// record's stamp — a configuration saved since moves it too — so the caller passes a floor
-    /// past every stamp this device holds, and the lower travels on to the other devices.
-    /// </para>
-    /// <para>
-    /// Every arriving record whose level a person set after this desktop's and after the other
-    /// device's level already kept becomes <see cref="AutonomyRecord.OtherDeviceLevel"/>, the
-    /// newest setting winning, whether or not its settings or its level are taken — shown, never
-    /// applied, and changing no stamp.
-    /// </para>
     /// </summary>
+    /// <remarks>The push sends only what is past its watermark, so the caller's floor lies past every
+    /// stamp this device holds and the lower travels on. Rule: local ADR 0081 §1</remarks>
     public static AutonomyRecord? Merge(AutonomyRecord? held, AutonomyRecord arriving, DateTimeOffset stampFloor)
     {
         ArgumentNullException.ThrowIfNull(arriving);

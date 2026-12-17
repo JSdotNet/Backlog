@@ -1,16 +1,12 @@
 namespace Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 
-/// <summary>
-/// The roadmap's plans in the Calendar's words: the Calendar's own shape, so nothing of
-/// Work's crosses into this module.
-/// </summary>
+/// <summary>The roadmap's plans in the Calendar's own shape (local ADR 0055 §2).</summary>
 /// <param name="Windows">Every Roadmap Item, with the window the roadmap draws it with
 /// today, in the plan's order.</param>
 /// <param name="Milestones">Every milestone, in the plan's order.</param>
 /// <param name="Shelf">The imported plans no Roadmap Item carries the tag of yet — the
 /// roadmap's shelf — in the order the backlog holds them.</param>
-/// <param name="Available">Whether there is a roadmap to show at all; false while it is
-/// switched off, when the Calendar offers no plans.</param>
+/// <param name="Available">False while the roadmap is switched off.</param>
 public sealed record CalendarPlansDto(
     IReadOnlyList<CalendarPlanWindowDto> Windows,
     IReadOnlyList<CalendarMilestoneDto> Milestones,

@@ -10,24 +10,14 @@ namespace Backlog.Modules.Notifications.Abstractions;
 /// </summary>
 public sealed record NotificationSource(string Context, string Key);
 
-/// <summary>
-/// Where a notification came from, in words a person reads
-/// (<c>.devbook/domain/notifications/domain.md#origin</c>): the system that raised it, where in
-/// that system, who asked and how, and a link that opens it there. Optional beside
-/// <see cref="NotificationSource"/>, which routes the answer and is never shown; a notification
-/// without one is drawn as it always was, by its source.
-/// <para>
-/// All text, one line each, and bounded: <see cref="System"/> 40 characters, <see cref="Place"/>
-/// 120, <see cref="AskedBy"/> 80, <see cref="Via"/> 40. <see cref="OpenLink"/> is an absolute
-/// <c>http</c> or <c>https</c> address, or null. The owner refuses a draft whose origin breaks a
-/// bound; a source builds its origin through <see cref="Fit"/>, which cuts each part to fit.
-/// </para>
-/// </summary>
+/// <summary>Where a notification came from, in words a person reads; optional beside the
+/// <see cref="NotificationSource"/>. A source builds it through <see cref="Fit"/>.</summary>
+/// <remarks>Invariant: .devbook/domain/notifications/domain.invariants.md#invariant-an-origin-stays-within-its-bounds</remarks>
 /// <param name="System">The system that raised it — "Claude Code", "Backlog", "spec-manager". Required.</param>
 /// <param name="Place">Where in that system — a repository and session title, a product and item.</param>
 /// <param name="AskedBy">The person who asked, when known.</param>
 /// <param name="Via">How it was asked — "Agent session", "MCP ask", "MCP notify".</param>
-/// <param name="OpenLink">A link that opens it at its origin, or null.</param>
+/// <param name="OpenLink">An absolute <c>http</c> or <c>https</c> link that opens it at its origin, or null.</param>
 public sealed record NotificationOrigin(
     string System,
     string? Place = null,
@@ -147,24 +137,16 @@ public static class NotificationOrigins
 /// </summary>
 public sealed record NotificationSubject(string Context, string Type, string Id);
 
-/// <summary>One set answer a question offers: its id, the label a person reads, how it is
-/// drawn, and whether picking it also takes the person's words
-/// (<c>.devbook/domain/notifications/domain.md#answer-spec</c>).</summary>
+/// <summary>One set answer a question offers.</summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#answer-spec</remarks>
 /// <param name="Id">The choice id a reply names.</param>
 /// <param name="Label">What a person reads on the button.</param>
 /// <param name="Style">How the choice is drawn.</param>
-/// <param name="TakesText">Whether a reply that picks this choice must carry non-empty plain
-/// text, within the open answer's length limit (or <see cref="OpenAnswer.DefaultMaxLength"/>
-/// when the question has no open answer). Allowed in a single-choice question only. A
-/// surface that cannot take text inline — a toast, a tray action — offers no inline
-/// choices for a question that has one.</param>
-/// <param name="Placeholder">The hint shown in the text box of a choice that takes text, or
-/// null.</param>
-/// <param name="Quiet">Whether the choice is drawn as a small text action apart from the
-/// buttons — one that takes little room, such as withdrawing the question. A flag rather than
-/// an <see cref="AnswerChoiceStyle"/>, so a reader that predates it draws an ordinary button
-/// instead of dropping the notification on an unknown style. Allowed in a single-choice
-/// question only, and a quiet choice takes no text.</param>
+/// <param name="TakesText">Whether picking it must carry non-empty text, within the open answer's
+/// limit or <see cref="OpenAnswer.DefaultMaxLength"/>. Single-choice questions only.</param>
+/// <param name="Placeholder">The hint in the text box of a choice that takes text, or null.</param>
+/// <param name="Quiet">Whether it is drawn as a small text action apart from the buttons; takes no
+/// text. A flag, not a style, so an older reader draws a button rather than drop the notification.</param>
 public sealed record AnswerChoice(
     string Id,
     string Label,
@@ -183,25 +165,16 @@ public sealed record OpenAnswer(string? Placeholder = null, int MaxLength = Open
     public const int DefaultMaxLength = 2000;
 }
 
-/// <summary>
-/// What makes a question a question: the answers the owner will accept
-/// (<c>.devbook/domain/notifications/domain.md#answer-spec</c>). One of four shapes —
-/// single choice (two to eight <see cref="Choices"/>), multiple choice
-/// (<see cref="AllowMultiple"/>, within <see cref="MinChoices"/> and <see cref="MaxChoices"/>),
-/// open (no choices, an <see cref="Open"/> answer), or choices with open (one choice, or
-/// the open answer instead). In a single-choice question any choice may
-/// <see cref="AnswerChoice.TakesText"/>; the reply then carries the choice and its words. Any
-/// shape may also take a <see cref="Note"/> beside its answer, separate from a choice's words.
-/// </summary>
+/// <summary>What makes a question a question: the answers the owner will accept, in one of four shapes.</summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#answer-spec</remarks>
 /// <param name="Choices">The set answers; empty for an open question.</param>
 /// <param name="AllowMultiple">Whether a reply may pick several choices.</param>
 /// <param name="Open">The open answer, or null when only set choices are accepted.</param>
 /// <param name="MinChoices">A multiple-choice question's least number of picks; one when null.</param>
 /// <param name="MaxChoices">A multiple-choice question's most picks; every choice when null.</param>
 /// <param name="AnswerOn">Whether any paired viewer may answer, or only the owner instance.</param>
-/// <param name="Note">The optional plain-text note a reply may add beside its choice or open
-/// answer, with its placeholder and length limit; null when the question takes no note. A note
-/// never answers on its own: the reply's choices or open text still have to fit.</param>
+/// <param name="Note">The optional note a reply may add beside its answer, never answering on
+/// its own; null when the question takes none.</param>
 public sealed record AnswerSpec(
     IReadOnlyList<AnswerChoice> Choices,
     bool AllowMultiple = false,
@@ -211,11 +184,8 @@ public sealed record AnswerSpec(
     AnswerOn AnswerOn = AnswerOn.AnyInstance,
     OpenAnswer? Note = null);
 
-/// <summary>
-/// What a source hands <see cref="INotifications.PublishAsync"/>
-/// (<c>.devbook/domain/notifications/domain.md#notification</c>). There is no deadline and
-/// no default answer, on purpose: time alone never settles a question.
-/// </summary>
+/// <summary>What a source hands <see cref="INotifications.PublishAsync"/>.</summary>
+/// <remarks>Invariant: .devbook/domain/notifications/domain.invariants.md#invariant-no-deadline-and-no-default-answer</remarks>
 /// <param name="Source">Who asks.</param>
 /// <param name="Subject">What it is about; required for a question, optional for an alert.</param>
 /// <param name="Kind">Alert or question.</param>
@@ -227,18 +197,12 @@ public sealed record AnswerSpec(
 /// <param name="DeepLink">A link that opens the item that raised it, or null.</param>
 /// <param name="IsPrivate">Replace the summary with a fixed text outside the app.</param>
 /// <param name="Origin">Where it came from, in words a person reads, or null.</param>
-/// <param name="Id">The id the source names it by, or null for a fresh one. A source that asks
-/// about something with an identity of its own — a question in another system — derives the id
-/// from it, so publishing the same thing twice is one notification: an id this instance already
-/// holds publishes nothing and answers that id, and an id another desktop already put on the
-/// replica stays that desktop's (<c>.devbook/domain/notifications/domain.md#notification</c>).</param>
-/// <param name="Actions">What an alert offers to open in Backlog beside Acknowledge — "Open run",
-/// "Open Sessions" — at most <see cref="NotificationAction.MaxActions"/>; null or empty for none.
-/// Refused on a question, whose answers are its controls.</param>
-/// <param name="Images">The screenshots the body opens with on the other devices (local ADR
-/// 0039 §7), at most <see cref="NotificationImage.MaxImages"/>; null or empty for none. Named
-/// only: the owner's exchange uploads them outside the call that publishes, and puts the image
-/// references ahead of <paramref name="BodyMarkdown"/> when it pushes.</param>
+/// <param name="Id">The id the source names it by, or null for a fresh one; an id this instance
+/// already holds publishes nothing and answers that id.</param>
+/// <param name="Actions">An alert's <see cref="NotificationAction"/>s, at most
+/// <see cref="NotificationAction.MaxActions"/>; null or empty for none. Refused on a question.</param>
+/// <param name="Images">The screenshots the body opens with (local ADR 0039 §7), at most
+/// <see cref="NotificationImage.MaxImages"/>; null or empty for none.</param>
 public sealed record NotificationDraft(
     NotificationSource Source,
     NotificationSubject? Subject,
@@ -256,15 +220,11 @@ public sealed record NotificationDraft(
     IReadOnlyList<NotificationImage>? Images = null);
 
 /// <summary>
-/// One thing an alert offers to open in Backlog: a label a person reads on the button, and the
+/// One thing an alert offers to open in Backlog: a button label and the
 /// <c>backlog://window/{surfaceId}?…</c> link (<see cref="SurfaceLink"/>) the owner's centre
-/// opens in the window it was pressed in. A link is the only thing it carries, so pressing one
-/// changes nothing but where the person looks; Acknowledge stays the alert's own control.
-/// <para>
-/// The owner's alone: the replica carries no actions, because a link opens a window of this
-/// desktop's app, so a phone or another desktop shows the alert with Acknowledge only.
-/// </para>
+/// opens. It changes nothing but where the person looks, and stays on the owner.
 /// </summary>
+/// <remarks>Invariant: .devbook/domain/notifications/domain.invariants.md#invariant-only-an-alert-carries-actions-each-a-backlog-window-link</remarks>
 /// <param name="Label">One line of plain text, at most <see cref="MaxLabelLength"/> characters.</param>
 /// <param name="Link">A <c>backlog://window/…</c> link <see cref="SurfaceLink.Parse"/> reads.</param>
 public sealed record NotificationAction(string Label, string Link)
@@ -284,21 +244,16 @@ public sealed record NotificationAction(string Label, string Link)
         link is { Length: <= MaxLinkLength } && SurfaceLink.Parse(link) is not null;
 }
 
-/// <summary>
-/// What a person submitted to answer a question, from any instance
-/// (<c>.devbook/domain/notifications/domain.md#reply</c>). A proposal until the owner
-/// accepts it.
-/// </summary>
+/// <summary>What a person submitted to answer a question, from any instance; a proposal until the owner accepts it.</summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#reply</remarks>
 /// <param name="Id">The reply's own id.</param>
 /// <param name="NotificationId">The question it answers.</param>
 /// <param name="OwnerInstanceId">The owner instance the reply is addressed to.</param>
 /// <param name="FromDeviceId">The device the person replied on.</param>
 /// <param name="ChoiceIds">The chosen choice ids; empty for an open answer.</param>
-/// <param name="Text">The open answer's text, or the words of a picked choice that
-/// <see cref="AnswerChoice.TakesText"/>; null otherwise.</param>
+/// <param name="Text">The open answer, or a picked choice's words; null otherwise.</param>
 /// <param name="RepliedAt">When the person replied.</param>
-/// <param name="Note">The note written beside the answer, or null; only where the answer spec
-/// takes a <see cref="AnswerSpec.Note"/>.</param>
+/// <param name="Note">The note beside the answer, or null; only where the spec takes one.</param>
 public sealed record NotificationReply(
     Guid Id,
     Guid NotificationId,
@@ -309,18 +264,14 @@ public sealed record NotificationReply(
     DateTimeOffset RepliedAt,
     string? Note = null);
 
-/// <summary>
-/// The reply the owner accepted (<c>.devbook/domain/notifications/domain.md#answer</c>). A
-/// question has at most one. A handler receives it at least once and treats a second
-/// delivery for the same <see cref="NotificationId"/> as the same answer.
-/// </summary>
+/// <summary>The reply the owner accepted; handed over at least once, keyed by <see cref="NotificationId"/>.</summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#answer</remarks>
 /// <param name="NotificationId">The question it answers — the idempotency key.</param>
 /// <param name="Source">The source that asked, whose handler receives it.</param>
 /// <param name="ReplyId">The reply the owner accepted.</param>
 /// <param name="FromDeviceId">The device the person answered on.</param>
 /// <param name="ChoiceIds">The chosen choice ids; empty for an open answer.</param>
-/// <param name="Text">The open answer's text, or the words of a picked choice that
-/// <see cref="AnswerChoice.TakesText"/>; null otherwise.</param>
+/// <param name="Text">The open answer, or a picked choice's words; null otherwise.</param>
 /// <param name="AnsweredAt">When the owner accepted it.</param>
 /// <param name="Note">The note written beside the answer, or null.</param>
 public sealed record NotificationAnswer(

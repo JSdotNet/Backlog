@@ -1,16 +1,12 @@
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// One screenshot a notification's body opens with (local ADR 0039 §7,
-/// <c>.devbook/domain/notifications/domain.md#notification</c>): a file on the owner's disk,
-/// named by the source and never read by it. The owner's exchange hashes and uploads the bytes
-/// as they are, and only then names the image in the body it pushes; the owner's own centre
-/// draws it from <see cref="Path"/>. The path never leaves this desktop.
+/// One screenshot a notification's body opens with (local ADR 0039 §7): a file on the owner's
+/// disk, named by the source and never read by it. The path never leaves this desktop.
 /// </summary>
 /// <param name="Name">The file name a viewer shows when it cannot show the picture.</param>
 /// <param name="ContentType">One of <see cref="ContentTypes"/>, from the file's extension.</param>
-/// <param name="SizeBytes">How many bytes the file held when the source looked, at most
-/// <see cref="MaxBytes"/>.</param>
+/// <param name="SizeBytes">Bytes when the source looked, at most <see cref="MaxBytes"/>.</param>
 /// <param name="Path">Where the file is on this desktop: a fully qualified path.</param>
 public sealed record NotificationImage(string Name, string ContentType, long SizeBytes, string Path)
 {

@@ -1,18 +1,15 @@
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// A window's reload of its task list for a write it did not make, coalesced: an
-/// agent's burst — an import, a run of transitions — is one signal per write, so a
-/// signal that lands while a reload is running marks one more as owed instead of
-/// starting a second over the first. At most one reload is in flight, and the last
-/// write is always read unless a reload fails: then the next write reads it.
+/// A window's reload of its task list for a write it did not make, coalesced: a signal that
+/// lands while a reload runs marks one more as owed. At most one reload is in flight, and
+/// the last write is always read unless a reload fails: then the next write reads it.
+/// One per window (<c>Home</c>, each <see cref="SurfaceWindow"/>).
 /// <para>
-/// One per window, because each window has its own list (local ADR 0043 §5): the
-/// main window's <c>Home</c> holds one, and so does every <see cref="SurfaceWindow"/>.
-/// Not thread-safe by design — the owner calls it only on its renderer's
-/// dispatcher, which is where the reload has to run anyway.
+/// Not thread-safe by design: the owner calls it only on its renderer's dispatcher.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §5</remarks>
 internal sealed class CoalescedReload
 {
     private bool _running;

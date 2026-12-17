@@ -107,22 +107,14 @@ public enum PullRequestAct
 }
 
 /// <summary>
-/// One pull request's readiness verdict: which lane it counts under, the tone its chip
-/// wears, the chip's label, the banner's headline and one-sentence reason, and the act —
-/// with at most one more — that fits it.
-/// <para>
-/// One verdict rather than a row of badges, because a reader acts on one thing at a time
-/// (<c>.devbook/domain/repositories/features.md#one-verdict-per-pull-request</c>).
-/// Derived from nothing but the status Repositories reports, and published with
-/// it as a pure rule (local ADR 0042), so the same pull request reads the same on the
-/// pull requests pane, the session card and a task's row.
-/// </para>
+/// One pull request's readiness verdict: its lane, its chip's tone and label, the banner's
+/// headline and reason, and the act — with at most one more — that fits it. Derived from the
+/// status alone, so it reads the same on every screen.
 /// </summary>
+/// <remarks>Term: .devbook/domain/repositories/domain.md#readiness-verdict</remarks>
 /// <param name="Lane">Null only for <see cref="PullRequestVerdictKind.Merged"/>.</param>
 /// <param name="PrimaryAct">Null for <see cref="PullRequestVerdictKind.Merged"/>, and for a
-/// stacked pull request whose only act would have been a merge: merged now, it would land
-/// on its parent's branch rather than where the stack is going, so the reason names the
-/// parent instead — the rule <see cref="PullRequestMerges.For"/> keeps too.</param>
+/// stacked pull request whose only act would be a merge; its reason names the parent.</param>
 public sealed record PullRequestVerdict(
     PullRequestVerdictKind Kind,
     PullRequestLane? Lane,

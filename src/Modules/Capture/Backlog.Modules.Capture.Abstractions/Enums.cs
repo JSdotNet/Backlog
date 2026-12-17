@@ -1,20 +1,13 @@
 namespace Backlog.Modules.Capture.Abstractions;
 
 /// <summary>
-/// Where a capture came from — the <c>Capture Source</c> enum of
-/// <c>.devbook/domain/capture/domain.md#capture-source</c>, in full.
-/// <para>
-/// All nine are here even though only four can be monitored, because the
-/// vocabulary is the domain's and a subset would be a second vocabulary. Which
-/// ones a person can point at something and wait on is
-/// <see cref="CaptureSourceKinds.Monitorable"/>'s answer, not this type's.
-/// </para>
-/// <para>
-/// The order is not the domain's list: a kind is appended, never slotted in.
-/// Everything that is kept writes the slug, but a member's number is the one
-/// thing an append cannot move under anyone who wrote it anyway.
-/// </para>
+/// Where a capture came from, every value of the domain's enum; which ones can be monitored is
+/// <see cref="CaptureSourceKinds.Monitorable"/>'s answer.
 /// </summary>
+/// <remarks>
+/// A kind is appended, never slotted in, so no member's number moves.
+/// Term: .devbook/domain/capture/domain.md#capture-source
+/// </remarks>
 public enum CaptureSourceKind
 {
     /// <summary>Quick entry from the mobile app.</summary>
@@ -50,16 +43,12 @@ public enum CaptureSourceKind
 }
 
 /// <summary>
-/// The spellings the vocabulary is written in, and the subset a person can
-/// switch on.
-/// <para>
-/// The slugs are the domain's lower-case spelling and they are also what the
-/// Inbox pane's <c>InboxSource.Channel</c> carries. That pane holds a raw string
-/// by design — Inbox may not reference this project — so the two are kept the
-/// same by a test rather than by a type, and the badge on an Inbox row is only
-/// right while they agree.
-/// </para>
+/// The spellings the vocabulary is written in, and the subset a person can switch on.
 /// </summary>
+/// <remarks>
+/// The slugs are also the raw strings the Inbox's <c>InboxSource.Channel</c> carries; Inbox may not
+/// reference this project, so a test, not a type, keeps the two the same.
+/// </remarks>
 public static class CaptureSourceKinds
 {
     /// <summary>The sources that poll: something the reader points at and

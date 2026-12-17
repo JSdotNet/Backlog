@@ -24,23 +24,15 @@ public enum CaptureDeliveryOutcome
     DeliveredUnfiled
 }
 
-/// <summary>
-/// One capture as the run hands it over: everything the receiving side needs
-/// and nothing about the source it was read from.
-/// </summary>
+/// <summary>One capture as the run hands it over, with nothing about the source it was read from.</summary>
 /// <param name="Id">Deterministic, from the source kind and the entry's own id
-/// (<see cref="Features.RunCapture.CaptureIds"/>), so the same entry read on a
-/// later run arrives under the same id and the receiving side can say it
-/// already has it. That is the whole of what makes a re-run free: the run does
-/// not remember what it delivered, and does not need to.</param>
+/// (<see cref="Features.RunCapture.CaptureIds"/>), so a re-read entry arrives under the same id.</param>
 /// <param name="Kind">Where it came from.</param>
 /// <param name="Title">The Inbox row's title.</param>
 /// <param name="SourceUrl">Where it lives, when the source said.</param>
 /// <param name="BodyMd">What the source offered beneath the title, or null.</param>
-/// <param name="CapturedAt">When the entry appeared at the source, or when the
-/// run saw it if the source did not say.</param>
-/// <param name="Facts">What the source said beyond the text — a content kind,
-/// tags, a person, a list — or null when it said nothing (every feed).</param>
+/// <param name="CapturedAt">When the entry appeared at the source, else when the run saw it.</param>
+/// <param name="Facts">What the source said beyond the text, or null (every feed).</param>
 public sealed record CaptureItem(
     Guid Id,
     CaptureSourceKind Kind,

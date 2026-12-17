@@ -13,12 +13,7 @@ namespace Backlog.Modules.Events.Adapters;
 /// read through <see cref="IEventBrainNotes"/>; a harvested event's Talk notes move through
 /// <see cref="IEventTalkNotes"/>. The Calendar's Events layer, which reads
 /// Events' read contract, is the Calendar's to register (local ADR 0055 §2).
-/// <para>
-/// The task target captures a service the Work module registers as <c>Scoped</c>, so it is
-/// <c>Scoped</c> too; a singleton over it is a captive dependency a validating provider refuses.
-/// Registered here — in one place both hosts call through the shared composition — so the
-/// lifetimes cannot drift between the desktop app and the web harness.
-/// </para>
+/// The task target is <c>Scoped</c>, like the Work service it captures.
 /// </summary>
 public static class EventsAdaptersRegistration
 {

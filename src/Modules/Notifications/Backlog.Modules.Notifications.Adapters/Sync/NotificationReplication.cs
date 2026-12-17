@@ -11,17 +11,12 @@ namespace Backlog.Modules.Notifications.Adapters.Sync;
 
 /// <summary>
 /// The Notifications context's half of the notification exchange (local ADR 0039, local ADR
-/// 0078): Sync's <see cref="INotificationReplication"/> answered over the owner's snapshots
-/// (<see cref="INotificationSnapshots"/>) and its one reply gate (<see cref="INotificationReplies"/>).
-/// What a notification is written as, which screenshots go with it and their bytes, the
-/// repository it is about, whether a reply's owner may act on it, whether a reply is the answer
-/// or an alert's acknowledgement, and closing one another desktop owns are decided here; the exchange keeps the transport, the
-/// device check, the uploads and the tracking.
-/// <para>
-/// <see cref="INotifications"/> and <see cref="INotificationRepositorySource"/> are optional: a
-/// head without the first closes nothing owned elsewhere (<see cref="OwnedElsewhereOutcome.NotKept"/>),
-/// and one without the second pushes every notification as not known.
-/// </para>
+/// 0078): Sync's <see cref="INotificationReplication"/> over <see cref="INotificationSnapshots"/>
+/// and the one reply gate <see cref="INotificationReplies"/>. What is pushed and every decision on
+/// a reply are made here; the exchange keeps the transport, device check, uploads and tracking.
+/// Without <see cref="INotifications"/> nothing owned elsewhere is closed
+/// (<see cref="OwnedElsewhereOutcome.NotKept"/>); without <see cref="INotificationRepositorySource"/>
+/// every notification goes out as not known.
 /// </summary>
 public sealed class NotificationReplication : INotificationReplication
 {
@@ -82,7 +77,7 @@ public sealed class NotificationReplication : INotificationReplication
 
         // Read again by id rather than taken back from the exchange: the repository is worked
         // out from the snapshot as it stands, and nothing here depends on which object the
-        // exchange holds. One no longer held is left out, so it goes out as not known.
+        // exchange holds. One not held any more is left out, so it goes out as not known.
         var snapshots = new List<NotificationSnapshot>(notificationIds.Count);
         foreach (var id in notificationIds)
         {

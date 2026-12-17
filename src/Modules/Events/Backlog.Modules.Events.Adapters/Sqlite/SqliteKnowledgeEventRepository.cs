@@ -15,24 +15,10 @@ namespace Backlog.Modules.Events.Adapters.Sqlite;
 /// Local-first <see cref="IKnowledgeEventRepository"/>: one row per knowledge event in
 /// <c>events_knowledge_events</c>, in the same SQLite database the tasks live in (local ADR 0003,
 /// ADR 0050 §2), each row the whole event as one JSON document beside its state.
-/// <para>
-/// This repository creates only its own table (inherited ADR 0014), under its own schema stamp
-/// (local ADR 0006). A document that will not parse is skipped rather than rewritten, so a bad
-/// write never becomes data loss. <c>created_at</c> is stamped on the first save and kept;
-/// <c>updated_at</c> on every save, which is what a later latest-write-wins sync compares.
-/// </para>
-/// <para>
-/// It also answers <see cref="IKnowledgeEventReplicaStore"/> over the same rows: replication
-/// reads what changed since a watermark and writes another desktop's copy at the stamp it
-/// arrived with. Stamps are compared as the <c>"O"</c> UTC strings they are stored as, which
-/// order as the instants do — the reasoning <c>SqliteTaskRepository.ListChangedSinceAsync</c>
-/// records.
-/// </para>
-/// <para>
-/// A removed event keeps its row, its document marked <c>removed</c>: <see cref="GetAsync"/> and
-/// <see cref="ListAsync"/> leave it out, <see cref="IsRemovedAsync"/> tells it from an absent one, while <see cref="ListChangedSinceAsync"/> and
-/// <see cref="SaveReplicatedAsync"/> carry it, so the removal reaches the other devices.
-/// </para>
+/// Creates only its own table, under its own schema stamp (local ADR 0006); a document that will not
+/// parse is skipped, never rewritten. Also answers <see cref="IKnowledgeEventReplicaStore"/>, comparing
+/// stamps as their stored <c>"O"</c> UTC strings. A removed event keeps its row, left out by
+/// <see cref="GetAsync"/> and <see cref="ListAsync"/> but carried by replication.
 /// </summary>
 public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, IKnowledgeEventReplicaStore
 {

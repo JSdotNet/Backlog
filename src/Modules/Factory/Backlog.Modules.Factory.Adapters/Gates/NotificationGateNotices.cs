@@ -6,20 +6,12 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
-/// How a run's gates reach the person (local ADR 0081 §5):
-/// <list type="bullet">
-/// <item>an <c>inform</c> is an alert that holds nothing (ADR 0039);</item>
-/// <item>an <c>ask</c> is a waiting question of the session the run's record names, routed by
-/// the person's presence (ADR 0041 §1) and read back through the relay as the dialog's hook
-/// would; a run whose record names no session asks through a notification question
-/// instead;</item>
-/// <item>a fact gate that timed out asks, as a notification question, whether to continue
-/// anyway or keep waiting.</item>
-/// </list>
-/// A handle names where its question lives — <c>relay:</c> or <c>notification:</c> and its id —
-/// so a later look reads it from the same place. Every call is best effort: a refusal reads as
-/// nothing asked, and the run is never stopped by it.
+/// How a run's gates reach the person: an <c>inform</c> as an alert, an <c>ask</c> as a waiting
+/// question of the run's session (a notification question when it names none), a timed-out fact
+/// gate as a notification question. A handle names where its question lives, <c>relay:</c> or
+/// <c>notification:</c> and its id. Every call is best effort: a refusal reads as nothing asked.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §5</remarks>
 /// <param name="notifications">The notifications this host publishes, or null on one without them.</param>
 /// <param name="relay">The question relay, or null on a host that composes none.</param>
 /// <param name="surface">The delivery surface, read for the run's session.</param>

@@ -7,19 +7,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Notifications;
 
 /// <summary>
-/// How the merge queue reaches the person (local ADR 0081 §7), through Notifications (ADR 0039):
-/// <list type="bullet">
-/// <item>a merge in the spot-check share is a question with <b>Looks right</b> and <b>Revert</b>,
-/// read back at the queue's next look — the Factory's answer handler takes it and does nothing,
-/// as it does for a gate;</item>
-/// <item>a merge that turned its target red is a critical alert: what reverted it, and that the
-/// repository is paused;</item>
-/// <item>a pause after failures in a row is a critical alert too: that the repository stays
-/// paused until the person resumes it on the Factory map;</item>
-/// <item>a pause that lifted is an informational alert.</item>
-/// </list>
-/// Every call is best effort: a refusal is logged, and the queue never stops for it.
+/// How the merge queue reaches the person through Notifications: a spot-check question with
+/// <b>Looks right</b> and <b>Revert</b>, a critical alert for a red target's revert and for a
+/// failures pause, and an informational alert when a pause lifts. Every call is best effort: a
+/// refusal is logged, and the queue never stops for it.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §7</remarks>
 public sealed partial class MergeQueueNotices(Func<INotifications?> notifications, ILogger<MergeQueueNotices>? logger = null) : IMergeQueueNotices
 {
     /// <summary>The source context the Factory's notifications are raised under.</summary>

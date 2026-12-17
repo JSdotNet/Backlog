@@ -4,18 +4,14 @@ namespace Backlog.Desktop.Services;
 
 /// <summary>
 /// A popped-out window's native title bar (local ADR 0043 §4): the window's title,
-/// then — just left of the system's minimise, maximise and close, which the system
-/// keeps drawing — the toggles <see cref="SurfaceWindowCaption"/> answers for it.
-/// <para>
-/// A MAUI <see cref="TitleBar"/>, which replaces the default title bar MAUI's Windows
-/// window draws over its extended content and does the passthrough bookkeeping
-/// itself, so dragging, double-click to maximise, the system menu and Snap layouts
-/// stay the system's. 32px high, the system caption buttons' height: the toggles
-/// beside them are a recorded exception to the 44px target. Dark, in the tokens of
-/// <c>.devbook/design/color-scheme.md</c>, active and inactive.
-/// </para>
-/// Built and touched on the main thread only.
+/// then — just left of the system's caption buttons — the toggles
+/// <see cref="SurfaceWindowCaption"/> answers for it. Built and touched on the main thread only.
 /// </summary>
+/// <remarks>
+/// A MAUI <see cref="TitleBar"/>, so dragging, the system menu and Snap layouts stay the system's.
+/// Its 32px height: .devbook/design/accessibility.md#target-sizes-and-text; colours from
+/// .devbook/design/color-scheme.md.
+/// </remarks>
 public sealed class SurfaceWindowTitleBar
 {
     // The toggles fill the bar's height: no strip above or below them drags the

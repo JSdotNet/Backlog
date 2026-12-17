@@ -7,10 +7,10 @@ namespace Backlog.Mobile.Services;
 /// a person chose is still the one dictation uses after the app is closed.
 /// </summary>
 /// <remarks>
-/// Kept by name rather than by number, so a later build that reorders or adds languages
-/// reads an old choice as the same language; a name it no longer knows reads as the
-/// default. A <c>dictation.engine</c> value an earlier build wrote is never read: the device's
-/// recogniser is the only engine (local ADR 0083).
+/// Kept by name rather than by number, so a build that reorders or adds languages reads
+/// a stored choice as the same language; a name it does not know reads as the default.
+/// A stored <c>dictation.engine</c> value is never read: the device's recogniser is the only
+/// engine (local ADR 0083).
 /// </remarks>
 public sealed class PreferencesSpeechSettingsStore(IPreferences preferences) : ISpeechSettingsStore
 {

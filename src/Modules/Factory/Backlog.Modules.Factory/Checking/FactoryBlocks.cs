@@ -3,7 +3,7 @@ namespace Backlog.Modules.Factory.Checking;
 /// <summary>
 /// Delivery's building blocks as the factory contract arranges them: each block's flows,
 /// whether every lane of that flow must hold it, the closed set of outcomes it reports, and
-/// the one outcome that hands work back when the block is paired (the <b>Hands back</b>
+/// the one outcome that hands work back if the block is paired (the <b>Hands back</b>
 /// column).
 /// Written down from the <b>Blocks</b> tables of
 /// <c>JSdotNet/devbook:plugins/delivery/resources/engine-contract.md</c> under
