@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Text.Json.Nodes;
 
 using Backlog.Desktop.Mcp;
 using Backlog.Desktop.UI.Mcp;
@@ -12,6 +14,7 @@ using Backlog.SharedKernel.Mcp;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -1070,6 +1073,128 @@ public sealed class McpServerWorkerTests : IDisposable
         using var response = await client.SendAsync(Hook(token: null), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
     }
+
+    /// <summary>
+    /// A tool call that fails without a reason reaches the head's log (the listener clears its
+    /// own providers): the SDK's unhandled-exception entry, naming the tool and carrying the
+    /// exception, lands in the head's logger factory under the SDK's own category, while the
+    /// caller is still answered with the generic text alone. Here the argument cannot be bound:
+    /// <c>check_in</c>'s <c>heartbeatMinutes</c> is a number and the call sends null, as the
+    /// project manager's <c>--every 30m</c> once did.
+    /// </summary>
+    [Fact]
+    public async Task A_tool_call_that_throws_is_logged_in_the_heads_log_and_answered_generically()
+    {
+        using var logs = new RecordingLogs();
+        var services = new GatedProvider(new ServiceCollection()
+            .AddSingleton<ILoopRegister>(new InMemoryLoopRegister())
+            .AddLogging(logging => logging.AddProvider(logs))
+            .BuildServiceProvider());
+        var settings = EscapeHatchSettings(FreePort());
+        using var worker = new McpServerWorker(services, settings);
+        await ListeningAsync(worker, settings.McpServerPort);
+        using var client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{settings.McpServerPort}") };
+
+        using var response = await client.SendAsync(
+            Rpc(CallWith("check_in", """{"kind":"project-manager","sessionId":"pm","state":"working","heartbeatMinutes":null,"repository":"JSdotNet/Backlog"}"""), EnvironmentToken),
+            TestContext.Current.CancellationToken);
+        var result = ResultOf(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+        Assert.True((bool)result["isError"]!);
+        Assert.Equal("An error occurred invoking 'check_in'.", (string?)Assert.Single(result["content"]!.AsArray())!["text"]);
+        var logged = Assert.Single(logs.Entries, entry => entry.Level == LogLevel.Error);
+        Assert.StartsWith("ModelContextProtocol", logged.Category, StringComparison.Ordinal);
+        Assert.Contains("check_in", logged.Message, StringComparison.Ordinal);
+        Assert.NotNull(logged.Exception);
+        Assert.All(logs.Entries, entry =>
+        {
+            Assert.True(entry.Level >= LogLevel.Warning, $"{entry.Category} logged at {entry.Level}: {entry.Message}");
+            Assert.True(
+                entry.Category.StartsWith("ModelContextProtocol", StringComparison.Ordinal) || entry.Category.StartsWith("Backlog", StringComparison.Ordinal),
+                $"{entry.Category} reached the head's log.");
+        });
+    }
+
+    /// <summary>A head container with no logger factory still gets the entry, through the
+    /// worker's own logger.</summary>
+    [Fact]
+    public async Task Without_the_heads_logger_factory_a_failed_tool_call_is_logged_through_the_workers_logger()
+    {
+        var log = new WorkerLog();
+        var services = new GatedProvider(new ServiceCollection()
+            .AddSingleton<ILoopRegister>(new InMemoryLoopRegister())
+            .BuildServiceProvider());
+        var settings = EscapeHatchSettings(FreePort());
+        using var worker = new McpServerWorker(services, settings, log);
+        await ListeningAsync(worker, settings.McpServerPort);
+        using var client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{settings.McpServerPort}") };
+
+        using var response = await client.SendAsync(
+            Rpc(CallWith("check_in", """{"kind":"project-manager","sessionId":"pm","state":"working","heartbeatMinutes":null,"repository":"JSdotNet/Backlog"}"""), EnvironmentToken),
+            TestContext.Current.CancellationToken);
+        Assert.True((bool)ResultOf(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))["isError"]!);
+
+        // The worker logs its own lines too - the ports this head container does not compose.
+        var logged = Assert.Single(log.Entries, entry => entry.Message.Contains("check_in", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Error, logged.Level);
+        Assert.NotNull(logged.Exception);
+    }
+
+    /// <summary>One entry the head's log was given.</summary>
+    private sealed record LogEntry(string Category, LogLevel Level, string Message, Exception? Exception);
+
+    /// <summary>The head's log, every category kept.</summary>
+    private sealed class RecordingLogs : ILoggerProvider
+    {
+        private readonly ConcurrentQueue<LogEntry> _entries = new();
+
+        public IReadOnlyCollection<LogEntry> Entries => [.. _entries];
+
+        public ILogger CreateLogger(string categoryName) => new Logger(categoryName, _entries);
+
+        public void Dispose()
+        {
+        }
+
+        // Differs from RecordingLogger: one per category, all writing into the provider's shared queue, because the listener logs from its own threads while the test reads it.
+        private sealed class Logger(string category, ConcurrentQueue<LogEntry> entries) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+                entries.Enqueue(new LogEntry(category, logLevel, formatter(state, exception), exception));
+        }
+    }
+
+    /// <summary>The worker's own logger.</summary>
+    // Differs from RecordingLogger: it keeps a concurrent queue, because the listener logs from its own threads while the test reads it.
+    private sealed class WorkerLog : ILogger<McpServerWorker>
+    {
+        private readonly ConcurrentQueue<LogEntry> _entries = new();
+
+        public IReadOnlyCollection<LogEntry> Entries => [.. _entries];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            _entries.Enqueue(new LogEntry(nameof(McpServerWorker), logLevel, formatter(state, exception), exception));
+    }
+
+    /// <summary>The JSON-RPC <c>result</c> of a streamed answer: its one <c>data:</c> line.</summary>
+    private static JsonNode ResultOf(string body)
+    {
+        var data = body.Split('\n').Single(line => line.StartsWith("data:", StringComparison.Ordinal))["data:".Length..];
+        return JsonNode.Parse(data)!["result"]!;
+    }
+
+    /// <summary>One JSON-RPC <c>tools/call</c> of <paramref name="tool"/> with
+    /// <paramref name="arguments"/>, a JSON object.</summary>
+    private static string CallWith(string tool, string arguments) =>
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + tool + "\",\"arguments\":" + arguments + "}}";
 
     /// <summary>A JSON-RPC <c>ping</c> on <c>/mcp</c>, with <paramref name="token"/> as its
     /// bearer, or no <c>Authorization</c> header at all for null.</summary>
