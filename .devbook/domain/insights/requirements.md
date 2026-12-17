@@ -172,13 +172,13 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.Changing_the_period_moves_the_tiles_and_leaves_the_grid_alone, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsSessionsTabTests.The_grid_runs_from_six_to_midnight_titled_with_its_week_and_an_office_hours_key]
 ```
 
-The system SHALL draw the Sessions tab's hour grid as the seven dated days of one calendar week, Monday to Sunday on this machine's clock, whatever the usage reset or the window.
+The system SHALL draw the Sessions tab's hour grid as the seven dated days of one calendar week, Monday to Sunday on this machine's clock, whatever the usage reset, with the window deciding only which weeks can be picked.
 
 #### Scenario: A grid is a calendar week and names the usage week beginning in it
 
 - **Given** the weekly usage reset is Monday at 14:00
 - **When** the hour grid shows week 41
-- **Then** its rows run from Monday 5 to Sunday 11 October, each a whole day
+- **Then** its rows run from Monday 5 to Sunday 11 October, beside the column that begins on the 5th
 
 #### Scenario: Changing the period moves the tiles and leaves the grid alone
 
@@ -190,16 +190,22 @@ The system SHALL draw the Sessions tab's hour grid as the seven dated days of on
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_session_across_the_edge_of_the_working_day_counts_on_both_sides_of_it, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_session_that_ran_past_midnight_is_one_session_on_each_day, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_grid_carries_a_day_column_counting_the_sessions_that_ran]
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_session_across_the_edge_of_the_working_day_counts_on_both_sides_of_it, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.An_hour_only_partly_inside_the_working_day_still_counts_as_inside_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_grid_carries_a_day_column_counting_the_sessions_that_ran]
 ```
 
-The system SHALL count a session once in each part of the day it was producing in, inside working hours and outside them.
+The system SHALL count a session in hours when it produced in any clock hour the working hours touch, and outside when it produced in any other, so one session can count in both.
 
 #### Scenario: A session across the edge of the working day counts on both sides of it
 
 - **Given** the day's only session produced from 16:00 to 20:00 on Monday 5 October
 - **When** the hour grid counts that day's sessions
 - **Then** it shows 1 session, with 1 in hours and 1 outside
+
+#### Scenario: An hour only partly inside the working day still counts as inside it
+
+- **Given** the working day ends at 17:30 and the day's only session produced from 17:35 to 17:55
+- **When** the hour grid counts that day's sessions
+- **Then** it shows 1 in hours and none outside
 
 ### Requirement: A session that went quiet is not on the go
 
@@ -356,19 +362,19 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests.An_item_naming_a_repository_out_of_scope_is_dropped_and_a_plan_wide_one_is_kept, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_roadmap_part_follows_the_repository_scope_and_not_the_machine]
 ```
 
-The system SHALL show a roadmap item that names no repository whichever repositories are in scope, and any other item only when a repository it names is.
+The system SHALL show a plan in the window that names no repository whichever repositories are in scope, and any other plan only when a repository it names is.
 
-#### Scenario: An item that names no repository
+#### Scenario: A plan that names no repository
 
-- **Given** a roadmap item in the window names no repository
+- **Given** a plan in the window names no repository
 - **When** the person selects only the site chip
-- **Then** the Tasks tab shows the item
+- **Then** the Tasks tab shows the plan
 
-#### Scenario: An item in another repository
+#### Scenario: A plan in another repository
 
-- **Given** a roadmap item in the window names only the app repository
+- **Given** a plan in the window names only the app repository
 - **When** the person selects only the site chip
-- **Then** the Tasks tab does not show the item
+- **Then** the Tasks tab does not show the plan
 
 ### Requirement: On the Sessions tab the chips narrow only the cut by repository
 
@@ -377,7 +383,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_repository_rows_follow_the_scope_and_the_totals_do_not, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_series_ignores_the_repository_filter, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.Tokens_by_repository_follow_the_bands_and_the_repository_scope, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_brain_keeps_the_rows_of_no_configured_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Focusing_a_repository_reaches_the_sessions_part_and_the_caption_says_what_is_out]
 ```
 
-The system SHALL apply the repository chips on the Sessions tab only to the figures cut by repository, and leave every other figure over all sessions.
+The system SHALL apply the repository chips on the Sessions tab only to the figures cut by repository, and leave every other figure unchanged by them.
 
 #### Scenario: The repository rows follow the scope and the totals do not
 
@@ -736,7 +742,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyBriefSentencesTests.The_title_names_the_best_shipping_week_of_the_quarter, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyBriefSentencesTests.The_title_names_the_quietest_shipping_week_of_the_quarter, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyBriefSentencesTests.Otherwise_the_title_is_the_weeks_counts, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWeeklyBriefTests.Each_block_fills_its_template_from_the_reported_week_and_draws_eight_weeks]
 ```
 
-The system SHALL title the brief the best shipping week this quarter when no week read merged more pull requests, the quietest when none merged fewer, and with the week's own counts otherwise or when all are equal.
+The system SHALL title the brief by how the reported week's merges rank among the weeks read up to it: best for the most, quietest for the fewest, and the week's counts in between or when all are equal.
 
 #### Scenario: The title names the best shipping week of the quarter
 
@@ -756,7 +762,7 @@ The system SHALL title the brief the best shipping week this quarter when no wee
 - **When** the weekly brief is shown
 - **Then** its title is "18 pull requests merged, 14 story points done."
 
-#### Scenario: Every week the same
+#### Scenario: Every week merged the same number
 
 - **Given** every week read merged 1 pull request, the reported week with 1 story point done
 - **When** the weekly brief is shown
