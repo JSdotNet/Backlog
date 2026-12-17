@@ -131,14 +131,14 @@ configurable schedule, with retry/backoff and failure logging.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/capture/domain.md#source-adapter, .devbook/domain/inbox/features.md#incoming-queue]
+related: [.devbook/domain/capture/requirements.md#run-capture-now, .devbook/domain/capture/domain.md#source-adapter, .devbook/domain/inbox/features.md#incoming-queue]
 ```
 
 Run the monitors from the Inbox when you want, instead of waiting for a schedule.
 The Sources panel beside the button switches each source on and names what it
-watches. A run reports
-per source what it delivered, or why it could not look. Each row shows its last
-run, above a short log of earlier ones.
+watches. A run reports per source
+[what it delivered, or why it could not look](requirements.md#run-capture-now).
+Each row shows its last run, above a short log of earlier ones.
 
 ### YouTube monitor
 

@@ -1082,6 +1082,28 @@ The system SHALL make one task per repository for an item assigned to several, e
 - **When** it is moved to the backlog
 - **Then** one task is made, with no "Same capture in:" line and no `#from-inbox-` tag
 
+### Requirement: Archived duplicates go with the item
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.The_captures_archived_as_its_duplicates_travel_with_the_kept_item, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Captures_a_chain_of_duplicates_away_still_travel_with_the_root, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_restored_capture_no_longer_travels_with_the_kept_item, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_kept_item_routed_in_a_batch_carries_its_attached_captures, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Attached_captures_are_written_with_their_title_and_link_on_every_entry]
+```
+
+The system SHALL write, on each task an item becomes, the title, and link if any, of every capture archived as its duplicate by then, directly or through another duplicate, oldest capture first.
+
+#### Scenario: A duplicate of a duplicate
+
+- **Given** capture A was archived as a duplicate of B
+- **And** B was later archived as a duplicate of C
+- **When** C is moved to the backlog
+- **Then** C's task lists the title and link of both A and B
+
+#### Scenario: An archive taken back
+
+- **Given** a restored capture that had been archived as a duplicate
+- **When** the item it duplicated is moved to the backlog
+- **Then** the task does not mention the capture
+
 ## Route to Event
 
 ```meta
@@ -1296,6 +1318,183 @@ The system SHALL refresh the Tasks pane once after a batch is routed, however ma
 - **Given** five picked items
 - **When** they are routed as a batch
 - **Then** the Tasks pane reloads once and shows all their entries
+
+### Requirement: A merge sends only the kept item
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.A_merge_routes_the_kept_item_alone_and_archives_the_others_as_its_duplicates, seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.Without_a_merge_duplicates_are_routed_as_they_always_were]
+```
+
+For each merge turned on in a batch, the system SHALL send only the kept item and, once that item is routed, archive the merged items as its duplicates.
+
+#### Scenario: One thought captured twice
+
+- **Given** a merge that keeps "Read the design doc" over "Read the design docs"
+- **When** the batch is routed
+- **Then** only "Read the design doc" is routed
+- **And** the other is archived as its duplicate
+- **And** the task does not mention it
+
+#### Scenario: The merge left off
+
+- **Given** two near-identical items and no merge turned on
+- **When** the batch is routed
+- **Then** both are routed and neither is archived
+
+### Requirement: A merge moves dependencies onto the kept item
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.A_dependency_on_a_merged_item_is_carried_onto_the_kept_one, seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.Dependencies_from_a_merged_item_are_carried_onto_the_kept_one_for_items_and_tasks_alike, seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.A_carried_dependency_between_the_merged_pair_is_dropped_and_a_carried_loop_is_refused]
+```
+
+The system SHALL count every dependency on or from a merged item as the kept item's, in the plan and in the loop check, and drop one that would make the kept item wait on itself.
+
+#### Scenario: Another item waits on the merged one
+
+- **Given** "Plan the talk" waits on an item merged into "Read the design doc"
+- **When** the batch is routed
+- **Then** "Plan the talk" waits on "Read the design doc"
+
+#### Scenario: The merged item waits on a task
+
+- **Given** a merged item waits on the open task "Ship the parser"
+- **When** the batch is routed
+- **Then** the kept item waits on "Ship the parser"
+
+#### Scenario: The merged item waits on the kept one
+
+- **Given** a merged item waits on the item kept
+- **When** the batch is routed
+- **Then** the kept item waits on nothing
+
+#### Scenario: The move closes a loop
+
+- **Given** the kept item waits on "Plan the talk", which waits on the merged item
+- **When** the batch is routed
+- **Then** it is refused as a loop and nothing is routed
+
+### Requirement: A merged item stays when the kept one is not routed
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.When_the_kept_item_is_not_routed_its_duplicates_stay_in_the_inbox_and_are_named, seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.When_tasks_refuses_the_document_nothing_is_archived_either]
+```
+
+The system SHALL leave a merged item open in the Inbox, and name it as not archived, when its kept item was sent with the batch but did not end up routed.
+
+#### Scenario: The kept item is left out
+
+- **Given** a merge whose kept item has notes the batch cannot carry
+- **When** the batch is routed
+- **Then** both items are still in the Inbox
+- **And** the merged one is named, saying the item it duplicates was not routed
+
+#### Scenario: Tasks refuses the plan
+
+- **Given** a batch with a merge turned on
+- **When** the import refuses the document
+- **Then** nothing is archived and every item is still in the Inbox
+
+### Requirement: An item is kept or merged at most once
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.A_merge_naming_an_item_outside_the_batch_or_the_kept_item_itself_is_ignored]
+```
+
+The system SHALL merge an item only into the first kept item, in batch order, that names it, and ignore a merge naming an item that is not going, the kept item itself, or another merge's kept item.
+
+#### Scenario: An item outside the batch
+
+- **Given** a merge naming an item that is not in the batch
+- **When** the batch is routed
+- **Then** that item is left alone and every item of the batch is routed
+
+#### Scenario: Two merges name one item
+
+- **Given** two merges that both name item C, keeping A and B in that order
+- **When** the batch is routed
+- **Then** C is archived as a duplicate of A alone
+
+## Before you route
+
+```meta
+type: requirements
+related: [.devbook/domain/inbox/features.md#before-you-route, .devbook/domain/inbox/domain.md#dependency-tier]
+```
+
+### Requirement: No dependency between direct duplicates
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.The_proposal_offers_a_duplicate_group_as_a_hint_and_proposes_no_edge_inside_it, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrderingHintTests.No_tier_one_dependency_is_proposed_inside_a_duplicate_group, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrderingHintTests.Only_direct_duplicates_lose_their_edges_so_a_chain_keeps_the_real_one]
+```
+
+The system SHALL propose no dependency between two items of a batch that are [direct duplicates](domain.md#direct-duplicate).
+
+#### Scenario: One naming the other
+
+- **Given** "Read the design doc" and "Read the design docs", whose notes name the first
+- **When** the panel opens
+- **Then** it proposes no dependency between them
+
+#### Scenario: Two duplicates of a third
+
+- **Given** A and B share a link, while B and C have nearly the same title
+- **And** C's notes carry A's link
+- **When** the panel opens
+- **Then** C is still proposed to wait on A
+
+### Requirement: Direct duplicates are offered as one merge
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.The_proposal_offers_a_duplicate_group_as_a_hint_and_proposes_no_edge_inside_it, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrderingHintTests.Items_with_the_same_link_are_one_duplicate_group_kept_in_the_batchs_order, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrderingHintTests.A_group_holds_only_items_that_are_duplicates_of_its_first_item_directly, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxRouteDraftTests.A_merge_starts_off_and_on_it_folds_the_duplicates_into_the_first_and_says_so_in_the_choices]
+```
+
+The system SHALL offer a merge, off until turned on, that keeps an item over every later item of the batch that is its [direct duplicate](domain.md#direct-duplicate), leaving out items already in an earlier merge.
+
+#### Scenario: Two captures of one link
+
+- **Given** two items of a batch with the same source link
+- **When** the panel opens
+- **Then** it offers one merge that keeps the first, turned off
+
+#### Scenario: A duplicate of a duplicate
+
+- **Given** a batch of A, B and C, in that order
+- **And** A and B share a link, while B and C have nearly the same title
+- **When** the panel opens
+- **Then** the only merge offered is of A with B
+
+### Requirement: A title counts only in full and when long enough
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.ProposeBatchTests.A_selection_is_proposed_with_a_fresh_tag_its_routable_items_and_their_dependencies, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.A_title_of_one_word_or_under_eight_characters_is_too_short_to_name, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.A_title_is_only_named_as_whole_words, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.Two_items_with_the_same_title_do_not_wait_on_each_other]
+```
+
+The system SHALL propose a dependency from a title only when that title has at least two words and eight characters, appears as whole words in the waiting item's title or notes, and is not that item's own title.
+
+#### Scenario: The title in the notes
+
+- **Given** "Set up the pipeline" and an item whose notes say "Once we set up the pipeline"
+- **When** the panel opens
+- **Then** the second is proposed to wait on the first
+
+#### Scenario: A short title
+
+- **Given** an item titled "Fix bug" and another whose notes say "fix bug"
+- **When** the panel opens
+- **Then** no dependency is proposed
+
+#### Scenario: Part of a longer word
+
+- **Given** "Set up the pipe" and an item whose notes say "we set up the pipeline"
+- **When** the panel opens
+- **Then** no dependency is proposed
 
 ## Route to Brain
 

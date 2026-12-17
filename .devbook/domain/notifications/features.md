@@ -105,7 +105,7 @@ made offline goes once the phone is back online. Dismiss
 [acknowledges an alert through its owner](requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner).
 [Two filters narrow the pager](requirements.md#requirement-the-phone-filters-its-notifications-by-system-and-repository).
 A push brings each new or changed notification to the tray, where a short question
-is answered in place. The phone's screens are in [Owner screens](context.md#owner-screens).
+is [answered in place](requirements.md#requirement-a-reply-from-the-tray-is-queued-like-one-made-in-the-app). The phone's screens are in [Owner screens](context.md#owner-screens).
 
 ## Asking from the contexts
 

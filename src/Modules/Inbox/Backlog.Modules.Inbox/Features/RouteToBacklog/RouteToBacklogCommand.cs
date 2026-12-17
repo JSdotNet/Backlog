@@ -20,32 +20,11 @@ public sealed record RouteToBacklogCommand(
     InboxWaitingForDto? WaitingFor = null);
 
 /// <summary>
-/// The order of the two writes is the decision here. Tasks is asked first and
-/// the item is only marked routed once Tasks has answered with ids, so a
-/// failure on the far side leaves the item exactly as it was — unrouted, still
-/// in the queue, and free to be tried again. The reverse order would leave an
-/// item claiming entries that were never made. The cost is the opposite gap: a
-/// crash between the two writes leaves entries with a source id and an item that
-/// does not know about them, which the person can see in the backlog and which
-/// routing again would only duplicate. The aggregate refuses a second routing,
-/// so that case surfaces as an error rather than a second set of entries.
-/// <para>
-/// An item that arrived with files hands its folder to every entry it becomes,
-/// as the entry's attachment, so the file goes where the work goes. The folder,
-/// not the files: a task points at one place (Work's <c>Attachment</c>), and the
-/// item's folder holds exactly its files. Handed on whether or not every file
-/// arrived — the folder is still where they belong, and a Retry on the item
-/// fills it in.
-/// </para>
-/// <para>
-/// The captures archived as duplicates of the item, at any distance down the
-/// chain — "keep one, attach the other" — go with it as facts, title and link, and the adapter writes them on
-/// the entry. Read at route time rather than copied onto the kept item when the
-/// duplicate was archived: only a note changes after it is captured
-/// (<c>domain.md#content-kind</c>), and the restore that undoes the archive
-/// clears the link, so an undone attach is simply not carried.
-/// </para>
+/// Makes the item's entries and then marks it routed. Tasks is asked first, so a failure there leaves the
+/// item unrouted and free to retry; a crash between the two writes leaves entries the item does not know of.
+/// The item's attachment folder goes with it whether or not every file arrived: a Retry fills it in.
 /// </summary>
+/// <remarks>Duplicates carried along: .devbook/domain/inbox/requirements.md#requirement-archived-duplicates-go-with-the-item</remarks>
 public sealed class RouteToBacklogCommandHandler(
     IInboxItemRepository items,
     IInboxBacklogTarget target,
