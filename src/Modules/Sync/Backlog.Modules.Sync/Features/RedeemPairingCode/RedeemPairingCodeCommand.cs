@@ -18,24 +18,10 @@ namespace Backlog.Modules.Sync.Features.RedeemPairingCode;
 public sealed record RedeemPairingCodeCommand(string Code, string DeviceName, string? PublicKey = null);
 
 /// <summary>
-/// Trades a live code for a registration credential under the code's owner.
-/// <para>
-/// There is no per-code attempt counter, and that is a decision rather than an
-/// omission. Codes are stored by hash, so a wrong guess hashes to nothing we
-/// hold: there is no code to attribute the failure to and none to burn, and a
-/// counter on the code somebody was actually aiming at could only ever be
-/// incremented by somebody who already had it right. What limits guessing is
-/// the search itself — thirty-one symbols over eight characters is about
-/// 8.5 x 10^11 codes, against a window of ten minutes and a single-use code —
-/// so a cap would add a field and a branch without adding a bound.
-/// </para>
-/// <para>
-/// A per-IP rate limiter is the control that would help against a caller trying
-/// this in bulk, and it is deliberately not in this slice: it belongs at the
-/// edge, in front of every anonymous endpoint rather than inside one handler,
-/// and it is not built yet.
-/// </para>
+/// Trades a live code for a device under the code's owner: bound to the key it sent, or with a
+/// registration credential when it sent none. A wrong code is refused and counted nowhere.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-wrong-pairing-code-counts-against-no-code</remarks>
 public sealed class RedeemPairingCodeCommandHandler(
     IPairingCodeStore codes,
     IDeviceRegistry devices,

@@ -87,31 +87,11 @@ public sealed class TaskSyncSession
     }
 
     /// <summary>
-    /// Starts the progress over when it was recorded for a different identity.
-    /// <para>
-    /// The watermark says what one owner's replica has accepted from this
-    /// device, and the cursor is signed for one owner. Neither survives the
-    /// device becoming somebody else — which is what forgetting the credential and
-    /// registering or pairing again does — yet the file that holds them is not
-    /// tied to the credential and used to sit untouched through it. The result
-    /// was a device that joined a new owner, re-sent only what it had edited
-    /// since, and left the new replica without everything it had pushed to the old
-    /// one: a second machine pairing in saw a fraction of the first one's tasks
-    /// and none of its sessions, with nothing anywhere to say why.
-    /// </para>
-    /// <para>
-    /// The cursor half healed itself — the service refuses a cursor signed for
-    /// another owner and the pull starts over — which is exactly why the push half
-    /// went unnoticed. Both are reset here so the two cannot disagree again, and a
-    /// state with no identity recorded at all is reset too: it predates this
-    /// check, and a watermark of unknown provenance is the gap, not a saving.
-    /// </para>
-    /// <para>
-    /// Called at the top of both halves rather than once in
-    /// <see cref="SyncAsync"/>, because a caller may run either alone and the
-    /// invariant is the state's, not the exchange's.
-    /// </para>
+    /// Starts the watermark and the cursor over together when they were recorded for a different
+    /// identity, or for none; does nothing while no credential is stored. Called at the top of
+    /// both halves rather than once in <see cref="SyncAsync"/>, because a caller may run either alone.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-sync-progress-belongs-to-one-owner-and-device</remarks>
     private void ReconcileIdentity()
     {
         if (_credentials.Current is not { } me) return;
