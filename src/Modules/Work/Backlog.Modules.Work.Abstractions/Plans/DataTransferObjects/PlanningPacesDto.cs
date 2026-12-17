@@ -3,16 +3,11 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
 /// <summary>
-/// Every pace the roadmap can place a plan by, and which one it is using.
-/// <para>
-/// A measured pace is <c>null</c> when nothing with an estimate was finished in its
-/// stretch: a pace of zero has no length to draw, so it is not offered rather than
-/// offered as nothing. A measured pace is used whenever there is one — the chosen
-/// stretch, the last two weeks when none was chosen, otherwise the first stretch that
-/// measured something — and <see cref="Manual"/>, the one typed pace at the top of
-/// the roadmap, only when none did; <see cref="FellBack"/> says so.
-/// </para>
+/// Every pace the roadmap can place a plan by, and which one it is using
+/// (<see cref="InEffect"/>). A measured pace is <c>null</c> when nothing with an estimate was
+/// finished in its stretch: a pace of zero has no length to draw.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-the-pace-in-use-is-the-first-one-that-applies</remarks>
 /// <param name="Manual">The pace the reader typed, in story points a week — the
 /// fallback every scope shares. Always positive.</param>
 /// <param name="LastTwoWeeks">Effort finished in the last 14 days, over the working hours
@@ -66,10 +61,9 @@ public sealed record PlanningPacesDto(
     public static IReadOnlyList<PaceSource> Stretches { get; } =
         [PaceSource.LastTwoWeeks, PaceSource.LastFourWeeks, PaceSource.LastEightWeeks];
 
-    /// <summary>The pace placement reads: the scope's own pace when it was set by
-    /// hand, otherwise the chosen stretch when it measured something, otherwise the
-    /// first stretch that did, otherwise the typed pace. No stretch chosen reads as
-    /// the last two weeks.</summary>
+    /// <summary>The source of the pace placement reads; <see cref="PaceSource.Manual"/> when the
+    /// typed pace is in use because no stretch measured anything.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-the-pace-in-use-is-the-first-one-that-applies</remarks>
     public PaceSource InEffect
     {
         get

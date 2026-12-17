@@ -30,14 +30,9 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// <see cref="WorkMcpTools.Work"/> is: the backlog is not switchable.
 /// </para>
 /// <para>
-/// <b>There is no delete tool, and its absence is a decision.</b>
-/// <see cref="ITaskItems.DeleteAsync"/> exists and is never reached from this
-/// assembly. A session that has misunderstood an instruction can undo a status
-/// change, a comment and a link by making the opposite request; a deleted entry
-/// is gone from every device the moment the tombstone replicates, and no
-/// sequence of tool calls brings it back — only a person restoring the change
-/// set in the Changes surface does. <c>TrackerToolsTests</c> holds the
-/// absence rather than leaving it to be noticed.
+/// <b>There is no delete tool, on purpose</b>
+/// (<c>.devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</c>):
+/// <see cref="ITaskItems.DeleteAsync"/> is never reached from this assembly.
 /// </para>
 /// <para>
 /// <b>An instance per call</b>, for the reason <see cref="WorkTools"/> states at

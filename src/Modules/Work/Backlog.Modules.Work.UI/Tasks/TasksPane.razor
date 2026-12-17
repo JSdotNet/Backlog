@@ -5714,42 +5714,10 @@
         new("yearly", "Yearly")
     ];
 
-    /// <summary>Every other entry in view, by id and title. Its own row is left
-    /// out: an entry that waits on itself is a cycle of one, and while the model
-    /// names cycles rather than breaking them there is no reason to make this one
-    /// a click away.
-    /// <para>
-    /// Repository-authored rows are left out too, for the same reason no picker is
-    /// offered on one: with no id there is nothing an <c>after:</c> token could
-    /// name them by.
-    /// </para>
-    /// <para>
-    /// Done rows are left out too. A finished predecessor cannot block, so
-    /// offering one would let a reader write down a wait that TaskChain silently
-    /// drops the moment it resolves the chain — the picker would look like it
-    /// worked and the list row would look like it did not.
-    /// </para>
-    /// <para>
-    /// What is <em>not</em> left out is anything the list's own filters are
-    /// hiding: the candidates come from every row, not from the filtered ones. A
-    /// chain is a fact about the work, not about what the reader happens to be
-    /// looking at, and the repository, status, area and My Day filters are all
-    /// about the second. Reading one repository and finding that the entry it
-    /// waits on has become unnameable would make a true chain unwritable for no
-    /// reason the reader could see.
-    /// </para>
-    /// <para>
-    /// Which puts every entry in the product in one list, so the list is
-    /// sectioned by where each one is filed — its repository, falling back to the
-    /// bare area for an entry targeting nothing configured. The reader's own
-    /// repository leads, because the entry being edited is almost always waiting
-    /// on something beside it; then the rest of the
-    /// configured repositories in the order they were configured, so the
-    /// sections read in the same order as the repository switcher; then the plain
-    /// areas nobody configured; then the entries filed nowhere. A repository with
-    /// no candidate draws no heading at all — the sections come out of walking
-    /// the options, so an empty one never exists to be drawn.
-    /// </para></summary>
+    /// <summary>The entries <paramref name="row"/> can be made to wait for, as id and title under the
+    /// section each is filed in. Read from every row rather than the filtered ones. A row with no id is
+    /// left out, since no <c>after:</c> token could name it.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-dependency-picker-offers-every-other-open-entry</remarks>
     private IReadOnlyList<SelectorOption> DependencyOptions(EntryRow row)
     {
         var candidates = State.Rows

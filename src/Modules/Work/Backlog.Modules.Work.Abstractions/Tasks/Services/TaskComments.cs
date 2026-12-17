@@ -23,29 +23,10 @@ public static class TaskComments
     /// <summary>Asked when a line of the comment would become structure.</summary>
     public const string NotProseCode = "comment.not_prose";
 
-    /// <summary>
-    /// The line shapes a comment may not contain, because in this product the
-    /// text <em>is</em> the entry: a comment is spliced into the note region,
-    /// which sits above the entry's own chapters, so a line the parser reads as
-    /// structure becomes structure.
-    /// <para>
-    /// Three of them, and they fail in two different directions. A heading is the
-    /// loud one — <c>##</c> and <c>###</c> become sub-items, and a bare <c>#</c>
-    /// starts a whole new entry when the text is re-parsed
-    /// (<see cref="EntryTextParser.SplitSegments"/>) — and a <c>- [ ]</c> line
-    /// becomes a sub-item the same way. An opening fence is the quiet one: it adds
-    /// nothing and instead <em>swallows</em>, because <c>LocateSubItems</c> tracks
-    /// fences, so one unmatched <c>```</c> in a note turns every real chapter
-    /// below it into fenced prose. Both make a note a structural edit nobody
-    /// asked for.
-    /// </para>
-    /// <para>
-    /// Refused rather than escaped, and that is the decision. Indenting the line
-    /// out of the grammar would make it a code block; stripping the marker would
-    /// store something other than what the caller said. A tag is not a heading
-    /// and stays allowed — <c>#deploy</c> has no space after the hash.
-    /// </para>
-    /// </summary>
+    /// <summary>The line shapes a comment may not contain: a heading, a checklist item and an opening
+    /// fence, which would swallow every chapter below it. Refused rather than escaped, so the entry
+    /// never stores something other than what the caller said. <c>#deploy</c> is a tag, not a heading.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-comment-cannot-change-a-tasks-steps</remarks>
     private static readonly Regex Structure = new(
         @"^(?:#{1,6}[ \t]|[-*][ \t]+\[[ xX]\][ \t]|```)",
         RegexOptions.Compiled);

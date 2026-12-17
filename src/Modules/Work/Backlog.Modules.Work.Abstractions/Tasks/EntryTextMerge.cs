@@ -7,22 +7,12 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 public sealed record EntryTextMergeResult(string Text, bool Overlapped);
 
 /// <summary>
-/// Carries a write somebody else made to an entry onto the reader's own edit of
-/// it: a line-wise three-way merge of the entry text.
-/// <para>
-/// An entry is saved whole — the text is the entry — so an edit built on the text
-/// as it stood before another writer's change would put that older text back and
-/// erase the change. Given the text both edits started from, the change each one
-/// made is known, and the two can be applied together. Where they touched
-/// different lines, both land. Where one only added lines around what the other
-/// rewrote — an agent's dated comment appended to the paragraph the reader is
-/// still typing at the end of — the addition is carried onto the rewrite. Where
-/// both rewrote the same lines differently nothing can be chosen for the reader,
-/// so both versions are kept, the reader's first, and the result says so; except
-/// on the title and metadata lines, which are one line each by grammar and would
-/// turn into body text if doubled, where the reader's version stands.
-/// </para>
+/// Carries a write somebody else made to an entry onto the reader's own edit of it: a line-wise
+/// three-way merge of the entry text. An entry is saved whole, so an edit built on the older text
+/// would otherwise erase the other writer's change. Lines one side only added around what the
+/// other rewrote are carried onto the rewrite.
 /// </summary>
+/// <remarks>Rules: .devbook/domain/work/requirements.task.md#saving-one-task-from-two-places</remarks>
 public static class EntryTextMerge
 {
     /// <summary>The title line and the metadata line under it.</summary>
