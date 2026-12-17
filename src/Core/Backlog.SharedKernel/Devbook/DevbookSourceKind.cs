@@ -1,20 +1,11 @@
 namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
-/// Which of the two places a resolved devbook folder came from.
-/// <para>
-/// It rides on the location rather than being asked of the settings again,
-/// because the question every caller actually has is not "how is this repository
-/// configured?" but "may I write to the folder I was just handed?" — and only
-/// the resolution knows that. A repository configured to read a branch but
-/// holding a clone still resolves to the branch; a repository configured for its
-/// local folder with no clone on this machine still resolves to the branch.
-/// </para>
-/// <para>
-/// <see cref="LocalFolder"/> is the default on <c>DevbookFolderLocation</c>
-/// so that every construction predating branch loading — the test fakes —
-/// keeps meaning what it meant: a real folder somebody may edit.
-/// </para>
+/// Which of the two places a resolved devbook folder came from (local ADR 0008).
+/// It rides on the location because only the resolution knows whether the folder
+/// handed over may be written: a configured local folder with no clone here still
+/// resolves to the branch. <see cref="LocalFolder"/> is the default on
+/// <c>DevbookFolderLocation</c>, so a construction that names none is an editable folder.
 /// </summary>
 public enum DevbookSourceKind
 {

@@ -1,16 +1,12 @@
 namespace Backlog.SharedKernel.Storage;
 
 /// <summary>
-/// Where a per-user file lives under <see cref="Environment.SpecialFolder.LocalApplicationData"/>.
-/// Two folders, because the stores already use two and every file has to stay where it is:
-/// <see cref="Shared"/> is <c>Backlog</c> in every build, so a Debug head and the installed
-/// app read the same settings file; <see cref="Head"/> is <c>Backlog.Debug</c> for a Debug
-/// build and <c>Backlog</c> for a Release one, so a Debug head never reads the installed
-/// app's workspace, device identity or logs.
+/// Where a per-user file lives under <see cref="Environment.SpecialFolder.LocalApplicationData"/>:
+/// <see cref="Shared"/> for every build, <see cref="Head"/> for what a Debug head must never share.
 /// </summary>
 /// <remarks>
-/// The folder names are persisted locations: renaming either one strands every settings
-/// file written under it.
+/// Rule: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync. The folder names are
+/// persisted locations: renaming either strands every file written under it.
 /// </remarks>
 public static class AppDataPaths
 {

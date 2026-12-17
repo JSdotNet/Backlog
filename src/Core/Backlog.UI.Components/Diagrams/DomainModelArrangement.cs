@@ -29,12 +29,11 @@ public sealed record DomainModelIdentity(string Title, string Kind, IReadOnlyLis
 
 /// <summary>A type the aggregate holds only by identity, so it sits outside the
 /// band: one per type, however many attributes point at it.</summary>
-/// <param name="Owner">The band member the line or attribute is on: the root,
-/// unless a part draws a dashed line of its own.</param>
-/// <param name="Target">The type pointed at: the class a dashed line reaches, the
-/// chapter an id attribute names, or failing both the attribute's stem in words.</param>
-/// <param name="Multiplicity">How many the aggregate holds: the line's, else
-/// <c>0..*</c> for a list of ids and <c>0..1</c> for one.</param>
+/// <param name="Owner">The band member the line or attribute is on: the root, unless a
+/// part draws a dashed line of its own.</param>
+/// <param name="Target">The type pointed at: a dashed line's class, an id attribute's
+/// chapter, else the attribute's stem in words.</param>
+/// <param name="Multiplicity">The line's, else <c>0..*</c> for a list of ids, <c>0..1</c> for one.</param>
 /// <param name="Label">The dashed line's label, when a line drew it.</param>
 /// <param name="Via">The attributes that hold the ids, as written.</param>
 /// <param name="Chapter">The chapter the target is, when one names it.</param>

@@ -184,19 +184,9 @@
 
     /// <summary>
     /// The repository-relative path of the knowledge document this pane is showing,
-    /// carrying its area folder. Forwarded verbatim to
-    /// <c>MarkdownView.DevbookDocumentPath</c>, which is what a relative link in
-    /// the body resolves against.
-    ///
-    /// <para>Separate from <see cref="Path"/> rather than read off it, for two
-    /// reasons. The path beside the name is what the header prints, and an area
-    /// spells that however it likes — arc42 names a chapter
-    /// <c>08-concepts.md</c>, relative to its own folder, and resolving a link
-    /// against that would put every one of them in a folder that does not exist.
-    /// And a pane showing a file has a path whether or not the file is knowledge at
-    /// all, so reading the link rules off it would turn them on for an instruction
-    /// file, a source file and a log. Both are opt-in, and a host that means it
-    /// says so.</para>
+    /// carrying its area folder, forwarded to <c>MarkdownView.DevbookDocumentPath</c> for
+    /// relative links. Not read off <see cref="Path"/>: an area prints that relative to its
+    /// own folder, and a non-knowledge file must not turn the link rules on.
     /// </summary>
     [Parameter]
     public string? DevbookDocumentPath { get; set; }
@@ -221,35 +211,17 @@
     public string? Body { get; set; }
 
     /// <summary>The body, rendered by the host instead of by this component: an
-    /// editor, or anything else the two built-in shapes cannot be.
-    /// <para>
-    /// It lands inside the same scroll region, under the same header, so the
-    /// pane still says which file this is and still keeps its identity on the
-    /// screen while the content moves. What is inside is the host's: the
-    /// name-driven choice between markdown and code is not consulted, the file
-    /// is not parsed, and nothing here writes, saves or reports a change.
-    /// </para>
-    /// <para>
-    /// Omit it and this behaves exactly as it always has.
-    /// </para>
-    /// </summary>
+    /// editor, or anything else the two built-in shapes cannot be. It lands inside the
+    /// same scroll region, under the same header; the file is not parsed, and nothing
+    /// here writes, saves or reports a change. Null renders the file itself.</summary>
     [Parameter]
     public RenderFragment? BodyContent { get; set; }
 
     /// <summary>
-    /// The writable body, shown while <see cref="Editing"/> and not before.
-    /// <para>
-    /// The difference from <see cref="BodyContent"/> is when it is on screen, and
-    /// that difference is the whole of the Edit button: a host that supplies this
-    /// gets the file rendered — status, diagrams, chapter copies, comments — until
-    /// a reader asks to write, and its own editor from then on. A host that
-    /// supplies <see cref="BodyContent"/> is rendering the body in both states, as
-    /// it always did.
-    /// </para>
-    /// <para>
-    /// Everything about the writing is still the host's, exactly as described
-    /// above. This only decides which of the two is drawn.
-    /// </para>
+    /// The writable body, shown while <see cref="Editing"/> and not before: the file is
+    /// rendered until a reader presses Edit, and the host's editor from then on.
+    /// <see cref="BodyContent"/>, by contrast, is drawn in both states. The writing is
+    /// the host's.
     /// </summary>
     [Parameter]
     public RenderFragment? EditBodyContent { get; set; }
@@ -377,13 +349,8 @@
     /// <summary>
     /// Whether a status is drawn here at all — the file's own beside its name,
     /// and every chapter's beside its heading — with the decision state that
-    /// qualifies it. On by default.
-    /// <para>
-    /// One switch for both tiers, for the reason <see cref="CanEditDevbookStatus"/>
-    /// gives. Where that one keeps the status and takes away the select, this takes
-    /// the status away: a host whose status display is switched off passes false,
-    /// and the names, headings, sync directions and fields stay.
-    /// </para>
+    /// qualifies it. On by default. Off takes the status away and leaves the names,
+    /// headings, sync directions and fields.
     /// </summary>
     [Parameter]
     public bool ShowDevbookStatus { get; set; } = true;
@@ -391,15 +358,10 @@
     /// <summary>
     /// The file's subject state, when it is a decision or debt record and the
     /// host keeps one: read from the subject store, never from the file, and drawn
-    /// beside the file's name with its status — so <see cref="ShowDevbookStatus"/>
-    /// off takes it away too.
-    /// <para>
-    /// Not held to <see cref="CanEditDevbookStatus"/>. Setting a subject's state
-    /// writes no file, so a branch snapshot — which takes the status select away
-    /// because the next fetch would discard the write — still offers the state's
-    /// options. Whether it offers any is the state's own
-    /// <see cref="MetadataSubjectState.Options"/>.
-    /// </para>
+    /// beside the file's name with its status, so <see cref="ShowDevbookStatus"/>
+    /// off takes it away too (local ADR 0044). Not held to
+    /// <see cref="CanEditDevbookStatus"/>, since setting it writes no file; its
+    /// <see cref="MetadataSubjectState.Options"/> say what it offers.
     /// </summary>
     [Parameter]
     public MetadataSubjectState? DevbookSubject { get; set; }
@@ -411,32 +373,17 @@
 
     /// <summary>
     /// Whether the file's leading YAML frontmatter is drawn as a strip under the
-    /// header: what the file says it is about, the globs and tools it names, and
-    /// every other key it states as a plain row.
-    /// <para>
-    /// Off by default, like every other reading of the file's own text here. With
-    /// it on, the body is given the text <em>without</em> the block, so a reader
-    /// is not shown the same lines twice — once as facts and once as the divider
-    /// and run-together paragraph markdown makes of them. Every key is drawn,
-    /// which is what makes that removal safe: nothing leaves the body that the
-    /// strip does not show. A block that states nothing is drawn as nothing and
-    /// left in the body exactly as it was. A body the host supplies is never
-    /// touched; see <see cref="FrontmatterSource"/>.
-    /// </para>
+    /// header, every key as a row; off by default. With it on, the body is given the text
+    /// without the block, so no line shows twice; a block that states nothing stays in the
+    /// body. A host-supplied body is never touched; see <see cref="FrontmatterSource"/>.
     /// </summary>
     [Parameter]
     public bool ShowFrontmatter { get; set; }
 
     /// <summary>
-    /// Which text the frontmatter is read from. Null — the default — reads
-    /// <see cref="Body"/>, which is the answer whenever this component is
-    /// rendering the body itself.
-    /// <para>
-    /// It exists for the host that supplies <see cref="BodyContent"/>: the body is
-    /// then the host's, <see cref="Body"/> is null, and the file's text is still
-    /// something the host knows. Handing it in here says what the file is about
-    /// without making this component responsible for what the host is drawing.
-    /// </para>
+    /// Which text the frontmatter is read from. Null, the default, reads
+    /// <see cref="Body"/>; a host that supplies <see cref="BodyContent"/>, and so passes
+    /// no <see cref="Body"/>, hands the file's text in here.
     /// </summary>
     [Parameter]
     public string? FrontmatterSource { get; set; }
@@ -470,8 +417,8 @@
     [Parameter]
     public Func<int, string, int, RenderFragment?>? ChapterInsert { get; set; }
 
-    /// <summary>Remarks against the file's blocks. Empty — the default — renders
-    /// the file exactly as it did before comments existed.</summary>
+    /// <summary>Remarks against the file's blocks. Empty, the default, draws no
+    /// remarks.</summary>
     [Parameter]
     public IReadOnlyList<MarkdownComment> Comments { get; set; } = [];
 
@@ -487,21 +434,11 @@
 
     /// <summary>
     /// A digest of what the block at <paramref name="index"/> says, for a host
-    /// that wants to anchor a remark to the passage rather than to the number.
-    /// <para>
-    /// It lives here rather than travelling with <see cref="OnAddComment"/>
-    /// because this is where the block list actually is. The host holds the
-    /// file's whole text, frontmatter and all; the blocks a remark is indexed
-    /// against are parsed from the body alone, and only after this view has
-    /// decided whether the frontmatter is being shown. A host that re-parsed
-    /// its own copy would be numbering a different list.
-    /// </para>
-    /// <para>Null when the index names no block, or when the block has no text
-    /// worth digesting.</para>
+    /// that anchors a remark to the passage rather than the number; null when the index
+    /// names no block or the block has no text worth digesting. Here, because only this
+    /// view knows the block list after its frontmatter decision.
     /// </summary>
-    /// <remarks>Reads the blocks as they stand. They are reparsed in
-    /// <c>OnParametersSet</c>, so by the time a reader has pressed the
-    /// affordance on one they are the blocks being looked at.</remarks>
+    /// <remarks>Reads the blocks as they stand, reparsed in <c>OnParametersSet</c>.</remarks>
     public string? BlockDigestAt(int index) => MdBlockDigest.Of(_blocks, index - _frontmatterBlocks);
 
     [Parameter]
@@ -521,20 +458,10 @@
     [Parameter]
     public EventCallback OnRemoveResolvedComments { get; set; }
 
-    /// <summary>What the body is written in. Null — the default — reads it from
-    /// <see cref="Name"/>, which is what a reader goes on too.
-    /// <para>
-    /// Set it for a file whose name cannot say: a snippet with no name, a
-    /// <c>Dockerfile</c>, an extension this product spells its own way. Pass
-    /// <c>markdown</c> to ask for prose back from a file whose extension would
-    /// otherwise have made it code.
-    /// </para>
-    /// <para>
-    /// A language the highlighter has no grammar for still renders as code, in
-    /// one colour — the same bargain CodeView makes. Losing the colour is not a
-    /// reason to lose the line numbers and reflow the file as prose.
-    /// </para>
-    /// </summary>
+    /// <summary>What the body is written in. Null, the default, reads it from
+    /// <see cref="Name"/>. Set it for a file whose name cannot say; pass <c>markdown</c> to
+    /// get prose back. A language with no grammar still renders as code, in one colour,
+    /// as CodeView does.</summary>
     [Parameter]
     public string? Language { get; set; }
 
@@ -644,20 +571,9 @@
 
     /// <summary>
     /// The file's own metadata block — the fence under the title that opens it —
-    /// when a host asked for records at all. Nothing is read otherwise, for the
-    /// reason the frontmatter is not.
-    /// <para>
-    /// Read from the text and not from <see cref="_blocks"/>, because there are
-    /// none whenever the host is drawing the body itself: the moment a reader
-    /// presses Edit the parse is skipped, and the header is exactly the part that
-    /// must not lose the file's status then. <see cref="MarkdownFileMetadata"/>
-    /// answers the same question either way, so the read view can stop drawing
-    /// this fence on the strength of a reading made here.
-    /// </para>
-    /// <para>
-    /// Only where the body is markdown. A <c>#</c> at the top of a <c>.cs</c> file
-    /// is a comment, and this pane never reads a code file as markdown.
-    /// </para>
+    /// when a host asked for records and the body is markdown. Read from the text, not
+    /// <see cref="_blocks"/>: there are none while the host draws the body, and the header
+    /// must keep the file's status while a reader edits.
     /// </summary>
     private void ReadFileRecord()
     {
@@ -713,20 +629,9 @@
 
     /// <summary>
     /// The mark the header's name leads with: what kind of <c>.domain</c> file this
-    /// is, drawn as the glyph for it. Nothing at all in every other case, and
-    /// nothing is the common case.
-    ///
-    /// <para>Named, and with the tooltip declined, on exactly the terms a chapter
-    /// heading takes it — see <c>MarkdownView.ChapterMark</c>. The row that used to
-    /// state this is gone from the strip, so the mark is the only place the fact is
-    /// left, and a listener has to be able to reach it; a <c>title</c> would put the
-    /// word back into the name's own text, which is the one thing the header's
-    /// <c>h3</c> may not gain.</para>
-    ///
-    /// <para>Not the same as <see cref="Kind"/>. That is a phrase the host wrote for
-    /// a reader — "Structural model", "Path-specific instructions" — and it is
-    /// printed on the detail line; this is the file's own <c>type</c> field, read
-    /// out of the block under its title.</para>
+    /// is, drawn as the glyph for it; nothing in every other case. Named, with no tooltip,
+    /// as <c>MarkdownView.ChapterMark</c> is, since the strip drops the row and the
+    /// <c>h3</c> must not gain the word. The file's own <c>type</c>, not <see cref="Kind"/>.
     /// </summary>
     private RenderFragment? FileTypeMark =>
         _fileType is null
@@ -800,27 +705,9 @@
 
     /// <summary>
     /// The file's text as this pane reads it: the body, or the body without the
-    /// frontmatter the strip above it is showing.
-    /// <para>
-    /// The strip is showing those lines, so the body is not: read as markdown they
-    /// are a divider and a run-together paragraph of <c>key: value</c>, and a
-    /// reader would meet the same facts twice, the second time as noise. The
-    /// strip's own reading, not a second one, so the two cannot disagree — the
-    /// record hands back the text unchanged whenever it has nothing to show, which
-    /// is what makes "nothing is hidden that is not shown" hold for every block.
-    /// </para>
-    /// <para>
-    /// A host that named a different text is the one case where they can come
-    /// apart, and there the body keeps everything: the strip is then describing
-    /// something other than what is on screen here, and lines taken out on the
-    /// strength of that would be hidden by a strip that never showed them.
-    /// </para>
-    /// <para>
-    /// One expression, because two readings depend on it. The blocks are parsed
-    /// from this text and the file's own metadata record is read from it, and a
-    /// header describing text the body is not showing would be worse than no
-    /// header at all.
-    /// </para>
+    /// frontmatter the strip above it is showing, so no fact is met twice. The strip's own
+    /// reading, so the two cannot disagree; a host that named a different text keeps the
+    /// whole body. The blocks and the file's record are both read from this one text.
     /// </summary>
     private string? BodyMarkdown =>
         StripsFrontmatter ? _frontmatter.Body : Body;
@@ -847,9 +734,8 @@
         return MarkdownPreview.ParseDocument(whole[..(whole.Length - rest.Length)]).Count;
     }
 
-    /// <summary>The remarks, counted from the first block the body draws. One left
-    /// on the frontmatter itself, back when it was drawn as body, hangs off the first
-    /// block rather than off nothing.</summary>
+    /// <summary>The remarks, counted from the first block the body draws. One anchored
+    /// on the frontmatter itself hangs off the first block rather than off nothing.</summary>
     private IReadOnlyList<MarkdownComment> BodyComments => _frontmatterBlocks == 0
         ? Comments
         : [.. Comments.Select(comment => comment with { BlockIndex = Math.Max(0, comment.BlockIndex - _frontmatterBlocks) })];
@@ -967,36 +853,16 @@
 
     /// <summary>
     /// Whether the thing on screen is specifically the host's <em>editing</em>
-    /// body — the one a reader got to by pressing Edit.
-    /// <para>
-    /// Derived from <see cref="SuppliedBody"/> rather than restated, because that
-    /// property already encodes the precedence: comparing beats editing, and
-    /// editing beats the body a host supplies for both modes. Asking whether the
-    /// fragment that won is the editing one answers all three questions at once,
-    /// and cannot drift from the fragment actually rendered the way a second copy
-    /// of the rules would.
-    /// </para>
-    /// <para>
-    /// <see cref="BodyContent"/> is deliberately not this, even while
-    /// <see cref="Editing"/>. A host supplies that in every mode and this
-    /// component has no idea whether it is an editor, a picture or a table —
-    /// stretching it on the strength of a flag that says nothing about what is
-    /// inside it would be sizing somebody else's content by guesswork.
-    /// </para>
+    /// body — the one a reader got to by pressing Edit. Derived from
+    /// <see cref="SuppliedBody"/>, which holds the precedence, so it cannot drift. Never
+    /// <see cref="BodyContent"/>: this component cannot know whether that is an editor.
     /// </summary>
     private bool ShowsEditBody => EditBodyContent is { } editor && ReferenceEquals(SuppliedBody, editor);
 
     /// <summary>
-    /// Whether a way into editing is actually offered.
-    /// <para>
-    /// <see cref="CanEdit"/> is permission, and permission alone is not enough:
-    /// pressing the button has to do something. It does when there is a writable
-    /// body to switch to, and it does when a host is listening — a host that holds
-    /// <see cref="Editing"/> can swap its own <see cref="BodyContent"/> on the way
-    /// through. With neither, the button would announce an edit and then leave the
-    /// same file on the screen, which is the same lie as the checkbox that writes
-    /// nowhere, refused a few paragraphs up.
-    /// </para>
+    /// Whether a way into editing is actually offered: <see cref="CanEdit"/>, and a press
+    /// that does something — a writable body to switch to, or a host listening that can
+    /// swap its own <see cref="BodyContent"/>.
     /// </summary>
     private bool OffersEdit => CanEdit && (EditBodyContent is not null || EditingChanged.HasDelegate);
 
@@ -1018,35 +884,16 @@
         CompareBaselines.Count > 0 && RendersMarkdown && !string.IsNullOrEmpty(Body);
 
     /// <summary>
-    /// Whether a comparison is worth offering, which is a narrower question than
-    /// whether one can be drawn.
-    /// <para>
-    /// <see cref="CanCompare"/> is the second: it decides whether the body may
-    /// show a comparison, and a host that sets <see cref="Comparing"/> for a file
-    /// whose baselines all match still gets a truthful — if empty — reading of it,
-    /// the same bargain <see cref="CanEdit"/> and <see cref="OffersEdit"/> already
-    /// keep. This one decides whether the control appears at all, and the answer
-    /// is no when pressing it would show the reader the file they are already
-    /// looking at.
-    /// </para>
+    /// Whether a comparison is worth offering, narrower than <see cref="CanCompare"/>,
+    /// which decides whether the body may show one: the control is withheld when pressing
+    /// it would show the file the reader is already looking at.
     /// </summary>
     private bool OffersCompare => CanCompare && HasChanges;
 
     /// <summary>
-    /// Whether any baseline has something to say that the file does not already.
-    /// <para>
-    /// A baseline whose text matches the body is not a change, and one the host
-    /// has answered as unavailable is not a change either — it is the absence of a
-    /// version to compare against, which is a reason to withhold the offer rather
-    /// than to make it.
-    /// </para>
-    /// <para>
-    /// A baseline still being read counts, and has to: its text is null because
-    /// nothing has come back yet, not because there is nothing there. Reading a
-    /// committed version costs a process and the host only pays for it when the
-    /// reader asks — so a control that waited for the answer would be waiting for
-    /// the press that produces it, and would never appear.
-    /// </para>
+    /// Whether any baseline has something to say that the file does not already. A
+    /// matching or unavailable baseline is no change. One still being read counts: the
+    /// host reads a committed version only on the press, so waiting would never offer it.
     /// </summary>
     private bool HasChanges => CompareBaselines.Any(baseline =>
         baseline.Unavailable is null && (baseline.Text is null || !SameText(baseline.Text, Body)));

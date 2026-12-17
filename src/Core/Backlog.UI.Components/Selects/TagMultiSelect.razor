@@ -340,10 +340,8 @@
         // surrounding form, so those are the keys the browser swallows — and only
         // those. Which keys is decided in components.js, on the `.tag-select__input`
         // class, and deliberately not here: nothing this handler sets can reach the
-        // browser before the default it wants to stop has already run. It used to
-        // set a flag bound to `@onkeydown:preventDefault`, and the flag was rendered
-        // after this handler returned, so it applied to the *next* key — the arrow
-        // was never prevented and the letter typed after it was eaten.
+        // browser before the default it wants to stop has already run: a flag bound to
+        // `@onkeydown:preventDefault` would render after this handler, on the *next* key.
         switch (e.Key)
         {
             case "ArrowDown":

@@ -9,7 +9,7 @@
     The bytes reach it as a stream turned into a blob URL after the first render,
     never as a data: URI: a recording runs to 24 MB, and in the web harnesses a
     data: URI that size crosses the circuit as one string. Until the URL is back
-    the player is drawn without a source. A file that is no longer there, or one
+    the player is drawn without a source. A file that has gone missing, or one
     that could not be loaded, says so in words instead — never a control that
     will not play. The URL is released when the player goes.
 
@@ -47,7 +47,7 @@ else
     [Parameter, EditorRequired]
     public string AriaLabel { get; set; } = string.Empty;
 
-    /// <summary>What it says when the file is no longer there to play.</summary>
+    /// <summary>What it says when the file is missing from this device.</summary>
     [Parameter]
     public string MissingText { get; set; } = "This recording is not on this device any more.";
 

@@ -53,7 +53,7 @@ public enum AdoptionEvidence
 public sealed record AdoptionHome(string Key, string Name, AdoptionHomeGroup Group, string? Number = null);
 
 /// <summary>One usage on the board.</summary>
-/// <param name="Key">The host's key, handed back when the card is picked.</param>
+/// <param name="Key">The host's key, returned when the card is picked.</param>
 /// <param name="HomeKey">The row it sits in: one home per card.</param>
 /// <param name="Title">Its name.</param>
 /// <param name="Rung">Its column.</param>

@@ -3,20 +3,9 @@ namespace Backlog.UI.Components.Metrics;
 /// <summary>
 /// How a productivity score is worked out from its inputs.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Deliberately a static function of its arguments and nothing else. A score that
-/// depends on hidden state cannot be reproduced, and a score nobody can reproduce
-/// is a number people learn to ignore: given the same components this returns the
-/// same figure, on any machine, in any order.
-/// </para>
-/// <para>
-/// Order-independence is the reason the weighted sum is normalised by the total
-/// weight rather than assuming the weights add to one. A caller adding a fifth
-/// input should not have to rebalance the other four to keep the scale, and a
-/// caller who sets every weight to 1 should get a plain average.
-/// </para>
-/// </remarks>
+/// <remarks>A static function of its arguments alone, so a score is reproducible on any
+/// machine in any order. The weighted sum is normalised by the total weight, so weights
+/// need not add to one and all-1 weights give a plain average.</remarks>
 public static class MetricScoring
 {
     /// <summary>The scale every score is on. Not a percentage of anything — 0 is

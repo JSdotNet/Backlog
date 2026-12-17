@@ -9,41 +9,19 @@ namespace Backlog.UI.Components.Devbook;
 /// <summary>
 /// What a reference written in the prose of a knowledge document renders as, as one
 /// answer the whole product shares.
-///
-/// <para>It lives here rather than inside <c>MarkdownView</c> because that view is
-/// not the only thing rendering a devbook chapter. The arc42 fallback and the
-/// design sections render their own block trees straight through
-/// <see cref="MarkdownRender"/>, and while they passed no hook at all their links
-/// were browser anchors on repository paths — the same bug, in two places the fix
-/// to the view could not reach. A second copy of the rule in each of them would
-/// have been a third and fourth spelling of "is this a chapter", so there is one
-/// spelling and they are handed it.</para>
-///
-/// <para>It also keeps the decision out of the application screens. A panel that
-/// built its own replacement would be hand-rolling an anchor or a button where the
-/// library already draws one — the thing
-/// <c>.github/instructions/ui-components.instructions.md</c> exists to stop — so
-/// what a panel supplies is the two facts only it has: which document is on screen,
-/// and what to do when a reader follows a reference out of it.</para>
+/// <para>Here rather than in <c>MarkdownView</c> because the arc42 fallback and the design
+/// sections render through <see cref="MarkdownRender"/> too; a panel supplies only the
+/// document on screen and what to do when a reader follows a reference.</para>
 /// </summary>
 public static class DevbookInlineTargets
 {
     /// <summary>
-    /// The hook for a document at <paramref name="documentPath"/>.
-    ///
-    /// <para>Always a hook, never null: whether this <em>is</em> a knowledge
-    /// document is the caller's question and not this one's, and a caller that has
-    /// not decided must not pass the hook on at all. The
-    /// <c>MarkdownView</c> that renders both a chapter and an entry's body is the
-    /// one place where that decision lives.</para>
+    /// The hook for a document at <paramref name="documentPath"/>. Never null: whether this
+    /// is a knowledge document is the caller's call, made once in <c>MarkdownView</c>.
     /// </summary>
-    /// <param name="documentPath">The repository-relative path of the document being
-    /// rendered, carrying its area folder. It is what a relative link resolves
-    /// against, so an area-relative spelling would resolve every link in the file
-    /// into a folder that does not exist; a host whose own path is area-relative
-    /// normalises it before handing it over. Null is a document that cannot say
-    /// where it is, which leaves the relative links in it unfollowable rather than
-    /// guessed at.</param>
+    /// <param name="documentPath">The repository-relative path of the document, carrying its
+    /// area folder, which relative links resolve against; a host whose path is area-relative
+    /// normalises it first. Null leaves relative links unfollowable rather than guessed.</param>
     /// <param name="hrefFor">The host's route for a reference, when it has one.</param>
     /// <param name="onNavigate">Raised with the reference a reader followed.</param>
     public static MarkdownRender.MarkdownInlineTarget For(

@@ -4,7 +4,7 @@ namespace Backlog.SharedKernel;
 /// How a surface jumps to another — "Open task", "Open in Devbook" — in the window
 /// it was clicked in (local ADR 0043 §3). One per window: the hosts register it with
 /// the window-state lifetime, so the window whose shell listens is the one that
-/// switches. It replaces the callbacks the shell used to pass each pane.
+/// switches.
 /// </summary>
 public interface ISurfaceNavigator
 {

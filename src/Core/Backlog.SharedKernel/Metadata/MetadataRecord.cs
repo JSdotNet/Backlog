@@ -41,12 +41,9 @@ public sealed record MetadataRecord
     /// technologies use this where <c>related</c> would understate the order.</summary>
     public IReadOnlyList<DevbookReference> DependsOn { get; init; } = [];
 
-    /// <summary>What a backlog item delivers, as references into the domain.
-    ///
-    /// <para>Legacy. <c>implements</c> belongs to <c>.backlog</c>, which the product
-    /// still reads from older checkouts and which the convention is retiring; it is
-    /// parsed so those files keep showing what they say, and it is no longer drawn
-    /// as an edge in the atlas.</para></summary>
+    /// <summary>What a backlog item delivers, as references into the domain. A
+    /// <c>.backlog</c> field, parsed so those files keep showing what they say; never
+    /// drawn as an edge in the atlas.</summary>
     public IReadOnlyList<DevbookReference> Implements { get; init; } = [];
 
     /// <summary>The tracking issue: a URL, or the <c>owner/repo#number</c>
@@ -65,16 +62,9 @@ public sealed record MetadataRecord
 
     /// <summary>
     /// What kind of thing this chapter or file <em>is</em> — <c>aggregate</c>,
-    /// <c>library</c>, <c>context</c> — read from <c>type</c>.
-    ///
-    /// <para>One field, several vocabularies: <c>domain/</c>, <c>tech/</c> and
-    /// <c>ai/</c> each define their own, and <c>arc42/</c> and <c>design/</c>
-    /// define none. Which of them applies is the caller's question, because the
-    /// folder is the caller's fact — <see cref="DevbookSchema.IsKnownType"/>
-    /// answers it given one.</para>
-    ///
-    /// <para>Absent, blank, or <c>null</c> in the file all read back as
-    /// <see langword="null"/>.</para>
+    /// <c>library</c>, <c>context</c> — read from <c>type</c>; absent, blank or
+    /// <c>null</c> reads as <see langword="null"/>. Each folder has its own vocabulary,
+    /// so <see cref="DevbookSchema.IsKnownType"/> judges it given the caller's folder.
     /// </summary>
     public string? Type { get; init; }
 
@@ -97,30 +87,18 @@ public sealed record MetadataRecord
 
     /// <summary>
     /// The application feature flags that deliver a <c>.domain</c> feature
-    /// chapter in the running product, by key.
-    ///
-    /// <para>Plain strings, and explicitly not references: the flag lives in the
-    /// application's own catalog rather than in a devbook folder, so there is no
-    /// chapter to address and the key is never validated here. One chapter may
-    /// name several flags, and one flag may appear on several chapters.</para>
-    ///
-    /// <para>An identity link and not a status mapping. How settled the written
-    /// model is and whether the running behaviour can be relied on are different
-    /// questions, so nothing here infers <see cref="Status"/> from a flag or the
-    /// reverse.</para>
+    /// chapter in the running product, by key. Plain strings, never validated here:
+    /// the flag lives in the app's catalog. An identity link, not a status mapping —
+    /// nothing infers <see cref="Status"/> from a flag or the reverse.
     /// </summary>
     public IReadOnlyList<string> FeatureFlag { get; init; } = [];
 
     /// <summary>
     /// The test cases that assert what this chapter or file claims, each a
     /// <c>&lt;level&gt;:&lt;runner&gt;:&lt;selector&gt;</c> identifier —
-    /// <c>unit:dotnet:Ordering.Domain.Tests.OrderTests</c>.
-    ///
-    /// <para>Plain strings, exactly as authored. Only the first two colons of an
-    /// entry delimit, because a selector routinely carries colons of its own — a
-    /// pytest node id, a <c>file:line</c> — and nothing here splits one further or
-    /// turns it into a reference: like <see cref="Roadmap"/>, an entry is a node
-    /// attribute and never a graph edge.</para>
+    /// <c>unit:dotnet:Ordering.Domain.Tests.OrderTests</c>. Plain strings, as authored:
+    /// only the first two colons delimit, since a selector carries its own, and like
+    /// <see cref="Roadmap"/> an entry is a node attribute, never a graph edge.
     /// </summary>
     public IReadOnlyList<string> Tests { get; init; } = [];
 
@@ -143,8 +121,7 @@ public sealed record MetadataRecord
     /// identifiers of <c>.devbook/arc42/workspace.dsl</c>, as authored. On a
     /// <c>domain/</c> <c>context.md</c>'s file block it is the element that hosts the
     /// context — a container for one that ships as a service, a component of one for
-    /// a module (devbook contract 39, which retired the <c>deployment</c> field it
-    /// replaces).</summary>
+    /// a module (devbook contract 39).</summary>
     public IReadOnlyList<string> C4 { get; init; } = [];
 
     /// <summary>The C4 elements this chapter's consequences name but its decision is
@@ -160,14 +137,9 @@ public sealed record MetadataRecord
     /// <summary>
     /// The extension namespace: every <c>ext.&lt;plugin&gt;.&lt;key&gt;</c> the
     /// block carries, keyed by what follows <c>ext.</c> with the author's own
-    /// casing, and each value exactly as written.
-    ///
-    /// <para>Opaque on purpose. The state belongs to a plugin layered on top of
-    /// devbook, and the convention carries it through untouched and unvalidated —
-    /// including the omit-when-empty rule every other field obeys, so a key
-    /// written with no value is kept here as an empty string rather than dropped.
-    /// Nothing reads one of these as schema, and none of them reaches
-    /// <see cref="Extra"/>.</para>
+    /// casing, and each value exactly as written; a key with no value is kept as an
+    /// empty string. Opaque on purpose: the state is a plugin's, carried through
+    /// unvalidated, and none of it reaches <see cref="Extra"/>.
     /// </summary>
     public IReadOnlyDictionary<string, string> Ext { get; init; } =
         new Dictionary<string, string>();
@@ -197,20 +169,10 @@ public sealed record MetadataRecord
         new Dictionary<string, IReadOnlyList<string>>();
 
     /// <summary>
-    /// The same record with its <c>type</c> taken out.
-    ///
-    /// <para>For the one surface that has drawn the value somewhere better — a mark
-    /// in the heading the block describes — where leaving the row as well would be
-    /// the same fact said twice, once as a picture and once as the raw field it
-    /// replaced. The caller that drew the mark is the caller that asks; nothing here
-    /// decides that a mark was drawn.</para>
-    ///
-    /// <para>The same instance back when there is no <c>type</c> to remove, which is
-    /// not only an allocation saved: <c>MetadataView</c> reseeds a reader's
-    /// unsaved status choice whenever the record it was given stops comparing equal,
-    /// and this record's collections compare by reference. A caller that asks on
-    /// every render must therefore be handed the same object on every render — see
-    /// the callers, which all ask once and cache.</para>
+    /// The same record with its <c>type</c> taken out, for a surface that drew it as a
+    /// mark in the heading. Returns this instance when there is no <c>type</c>:
+    /// <c>MetadataView</c> reseeds an unsaved status choice when the record stops
+    /// comparing equal, and the collections compare by reference — callers cache.
     /// </summary>
     public MetadataRecord WithoutType() =>
         Type is null
@@ -224,13 +186,8 @@ public sealed record MetadataRecord
     /// <summary>
     /// The record as it was read, before <see cref="WithoutType"/> took the
     /// <c>type</c> out for a surface drawing it as a mark; null on a record nobody
-    /// took anything out of.
-    ///
-    /// <para>What is drawn and what the block states are two questions. Taking the
-    /// row away answers the first; the second still has the <c>type</c> in it —
-    /// a retired <c>type</c> is still an error on a chapter that draws it as a
-    /// word — so <c>DevbookMetadataFindings</c> judges this
-    /// record rather than the one on screen.</para>
+    /// took anything out of. <c>DevbookMetadataFindings</c> judges this record, not the
+    /// one on screen: a retired <c>type</c> is still an error when drawn as a mark.
     /// </summary>
     public MetadataRecord? BeforeMark { get; init; }
 
@@ -280,20 +237,9 @@ public sealed record MetadataRecord
 
 /// <summary>
 /// The decision and review state a block carries: the nine fields
-/// <see cref="DevbookSchema.StateFields"/> names, and nothing else.
-///
-/// <para>A record of its own rather than nine more properties on
-/// <see cref="MetadataRecord"/>, because the difference is the point. These say
-/// where a chapter stands on the way to a decision — who owes the next move, who
-/// signed it off and on which day — and not what the chapter says. So a view draws
-/// them beside the status, a context reader skips them, and a caller asking "is
-/// there any state?" asks <see cref="IsEmpty"/> once instead of nine times.</para>
-///
-/// <para>Every value is kept exactly as authored. Whether a <c>review</c> is one of
-/// the three states, whether an approval was signed and dated, and whether any of
-/// it is legal in the folder at all are questions for
-/// <c>DevbookMetadataFindings</c>, which knows the folder; this record only knows
-/// what the block said.</para>
+/// <see cref="DevbookSchema.StateFields"/> names, and nothing else. Apart from
+/// <see cref="MetadataRecord"/>'s fields because it says where a chapter stands, not what
+/// it says. Every value is as authored; <c>DevbookMetadataFindings</c> judges them.
 /// </summary>
 public sealed record MetadataState
 {

@@ -307,7 +307,7 @@
         _focus = FocusTarget.None;
 
         // The button asked for, if it is the one drawn: a bound host that kept another row
-        // asking, or a Revoke the row no longer offers, leaves the focus where it is.
+        // asking, or a Revoke the row does not offer now, leaves the focus where it is.
         var button = target switch
         {
             FocusTarget.Confirm when _confirming => _confirmButton,

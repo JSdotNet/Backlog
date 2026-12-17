@@ -13,27 +13,10 @@ namespace Backlog.UI.Components.Selects;
 internal readonly record struct OptionRun(string? Name, int Ordinal, int Start, int End);
 
 /// <summary>
-/// Splits an option list into the sections a control draws it in.
-///
-/// <para>Sections are <em>runs</em>, walked in order: the first option whose group
-/// differs from the one before it opens a new one. Not a <c>GroupBy</c>. That would
-/// coalesce two non-adjacent runs of the same name into one, which is the control
-/// quietly deciding an ordering — and the host owns the order, as
-/// <see cref="SelectorOption.Group"/> says. A control that re-derived it would be a
-/// second definition of the order, free to disagree with the first.</para>
-///
-/// <para>An option with no group opens a run of its own kind and is left exactly
-/// where the host put it, never hoisted to the top. Giving it a section would mean
-/// inventing a name the host did not supply, and hoisting it would move it past
-/// options the host deliberately ordered it after. So a list nobody grouped comes
-/// back as one nameless run and renders precisely the markup it rendered before
-/// groups existed.</para>
-///
-/// <para>Here rather than in a component because three controls draw the same
-/// sections out of the same list — <c>SelectField</c> and <c>BadgeSelect</c> as
-/// native <c>optgroup</c>s, <c>TagMultiSelect</c> as labelled groups in its own
-/// listbox. Three copies of a run-walker is how the three of them stop agreeing on
-/// what a section is.</para>
+/// Splits an option list into the sections <c>SelectField</c>, <c>BadgeSelect</c> and
+/// <c>TagMultiSelect</c> draw it in. Sections are <em>runs</em> in the host's order, not a
+/// <c>GroupBy</c>, which would merge non-adjacent runs of one name. An option with no group
+/// opens a nameless run where it stands, so an ungrouped list is one nameless run.
 /// </summary>
 internal static class SelectorOptionRuns
 {

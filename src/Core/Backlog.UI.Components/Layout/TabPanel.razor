@@ -111,18 +111,10 @@
     protected override void OnInitialized() => Parent?.Register(this);
 
     /// <summary>
-    /// The strip draws each tab from the panel while the strip itself renders,
-    /// which is before the panel has taken this render's parameters - so a title
-    /// or an id that changed would show one render late. A changed
-    /// <see cref="Title"/> or <see cref="Id"/> asks the strip to draw again; the
-    /// strings are compared so it happens once, not on every render of a host that
-    /// re-renders often.
-    /// <para>
-    /// The id changes when a host renders one panel per item without a key and an
-    /// item in front goes: the surviving component is handed the next item's id.
-    /// Left stale, the strip keeps a tab wired to a panel that no longer exists -
-    /// and, since the active id has moved on, never the selected one.
-    /// </para>
+    /// The strip draws each tab from the panel before the panel takes this render's
+    /// parameters, so a changed <see cref="Title"/> or <see cref="Id"/> asks the strip to
+    /// draw again, once per change. The id changes when a host renders unkeyed panels and
+    /// an item in front goes; left stale, the strip wires a tab to a panel that is gone.
     /// </summary>
     protected override void OnParametersSet()
     {

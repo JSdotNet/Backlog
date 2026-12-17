@@ -17,14 +17,9 @@ public enum RoadmapDrag
 }
 
 /// <summary>
-/// Where a bar ended up. Raised once, when the gesture settles.
-/// <para>
-/// The timeline never edits the plan it was given. It reports the new placement
-/// and redraws from whatever the host hands back, for the same reason the task
-/// list reports a reorder rather than performing one: only the host knows
-/// whether the change survives a reload, whether it is allowed, and what else
-/// has to move with it.
-/// </para>
+/// Where a bar ended up. Raised once, when the gesture settles. The timeline never edits
+/// the plan it was given: only the host knows whether the change is allowed, survives a
+/// reload, and what else moves with it; it redraws from what the host hands back.
 /// </summary>
 /// <param name="BarId">Which bar moved.</param>
 /// <param name="RowId">The row it is on now — unchanged unless the whole bar was
@@ -42,27 +37,19 @@ public sealed record RoadmapChange(
 {
     /// <summary>
     /// What a gesture of <paramref name="weekSteps"/> weeks does to a bar, or
-    /// <see langword="null"/> when it does nothing at all.
-    /// <para>
-    /// Null is the important half. A drag that travelled less than half a week
-    /// and let go, or an edge pulled past the opposite edge and clamped, has
-    /// produced no change — and reporting one anyway would push a no-op into
-    /// whatever the host does with these, including its undo stack. It would
-    /// also mean that merely picking a bar up and putting it down snapped its
-    /// dates to the nearest week, silently rewriting a plan the reader only
-    /// wanted to look at.
-    /// </para>
+    /// <see langword="null"/> when it does nothing at all — so picking a bar up and putting
+    /// it down never snaps its dates or pushes a no-op onto the host's undo stack
+    /// (.devbook/domain/work/requirements.plan.md#requirement-a-drop-that-moves-nothing-proposes-nothing).
     /// </summary>
     /// <param name="bar">The bar as it stands.</param>
     /// <param name="kind">Which part of it is being dragged.</param>
     /// <param name="weekSteps">How many whole weeks, signed.</param>
-    /// <param name="rowId">The row it would land on. Only consulted for a
-    /// <see cref="RoadmapDrag.Move"/>; an edge cannot change rows.</param>
+    /// <param name="rowId">The row it would land on; only read for a
+    /// <see cref="RoadmapDrag.Move"/>.</param>
     /// <param name="weekStart">Which day a week begins on here.</param>
-    /// <param name="boundaries">The column boundaries an edge snaps to instead of
-    /// the week — <see cref="RoadmapWindow.ColumnBoundaries"/> on a graduated axis —
-    /// in which case <paramref name="weekSteps"/> counts boundaries crossed rather
-    /// than weeks. Null keeps the week. A move always counts weeks.</param>
+    /// <param name="boundaries">The column boundaries an edge snaps to instead of the week
+    /// (<see cref="RoadmapWindow.ColumnBoundaries"/>), <paramref name="weekSteps"/> then
+    /// counting boundaries. Null keeps the week; a move always counts weeks.</param>
     public static RoadmapChange? For(
         RoadmapBar bar,
         RoadmapDrag kind,

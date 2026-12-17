@@ -3,25 +3,10 @@ namespace Backlog.UI.Components.Buttons;
 /// <summary>
 /// The one act a component has in flight, so the button that started it can show
 /// <see cref="AppButton.Busy"/> and a second press is ignored rather than run twice.
-///
-/// <para>A component that raises an <c>EventCallback</c> from a button owns this
-/// rather than its host because only the component sees the press and the end of
-/// the awaited callback together. Left to the host, every surface would need a
-/// flag of its own, and the ones without one would leave the button looking idle
-/// while a slow act runs (<c>.devbook/design/interaction-guidelines.md#busy-actions</c>).</para>
-///
-/// <para>One act at a time per component, not one per button: a card whose Accept
-/// is running has no business also running Discard, and the owner shows the
-/// others as blocked through <see cref="IsAnyRunning"/>. The flag is set before
-/// the callback is called and cleared in a <c>finally</c>, and the owner is told
-/// to render when the act settles. That last part is not redundant:
-/// <c>ComponentBase</c> renders after an awaited event handler only when it
-/// completes, so an act that faults after its first await would otherwise leave
-/// the button drawn busy — and refusing presses — until something unrelated
-/// re-rendered it.</para>
-///
-/// <para>The busy state first renders at the callback's first real await; a host
-/// that does synchronous work before it still freezes, which is the host's to fix.</para>
+/// One act per component, not per button; the others show blocked through <see cref="IsAnyRunning"/>.
+/// Rule: .devbook/design/interaction-guidelines.md#busy-actions
+/// <para>The owner is told to render when the act settles because <c>ComponentBase</c> does
+/// not re-render after a handler that faults, which would leave the button drawn busy.</para>
 /// </summary>
 internal sealed class PendingAct(Action onSettled)
 {

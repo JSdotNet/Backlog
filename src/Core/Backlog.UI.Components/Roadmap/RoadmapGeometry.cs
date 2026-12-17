@@ -3,29 +3,17 @@ using System.Globalization;
 namespace Backlog.UI.Components.Roadmap;
 
 /// <summary>
-/// Where everything goes, in rem.
-/// <para>
-/// One measuring system for the whole chart, and rem rather than pixels or
-/// percentages so the timeline grows with the reader's font size instead of
-/// staying the size someone else's browser was. The links overlay is an SVG
-/// whose viewBox is stated in these same units, which is why an arrow lands on
-/// a bar's edge exactly rather than nearly: both are the same arithmetic.
-/// </para>
-/// <para>
-/// This type renders nothing and holds no state. It is here so the positioning
-/// can be tested as arithmetic — a date in, a measurement out — rather than by
-/// reading numbers back out of a rendered stylesheet.
-/// </para>
+/// Where everything goes, in rem, so the timeline grows with the reader's font size and
+/// the links overlay, whose viewBox is in the same units, lands arrows exactly on bars.
+/// Renders nothing and holds no state, so positioning is tested as arithmetic.
 /// </summary>
 /// <param name="Window">The stretch of time being drawn.</param>
-/// <param name="QuarterWidthRem">How wide one quarter is. The zoom control, in
-/// effect: everything horizontal is derived from it.</param>
-/// <param name="RowHeightRem">How tall one row is. The default is the 44px an
-/// interactive target is required to be, because a bar's hit area is the row it
-/// sits in — a shorter row would mean a bar nobody with unsteady hands can
-/// reliably hit.</param>
-/// <param name="BarHeightRem">How tall a bar is inside its row. The difference
-/// between the two is the gutter the dependency arrows are routed through.</param>
+/// <param name="QuarterWidthRem">How wide one quarter is: the zoom control, from which
+/// everything horizontal is derived.</param>
+/// <param name="RowHeightRem">How tall one row is; the default is the 44px target size,
+/// because a bar's hit area is its row.</param>
+/// <param name="BarHeightRem">How tall a bar is inside its row; the difference is the
+/// gutter the dependency arrows run through.</param>
 public sealed record RoadmapGeometry(
     RoadmapWindow Window,
     double QuarterWidthRem = 16,
@@ -126,17 +114,9 @@ public sealed record RoadmapGeometry(
     public double WeekWidthAt(DateOnly date) => XFor(date.AddDays(7)) - XFor(date);
 
     /// <summary>
-    /// How wide one whole column of a scale is drawn on a graduated window.
-    /// <para>
-    /// Every whole week is the same width, every whole month and every whole quarter
-    /// too, whatever its number of days — a ruler whose February is narrower than
-    /// its March reads as uneven, not as precise. Each tier is compressed against the
-    /// one nearer today: a day of this week is an eighth of <see cref="QuarterWidthRem"/>,
-    /// a week three sixteenths, a month five sixteenths and a quarter half, so there
-    /// is room to read a day where the work in flight is, a week where weeks matter,
-    /// and a year out still fits. All four follow <see cref="QuarterWidthRem"/>, which
-    /// stays the one zoom control.
-    /// </para>
+    /// How wide one whole column of a scale is drawn on a graduated window, whatever its
+    /// number of days, so a ruler reads even. Each tier is compressed against the one
+    /// nearer today, so a day reads where work is in flight and a year out still fits.
     /// </summary>
     public double ColumnWidthRem(RoadmapColumnScale scale) => scale switch
     {
@@ -158,15 +138,9 @@ public sealed record RoadmapGeometry(
     public double TrackHeightRem(int rowCount) => rowCount * RowHeightRem;
 
     /// <summary>
-    /// The dependency arrow between two points, as an SVG path.
-    /// <para>
-    /// Two shapes, and which one is used says something. When the target starts
-    /// after the source ends there is room for a plain elbow, and the arrow runs
-    /// forward. When it does not — the dependent work is already under way, or
-    /// starts first — the arrow has to double back, and the detour through the
-    /// gutter is the reader's cue that the plan contains that contradiction.
-    /// Drawing both as a straight line would hide it.
-    /// </para>
+    /// The dependency arrow between two points, as an SVG path: a plain elbow forward when
+    /// the target starts after the source ends, else a detour that doubles back
+    /// (.devbook/design/interaction-guidelines.md#timelines-and-roadmaps, Contradictions).
     /// </summary>
     /// <param name="startX">Right edge of the thing depended on.</param>
     /// <param name="startY">Its vertical centre.</param>
@@ -182,22 +156,12 @@ public sealed record RoadmapGeometry(
     public const double CorridorStepRem = 0.2;
 
     /// <summary>
-    /// Every arrow's path, with arrows that would share a corridor drawn apart.
-    /// <para>
-    /// Two elbows whose vertical runs overlap in one column draw one line where there
-    /// are two dependencies, and two detours whose return runs overlap along one
-    /// channel do the same — a reader tracing either cannot tell where one ends and the
-    /// other begins. So an arrow whose run would lie on an earlier arrow's is moved to
-    /// the nearest free place: an elbow's column steps back toward its source, and
-    /// forward a step when the source leaves no room; a detour between two rows steps
-    /// alternately down and up inside the gutter, and one that returns under its own
-    /// row steps down only, because up is the bar. Runs that share a column or a
-    /// channel without overlapping are not in each other's way and stay put, and so
-    /// does an arrow alone: each keeps exactly the path
-    /// <see cref="LinkPath(double, double, double, double)"/> draws, so a plan with
-    /// nothing shared looks as it always did.
-    /// </para>
+    /// Every arrow's path, with arrows whose runs would overlap in a column or channel
+    /// moved to the nearest free place; an arrow alone keeps exactly the path
+    /// <see cref="LinkPath(double, double, double, double)"/> draws.
     /// </summary>
+    /// <remarks>Rules: .devbook/domain/work/requirements.plan.md#requirement-arrows-sharing-a-corridor-are-drawn-apart,
+    /// .devbook/domain/work/requirements.plan.md#requirement-a-detour-under-its-own-row-steps-down-only</remarks>
     /// <param name="links">The arrows' ends, in the order they are drawn: the order
     /// decides which of two arrows in each other's way keeps the plain path.</param>
     public IReadOnlyList<string> LinkPaths(IReadOnlyList<RoadmapLinkEnds> links)

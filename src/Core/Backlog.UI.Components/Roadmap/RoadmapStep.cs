@@ -1,31 +1,18 @@
 namespace Backlog.UI.Components.Roadmap;
 
 /// <summary>
-/// One piece of the work a bar stands for, drawn inside the bar's window when the
-/// bar is expanded.
-/// <para>
-/// A step has an effort and no dates. Where it is drawn is a <em>proportion</em> of
-/// its bar — its effort's share of the whole — and not a schedule: a step drawn
-/// across the 14th is not planned for the 14th. The timeline says so wherever a
-/// reader could take it otherwise.
-/// </para>
-/// <para>
-/// The order is the caller's. The timeline draws steps in the order it is handed,
-/// one row each, because only the caller knows what waits on what.
-/// </para>
+/// One piece of the work a bar stands for, drawn inside the bar's window when expanded.
+/// A step has an effort and no dates: where it is drawn is its effort's share of the bar,
+/// not a schedule. Drawn in the caller's order, one row each.
 /// </summary>
 /// <param name="Id">Unique within its bar.</param>
 /// <param name="Title">What the step is.</param>
-/// <param name="Effort">What it registered as effort, or <see langword="null"/>
-/// when it registered none. An unestimated step is drawn at
-/// <see cref="RoadmapStepLayout.MinStepWidthRem"/> and marked as unsized; <c>0</c>
-/// is a real estimate and is drawn as one.</param>
-/// <param name="Tone">Which status colour it wears. See
-/// <see cref="RoadmapStepTone"/>.</param>
-/// <param name="Status">The status in the caller's own words — read out and shown
-/// on the tooltip, because the colour is never the only thing saying it.</param>
-/// <param name="Detail">Anything else worth reading out, such as what it waits
-/// for.</param>
+/// <param name="Effort">What it registered as effort, or <see langword="null"/> for none,
+/// drawn at <see cref="RoadmapStepLayout.MinStepWidthRem"/> and marked unsized;
+/// <c>0</c> is a real estimate.</param>
+/// <param name="Tone">Which status colour it wears; see <see cref="RoadmapStepTone"/>.</param>
+/// <param name="Status">The status in the caller's words, read out and on the tooltip.</param>
+/// <param name="Detail">Anything else worth reading out, such as what it waits for.</param>
 public sealed record RoadmapStep(
     string Id,
     string Title,
@@ -75,29 +62,16 @@ public enum RoadmapStepTone
 public sealed record RoadmapStepSpan(double Offset, double Width, double Share);
 
 /// <summary>
-/// The arithmetic that turns steps into widths.
-/// <para>
-/// Each unestimated step takes <see cref="MinStepWidthRem"/>; the estimated steps
-/// share what is left of the bar's width by their effort. Laid end to end in the
-/// order given, so a chain reads left to right as a staircase.
-/// </para>
-/// <para>
-/// A pure function, separate from the markup, so the widths can be asserted as
-/// numbers rather than read back out of a style attribute.
-/// </para>
+/// The arithmetic that turns steps into widths, pure so they are asserted as numbers:
+/// each unestimated step takes <see cref="MinStepWidthRem"/>, the estimated ones share
+/// the rest by effort, laid end to end in the order given as a staircase.
 /// </summary>
 public static class RoadmapStepLayout
 {
     /// <summary>
-    /// How wide an unestimated step is drawn.
-    /// <para>
-    /// Wide enough to carry its marker, and fixed rather than guessed: an unsized
-    /// step has no share to scale by, and inventing one would draw an estimate
-    /// nobody made. When the unsized steps alone are wider than the bar, they still
-    /// take this each and the estimated steps get nothing — the staircase then runs
-    /// past the bar's end, which is the honest picture of a plan whose size is
-    /// mostly unknown.
-    /// </para>
+    /// How wide an unestimated step is drawn: fixed, since it has no share to scale by.
+    /// Unsized steps wider than the bar still take this each and the staircase runs past
+    /// the bar's end — the honest picture of a plan mostly unsized.
     /// </summary>
     public const double MinStepWidthRem = 1;
 

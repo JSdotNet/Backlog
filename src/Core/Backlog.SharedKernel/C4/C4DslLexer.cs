@@ -45,21 +45,12 @@ public sealed record C4Token(C4TokenKind Kind, string Text, int Line)
 }
 
 /// <summary>
-/// Turns Structurizr DSL text into tokens.
+/// Turns Structurizr DSL text into tokens, with comments removed.
 /// <para>
-/// Line-oriented on purpose. The DSL has no statement terminator: a statement ends
-/// where its line ends, unless it opens a brace. So newlines are tokens rather than
-/// whitespace, and everything above this can be a plain statement loop instead of
-/// a grammar that has to guess where one declaration stops and the next begins.
-/// </para>
-/// <para>
-/// Comments are removed here rather than in the parser, because they are a
-/// question about characters, not about grammar. Under
-/// <see cref="C4IdMode.Drawing"/> all three forms (<c>#</c>, <c>//</c>,
-/// <c>/* */</c>) may appear mid-line and only outside a quoted string. Under
-/// <see cref="C4IdMode.Generator"/> the lexer is devbook's <c>c4.mjs</c>: <c>#</c>
-/// and <c>//</c> open a comment only at the start of a line, and a newline inside
-/// a block comment still ends the statement before it.
+/// Newlines are tokens: the DSL ends a statement at its line end, so the parser can be
+/// a plain statement loop. Under <see cref="C4IdMode.Drawing"/> <c>#</c>, <c>//</c> and
+/// <c>/* */</c> may open a comment mid-line; under <see cref="C4IdMode.Generator"/> the
+/// lexer reads them the way devbook's <c>c4.mjs</c> does.
 /// </para>
 /// </summary>
 public static class C4DslLexer
@@ -226,15 +217,9 @@ public static class C4DslLexer
         index < text.Length ? text[index] : '\0';
 
     /// <summary>
-    /// The number of hex digits after a <c>#</c> when they spell a colour and stop
-    /// cleanly, or null when the hash opens a comment.
-    /// <para>
-    /// Only the four lengths CSS gives a colour, and only when the run ends at
-    /// something that could end a word. <c>#438dd5</c> is a colour; <c>#deadbeef1</c>
-    /// and <c>#note 3</c> are comments, and a comment is the safer default because
-    /// the alternative — reading prose as a token — turns a note into a syntax
-    /// error.
-    /// </para>
+    /// The number of hex digits after a <c>#</c> when they spell a colour (3, 4, 6 or 8
+    /// digits ending at a word break), or null when the hash opens a comment. A comment
+    /// is the default because reading prose as a token turns a note into a syntax error.
     /// </summary>
     private static int? HexColourLength(string text, int hash)
     {

@@ -98,12 +98,9 @@ public sealed record DomainClassDiagram(IReadOnlyList<DomainModelClass> Classes,
 /// Reads a mermaid <c>classDiagram</c> fence — the body of a devbook <c>model.md</c>
 /// diagram — into a <see cref="DomainClassDiagram"/>.
 /// <para>
-/// Strict on purpose. The Model page falls back to drawing the fence with mermaid
-/// whenever this returns nothing, so a line it does not understand is a reason to
-/// hand the fence back rather than to draw a picture with a class quietly missing.
-/// The directives that only style or annotate a diagram — <c>direction</c>,
-/// <c>note</c>, <c>classDef</c>, <c>style</c>, <c>cssClass</c>, <c>click</c>,
-/// <c>link</c>, <c>callback</c> — are stepped over.
+/// Strict on purpose: a line it does not understand returns nothing, so the Model page
+/// draws the fence with mermaid rather than a picture with a class missing. Styling and
+/// annotating directives (<c>direction</c>, <c>note</c>, <c>classDef</c>, …) are skipped.
 /// </para>
 /// </summary>
 public static partial class DomainClassDiagramReader

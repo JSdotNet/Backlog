@@ -68,18 +68,10 @@ else
     public bool ShowTitle { get; set; } = true;
 
     /// <summary>Carry the artifact's state as the link's own colour rather than as
-    /// a chip beside it, for a table where the link is the one button per row and
-    /// a chip would say the state a second time. The words stay — in the title and
-    /// an sr-only span — so the colour is never the sole carrier.
-    /// <para>
-    /// A session's state is carried the same way, on its mark: a stalled session is
-    /// highlighted in the primary ink, a running one keeps the neutral ink and a
-    /// finished one is muted — the small badge a row has room for, where a chip
-    /// would be wider than the id beside it. A finished session whose app still
-    /// holds it open takes the muted ink and one it archived the quiet ink
-    /// (<see cref="IntegrationLinkRef.SessionPresence"/>), each with its word beside
-    /// the state's.
-    /// </para></summary>
+    /// a chip beside it, for a table where the link is the one button per row. The words
+    /// stay, in the title and an sr-only span, so the colour is never the sole carrier.
+    /// A session's state and <see cref="IntegrationLinkRef.SessionPresence"/> ride its
+    /// mark the same way (.devbook/domain/work/dependencies.md#outbound-dependencies).</summary>
     [Parameter]
     public bool StateAsInk { get; set; }
 

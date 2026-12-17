@@ -23,51 +23,24 @@ public sealed record DevbookMetadataFinding(DevbookFindingSeverity Severity, str
 
 /// <summary>
 /// What a single metadata block states that contract 16 of the devbook convention
-/// reports, judged against the folder and level it was written at.
-///
-/// <para>The product reads blocks forgivingly — see <see cref="MetadataReader"/> —
-/// and that is right for a reader: what a file says is not something a viewer gets
-/// to refuse. It is not the same as saying nothing. An explicit <c>status:
-/// active</c> where the folder rests by omission, an approval record in a folder
-/// with no decision rungs, a <c>tech/</c> block still spelling <c>type</c> as
-/// <c>kind</c> — CI's check reports each of those, and an author reading the chapter
-/// in the product should see the same report rather than find out from a red
-/// build.</para>
-///
-/// <para>Deliberately one block at a time. The checks that need more — whether a
-/// <c>c4</c> entry names an element the workspace defines, an <c>approved-hash</c>
-/// against the content it fingerprints, a <c>review</c> verdict against the open
-/// annotations under it — need the file or the folder, and belong to whoever
-/// holds those.</para>
-///
-/// <para><c>ext.*</c> keys are never looked at. The convention carries them
-/// untouched and unvalidated, and a report about one would be this product reading
-/// another plugin's state as schema — which is the one thing the rule forbids.</para>
-///
-/// <para><c>.backlog</c> and a folder nobody named get no findings at all.
-/// <c>.backlog</c> is a legacy folder the product still reads and the contract no
-/// longer describes, so there is no rule to report it against; a caller outside the
-/// devbook folders has no contract either.</para>
+/// reports, judged against the folder and level it was written at, so an author sees in
+/// the product what CI's check reports, though <see cref="MetadataReader"/> reads forgivingly.
+/// <para>One block at a time: checks that need the file or the folder belong to whoever
+/// holds those. <c>ext.*</c> keys are never looked at — they are another plugin's state.
+/// <c>.backlog</c> and an unnamed folder get no findings: no contract describes them.</para>
 /// </summary>
 public static class DevbookMetadataFindings
 {
     private const string DomainOnly = "A decision record field is domain/ only, and is not in this folder's vocabulary.";
 
-    /// <summary>
-    /// Every finding for one block. Empty for a block with nothing to report, for
-    /// <see cref="DevbookFolder.Unknown"/> and for <see cref="DevbookFolder.Backlog"/>.
-    /// </summary>
+    /// <summary>Every finding for one block; empty for nothing to report, for
+    /// <see cref="DevbookFolder.Unknown"/> and for <see cref="DevbookFolder.Backlog"/>.</summary>
     /// <param name="folder">The folder the block was read from.</param>
-    /// <param name="level">Whether it is the file's own block, under the <c>#</c>
-    /// title, or a chapter's.</param>
+    /// <param name="level">Whether it is the file's own block, under the <c>#</c> title, or a chapter's.</param>
     /// <param name="record">The block, as <see cref="MetadataReader"/> read it.</param>
-    /// <param name="fileName">The file it came from, by name or repository path.
-    /// Needed for a <c>domain/</c> additional page's own <c>type</c>; null
-    /// leaves it unjudged rather than guessed. A path below the folder settles a
-    /// second: whether the block may state <c>sync</c>.</param>
-    /// <param name="headingLevel">The chapter's heading depth, when the caller
-    /// knows it. Only <c>design/</c>'s <c>sync</c> needs it — a component is a
-    /// <c>##</c> chapter — and null leaves that one unjudged.</param>
+    /// <param name="fileName">The file it came from, by name or repository path; judges a
+    /// <c>domain/</c> additional page's <c>type</c> and whether it may state <c>sync</c>.</param>
+    /// <param name="headingLevel">The chapter's heading depth, for <c>design/</c>'s <c>sync</c>.</param>
     public static IReadOnlyList<DevbookMetadataFinding> For(
         DevbookFolder folder,
         DevbookMetadataLevel level,

@@ -134,14 +134,9 @@
 
     /// <summary>
     /// The task whose checkbox takes focus once the render has landed — the one a
-    /// tick just ticked, or an undo or redo of a tick just put back.
-    /// <para>
-    /// A tick changes its list's source, so the list's block is drawn anew and
-    /// the checkbox that had focus goes with it; focus fell to the page, and the
-    /// next Ctrl+Z, which the editor only hears from inside it, did nothing. A
-    /// mouse tick never moved focus into the editor at all — the checkbox keeps
-    /// the pointer from taking it. Both end on the checkbox now.
-    /// </para>
+    /// tick just ticked, or an undo or redo of a tick just put back. A tick redraws
+    /// its list's block, so without this focus would fall to the page and the next
+    /// Ctrl+Z, heard only inside the editor, would do nothing.
     /// </summary>
     private int? _focusTask;
 
@@ -297,14 +292,9 @@
     /// The block's own click, which is the way in only while the script is not
     /// watching.
     /// <para>
-    /// A click on a control inside a block — a reference a host can follow, a
-    /// diagram's own buttons — bubbles here after the control's handler has run,
-    /// and nothing in a Blazor click says where it started. Opening on it swapped
-    /// the block, control and all, for its source under the reader's hand. The
-    /// script can see the target, so while it watches it decides, through
-    /// <see cref="ActivateAsync"/>, and this stands down. Without it — a
-    /// prerender, a script that failed to load — a click anywhere in a block
-    /// opens it, which is the lesser loss.
+    /// A Blazor click does not say where it started, so a click on a control inside a
+    /// block would swap it for its source; the script sees the target and decides through
+    /// <see cref="ActivateAsync"/>. Without it, a click anywhere in a block opens it.
     /// </para>
     /// </summary>
     private void OnBlockClick(int index)

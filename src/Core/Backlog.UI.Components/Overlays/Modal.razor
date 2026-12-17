@@ -19,7 +19,7 @@
     so `components.js` settles the two in one step.
 
     Focus is borrowed, not taken: the control that opened the dialog is recorded
-    before the focus moves in, and gets it back when the dialog closes. That is
+    before the focus moves in, and regains it as the dialog closes. That is
     the accessibility rule for every overlay, and it cannot be done with an
     `ElementReference` — the trigger belongs to another component and may not be
     rendered any more by the time the dialog goes. So `components.js` holds it,

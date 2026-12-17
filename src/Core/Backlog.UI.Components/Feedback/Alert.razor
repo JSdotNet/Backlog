@@ -28,68 +28,29 @@
     public string Role { get; set; } = "alert";
 
     /// <summary>
-    /// Draws the alert as a <c>span</c> instead of the default <c>p</c>, for the
-    /// message that belongs beside the thing it is about rather than under it.
-    /// <para>
-    /// Default false, and deliberately: an alert is a line in the flow unless a
-    /// host says otherwise, and every call site that predates this parameter is
-    /// one of those. What it is for is the case
-    /// <c>.devbook/design/content-editing.md#editing-feedback-and-state</c> describes — a
-    /// refused value surfaced "inline, next to the text that produced it" — and the
-    /// action bars that
-    /// report a failed action next to the button that failed. A block element
-    /// there breaks the row it lands in, which is why those places had hand-rolled
-    /// a span rather than adopt this component.
-    /// </para>
-    /// <para>
-    /// The role is unchanged by this: where the message sits and how it is
-    /// announced are separate questions, and <see cref="Role"/> still answers the
-    /// second one on its own.
-    /// </para>
+    /// Draws the alert as a <c>span</c> instead of the default <c>p</c>, for a message
+    /// that sits beside what it is about: a refused value
+    /// (.devbook/design/content-editing.md#editing-feedback-and-state) or a failed action
+    /// next to its button. <see cref="Role"/> still sets how it is announced.
     /// </summary>
     [Parameter]
     public bool Inline { get; set; }
 
     /// <summary>
-    /// What follows the message inside the same line — usually a link to the
-    /// thing the message is about.
-    /// <para>
-    /// Inside the element rather than beside it, because the element is the live
-    /// region: a host that wrote its own paragraph next to this one would either
-    /// have the addition go unannounced or get the line read out twice. The
-    /// feedback dialog's "Created" line is the case that asked for it — a filed
-    /// issue's number is only a way back if a reader can follow it.
-    /// </para>
-    /// <para>
-    /// It qualifies a message and does not replace one: the guard above still
-    /// reads <see cref="Message"/> alone, so an alert with content and nothing to
-    /// say is still nothing at all. No space is written between the two — the
-    /// gap belongs to whatever the host puts here, so every call site that
-    /// predates this parameter renders the text it always did.
-    /// </para>
+    /// What follows the message inside the same line, usually a link to the thing it is
+    /// about. Inside the element because the element is the live region, so the addition
+    /// is announced once. Drawn only with a <see cref="Message"/>; no space is written
+    /// between the two.
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
-    /// The name of the one thing a reader can do about the message — "Retry",
-    /// for a section whose load failed. Drawn as the library's button, after the
-    /// message and inside the same element, when <see cref="OnAction"/> is wired
-    /// too.
-    /// <para>
-    /// A parameter rather than a button a host writes beside the alert, for the
-    /// reason <see cref="ChildContent"/> gives: the element is the live region,
-    /// and the way back belongs in the line that says why it is needed.
-    /// .devbook/design/interaction-guidelines.md makes that way back mandatory for
-    /// a page or a section that failed, which is what put it on the component
-    /// rather than on every screen that has one.
-    /// </para>
-    /// <para>
-    /// Both or nothing: a label with nothing to call would be a control that does
-    /// nothing, and a callback with no label a control nobody can name. Every
-    /// call site that predates this sets neither and draws what it always did.
-    /// </para>
+    /// The name of the one thing a reader can do about the message, such as "Retry".
+    /// Drawn as the library's button inside the same element, and only when
+    /// <see cref="OnAction"/> is wired too: both or nothing.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#error-states</remarks>
     [Parameter]
     public string? ActionLabel { get; set; }
 

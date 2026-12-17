@@ -51,7 +51,7 @@ else
     private string? Review => WorkStates.ReviewWords(PullRequest.Review);
 
     /// <summary>The status line to draw, or null: none read, nothing on it to count, or
-    /// a pull request no longer open.</summary>
+    /// a pull request that is not open.</summary>
     private PullRequestStatusModel? StatusLine =>
         PullRequest.Status is { IsMerged: false } status
         && PullRequest.State is IntegrationArtifactState.Open or IntegrationArtifactState.Draft

@@ -146,50 +146,28 @@
 
     /// <summary>
     /// A second row under the first, spanning every column: what belongs to the
-    /// record and to no one of its columns. Null for a table whose rows are only
-    /// their cells, which is every table that had one before this existed.
-    /// <para>
-    /// A row rather than a cell in the first column, because a cell is as wide as
-    /// its column: content put there wraps inside a fraction of the table while the
-    /// rest of the row sits empty beside it. Spanning is what makes the width the
-    /// table's.
-    /// </para>
-    /// <para>
-    /// Returning nothing for a record still emits the row. A caller that wants no
-    /// detail row for some records tests for that in the fragment and the row
-    /// collapses to an empty one — or passes null and has none at all. This
-    /// component does not inspect a fragment's output to decide whether to render
-    /// it, because it cannot.
-    /// </para>
+    /// record and to no one of its columns. <c>null</c> for a table whose rows are only
+    /// their cells. A spanning row, not a first-column cell, so it takes the table's width.
+    /// Returning nothing for a record still emits the row; use <see cref="HasRowDetail"/>.
     /// </summary>
     [Parameter]
     public RenderFragment<TItem>? RowDetail { get; set; }
 
     /// <summary>
     /// Which records get their <see cref="RowDetail"/> row at all; every record
-    /// does when this is null.
-    /// <para>
-    /// For a detail that is opened rather than always there - a row's editor under
-    /// an Edit button. An empty detail row still costs the row above it its
-    /// bottom line, because the pair is drawn as one record; leaving the row out
-    /// is what keeps a closed record looking like every other row.
-    /// </para>
+    /// does when this is null. For a detail that is opened, such as an editor under an
+    /// Edit button: an empty detail row would still cost the row above its bottom line.
     /// </summary>
     [Parameter]
     public Func<TItem, bool>? HasRowDetail { get; set; }
 
     /// <summary>
-    /// What identifies a row across renders. Without it Blazor keys rows by position,
-    /// and a list that reorders itself — which a list ordered by recency does on every
-    /// refresh — re-renders every cell below the first change.
+    /// What identifies a row across renders; without it Blazor keys rows by position and a
+    /// reordering list re-renders every cell below the first change.
     /// <para>
-    /// <b>It has to be unique within a section.</b> Two siblings with the same key
-    /// corrupt Blazor's keyed diff and take the circuit down with an
-    /// <c>ArgumentException</c> about a pooled instance, which names nothing a reader
-    /// of this component would recognise. That is not defended against here on
-    /// purpose: swallowing it would mean quietly dropping a row the caller believes it
-    /// is showing, and the duplicate is a fact about the caller's data that only the
-    /// caller can resolve correctly.
+    /// <b>It has to be unique within a section:</b> a duplicate takes the circuit down with an
+    /// <c>ArgumentException</c>. Not defended here on purpose, since swallowing it would drop
+    /// a row the caller believes it shows.
     /// </para>
     /// </summary>
     [Parameter]
@@ -198,27 +176,16 @@
     /// <summary>
     /// What one row's <c>tr</c> wears beside <c>…__row</c>: a modifier for a row
     /// that reads differently from the ones around it — switched off, stale, out of
-    /// date. Null or empty for a row with nothing to say.
-    /// <para>
-    /// Added to the row's class rather than replacing it, unlike every other class
-    /// hook in this library. The others name an element the host is dressing, where
-    /// this names one the host never draws — so replacing the class here would take
-    /// the frame with it, and the row would stop being a row of this table.
-    /// </para>
+    /// date. Null or empty for a row with nothing to say. Added to the row's class rather
+    /// than replacing it, unlike other class hooks here, because the host never draws the row.
     /// </summary>
     [Parameter]
     public Func<TItem, string?>? RowCssClass { get; set; }
 
     /// <summary>
     /// Attributes for one row's <c>tr</c>: the data attribute a driver scopes a
-    /// shared per-row test id by, a title, an aria state.
-    /// <para>
-    /// The row element is this component's, so without this a caller that has to
-    /// address one row from outside the table has no way in short of drawing the
-    /// row itself. What the frame already writes is not for this — a <c>class</c>
-    /// here replaces the row's own instead of adding to it, which is what
-    /// <see cref="RowCssClass"/> is for.
-    /// </para>
+    /// shared per-row test id by, a title, an aria state. A <c>class</c> here replaces the
+    /// row's own; <see cref="RowCssClass"/> adds to it.
     /// </summary>
     [Parameter]
     public Func<TItem, IReadOnlyDictionary<string, object>?>? RowAttributes { get; set; }

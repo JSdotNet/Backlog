@@ -53,18 +53,11 @@ public sealed record MarkdownSyntaxLine(IReadOnlyList<MarkdownSyntaxToken> Token
 
 /// <summary>
 /// Colours markdown <em>as source</em>, for the editor to draw behind the text
-/// being typed.
+/// being typed. A half-typed <c>**bold</c> colours as plain until it closes.
 /// <para>
-/// This is not <see cref="MarkdownPreview"/> and deliberately does not share its
-/// code. The parser answers "what does this mean", throws the syntax away and
-/// hands back a tree; a highlighter answers "what is each character doing" and
-/// must account for every character including the markers — an editor that lost
-/// a backtick when it coloured one would be an editor that ate your text.
-/// </para>
-/// <para>
-/// It is also allowed to be more forgiving. A half-typed <c>**bold</c> is a
-/// thing someone is in the middle of writing, and colouring it as plain until it
-/// closes is the right answer rather than a failure.
+/// Deliberately not <see cref="MarkdownPreview"/>'s code: the parser throws the syntax
+/// away, while a highlighter must account for every character, markers included, or the
+/// editor drawn over it would lose text.
 /// </para>
 /// </summary>
 public static class MarkdownHighlighter

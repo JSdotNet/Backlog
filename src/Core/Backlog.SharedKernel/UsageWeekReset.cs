@@ -4,20 +4,7 @@ namespace Backlog.SharedKernel;
 /// When the assistant's weekly usage allowance resets: a day of the week and a time on
 /// this machine's clock, recurring every seven days.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Presentation only, as <see cref="WorkingHours"/> is: nothing here changes a figure.
-/// It decides where the Insights view cuts a week — the columns of its weekly charts and
-/// the seven days of its hour grids run from one reset to the next rather than from a
-/// calendar Monday — so a week on screen is the week the allowance is spent in.
-/// </para>
-/// <para>
-/// Local rather than UTC, because the reset is a fact the person reads off the
-/// assistant's own usage screen in their own clock ("Resets Mon 2:00 PM"), and a
-/// setting that asked them to convert it would be asking them to do the one
-/// arithmetic that is most often done wrong. The Insights view converts on the way in.
-/// </para>
-/// </remarks>
+/// <remarks>Setting: .devbook/domain/insights/context.md#weekly-usage-reset</remarks>
 /// <param name="Day">The day of the week the allowance resets on.</param>
 /// <param name="Time">The local time of day it resets at.</param>
 public sealed record UsageWeekReset(DayOfWeek Day, TimeOnly Time)

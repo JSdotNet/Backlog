@@ -1240,11 +1240,8 @@
     /// pressed while playing it pauses, and pressed on the last step it starts again
     /// from the first.
     /// <para>
-    /// Reduced motion changes nothing here: it takes the animation away, never the
-    /// function (<c>accessibility.md</c>, "Function preserved"), and the steps change
-    /// in place with no transition either way. The panel says so while the preference
-    /// is on. A press never waits on script, so two quick presses are a play and a
-    /// pause, never two walks.
+    /// Reduced motion keeps the function (.devbook/design/accessibility.md#reduced-motion).
+    /// A press never waits on script, so two quick presses are a play and a pause.
     /// </para>
     /// </summary>
     private void Play()
@@ -1421,7 +1418,7 @@
     private async Task OpenStepAsync(C4ZoomStep step)
     {
         // Read off the bar as drawn: with a document open, the step the reader came
-        // from is no longer current, and pressing it is the way back to it.
+        // from is not current any more, and pressing it is the way back to it.
         var drawn = BarState.Steps.FirstOrDefault(candidate => candidate.Level == step.Level) ?? step;
         if (!drawn.Enabled) return;
 
@@ -1509,7 +1506,7 @@
     }
 
     /// <summary>Whether a report from the viewer is about the picture on screen now. A
-    /// press on the old picture that lands after a move is dropped, not applied to the
+    /// press on a previous picture that lands after a move is dropped, not applied to the
     /// new one.</summary>
     private bool IsOpen(string? viewKey) =>
         _view is not null && (viewKey is null || string.Equals(viewKey, _view.Key, StringComparison.OrdinalIgnoreCase));
@@ -1555,7 +1552,7 @@
         _selectedId = null;
 
         // The inspector goes with the selection; the focus on its controls, or on a
-        // card no longer selected, is handed to the frame.
+        // card not selected any more, is handed to the frame.
         _focusFrame = true;
         Refresh();
     }

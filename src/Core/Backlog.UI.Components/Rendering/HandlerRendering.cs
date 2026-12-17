@@ -4,12 +4,8 @@ namespace Backlog.UI.Components.Rendering;
 /// Runs a component's work from outside Blazor's event dispatch — a lifecycle method, a
 /// timer, a script, a service's event, a host's resume — with the renders Blazor gives an
 /// event handler: one as soon as the work first waits, so a busy state paints, and one
-/// when it ends.
-/// <para>
-/// A method that is also bound as a handler leaves rendering to Blazor, which renders
-/// around it already (BL0012), so it calls no <c>StateHasChanged</c> of its own. Its other
-/// callers come through here, and see the same two renders a click does.
-/// </para>
+/// when it ends. A method also bound as a handler calls no <c>StateHasChanged</c> of its
+/// own (BL0012); its other callers come through here.
 /// </summary>
 public static class HandlerRendering
 {

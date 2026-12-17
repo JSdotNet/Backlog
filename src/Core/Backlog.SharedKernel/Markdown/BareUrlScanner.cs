@@ -12,16 +12,9 @@ public readonly record struct BareUrl(int Index, string Url)
 /// <summary>
 /// Finds the bare <c>http://</c> and <c>https://</c> URLs in a line of prose — the
 /// one reading a task title and a Markdown body share, so a URL is a link in both or
-/// in neither.
-/// <para>
-/// Where a URL ends follows GFM's extended autolinks, because that is what people
-/// who paste a URL next to words expect: it runs to whitespace, <c>&lt;</c> or <c>&gt;</c>,
-/// then sheds trailing <c>.,:;!?*_~'"</c> and any closing bracket the URL did not
-/// open, so <c>see https://example.com/a.</c> and <c>(https://example.com/a)</c>
-/// both link <c>https://example.com/a</c> while a Wikipedia title's own
-/// <c>(bar)</c> stays in. Which schemes count is <see cref="LinkSchemes"/>'s, not
-/// this type's.
-/// </para>
+/// in neither. Where a URL ends follows GFM's extended autolinks
+/// (.devbook/design/content-editing.md#inline-constructs); which schemes count is
+/// <see cref="LinkSchemes"/>'s.
 /// </summary>
 public static class BareUrlScanner
 {

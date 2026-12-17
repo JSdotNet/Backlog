@@ -150,22 +150,14 @@ public sealed record DomainFlowLayout(double Width, double Height, IReadOnlyList
 public sealed record DomainChapterFlow(string Title, string Lead, DomainFlowFigure Figure, DomainChapter Chapter);
 
 /// <summary>
-/// Reads a flow's <c>stateDiagram-v2</c> into one row of states and lays it out
-/// (local ADR 0047), as a unit's Domain page draws it: each state a box with its description, the
-/// moves between neighbours straight along the row — forward on top, the way
-/// back underneath — every other forward arc above the row, every other way back
-/// below it, and the restore loop — the way from the last state back to the
-/// first — round the outside on top. A transition's event is a chip under it, and
-/// a way in from several states under one label is one note rather than an arc
-/// each. Pure, so the storybook draws the same row from a sample string.
-/// <para>
-/// A diagram this row cannot hold — composite or concurrent states, choice and
-/// fork pseudo-states, notes over several lines — reads as <see langword="null"/>.
-/// A flowchart and a sequence are read by <see cref="DomainFlowcharts"/> and
-/// <see cref="DomainSequences"/>; a fence none of the three can read keeps the
-/// Mermaid rendering every other page gives it.
-/// </para>
+/// Reads a flow's <c>stateDiagram-v2</c> into one row of states and lays it out as a
+/// unit's Domain page draws it: neighbour moves along the row (forward on top, back
+/// underneath), other arcs above or below, the restore loop round the outside, an event
+/// as a chip. Pure, so the storybook draws the same row from a sample string.
+/// <para>Composite or concurrent states, choice and fork pseudo-states and multi-line
+/// notes read as <see langword="null"/>, and the fence keeps its Mermaid rendering.</para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-unit-draws-the-flows-its-chapter-opens-with</remarks>
 public static partial class DomainFlows
 {
     private const string StartId = "[*]start";

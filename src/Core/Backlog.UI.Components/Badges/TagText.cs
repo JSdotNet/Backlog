@@ -4,25 +4,11 @@ namespace Backlog.UI.Components.Badges;
 
 /// <summary>
 /// How a tag is drawn, in one place, because three copies of <c>"#" + tag</c> is
-/// three chances to draw <c>#@bob</c>.
-///
+/// three chances to draw <c>#@bob</c>. A person or plan tag is stored with its sigil, a
+/// general tag bare: .devbook/design/content-editing.md#structured-metadata-sigils
 /// <para>
-/// There are three kinds of tag and each carries its own sigil: <c>#deploy</c> is
-/// a general tag, <c>@bob</c> is a person and <c>+release-q4</c> is a plan tag —
-/// the roadmap item an entry is filed under. The difference in how they are
-/// <em>stored</em> is the thing this type exists to absorb — a person or plan tag
-/// keeps its sigil in the stored value, while a general tag is stored bare and
-/// only ever wears its hash on screen. That asymmetry is deliberate: it is what
-/// lets every tag written before people and plans existed keep meaning "general"
-/// with no migration behind it.
-/// </para>
-///
-/// <para>
-/// The grammar is a restatement of the parser's, not a reference to it: the
-/// component library deliberately depends on no module, so <c>EntryTextParser</c>
-/// is out of reach here. The two have to agree, and the tests on each side name
-/// the same examples — <c>bob@example.com</c> is nobody, <c>c++ compiler</c> is
-/// no plan — so a change to one shows up as a failure on the other.
+/// Restates <c>EntryTextParser</c>'s grammar because the library depends on no module;
+/// the tests on each side name the same examples so a drift fails one of them.
 /// </para>
 /// </summary>
 public static class TagText

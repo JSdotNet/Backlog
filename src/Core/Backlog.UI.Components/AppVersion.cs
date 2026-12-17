@@ -5,15 +5,8 @@ namespace Backlog.UI.Components;
 /// <summary>
 /// Formats a version for display, favouring the informational version (which
 /// carries the semantic version stamped at build time) and falling back to the
-/// assembly version.
-/// <para>
-/// It lives in the shared library rather than beside the update service that
-/// first needed it, because four hosts now show a version and only two of them
-/// can see that service: the desktop head and its web harness reach it through
-/// <c>Backlog.Desktop.UI</c>, while the storybook and the mobile harness show
-/// theirs in a footer and are allowed no such reference. This is the one
-/// assembly all four already share.
-/// </para>
+/// assembly version. Here rather than beside the update service because the storybook and
+/// the mobile harness show a version too and may not reference that service.
 /// </summary>
 public static class AppVersion
 {

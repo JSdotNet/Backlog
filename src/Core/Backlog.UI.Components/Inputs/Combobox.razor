@@ -114,13 +114,8 @@
     /// <summary>
     /// What each option draws in place of its label — the Devbook source picker
     /// puts a branch's section icons and its ahead and behind counts beside the
-    /// name. Unset, an option draws its label.
-    /// <para>
-    /// The option keeps <c>role="option"</c> and stays the one thing a pick lands
-    /// on, so the template draws content only: no button or link inside, which the
-    /// listbox pattern has no room for. Its text is the option's accessible name,
-    /// so a glyph the template draws is hidden and says itself in words.
-    /// </para>
+    /// name. Unset, an option draws its label. Content only: no button or link inside,
+    /// which the listbox pattern has no room for; its text is the option's accessible name.
     /// </summary>
     [Parameter]
     public RenderFragment<SelectorOption>? OptionTemplate { get; set; }

@@ -176,7 +176,7 @@
     private bool CanOpen(ContextMapContext context) => OnOpen.HasDelegate && context.Slug is not null;
 
     // aria-disabled rather than disabled, so a card that opens nothing can still
-    // be focused to fade the lines that do not touch it.
+    // take focus and fade the lines that do not touch it.
     private Task OpenAsync(ContextMapContext context) =>
         CanOpen(context) ? OnOpen.InvokeAsync(context) : Task.CompletedTask;
 

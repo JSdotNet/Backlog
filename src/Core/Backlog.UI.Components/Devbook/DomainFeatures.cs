@@ -132,18 +132,11 @@ public sealed record DomainFeatureColumn(int Depth, IReadOnlyList<DomainFeature>
 }
 
 /// <summary>
-/// Reads the Features page of the Domain view (local ADR 0047) from a context's
-/// files. Pure: text in, records out, so the storybook draws the page the app
-/// draws from a repository.
-/// <para>
-/// Everything is what the chapters already say (§5): headings as written, a
-/// feature's first sentence as its summary, <c>depends-on</c> for its column,
-/// <c>feature-flag</c> or <c>setting</c> for what gates it, <c>related</c> for its
-/// model chapters, and each requirement's own <c>tests</c> field — the field the
-/// devbook database stores as the <c>tests</c> attribute — for whether it is
-/// proved.
-/// </para>
+/// Reads the Features page of the Domain view from a context's files, from what the
+/// chapters already say (local ADR 0047). Pure: text in, records out, so the storybook
+/// draws the page the app draws from a repository.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-features-stand-in-columns-by-what-they-build-on</remarks>
 public static class DomainFeatures
 {
     /// <summary>
