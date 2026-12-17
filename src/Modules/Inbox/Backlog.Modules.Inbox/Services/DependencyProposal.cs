@@ -42,7 +42,7 @@ namespace Backlog.Modules.Inbox.Services;
 /// </summary>
 internal static partial class DependencyProposal
 {
-    /// <summary>The fewest words a title needs before an item naming it counts.</summary>
+    /// <summary>The fewest words a title needs before an item naming it counts; a shorter one would match ordinary words.</summary>
     internal const int MinTitleWords = 2;
 
     /// <summary>The fewest characters a title needs, for the same reason.</summary>

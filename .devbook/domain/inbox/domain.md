@@ -435,6 +435,8 @@ Two decisions route to Tasks, and both end in the same `Routing Target`:
 
   The dependencies left on in the panel
   before it goes travel as `after:` tokens; see [Dependency tier](#dependency-tier).
+  A dependency on an item already decided is dropped, because the plan has no
+  entry for it.
   [Batch route](features.md#routing) shows the path.
 
 An item with attachments hands its [attachment folder](#attachment-folder) to

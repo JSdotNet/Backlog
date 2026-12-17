@@ -1382,7 +1382,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.When_the_kept_item_is_not_routed_its_duplicates_stay_in_the_inbox_and_are_named, seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.When_tasks_refuses_the_document_nothing_is_archived_either]
 ```
 
-The system SHALL leave a merged item open in the Inbox, and name it as not archived, when the kept item was due to go but did not end up routed.
+The system SHALL leave a merged item open in the Inbox, and name it as not archived, when its kept item was sent with the batch but did not end up routed.
 
 #### Scenario: The kept item is left out
 
@@ -1454,7 +1454,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.MergeOnRouteTests.The_proposal_offers_a_duplicate_group_as_a_hint_and_proposes_no_edge_inside_it, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrderingHintTests.Items_with_the_same_link_are_one_duplicate_group_kept_in_the_batchs_order, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrderingHintTests.A_group_holds_only_items_that_are_duplicates_of_its_first_item_directly, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxRouteDraftTests.A_merge_starts_off_and_on_it_folds_the_duplicates_into_the_first_and_says_so_in_the_choices]
 ```
 
-The system SHALL offer a merge, off until turned on, that keeps an item of the batch over every later item that is its [direct duplicate](domain.md#direct-duplicate) and in no earlier merge.
+The system SHALL offer a merge, off until turned on, that keeps an item over every later item of the batch that is its [direct duplicate](domain.md#direct-duplicate), leaving out items already in an earlier merge.
 
 #### Scenario: Two captures of one link
 
@@ -1464,7 +1464,8 @@ The system SHALL offer a merge, off until turned on, that keeps an item of the b
 
 #### Scenario: A duplicate of a duplicate
 
-- **Given** A and B share a link, while B and C have nearly the same title
+- **Given** a batch of A, B and C, in that order
+- **And** A and B share a link, while B and C have nearly the same title
 - **When** the panel opens
 - **Then** the only merge offered is of A with B
 

@@ -100,7 +100,7 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
             var repositories = routable.ToDictionary(entry => entry.Item.Id, entry => RepositoriesFor(entry.Item, command.Choices));
             var byId = routable.ToDictionary(entry => entry.Item.Id, entry => entry.Item);
 
-            // The items merged in this batch are not archived yet, so they are not among these.
+            // Read before this batch's merges archive anything, so the items they merge are not attached.
             var all = await items.ListAsync(cancellationToken).ConfigureAwait(false);
 
             var request = new InboxBatchRouteRequestDto(
