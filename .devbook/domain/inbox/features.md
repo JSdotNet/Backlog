@@ -331,12 +331,13 @@ related: [.devbook/domain/work/features.task.md#task-creation, .devbook/domain/i
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxWaitingForTests]
 ```
 
-**Move to backlog** (**r**) makes one draft task per repository assigned to the
-item, or one untargeted task, each carrying the item's files, and routes the
-item once. Siblings
+**Move to backlog** (**r**) makes one draft task per assigned repository, or
+one untargeted task, each carrying the item's files, and routes it once. Siblings
 [name each other and share a tag](requirements.md#requirement-sibling-tasks-name-each-other-and-share-a-tag),
 and [a due date or My Day](requirements.md#requirement-move-to-backlog-may-set-a-due-date-or-my-day)
-may go with them. **Done now** (**n**) and **Waiting for** (**w**) are its GTD
+may go with them, as do
+[archived duplicates](requirements.md#requirement-archived-duplicates-go-with-the-item).
+**Done now** (**n**) and **Waiting for** (**w**) are its GTD
 variants ([Clarify outcomes](requirements.md#clarify-outcomes)).
 
 ### Route to Event
@@ -386,15 +387,16 @@ and the rest still go.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#route-a-batch-to-tasks]
-related: [.devbook/domain/inbox/domain.md#dependency-tier, .devbook/domain/inbox/domain.md#batch, .devbook/domain/work/features.task.md#import]
+related: [.devbook/domain/inbox/requirements.md#before-you-route, .devbook/domain/inbox/domain.md#dependency-tier, .devbook/domain/inbox/domain.md#batch, .devbook/domain/work/features.task.md#import]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.ProposeBatchTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxBatchOrderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxRouteDraftTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBatchDependencyImportTests]
 ```
 
 Routing two or more items first opens a panel showing what the batch would do:
-the order, the plan tag and task count, the repositories, the items left out
-and why, and the dependencies the Inbox can see. Each
-[stated dependency](domain.md#dependency-tier) is a switch a person can turn
-off. Confirm routes the batch once; Cancel changes nothing.
+the order, the plan tag and task count, the repositories, and the items left
+out and why. Each [stated dependency](domain.md#dependency-tier) is a switch a
+person can turn off. [Duplicates](domain.md#direct-duplicate) get a switch that
+[merges them](requirements.md#requirement-a-merge-sends-only-the-kept-item)
+instead. Confirm routes the batch once; Cancel changes nothing.
 
 ### Route to Brain
 

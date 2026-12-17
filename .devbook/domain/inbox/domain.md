@@ -106,6 +106,11 @@ An item archived as the same capture as something else remembers what, as
 
 The Inbox cannot see a task, so a link to one ends a duplicate chain.
 
+Archiving copies nothing onto the item kept. Moving that item to the backlog,
+alone or in a batch, reads the links instead. So
+[every duplicate still archived goes along](requirements.md#requirement-archived-duplicates-go-with-the-item)
+and one restored since does not. To Brain and To Event carry none.
+
 An item is born one of two ways. A capture pulled from the replica becomes an
 item that [keeps the capture's id](domain.invariants.md#invariant-a-synced-item-keeps-the-captures-id). That makes intake idempotent: a
 replayed page, or the [sync echo](#sync-echo) of the desktop's own
@@ -723,6 +728,24 @@ none.
 
 Stated is the only tier: a guess from similar wording, or a model's reading of
 the batch, is not built.
+
+### Direct duplicate
+
+```meta
+type: term
+aliases: [DuplicateReason, DuplicateGroups]
+related: [.devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/domain.md#dependency-tier, .devbook/domain/inbox/requirements.md#before-you-route]
+```
+
+Two items of a [batch](#batch) that look like one capture made twice: they share
+a source link or have nearly the same title. The Inbox
+[offers to merge them](requirements.md#requirement-direct-duplicates-are-offered-as-one-merge).
+
+Titles are nearly the same when at most one edit per ten characters of the longer
+one separates them. Case is ignored, punctuation counts as a space, and both
+titles need at least eight characters after that.
+
+Two items that each duplicate a third are not, for that, duplicates of each other.
 
 ### Attachment folder
 
