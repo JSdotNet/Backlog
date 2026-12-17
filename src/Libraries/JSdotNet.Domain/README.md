@@ -31,11 +31,14 @@ Domain building blocks for .NET applications:
   `@code` of a `.razor` file compiles as generated code.
   A project that references `JSdotNet.Results` by `ProjectReference` adds
   `src/JSdotNet.Results.Analyzers` as an `Analyzer` reference itself.
-- `JSdotNet.Domain.Entities` — `IEntity<TId>`, `Entity<TId>` (equal by type and id),
-  `IAggregateRoot` and `AggregateRoot<TId>` with its `Version` concurrency token and the domain
-  events its behaviour raises — each an `IDomainEvent`, handed to the saving caller by
-  `DequeueEvents()` — and `ImmutableAggregateRoot<TSelf, TId>`, its immutable counterpart
-  (below).
+- `JSdotNet.Domain.Entities` — three markers with no member, `IEntity`, `IAggregateRoot` and
+  `IDomainEvent`, and the types that carry state:
+  - `IEntity<TId>`, an `IEntity` with its `Id`, and `Entity<TId>`, equal by type and id.
+  - `IVersionedAggregateRoot`, an `IAggregateRoot` with a `Version` concurrency token and the
+    domain events its behaviour raised, which `DequeueEvents()` hands to the saving caller.
+  - `AggregateRoot<TId>` and its immutable counterpart `ImmutableAggregateRoot<TSelf, TId>`
+    (below), which both implement it. An aggregate that needs neither a version nor events
+    carries `IAggregateRoot` alone.
 - `JSdotNet.Domain.Rules` — named rules. `Rule.Guard<T>(id, predicate, message)` rejects a
   change: `Enforce` returns a `Result` whose `Failure` carries an `Error` coded by the rule id, `Check` answers the same
   question for callers that only read. `Rule.Effect(id)` makes a change happen through a
@@ -116,7 +119,7 @@ public sealed record Booking : ImmutableAggregateRoot<Booking, BookingId>
 - `Version` is the concurrency token persistence sets (`protected init`); behaviour never moves it.
 - `PendingEvents` is an `ImmutableArray<IDomainEvent>`. `Raise(event)` returns a copy with the event
   appended and leaves the receiver as it was; `DequeueEvents()` returns the pending events and a
-  copy with none. `IAggregateRoot.DomainEvents` is `PendingEvents`.
+  copy with none. `IVersionedAggregateRoot.DomainEvents` is `PendingEvents`.
 - Equality is the type and `Id` alone, so two versions of one aggregate are the same aggregate. A
   screen deciding whether to refresh compares `Version`. C# writes a field-by-field equality into
   every record, so a subtype with state of its own declares the two members above to keep it on

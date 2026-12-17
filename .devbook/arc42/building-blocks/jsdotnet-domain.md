@@ -12,7 +12,8 @@ nobody can anticipate stays an exception. `Result` lives in its own package,
 depends on it and carries the entity base types and the named rules of
 [local ADR 0079](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md).
 The family is built in this repository first, under `src/Libraries/JSdotNet.Domain`, and becomes
-packages Backlog takes from outside.
+packages Backlog takes from outside. It is five packages: `JSdotNet.Results`, `JSdotNet.Domain`,
+`JSdotNet.Domain.Testing`, `JSdotNet.Validation` and `JSdotNet.Validation.Blazor`.
 
 ## Interfaces
 
@@ -44,14 +45,18 @@ return await handler.Handle(command, ct) switch
   `return value;`, `return error;` or `return errors;` for an `ImmutableArray<Error>`, which
   convert implicitly to the `Failure` carrying them. `Failure` refuses `Error.None` and an empty
   array.
+- **Markers:** `IAggregateRoot`, `IEntity` and `IDomainEvent`, none with a member. Backlog has no
+  marker of its own. An entity implements `IEntity<TId>`, an `IEntity` with its `Id`.
 - **Aggregates:** a mutable aggregate derives from `AggregateRoot<TId>`; an immutable one is a
   `record` deriving from `ImmutableAggregateRoot<TSelf, TId>`, equal by `Id`, with a `Version`
   and `ImmutableArray<IDomainEvent> PendingEvents`, whose behaviour returns `Result<TSelf>`.
   Analyzers reported as errors keep its subtypes immutable. `TaskItem` stays mutable until it
-  moves.
-- **Domain events:** each implements the `IDomainEvent` marker, behaviour raises it with
-  `Raise(IDomainEvent)`, and the saving caller takes them with `IAggregateRoot.DequeueEvents()`,
-  which replaces `ClearDomainEvents()`.
+  moves. Both bases implement `IVersionedAggregateRoot`, so a repository can read the `Version`
+  of any aggregate derived from one. An aggregate with no version and no events carries
+  `IAggregateRoot` alone.
+- **Domain events:** behaviour raises an `IDomainEvent` with `Raise(IDomainEvent)`, and the saving
+  caller takes them with `IVersionedAggregateRoot.DequeueEvents()`, which replaces
+  `ClearDomainEvents()`.
 - **Value objects:** no marker interface; a `record` with a `static Result<T> Create(...)`
   factory that refuses an invalid value.
 - **Command validation:** a validator runs `Microsoft.Extensions.Validation` and the
@@ -136,7 +141,7 @@ branch with.
 
 | Depends on the block | Mechanism | Contract |
 | --- | --- | --- |
-| Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, `IDomainEvent` and the rule types |
+| Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, the markers `IAggregateRoot`, `IEntity` and `IDomainEvent`, `IVersionedAggregateRoot` and the rule types |
 | The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0017 |
 | `Backlog.Modules.Sync.Api` | Project reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
 | `Backlog.Modules.Work.UI` | Project reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |

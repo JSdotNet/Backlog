@@ -22,7 +22,7 @@ namespace JSdotNet.Domain.Entities;
 /// </remarks>
 /// <typeparam name="TSelf">The concrete aggregate: the subtype itself.</typeparam>
 /// <typeparam name="TId">The identity's type.</typeparam>
-public abstract record ImmutableAggregateRoot<TSelf, TId> : IAggregateRoot
+public abstract record ImmutableAggregateRoot<TSelf, TId> : IVersionedAggregateRoot
     where TSelf : ImmutableAggregateRoot<TSelf, TId>
     where TId : notnull
 {
@@ -40,7 +40,7 @@ public abstract record ImmutableAggregateRoot<TSelf, TId> : IAggregateRoot
     public ImmutableArray<IDomainEvent> PendingEvents { get; private init; } = [];
 
     /// <inheritdoc />
-    IReadOnlyList<IDomainEvent> IAggregateRoot.DomainEvents => PendingEvents;
+    IReadOnlyList<IDomainEvent> IVersionedAggregateRoot.DomainEvents => PendingEvents;
 
     /// <summary>
     /// Hands the raised events to the saving caller, oldest first, together with a copy that
@@ -51,7 +51,7 @@ public abstract record ImmutableAggregateRoot<TSelf, TId> : IAggregateRoot
         (PendingEvents, (TSelf)(this with { PendingEvents = [] }));
 
     /// <inheritdoc />
-    (IReadOnlyList<IDomainEvent> Events, IAggregateRoot Cleared) IAggregateRoot.DequeueEvents()
+    (IReadOnlyList<IDomainEvent> Events, IVersionedAggregateRoot Cleared) IVersionedAggregateRoot.DequeueEvents()
     {
         var (events, cleared) = DequeueEvents();
         return (events, cleared);
