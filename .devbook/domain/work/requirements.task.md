@@ -2311,10 +2311,10 @@ The system SHALL decide a copy pulled from the replica by [the later edit wins w
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_a_keystroke_save_is_pending_survives_that_save, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_the_raw_hatch_is_open_survives_the_hatch_closing, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Edits_to_different_lines_both_land, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_comment_appended_after_the_line_being_typed_is_carried_onto_it, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.The_same_edit_made_twice_lands_once]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_a_keystroke_save_is_pending_survives_that_save, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_the_raw_hatch_is_open_survives_the_hatch_closing, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Edits_to_different_lines_both_land, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_comment_appended_after_the_line_being_typed_is_carried_onto_it, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.The_same_edit_made_twice_lands_once, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_rename_here_and_a_status_change_elsewhere_both_land, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_rename_and_a_metadata_change_both_land, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_body_line_right_under_a_rewritten_metadata_line_is_kept, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_blank_line_added_above_the_metadata_line_keeps_the_other_sides_change, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_line_added_above_a_head_line_keeps_the_other_sides_change, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.A_blank_line_above_the_title_does_not_cost_the_other_sides_change]
 ```
 
-When a task was saved elsewhere while the person edits it, the system SHALL merge the two texts line by line and keep every change to a body line the other side left alone.
+When a task was saved elsewhere while the person edits it, the system SHALL merge the two texts line by line and keep every change to a line the other side left alone, the title and the metadata line included.
 
 #### Scenario: A comment that lands while a keystroke save is pending survives that save
 
@@ -2322,6 +2322,14 @@ When a task was saved elsewhere while the person edits it, the system SHALL merg
 - **When** an agent's comment is added below that paragraph
 - **And** the typing is saved
 - **Then** the task holds both the typed text and the comment
+
+#### Scenario: A rename here and a status change elsewhere both land
+
+- **Given** the person renaming a ready task
+- **And** another writer moved it to in progress
+- **When** the person's edit is saved
+- **Then** the task has the new title and is in progress
+- **And** no warning is shown
 
 ### Requirement: Two rewrites of one line are both kept
 
@@ -2340,14 +2348,14 @@ When both sides rewrote the same line of a task's body, the system SHALL keep bo
 - **Then** the task holds both wordings, the person's first
 - **And** a warning asks the person to check the text
 
-### Requirement: Two changes to the title and metadata lines keep the person's
+### Requirement: Two rewrites of the title or metadata line keep the person's
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_writes_to_the_metadata_line_keep_the_readers_and_say_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_rename_here_and_a_status_change_elsewhere_keep_the_readers_lines, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Two_rewrites_of_the_metadata_line_keep_the_readers]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_writes_to_the_metadata_line_keep_the_readers_and_say_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_renames_keep_the_readers_and_say_so, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Two_rewrites_of_the_metadata_line_keep_the_readers, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryTextMergeTests.Two_renames_keep_the_readers_and_the_other_sides_metadata_change]
 ```
 
-When both sides changed a task's title or metadata line, the system SHALL keep the person's version of both lines and warn the person to check the text.
+When both sides rewrote a task's title, or both its metadata line, the system SHALL keep only the person's version of that line and warn the person to check the text.
 
 #### Scenario: Two writes to the metadata line keep the readers and say so
 
@@ -2357,12 +2365,12 @@ When both sides changed a task's title or metadata line, the system SHALL keep t
 - **Then** the task is in progress
 - **And** a warning asks the person to check the text
 
-#### Scenario: A rename here and a status change elsewhere keep the readers lines
+#### Scenario: Two renames keep the readers and say so
 
-- **Given** the person renaming a ready task
-- **And** another writer moved it to in progress
+- **Given** the person renaming a task
+- **And** another writer saved it under another title
 - **When** the person's edit is saved
-- **Then** the task has the new title and is still ready
+- **Then** the task has the person's title
 - **And** a warning asks the person to check the text
 
 ## Acceptance from scenario parts
