@@ -107,6 +107,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Aspire/Backlog.Aspire.ServiceDefaults` | Shared OpenTelemetry, resilience, and service discovery defaults |
 | `src/Core/Backlog.SharedKernel` | Shared kernel — the small set of types every module may depend on; it passes `JSdotNet.Results`' `Result`, `Result<T>` and `Error` on to every module, through `JSdotNet.Domain` |
 | `src/Libraries/JSdotNet.Domain/src/JSdotNet.Results` | `JSdotNet.Results` (local ADR 0079) — `Result`, `Result<T>`, `Ok`, `Failure` and `Error`, with no dependency; `JSdotNet.Domain` builds on it |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Results.Analyzers` | The Roslyn rules the `JSdotNet.Results` package carries: `JSRES001` a cast of a result's `Value` and `JSRES002` a `switch` statement over a result (both errors); on in every project that takes the `JSdotNet.Results` using |
 | `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain` | `JSdotNet.Domain` (local ADR 0079) — the entity and aggregate root bases, and the named `Guard<T>` and `Effect` rules; self-contained, meant to move to app-defaults |
 | `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Generators` | The source generator `JSdotNet.Domain` ships — writes a `RuleCatalog` (id, declaring type, member) into every assembly that declares rules |
 | `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Testing` | The knockout proof kit (local ADR 0079 §4) — `[ProofFact]` runs a test with its rule on and knocked out and reports a verdict; `RuleCoverageGate` fails a rule without a proof |
@@ -115,6 +116,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Analyzers` | The Roslyn rules the `JSdotNet.Domain` package carries: `JSDOM001` rule ids (error), `JSDOM002` void state changes and `JSDOM003` non-argument throws in entities (warnings by default, errors under `src/` through `.editorconfig`); on in every project that takes the `JSdotNet.Results` using |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Analyzers.UnitTests` | Unit tests for the `JSdotNet.Domain` analyzers, over sources compiled in memory |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Results.UnitTests` | Unit tests for `JSdotNet.Results` — results, failures and errors |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Results.Analyzers.UnitTests` | Unit tests for the `JSRES` rules |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.UnitTests` | Unit tests for `JSdotNet.Domain` — entities, aggregate roots and rules |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Generators.UnitTests` | Unit tests for the `RuleCatalog` generator — what it lists and what it reports |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Testing.UnitTests` | Proves the proof kit on a sample aggregate — one test per verdict, the knockout and the coverage gate |

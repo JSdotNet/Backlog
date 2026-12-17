@@ -19,6 +19,18 @@ Domain building blocks for .NET applications:
   ```
 
   CS8509 is an error, so a switch that misses the `Failure` arm does not build.
+
+  The package carries its Roslyn analyzers, so taking it, or `JSdotNet.Domain`, switches them on:
+
+  | Id | Default | Reports |
+  | --- | --- | --- |
+  | `JSRES001` | error | A cast of a `Result` or `Result<T>`'s `Value`, typed `object?`, to `Ok`, `Ok<T>`, `Failure` or `Error`, which throws when the result holds another case; an `as` is not reported |
+  | `JSRES002` | error | A `switch` statement over a `Result` or `Result<T>`, or over its `Value`, with a label that names `Ok`, `Ok<T>`, `Failure` or `Error`: CS8509 checks a `switch` expression only |
+
+  Neither follows a `Value` kept in a variable first. Both read generated code too, because the
+  `@code` of a `.razor` file compiles as generated code.
+  A project that references `JSdotNet.Results` by `ProjectReference` adds
+  `src/JSdotNet.Results.Analyzers` as an `Analyzer` reference itself.
 - `JSdotNet.Domain.Entities` — `IEntity<TId>`, `Entity<TId>` (equal by type and id),
   `IAggregateRoot` and `AggregateRoot<TId>` with its `Version` concurrency token and the domain
   events its behaviour raises — each an `IDomainEvent`, handed to the saving caller by
