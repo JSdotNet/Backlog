@@ -143,16 +143,42 @@ public sealed class TasksConcurrentWriteTests
         Assert.Contains(host.Toasts.Visible, toast => toast.TestId == "entry-changed-elsewhere");
     }
 
-    /// <summary>The title and metadata lines merge as one: with a change to each, the
-    /// reader's version of both stands, and the reader is told to look.</summary>
+    /// <summary>A title is one line by grammar, so of two the reader's stands and the reader
+    /// is told to look.</summary>
     [Fact]
-    public async Task A_rename_here_and_a_status_change_elsewhere_keep_the_readers_lines()
+    public async Task Two_renames_keep_the_readers_and_say_so()
     {
         using var host = await TasksPaneHost.CreateAsync();
         var row = await host.WriteEntryAsync("# Draft the rollout\n`task` `!ready`\n\nFirst paragraph.\n");
 
         host.State.BeginEdit(row);
-        host.State.OnRawTextInput(row, "# Draft the rollout plan\n`task` `!ready`\n\nFirst paragraph.\n");
+        host.State.OnRawTextInput(row, row.RawText.Replace("# Draft the rollout", "# Mine", StringComparison.Ordinal));
+
+        var elsewhere = host.EntriesElsewhere();
+        var entry = (await elsewhere.ListAsync(TestContext.Current.CancellationToken)).Single(e => e.Id == row.Id);
+        var theirs = EntryTextParser.ToRawText(entry).Replace("# Draft the rollout", "# Theirs", StringComparison.Ordinal);
+        Assert.IsNotType<Failure>((await elsewhere.SaveFromTextAsync(entry.Id, theirs, entry.Order, cancellationToken: TestContext.Current.CancellationToken)).Value);
+        await host.State.ReloadFromStoreAsync();
+
+        await host.State.EndEditAsync(row);
+
+        var stored = (await host.EntriesElsewhere().ListAsync(TestContext.Current.CancellationToken)).Single(e => e.Id == row.Id);
+        Assert.Equal("Mine", stored.Title);
+        Assert.DoesNotContain("Theirs", stored.Body, StringComparison.Ordinal);
+
+        Assert.Contains(host.Toasts.Visible, toast => toast.TestId == "entry-changed-elsewhere");
+    }
+
+    /// <summary>The title and metadata lines merge each on their own, so a rename and a status
+    /// change both land and there is nothing to warn about.</summary>
+    [Fact]
+    public async Task A_rename_here_and_a_status_change_elsewhere_both_land()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync("# Draft the rollout\n`task` `!ready`\n\nFirst paragraph.\n");
+
+        host.State.BeginEdit(row);
+        host.State.OnRawTextInput(row, row.RawText.Replace("# Draft the rollout", "# Draft the rollout plan", StringComparison.Ordinal));
 
         var elsewhere = host.EntriesElsewhere();
         var entry = (await elsewhere.ListAsync(TestContext.Current.CancellationToken)).Single(e => e.Id == row.Id);
@@ -164,9 +190,9 @@ public sealed class TasksConcurrentWriteTests
 
         var stored = (await host.EntriesElsewhere().ListAsync(TestContext.Current.CancellationToken)).Single(e => e.Id == row.Id);
         Assert.Equal("Draft the rollout plan", stored.Title);
-        Assert.Equal(EntryStatus.Ready, stored.Status);
+        Assert.Equal(EntryStatus.InProgress, stored.Status);
 
-        Assert.Contains(host.Toasts.Visible, toast => toast.TestId == "entry-changed-elsewhere");
+        Assert.DoesNotContain(host.Toasts.Visible, toast => toast.TestId == "entry-changed-elsewhere");
     }
 
     /// <summary>What <c>TrackerTools.CommentAsync</c> writes: a dated line appended
