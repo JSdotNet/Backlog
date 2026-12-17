@@ -38,7 +38,7 @@ public sealed record McpArgumentScope(string Tool, string Argument, string Scope
 /// notice that refreshes the pages it changes. Scopes are per tool, not per group: one
 /// flag's group may hold reads and writes.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §2, local ADR 0073 §6</remarks>
+/// <remarks>Decision: local ADR 0074 §2</remarks>
 /// <param name="Groups">The module's groups, in the order a host should register them.</param>
 /// <param name="Scopes">Every tool of <paramref name="Groups"/> and the scope it requires,
 /// but a requester tool, which no scope serves.</param>

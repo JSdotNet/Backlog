@@ -719,7 +719,7 @@ public sealed partial class McpServerWorker : IDisposable
     /// </summary>
     /// <remarks>
     /// A header sent more than once is refused: honouring either copy would be choosing which
-    /// caller to believe. Decision: local ADR 0012 §1, local ADR 0058 §3 and §4, local ADR 0059 §3.
+    /// caller to believe. Decision: local ADR 0012 §1
     /// </remarks>
     private async Task GuardAsync(HttpContext context, RequestDelegate next)
     {

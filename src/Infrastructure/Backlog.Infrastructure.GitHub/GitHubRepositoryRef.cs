@@ -40,7 +40,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// credential for it is a <see cref="GitHubAccount"/> in the per-user file. Picked
     /// from a list, so not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1, local ADR 0021 §1</remarks>
+    /// <remarks>Decision: local ADR 0031 §1</remarks>
     public string? Account { get; init; }
 
     /// <summary>The devbook folders configured for this repository. The type
@@ -120,15 +120,10 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
             : DevbookSourceKind.Branch;
 
     /// <summary>
-    /// Reads one configured line. Accepted forms:
-    /// <code>
-    /// alias = owner/repo
-    /// owner/repo
-    /// https://github.com/owner/repo
-    /// </code>
-    /// A line without an explicit alias takes the repository name as its alias.
-    /// Returns null with a reason for anything that isn't a repository, so a
-    /// half-typed line can be reported rather than silently dropped.
+    /// Reads one configured line: <c>alias = owner/repo</c>, <c>owner/repo</c> or
+    /// <c>https://github.com/owner/repo</c>. A line without an explicit alias takes the repository
+    /// name as its alias. Null for anything that is not a repository, with the reason in
+    /// <paramref name="error"/>; a blank line or a <c>#</c> comment is null with no error.
     /// </summary>
     public static GitHubRepositoryRef? TryParse(string? line, out string? error)
     {

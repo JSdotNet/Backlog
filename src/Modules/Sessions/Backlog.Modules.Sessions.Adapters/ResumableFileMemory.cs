@@ -3,31 +3,14 @@ using System.Collections.Concurrent;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// What a reader of growing JSON-lines files remembers between reads, and the rules it
-/// remembers on: one copy of them for every reader that keeps such a memory.
-/// <para>
-/// Shared by <see cref="ClaudeSessionReader"/> and <see cref="LocalAgentActivitySource"/>
-/// so two readers of the same files cannot disagree on these rules. What a line means
-/// (<see cref="ILineFold{TSelf}"/>), what the fold comes to and the disk cache are handed in.
-/// </para>
-/// <list type="number">
-/// <item><description><b>In memory:</b> a settled file at the same length and write time
-/// is answered from the last read, nothing opened.</description></item>
-/// <item><description><b>From where the last read stopped:</b> a file written within
-/// <see cref="ResumptionWindow"/> keeps its fold and <see cref="TranscriptMark"/>, so it
-/// costs what was appended (<see cref="TranscriptTail"/> decides).</description></item>
-/// <item><description><b>On disk:</b> asked only for a settled file with no fold to
-/// resume; written only for a whole pass over a settled file.</description></item>
-/// </list>
-/// <para>
-/// Safe to share between concurrent reads: entries are immutable and a racing read
-/// repeats work rather than spoiling it. The memory ends with the process.
-/// </para>
+/// What a reader of growing JSON-lines files remembers between reads, for this process. A
+/// settled file that has not moved is answered from the last read; one written within
+/// <see cref="ResumptionWindow"/> keeps its fold, so it costs what was appended. The disk is
+/// asked only for a settled file with no fold to resume, and written only after a whole pass
+/// over one. Safe to share between concurrent reads.
 /// </summary>
-/// <typeparam name="TFold">The reader's line fold, which is the state a resumed read goes
-/// on from.</typeparam>
-/// <typeparam name="TValue">What a read of the file answers, which is what is
-/// remembered. A reference type, so "the disk has nothing" is a null.</typeparam>
+/// <typeparam name="TFold">The reader's line fold, which a resumed read goes on from.</typeparam>
+/// <typeparam name="TValue">What a read answers and is remembered; null says the disk has nothing.</typeparam>
 internal sealed class ResumableFileMemory<TFold, TValue>
     where TFold : class, ILineFold<TFold>
     where TValue : class?
@@ -90,8 +73,8 @@ internal sealed class ResumableFileMemory<TFold, TValue>
     }
 
     /// <summary>
-    /// What <paramref name="file"/> says, from memory, the disk or a pass over it — the
-    /// three ways the type's summary lists, in that order.
+    /// What <paramref name="file"/> says, from memory, the disk or a pass over it, asked
+    /// in that order.
     /// <para>
     /// An <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> answers
     /// <c>interrupted</c> and keeps nothing; cancellation is let out.

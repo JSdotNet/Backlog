@@ -20,20 +20,15 @@ namespace Backlog.Modules.Sync.Adapters.Extensions;
 public static class SyncClientRegistration
 {
     /// <summary>
-    /// Registers the token pipeline and the pairing client against
-    /// <paramref name="baseAddress"/>: the surface every head can compose. Task replication is
-    /// <see cref="AddTaskSyncClient(IServiceCollection, Uri)"/>, because it needs an
-    /// <see cref="ITaskReplication"/> the mobile heads do not have.
-    /// <para>
-    /// It registers no <see cref="IDeviceCredentialStore"/> or <see cref="ITaskSyncStateStore"/>:
-    /// only the host knows which is right, and a default would make the wrong one silently work,
-    /// such as two harnesses sharing one watermark.
-    /// </para>
-    /// <para>
-    /// A host with data clients of its own chains <see cref="AddSyncPipeline"/> onto them so they
-    /// carry the same token and stop with the rest when the service is newer than the app.
-    /// </para>
+    /// Registers the token pipeline and the pairing client against <paramref name="baseAddress"/>: the
+    /// surface every head can compose. Task replication is
+    /// <see cref="AddTaskSyncClient(IServiceCollection, Uri)"/>. A host with data clients of its own
+    /// chains <see cref="AddSyncPipeline"/> onto them.
     /// </summary>
+    /// <remarks>
+    /// It registers no <see cref="IDeviceCredentialStore"/> or <see cref="ITaskSyncStateStore"/>: a
+    /// default would make the wrong one silently work, such as two harnesses sharing one watermark.
+    /// </remarks>
     public static IServiceCollection AddSyncClient(this IServiceCollection services, Uri baseAddress)
     {
         ArgumentNullException.ThrowIfNull(baseAddress);
@@ -148,21 +143,15 @@ public static class SyncClientRegistration
     }
 
     /// <summary>
-    /// Adds task replication on top of <see cref="AddSyncClient"/>: the replica
-    /// client, the merge, the session and the background loop that runs it. Call it after
-    /// <see cref="AddSyncClient"/> and against the same address, whose token pipeline its typed
-    /// client chains onto.
-    /// <para>
-    /// <strong>Opt-in, and only a host may opt in.</strong> It needs <see cref="ITaskReplication"/>
-    /// (Work's <c>AddWorkSync</c>) and <see cref="ITaskSyncStateStore"/>, which the mobile heads lack.
-    /// A separate call rather than a check, which would silently skip a host composing them later.
-    /// </para>
-    /// <para>
-    /// <strong>A head has to start the loop.</strong> <see cref="TaskSyncWorker"/> is a singleton
-    /// with a timer, not an <c>IHostedService</c>, so a head resolves it once after <c>Build()</c>.
-    /// It gates on an <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and an <see cref="IDeviceCredentialStore"/>.
-    /// </para>
+    /// Adds task replication on top of <see cref="AddSyncClient"/>, called after it and against the
+    /// same address. The host also composes <see cref="ITaskReplication"/> (Work's <c>AddWorkSync</c>),
+    /// <see cref="ITaskSyncStateStore"/>, <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and
+    /// <see cref="IDeviceCredentialStore"/>.
     /// </summary>
+    /// <remarks>
+    /// <see cref="TaskSyncWorker"/> is a singleton with a timer, not an <c>IHostedService</c>, so a head
+    /// starts the loop by resolving it once after <c>Build()</c>.
+    /// </remarks>
     public static IServiceCollection AddTaskSyncClient(this IServiceCollection services, Uri baseAddress)
     {
         ArgumentNullException.ThrowIfNull(baseAddress);
@@ -252,27 +241,15 @@ public static class SyncClientRegistration
     }
 
     /// <summary>
-    /// Adds session replication on top of <see cref="AddSyncClient"/>: the record
-    /// client, the exchange, the loop that runs it, and the two ports the Sessions
-    /// context reaches it through — <see cref="ISessionSyncTrigger"/> and
-    /// <see cref="IThisDevice"/>. Call it after <see cref="AddSyncClient"/> and against the same
-    /// address, whose token pipeline its typed client chains onto.
-    /// <para>
-    /// <strong>Opt-in, and only a head that has sessions may opt in.</strong> Separate from
-    /// <see cref="AddTaskSyncClient"/> because a head can have tasks and no sessions; both loops
-    /// answer to the one <c>sync</c> feature key.
-    /// </para>
-    /// <para>
-    /// <strong>What a caller owes it:</strong> <see cref="ISessionReplication"/> (<c>AddSessionsSync</c>),
-    /// an <see cref="ISessionSyncStateStore"/> (<see cref="AddSessionSyncStores"/>), an
-    /// <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and an <see cref="IDeviceCredentialStore"/>.
-    /// </para>
-    /// <para>
-    /// <strong>A head has to start the loop.</strong> <see cref="SessionSyncWorker"/> is a singleton
-    /// with a timer, not an <c>IHostedService</c>, so a head resolves it once after <c>Build()</c>.
-    /// </para>
+    /// Adds session replication and the ports Sessions reaches it through, on top of
+    /// <see cref="AddSyncClient"/>, called after it and against the same address. The host also composes
+    /// <see cref="ISessionReplication"/> (<c>AddSessionsSync</c>), <see cref="ISessionSyncStateStore"/>
+    /// (<see cref="AddSessionSyncStores"/>), <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and
+    /// <see cref="IDeviceCredentialStore"/>.
     /// </summary>
-    /// <remarks>Decision: local ADR 0078</remarks>
+    /// <remarks>A head starts the loop by resolving <see cref="SessionSyncWorker"/> once after
+    /// <c>Build()</c>: it is a singleton with a timer, not an <c>IHostedService</c>.</remarks>
+    /// <remarks>Decision: local ADR 0078 §2</remarks>
     public static IServiceCollection AddSessionSyncClient(this IServiceCollection services, Uri baseAddress)
     {
         ArgumentNullException.ThrowIfNull(baseAddress);

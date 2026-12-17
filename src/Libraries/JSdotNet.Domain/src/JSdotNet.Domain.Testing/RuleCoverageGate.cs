@@ -12,7 +12,6 @@ namespace JSdotNet.Domain.Testing;
 /// <remarks>
 /// A proof at a form's adapter covers its rule too, and each adapter needs a proof naming it
 /// through <see cref="ProofFactAttribute.Adapter"/>. A proof counts whatever its verdict.
-/// Decision: local ADR 0079 §4
 /// </remarks>
 /// <param name="domainAssembly">The assembly that declares the rules.</param>
 /// <param name="adapterAssemblies">The assemblies whose <c>RuleAdapter</c>s must each be proved; none by default.</param>

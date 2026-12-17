@@ -5,24 +5,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Sessions;
 
 /// <summary>
-/// One session record as it sits in the <c>sessions</c> container: the twenty whitelisted fields
-/// of local ADR 0005 §Session records, the owner, and the two Cosmos maintains. A field
-/// here that is not in that table is a defect.
-/// <para>
-/// Flat because the index is: <c>infra/sync/main.bicep</c> includes root paths only, and Cosmos
-/// does not object to an included path no document has. <c>SessionDocumentTests</c> pins that the
-/// camelCase policy in <see cref="ReplicaDocumentSerialization"/> still produces those paths.
-/// </para>
-/// <para>
-/// The <c>runs</c> and <c>waits</c> activity lists are the one nesting: excluded from the index,
-/// stored and handed back whole, like a task payload.
-/// </para>
-/// <para>
-/// No <c>ttl</c> property: the container's twelve-month <c>defaultTtl</c> expires whole records, and
-/// a per-document one would override it (local ADR 0005 §Retention is Cosmos TTL, not code).
-/// Nothing is tombstoned; a session that moves gets a later record under the same id.
-/// </para>
+/// One session record as it sits in the <c>sessions</c> container: the whitelisted fields, the
+/// owner, and the two Cosmos maintains. A field here that is not on the whitelist is a defect.
+/// Keep the indexed fields flat and their names unchanged: <c>infra/sync/main.bicep</c> includes
+/// root paths, and Cosmos does not object to one no document has. No <c>ttl</c> property: it
+/// would override the container's <c>defaultTtl</c>.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Session records</remarks>
 internal sealed class SessionDocument
 {
     /// <summary>

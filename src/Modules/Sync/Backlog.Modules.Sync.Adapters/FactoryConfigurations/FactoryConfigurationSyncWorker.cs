@@ -9,19 +9,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 
 /// <summary>
-/// The schedule factory configuration replication needs: a timer that runs
-/// <see cref="FactoryConfigurationSyncSession.SyncAsync"/> on its own, so a configuration
-/// saved on one desktop reaches the others without anybody opening Settings.
-/// <para>
-/// A sibling of <see cref="DevbookSubjects.DevbookSubjectSyncWorker"/> rather than an exchange
-/// inside it, so one feed failing does not stop another; the mechanism is
-/// <see cref="Sessions.SessionSyncWorker"/>'s, copied, and explained there.
-/// </para>
-/// <para>
-/// A cycle that ends <see cref="FactoryConfigurationSyncSummary.NotYetServed"/> is a success, so
-/// <see cref="LastError"/> stays empty while the deployed service catches up.
-/// </para>
+/// A timer that runs <see cref="FactoryConfigurationSyncSession.SyncAsync"/> on its own while sync is
+/// on and the device paired. A cycle that ends
+/// <see cref="FactoryConfigurationSyncSummary.NotYetServed"/> is a success, so
+/// <see cref="LastError"/> stays empty.
 /// </summary>
+/// <remarks>A loop of its own, so one feed failing does not stop another; the mechanism is
+/// <see cref="Sessions.SessionSyncWorker"/>'s, copied.</remarks>
 /// <remarks>Decision: local ADR 0081 §1</remarks>
 public sealed partial class FactoryConfigurationSyncWorker : IDisposable
 {

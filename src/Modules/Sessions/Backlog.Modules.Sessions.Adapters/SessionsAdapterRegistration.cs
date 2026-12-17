@@ -11,23 +11,11 @@ namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
 /// Wires the adapters that answer <see cref="IAgentSessionSource"/> and, beside it,
-/// <see cref="IDeliveryRunSource"/>.
+/// <see cref="IDeliveryRunSource"/>. A host must register <see cref="IDeviceIdentitySource"/>
+/// before calling this: every session read is stamped with this device's id.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Both hosts get the same adapters: the sessions are files in the signed-in person's
-/// profile, which the harness reads as well.
-/// </para>
-/// <para>
-/// Singletons: the Claude session reader and the delivery-run readers remember each file
-/// by length and write time and reread only what moved. Every call still walks the
-/// folders; a racing read repeats work rather than spoiling it.
-/// </para>
-/// <para>
-/// A host must register <see cref="IDeviceIdentitySource"/> before calling this: every
-/// session read is stamped with this device's id.
-/// </para>
-/// </remarks>
+/// <remarks>Singletons, because the readers remember each file between reads and reread only
+/// what moved.</remarks>
 public static class SessionsAdapterRegistration
 {
     /// <summary>
@@ -189,23 +177,12 @@ public static class SessionsAdapterRegistration
     }
 
     /// <summary>
-    /// Wires the adapter that answers <see cref="IAgentActivitySource"/>: when the
-    /// agents on this machine were actually producing, read out of the bodies of the
-    /// transcripts the session source only stats — and the merged source every
-    /// consumer asks for.
+    /// Wires the adapter that answers <see cref="IAgentActivitySource"/>: when the agents on this
+    /// machine were producing, read out of the transcript bodies, merged with the other sources.
+    /// Without a registered cache the figures are correct, only slower.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// A call of its own so a host that wants the session list does not also parse the
-    /// transcript bodies. The cache is optional (<see cref="ServiceProviderServiceExtensions.GetService{T}"/>):
-    /// without one the figures are correct, only slower.
-    /// </para>
-    /// <para>
-    /// The same keyed-part composite as <see cref="AddAgentSessionSource"/>. A singleton:
-    /// the local reader remembers each event file through
-    /// <see cref="ResumableFileMemory{TFold, TValue}"/> and reads only what was appended.
-    /// </para>
-    /// </remarks>
+    /// <remarks>A call of its own, so a host that wants the session list does not also parse the
+    /// transcript bodies. A singleton, because the local reader remembers each event file.</remarks>
     public static IServiceCollection AddAgentActivitySource(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

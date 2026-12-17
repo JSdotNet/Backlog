@@ -22,23 +22,14 @@ namespace Backlog.Modules.Sync.Features.PushTasks;
 public sealed record PushTasksCommand(OwnerScope Scope, IReadOnlyList<TaskChange> Changes);
 
 /// <summary>
-/// Writes the batch and says how much of it was taken, without per-change outcomes or a
-/// merge. <see cref="PushTasksResponse.Accepted"/> is short of the batch by every change the
-/// replica already held a later version of (<c>TaskChangePrecedence</c>), such as a device's
-/// echo of what it pulled; that is a smaller count, not an error.
-/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie
-/// <para>
-/// The one thing it looks at is a tombstone for a capture or a note
-/// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>), which releases the files the
-/// document named before the push, only when a tombstone is what the replica holds after it.
-/// Rule: .devbook/domain/capture/domain.invariants.md#invariant-acknowledging-releases-the-held-attachments
-/// </para>
-/// <para>
-/// A note edit that drops a file releases that file (local ADR 0049): the files are read from
-/// the note held before the push, and released only when the note held after it names none of
-/// them, so an edit refused as stale releases nothing.
-/// </para>
+/// Writes the batch and answers how much of it was taken. <see cref="PushTasksResponse.Accepted"/>
+/// is short by every change the replica already held the same or a later version of, such as a
+/// device's echo of what it pulled; that is not an error. A tombstone for a capture or a note
+/// releases the files the held document named, and a note edit the files it drops, but only once the
+/// replica is seen to hold that change, so a stale one releases nothing.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie</remarks>
+/// <remarks>Decision: local ADR 0014 §Lifecycle</remarks>
 public sealed partial class PushTasksCommandHandler(
     ITaskReplica replica,
     CaptureAttachmentRelease release,

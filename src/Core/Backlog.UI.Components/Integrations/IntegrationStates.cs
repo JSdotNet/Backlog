@@ -109,7 +109,7 @@ internal static class IntegrationStates
     /// The presence a session wears, or null when it wears none: only a finished
     /// session, and only one whose app said open or archived. A running or stalled
     /// session is drawn as live whatever its app holds — liveness wins — and a
-    /// session with no record to say is drawn as it always was.
+    /// session with no record to say wears none.
     /// </summary>
     public static IntegrationSessionPresence? ShownPresence(IntegrationSessionState? state, IntegrationSessionPresence presence) =>
         state is IntegrationSessionState.Finished && presence is not IntegrationSessionPresence.Unknown ? presence : null;

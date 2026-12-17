@@ -15,7 +15,6 @@ namespace JSdotNet.Domain.Analyzers;
 /// <c>Raise</c> builds a new version, and one discarded, by a <c>void</c> method or as a
 /// statement, is reported once, where it is built.
 /// </summary>
-/// <remarks>Decision: local ADR 0079 §3, §10</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer
 {

@@ -13,18 +13,13 @@ namespace Backlog.Modules.Sync.Features.Connector;
 public sealed record RefreshConnectorTokenCommand(ConnectorClientCredentials Client, string? RefreshToken, string? Scope);
 
 /// <summary>
-/// Rotates a refresh token (local ADR 0058 §8): the answer carries a new refresh token, and
-/// the one presented stops working in the same step. A retried refresh whose answer was lost
-/// gets no grace: it is a replay too.
-/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-spent-refresh-token-presented-again-revokes-its-family
-/// A token of an earlier client generation is refused, and so is one whose owner or resource
-/// is not the configured one.
-/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-client-generation-outlives-nothing-issued-under-an-earlier-one
-/// <para>
-/// The rotation runs first, with the replacement drafted beforehand; the last-used stamp, the
-/// access token and <c>tokens_issued</c> follow only for the caller that won it.
-/// </para>
+/// Rotates a refresh token: the answer carries a new one, and the one presented stops working in
+/// the same step. A retried refresh whose answer was lost gets no grace: it is a replay too. A
+/// token granted for another owner or resource than the configured one is refused. The rotation
+/// runs before the access token is made, so only the caller that won it gets one.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-spent-refresh-token-presented-again-revokes-its-family</remarks>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-client-generation-outlives-nothing-issued-under-an-earlier-one</remarks>
 public sealed partial class RefreshConnectorTokenCommandHandler(
     IConnectorClientStore clients,
     IConnectorRefreshTokenStore refreshTokens,

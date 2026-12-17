@@ -5,24 +5,14 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.Adapters.Claude;
 
 /// <summary>
-/// Answers <see cref="IClaudeSpendSource"/> from Anthropic's Claude Code analytics,
-/// narrowed to the configured actor of each configured account and added up.
+/// Answers <see cref="IClaudeSpendSource"/> from Anthropic's Claude Code analytics: the spend of
+/// every account with a key and an actor, narrowed to that actor and summed; an account missing
+/// either is skipped. The cost is Anthropic's estimate, which travels on the report. One call
+/// per day; with a <paramref name="cache"/>, a day at least <see cref="SettlementDays"/> behind
+/// today by <paramref name="time"/> is read once per account and actor. With <paramref name="reads"/>, each
+/// organization's read is recorded as it completes.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Every account with a key and an actor is read and the spend is the sum; one missing
-/// either is skipped, never blanking the rest. The Claude Code report is the only one
-/// with an actor, and its cost is an estimate, which travels on the report.
-/// </para>
-/// <para>
-/// One day per call, so a window is a fan-out with bounded concurrency. With a
-/// <paramref name="cache"/>, a day more than <see cref="SettlementDays"/> behind today
-/// is read once per account and actor; <paramref name="time"/> says which days those are.
-/// </para>
-/// <para>
-/// With <paramref name="reads"/>, each organization's read is recorded as it completes.
-/// </para>
-/// </remarks>
+/// <remarks>Decision: local ADR 0031 §4</remarks>
 internal sealed class ClaudeSpendSource(
     IClaudeUsageClient usage,
     ClaudeSettingsStore settings,

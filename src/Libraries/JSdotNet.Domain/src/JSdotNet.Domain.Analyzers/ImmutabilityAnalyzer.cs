@@ -15,7 +15,6 @@ namespace JSdotNet.Domain.Analyzers;
 /// the aggregate's own is, since it would let outside code <c>with</c> the aggregate. Mutable
 /// <c>AggregateRoot&lt;TId&gt;</c> and <c>Entity&lt;TId&gt;</c> subtypes are not reported.
 /// </summary>
-/// <remarks>Decision: local ADR 0079 §10</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ImmutabilityAnalyzer : DiagnosticAnalyzer
 {

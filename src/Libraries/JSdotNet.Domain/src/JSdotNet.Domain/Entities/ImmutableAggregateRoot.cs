@@ -9,7 +9,7 @@ namespace JSdotNet.Domain.Entities;
 /// <remarks>
 /// Equal by runtime type and <see cref="Id"/> alone; compare <see cref="Version"/> to tell versions
 /// apart. A subtype with state of its own declares <c>Equals(TSelf?)</c> and <c>GetHashCode()</c>
-/// handing on to <c>base</c>, or C# compares it field by field. Decision: local ADR 0079 §10
+/// handing on to <c>base</c>, or C# compares it field by field.
 /// </remarks>
 /// <typeparam name="TSelf">The concrete aggregate: the subtype itself.</typeparam>
 /// <typeparam name="TId">The identity's type.</typeparam>

@@ -7,22 +7,13 @@ namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
 /// Closes an open Personal Validation question once the run it waits on ended while the app
-/// runs (<c>.devbook/domain/notifications/domain.md#subject</c>, <c>sessions / run</c>): every
-/// <see cref="Interval"/> it lists the open questions this owner holds, and asks the Sessions
-/// probe (<see cref="SessionSubjectProbe"/>) about each one's run — whose pull request may
-/// have merged or closed, or whose sessions may all be archived, without the run file ever
-/// finishing.
-/// <para>
-/// Reads nothing while no question is open; pull requests go through Repositories' one
-/// cache. A failed or empty reading leaves the question open, and one past
-/// <see cref="ReadBound"/> is abandoned for the tick.
-/// </para>
-/// <para>
-/// A plain singleton the head resolves once, as <see cref="QuestionRelayEscalation"/> is:
-/// neither desktop head has a generic host. An overlapping tick is skipped; a failed one is
-/// logged and never stops the timer.
-/// </para>
+/// runs: every <see cref="Interval"/> it asks <see cref="SessionSubjectProbe"/> about each open
+/// question's run, and reads nothing while none is open. A failed or empty reading leaves the
+/// question open, and one past <see cref="ReadBound"/> is abandoned for the tick. An
+/// overlapping tick is skipped. A plain singleton the head resolves once, because neither
+/// desktop head has a generic host.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 public sealed partial class RunSubjectWatch : IDisposable
 {
     /// <summary>How often it looks: a question about a run that ended is moot, not urgent.</summary>

@@ -113,19 +113,11 @@ internal static class SyncRequestLimits
     internal const int MaximumPushSessions = 500;
 
     /// <summary>
-    /// The most intervals either list on a session record may carry — the wire
-    /// contract's own number, <see cref="SessionRecordLimits.IntervalsPerList"/>,
-    /// because this is the one bound the pusher has to match exactly rather than
-    /// stay under: it truncates to the cap and this refuses above it.
-    /// <para>
-    /// A record at the cap in both lists is about 96 KB; the pusher's 4,000-interval
-    /// batch, about 450 KB, stays under <see cref="SessionPushBodyBytes"/>.
-    /// </para>
-    /// <para>
-    /// Refused rather than trimmed: a push that silently kept the first intervals and
-    /// answered 200 would leave the machine believing the rest were stored.
-    /// </para>
+    /// The most intervals either list on a session record may carry. The wire contract's own number,
+    /// because the pusher has to match it exactly: it truncates to the cap and this refuses above it.
+    /// A record at the cap in both lists is about 96 KB.
     /// </summary>
+    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
     internal const int MaximumSessionIntervals = SessionRecordLimits.IntervalsPerList;
 
     /// <summary>
@@ -294,15 +286,9 @@ internal static class SyncRequestLimits
 
 
 /// <summary>
-/// The size limit a route carries, as endpoint metadata.
-/// <para>
-/// <c>EndpointRoutingMiddleware</c> puts it on <c>IHttpMaxRequestBodySizeFeature</c> before
-/// the body is read, and Kestrel answers 413 above it. The test host has no such feature,
-/// so the endpoint test pins the metadata rather than the enforcement.
-/// </para>
-/// <para>
-/// Not <c>RequestSizeLimitAttribute</c>: that one is also an MVC <c>IFilterFactory</c>,
-/// a filter this pipeline does not have.
-/// </para>
+/// The size limit a route carries, as endpoint metadata: Kestrel answers 413 above it. The test
+/// host enforces no limit, so the endpoint test pins the metadata instead. Not
+/// <c>RequestSizeLimitAttribute</c>: that one is also an MVC <c>IFilterFactory</c>, a filter this
+/// pipeline does not have.
 /// </summary>
 internal sealed record RequestBodyLimit(long? MaxRequestBodySize) : IRequestSizeLimitMetadata;

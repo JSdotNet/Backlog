@@ -8,17 +8,11 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <summary>
 /// The device credential store on Windows: the record as UTF-8 JSON, sealed by
 /// <see cref="UserDpapi"/> under <see cref="DataProtectionScope.CurrentUser"/> and written as
-/// base64 text, so another account or another machine reads nothing.
-/// <para>
-/// The file keeps the <c>.json</c> name because what is inside the envelope is JSON.
-/// </para>
-/// <para>
-/// An envelope this user cannot open reads as "no credential" rather than an error: the one
-/// recovery is pairing again, which the unpaired screen offers. No logger on purpose: hosts
-/// construct it as a plain object, and its one failure shows on that screen.
-/// </para>
+/// base64 text. An envelope this user cannot open reads as "no credential", not as an error.
 /// </summary>
-/// <remarks>Decision: local ADR 0005, local ADR 0030</remarks>
+/// <remarks>No logger on purpose: hosts construct it as a plain object, and its one failure
+/// shows on the unpaired screen.</remarks>
+/// <remarks>Decision: local ADR 0030 §1</remarks>
 [SupportedOSPlatform("windows")]
 public sealed class DpapiDeviceCredentialStore : IDeviceCredentialStore
 {

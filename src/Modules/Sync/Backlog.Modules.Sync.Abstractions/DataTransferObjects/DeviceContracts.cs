@@ -51,17 +51,14 @@ public sealed record PairingCodeResponse(string Code, DateTimeOffset ExpiresAt);
 public sealed record RedeemPairingCodeRequest([Required] string Code, [Required(AllowEmptyStrings = true)] string DeviceName, string? PublicKey = null);
 
 /// <summary>
-/// What a device offers in exchange for a short-lived access token: either a
-/// signed assertion or its registration credential.
-/// <para>
-/// A key-bound device sends <paramref name="ClientAssertion"/>, a <c>private_key_jwt</c>
-/// signed with that key, and <paramref name="ClientAssertionType"/> set to
-/// <see cref="SyncAssertion.ClientAssertionType"/>; a credential beside a valid assertion
-/// is ignored. A device still on a credential sends <paramref name="Credential"/>, and may
-/// add <paramref name="PublicKey"/>, with an assertion that key signed, to bind it once.
-/// </para>
+/// What a device offers in exchange for a short-lived access token. A key-bound device sends
+/// <paramref name="ClientAssertion"/>, a <c>private_key_jwt</c> signed with its key, and
+/// <paramref name="ClientAssertionType"/> set to <see cref="SyncAssertion.ClientAssertionType"/>;
+/// a credential beside a valid assertion is ignored. A device still on a credential sends
+/// <paramref name="Credential"/>, and adds <paramref name="PublicKey"/> with an assertion that
+/// key signed to bind it.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §2; rule: .devbook/domain/sync/requirements.md#requirement-a-credential-device-moves-onto-its-key-once</remarks>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-credential-device-moves-onto-its-key-once</remarks>
 public sealed record DeviceTokenRequest(
     Guid DeviceId,
     string? Credential = null,

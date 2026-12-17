@@ -25,17 +25,12 @@ public static partial class NudgeChannelRegistration
     public const string DefaultHub = "notifications";
 
     /// <summary>
-    /// Registers the Web PubSub service client, reached with the managed identity, and the channel
-    /// that mints client URLs and publishes through it.
-    /// <para>
-    /// With no endpoint it registers nothing, in every environment, and a deployed host logs it: the
-    /// nudge holds no data, so every desktop keeps its two-minute poll (local ADR 0039 §4).
-    /// </para>
-    /// <para>
-    /// Call it before <c>AddSyncModule()</c>; the module's registration is a <c>TryAdd</c>, so
-    /// whichever runs first wins.
-    /// </para>
+    /// Registers the Web PubSub client, reached with the managed identity, and the channel that mints
+    /// client URLs and publishes through it. Call it before <c>AddSyncModule()</c>, whose <c>TryAdd</c>
+    /// then steps aside. With no endpoint it registers nothing, in every environment, and a deployed
+    /// host logs it: a nudge holds no data, and every desktop polls instead.
     /// </summary>
+    /// <remarks>Decision: local ADR 0039 §4</remarks>
     public static TBuilder AddWebPubSubNudge<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {

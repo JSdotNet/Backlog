@@ -9,21 +9,12 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Devices;
 
 /// <summary>
-/// The device registry, in Cosmos DB (local ADR 0005 §Identity).
-/// <para>
-/// Partitioned on <c>/id</c> (see <see cref="DeviceDocument"/>): <see cref="FindById"/>, on every
-/// token mint, is a point read; <see cref="CountByOwner"/> and <see cref="OwnerExists"/> query the
-/// whole container, so they are kept to the Devices tab and registration.
-/// </para>
-/// <para>
-/// Nothing here re-checks the owner: every caller of the owner-scoped reads passes it out of a
-/// verified token. Rule: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync
-/// </para>
-/// <para>
-/// A registry, not a replica: no change feed, cursor, tombstone or TTL. A device is written on
-/// registration and replaced at most once, when it binds a key (local ADR 0058 §2).
-/// </para>
+/// The device registry, in Cosmos DB, partitioned on <c>/id</c>: <see cref="FindById"/>, on every
+/// token mint, is a point read, and the owner-scoped reads query the whole container. Nothing here
+/// re-checks the owner: callers pass the one out of a verified token. A registry, not a replica,
+/// so it has no change feed, cursor, tombstone or TTL.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Identity</remarks>
 internal sealed class CosmosDeviceRegistry : IDeviceRegistry
 {
     private const string UnavailableMessage = "The device registry is not available yet. Try again shortly.";

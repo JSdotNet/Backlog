@@ -16,7 +16,7 @@ namespace Backlog.Modules.Work.Adapters.Sqlite;
 /// tombstoned by saving it with <c>deleted_at</c> set, and both reads here exclude such a row.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0003; raw ADO.NET, local ADR 0064.
+/// Decision: local ADR 0003.
 /// Term: .devbook/domain/work/domain.md#tombstone
 /// </remarks>
 public sealed class SqliteTaskRepository : ITaskRepository

@@ -4,17 +4,13 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// Where an owner's Devbook annotations are kept while they travel between that
-/// person's devices; implemented outside, so the module names no storage.
-/// <para>
-/// The same two operations <see cref="ITaskReplica"/> relays with and nothing beside them:
-/// the desktop's store is the system of record (local ADR 0005 §Storage, local ADR 0011).
-/// </para>
-/// <para>
-/// Every method takes the owner, from the caller's validated token; nothing underneath
-/// re-checks it (local ADR 0005 §Identity).
-/// </para>
+/// Where an owner's Devbook annotations are kept while they travel between that person's devices;
+/// implemented outside, so the module names no storage. It only relays: the desktop's store is the
+/// system of record. Every method takes the owner from the caller's validated token, and nothing
+/// underneath re-checks it.
 /// </summary>
+/// <remarks>Decision: local ADR 0011</remarks>
+/// <remarks>Decision: local ADR 0005 §Identity</remarks>
 public interface IAnnotationReplica
 {
     /// <summary>Writes a batch of changes and answers how many were taken.

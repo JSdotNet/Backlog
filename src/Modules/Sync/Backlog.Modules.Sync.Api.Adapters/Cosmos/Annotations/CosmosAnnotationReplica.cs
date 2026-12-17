@@ -80,18 +80,13 @@ internal sealed partial class CosmosAnnotationReplica :IAnnotationReplica
     private const int WriteAttempts = 3;
 
     /// <summary>
-    /// Writes one change unless the document held is already at least that version, and says
-    /// whether it did.
-    /// <para>
-    /// Read, compare, then write or create against the read's etag, never a blind upsert, so an echo
-    /// cannot overwrite a later edit or tombstone; a lost precondition reads and compares again.
-    /// Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie
-    /// </para>
-    /// <para>
-    /// A document this service cannot read back — no payload, an id that is not a GUID — is written
-    /// over: it is not one this service wrote, and holding a push back for it would leave that id stuck.
-    /// </para>
+    /// Writes one change unless the document held is already at least that version, and says whether
+    /// it did. The write is conditioned on the read's etag, never a blind upsert, so an echo cannot
+    /// overwrite a later edit or tombstone; a lost precondition reads and compares again. A document
+    /// this service cannot read back (no payload, an id that is not a GUID) is written over, since
+    /// holding the push back would leave that id stuck.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie</remarks>
     private async Task<bool> WriteIfLaterAsync(
         Container container,
         PartitionKey partition,

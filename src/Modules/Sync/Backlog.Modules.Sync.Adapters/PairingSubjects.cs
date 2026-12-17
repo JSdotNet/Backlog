@@ -9,22 +9,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The pairings this desktop has open: one per pairing code it issued, named by an id
-/// given on issue, so a notification can be about a pairing without naming the code
-/// (<see cref="SyncNotificationSubjects"/>).
-/// <para>
-/// While a code waits, the owner's device list is read every <see cref="PollInterval"/>
-/// through <see cref="IDeviceRoster"/>, because the service does not tell the issuing desktop
-/// when its code is redeemed. The pairing ends when the question about the device is settled
-/// (<see cref="SettledAsync"/>), or when the code expires unredeemed after <see cref="ExpiryGrace"/>;
-/// its notifications then close with <see cref="SyncNotificationSubjects.EndedReason"/>.
-/// </para>
-/// <para>
-/// Kept in memory, as the code is. The probe calls a pairing ended only when this process saw it
-/// end, so a question about a paired device from an earlier run stays open until answered.
-/// What is asked goes through <see cref="IPairingNotices"/> (local ADR 0078 §2).
-/// </para>
+/// The pairings this desktop has open, one per pairing code it issued, each named by an id so a
+/// notification can be about a pairing without naming the code. Kept in memory: a pairing counts as
+/// ended only when this process saw it end, so a question from an earlier run stays open until
+/// answered. While a code waits, the owner's device list is read every <see cref="PollInterval"/>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#subject</remarks>
 /// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-refused-device-is-revoked</remarks>
 public sealed partial class PairingSubjects : IPairings, IDisposable
 {

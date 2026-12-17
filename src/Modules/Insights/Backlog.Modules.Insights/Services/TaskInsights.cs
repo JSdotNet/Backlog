@@ -6,21 +6,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// Tasks ticked off and their story points, per ISO week, and the roadmap items the
-/// window shows, over the repositories in scope.
+/// Tasks ticked off and their story points, per ISO week, and the roadmap items the window
+/// shows, over the repositories in scope. The buckets start on the Monday of the window's first
+/// week, so the oldest week is whole; the read reaches back as far again for the previous window.
 /// </summary>
-/// <remarks>
-/// <para>
-/// No cache: the source is the local backlog, a database query rather than a
-/// rate-limited call.
-/// </para>
-/// <para>
-/// The buckets start on the Monday of the window's first week, so the oldest week is
-/// whole; the read reaches back as far again for the previous window.
-/// </para>
-/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-a-task-counts-when-a-repository-it-names-is-in-scope</para>
-/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-a-plan-that-names-no-repository-shows-under-every-scope</para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-a-task-counts-when-a-repository-it-names-is-in-scope
+/// Rule: .devbook/domain/insights/requirements.md#requirement-a-plan-that-names-no-repository-shows-under-every-scope</remarks>
 internal sealed class TaskInsights(ICompletedTaskSource source, IPlanProgressSource plan, TimeProvider time) : ITaskInsights
 {
     public async Task<InsightResult<TaskThroughputInsight>> GetThroughputAsync(
@@ -123,17 +114,13 @@ internal sealed class TaskInsights(ICompletedTaskSource source, IPlanProgressSou
     }
 
     /// <summary>
-    /// How an item's work stands: the effort left in each of its parts, at that part's own
-    /// pace, laid out from today after the parts it waits on, and the latest part end
-    /// judged against the item's planned end.
+    /// How an item's work stands: the effort left in each of its parts, at that part's own pace,
+    /// laid out from today after the parts it waits on, and the latest part end judged against the
+    /// item's planned end. An item placed by effort is not judged: its end is already the keep-up
+    /// projection's.
     /// </summary>
-    /// <remarks>
-    /// The roadmap's own projection (local ADR 0013 §4, local ADR 0019), on the parts it is
-    /// handed, so behind never contradicts the bars. One departure: an unestimated open entry
-    /// counts nothing here, since the section already reports it as unestimated. An item
-    /// placed by effort is not judged; its end is the keep-up projection's (local ADR 0013 §5).
-    /// Rule: .devbook/domain/insights/requirements.md#requirement-behind-pace-counts-every-plan-the-same-way
-    /// </remarks>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-behind-pace-counts-every-plan-the-same-way
+    /// Rule (an unestimated task counts nothing): .devbook/domain/insights/context.md#runtime</remarks>
     private static PlanItemInsight Outlook(PlanItemProgress item, DateOnly today, WorkingHours week)
     {
         if (item.IsFinished) return new(item, PlanOutlook.Finished, item.LastCompletedOn);

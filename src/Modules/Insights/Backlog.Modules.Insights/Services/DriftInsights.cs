@@ -5,22 +5,14 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// The devbook's drift at a glance: the sync units the sweeps have spoken about, grouped
-/// by the direction they go, and the <c>devbook-drift</c> issues still open.
+/// The devbook's drift at a glance: the sync units the sweeps have spoken about, grouped by the
+/// direction of their last verdict, and the <c>devbook-drift</c> issues still open. A unit is
+/// <see cref="DriftUnit.SyncFailed"/> when an issue titled <c>[Devbook drift] &lt;unit&gt;</c>
+/// carries <c>sync-failed</c>. A whole read of the issues is kept per repository focus until
+/// <see cref="Invalidate"/>; verdicts are a local file, read on every ask.
 /// </summary>
-/// <remarks>
-/// <para>
-/// A unit reads under the direction its last verdict carries; a unit no sweep verified
-/// is not listed. A unit is <see cref="DriftUnit.SyncFailed"/> when its issue, matched by
-/// the title <c>[Devbook drift] &lt;unit&gt;</c> as written, carries <c>sync-failed</c>.
-/// </para>
-/// <para>
-/// Issues are read once per repository focus and kept until <see cref="Invalidate"/>, a
-/// rate-limit refusal included, so the three asks as the pane opens make one read; any
-/// other failed read is asked again. Verdicts are a local file, read on every ask.
-/// </para>
-/// Rule: .devbook/domain/insights/requirements.md#requirement-unreadable-issues-leave-the-units-standing
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/context.md#runtime
+/// Rule: .devbook/domain/insights/requirements.md#requirement-unreadable-issues-leave-the-units-standing</remarks>
 internal sealed class DriftInsights(
     IRepositoryDirectory repositories,
     IDriftUnitSource units,

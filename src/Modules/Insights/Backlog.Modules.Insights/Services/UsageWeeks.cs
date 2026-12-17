@@ -5,16 +5,11 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// How the sessions part cuts a week: seven days from one instant to the next, anchored
-/// on the moment the assistant's weekly allowance resets rather than on a calendar
-/// Monday.
+/// How the sessions part cuts a week: seven days from one usage reset to the next. Any reset
+/// instant anchors every week, and a week is labelled by its first local day (<c>24 Aug</c>).
+/// With no reset known, weeks start Monday midnight local and are labelled by ISO week number.
 /// </summary>
-/// <remarks>
-/// Beside <see cref="WeekBuckets"/>' ISO week, not instead of it. Any reset instant anchors
-/// every week; a week is labelled by its first local day (<c>24 Aug</c>). With no reset
-/// known, weeks start Monday midnight local and are labelled by ISO week number.
-/// Term: .devbook/domain/insights/context.md#weekly-usage-reset
-/// </remarks>
+/// <remarks>Term: .devbook/domain/insights/context.md#weekly-usage-reset</remarks>
 internal sealed class UsageWeeks
 {
     private static readonly TimeSpan Week = TimeSpan.FromDays(7);

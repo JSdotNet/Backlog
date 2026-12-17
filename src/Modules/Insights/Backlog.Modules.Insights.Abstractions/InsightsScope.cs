@@ -14,18 +14,13 @@ public enum InsightsPeriod
 }
 
 /// <summary>
-/// What the Insights view is currently looking at: some repositories or all of them, one
-/// machine or all of them, over one of the four windows.
-/// <para>
-/// Query state, never persisted. <see cref="Repositories"/> is <see cref="RepositoryFocus.All"/>
-/// and <see cref="MachineId"/> null for no focus; the repositories are the shell's scope,
-/// a set, and a part that names one takes its anchor.
-/// </para>
-/// <para>
-/// A part states which focus it cannot follow rather than ignoring it quietly
+/// What the Insights view is currently looking at: some repositories or all of them, one machine
+/// or all of them, over one of the four windows. Query state, never persisted.
+/// <see cref="Repositories"/> is <see cref="RepositoryFocus.All"/> and <see cref="MachineId"/>
+/// null for no focus. A part states which focus it cannot follow rather than ignoring it quietly
 /// (<c>InsightsPartBase.FollowsRepository</c> and <c>FollowsMachine</c>).
-/// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/context.md#runtime</remarks>
 public sealed record InsightsScope(
     RepositoryFocus? Repositories = null,
     InsightsPeriod Period = InsightsPeriod.TwelveWeeks,

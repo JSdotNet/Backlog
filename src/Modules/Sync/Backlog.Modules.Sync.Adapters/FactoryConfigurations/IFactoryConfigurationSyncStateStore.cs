@@ -1,15 +1,11 @@
 namespace Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 
 /// <summary>
-/// How far this device has got in each direction of factory configuration
-/// replication, as <see cref="Annotations.AnnotationSyncState"/> over the factory feed: the
-/// watermark advances to what was accepted, a null cursor means "from the beginning", and the
-/// recorded owner and device make a device that registers again start this feed over.
-/// <para>
-/// The autonomy records keep their own push watermark, <see cref="AutonomyPushWatermark"/>, so
-/// they can wait without holding the configurations back; a file without it reads
+/// How far this device has got in each direction of factory configuration replication, read as
+/// <see cref="Annotations.AnnotationSyncState"/> is: a null cursor means "from the beginning".
+/// <see cref="AutonomyPushWatermark"/> is the autonomy records' own push watermark, so they can wait
+/// without holding the configurations back; a file without it reads
 /// <see cref="DateTimeOffset.MinValue"/>.
-/// </para>
 /// </summary>
 /// <remarks>Decision: local ADR 0081 §1</remarks>
 public sealed record FactoryConfigurationSyncState(

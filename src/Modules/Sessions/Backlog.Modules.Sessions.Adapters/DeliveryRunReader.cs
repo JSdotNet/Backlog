@@ -7,20 +7,13 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The delivery runs a machine can account for, read from what the two dashboard
-/// servers leave in the user profile.
-/// <para>
-/// Each keeps <c>&lt;dashboard&gt;/&lt;slug&gt;-&lt;hash&gt;/runs/*.json</c>, one file per
-/// run; the folder name is the worktree key <see cref="DeliveryRunWorktrees"/> derives
-/// from a session's folder, and <see cref="SessionRows"/> joins a run to its session.
-/// </para>
-/// <para>
-/// A corrupt run file costs that run; an unlistable folder is named unreadable; a
-/// missing dashboard root is not reported. A settled file whose length and write time
-/// have not moved is answered from the last parse; the walk runs on every read.
-/// </para>
+/// The delivery runs the two dashboard servers leave in the user profile, one file per run in
+/// <c>&lt;dashboard&gt;/&lt;slug&gt;-&lt;hash&gt;/runs/*.json</c>; the folder name is the
+/// worktree key <see cref="DeliveryRunWorktrees"/> derives from a session's folder.
+/// A corrupt run file costs that run; an unlistable folder is named unreadable; a missing
+/// dashboard root is not reported. An unmoved settled file is answered from the last parse.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sessions/domain.md#run-attachment</remarks>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#run-attachment</remarks>
 internal sealed partial class DeliveryRunReader
 {
     /// <summary>

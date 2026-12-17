@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 /// are the wire's and never change. A note link's <see cref="EventNoteLinkReplicaDto.Reference"/>
 /// is a Brain note's path or a Talk note's Inbox id.
 /// </summary>
-/// <remarks>Term: .devbook/domain/events/domain.md#knowledge-event; decision: local ADR 0050 §2, local ADR 0078 §1</remarks>
+/// <remarks>Term: .devbook/domain/events/domain.md#knowledge-event</remarks>
 /// <param name="Id">The event's id.</param>
 /// <param name="Title">Never empty.</param>
 /// <param name="State">Where the event stands.</param>

@@ -10,7 +10,6 @@ namespace JSdotNet.Domain.Testing;
 /// passes only when the verdict is <see cref="ProofVerdict.Proven"/>. Both carry the trait
 /// <c>proves</c> set to the rule id.
 /// </summary>
-/// <remarks>Decision: local ADR 0079 §4</remarks>
 /// <param name="ruleId">The id of the rule the test proves, <c>&lt;context&gt;.&lt;aggregate&gt;.&lt;rule&gt;</c>.</param>
 /// <param name="sourceFilePath">Filled in by the compiler.</param>
 /// <param name="sourceLineNumber">Filled in by the compiler.</param>

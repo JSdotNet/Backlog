@@ -6,16 +6,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Recordings;
 
 /// <summary>
-/// The meeting recording the note page and the notification both drive: which note it is for,
-/// where the recorder is, and, on Stop, each finished part attached to that note as
-/// "Recording · &lt;duration&gt;" through the note's own outbox path. An ordinary failure never
-/// throws: it lands in <see cref="Error"/>, and a failure while recording stops it and attaches
-/// what was written. A silenced capture is a <see cref="Notice"/>; parts for a note deleted
-/// meanwhile go to a new note, which <see cref="LastMoved"/> names.
+/// The one meeting recording the note page and the notification both drive; on Stop, each
+/// finished part is attached to its note through the note's own outbox path. An ordinary failure
+/// never throws: it lands in <see cref="Error"/>, and one while recording stops it and attaches
+/// what was written. A silenced capture is a <see cref="Notice"/>. When the note was deleted
+/// meanwhile, its parts go to a new note, which <see cref="LastMoved"/> names.
 /// </summary>
-/// <remarks>A singleton on Android, because the notification reaches it from outside any scope;
-/// per circuit in the browser harness, whose recorder needs the circuit's JavaScript.
-/// Runtime: .devbook/arc42/06-runtime-view.md#meeting-recording</remarks>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#meeting-recording</remarks>
 public sealed class NoteRecordingSession : IAsyncDisposable, IDisposable
 {
     public const string AlreadyRecording = "Another note is recording. Stop it first.";

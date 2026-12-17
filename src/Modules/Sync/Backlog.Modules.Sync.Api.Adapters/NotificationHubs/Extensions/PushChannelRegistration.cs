@@ -31,18 +31,12 @@ public static partial class PushChannelRegistration
     public const string DefaultHub = "backlog";
 
     /// <summary>
-    /// Registers the channel that keeps the phones' installations and sends their pushes, over two
-    /// Notification Hubs clients built from the SAS connection strings.
-    /// <para>
-    /// With neither connection string it registers nothing, in every environment, and a deployed host
-    /// logs it: the push holds no data, so the fallback loses nothing. One string without the other
-    /// refuses to start, naming the missing key.
-    /// </para>
-    /// <para>
-    /// Call it before <c>AddSyncModule()</c>; the module's registration is a <c>TryAdd</c>, so
-    /// whichever runs first wins.
-    /// </para>
+    /// Registers the channel that keeps the phones' installations and sends their pushes. Call it
+    /// before <c>AddSyncModule()</c>, whose <c>TryAdd</c> then steps aside. With neither connection
+    /// string it registers nothing, in every environment, and a deployed host logs it: a push holds no
+    /// data, so nothing is lost. One string without the other refuses to start, naming the missing key.
     /// </summary>
+    /// <remarks>Decision: local ADR 0039 §4</remarks>
     public static TBuilder AddNotificationHubsPush<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {

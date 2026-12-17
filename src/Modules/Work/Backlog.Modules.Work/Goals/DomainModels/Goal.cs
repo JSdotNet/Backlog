@@ -11,7 +11,8 @@ namespace Backlog.Modules.Work.Goals.DomainModels;
 /// item belongs to at most one goal, which <see cref="Services.GoalAssignment"/> decides.
 /// How far it has come is never stored (<see cref="Services.GoalCounting"/>).
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.goal.md#goal. Rules: .devbook/domain/work/domain.goal.invariants.md#goal (local ADR 0035 §2, local ADR 0079)</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.goal.md#goal
+/// Rule: .devbook/domain/work/domain.goal.invariants.md#goal</remarks>
 public sealed class Goal : AggregateRoot<Guid>
 {
     private readonly List<GoalAttachment> _attachments;

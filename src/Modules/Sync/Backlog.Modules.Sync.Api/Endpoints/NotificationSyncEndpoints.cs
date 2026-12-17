@@ -13,20 +13,14 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The notification exchange (local ADR 0039): an owner instance pushes the notifications it
-/// published and their state changes, every device of the owner pulls the feed, a viewer posts
-/// a reply, and the owner instance lists the replies addressed to it (<c>?instance=</c>) and
-/// deletes each once it has processed it.
-/// <para>
-/// Shaped like <see cref="AnnotationSyncEndpoints"/>. Every route sits behind
-/// <see cref="OwnerScopeFilter"/>, so a reply lands only in the caller's own partition — the
-/// service's half of the same-owner check (local ADR 0039 §2).
-/// </para>
-/// <para>
-/// Negotiate hands a desktop the Web PubSub URL its nudge socket opens on, and push takes a phone's
-/// FCM token (local ADR 0039 §4); both bind the token's owner, so no device hears another owner's.
-/// </para>
+/// The notification exchange: an owner instance pushes the notifications it published and their
+/// state changes, every device of the owner pulls the feed, a viewer posts a reply, and the owner
+/// instance lists the replies addressed to it (<c>?instance=</c>) and deletes each once processed.
+/// Negotiate hands a desktop the URL its nudge socket opens on, or none, and push takes a phone's
+/// FCM token. Every route is scoped to the token's owner by <see cref="OwnerScopeFilter"/>.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §2</remarks>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 internal static class NotificationSyncEndpoints
 {
     private const int DefaultMaxItems = 100;

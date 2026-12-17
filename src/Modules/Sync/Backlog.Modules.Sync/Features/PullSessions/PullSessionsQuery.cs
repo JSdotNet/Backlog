@@ -17,18 +17,13 @@ namespace Backlog.Modules.Sync.Features.PullSessions;
 public sealed record PullSessionsQuery(OwnerScope Scope, string? Since, int MaxItems);
 
 /// <summary>
-/// Verifies the cursor, reads one page, and mints the next cursor.
-/// <para>
-/// The cursor is checked against the caller's own owner <em>before</em> the replica is
-/// touched, since the store would read whichever partition an unverified one names.
-/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner
-/// </para>
-/// <para>
-/// A fresh cursor comes back even when the page is empty: the feed's position advances
-/// anyway, and a client that kept its cursor would rescan from there on every poll — the
-/// ordinary case for a session fleet that writes nothing for hours.
-/// </para>
+/// Verifies the cursor, reads one page, and mints the next cursor. The cursor is checked
+/// <em>before</em> the replica is touched, since the store would read whichever partition an
+/// unverified one names. A fresh cursor comes back even when the page is empty, because the
+/// feed's position advances anyway.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner</remarks>
+/// <remarks>Term: .devbook/domain/sync/domain.md#replica-cursor</remarks>
 public sealed class PullSessionsQueryHandler(ISessionReplica replica, ISyncCursorCodec cursors)
     : IQueryHandler<PullSessionsQuery, Result<PullSessionsResponse>>
 {

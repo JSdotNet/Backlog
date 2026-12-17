@@ -9,20 +9,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.Notifications;
 
 /// <summary>
-/// The schedule the notification exchange needs on an owner desktop: a timer that runs
-/// <see cref="NotificationSyncSession.SyncAsync"/> every two minutes, so a question published
-/// here reaches the phone and a reply made there reaches the source that asked (local ADR 0039
-/// §4).
-/// <para>
-/// <see cref="NotificationNudgeListener"/> calls <see cref="RequestSync"/> on every "pull now"
-/// and says through <see cref="SetNudgeOpen"/> whether its socket is up; while it is, the tick
-/// still pushes but leaves the replies to the nudge.
-/// </para>
-/// <para>
-/// <c>AnnotationSyncWorker</c>'s mechanism, copied rather than shared. It runs only while the
-/// <c>sync</c> and <c>notifications</c> features are on and the device is paired.
-/// </para>
+/// A timer that runs <see cref="NotificationSyncSession.SyncAsync"/> every two minutes on an owner
+/// desktop, while the <c>sync</c> and <c>notifications</c> features are on and the device is paired.
+/// <see cref="NotificationNudgeListener"/> asks for a cycle through <see cref="RequestSync"/> and
+/// reports its socket through <see cref="SetNudgeOpen"/>; while that is open, the tick still pushes
+/// but leaves the replies to the nudge.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 public sealed partial class NotificationSyncWorker : IDisposable, INotificationNudgeTarget
 {
     /// <summary>How long after the loop starts the first cycle runs, staggered behind the

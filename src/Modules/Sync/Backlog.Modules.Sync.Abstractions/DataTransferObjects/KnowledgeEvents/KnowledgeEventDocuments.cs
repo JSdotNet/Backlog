@@ -6,21 +6,14 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 /// <summary>
-/// The knowledge event feed's opaque document, written and read: an
+/// The one place the knowledge event feed's opaque document is written and read: a
 /// <see cref="KnowledgeEventReplicaDto"/>, an <see cref="EventSeriesReplicaDto"/> or the
-/// <see cref="EventsAreaReplicaDto"/> switch as the JSON the sync service stores unread inside
-/// a <see cref="KnowledgeEventChange"/>. The one place the wire shape is serialized, so the
-/// desktop that pushes, the phone that pulls and Events' adapters read it alike.
-/// <para>
-/// camelCase names, and enum values as kebab-case tokens like the feed's own kinds —
-/// <c>"going"</c>, <c>"event-page"</c>, <c>"talk"</c>, <c>"not-bought"</c>. Dates are ISO
-/// dates, times <c>"HH:mm:ss"</c>, offsets <c>"hh:mm:ss"</c>; a value that is not set is left
-/// out. A document is read leniently in what it leaves out — an absent list is none — and
-/// strictly in what it says: a value outside its set, or an id other than the envelope's,
-/// does not read.
-/// </para>
+/// <see cref="EventsAreaReplicaDto"/> switch, as the JSON inside a <see cref="KnowledgeEventChange"/>.
+/// Names are camelCase, enum values kebab-case tokens (<c>"event-page"</c>), dates ISO, times
+/// <c>"HH:mm:ss"</c> and offsets <c>"hh:mm:ss"</c>; an unset value is left out. An absent list
+/// reads as none; a value outside its set, or an id other than the envelope's, does not read.
 /// </summary>
-/// <remarks>Decision: local ADR 0050 §2, local ADR 0078 §1</remarks>
+/// <remarks>Decision: local ADR 0050 §2</remarks>
 public static class KnowledgeEventDocuments
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)

@@ -7,21 +7,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The <see cref="INotificationAnswerHandler"/> for the <c>sessions</c> source. An answer
-/// whose source key is a waiting question's id goes to the <see cref="QuestionRelay"/>
-/// (local ADR 0041), which records it and routes it to the waiting hook or into a delivery.
-/// Otherwise it is a run's "Approve or revise" answer, recorded on the run as its Personal
-/// Validation decision (<see cref="ValidationQuestions"/>); an Approve + follow-up first
-/// files the follow-up entry through <see cref="ITaskFollowUps"/>.
-/// <para>
-/// Idempotent: the run file records which question it was answered through, so a replay
-/// changes nothing. A run that does not exist has nothing to record on.
-/// </para>
-/// <para>
-/// The follow-up is filed with the run's gate released, so the run file is never held
-/// while another store is awaited. A follow-up Tasks refuses still records the approval.
-/// </para>
+/// The <see cref="INotificationAnswerHandler"/> for the <c>sessions</c> source: a waiting
+/// question's answer goes to the <see cref="QuestionRelay"/>, any other is recorded on its run
+/// as the Personal Validation decision (<see cref="ValidationQuestions"/>). A replay changes
+/// nothing. The follow-up entry is filed with the run's gate released, so the run file is never
+/// held while another store is awaited. A follow-up Tasks refuses still records the approval.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</remarks>
 public sealed partial class SessionValidationAnswers(
     IDeliverySurfaceLifecycle lifecycle,
     ILogger<SessionValidationAnswers>? logger = null,

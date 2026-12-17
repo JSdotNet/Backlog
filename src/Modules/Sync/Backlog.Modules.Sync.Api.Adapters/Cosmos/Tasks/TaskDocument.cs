@@ -5,19 +5,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Tasks;
 
 /// <summary>
-/// One task as it sits in the <c>tasks</c> container: the wire payload, plus the four things the
-/// service adds and the two Cosmos maintains.
-/// <para>
-/// <see cref="OwnerId"/> is the partition key, named <c>ownerId</c> by the camelCase policy in
-/// <see cref="ReplicaDocumentSerialization"/>. The Cosmos-reserved names carry an explicit
-/// <see cref="JsonPropertyNameAttribute"/> so a policy change cannot unpartition the container or stop the TTL.
-/// </para>
-/// <para>
-/// The payload is stored whole and never indexed. The service reads <see cref="Id"/>,
-/// <see cref="UpdatedAt"/>, <see cref="DeletedAt"/> and, for the inbox alone, the payload's title,
-/// source and creation time (local ADR 0005 §Storage).
-/// </para>
+/// One task as it sits in the <c>tasks</c> container: the wire payload, stored whole and never
+/// indexed, plus what the service adds and Cosmos maintains. <see cref="OwnerId"/> is the
+/// partition key. The Cosmos-reserved names carry an explicit
+/// <see cref="JsonPropertyNameAttribute"/>, so a change to the camelCase policy in
+/// <see cref="ReplicaDocumentSerialization"/> cannot rename them or stop the TTL.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Storage</remarks>
 internal sealed class TaskDocument
 {
     /// <summary>The task's own id, as <c>Guid.ToString("D")</c> — the same text

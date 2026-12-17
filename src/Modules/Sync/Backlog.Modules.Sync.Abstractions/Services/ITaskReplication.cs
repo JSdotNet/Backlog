@@ -131,7 +131,7 @@ public sealed record ImpedimentEditRequestResult(ImpedimentEditRequestOutcome Ou
 /// does not <see cref="Keeps"/> it.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §2, local ADR 0078</remarks>
+/// <remarks>Decision: local ADR 0078</remarks>
 public interface ITaskReplication
 {
     /// <summary>Raised after a task or one of Work's documents was written on this machine by a

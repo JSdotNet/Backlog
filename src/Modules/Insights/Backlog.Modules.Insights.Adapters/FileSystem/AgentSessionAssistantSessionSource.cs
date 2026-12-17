@@ -5,20 +5,11 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// Insights' assistant-session facts, answered out of the Sessions context's own
-/// port.
+/// Insights' assistant-session facts, mapped out of the Sessions context's own port. Always
+/// available: an agent never installed is a missing folder, which is no failure, and a folder
+/// that cannot be read is named in the catalog's <c>Unreadable</c>.
 /// </summary>
-/// <remarks>
-/// <para>
-/// A cross-context join in an adapter, since the Insights pane may not reference Sessions'
-/// published surface (<c>ModuleBoundaryTests</c>). A mapping only: what a session is, and
-/// what an assistant is called, stays Sessions'.
-/// </para>
-/// <para>
-/// Always available: an agent never installed is a folder the catalog names as unreadable,
-/// which the part says, rather than a source that cannot answer.
-/// </para>
-/// </remarks>
+/// <remarks>Decision: local ADR 0074 §2</remarks>
 public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessions) : IAssistantSessionSource
 {
     public Task<InsightAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default) =>

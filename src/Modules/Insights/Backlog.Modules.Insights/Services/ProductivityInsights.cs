@@ -6,17 +6,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// Turns one window of the person's own pull requests and issues into the three
-/// productivity insights.
+/// Turns one window of the person's own pull requests and issues into the three productivity
+/// insights, all off one cached activity fetch per scope. A source that refuses or throws
+/// becomes an unavailable result in its own words; a refused baseline only empties the volume
+/// score.
 /// </summary>
-/// <remarks>
-/// <para>
-/// All three share one cached activity fetch per scope. A source that refuses or
-/// throws becomes an unavailable result in its own words; a refused baseline only
-/// empties the volume score, so it is swallowed rather than blanking the card.
-/// </para>
-/// Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing</remarks>
 public sealed class ProductivityInsights(
     IActivitySource activity,
     IActivityBaselineSource baseline,

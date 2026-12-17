@@ -1,35 +1,17 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// Capture pushed from a device into the sync layer.
-/// <para>
-/// <paramref name="Title"/> and <paramref name="Source"/> are required; the rest
-/// are optional and default to null. Every field is bounded at the edge that
-/// accepts it — see <c>InboxEndpoints</c> — because a capture becomes a task
-/// document, and an unbounded field is a document Cosmos refuses.
-/// </para>
-/// <para>
-/// <paramref name="Id"/> is the client's own id for the capture, minted before
-/// the first attempt and sent on every retry, so a retry after a timed-out 201
-/// is answered 200 with the stored capture; null lets the service mint it.
-/// </para>
-/// <para>
-/// <paramref name="Tags"/> are names, with or without the <c>#</c>.
-/// <paramref name="Person"/> is who the thought is about or from, with or
-/// without the <c>@</c>; a tag that reads as a person is refused.
-/// </para>
-/// <para>
-/// <paramref name="Attachments"/> names files already uploaded through
-/// <c>PUT /api/sync/attachments/{id}</c>; a capture naming one this owner has
-/// not uploaded, or whose size or digest differs, is refused.
-/// </para>
-/// <para>
-/// <paramref name="CapturedAt"/> is when the capture was made on the device;
-/// the service keeps it within bounds of its own clock. Null stamps the capture
-/// when it arrives.
-/// </para>
+/// Capture pushed from a device into the sync layer. <c>InboxEndpoints</c> bounds every field.
+/// <paramref name="Id"/> is the client's own id, sent on every retry, so a retry of a stored
+/// capture is answered 200 with it; null lets the service mint one. <paramref name="Tags"/> are
+/// names with or without the <c>#</c>, <paramref name="Person"/> with or without the <c>@</c>.
+/// <paramref name="Attachments"/> names files already uploaded. <paramref name="CapturedAt"/> is
+/// when the device made the capture, refused when too far from the service's clock; null stamps it
+/// on arrival.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/inbox/domain.invariants.md#invariant-a-person-is-never-a-tag; decision: local ADR 0014 §The capture document</remarks>
+/// <remarks>Rule: .devbook/domain/inbox/domain.invariants.md#invariant-a-person-is-never-a-tag
+/// Rule: .devbook/domain/sync/requirements.md#requirement-a-captures-time-is-near-the-services-clock
+/// Decision: local ADR 0014 §The capture document</remarks>
 public sealed record CaptureRequest(
     string Title,
     string Source,
@@ -50,15 +32,10 @@ public sealed record CaptureRequest(
 public sealed record CaptureEditRequest(string Title, string? BodyMd = null);
 
 /// <summary>
-/// An unsynced capture awaiting pickup by the desktop. No owner id: the service
-/// reads the owner out of the caller's token (<see cref="SyncClaims"/>).
-/// <para>
-/// <paramref name="BodyMd"/>, <paramref name="Tags"/> and <paramref name="Person"/>
-/// are optional, so a reader that knows only the first four reads the record
-/// whole. The person is split back out of the <c>@name</c> tag it travels as.
-/// <paramref name="Attachments"/> is the metadata of the files the capture
-/// names; the bytes are fetched one by one from the attachment store.
-/// </para>
+/// An unsynced capture awaiting pickup by the desktop. It names no owner: the service reads that
+/// from the caller's token (<see cref="SyncClaims"/>). <paramref name="Person"/> is split back out
+/// of the <c>@name</c> tag it travels as. <paramref name="Attachments"/> is metadata only; the
+/// bytes are fetched one by one from the attachment store.
 /// </summary>
 public sealed record InboxItem(
     Guid Id,

@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// grants are made only while unrecorded, so a revoked one stays revoked, and a failed write
 /// keeps its token recorded for the next start.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §3; local ADR 0080 §2.</remarks>
+/// <remarks>Decision: local ADR 0058 §3</remarks>
 public static class McpTokenRetirement
 {
     /// <summary>The delivery grant's name on the Agents card.</summary>

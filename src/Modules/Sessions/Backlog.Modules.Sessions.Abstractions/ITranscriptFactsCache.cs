@@ -26,18 +26,11 @@ public sealed record TranscriptFacts(string Folder, string? Branch, int? Turns)
 }
 
 /// <summary>
-/// Keeps what a full pass over a transcript established on disk, keyed on the file,
-/// its length and the moment it was last written, so a session read opens only the
-/// transcripts that have changed. The sibling of <see cref="IAgentActivityCache"/>, for
-/// the facts the session list reads out of a transcript.
-/// <para>
-/// Keyed on length and write time together: a coarse timestamp can miss an append, and a
-/// rewrite can keep the length.
-/// </para>
-/// <para>
-/// Synchronous and non-throwing: an entry that cannot be read is a miss, and one that
-/// cannot be written is read again next time.
-/// </para>
+/// Keeps on disk what a full pass over a transcript established for the session list, keyed
+/// on the file, its length and the moment it was last written. Length and write time
+/// together, because a coarse timestamp can miss an append and a rewrite can keep the length.
+/// Synchronous and non-throwing: an unreadable entry is a miss, and an unwritable one is read
+/// again next time.
 /// </summary>
 public interface ITranscriptFactsCache
 {

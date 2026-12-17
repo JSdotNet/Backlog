@@ -6,14 +6,12 @@ namespace Backlog.Mobile.UI.Services;
 
 /// <summary>
 /// <see cref="IMeetingRecorder"/> over the browser's <c>MediaRecorder</c>, for the mobile web
-/// harness (local ADR 0048, scope Q3): the browser cannot write ADTS, so it records
-/// <c>audio/mp4</c> (AAC), which a note accepts, into one <c>.m4a</c> part with no rollover.
-/// Where the browser cannot record <c>audio/mp4</c> at all, Record is disabled.
+/// harness. The browser cannot write ADTS, so it records one <c>audio/mp4</c> <c>.m4a</c> part
+/// with no rollover; where it cannot record that either, Record is disabled.
 /// </summary>
 /// <remarks>
-/// Scoped per circuit for its <see cref="IJSRuntime"/>; each <c>meeting-recorder.js</c> slice is
-/// appended as it comes, so a closed tab leaves what was recorded. A stop may run off the
-/// dispatcher: the clock and part file only under <see cref="_sync"/>, bytes under <see cref="_writeGate"/>.
+/// A stop may run off the dispatcher: touch the clock and part file only under
+/// <see cref="_sync"/>, and the bytes under <see cref="_writeGate"/>.
 /// </remarks>
 public sealed class WebMeetingRecorder(IJSRuntime js) : IMeetingRecorder
 {

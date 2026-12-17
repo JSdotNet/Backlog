@@ -9,16 +9,10 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.PairingCodes;
 
 /// <summary>
-/// The pairing-code store, in Cosmos DB (local ADR 0005 §Identity).
-/// <para>
-/// Partitioned on the code hash, every operation a point operation. <see cref="TryBurn"/> answers
-/// true to exactly one caller per code: an etag precondition on the replace that marks it redeemed,
-/// the only mechanism that holds across two instances of the service.
-/// </para>
-/// <para>
-/// Every document carries a <c>ttl</c>, but the handler's expiry check is what turns a stale code
-/// away; the TTL is housekeeping, not enforcement.
-/// </para>
+/// The pairing-code store, in Cosmos DB, partitioned on the code hash. <see cref="TryBurn"/>
+/// answers true to exactly one caller per code, by an etag precondition, which holds across two
+/// instances of the service. The <c>ttl</c> is housekeeping: the handler's expiry check turns a
+/// stale code away.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-pairing-code-pairs-one-device</remarks>
 internal sealed class CosmosPairingCodeStore : IPairingCodeStore

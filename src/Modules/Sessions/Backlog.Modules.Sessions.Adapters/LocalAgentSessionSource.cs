@@ -7,16 +7,11 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The sessions on this machine: what the two agents left in the user profile, answered
-/// as one list; a missing folder is no failure, an unreadable one is named.
-/// <para>
-/// Each session is stamped with this device's identity (<see cref="IDeviceIdentitySource"/>,
-/// asked once) and <see cref="AgentSessionOrigin.Local"/>, placed in a registered clone where
-/// it can be, and stamped from the desktop app's store (<see cref="ClaudeDesktopSessionReader"/>)
-/// and herdr (<see cref="HerdrSessionReader"/>); either unreadable costs only its stamps.
-/// Claude is read from every folder <see cref="HerdrClaudeFolders"/> names, so the failure
-/// pause (local ADR 0080 §5) sees a herdr session end.
-/// </para>
+/// The sessions on this machine, both agents' as one list; a missing folder is no failure, an
+/// unreadable one is named. Each session carries this device's identity and
+/// <see cref="AgentSessionOrigin.Local"/>, the registered clone it lies in where there is one,
+/// and what the desktop app's store and herdr say of it; either unreadable costs only its
+/// stamps.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-one-unreadable-source-costs-only-its-own-sessions</remarks>
 // Not a settings store: it reads files other tools write, so JsonFileStore<T> does not apply.

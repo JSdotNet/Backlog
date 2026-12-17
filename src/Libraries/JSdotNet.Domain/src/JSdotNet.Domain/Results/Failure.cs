@@ -5,7 +5,7 @@ namespace JSdotNet.Domain.Results;
 /// <summary>
 /// The failure case of a <see cref="Result"/>: one <see cref="Results.Error"/>
 /// or more, so a command's validation can report every field that fails rather
-/// than the first (local ADR 0079 §2).
+/// than the first.
 /// </summary>
 /// <remarks>
 /// The only failure case: an <see cref="Results.Error"/> returned as a result

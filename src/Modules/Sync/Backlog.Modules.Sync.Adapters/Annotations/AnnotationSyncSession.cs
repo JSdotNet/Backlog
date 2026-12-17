@@ -105,17 +105,15 @@ public sealed partial class AnnotationSyncSession
     }
 
     /// <summary>
-    /// Sends everything this device has changed since the watermark, in
-    /// batches, advancing the watermark per accepted batch and never into the
-    /// middle of a shared stamp — <see cref="TaskSyncSession.PushAsync"/>'s
-    /// rules, for its reasons. Drafts are not in the selection: the store
+    /// Sends everything this device has changed since the watermark, in batches, advancing the
+    /// watermark as <see cref="TaskSyncSession.PushAsync"/> does. Drafts are never sent: the store
     /// leaves them out of <see cref="IAnnotationReplication.ListChangedSince"/>.
-    /// <para>
-    /// A remark the service would refuse is left out of its batch and named in a warning, since
-    /// the service refuses a batch whole. The watermark moves past it all the same: only an
-    /// edit mends it, and an edit stamps it past the watermark again.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// A remark the service would refuse is left out and named in a warning, since the service refuses
+    /// a batch whole. The watermark moves past it all the same: only an edit mends it, and an edit
+    /// stamps it past the watermark again.
+    /// </remarks>
     public async Task<Result<AnnotationSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
     {
         ReconcileIdentity();

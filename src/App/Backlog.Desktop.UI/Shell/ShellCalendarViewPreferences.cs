@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// Calendar's <see cref="ICalendarViewPreferences"/>. An absent <c>calendarTasksShown</c>
 /// reads as on; a range this build does not define reads as Month and is kept in the file.
 /// </summary>
-/// <remarks>Decision: local ADR 0055 §4, local ADR 0056 §4</remarks>
+/// <remarks>Decision: local ADR 0056 §4</remarks>
 public sealed class ShellCalendarViewPreferences(ShellNavigationStore store) : ICalendarViewPreferences
 {
     public CalendarRange Range => ShellTasksViewPreferences.Remembered(store.CalendarRange, CalendarRange.Month);

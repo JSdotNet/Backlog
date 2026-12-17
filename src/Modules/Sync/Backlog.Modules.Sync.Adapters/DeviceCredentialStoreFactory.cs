@@ -1,17 +1,11 @@
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// How a development host picks a credential store.
-/// <para>
-/// Shared by the desktop and mobile web harnesses, so their overridable path and their
-/// fallback where DPAPI does not exist cannot drift apart between the two sides of a pairing.
-/// </para>
-/// <para>
-/// Development only. The shipped heads register their own store: the desktop
-/// head takes DPAPI directly, and the Android head wraps MAUI SecureStorage in
-/// <see cref="SecureValueDeviceCredentialStore"/>.
-/// </para>
+/// How a development host picks a credential store. Shared by the desktop and mobile web
+/// harnesses, so both sides of a pairing keep the same overridable path and the same fallback
+/// where DPAPI does not exist. The shipped heads register their own store instead.
 /// </summary>
+/// <remarks>Decision: local ADR 0030 §1</remarks>
 public static class DeviceCredentialStoreFactory
 {
     /// <summary>

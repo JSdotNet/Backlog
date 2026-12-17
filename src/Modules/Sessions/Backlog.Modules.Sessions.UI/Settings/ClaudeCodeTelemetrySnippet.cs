@@ -6,17 +6,11 @@ using System.Text.Json.Nodes;
 namespace Backlog.Modules.Sessions.UI;
 
 /// <summary>
-/// The Claude Code settings block that points its OpenTelemetry logs exporter at this
-/// app — what the Settings page shows to paste.
-/// <para>
-/// The logs signal's own variables, so a person's metrics export is untouched. HTTP
-/// protobuf, because Claude Code applies <c>otelHeadersHelper</c>'s headers to HTTP alone.
-/// </para>
-/// <para>
-/// No token in it: <c>otelHeadersHelper</c> asks the app's token broker for a short-lived
-/// Telemetry token (local ADR 0058 §3), so the block is no secret.
-/// </para>
+/// The Claude Code settings block that points its OpenTelemetry logs exporter at this app, for
+/// the person to paste. It holds no token, so the block is no secret. HTTP protobuf, because
+/// Claude Code applies <c>otelHeadersHelper</c>'s headers to HTTP alone.
 /// </summary>
+/// <remarks>Decision: local ADR 0024 §5</remarks>
 public static class ClaudeCodeTelemetrySnippet
 {
     /// <summary>The path OTLP/HTTP fixes for logs, relative to a listener's root.</summary>

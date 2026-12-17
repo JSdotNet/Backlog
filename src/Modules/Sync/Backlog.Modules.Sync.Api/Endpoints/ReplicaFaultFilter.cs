@@ -5,17 +5,10 @@ using Backlog.Modules.Sync.Ports;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// Turns the two failures the replica raises as exceptions — the store still starting, a
-/// continuation older than the feed still reaches — into the problem body every other failure gets.
-/// <para>
-/// Exceptions, not results, because no handler can act on them and a failure union would add noise
-/// to four port signatures; caught here rather than by <c>UseExceptionHandler</c> because they are
+/// Turns the failures the replica and the attachment store raise as exceptions — a store starting
+/// or unreachable, a continuation older than the feed still reaches — into the problem body every
+/// other failure gets. Caught here rather than by <c>UseExceptionHandler</c> because they are
 /// expected, coded conditions a client branches on, not unhandled 500s.
-/// </para>
-/// <para>
-/// The attachment store raises its one expected failure, unreachable, the same way, so the
-/// attachment endpoints sit behind this filter too.
-/// </para>
 /// </summary>
 internal sealed class ReplicaFaultFilter : IEndpointFilter
 {

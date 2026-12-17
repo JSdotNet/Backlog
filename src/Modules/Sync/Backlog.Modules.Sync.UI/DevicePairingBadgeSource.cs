@@ -4,16 +4,10 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Sync.UI;
 
 /// <summary>
-/// The Devices page's value in the settings menu: <see cref="Paired"/> or
-/// <see cref="NotPaired"/> — the state the page's headline says in a sentence.
+/// The Devices page's value in the settings menu. <see cref="Paired"/> while the device holds a
+/// credential the service has not rejected and a key this machine can use, else
+/// <see cref="NotPaired"/>; null, so no badge, on a host that keeps no credential.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Paired while the device holds a credential the service has not rejected and a key this
-/// machine can use. Passes through the credential store's and the token provider's events,
-/// so every change moves the badge. A host that keeps no credential draws no badge.
-/// </para>
-/// </remarks>
 public sealed class DevicePairingBadgeSource(
     IDeviceCredentialStore? credentials = null,
     SyncTokenProvider? tokens = null) : ISettingsBadgeSource

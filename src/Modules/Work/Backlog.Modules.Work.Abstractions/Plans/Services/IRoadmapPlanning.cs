@@ -176,7 +176,7 @@ public interface IRoadmapPlanning
     /// a day: when nothing moved nothing is saved and <see cref="Changed"/> is not raised;
     /// otherwise it is raised once.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0013 §5, local ADR 0018)</remarks>
+    /// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time</remarks>
     /// <param name="today">The day open work is placed from — the caller's own, so what is stored and what it draws agree.</param>
     /// <returns>Each window it moved, carrying the window it replaced; empty when nothing moved.</returns>
     Task<IReadOnlyList<RoadmapItemScheduledDto>> KeepUpWithWorkAsync(

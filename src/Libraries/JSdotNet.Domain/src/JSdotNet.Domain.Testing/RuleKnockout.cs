@@ -11,7 +11,7 @@ namespace JSdotNet.Domain.Testing;
 /// </summary>
 /// <remarks>
 /// Process-wide: a rule knocked out by hand must run outside parallel tests, as the rule-off
-/// cases of <see cref="ProofFactAttribute"/> do. Decision: local ADR 0079 §4
+/// cases of <see cref="ProofFactAttribute"/> do.
 /// </remarks>
 /// <example>
 /// <code>

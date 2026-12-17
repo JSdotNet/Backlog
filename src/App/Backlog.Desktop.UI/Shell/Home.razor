@@ -1586,7 +1586,7 @@
     /// <see cref="OpenBrainNoteAsync"/>; with no chapter, a <c>scope</c> the switch offers
     /// picks its side, and any other is read as a reference's repository, scope left alone.
     /// </summary>
-    /// <remarks>Decision: local ADR 0043 §3, local ADR 0027 §6</remarks>
+    /// <remarks>Decision: local ADR 0043 §3</remarks>
     private Task ShowDevbookAsync(SurfaceRequest request)
     {
         var scope = request.Value(DevbookSurfaceQuery.Scope) is { } given ? DevbookSurfaceQuery.AliasFor(given) : null;

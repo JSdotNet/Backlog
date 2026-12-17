@@ -23,7 +23,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// repository each notification is about, and the Inbox's Capture. One set per window, built
 /// from its <see cref="TasksDesktopState"/> and navigator, so jumps land in that window.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §3, local ADR 0043 §5</remarks>
+/// <remarks>Decision: local ADR 0043 §3</remarks>
 public static class ShellSurfaceWiring
 {
     public static IServiceCollection AddShellSurfaceWiring(this IServiceCollection services, ServiceLifetime windowStateLifetime)

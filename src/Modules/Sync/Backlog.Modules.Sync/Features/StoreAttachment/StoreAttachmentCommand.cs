@@ -28,19 +28,13 @@ public sealed record StoreAttachmentCommand(
 public sealed record StoreAttachmentOutcome(StoredAttachment Attachment, bool Created);
 
 /// <summary>
-/// Streams the bytes into the store, and makes them the attachment only once
-/// they are known to be what the upload said they were (local ADR 0014).
-/// <para>
-/// A repeat under the same id and digest is answered as stored before a byte is read;
-/// a different digest under a used id is a conflict rather than an overwrite, because a
-/// capture may already name the first file.
-/// </para>
-/// <para>
-/// Bytes are staged, then committed only once the size and hash check; an upload past the
-/// cap or off its digest is dropped uncommitted.
-/// Rule: .devbook/domain/capture/domain.invariants.md#invariant-stored-bytes-match-their-digest
-/// </para>
+/// Streams the bytes into the store, and makes them the attachment only once they fit the size cap
+/// and hash to the declared digest. A repeat under the same id and digest is answered as stored before a byte is read; a
+/// different digest under a used id is a conflict rather than an overwrite, because a capture may
+/// already name the first file.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/domain.invariants.md#invariant-stored-bytes-match-their-digest</remarks>
+/// <remarks>Decision: local ADR 0014 §The transport</remarks>
 public sealed class StoreAttachmentCommandHandler(IAttachmentStore store)
     : ICommandHandler<StoreAttachmentCommand, Result<StoreAttachmentOutcome>>
 {

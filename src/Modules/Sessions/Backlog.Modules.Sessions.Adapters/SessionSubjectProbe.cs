@@ -4,18 +4,11 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The Sessions context's answer to the subject probe
-/// (<see cref="INotificationSubjectProbe"/>): whether a session, a delivery run or a pull
-/// request a notification is about still lives, and why it ended, read from this context's
-/// own sources so Notifications never reads them. <see cref="RunSubjectWatch"/> asks it
-/// about the runs open questions wait on while the app runs.
-/// <para>
-/// A missing run file counts only after two readings, since the reader skips a file being
-/// written. An unreadable folder answers live. A reading is shared for a minute; a failed
-/// one is not kept. A run's pull requests are <see cref="RunPullRequests"/>' set. A session
-/// with no desktop record, or a pull request with no <see cref="ISessionPullRequestStates"/>
-/// answer, stays live.
-/// </para>
+/// Whether a session, a delivery run or a pull request a notification is about still lives,
+/// and why it ended. A missing run file counts only after two readings, since the reader skips
+/// a file being written. An unreadable folder answers live, and so does a session with no
+/// desktop record or a pull request whose state cannot be read. A reading is shared for a
+/// minute; a failed one is not kept.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 public sealed class SessionSubjectProbe : INotificationSubjectProbe

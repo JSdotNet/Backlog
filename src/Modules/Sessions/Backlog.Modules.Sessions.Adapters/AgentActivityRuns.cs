@@ -34,13 +34,9 @@ internal static class AgentActivityRuns
 
     /// <summary>
     /// The runs and waits a stream of events implies. A gap larger than
-    /// <paramref name="idleAfter"/> closes the run, and opens a wait only when a prompt
-    /// ended it. Zero-length runs are dropped.
-    /// <para>
-    /// Events are sorted first: a transcript is only nearly ordered, which would produce a
-    /// negative-length run. The threshold is a parameter, not <see cref="IdleAfter"/>, so
-    /// the tests can ask what another one would say.
-    /// </para>
+    /// <paramref name="idleAfter"/> closes the run, and opens a wait only when a prompt ended
+    /// it. Zero-length runs are dropped. Events are sorted first: a transcript is only nearly
+    /// ordered, which would produce a negative-length run.
     /// </summary>
     /// <remarks>Term: .devbook/domain/sessions/domain.md#wait</remarks>
     internal static (IReadOnlyList<AgentActivityRun> Runs, IReadOnlyList<AgentActivityWait> Waits) Fold(

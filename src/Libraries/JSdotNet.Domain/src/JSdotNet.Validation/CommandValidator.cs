@@ -9,9 +9,9 @@ using Microsoft.Extensions.Validation;
 namespace JSdotNet.Validation;
 
 /// <summary>
-/// Validates a command before its handler runs, for the handler pipeline to call (local ADR
-/// 0079, refactor proposal R24): the command's <c>[ValidatableType]</c> metadata, built by
-/// the <c>Microsoft.Extensions.Validation</c> generator, decides; the answer is a
+/// Validates a command before its handler runs, for the handler pipeline to call: the
+/// command's <c>[ValidatableType]</c> metadata, built by the
+/// <c>Microsoft.Extensions.Validation</c> generator, decides; the answer is a
 /// <see cref="Result"/> rather than an errors dictionary.
 /// </summary>
 public static class CommandValidator

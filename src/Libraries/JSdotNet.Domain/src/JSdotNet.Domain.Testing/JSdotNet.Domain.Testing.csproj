@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The proof kit (local ADR 0079 §4): [ProofFact] runs a test with its rule on and with the
+    The proof kit: [ProofFact] runs a test with its rule on and with the
     rule knocked out, and reports a verdict per rule; RuleCoverageGate fails a rule nobody
     proves. It writes the rules' private fields through UnsafeAccessor, so shipped code keeps
     no switch. Packable, but not published yet, like JSdotNet.Domain.

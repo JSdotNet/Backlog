@@ -28,17 +28,10 @@ internal sealed record TranscriptMark(long Offset, DateTime CreatedUtc, byte[] P
 internal readonly record struct TranscriptPass(TranscriptMark Mark, bool Whole);
 
 /// <summary>
-/// Reads the whole lines a transcript holds from where the last read stopped, so a
-/// transcript that is being written to costs what was appended rather than its whole
-/// length on every read.
-/// <para>
-/// Shared by the session list's and the activity reader's passes; what a line means
-/// stays with each reader, and this remembers nothing.
-/// </para>
-/// <para>
-/// Two steps, because a reader must know whether the read resumes before the first line
-/// arrives: <see cref="OpenAsync"/> decides, <see cref="ReadAsync"/> reads.
-/// </para>
+/// Reads the whole lines a transcript holds from where the last read stopped, so a growing
+/// transcript costs what was appended. It remembers nothing itself. Two steps, because a reader
+/// must know whether the read resumes before the first line arrives: <see cref="OpenAsync"/>
+/// decides, <see cref="ReadAsync"/> reads.
 /// </summary>
 internal sealed class TranscriptTail : IDisposable
 {

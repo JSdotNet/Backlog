@@ -7,14 +7,12 @@ using Backlog.UI.Components.Tasks;
 namespace Backlog.UI.Storybook.Components.Shared;
 
 /// <summary>
-/// The sample integration data the five Integrations pages are drawn from: one
-/// backlog entry that has been projected into GitHub, run through two agents,
-/// and annotated.
+/// The sample integration data the five Integrations pages are drawn from: one backlog entry
+/// that has been projected into GitHub, run through two agents, and annotated.
 /// </summary>
 /// <remarks>
-/// One entry for all five pages; no clock and no <c>Random</c>. Quoted sentences are written
-/// out because <c>IntegrationStates</c> is <c>internal</c>, and an <c>InternalsVisibleTo</c>
-/// for a harness would make its vocabulary part of the library's contract.
+/// Quoted sentences are written out because <c>IntegrationStates</c> is <c>internal</c>; an
+/// <c>InternalsVisibleTo</c> for a harness would make its wording part of the library's contract.
 /// Rule (provider marks): .devbook/design/color-scheme.md#integration-roles
 /// </remarks>
 internal static class IntegrationFixtures

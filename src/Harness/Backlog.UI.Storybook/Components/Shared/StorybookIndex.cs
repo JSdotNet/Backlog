@@ -3,16 +3,13 @@
 namespace Backlog.UI.Storybook.Components.Shared;
 
 /// <summary>
-/// The one list of pages in this storybook, which the sidebar and the introduction
-/// both render from.
+/// The one list of pages in this storybook, which the sidebar and the introduction both render
+/// from.
 /// </summary>
 /// <remarks>
-/// <para>The order is <b>nothing is shown before its parts</b> (parts, subjects, then
-/// combined usage), the rule in <c>.agents/rules/storybook.md</c>;
-/// <c>StorybookOrderTests</c> enforces it from this file. The bends it allows are the
-/// ones recorded in the comments below, and the test's list must match them.</para>
-/// <para>What a component may look like is linked from each page header through
-/// <see cref="DesignGuideline"/>.</para>
+/// The order is the rule in <c>.agents/rules/storybook.md</c>, and <c>StorybookOrderTests</c>
+/// enforces it from this file. The bends it allows are recorded in the comments below; the
+/// test's list must match them.
 /// </remarks>
 internal static class StorybookIndex
 {

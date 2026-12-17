@@ -4,19 +4,11 @@ using System.Text.Json.Serialization;
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// One task as it crosses the wire, field for field as the local SQLite store
-/// already writes it.
-/// <para>
-/// The enum-ish members — <see cref="Type"/>, <see cref="Status"/>,
-/// <see cref="Priority"/>, <see cref="Recurrence"/> and <see cref="View"/> — are
-/// strings carrying the SQLite columns' opaque tokens (<c>task</c>, <c>in_progress</c>,
-/// <c>weekdays</c>, and the rest), and every member is a plain value: the service never
-/// parses one, and Sync shares a shape with Backlog.Modules.Work.Tasks, never a model.
-/// </para>
-/// <para>
-/// <b>A field this build has no member for is carried, not dropped.</b> See
-/// <see cref="Unrecognised"/>.
-/// </para>
+/// One task as it crosses the wire, field for field as the local SQLite store writes it.
+/// <see cref="Type"/>, <see cref="Status"/>, <see cref="Priority"/>, <see cref="Recurrence"/> and
+/// <see cref="View"/> are that store's opaque tokens (<c>in_progress</c>, <c>weekdays</c>), which
+/// the service never parses. A field this build has no member for is carried in
+/// <see cref="Unrecognised"/>, not dropped.
 /// </summary>
 /// <remarks>Decision: local ADR 0005 §Storage</remarks>
 public sealed record TaskPayload(
@@ -168,18 +160,15 @@ public sealed record ProjectionPayload(string RepoId, string ExternalId, string 
     public IDictionary<string, JsonElement>? Unrecognised { get; init; }
 }
 
-/// <summary>A linked task's pointer at the item it follows in another system.
-/// Every member is the opaque value the device wrote: the connector id is a
-/// string the service never resolves, and <c>Flags</c> are the Backlog-owned sync
-/// flags as written, so a flag this build has no name for still travels.
-/// <c>NormalisedState</c> is the word the device last normalised the source's
-/// state to (<c>open</c>, <c>active</c>, <c>done</c>, <c>dropped</c>); null reads as
-/// a state that moved, once. <c>SourceTitle</c> is the item's title at the source when
-/// last synced, which tells a local rename from a stale title. <c>Blocked</c> and
-/// <c>BlockedReason</c> are the source's own word that the item cannot be worked on now.
-/// <c>WaitsOn</c> is the external ids of the items the source says this one waits on;
-/// null waits on nothing. <c>WriteBackRefusal</c> is why the source would not finish the
-/// item when the person finished its task — Backlog's, not the source's.</summary>
+/// <summary>
+/// A linked task's pointer at the item it follows in another system, every member as the device
+/// wrote it, so an unknown connector id or flag still travels. <c>NormalisedState</c> is
+/// <c>open</c>, <c>active</c>, <c>done</c> or <c>dropped</c>; null reads as a state that moved, once.
+/// <c>SourceTitle</c> is the title at the source when last synced. <c>Blocked</c> and
+/// <c>BlockedReason</c> are the source's own word. <c>WaitsOn</c> is the external ids it waits on;
+/// null is none. <c>WriteBackRefusal</c> is the source's reason for not finishing the item, recorded by
+/// Backlog's write-back; null is none.
+/// </summary>
 /// <remarks>Decision: local ADR 0020 §2</remarks>
 public sealed record SourceRefPayload(
     string ConnectorId,
@@ -234,16 +223,9 @@ public sealed record PushTasksRequest(IReadOnlyList<TaskChange> Tasks);
 public sealed record PushTasksResponse(int Accepted);
 
 /// <summary>
-/// One page of the owner's change feed, and where to resume.
-/// <para>
-/// <paramref name="Since"/> is always a fresh cursor, including on a drained
-/// feed — the feed's position advances whether or not the page had anything in
-/// it, and a client that kept its old cursor would re-scan from there forever.
-/// <paramref name="HasMore"/> is the service's own "there is more of your feed
-/// after this page", and false means the store has said the feed is drained
-/// rather than that the page came back short. A client keeps pulling until it is
-/// false, and may not stop early on a page smaller than it asked for — a page
-/// size is a hint to the store, not a promise.
-/// </para>
+/// One page of the owner's change feed, and where to resume. <paramref name="Since"/> is always a
+/// fresh cursor to keep, also when the page is empty. <paramref name="HasMore"/> is false only when
+/// the store says the feed is drained, so a client pulls until then and never stops on a short
+/// page: a page size is a hint to the store, not a promise.
 /// </summary>
 public sealed record PullTasksResponse(IReadOnlyList<TaskChangeRecord> Tasks, string Since, bool HasMore);

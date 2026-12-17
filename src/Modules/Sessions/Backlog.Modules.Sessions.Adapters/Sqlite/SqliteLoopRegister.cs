@@ -10,16 +10,13 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
-/// The Sessions context's <see cref="ILoopRegister"/> (local ADR 0051 §3, §4): one row per
-/// loop session in the <c>loop_check_ins</c> table of the same <c>backlog.db</c> the session
-/// requests live in — its latest check-in, with its limits and the reading the app took at
-/// it, and the command the person last set. This machine's; nothing replicates it.
-/// <para>
-/// Created by idempotent DDL (local ADR 0003). Each write is one immediate transaction, so a
-/// check-in racing a command keeps the command. A dispatch wait writes only the check-in
-/// time and, the first time, the time of the full check-in it moved it from.
-/// </para>
+/// The <see cref="ILoopRegister"/>: one row per loop session in the <c>loop_check_ins</c> table
+/// of <c>backlog.db</c>, its latest check-in and the command the person last set. Each write is
+/// one immediate transaction, so a check-in racing a command keeps the command. A dispatch wait
+/// writes only the check-in time and, the first time, the time of the full check-in it moved it
+/// from.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#loop-register</remarks>
 public sealed class SqliteLoopRegister : ILoopRegister
 {
     private const string Columns =

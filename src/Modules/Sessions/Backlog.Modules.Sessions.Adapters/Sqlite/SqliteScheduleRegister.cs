@@ -11,16 +11,12 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
-/// The Sessions context's <see cref="IScheduleRegister"/> (local ADR 0051 §1): one row per
-/// schedule in <c>schedules</c> and one per run in <c>scheduled_runs</c>, in the same
-/// <c>backlog.db</c> the session requests live in. This machine's, and nothing replicates it.
-/// <para>
-/// A report is one immediate transaction: it reads the schedule and the run it names,
-/// applies <see cref="ScheduleReports.Apply"/> and writes both, so a start and a finish
-/// arriving together are serialized rather than one overwriting the other. Instants are
-/// round-trip text in UTC; the Needs-you lines are a JSON array.
-/// </para>
+/// The <see cref="IScheduleRegister"/>: one row per schedule in <c>schedules</c> and one per run
+/// in <c>scheduled_runs</c> of <c>backlog.db</c>. A report is one immediate transaction, so a
+/// start and a finish arriving together are serialized rather than one overwriting the other.
+/// Instants are round-trip text in UTC; the Needs-you lines are a JSON array.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#schedule-register</remarks>
 public sealed class SqliteScheduleRegister : IScheduleRegister
 {
     private const string ScheduleColumns = "id, title, repository, cron, first_reported_at, last_reported_at";

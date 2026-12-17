@@ -17,16 +17,11 @@ public interface ICredentialHasher
 }
 
 /// <summary>
-/// Plain SHA-256, no salt and no work factor — right here, wrong for a password.
-/// <para>
-/// Nothing hashed is chosen by a person: a credential is 256 random bits and a pairing code
-/// is single-use for ten minutes, so a work factor prices no guess and would slow every sync.
-/// </para>
-/// <para>
-/// The comparison is <see cref="CryptographicOperations.FixedTimeEquals"/>, never <c>==</c>.
-/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-presented-secret-is-compared-in-constant-time
-/// </para>
+/// Plain SHA-256, no salt and no work factor: right here, wrong for a password. Nothing hashed is
+/// chosen by a person: a credential is 256 random bits and a pairing code is single-use for ten
+/// minutes, so a work factor prices no guess and would slow every sync.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-presented-secret-is-compared-in-constant-time</remarks>
 public sealed class Sha256CredentialHasher : ICredentialHasher
 {
     /// <summary>

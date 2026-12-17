@@ -78,8 +78,8 @@ public static partial class MarkdownPreview
         // footnote reference has no `(...)` after it to be confused with one.
         "|" + FootnotePattern +
         "|" + LinkPattern +
-        // `#@pc` is a context, the tag `@pc` (local ADR 0054 §5), as the entry
-        // parser reads it.
+        // `#@pc` is a context, the tag `@pc`, as the entry parser reads it:
+        // .devbook/domain/work/domain.md#context
         @"|(?<tag>(?<!\S)#@?[A-Za-z][\w-]*)")]
     private static partial Regex InlineRegex();
 

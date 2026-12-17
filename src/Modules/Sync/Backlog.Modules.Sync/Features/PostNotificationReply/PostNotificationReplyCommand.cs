@@ -13,15 +13,12 @@ public sealed record PostNotificationReplyCommand(OwnerScope Scope, Notification
 
 /// <summary>
 /// Stores the reply against a notification the caller's own owner holds, or refuses it with
-/// <see cref="SyncErrorCodes.NotificationNotFound"/>: the sync service's half of
-/// <c>reply.foreign_owner</c> (local ADR 0039 §2). Whether the reply fits the question is the
-/// owner instance's to decide; the service reads none of it. Posting the same reply id twice
-/// stores it once, so a phone's outbox may send it again.
-/// <para>
-/// A reply stored for the first time nudges the owner's desktops (local ADR 0039 §4); a
-/// repeat send stored nothing new and nudges nobody.
-/// </para>
+/// <see cref="SyncErrorCodes.NotificationNotFound"/>. Whether the reply fits the question is the
+/// owner instance's to decide; nothing here reads it. The same reply id posted twice is stored
+/// once, so a phone's outbox may send it again, and only the first one nudges the owner's desktops.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.invariants.md#invariant-a-reply-comes-from-the-same-owner</remarks>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 public sealed class PostNotificationReplyCommandHandler(INotificationReplica replica, INotificationNudgeChannel nudges)
     : ICommandHandler<PostNotificationReplyCommand, Result<PostNotificationReplyResponse>>
 {

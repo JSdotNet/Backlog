@@ -3,15 +3,12 @@ using Backlog.UI.Components.Compare;
 namespace Backlog.UI.Storybook.Components.Shared;
 
 /// <summary>
-/// The two versions of each file the section-comparison stories are drawn from,
-/// plus the ranges and commits the picker shows.
+/// The two versions of each file the section-comparison stories are drawn from, plus the ranges
+/// and commits the picker shows. Hand-written Markdown: nothing here reads a repository.
 /// </summary>
 /// <remarks>
-/// Markdown written out by hand; nothing here reads a repository or shells out to git.
-/// Each body carries a <c>meta</c> fence, a table or a code block, so every block shape
-/// renders inside a compare wrapper. The per-file counts are counted from the comparison,
-/// never typed in, so a row's "+3 −1 ±2" cannot drift from the pane beside it.
-/// Rule: .devbook/design/README.md#living-reference-the-ui-storybook
+/// The per-file counts are counted from the comparison, never typed in, so a row's "+3 −1 ±2"
+/// cannot drift from the pane beside it.
 /// </remarks>
 internal static class CompareFixtures
 {

@@ -4,18 +4,15 @@ using System.Net.Http.Headers;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// Puts the device's short-lived token on an outgoing sync request.
-/// <para>
-/// No refresh-and-retry on a 401 (inherited ADR 0015: never retry an authentication failure).
-/// It does drop the token that earned the 401, since a fresh token can be refused when the
-/// service's signing key changes; the next call then goes back to the token endpoint.
-/// </para>
-/// <para>
-/// Whether the work is tried again is the caller's, on <see cref="SyncTokenProvider.TokensRefused"/>
-/// (<see cref="RefusedTokenRerun"/>).
-/// With no token the request goes out unauthenticated, so the service's own 401 is the answer.
-/// </para>
+/// Puts the device's short-lived token on an outgoing sync request. With no token the request goes
+/// out unauthenticated, so the service's own 401 is the answer.
 /// </summary>
+/// <remarks>
+/// No refresh-and-retry on a 401: it only drops the token, so the next call fetches a new one.
+/// Whether the work runs again is the caller's, on <see cref="SyncTokenProvider.TokensRefused"/>
+/// (<see cref="RefusedTokenRerun"/>).
+/// </remarks>
+/// <remarks>Rule: .devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md</remarks>
 public sealed class SyncAuthenticationHandler(SyncTokenProvider tokens) : DelegatingHandler
 {
     private readonly SyncTokenProvider _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));

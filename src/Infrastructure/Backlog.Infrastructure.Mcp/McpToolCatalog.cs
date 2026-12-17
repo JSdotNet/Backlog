@@ -10,7 +10,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// and this project's own (<see cref="ChannelMcpTools"/>). Both hosts ask the same instance.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0073 §6, local ADR 0074 §2. The host passes the flags in, because the
+/// Decision: local ADR 0074 §2. The host passes the flags in, because the
 /// check runs per <c>tools/list</c> request against that request scope's settings.
 /// </remarks>
 public sealed class McpToolCatalog

@@ -511,7 +511,7 @@ public sealed record RepositoryRemoval(string Id, DateTimeOffset At);
 /// at once. The overlay keys on the id, never the mutable alias, so a relabel cannot
 /// orphan a clone directory or re-point a token.
 /// </summary>
-/// <remarks>Decision: local ADR 0021 §1 (replica half in <c>GitHubSettingsStore.Replica.cs</c>); tokens sealed per local ADR 0030 §1</remarks>
+/// <remarks>Decision: local ADR 0021 §1 (replica half in <c>GitHubSettingsStore.Replica.cs</c>)</remarks>
 public sealed partial class GitHubSettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -2486,7 +2486,7 @@ public sealed partial class GitHubSettingsStore
     /// CLI. <see cref="Token"/> is written only for
     /// <see cref="GitHubCredentialKind.PersonalAccessToken"/>, and sealed.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §2; sealed per local ADR 0030 §1</remarks>
+    /// <remarks>Decision: local ADR 0031 §2</remarks>
     private sealed class AccountDto
     {
         public string? Login { get; set; }

@@ -22,7 +22,7 @@ public enum GitHubReplicaDocument
 /// own settings, and an adapter may see a module's published surface but never another adapter.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0021, local ADR 0078</remarks>
+/// <remarks>Decision: local ADR 0021</remarks>
 public interface IGitHubSettingsReplication
 {
     /// <summary>

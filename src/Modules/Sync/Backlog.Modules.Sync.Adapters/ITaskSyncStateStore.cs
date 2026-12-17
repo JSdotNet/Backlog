@@ -1,23 +1,13 @@
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// How far this device has got in each direction.
-/// <para>
-/// <paramref name="PushWatermark"/> is the highest <c>UpdatedAt</c> this device has had
-/// accepted. Advanced to what was accepted and never to "now", which would step over a task
-/// saved while a batch was in flight.
-/// </para>
-/// <para>
-/// <paramref name="PullCursor"/> is the service's own cursor, opaque here; null means
-/// "from the beginning", sent when freshly paired and after the cursor expired.
-/// </para>
-/// <para>
-/// <paramref name="OwnerId"/> and <paramref name="DeviceId"/> say whose progress this is; the
-/// exchange starts from nothing when they differ from the stored credential, and null counts
-/// as differing.
-/// </para>
+/// How far this device has got in each direction. <paramref name="PushWatermark"/> is the highest
+/// <c>UpdatedAt</c> the service has accepted from it, never "now", which would step over a task saved
+/// while a batch was in flight. <paramref name="PullCursor"/> is the service's own, opaque here; null
+/// means "from the beginning". <paramref name="OwnerId"/> and <paramref name="DeviceId"/> say whose
+/// progress this is; null counts as another's.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner</remarks>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-sync-progress-belongs-to-one-owner-and-device</remarks>
 public sealed record TaskSyncState(
     DateTimeOffset PushWatermark,
     string? PullCursor,
@@ -75,18 +65,14 @@ public sealed record TaskSyncState(
 }
 
 /// <summary>
-/// Where this device keeps its replication progress between runs.
-/// <para>
-/// The same shape as <see cref="IDeviceCredentialStore"/>: read once on construction, replaced
-/// whole by <see cref="Save"/>, <see cref="Changed"/> for derived values, and a
-/// <see cref="StorePath"/> a settings screen can show.
-/// </para>
-/// <para>
-/// No <c>Clear</c>: forgetting the cursor is <c>Save(state with { PullCursor = null })</c>, and
-/// forgetting the watermark, <c>Save(state with { PushWatermark = DateTimeOffset.MinValue })</c>,
-/// re-pushes every task, which costs only bandwidth.
-/// </para>
+/// Where this device keeps its replication progress between runs: read once on construction and
+/// replaced whole by <see cref="Save"/>.
 /// </summary>
+/// <remarks>
+/// No <c>Clear</c>: saving a null cursor pulls the feed again, and saving
+/// <see cref="DateTimeOffset.MinValue"/> as the watermark pushes every task again, which costs only
+/// bandwidth.
+/// </remarks>
 /// <remarks>Rule: .devbook/domain/sync/domain.md#change-precedence</remarks>
 public interface ITaskSyncStateStore
 {

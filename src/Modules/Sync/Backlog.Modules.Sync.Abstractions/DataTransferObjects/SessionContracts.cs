@@ -1,20 +1,10 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// One stretch of a session's time as it crosses the wire: the agent was producing
-/// from <paramref name="StartedAt"/> until <paramref name="EndedAt"/>, or it had
-/// stopped and nothing had prompted it yet. Which of the two it is comes from the
-/// list it travels in — <see cref="SessionRecord.Runs"/> or
-/// <see cref="SessionRecord.Waits"/> — and not from the interval itself.
-/// <para>
-/// Half-open, and <paramref name="EndedAt"/> is strictly after
+/// One stretch of a session's time on the wire: a run in <see cref="SessionRecord.Runs"/>, a wait
+/// in <see cref="SessionRecord.Waits"/>. Half-open, with <paramref name="EndedAt"/> strictly after
 /// <paramref name="StartedAt"/>; the service refuses a record carrying one that is not.
-/// </para>
-/// <para>
-/// Its own type rather than the Sessions context's <c>AgentActivityRun</c>, because
-/// this assembly cannot reference that one. Two timestamps and nothing else: when an
-/// agent was busy, never what with.
-/// </para>
+/// Not the Sessions context's <c>AgentActivityRun</c>, which this assembly cannot reference.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#activity-run</remarks>
 public sealed record ActivityInterval(DateTimeOffset StartedAt, DateTimeOffset EndedAt);
@@ -129,7 +119,7 @@ public sealed record LimitHitRecord(
 /// the machine id back on the way out.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Session records; local ADR 0005 §Identity</remarks>
+/// <remarks>Decision: local ADR 0005 §Session records</remarks>
 /// <param name="SessionId">The identifier the agent gave the session. Unique
 /// only within that agent, which is why <paramref name="AgentKind"/> travels
 /// beside it.</param>
@@ -202,16 +192,11 @@ public sealed record SessionRecord(
     IReadOnlyList<DateTimeOffset>? HumanTurns = null);
 
 /// <summary>
-/// A session record as it comes back out of the replica: the record itself, the
-/// machine that wrote it, and the store's own ordering stamp.
-/// <para>
-/// <paramref name="MachineId"/> is the whitelisted field the pushing device never sends;
-/// a client tells its own records from other machines' by it, and groups by it.
-/// <paramref name="ServerTimestamp"/> orders the feed and nothing else: session records
-/// are single-writer, so there is no last-write-wins tie to break.
-/// </para>
+/// A session record as it comes back out of the replica. <paramref name="MachineId"/> is the
+/// machine that wrote it, which the pushing device never sends; a client groups by it and tells
+/// its own records by it. <paramref name="ServerTimestamp"/> orders the feed and breaks no tie.
 /// </summary>
-/// <remarks>Term: .devbook/domain/sessions/domain.md#environment; decision: local ADR 0005 §Session records</remarks>
+/// <remarks>Decision: local ADR 0005 §Session records</remarks>
 public sealed record SessionRecordEntry(SessionRecord Record, Guid MachineId, long ServerTimestamp);
 
 /// <summary>A batch of session records from one machine. Batched because a

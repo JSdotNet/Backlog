@@ -8,17 +8,13 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The hook telemetry of a coding session, attributed to the delivery run it is driving —
-/// the port of <c>delivery-surface-dashboard</c>'s <c>telemetry-hook.mjs</c> and
-/// <c>insight.mjs</c>, writing the fields <see cref="DeliveryRunReader"/> already reads:
-/// <c>insights</c>, <c>tokenUsage</c> and <c>context</c>.
-/// <para>
-/// The run is found from the event's <c>cwd</c>, walked upwards as
-/// <see cref="DeliveryRunWorktrees.KeysUpFrom"/> is. Tokens come from the transcript, read
-/// from an in-memory cursor per session, so a restart resumes at the end of the file.
-/// </para>
+/// The hook telemetry of a coding session, attributed to the delivery run it is driving, in
+/// the fields <see cref="DeliveryRunReader"/> reads: <c>insights</c>, <c>tokenUsage</c> and
+/// <c>context</c>. The port of <c>delivery-surface-dashboard</c>'s <c>telemetry-hook.mjs</c>
+/// and <c>insight.mjs</c>. The transcript cursor is in memory per session, so a restart
+/// resumes at the end of the file.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself</remarks>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#delivery-run-telemetry</remarks>
 // Not a settings store: it reads files other tools write, so JsonFileStore<T> does not apply.
 internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
 {

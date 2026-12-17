@@ -5,21 +5,13 @@ namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
 /// The Claude Code folders a session on this machine may be filed under: <c>~/.claude</c>, then
-/// the config folder of each Claude account herdr launches sessions under.
-/// <para>
-/// herdr's Backlog settings keep the accounts in <c>&lt;herdr app home&gt;/backlog/agent-settings.json</c>
-/// under <c>accounts</c> — <c>{ id, name, provider, configDir }</c> — and start a session under one
-/// with <c>CLAUDE_CONFIG_DIR</c> set to its <c>configDir</c>, so that session's files land
-/// there. An account is kept by the rules
-/// <c>plugins/backlog-herdr/mods/backlog-agents/agent-settings.js</c> keeps it by
-/// (<c>settingsFrom</c>, <c>claudeFolders</c>): a kebab-case id other than <c>default</c>, a name, a
-/// <c>claude</c> provider and an absolute folder other than <c>~/.claude</c>; anything else is left out.
-/// </para>
-/// <para>
-/// No settings file, one that cannot be read, or one with no accounts answers <c>~/.claude</c> alone.
-/// The file is read on every call: it is small, and the person may add an account while the app runs.
-/// </para>
+/// the <c>configDir</c> of each Claude account in herdr's <c>agent-settings.json</c>; no such
+/// file, or one that cannot be read, answers <c>~/.claude</c> alone. An account is kept by the
+/// rules of <c>plugins/backlog-herdr/mods/backlog-agents/agent-settings.js</c>: a kebab-case id
+/// other than <c>default</c>, a name, a <c>claude</c> provider and an absolute folder other than
+/// <c>~/.claude</c>. Read on every call, as an account may be added while the app runs.
 /// </summary>
+/// <remarks>Adapter: .devbook/arc42/05-building-block-view.md#sessions-adapters</remarks>
 internal sealed partial class HerdrClaudeFolders
 {
     private const string SettingsFile = "backlog/agent-settings.json";

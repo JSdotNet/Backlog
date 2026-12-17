@@ -4,16 +4,10 @@ using System.Text.Json;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// One line of an AI-credit usage report: a model, how many credits it consumed,
-/// and what GitHub charged for them.
+/// One line of an AI-credit usage report: a model, how many credits it consumed, and what GitHub
+/// charged for them. The amounts are GitHub's own; Backlog holds no price table for credits.
 /// </summary>
-/// <remarks>
-/// <para>
-/// GitHub does the credit-to-money arithmetic and the report returns both the
-/// quantity and the amount; Backlog holds no price table for it, which would go stale.
-/// </para>
-/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-copilot-spend-is-what-github-charged</para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-copilot-spend-is-what-github-charged</remarks>
 public sealed record GitHubAiCreditUsageItem(
     string? Product,
     string? Sku,
@@ -79,32 +73,14 @@ public interface IGitHubBillingClient
 }
 
 /// <summary>
-/// <see cref="IGitHubBillingClient"/> over the enhanced billing platform's
-/// AI-credit usage report.
+/// <see cref="IGitHubBillingClient"/> over GitHub's AI-credit usage report, read per login.
+/// Each is asked at the user endpoint (a personal Copilot plan), then at the organization endpoint
+/// filtered by login (a seat an organization pays for). An enterprise-owned organization refusing
+/// that filter is reported as a reason, never a zero. With <paramref name="months"/>, a month
+/// that ended more than <see cref="SettlementDays"/> ago by <paramref name="time"/> is read
+/// once per login.
 /// </summary>
-/// <remarks>
-/// <para>
-/// These endpoints exist only from API version <c>2026-03-10</c>; on the app's usual
-/// version they answer 404, which reads like a missing resource.
-/// </para>
-/// <para>
-/// The user endpoint (a personal Copilot plan), then the organization endpoint filtered
-/// by login (a seat an organization pays for). An enterprise-owned organization refusing
-/// that filter is reported as a reason, never a zero.
-/// </para>
-/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing</para>
-/// <para>
-/// Each login's search is the two-endpoint one above, and a <c>users/{login}</c> path
-/// binds to that login's own credential and endpoint through the transport, so a second
-/// account on another host is read there.
-/// </para>
-/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-copilot-spend-adds-up-every-github-account-on-the-machine</para>
-/// <para>
-/// <paramref name="months"/> is an optional cache: a month that ended more than
-/// <see cref="SettlementDays"/> ago is read once per login. <paramref name="time"/> says
-/// which months those are; a test pins it, a host leaves it on the wall clock.
-/// </para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-copilot-spend-adds-up-every-github-account-on-the-machine</remarks>
 public sealed class GitHubBillingClient(
     IGitHubTransport transport,
     IGitHubIdentityClient identity,

@@ -3,21 +3,14 @@ using System.Text.Json;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The credential store over a platform's encrypted key-value store (on Android,
-/// MAUI's <c>SecureStorage</c>). The head contributes only the
-/// <see cref="ISecureValueStore"/> adapter; the whole <see cref="DeviceCredential"/>
-/// goes under one key as camelCase JSON.
-/// <para>
-/// The value is read once, in the constructor, blocking on the platform's task,
-/// because the Inbox reads <see cref="IDeviceCredentialStore.Current"/> synchronously
-/// on every render; MAUI runs that read on the thread pool, so blocking is safe.
-/// </para>
-/// <para>
-/// A stored value this device cannot read is "not paired", and the key is removed
-/// so the next launch does not trip over it again. Nothing here logs, for the
-/// reason the DPAPI store gives.
-/// </para>
+/// The credential store over a platform's encrypted key-value store, such as MAUI's
+/// <c>SecureStorage</c> on Android: the whole <see cref="DeviceCredential"/> under one key, as
+/// camelCase JSON. A stored value this device cannot read is "not paired", and its key is removed.
 /// </summary>
+/// <remarks>The constructor blocks on the platform's read, because
+/// <see cref="IDeviceCredentialStore.Current"/> is synchronous; MAUI runs that read on the thread
+/// pool, so blocking is safe.</remarks>
+/// <remarks>Decision: local ADR 0030 §1</remarks>
 public sealed class SecureValueDeviceCredentialStore : IDeviceCredentialStore
 {
     /// <summary>The one key. Namespaced so a second secret this head ever keeps

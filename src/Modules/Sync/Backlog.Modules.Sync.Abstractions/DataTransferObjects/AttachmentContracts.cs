@@ -4,18 +4,12 @@ using System.Text.Json.Serialization;
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// One file a capture names, as the capture document carries it: metadata only,
-/// never the bytes (local ADR 0014 §The capture document). The bytes live in the
-/// attachment store under the same <paramref name="Id"/>, uploaded through
-/// <c>PUT /api/sync/attachments/{id}</c> before the capture that names them is
-/// posted.
-/// <para>
-/// <paramref name="Id"/> is minted by the client, so a phone with no network can
-/// name an attachment before it has uploaded it. <paramref name="Sha256"/> is the
-/// lowercase hex digest of the bytes; the service checks it against what it
-/// stored, so a capture can never name a file that is not the one uploaded.
-/// </para>
+/// Metadata of one file a capture names, never its bytes. <paramref name="Id"/> is minted by
+/// the client, which uploads the bytes under it through <c>PUT /api/sync/attachments/{id}</c>
+/// before it posts the capture. <paramref name="Sha256"/> is the lowercase hex digest of the
+/// bytes; the service checks it against what it stored.
 /// </summary>
+/// <remarks>Decision: local ADR 0014 §The capture document</remarks>
 public sealed record AttachmentMetadata(Guid Id, string Name, string ContentType, long SizeBytes, string Sha256)
 {
     /// <summary>What this build has no member for, carried through as it

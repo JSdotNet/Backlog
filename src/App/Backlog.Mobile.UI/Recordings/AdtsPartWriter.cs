@@ -13,15 +13,12 @@ public sealed record AdtsPart(int Number, long SizeBytes, int Frames, TimeSpan D
 
 /// <summary>
 /// Splits an ADTS stream into part files no larger than a cap, cutting only between frames, so
-/// each part plays alone and the parts in order are the whole recording. A frame split across
-/// writes is held until whole; each write is flushed. Bytes that are not a frame are still
-/// written but not counted in the duration. A failed write is thrown once and faults the
-/// writer: later writes are ignored and <see cref="Complete"/> hands back the parts so far.
+/// each part plays alone and the parts in order are the whole recording. Bytes that are not a
+/// frame are written but not counted in the duration. A failed write is thrown once and faults
+/// the writer: later writes are ignored and <see cref="Complete"/> hands back the parts so far.
 /// One thread writes; <see cref="Duration"/> may be read from any thread.
 /// </summary>
-/// <remarks>Until it has found a frame, and after bytes that were none, a header counts only
-/// when another follows it, so a sync-shaped run in the audio cannot swallow real frames.
-/// Decision: local ADR 0048</remarks>
+/// <remarks>Decision: local ADR 0048</remarks>
 public sealed class AdtsPartWriter : IDisposable
 {
     /// <summary>24 MiB: under the sync service's 25 MiB per-file cap.</summary>

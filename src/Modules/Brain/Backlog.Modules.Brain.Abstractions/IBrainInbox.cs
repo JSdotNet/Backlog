@@ -2,7 +2,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>The Brain's inbox area as a clarify queue: the notes waiting in it, and the three moves a clarify decision makes with one, each ending
 /// with the original stamped <c>filed: YYYY-MM-DD</c> and moved to <see cref="BrainInboxNotes.ProcessedFolder"/>. A refusal is answered in words, never thrown.</summary>
-/// <remarks>Rule: .devbook/domain/brain/features.md#clarify-queue, local ADR 0054, local ADR 0076 §5. A host that composes none keeps the inbox tab a folder of notes.</remarks>
+/// <remarks>Rule: .devbook/domain/brain/features.md#clarify-queue. A host that composes none keeps the inbox tab a folder of notes.</remarks>
 public interface IBrainInbox
 {
     /// <summary>The notes in the inbox area, its subfolders included, dot-folders

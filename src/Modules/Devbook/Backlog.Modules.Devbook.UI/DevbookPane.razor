@@ -1475,10 +1475,8 @@
         AreaOverviewRow(RootOf(node.AreaKey)) is { } overview
         && string.Equals(overview.Path, node.Path, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Whether the menu offers to open this scope's folder in an editor: not for a
-    /// branch snapshot (local ADR 0008). A null repository reads as yes.
-    /// </summary>
+    /// <summary>Why the source field refused what was typed or could not load it; null when
+    /// it did neither.</summary>
     private string? _sourceError;
 
     /// <summary>What has been typed in the source field since it last committed,
@@ -1912,7 +1910,9 @@
     };
 
     /// <summary>The Brain is always a folder on this machine, so it always offers
-    /// the editor; a repository does unless its devbook is a branch snapshot.</summary>
+    /// the editor; a repository does unless its devbook is a branch snapshot, and
+    /// one that is not found reads as yes.</summary>
+    /// <remarks>Decision: local ADR 0008</remarks>
     private bool CanOpenActiveFolder => BrainMode
         ? PersonalSource is not null
         : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
@@ -1988,11 +1988,6 @@
         }
     }
 
-    /// <summary>
-    /// Opens the chapter a knowledge reference names, wherever in the pane it
-    /// lives, the same move a menu click makes. A target the menu tree does not hold
-    /// is not followed, so a stale reference never empties the panel.
-    /// </summary>
     /// <summary>The scopes the atlas offers: whichever sections this repository
     /// has turned on, and all of them together. Built from the same list the
     /// section strip is built from, so a folder switched off disappears from both

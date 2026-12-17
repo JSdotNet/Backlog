@@ -25,21 +25,13 @@ public sealed record IssueDeviceTokenCommand(
     string? PublicKey = null);
 
 /// <summary>
-/// Checks the presented proof against the device on file and mints a token naming
-/// the device's owner.
-/// <para>
-/// A key-bound device is taken only on an assertion its key signed, once per assertion id.
-/// Rule: .devbook/domain/sync/requirements.md#requirement-a-key-bound-device-is-taken-only-on-an-assertion-its-key-signed
-/// A credential device is taken on its credential alone; a public key offered beside it
-/// binds only with an assertion that key signed, once, after which the credential is refused.
-/// Rule: .devbook/domain/sync/requirements.md#requirement-a-credential-device-moves-onto-its-key-once
-/// </para>
-/// <para>
-/// An unknown device and a wrong proof answer the same error on purpose, so device ids
-/// cannot be enumerated. An unknown id is answered slightly sooner (no hash is compared);
-/// accepted, since ids are v7 GUIDs. Only a malformed key on a correct credential answers differently.
-/// </para>
+/// Checks the presented proof against the device on file and mints a token naming the device's
+/// owner. An unknown device and a wrong proof answer the same error on purpose, so device ids
+/// cannot be enumerated; only a malformed key on a correct credential answers differently. An
+/// unknown id is answered slightly sooner, which is accepted: ids are v7 GUIDs.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-key-bound-device-is-taken-only-on-an-assertion-its-key-signed</remarks>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-credential-device-moves-onto-its-key-once</remarks>
 public sealed partial class IssueDeviceTokenCommandHandler(
     IDeviceRegistry devices,
     ICredentialHasher hasher,

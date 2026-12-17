@@ -1,130 +1,14 @@
 @*
-    What the assistants have been doing on the machines that have reported: how many
-    sessions touched the window, how long an agent was actually producing, how much of the
-    time it was waiting on a prompt, and when anything last moved.
-    "Reported" rather than "this machine" since session records began replicating —
-    the breakdown behind More lists a row per machine, and it is not this one alone.
+    What the assistants have been doing on the machines in scope: a row of figure tiles, one
+    weekly chart with a measure and a cut control, one week's hour grid with a count control,
+    and the longest sessions. Behind More are the tokens, the pull requests, the peaks and,
+    with more than one row, a breakdown. AssistantSessionsInsight says what each figure counts.
 
-    The activity figures are this machine's alone, and that asymmetry is worth knowing
-    before reading them against the count beside them. A session another machine reported
-    arrives as a record rather than as a transcript, and the file its working stretches
-    would have to be parsed out of never left that machine. So it counts as a session and
-    contributes no time — the same footing as a local session that left nothing parsable,
-    and the footnote says how many of both there were.
+    Agent-active and waiting time are summed over overlapping sessions, not merged: an hour in
+    which three agents ran reads as three hours.
 
-
-    The one part on this surface whose figures come off local disk rather than out of a
-    provider's API, which is what makes it the one part the machine filter can drive.
-    The repository filter, on the other hand, deliberately does not reach the tiles: only
-    one of the two assistants records a repository against a session — Copilot does,
-    Claude does not — so filtering by one would silently drop every Claude session from a
-    part whose whole point is showing both. It reaches the chart only when the chart is
-    cut by repository, where a band out of scope is a band the reader asked not to see.
-    That is said in the note rather than left for a reader to deduce from figures that
-    refuse to move.
-
-    Three honesty flags travel with the figures and each has its own sentence. A capped
-    read makes every number a floor. A folder that could not be read means half the
-    picture is missing, and which half is named. A session that left no parsable activity
-    record is counted as a session and contributes no time, because time nobody wrote down
-    is not time this part may invent.
-
-    The active time carries a fourth caveat that is not a flag at all, and so is stated
-    permanently rather than conditionally: overlapping sessions are summed rather than
-    merged, and an hour in which three agents ran reads as three hours. Nothing on this
-    surface can tell whether that happened, which is exactly why the sentence cannot wait
-    for it. That sentence is older than the figure it now qualifies, and it survived the
-    change unaltered: it read as a caveat when this tile measured elapsed time, and it
-    reads as the definition now that the tile measures agent-hours.
-
-    The active time is parsed rather than stated. Neither agent writes down when it was
-    working; what they write is a stream of timestamped events, and a stretch of work is
-    the inference that events close together are one stretch. Where the inference stops —
-    five minutes of silence — is a judgement, it is named on screen, and it moves the
-    answer: the same week reads 84 hours at two minutes and 143 at fifteen. The figure
-    this replaced was not a judgement at all. It was the span of a transcript file, ctime
-    to mtime, and over a week in which an agent produced 89 hours of work it read 2,527 —
-    inside a week that is only 168 hours long.
-
-    Waiting is the other half of that stream and is deliberately not its complement. A gap
-    counts as waiting only when a prompt ended it; a gap that ended in anything else was
-    idle or abandoned, and counting that would put a fortnight's silence on somebody's
-    conscience. Only Claude can evidence it at all — Copilot's own user message lands in
-    the same instant as the event before it, so that format has no boundary meaning "the
-    agent stopped and nothing had answered yet". The footnote says whose figure it is
-    rather than presenting a half-measure as a whole one.
-
-    And the prompt that ends a gap is usually not a person. On the machine this was
-    measured on, 1,623 of the 1,728 gap-ending prompts carry promptSource sdk — an
-    orchestrator or a skill sending the next message — against 43 that were typed. This
-    tile was called "waiting on you" for exactly one afternoon, which measured the SDK and
-    named the reader; it is "waiting for a prompt" because that is the thing it can
-    actually see. Where the prompt came from is in the footnote rather than in the name,
-    because the name has to be true of every reading and the proportion is not fixed.
-
-    A face and a fold. The face is six tiles, one weekly chart and one grid — what a reader
-    scans. Behind More are the four figures that answer a second question: the tokens and
-    pull requests read off the records, and the two peaks. The peaks moved there on
-    purpose. "Most sessions at once" read seventeen on a real profile, and seventeen was
-    right: every session whose events fall under five minutes apart counts, attended or
-    not, so a parallel sweep of seventeen background workers is seventeen at once. The
-    arithmetic was never wrong; a headline tile was the wrong place for a figure whose
-    definition surprises, so it keeps its footnote, says the unattended sessions count,
-    and stays a measure on the chart.
-
-    One chart, drawn one measure at a time, because the chart rule in color-scheme.md
-    draws separate measures as separate charts. A measure control picks which one and a
-    cut control picks how it is divided: all together as plain columns, by repository as
-    bands, or by model for the one measure recorded per model. No plot mixes two units.
-
-    The grid outlines the hours the reader said they work, and that outline is the one
-    thing on this surface driven by a preference rather than by what happened. It moves no
-    duration: an agent-hour at midnight is an agent-hour, and a part that quietly excluded
-    it would be answering a different question from the one its tile is named for. It does
-    move two of the columns beside the grid, and that is the whole reason those columns
-    exist — a reader who has told this app when they work can be told how much of their
-    week did not happen then, which on the profile this was built against is most of it.
-    The two are counted independently and a session that ran across the edge of the day is
-    in both, so they do not add up to the count beside them; the caption says so.
-
-    One grid with a count control, not three grids, because "how many were producing",
-    "how many were on the go" and "how many agents were running" share their axes and
-    differ in what a cell counts. A session waiting on a prompt is open and is not
-    producing, so the on-the-go count is never below the producing one, and the gap
-    between the two is the time an agent was the reader's and idle. Neither counts a
-    session that went quiet and never came back: nothing records an end, so a window
-    abandoned on Tuesday would otherwise still be open on Friday, which is the
-    span-shaped overstatement the active time was corrected for.
-
-    The grid is one week and stays that way when the period control moves. Every other
-    figure here answers "over the selected window"; that one answers "what did a week
-    look like", because a fortnight of hours folded together stops being a week's shape.
-    It is also the only thing on this surface drawn on a local clock rather than UTC, and
-    for the same reason: an hour of the day is the question, and UTC would move it. Both
-    refusals are in the grid's own caption, next to the thing that will not move, rather
-    than only in the note. Which week is the reader's: a picker above the grid, and a
-    column pressed on a cut chart, which the plain columns cannot offer.
-
-    A session is counted into the week it last moved, because that is the only instant
-    every session has: the start is optional and no end is recorded at all. So a session
-    that ran across a week boundary is one column's worth of work in the later week rather
-    than half in each, and the chart's caption says so for the measures it applies to —
-    hours are placed where they were worked, and a peak is a maximum rather than a sum. A
-    capped read makes the columns a floor exactly as it makes the tiles one, and the note
-    says that too.
-
-    Prompts per session is the one figure here that comes off a session's record rather
-    than its activity stream, which is what lets it cover the machines that replicated
-    their sessions as well as this one — the count is on ADR 0005's whitelist and travels
-    with the record. It is a mean over the sessions that carry a count, and only Claude
-    records one, so the tile says how many of the sessions beside it that is rather than
-    letting a mean over eight read as a fact about twelve. The chart offers the same mean
-    week by week, so a reader can see whether sessions are getting longer or shorter in
-    prompts rather than only how many there were.
-
-    The breakdown appears only when there is more than one row, on the Rework part's
-    precedent: a one-row table of the thing already named in the filter is a
-    restatement, not a comparison.
+    Rules: .devbook/domain/insights/requirements.md#six-tabs-and-what-each-answers
+    Rule: .devbook/domain/insights/requirements.md#requirement-on-the-sessions-tab-the-chips-narrow-only-the-cut-by-repository
 *@
 @inherits InsightsPartBase<AssistantSessionsInsight>
 @using global::Backlog.SharedKernel

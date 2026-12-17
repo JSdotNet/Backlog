@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// is estimated here. The end is the <c>due:</c>, else where the effort runs out
 /// (<see cref="EffortWindow"/>).
 /// </summary>
-/// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0013 §4, local ADR 0019)</remarks>
+/// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time</remarks>
 public static class ImportedPlanPlacement
 {
     /// <summary>The day after the latest of <paramref name="predecessorEnds"/>, or

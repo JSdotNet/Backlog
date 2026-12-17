@@ -3,19 +3,13 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Services;
 
 /// <summary>
-/// Turns a store continuation into a cursor a client may hold, and back again —
-/// refusing anything it did not mint and anything minted for somebody else.
-/// Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner
-/// Term: .devbook/domain/sync/domain.md#synccursor
-/// <para>
-/// The port lives in the module and the implementation in the host, as
-/// <see cref="IDeviceTokenIssuer"/> does: the signing key belongs with the host.
-/// </para>
-/// <para>
-/// One codec for every feed, dealing in <see cref="SyncCursor"/>: a codec per feed would be a
-/// second place for the signature, key derivation and failure codes to drift silently.
-/// </para>
+/// Turns a store continuation into a cursor a client may hold, and back again, refusing anything it
+/// did not mint and anything minted for another owner. Implemented in the host, where the signing
+/// key belongs. One codec serves every feed, so the signature, key derivation and failure codes
+/// cannot drift apart.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#synccursor</remarks>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner</remarks>
 public interface ISyncCursorCodec
 {
     /// <summary>Wraps a store continuation for <paramref name="owner"/> in a

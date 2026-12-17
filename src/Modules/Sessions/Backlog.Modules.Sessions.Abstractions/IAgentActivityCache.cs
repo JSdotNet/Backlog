@@ -1,17 +1,11 @@
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// Keeps the parsed runs of a transcript on disk, keyed on the file, the moment it
-/// was last written and the threshold it was folded at, so an activity read parses
-/// only what has changed.
-/// <para>
-/// The threshold (<see cref="AgentActivityEntry.IdleAfter"/>) is in the key rather than a
-/// version number, so moving it invalidates every entry without anyone remembering to.
-/// </para>
-/// <para>
-/// Synchronous and non-throwing: it sits inside a read a person waits on. An unreadable
-/// entry is a miss and an unwritable one is parsed again next time.
-/// </para>
+/// Keeps the parsed runs of a transcript on disk, keyed on the file, the moment it was last
+/// written and the threshold it was folded at (<see cref="AgentActivityEntry.IdleAfter"/>), so
+/// moving the threshold invalidates every entry.
+/// Synchronous and non-throwing: an unreadable entry is a miss, and an unwritable one is
+/// parsed again next time.
 /// </summary>
 public interface IAgentActivityCache
 {

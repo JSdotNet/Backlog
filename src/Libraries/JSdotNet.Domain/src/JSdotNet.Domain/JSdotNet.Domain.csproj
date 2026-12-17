@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The domain building blocks (local ADR 0079): the Result union, the entity
+    The domain building blocks: the Result union, the entity
     and aggregate bases, and the named rules. It depends on no package, so any
     application can take it. Packable, but not published yet: moving this folder
     to JSdotNet/app-defaults and publishing it is a later plan.

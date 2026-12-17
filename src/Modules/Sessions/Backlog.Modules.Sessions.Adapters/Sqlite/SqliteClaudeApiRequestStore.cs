@@ -12,14 +12,9 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
-/// The Sessions context's <see cref="IClaudeApiRequestStore"/>: one row per
-/// <c>claude_code.api_request</c> event in the <c>claude_api_requests</c> table of the
-/// same <c>backlog.db</c> the tasks live in.
-/// <para>
-/// The table is this context's alone, created by idempotent DDL (local ADR 0003) and
-/// widened by local ADR 0006's additive step. Cost is whole micro-dollars and the instant
-/// round-trip text, so a sum is exact and an instant reads back unchanged.
-/// </para>
+/// The <see cref="IClaudeApiRequestStore"/>: one row per <c>claude_code.api_request</c> event in
+/// the <c>claude_api_requests</c> table of <c>backlog.db</c>. Cost is whole micro-dollars and
+/// the instant round-trip text, so a sum is exact and an instant reads back unchanged.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-request-is-stored-once</remarks>
 public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore

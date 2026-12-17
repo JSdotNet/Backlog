@@ -81,17 +81,14 @@ public sealed class SessionSyncSession
     }
 
     /// <summary>
-    /// Sends every local session that has moved since the watermark.
-    /// <para>
-    /// The watermark advances per batch to the highest <c>LastActivityAt</c> accepted, never to
-    /// <see cref="TimeProvider.GetUtcNow"/>, and never into the middle of a stamp several sessions
-    /// share; otherwise a session would be stepped over and never sent. Resending is free.
-    /// </para>
-    /// <para>
-    /// Which sessions are pending, and the record each goes as, are the Sessions context's answer
-    /// (<see cref="ISessionReplication.ListChangedSinceAsync"/>).
-    /// </para>
+    /// Sends every local session that has moved since the watermark, as
+    /// <see cref="ISessionReplication.ListChangedSinceAsync"/> answers them.
     /// </summary>
+    /// <remarks>
+    /// The watermark advances per batch to the highest <c>LastActivityAt</c> accepted, never to the clock
+    /// and never into the middle of a stamp several sessions share; otherwise a session would be stepped
+    /// over and never sent. Resending is free.
+    /// </remarks>
     public async Task<Result<SessionSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
     {
         ReconcileIdentity();
@@ -185,23 +182,13 @@ public sealed class SessionSyncSession
         (record.Runs?.Count ?? 0) + (record.Waits?.Count ?? 0) + (record.LimitHits?.Count ?? 0) + (record.HumanTurns?.Count ?? 0);
 
     /// <summary>
-    /// Reads the owner's session feed to its end and keeps what it read in one write,
-    /// then the cursor that covers it, then the log of what it received.
-    /// <para>
-    /// It loops until <c>HasMore</c> is false and <strong>never infers "caught up" from a short
-    /// page</strong>: a page size is a hint to the store, not a promise.
-    /// </para>
-    /// <para>
-    /// The records are kept, then their cursor saved, on every way out, records first because
-    /// the feed will not send what a cursor saved ahead of them covers. Only other machines'
-    /// records count as received.
-    /// </para>
-    /// <para>
-    /// A cursor the service will not resume from is recovered from once, as
-    /// <see cref="TaskSyncSession.PullAsync"/> does. <see cref="SyncErrorCodes.SyncCursorNotYours"/>
-    /// is not recovered from: it is the one event that must be loud.
-    /// </para>
+    /// Reads the owner's session feed until <c>HasMore</c> is false, whatever a page's size, and keeps
+    /// what it read. Only other machines' records count as received. A cursor the service will not resume
+    /// from is recovered from once, as <see cref="TaskSyncSession.PullAsync"/> does, but
+    /// <see cref="SyncErrorCodes.SyncCursorNotYours"/> is a failure.
     /// </summary>
+    /// <remarks>On every way out the records are kept before their cursor is saved: the feed will not
+    /// send again what a saved cursor covers.</remarks>
     /// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner</remarks>
     public async Task<Result<SessionSyncSummary>> PullAsync(CancellationToken cancellationToken = default)
     {

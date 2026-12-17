@@ -107,18 +107,12 @@ internal static class SessionSyncEndpoints
     }
 
     /// <summary>
-    /// The first record that is not something this service will store, or null if
-    /// every one of them is.
-    /// <para>
-    /// One such record refuses the whole batch, as the cap does: storing nine of ten and answering 200
-    /// would move the machine's watermark past the tenth for good (local ADR 0005 §Session records).
-    /// </para>
-    /// <para>
-    /// Three checks: an empty session id or agent kind leaves a record no identity
-    /// (.devbook/domain/sessions/domain.session-log.md#session-identity); a field past its bound or an
-    /// activity list past its cap is refused storage; an interval that does not run forward is no stretch.
-    /// </para>
+    /// The refusal of the first record this service will not store, or null when it stores every one: an
+    /// empty session id or agent kind, a field or list past its bound, or an interval that does not run
+    /// forward. One such record refuses the whole batch, because storing the rest and answering 200
+    /// would move the machine's watermark past it for good.
     /// </summary>
+    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
     private static Error? OutOfBounds(IReadOnlyList<SessionRecord> records)
     {
         foreach (var record in records)
