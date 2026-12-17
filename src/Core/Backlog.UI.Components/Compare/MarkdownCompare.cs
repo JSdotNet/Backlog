@@ -6,46 +6,11 @@ using Backlog.UI.Components.Markdown;
 namespace Backlog.UI.Components.Compare;
 
 /// <summary>
-/// Aligns two versions of a markdown document by their heading structure and
-/// says, section by section and block by block, what moved.
-///
-/// <para>
-/// <strong>Section granularity, and only section granularity.</strong> There is
-/// no line-level text diff here and there never will be: this reads both sides
-/// with <see cref="MarkdownPreview.ParseDocument"/> and compares the blocks that
-/// come back. Point it at a <c>.cs</c> file and it will parse the file as prose
-/// and tell you almost nothing, which is why the type is called
-/// <em>Compare</em> rather than <em>Diff</em> — see <c>ChangeModel.cs</c>.
-/// </para>
-///
-/// <para>
-/// <strong>A renamed heading is one changed section, not a removal plus an
-/// addition.</strong> A rename is one edit, and a reader looking at a comparison
-/// is asking what changed — not what the alignment algorithm found hard. Keying
-/// sections on heading text alone answers a <c>## Setup</c> renamed to
-/// <c>## Installation</c> with the whole section removed and the whole section
-/// added: every untouched paragraph beneath it is reported twice, once in red
-/// and once in green, and the one word that actually changed is buried in a
-/// hundred lines that did not. So a heading whose position among its siblings
-/// and whose body still line up is read as a <em>changed heading</em>, and its
-/// body is then aligned block by block underneath it — one changed row, and
-/// below it only what really moved.
-/// </para>
-/// <para>
-/// The cost is real and is accepted: a genuine delete-plus-insert landing in the
-/// same slot with a similar body will be described as a rename. Nothing is
-/// hidden by that — the reader still sees both heading texts and every body
-/// difference — it is only labelled differently, and the labelling error is the
-/// cheaper of the two. The opposite error, splitting one edit into two
-/// whole-section reports, hides the change inside the noise it creates.
-/// </para>
-///
-/// <para>
-/// Pure and static. No Razor, no state, no clock, no I/O: the whole judgement
-/// surface of this feature is one function of two strings, so it can be tested
-/// as one — see <c>MarkdownCompareTests</c>.
-/// </para>
+/// Aligns two versions of a markdown document by their heading structure and says, section by
+/// section and block by block, what moved. A pure function of two texts, with no line-level diff:
+/// a file that is not Markdown is read as prose.
 /// </summary>
+/// <remarks>Renames: .devbook/domain/devbook/requirements.md#requirement-a-renamed-heading-is-one-changed-section</remarks>
 public static class MarkdownCompare
 {
     /// <summary>
@@ -229,7 +194,8 @@ public static class MarkdownCompare
     /// <remarks>
     /// A pair is a rename when the levels match and either the heading texts or the own
     /// bodies clear <see cref="SimilarityThreshold"/>. A level change is never a rename:
-    /// it would align a subtree across two heading paths.
+    /// it would align a subtree across two heading paths. A real deletion and insertion in one
+    /// slot may read as a rename: the cheaper error, as both headings and every change still show.
     /// </remarks>
     private static void MatchRenames(
         IReadOnlyList<Section> before,

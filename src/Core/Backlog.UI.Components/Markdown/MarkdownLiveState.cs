@@ -142,22 +142,11 @@ public sealed class MarkdownLiveState
     }
 
     /// <summary>
-    /// What typing does: <paramref name="text"/> is the active textarea's whole
-    /// value, and the return is the whole source it makes — the value to raise
-    /// to the host.
-    /// <para>
-    /// Every change is also a step of the document's history, or part of one.
-    /// A step runs for as long as the reader keeps doing the same thing in the
-    /// same block, and one rule says when it ends: a new step starts when a word
-    /// starts — a space or a line break typed after something that is not one —
-    /// when typing turns into deleting or back, when a selection is typed over,
-    /// and whenever the caret leaves the block or the block grows
-    /// (<see cref="Commit"/>, <see cref="Step"/>, <see cref="Join"/>, a new
-    /// <see cref="Activate"/>), at every tick, and at every undo and redo. A word
-    /// is then what one undo takes back, which is what a reader expects of it;
-    /// a clock would split a word typed slowly and merge a sentence typed fast.
-    /// </para>
+    /// Types into the open block: <paramref name="text"/> is the active textarea's whole value,
+    /// and the return is the whole source it makes, the value to raise to the host. The change
+    /// joins the newest history step or starts one.
     /// </summary>
+    /// <remarks>Where a step ends: .devbook/design/interaction-guidelines.md#undo-and-history</remarks>
     /// <exception cref="InvalidOperationException">No block holds the caret.</exception>
     public string Type(string text)
     {
