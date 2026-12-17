@@ -3,22 +3,13 @@ using System.Text.Json.Serialization;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.PairingCodes;
 
 /// <summary>
-/// One live pairing code as it sits in the <c>pairingCodes</c> container: the domain record's five
-/// fields, the <c>ttl</c> that reaps it, and the two Cosmos maintains.
-/// <para>
-/// <see cref="Id"/> is the partition key and the code hash: the plaintext is never stored, so the
-/// hash is the whole address and every operation is a point read or a conditional replace.
-/// </para>
-/// <para>
-/// <see cref="ETag"/> conditions the burn: of two devices racing on one code, the second replace
-/// fails its precondition, so <c>TryBurn</c>'s false means "somebody else got there first".
-/// </para>
-/// <para>
-/// <see cref="Ttl"/> is the window plus a grace, so the handler's expiry check — the authoritative
-/// one, since reaping is lazy and the emulator does none — still finds the document and can answer
-/// "expired" rather than "not found".
-/// </para>
+/// One live pairing code as it sits in the <c>pairingCodes</c> container. <see cref="Id"/> is the
+/// partition key and the code's hash; the plaintext is never stored. <see cref="ETag"/> conditions
+/// the burn, so the second of two racing devices fails. <see cref="Ttl"/> is the window plus a
+/// grace, so the handler's expiry check still finds the document and can answer "expired" rather
+/// than "not found".
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#pairing-code</remarks>
 internal sealed class PairingCodeDocument
 {
     /// <summary>SHA-256 of the normalized code, hex, and the partition key.

@@ -17,17 +17,11 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Sessions;
 internal static class SessionDocumentFactory
 {
     /// <summary>
-    /// The document to write for one record.
-    /// <para>
-    /// The machine id comes from the scope, never the record — a <see cref="SessionRecord"/> has none —
-    /// and leads the document key, so a machine can only address its own documents
-    /// (local ADR 0005 §Session records).
-    /// </para>
-    /// <para>
-    /// No <c>ttl</c> is written: the sessions container expires whole records through its
-    /// <c>defaultTtl</c>, which a per-document <c>ttl</c> would override.
-    /// </para>
+    /// The document to write for one record. The machine id comes from the scope, never the record,
+    /// and leads the document key, so a machine can only address its own documents. No <c>ttl</c> is
+    /// written: it would override the container's <c>defaultTtl</c>.
     /// </summary>
+    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
     public static SessionDocument From(OwnerScope scope, SessionRecord record) =>
         new()
         {

@@ -16,19 +16,10 @@ namespace Backlog.Modules.Insights.Services;
 internal sealed record WeekBucket(string Key, string Label, DateTimeOffset Start);
 
 /// <summary>
-/// The weekly buckets every productivity series is drawn on, and how a timestamp
-/// finds its bucket.
+/// The ISO-week buckets every productivity series is drawn on, and how a timestamp finds its
+/// bucket. Every series in a set shares one bucket list, so the charts read across each other;
+/// a week with nothing in it is a zero week, not a gap.
 /// </summary>
-/// <remarks>
-/// <para>
-/// ISO weeks, not a rolling seven days, so a bucket means the same thing on two
-/// consecutive days.
-/// </para>
-/// <para>
-/// Every series in a set shares one bucket list, so the charts read across each other;
-/// a missing week is a zero week, as for a count of merged pull requests it is.
-/// </para>
-/// </remarks>
 internal static class WeekBuckets
 {
     /// <summary>

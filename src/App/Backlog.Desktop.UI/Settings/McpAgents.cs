@@ -15,7 +15,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// and a new agent's registration. Words and shapes only, so page and tests agree on them.
 /// A role is a preset: the row names the role whose preset the stored scopes equal, else Custom.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §3, local ADR 0058 §4</remarks>
+/// <remarks>Decision: local ADR 0058 §3</remarks>
 public static class McpAgents
 {
     /// <summary>What a grant made on the Agents card records as its creator, so its row can

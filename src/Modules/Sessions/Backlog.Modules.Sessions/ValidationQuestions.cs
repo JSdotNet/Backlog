@@ -10,18 +10,11 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// The "&lt;run&gt; · Approve or revise" question Sessions asks when a delivery run reaches
-/// Personal Validation, and the recording of its answer as the run's gate decision.
-/// <para>
-/// The run file keeps it under <c>validationQuestion</c>: the notification's id, when it
-/// was asked, how it ended, and whether the gate's current attempt still has to ask
-/// (<c>armed</c>). Only what a report itself passes counts, since the stage still holds an
-/// earlier attempt's links and output.
-/// </para>
-/// <para>
-/// <see cref="Images"/> names the screenshots by a stat alone; the owner's notification
-/// exchange reads and uploads them (local ADR 0039 §7).
-/// </para>
+/// The "&lt;run&gt; · Approve or revise" question a delivery run asks at Personal Validation,
+/// and the recording of its answer as the run's gate decision. The run file keeps it under
+/// <c>validationQuestion</c>: the notification's id, when it was asked, how it ended, and
+/// whether the gate's current attempt still has to ask (<c>armed</c>). Only what a report
+/// itself passes makes it ask: the stage still holds an earlier attempt's links and output.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</remarks>
 internal static partial class ValidationQuestions
@@ -358,16 +351,11 @@ internal static partial class ValidationQuestions
     }
 
     /// <summary>
-    /// The screenshots the question opens with, from every stage's <c>scenarios[].evidence</c>,
-    /// newest stage report first and within a stage the reverse of the order sent: each a
-    /// png, jpeg or webp of at most <see cref="NotificationImage.MaxBytes"/>, with an
-    /// allowed name (<see cref="NotificationImage.IsAllowedName"/>), present now inside
-    /// <paramref name="worktree"/>; each file once; at most <see cref="NotificationImage.MaxImages"/>.
-    /// <para>
-    /// A path must stay inside the worktree as spelled and as resolved
-    /// (<see cref="LocalPaths.RealPath"/>), so neither a network path nor a link out is
-    /// looked at; a file is named in <see cref="LocalPaths.CanonicalPath"/>'s spelling and read by a stat only.
-    /// </para>
+    /// The screenshots the question opens with, newest stage report first and within a stage the
+    /// reverse of the order sent; each file once, at most <see cref="NotificationImage.MaxImages"/>,
+    /// and empty where none qualifies. A path must stay inside <paramref name="worktree"/> as
+    /// spelled and as resolved, so neither a network path nor a link out is looked at. Each file
+    /// is read by a stat only.
     /// </summary>
     /// <remarks>Decision: local ADR 0039 §7</remarks>
     internal static IReadOnlyList<NotificationImage> Images(JsonObject run, string worktree)

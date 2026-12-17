@@ -438,12 +438,8 @@ internal sealed class ClaudeSessionReader
     /// <summary>
     /// What a transcript says about itself: the folder and branch from the first lines that
     /// state them, and how many human turns it holds; empty strings and a null count where it
-    /// states none.
-    /// <para>
-    /// One streamed pass for all three (<see cref="ClaudeTranscriptFactsParser"/>), paid once per
-    /// transcript through <see cref="ResumableFileMemory{TFold, TValue}"/> and
-    /// <see cref="ITranscriptFactsCache"/>. An interrupted pass answers null and is not remembered.
-    /// </para>
+    /// states none. One streamed pass answers all three, and is remembered per transcript; an
+    /// interrupted pass answers null and is not remembered.
     /// </summary>
     /// <remarks>Term: .devbook/domain/sessions/domain.md#human-turn</remarks>
     private Task<TranscriptFacts> ReadTranscriptAsync(

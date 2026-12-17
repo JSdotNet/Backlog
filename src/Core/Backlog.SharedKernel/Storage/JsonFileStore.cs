@@ -3,15 +3,11 @@ using System.Text.Json;
 namespace Backlog.SharedKernel.Storage;
 
 /// <summary>
-/// The file half of a small per-user JSON settings store: one document of
-/// <typeparamref name="T"/> at one path, read whole and written whole; what the document
-/// means stays the store's.
+/// One JSON settings document of <typeparamref name="T"/> at one path, read whole and written
+/// whole. <see cref="Load"/> answers <see langword="null"/> for a missing, refused or unreadable
+/// file; <see cref="TrySave"/> answers whether it wrote rather than throwing.
 /// </summary>
-/// <remarks>
-/// <see cref="Load"/> answers <see langword="null"/> for a missing, refused or unreadable
-/// file, and <see cref="TrySave"/> answers whether it wrote rather than throwing.
-/// Rule: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync
-/// </remarks>
+/// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync</remarks>
 /// <typeparam name="T">The document as stored — usually the store's own private DTO.</typeparam>
 public sealed class JsonFileStore<T>
     where T : class

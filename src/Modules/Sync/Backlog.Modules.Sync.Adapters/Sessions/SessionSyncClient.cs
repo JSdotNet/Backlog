@@ -6,17 +6,10 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 
 /// <summary>
-/// The two directions of session replication, as this device calls them: push a
-/// batch of this machine's records, pull the owner's session feed from a cursor.
-/// <para>
-/// The same shape as <see cref="TaskSyncClient"/> to the letter, mapping answers through
-/// <see cref="SyncHttp"/>, so a screen never branches on a code only one half produces.
-/// Transport only: the sanitization stays in the Sessions adapters, testable without a socket.
-/// </para>
-/// <para>
-/// Neither call names a machine: the service stamps it from this device's token, so a
-/// caller cannot write a record attributed to another box.
-/// </para>
+/// The two directions of session replication, as this device calls them: push a batch of this
+/// machine's records, pull the owner's session feed from a cursor. Transport only, answering failures
+/// through <see cref="SyncHttp"/> as <see cref="TaskSyncClient"/> does. Neither call names a machine:
+/// the service stamps it from this device's token.
 /// </summary>
 /// <remarks>Decision: local ADR 0005 §Session records</remarks>
 public sealed class SessionSyncClient

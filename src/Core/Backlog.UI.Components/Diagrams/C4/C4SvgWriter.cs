@@ -341,8 +341,8 @@ public static class C4SvgWriter
     /// <summary>
     /// The classes a card carries.
     /// <para>
-    /// <c>node</c> and the alias-bearing id are mermaid's contract, kept so the
-    /// zoom viewer selects a card the way it always did. The rest is this renderer's:
+    /// <c>node</c> and the alias-bearing id are mermaid's contract, which the zoom viewer
+    /// selects a card by. The rest is this renderer's:
     /// which level, is it outside the scope, and does it carry open debt.
     /// </para>
     /// </summary>

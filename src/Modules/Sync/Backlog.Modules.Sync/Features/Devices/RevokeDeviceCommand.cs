@@ -11,23 +11,15 @@ namespace Backlog.Modules.Sync.Features.Devices;
 public sealed record RevokeDeviceCommand(OwnerScope Scope, Guid DeviceId);
 
 /// <summary>
-/// Forgets a device the caller paired, so its registration credential mints no further
-/// token. Only the device whose code paired the target may revoke it
-/// (<see cref="SyncErrorCodes.DeviceRevokeNotPairer"/>); the caller itself is refused
-/// (<see cref="SyncErrorCodes.DeviceRevokeSelf"/>), and a device that is gone, or under
-/// another owner, answers <see cref="SyncErrorCodes.DeviceNotFound"/>, so a guessed id
-/// confirms nothing.
-/// Rule: .devbook/domain/sync/requirements.md#requirement-a-refused-device-is-revoked
-/// <para>
-/// A token the device already holds stays valid until it expires, because tokens are
-/// checked by signature, not against the registry.
-/// Rule: .devbook/domain/sync/requirements.md#requirement-a-device-token-expires
-/// </para>
-/// <para>
-/// A revoked phone's push installation is deleted too (local ADR 0039 §4), best effort:
-/// a hub that fails is logged and counted rather than failing the revoke.
-/// </para>
+/// Forgets a device the caller paired, so it gets no further token; one it already holds lasts
+/// until it expires. The caller itself (<see cref="SyncErrorCodes.DeviceRevokeSelf"/>) and a device
+/// it did not pair (<see cref="SyncErrorCodes.DeviceRevokeNotPairer"/>) are refused. A device that
+/// is gone, or under another owner, answers <see cref="SyncErrorCodes.DeviceNotFound"/>, so a
+/// guessed id confirms nothing. A revoked phone's push installation is deleted best effort: a hub
+/// that fails is logged and counted and never fails the revoke.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-refused-device-is-revoked</remarks>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 public sealed partial class RevokeDeviceCommandHandler(
     IDeviceRegistry devices,
     INotificationPushChannel pushes,

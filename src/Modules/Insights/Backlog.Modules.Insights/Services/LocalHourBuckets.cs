@@ -18,19 +18,13 @@ internal sealed record HourReading(int Peak, TimeSpan Total)
 }
 
 /// <summary>
-/// Intervals into hour-of-the-day cells on a given local clock: how many were running
-/// at once in each cell, and how much interval-time landed in it.
+/// Intervals into hour-of-the-day cells on the local clock of the zone passed in: how many were
+/// running at once in each cell, and how much interval-time landed in it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The zone is a parameter on every entry point and never read here, so a test pins it
-/// rather than asserting against whatever zone CI runs in.
-/// </para>
-/// <para>
-/// <b>DST.</b> An interval is walked in UTC and cut at each local hour boundary, so a cut
-/// across a transition mis-attributes at most that transition's length, in one cell. A
-/// stated limit: a calendar-aware walk would cost every day to fix two hours a year.
-/// </para>
+/// An interval is walked in UTC and cut at each local hour boundary, so a cut across a DST
+/// transition mis-attributes at most that transition's length, in one cell. A stated limit: a
+/// calendar-aware walk would cost every day to fix two hours a year.
 /// </remarks>
 internal static class LocalHourBuckets
 {

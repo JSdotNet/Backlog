@@ -9,28 +9,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 
 /// <summary>
-/// The schedule session replication needs: a timer that runs
-/// <see cref="SessionSyncSession.SyncAsync"/> on its own, so a machine's sessions
-/// reach the other devices without anybody opening Settings.
-/// <para>
-/// A plain object with a timer rather than an <c>IHostedService</c>, for the reason
-/// <see cref="TaskSyncWorker"/> gives: the MAUI desktop head starts no hosted service.
-/// </para>
-/// <para>
-/// <strong>A sibling of <see cref="TaskSyncWorker"/>, not a second exchange inside it:</strong>
-/// each loop has its own gate, <c>LastError</c> and summary, so one exchange failing never
-/// stops the other, by construction rather than by a <c>try</c>.
-/// </para>
-/// <para>
-/// A <see cref="SessionSyncSession"/> is resolved per cycle, never held, because it sits over a
-/// typed <see cref="HttpClient"/> whose handler lifetime <c>IHttpClientFactory</c> owns.
-/// </para>
-/// <para>
-/// Of <see cref="TaskSyncWorker"/>'s two resets only the republish is here, on the same pending
-/// flag; a rehydrate added later must copy it too: a reset written straight to the store is lost
-/// to a cycle already running.
-/// </para>
+/// A timer that runs <see cref="SessionSyncSession.SyncAsync"/> on its own while sync is on and the
+/// device paired. A loop beside <see cref="TaskSyncWorker"/>, so one exchange failing never stops the
+/// other; like it, no <c>IHostedService</c>, and it resolves a session per cycle, never held.
 /// </summary>
+/// <remarks>A republish goes through the pending flag, and a rehydrate added later must too: a reset
+/// written straight to the store is lost to a cycle already running.</remarks>
 public sealed partial class SessionSyncWorker : IDisposable
 {
     /// <summary>

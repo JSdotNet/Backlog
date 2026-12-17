@@ -40,16 +40,13 @@ public sealed class ReplicatedAgentActivitySource : IAgentActivitySource
     }
 
     /// <summary>
-    /// Every record this device has been told about that carries activity inside
-    /// the horizon, as activity records; nothing while sync is off, so switching it off
-    /// takes other machines' figures off the view.
-    /// <para>
-    /// <see cref="AgentActivityLog.Unreadable"/> and <see cref="AgentActivityLog.Subagents"/>
-    /// are empty: a failed pull is the worker's to report, and sub-agent activity does not
-    /// travel. <see cref="AgentActivityLog.IdleAfter"/> is <see cref="TimeSpan.Zero"/>,
-    /// meaning "no opinion"; the composite names the local source's threshold instead.
-    /// </para>
+    /// Every record this device has been told about that carries activity inside the horizon;
+    /// nothing while sync is off. <see cref="AgentActivityLog.Unreadable"/> and
+    /// <see cref="AgentActivityLog.Subagents"/> are empty: a failed pull is the worker's to report,
+    /// and sub-agent activity does not travel. <see cref="AgentActivityLog.IdleAfter"/> is
+    /// <see cref="TimeSpan.Zero"/>, meaning "no opinion".
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-no-session-from-another-machine-shows-while-sync-is-off</remarks>
     public Task<AgentActivityLog> GetActivityAsync(
         DateTimeOffset since,
         CancellationToken cancellationToken = default)

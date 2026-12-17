@@ -1,15 +1,9 @@
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// Where this device keeps its registration credential between runs.
-/// <para>
-/// The current value is read once when the store is constructed, and <see cref="Changed"/>
-/// tells whatever holds a derived value, such as the token provider's cache, that it moved.
-/// </para>
-/// <para>
-/// The port says nothing about how the secret is protected: Windows gets DPAPI, the Android
-/// head <see cref="SecureValueDeviceCredentialStore"/>, and a test the in-memory store.
-/// </para>
+/// Where this device keeps its registration credential between runs. The stored value is read once,
+/// when the store is constructed; <see cref="Changed"/> tells whatever holds a derived value, such as
+/// the token provider's cache, that it moved. How the secret is protected is each store's own.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sync/domain.md#registration-credential</remarks>
 public interface IDeviceCredentialStore

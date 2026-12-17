@@ -7,16 +7,9 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
-/// The sessions other environments have reported, answered as a second
-/// implementation of <see cref="IAgentSessionSource"/>.
-/// <para>
-/// In the adapters because the join needs both Sessions' and Sync's published surfaces,
-/// which the module's screens may not reference (local ADR 0074 §2).
-/// </para>
-/// <para>
-/// It reads the store Sync's <c>SessionSyncSession</c> fills, never the network, and
-/// re-reads on every call.
-/// </para>
+/// The sessions other environments have reported, as a second implementation of
+/// <see cref="IAgentSessionSource"/>. It reads the store Sync's <c>SessionSyncSession</c> fills,
+/// never the network, and re-reads on every call.
 /// </summary>
 /// <remarks>Feature: .devbook/domain/sessions/features.md#sessions-from-another-machine</remarks>
 public sealed class ReplicatedAgentSessionSource : IAgentSessionSource

@@ -22,14 +22,12 @@ internal sealed record ProductivityTargets(
 }
 
 /// <summary>
-/// How the two productivity scores are worked out, and what each is made of.
+/// How the two productivity scores are worked out: the mean of their inputs, weighted and
+/// normalised by the total weight.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The weighted, weight-normalised mean of the metrics library's <c>MetricScoring.Score</c>,
-/// restated because this module may not reference a UI library; a unit test holds the
-/// two equal. Weights are normalised by their total, so all 1 gives a plain average.
-/// </para>
+/// Restates the metrics library's <c>MetricScoring.Score</c>, because this module may not
+/// reference a UI library; a unit test holds the two equal.
 /// Rule: .devbook/domain/insights/context.md#runtime
 /// </remarks>
 internal static class ProductivityScoring

@@ -10,14 +10,10 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
-/// The Sessions context's <see cref="ISessionRequestStore"/> (local ADR 0038): one row
-/// per session request in <c>session_requests</c> of <c>backlog.db</c>, this machine's and
-/// never replicated; its DDL is idempotent (local ADR 0003).
-/// <para>
-/// Every operation is one immediate transaction applying <see cref="SessionRequests"/>, so
-/// two dispatchers claiming one request are serialized. The state is stored as written and
+/// The <see cref="ISessionRequestStore"/>: one row per session request in
+/// <c>session_requests</c> of <c>backlog.db</c>. Every operation is one immediate transaction,
+/// so two dispatchers claiming one request are serialized. The state is stored as written and
 /// read through <see cref="SessionRequest.StateAt"/>, so a lapsed claim needs no sweeper.
-/// </para>
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-lapsed-claim-returns-the-request-to-requested</remarks>
 public sealed class SqliteSessionRequestStore : ISessionRequestStore

@@ -139,26 +139,13 @@ internal sealed class HcProcess : IHcCommand
 }
 
 /// <summary>
-/// The Claude Code sessions herdr runs on this machine, and what herdr says each is doing.
-/// <para>
-/// herdr's agents come from <c>hc ls --json</c>: a live terminal whose program reported
-/// itself as <c>claude-code</c> and a status word. <c>working</c> reads
-/// <see cref="HerdrAgentState.Working"/>, <c>blocked</c>
-/// <see cref="HerdrAgentState.Waiting"/>, and <c>idle</c> or <c>done</c>
-/// <see cref="HerdrAgentState.Idle"/>; any other word — <c>error</c>, or none yet — is no
-/// state, and the terminal is left out.
-/// </para>
-/// <para>
-/// Keyed by transcript id, which herdr does not know: <c>hc get</c> gives the foreground
-/// process id, whose live marker <c>sessions/&lt;pid&gt;.json</c> in each of
-/// <see cref="HerdrClaudeFolders"/> names the session. The process id is remembered per
+/// The Claude Code sessions herdr runs on this machine, keyed by transcript id, and what herdr
+/// says each is doing. A terminal whose status word names no <see cref="HerdrAgentState"/> is
+/// left out. A machine without herdr answers no agents and no error; output that is not herdr's
+/// JSON throws, for the source to name the reader unreadable. The process id is remembered per
 /// terminal while its marker stands, so a steady reading costs one <c>hc ls</c>.
-/// </para>
-/// <para>
-/// A machine without herdr answers no agents and no error; only output that is not
-/// herdr's JSON is let out, for the source to name the reader unreadable.
-/// </para>
 /// </summary>
+/// <remarks>Adapter: .devbook/arc42/05-building-block-view.md#sessions-adapters</remarks>
 internal sealed class HerdrSessionReader
 {
     private const string ClaudeCode = "claude-code";

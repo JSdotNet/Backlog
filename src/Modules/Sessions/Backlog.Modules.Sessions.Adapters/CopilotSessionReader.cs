@@ -6,18 +6,13 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The Copilot CLI sessions a machine can account for, read from what Copilot
-/// leaves in the user profile.
-/// One folder per session under <c>session-state/&lt;id&gt;/</c>, its
-/// <c>workspace.yaml</c> read by <see cref="CopilotWorkspaces"/>. It records the
-/// repository, so this reader fills that column.
-/// <para>
-/// <see cref="AgentSession.TurnCount"/> is null on every row: the descriptor records no
-/// turns. Copilot has no liveness marker, so a recently updated session is Running,
-/// everything else Finished, never Stalled.
-/// </para>
+/// The Copilot CLI sessions in the user profile: one folder per session under
+/// <c>session-state/&lt;id&gt;/</c>, its <c>workspace.yaml</c> read by
+/// <see cref="CopilotWorkspaces"/>. <see cref="AgentSession.TurnCount"/> is null on every
+/// row, as the descriptor records no turns. Copilot has no liveness marker, so a recently
+/// updated session is Running and everything else Finished, never Stalled.
 /// </summary>
-/// <remarks>Term: .devbook/domain/sessions/domain.md#human-turn; .devbook/domain/sessions/domain.session-log.invariants.md#invariant-live-states-need-evidence-of-life</remarks>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-live-states-need-evidence-of-life</remarks>
 internal sealed class CopilotSessionReader
 {
     private readonly string _home;

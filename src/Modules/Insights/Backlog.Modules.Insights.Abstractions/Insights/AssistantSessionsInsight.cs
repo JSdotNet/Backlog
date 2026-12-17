@@ -92,16 +92,10 @@ public sealed record AssistantSessionsInsight(
     IReadOnlyList<AssistantSessionRow> Breakdown)
 {
     /// <summary>
-    /// How many sessions fell in each ISO week of the window, oldest first, one point
-    /// per week whether anything happened in it or not.
-    /// <para>
-    /// A session is counted in the week it last moved, the only instant every session has,
-    /// so a session across a week boundary is one mark in the later week.
-    /// </para>
-    /// <para>
-    /// An init property, not a constructor parameter: fixtures and adapters construct this
-    /// record positionally, and the same holds for every init property below.
-    /// </para>
+    /// How many sessions fell in each week of the window, cut as <see cref="Week"/> says, oldest
+    /// first, one point per week whether anything happened in it or not. A session is counted in the
+    /// week it last moved, the only instant every session has, so a session across a week boundary is
+    /// one mark in the later week.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-always-has-a-last-activity</remarks>
     public IReadOnlyList<InsightPoint> SessionsPerWeek { get; init; } = [];
@@ -237,21 +231,14 @@ public sealed record AssistantSessionsInsight(
     public IReadOnlyList<InsightPoint> MostAgentsAtOncePerWeek { get; init; } = [];
 
     /// <summary>
-    /// The weekly series again, one row per repository band, ordered by producing time
-    /// descending and then by name — or empty exactly when <see cref="SessionsPerWeek"/>
-    /// is.
-    /// <para>
-    /// A band is a configured repository by its alias, every unconfigured one folded
-    /// together, or every session with none — which holds every Claude session outside a
-    /// registered clone. Only this follows the repository scope; with repositories in
-    /// focus the folded rows are out and the totals stay whole.
-    /// </para>
-    /// <para>
-    /// The rows' hours add up to <see cref="ActiveTimePerWeek"/> when nothing is in
-    /// focus; the rows' peaks do not add up, so a surface that stacks them says so.
-    /// </para>
+    /// The weekly series again, one row per repository band, ordered by producing time descending
+    /// and then by name — or empty exactly when <see cref="SessionsPerWeek"/> is. A band is a
+    /// configured repository by its alias, every unconfigured one folded together, or every session
+    /// with none. The rows' hours add up to <see cref="ActiveTimePerWeek"/> when nothing is in
+    /// focus; their peaks never add up.
     /// </summary>
-    /// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#working-location</remarks>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-on-the-sessions-tab-the-chips-narrow-only-the-cut-by-repository
+    /// Term: .devbook/domain/sessions/domain.session-log.md#working-location</remarks>
     public IReadOnlyList<RepositoryWeekly> ByRepository { get; init; } = [];
 
     /// <summary>

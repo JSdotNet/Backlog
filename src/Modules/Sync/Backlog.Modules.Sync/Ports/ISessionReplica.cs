@@ -4,36 +4,23 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// Where an owner's session records are kept while they travel between that
-/// person's machines. Implemented outside, so the module names no storage.
-/// <para>
-/// No <c>Find</c> and no listing: nothing queries session records, and the fleet view is
-/// answered from the reading device's own session log (local ADR 0005 §Storage).
-/// </para>
-/// <para>
-/// Two operations, neither an update: session records are single-writer and append-only
-/// (local ADR 0005 §Session records).
-/// </para>
-/// <para>
-/// Every method takes the owner, from the caller's validated token; nothing underneath
-/// re-checks it (local ADR 0005 §Identity).
-/// </para>
+/// Where an owner's session records are kept while they travel between that person's machines;
+/// implemented outside, so the module names no storage. There is no lookup, listing or update:
+/// the fleet view is answered from the reading device's own session log. Every method takes the
+/// owner from the caller's validated token, and nothing underneath re-checks it.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Session records</remarks>
+/// <remarks>Decision: local ADR 0005 §Identity</remarks>
 public interface ISessionReplica
 {
     /// <summary>
-    /// Appends a batch of this machine's records and answers how many were
-    /// taken.
-    /// <para>
-    /// The machine id is the scope's and never the batch's — no <see cref="SessionRecord"/>
-    /// carries one — so no record can be attributed to a machine other than the caller.
-    /// </para>
-    /// <para>
-    /// Re-pushing a session replaces that machine's own record for it and moves it to the end
-    /// of the feed; it never touches another machine's record, and nothing here deletes one
-    /// (local ADR 0005 §Session records).
-    /// </para>
+    /// Appends a batch of this machine's records and answers how many were taken. The machine id is the
+    /// scope's, never the batch's, so no record can be attributed to a machine other than the caller.
+    /// Re-pushing a session replaces that machine's own record for it and moves it to the end of the
+    /// feed; it never touches another machine's record.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sync/domain.md#session-record-key</remarks>
+    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
     Task<int> Append(OwnerScope scope, IReadOnlyList<SessionRecord> records, CancellationToken cancellationToken = default);
 
     /// <summary>

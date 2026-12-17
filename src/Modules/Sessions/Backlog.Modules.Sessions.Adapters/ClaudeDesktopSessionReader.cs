@@ -115,25 +115,14 @@ internal sealed class ClaudeDesktopSessions
 }
 
 /// <summary>
-/// The Claude desktop app's session store:
-/// <c>%APPDATA%\Claude\claude-code-sessions\&lt;account&gt;\&lt;org&gt;\local_&lt;guid&gt;.json</c>,
-/// one record per session in the desktop app's sidebar, archived or not. Only
-/// <c>local_*.json</c> is a session.
-/// <para>
-/// A private format: only the properties used are read, an absent one as null, and every
-/// other value skipped unbound, because records carry blobs of up to a hundred kilobytes.
-/// </para>
-/// <para>
-/// A record at the same length and write time is answered from its last settled read; a
-/// record the walk does not find is forgotten. A locked record is not remembered; a
-/// malformed one is, until rewritten. A missing store is ordinary; an unreadable one throws.
-/// </para>
-/// <para>
-/// <b>A known limit.</b> An open session whose transcript Claude Code has cleaned up has no
-/// row to build, so it is not listed.
-/// </para>
+/// The Claude desktop app's session store: one <c>local_*.json</c> record per session in its
+/// sidebar, archived or not. A private format: only the properties used are read, an absent
+/// one as null. A missing store is empty; an unreadable one throws.
+/// An unmoved record is answered from its last settled read. A locked record is not
+/// remembered; a malformed one is, until rewritten. Known limit: an open session whose transcript
+/// Claude Code has cleaned up has no local row to stamp, so the Open view leaves it out.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-open-admits-on-the-desktop-record-never-on-state</remarks>
+/// <remarks>Adapter: .devbook/arc42/05-building-block-view.md#sessions-adapters</remarks>
 internal sealed class ClaudeDesktopSessionReader
 {
     /// <summary>

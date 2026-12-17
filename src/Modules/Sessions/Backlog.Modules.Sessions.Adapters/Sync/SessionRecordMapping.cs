@@ -257,26 +257,9 @@ public static class SessionRecordMapping
             record.Branch,
             record.StartedAt,
             record.LastActivityAt,
-            // Derived on read, never carried. .devbook/domain/sessions/domain.md puts a
-            // session's state at "derived from the evidence available, never
-            // asserted"; a state field on the wire would freeze the sender's
-            // reading of its own clock and go on asserting "Running" for a session
-            // that ended before the last sync.
-            //
-            // And the evidence here is one timestamp, which is why this is not
-            // AgentSessionStates.Of. That helper answers Running or Stalled and
-            // never Finished, because it exists for a live marker — a file an agent
-            // writes while it is running, and stops writing when it is not. A
-            // replicated record is not that. It is a record, and the same record
-            // arrives whether the session is still going or ended a month ago, so
-            // Of would read every replicated row as live for ever and the Live view
-            // would fill with sessions that finished before the last sync.
-            //
-            // So the rule is CopilotSessionReader's, for the reason that reader
-            // gives: with no liveness marker, silence past the threshold is the
-            // only evidence there is, and it says Finished rather than Stalled.
-            // Stalled is a claim that something is still there and quiet, and
-            // nothing here can tell that from something that is gone.
+            // Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-state-is-derived-never-carried
+            // Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-live-states-need-evidence-of-life
+            // Not AgentSessionStates.Of: it needs a liveness marker and never answers Finished.
             now - record.LastActivityAt > AgentSessionStates.StaleAfter
                 ? AgentSessionState.Finished
                 : AgentSessionState.Running,

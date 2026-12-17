@@ -369,8 +369,8 @@
            Refused, not removed, on a row a person marked blocked: handing that
            task's text to somebody is handing them work they cannot start. The
            button keeps its slot so the row does not shift, and says why. Only the
-           hand-set mark refuses it — a row the chain says is waiting copies as it
-           always has, because what it waits for is on the list beside it. *@
+           hand-set mark refuses it — a row the chain says is waiting still
+           copies, because what it waits for is on the list beside it. *@
         <CopyButton Text="@CopyText"
                     Label="@($"Copy {Task.Title}")"
                     Disabled="@MarkedBlocked"
@@ -1452,12 +1452,9 @@
         // Not gated on Draggable: that folds in whether the list reorders at all,
         // and a chained list that does not reorder must still be linkable.
         //
-        // Not gated on Done either, and that is a fix rather than an oversight.
-        // A finished row draws no link handle, so it was tempting to refuse the
-        // chord here too — but refusing here meant falling through to the reorder
-        // branch, which declines a finished row as well, and the press vanished
-        // without a word. Every other refusal on this gesture says why, so this
-        // one is reported and the list answers it.
+        // Not gated on Done either, though a finished row draws no link handle:
+        // refusing here would fall through to the reorder branch, which declines a
+        // finished row without a word. Reported instead, so the list says why.
         if (e.ShiftKey && OnKeyboardLink.HasDelegate)
         {
             await OnKeyboardLink.InvokeAsync(delta);

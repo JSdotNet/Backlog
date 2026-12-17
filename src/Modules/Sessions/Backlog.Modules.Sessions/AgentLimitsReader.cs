@@ -5,14 +5,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// Reads Backlog's limits (local ADR 0080 §4–§6) from this app's stores: the settings the
-/// person set, the delivery runs' recorded usage — the figures <c>list_run_usage</c> reports —
-/// and the dispatched session requests with their sessions, for the failure pause.
-/// <para>
+/// Reads Backlog's limits from this app's stores: the settings the person set, the delivery
+/// runs' recorded usage, and the dispatched session requests with their sessions.
 /// Settings are read on every call, so a kill switch holds at once; the rest is kept for
-/// <see cref="InputsFor"/>, since the wait route asks every second and run files are large.
-/// A store that fails leaves its part empty, which holds nothing back.
-/// </para>
+/// <see cref="InputsFor"/>. Runs, requests or sessions that cannot be read count as none, which
+/// holds nothing back.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#agent-limits</remarks>
 internal sealed partial class AgentLimitsReader(

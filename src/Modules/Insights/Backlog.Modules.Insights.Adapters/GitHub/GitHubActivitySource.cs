@@ -5,20 +5,12 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.Adapters.GitHub;
 
 /// <summary>
-/// Answers <see cref="IActivitySource"/> from GitHub: the person's own merged pull
-/// requests and closed issues, with the churn detail behind them.
+/// Answers <see cref="IActivitySource"/> from GitHub: the person's own merged pull requests and
+/// closed issues, with the churn detail behind them. Whose activity is resolved here, per
+/// repository and never passed in, so the module cannot report on other people. A repository
+/// that fails is skipped and the report marked incomplete.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Whose activity is resolved here, never passed in, so the module cannot report on
-/// other people. The author is resolved per repository, as the transport resolves its
-/// account (local ADR 0031).
-/// </para>
-/// <para>
-/// A repository that fails is skipped and the report marked incomplete.
-/// </para>
-/// Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing
-/// </remarks>
+/// <remarks>Decision: local ADR 0031 §1</remarks>
 internal sealed class GitHubActivitySource(
     IGitHubActivityClient activity,
     IGitHubIdentityClient identity,

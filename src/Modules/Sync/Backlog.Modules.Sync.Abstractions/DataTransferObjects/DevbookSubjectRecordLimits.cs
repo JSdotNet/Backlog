@@ -1,14 +1,10 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// What a <see cref="DevbookSubjectChange"/> must be for the service to store
-/// it: how long each field may be, which states each kind has, and
-/// <see cref="WhyRefused"/>, the one rule both ends run.
-/// <para>
-/// The kind names and the state rows are <c>devbook.decision@1</c>'s, written
-/// down a second time because this project may see nothing of the Devbook
-/// module; the desktop's suite holds the two copies against each other.
-/// </para>
+/// What a <see cref="DevbookSubjectChange"/> must be for the service to store it: the length of
+/// each field, the states each kind has, and <see cref="WhyRefused"/>, the one rule both ends run.
+/// The kind names and state rows copy <c>devbook.decision@1</c>, because this project may not
+/// reference the Devbook module; the desktop's suite holds the two copies against each other.
 /// </summary>
 /// <remarks>Decision: local ADR 0044 §7</remarks>
 public static class DevbookSubjectRecordLimits
@@ -41,15 +37,9 @@ public static class DevbookSubjectRecordLimits
     };
 
     /// <summary>
-    /// Why the service would refuse <paramref name="change"/>, or null when it
-    /// would store it. The service answers the reason as the detail of its
-    /// <see cref="SyncErrorCodes.DevbookSubjectInvalid"/> refusal; the desktop
-    /// names it in the warning that says it left the change out.
-    /// <para>
-    /// A reason names the field and never repeats the caller's value: the kind, the
-    /// state and a fingerprint are checked before any length is, so an echoed value
-    /// could be as long as the request body. The kind is echoed only once known.
-    /// </para>
+    /// Why the service would refuse <paramref name="change"/>, or null when it would store it.
+    /// A reason names the field and never repeats the caller's value, which could be as long as the
+    /// request body; the kind is echoed only once it is a known one.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subject-state-the-service-would-not-store-refuses-its-whole-push</remarks>
     public static string? WhyRefused(DevbookSubjectChange change)

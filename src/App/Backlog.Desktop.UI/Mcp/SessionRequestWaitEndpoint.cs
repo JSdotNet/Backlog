@@ -17,7 +17,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// the queue, none while paused). It hands a request out and never claims it. A <c>sessionId</c>
 /// query parameter records the call as that Manager's check-in; a register failure never fails it.
 /// </summary>
-/// <remarks>Decision: local ADR 0038 §4; local ADR 0041 §3; local ADR 0051 §3.</remarks>
+/// <remarks>Decision: local ADR 0038 §4</remarks>
 public static class SessionRequestWaitEndpoint
 {
     /// <summary>Where the route is served, under the listener's address.</summary>

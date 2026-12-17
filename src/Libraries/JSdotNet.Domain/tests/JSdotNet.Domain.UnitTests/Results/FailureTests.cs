@@ -4,7 +4,7 @@ using JSdotNet.Domain.Results;
 namespace JSdotNet.Domain.UnitTests.Results;
 
 /// <summary>
-/// The failure case of the result union (local ADR 0079 §2): one error or
+/// The failure case of the result union: one error or
 /// more, never none, with the first one at hand for a caller that shows one.
 /// </summary>
 public class FailureTests

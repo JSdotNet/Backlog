@@ -10,21 +10,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The four calls a person's device makes about its own identity: claim an owner
-/// of its own, ask for a code to read out, redeem a code somebody read out, and
-/// read back who it turned out to be.
-/// <para>
-/// Registering and pairing both write what they are handed into the
-/// <see cref="IDeviceCredentialStore"/> before returning, here rather than in a screen, so
-/// no second caller can be where a shown-once secret is dropped.
-/// </para>
-/// <para>
-/// An expected 4xx comes back as a failed <see cref="Result{TValue}"/> carrying the
-/// ProblemDetails <c>code</c> and <c>detail</c>, not as an exception, so a screen can branch
-/// on <see cref="SyncErrorCodes"/>.
-/// </para>
+/// The calls a device makes about its own identity: register an owner, ask for a pairing code,
+/// redeem one, and read back who it is. Registering and pairing write what they are handed into
+/// the <see cref="IDeviceCredentialStore"/> before returning, so no caller has to keep it. An
+/// expected 4xx comes back as a failed <see cref="Result{TValue}"/> carrying the service's code
+/// (<see cref="SyncErrorCodes"/>), not as an exception.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-registration-credential-is-shown-once; local ADR 0058 §2</remarks>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-registration-credential-is-shown-once</remarks>
+/// <remarks>Decision: local ADR 0058 §2</remarks>
 public sealed partial class DevicePairingClient : IDeviceRoster
 {
     /// <summary>Where a failure that never reached the service is filed. It is

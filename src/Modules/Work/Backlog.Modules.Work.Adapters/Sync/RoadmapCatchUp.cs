@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Adapters.Sync;
 /// paired and syncing, for at most <see cref="Timeout"/>, so a re-projection never overwrites an
 /// edit another device made. Without a trigger the roadmap reads at once.
 /// </summary>
-/// <remarks>Decision: local ADR 0018 (Consequences); local ADR 0078 §3.</remarks>
+/// <remarks>Decision: local ADR 0018 §Consequences</remarks>
 public sealed class RoadmapCatchUp(ITaskFeedTrigger? trigger = null) : IRoadmapCatchUp
 {
     /// <summary>

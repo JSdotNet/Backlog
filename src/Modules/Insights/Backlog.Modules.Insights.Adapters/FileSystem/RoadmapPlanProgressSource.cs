@@ -7,19 +7,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers the Insights view's <see cref="IPlanProgressSource"/> from Work's
-/// plan, its rollups and its paces.
-/// <para>
-/// The plan is narrowed to the window before its work is gathered, since gathering walks
-/// the backlog per item. Each part is projected at its repository's pace in use, after the
-/// parts it waits on (local ADR 0013 §4), and crosses as <see cref="PlanPartProgress"/>.
-/// </para>
-/// <para>
-/// An item sized by its effort reports the window the keep-up projection gives it today
-/// (<see cref="RoadmapProjection"/>, local ADR 0013 §5), not its stored window, which a pace
-/// change never updates (local ADR 0018).
-/// </para>
+/// ADAPTER — answers <see cref="IPlanProgressSource"/> from Work's plan, its rollups and its
+/// paces. The plan is narrowed to the window before its work is gathered, since gathering walks
+/// the backlog per item. An item sized by its effort reports the window the keep-up projection
+/// gives it today (<see cref="RoadmapProjection"/>), not its stored one.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work</remarks>
 public sealed class RoadmapPlanProgressSource(
     IRoadmapPlanning planning,
     IRoadmapItemRollup rollups,

@@ -17,7 +17,7 @@ public sealed record PullRequestFinish(string Repository, int Number, IReadOnlyL
 /// <see cref="ILinkedPullRequestStates.Kept"/>. A memory that cannot read or write answers as if
 /// it held nothing; it never throws.
 /// </summary>
-/// <remarks>A discardable cache in app storage (local ADR 0004, local ADR 0015).</remarks>
+/// <remarks>A discardable cache in app storage (local ADR 0015).</remarks>
 public interface IPullRequestFinishMemory
 {
     /// <summary>Every pull request with a settled entry. Empty when nothing is, or

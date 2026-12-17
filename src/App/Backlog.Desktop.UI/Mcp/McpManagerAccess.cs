@@ -17,7 +17,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <c>answer_question</c> answers only a session's question about itself (<see cref="MayAnswer"/>).
 /// A project manager's own bound grant is <see cref="McpProjectManagerAccess"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §4 (the <c>sessions:dispatch</c> row); local ADR 0080 §2.</remarks>
+/// <remarks>Decision: local ADR 0058 §4 (the <c>sessions:dispatch</c> row)</remarks>
 public static class McpManagerAccess
 {
     /// <summary>The claim a grant token carries when the app made its grant itself

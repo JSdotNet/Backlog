@@ -9,7 +9,6 @@ namespace JSdotNet.Validation;
 /// model onto the guard's input and asks the guard, so the form shows the aggregate's own
 /// rule with no second copy of its logic.
 /// </summary>
-/// <remarks>Decision: local ADR 0079 §5</remarks>
 /// <typeparam name="TAdapter">The adapter from the model to the guard.</typeparam>
 /// <example>
 /// <code>

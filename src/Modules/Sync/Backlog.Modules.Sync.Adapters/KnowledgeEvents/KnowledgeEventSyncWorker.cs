@@ -11,21 +11,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 
 /// <summary>
-/// The schedule knowledge event replication needs: a timer that runs
-/// <see cref="KnowledgeEventSyncSession.SyncAsync"/> on its own, so an event saved on one
-/// desktop reaches the others and the phone without anybody opening Settings.
-/// <para>
-/// <see cref="DevbookSubjects.DevbookSubjectSyncWorker"/>'s mechanism, copied rather than shared
-/// so one feed failing never stops another, with one gate more: the <c>events</c> area. Off, the
-/// loop sends only an unsent off switch, alone, so the phone withdraws its Events screen.
-/// </para>
-/// <para>
-/// A cycle against a service that predates the feed ends as a success that says
-/// <see cref="KnowledgeEventSyncSummary.NotYetServed"/>, so <see cref="LastError"/> stays empty.
-/// A save announced through <see cref="IEventReplication.Changed"/> runs a cycle
-/// <see cref="ChangeSettleDelay"/> later; the footer's Sync asks through <see cref="RequestSync"/>.
-/// </para>
+/// A timer that runs <see cref="KnowledgeEventSyncSession.SyncAsync"/> on its own while sync is on and
+/// the device is paired, and sooner after a local save or a <see cref="RequestSync"/>. While the
+/// <c>events</c> area is off it sends only an unsent off switch. A cycle that ends <see cref="KnowledgeEventSyncSummary.NotYetServed"/> is a
+/// success, so <see cref="LastError"/> stays empty.
 /// </summary>
+/// <remarks>A loop of its own, so one feed failing never stops another; the mechanism is
+/// <see cref="DevbookSubjects.DevbookSubjectSyncWorker"/>'s, copied.</remarks>
 /// <remarks>Decision: local ADR 0050 §6</remarks>
 public sealed partial class KnowledgeEventSyncWorker : IDisposable
 {

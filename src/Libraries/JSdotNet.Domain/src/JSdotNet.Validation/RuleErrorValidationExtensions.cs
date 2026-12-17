@@ -6,7 +6,7 @@ namespace JSdotNet.Validation;
 /// <summary>
 /// Turns a rule's <see cref="Error"/> into the shapes validation speaks, so a caller sees one
 /// error format whichever layer caught it: the attribute before the save, or the aggregate
-/// during it (local ADR 0079).
+/// during it.
 /// </summary>
 public static class RuleErrorValidationExtensions
 {

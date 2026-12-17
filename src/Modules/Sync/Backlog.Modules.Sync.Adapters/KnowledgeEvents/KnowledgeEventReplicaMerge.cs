@@ -10,16 +10,12 @@ namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 public sealed record KnowledgeEventMergeOutcome(int Applied);
 
 /// <summary>
-/// Reconciles a page of the owner's knowledge event feed with this device's events and series —
-/// <see cref="DevbookSubjects.DevbookSubjectReplicaMerge"/>'s rules over Events' replication port.
-/// Against the local copy, Events decides through <see cref="IEventReplication"/>.
-/// <para>
-/// A record this device cannot file, or of a kind this build does not know, is skipped and
-/// named rather than thrown on. The <see cref="KnowledgeEventKinds.EventsArea"/> switch is
-/// passed over silently: it is the phone's to read (local ADR 0050 §6).
-/// </para>
+/// Applies a page of the owner's knowledge event feed to this device's events and series, through
+/// <see cref="IEventReplication"/>, which decides against the local copy. A record this device cannot
+/// file, or of a kind this build does not know, is skipped and named rather than thrown on. The
+/// <see cref="KnowledgeEventKinds.EventsArea"/> switch is passed over silently: only the phone reads it.
 /// </summary>
-/// <remarks>Decision: local ADR 0050 §2</remarks>
+/// <remarks>Decision: local ADR 0050 §6</remarks>
 public sealed partial class KnowledgeEventReplicaMerge
 {
     private readonly IEventReplication _replication;

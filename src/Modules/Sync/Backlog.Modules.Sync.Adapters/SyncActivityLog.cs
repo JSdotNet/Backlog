@@ -64,17 +64,9 @@ public sealed record SyncActivityEntry(
     string? Note = null);
 
 /// <summary>
-/// What replication has done in this window, one document at a time, for the
-/// footer to show and the log to keep: <em>which</em> documents moved and which way,
-/// where the workers' summaries say only how many.
-/// <para>
-/// Each entry is written through <see cref="ILogger"/> as a structured line and kept in a
-/// bounded in-memory list for the footer; no file, since the logger already writes one.
-/// </para>
-/// <para>
-/// A singleton over a plain lock, written from thread-pool threads and read on the renderer's;
-/// <see cref="Snapshot"/> hands out a copy.
-/// </para>
+/// Which documents replication moved in this window, and which way, where the workers' summaries say
+/// only how many. Each entry is logged as a structured line and kept in a bounded in-memory list for
+/// the footer. Safe across threads: <see cref="Snapshot"/> hands out a copy.
 /// </summary>
 public sealed partial class SyncActivityLog
 {

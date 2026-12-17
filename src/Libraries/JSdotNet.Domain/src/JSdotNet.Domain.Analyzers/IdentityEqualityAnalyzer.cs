@@ -12,7 +12,6 @@ namespace JSdotNet.Domain.Analyzers;
 /// Nested records and mutable <c>AggregateRoot&lt;TId&gt;</c> or <c>Entity&lt;TId&gt;</c> subtypes
 /// are not reported.
 /// </summary>
-/// <remarks>Decision: local ADR 0079 §10</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class IdentityEqualityAnalyzer : DiagnosticAnalyzer
 {

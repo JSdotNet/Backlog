@@ -8,17 +8,10 @@ using Backlog.Modules.Sync.Ports;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// In-memory stand-in that the Cosmos-backed replica replaces, for a bare
-/// <c>dotnet run</c> and the endpoint tests with no emulator. Everything is lost on
-/// restart, so a device pulls the owner's tasks again from the beginning.
-/// <para>
-/// Keyed by <see cref="OwnerId"/> at the outer level, so another owner's id is
-/// unreachable by construction rather than by a predicate somebody could forget.
-/// </para>
-/// <para>
-/// The change feed is a per-owner sequence number standing in for Cosmos's <c>_ts</c>;
-/// the continuation is that number as text, opaque above, signed by <c>ISyncCursorCodec</c>.
-/// </para>
+/// In-memory stand-in for the Cosmos-backed task replica, for a bare <c>dotnet run</c> and the
+/// endpoint tests with no emulator. Everything is lost on restart, so a device then pulls the
+/// owner's tasks again from the beginning. A per-owner sequence number stands in for Cosmos's
+/// <c>_ts</c>, and the continuation is that number as text.
 /// </summary>
 /// <remarks>Decision: local ADR 0005 §The sync model</remarks>
 public sealed class InMemoryTaskReplica : ITaskReplica

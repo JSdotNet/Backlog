@@ -9,7 +9,7 @@ namespace JSdotNet.Validation.Blazor;
 /// <summary>
 /// Puts a rule's <see cref="Error"/> on a Blazor <see cref="EditContext"/>, for the error a
 /// save returns when the form's own validation let the value through — a path with no form,
-/// or validation that never ran (local ADR 0079). The form then shows it the way it shows
+/// or validation that never ran. The form then shows it the way it shows
 /// its own messages.
 /// </summary>
 public static class ValidationMessageStoreRuleExtensions

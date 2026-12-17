@@ -117,16 +117,12 @@ public sealed class SessionReplication : ISessionReplication
         OnlyTheGatheringEnvironmentWritesASessionRecord.Check(origin);
 
     /// <summary>
-    /// This machine's own activity for the sessions about to go, keyed the way a
-    /// session is identified — the agent and the id together, never the id alone
-    /// (<c>.devbook/domain/sessions/domain.session-log.md#session-identity</c>). Empty on a head with
-    /// no activity source. Only local activity goes, for the reason <see cref="IsOwn"/> gives.
-    /// <para>
-    /// The horizon is the earliest recorded start among the pending sessions, or
-    /// <see cref="DateTimeOffset.MinValue"/> where one has none: a later push replaces the
-    /// record whole, so a clipped one would overwrite intervals with "no record".
-    /// </para>
+    /// This machine's own activity for the sessions about to go, keyed by agent and id together;
+    /// empty on a head with no activity source. The horizon is the earliest recorded start among
+    /// the pending sessions, or <see cref="DateTimeOffset.MinValue"/> where one has none: a later
+    /// push replaces the record whole, so a clipped one would overwrite intervals with "no record".
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#session-identity</remarks>
     private async Task<Dictionary<(AgentSessionKind Kind, string Id), AgentSessionActivity>> ActivityFor(
         IReadOnlyList<AgentSession> pending,
         CancellationToken cancellationToken)

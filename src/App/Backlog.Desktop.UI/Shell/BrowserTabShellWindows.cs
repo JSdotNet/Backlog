@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// call but <see cref="OpenAsync"/> is fire and forget, as a prerendering page or a closed
 /// tab has no browser to speak to.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §7, local ADR 0043 §5</remarks>
+/// <remarks>Decision: local ADR 0043 §7</remarks>
 public sealed class BrowserTabShellWindows(IJSRuntime js) : IShellWindows
 {
     private const string AppTitle = "Backlog";

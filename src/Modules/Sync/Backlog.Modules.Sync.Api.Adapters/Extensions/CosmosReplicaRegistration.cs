@@ -29,19 +29,12 @@ namespace Backlog.Modules.Sync.Api.Adapters.Extensions;
 public static class CosmosReplicaRegistration
 {
     /// <summary>
-    /// Registers the Cosmos client and the stores that read it — the replicas, the device registry,
-    /// the pairing-code, connector-credential and assertion-replay stores.
-    /// <para>
-    /// In Development it no-ops when Cosmos is not configured, so the module's in-memory
-    /// <c>TryAddSingleton</c>s stand and endpoint tests and a bare <c>dotnet run</c> need no emulator.
-    /// Anywhere else it throws, since after startup a memory-backed adapter looks like a working one.
-    /// Rule: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md
-    /// </para>
-    /// <para>
-    /// Call it before <c>AddSyncModule()</c>; the module's registrations are <c>TryAdd</c>s, so
-    /// whichever runs first wins.
-    /// </para>
+    /// Registers the Cosmos client and the stores that read it. Call it before <c>AddSyncModule()</c>,
+    /// whose <c>TryAdd</c>s then step aside. Without a Cosmos configuration it leaves the module's
+    /// in-memory stores in Development and throws anywhere else, since after startup a memory-backed
+    /// store looks like a working one.
     /// </summary>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md</remarks>
     public static TBuilder AddCosmosReplicas<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {

@@ -4,23 +4,13 @@ using Backlog.Infrastructure.Cosmos;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Devices;
 
 /// <summary>
-/// One registered device as it sits in the <c>devices</c> container: the domain record's fields,
-/// plus the two Cosmos maintains.
-/// <para>
-/// <see cref="Id"/> is the partition key, unlike the replicas': the hot read,
-/// <c>IDeviceRegistry.FindById</c>, finds the owner from the device id alone on every token mint.
-/// Decision: local ADR 0005 §Identity
-/// </para>
-/// <para>
-/// The camelCase policy in <see cref="ReplicaDocumentSerialization"/> makes <see cref="OwnerId"/>
-/// the <c>ownerId</c> the owner-scoped queries filter on; the Cosmos-reserved names carry an explicit
-/// <see cref="JsonPropertyNameAttribute"/>, so a policy change cannot unpartition the container.
-/// </para>
-/// <para>
-/// No <c>ttl</c> and no <c>deletedAt</c>: a registration is kept until the person forgets the
-/// device, and the registry is not a replica, so no offline device needs to learn of a deletion.
-/// </para>
+/// One registered device as it sits in the <c>devices</c> container, kept without a <c>ttl</c>
+/// until it is removed. <see cref="Id"/> is the partition key, because a token mint has only the
+/// device id to find the owner by. The Cosmos-reserved names carry an explicit
+/// <see cref="JsonPropertyNameAttribute"/>, so a change to the camelCase policy in
+/// <see cref="ReplicaDocumentSerialization"/> cannot unpartition the container.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Identity</remarks>
 internal sealed class DeviceDocument
 {
     /// <summary>The device's own id, as <c>Guid.ToString("D")</c>, and the

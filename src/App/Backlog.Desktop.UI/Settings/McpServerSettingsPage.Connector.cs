@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// <see cref="_connectorSecret"/> until Done, a revoke, a replacement or the page going away.
 /// The port is resolved, not injected: a host with no sync client still renders the page.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §8; local ADR 0030</remarks>
+/// <remarks>Decision: local ADR 0058 §8</remarks>
 public partial class McpServerSettingsPage
 {
     /// <summary>The card with the claude.ai connector - one of the page's

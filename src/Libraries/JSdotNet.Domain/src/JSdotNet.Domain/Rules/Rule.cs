@@ -4,7 +4,6 @@ namespace JSdotNet.Domain.Rules;
 /// Declares the named rules an aggregate enforces. Declare each once, as a
 /// <c>static readonly</c> field, so a chapter, the rule and its proving test share one id.
 /// </summary>
-/// <remarks>Decision: local ADR 0079 §3</remarks>
 /// <example>
 /// <code>
 /// public static readonly Guard&lt;(EntryStatus From, EntryStatus To)&gt; StatusLifecycle =

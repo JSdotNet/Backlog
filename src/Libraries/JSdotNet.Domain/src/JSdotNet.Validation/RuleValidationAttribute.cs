@@ -10,7 +10,7 @@ namespace JSdotNet.Validation;
 /// </summary>
 /// <remarks>
 /// Use <see cref="RuleAttribute{TAdapter}"/> unless no <see cref="RuleAdapter"/> can make the
-/// check. Decision: local ADR 0079 §5
+/// check.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, AllowMultiple = false)]
 public abstract class RuleValidationAttribute : ValidationAttribute

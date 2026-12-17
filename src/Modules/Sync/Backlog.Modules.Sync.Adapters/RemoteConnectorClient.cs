@@ -4,14 +4,9 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The owner calls behind <see cref="IRemoteConnector"/>, over the client
-/// <c>AddSyncClient</c> configures, so each carries this device's token. An expected 4xx
-/// comes back as a failed <see cref="Result{TValue}"/> with the service's code
-/// (<see cref="SyncHttp"/>).
-/// <para>
-/// Nothing is logged or kept: the secret <see cref="CreateSecretAsync"/> reads goes only to
-/// the caller.
-/// </para>
+/// The owner calls behind <see cref="IRemoteConnector"/>, each carrying this device's token. An
+/// expected 4xx comes back as a failed <see cref="Result{TValue}"/> with the service's code. The
+/// secret <see cref="CreateSecretAsync"/> reads goes only to the caller, never to a log or a store.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-connector-secret-is-shown-once-to-the-owner</remarks>
 public sealed class RemoteConnectorClient : IRemoteConnector

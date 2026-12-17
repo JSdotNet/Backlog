@@ -6,22 +6,12 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.Adapters.GitHub;
 
 /// <summary>
-/// Answers <see cref="IDriftIssueSource"/> from GitHub: the open issues the devbook
-/// sweeps filed under <c>devbook-drift</c>, and which of them carry <c>sync-failed</c>.
+/// Answers <see cref="IDriftIssueSource"/> from GitHub: the open issues the devbook sweeps filed
+/// under <c>devbook-drift</c>, and which of them carry <c>sync-failed</c>. A repository that
+/// fails is skipped, named, and the read marked incomplete; when every one fails, the first
+/// failure is thrown.
 /// </summary>
-/// <remarks>
-/// <para>
-/// One <c>devbook-drift</c> listing per repository finds both labels. The issue listing,
-/// not the search: search shares thirty requests a minute and answers 422 for a
-/// repository the routed account cannot see.
-/// </para>
-/// <para>
-/// A repository that fails is skipped and the read marked incomplete, as
-/// <see cref="GitHubActivitySource"/> does; when every one fails, the first failure is
-/// thrown. Each failure names its repository.
-/// </para>
-/// Rule: .devbook/domain/insights/requirements.md#requirement-unreadable-issues-leave-the-units-standing
-/// </remarks>
+/// <remarks>Rule (the listing, not the search): .devbook/domain/insights/context.md#runtime</remarks>
 internal sealed class GitHubDriftIssueSource(IGitHubClient client, GitHubSettingsStore settings) : IDriftIssueSource
 {
     internal const string DriftLabel = "devbook-drift";

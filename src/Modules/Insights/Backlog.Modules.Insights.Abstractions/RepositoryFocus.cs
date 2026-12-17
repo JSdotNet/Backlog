@@ -3,16 +3,13 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Abstractions;
 
 /// <summary>
-/// Which repositories the Insights view is looking at: every one of them, or the shell's
-/// repository scope as aliases in the order taken into focus, the first being the
-/// <em>anchor</em> a one-repository reader takes. Equal by its aliases, ignoring case, so
-/// <see cref="InsightsScope"/> compares by value and an unchanged scope does not re-fetch.
-/// <para>
-/// The Brain (local ADR 0027) is a member held as <see cref="BrainScope.Value"/>;
-/// <see cref="Contains"/> never matches it, <see cref="IncludesBrain"/> asks for it, and
-/// <see cref="RepositoryAliases"/> leaves it out.
-/// </para>
+/// Which repositories the Insights view is looking at: every one, or the shell's repository scope
+/// as aliases in the order taken into focus, the first being the <em>anchor</em> a one-repository
+/// reader takes. Equal by its aliases, ignoring case, so an unchanged scope does not re-fetch.
+/// The Brain is a member held as <see cref="BrainScope.Value"/>: <see cref="Contains"/> never
+/// matches it, <see cref="IncludesBrain"/> asks for it, <see cref="RepositoryAliases"/> omits it.
 /// </summary>
+/// <remarks>Decision: local ADR 0027 §2</remarks>
 public sealed class RepositoryFocus : IEquatable<RepositoryFocus>
 {
     /// <summary>Every repository: nothing in focus.</summary>

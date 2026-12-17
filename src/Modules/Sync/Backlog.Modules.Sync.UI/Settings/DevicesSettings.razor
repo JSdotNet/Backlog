@@ -1332,13 +1332,9 @@
     }
 
     /// <summary>
-    /// The status call failed without saying why, and this device holds a
-    /// credential: asks the token endpoint for a token, the one endpoint whose 401 is
-    /// unambiguous, since it is anonymous and can refuse only the credential in the body.
-    /// <para>
-    /// A question, not a retry: one call, and a service that is merely down answers nothing
-    /// and leaves the device paired.
-    /// </para>
+    /// Asks the token endpoint for a token after a status call failed without saying why. It is the
+    /// one endpoint whose 401 is unambiguous: it is anonymous and can refuse only the credential in
+    /// the body. One call, not a retry; a service that is down leaves the device paired.
     /// </summary>
     /// <returns><c>true</c> when the service issued a token for this credential;
     /// <c>false</c> when it refused, was unreachable, or could not be asked.</returns>

@@ -180,7 +180,7 @@ public static class BacklogMcpServerRegistration
     /// a tool no scope serves meets the fallback-deny policy. The tool list is left to the feature
     /// gates, except for the tokenless caller (<see cref="ListOnlyWhatTheUnauthenticatedCallerReaches"/>).
     /// </summary>
-    /// <remarks>Decision: local ADR 0058 §4; local ADR 0059 §3.</remarks>
+    /// <remarks>Decision: local ADR 0058 §4</remarks>
     private static McpRequestHandler<CallToolRequestParams, CallToolResult> ApplyScopePolicy(
         McpRequestHandler<CallToolRequestParams, CallToolResult> next) => async (request, cancellationToken) =>
         {

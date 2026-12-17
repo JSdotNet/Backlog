@@ -382,15 +382,11 @@ public sealed partial class SyncLinkedTasksCommandHandler(
 
     /// <summary>
     /// Writes what the source feeds onto a task the item already became, and answers whether
-    /// anything changed. Each mutator is called only when its value differs, so a task the source
-    /// said nothing new about comes out untouched.
-    /// <para>
-    /// "Moved" is read against the held <see cref="SourceRef"/>. One that recorded no state or title
-    /// reads as moved, once, and so does a task carrying <see cref="LinkedTaskFlags.Vanished"/>:
-    /// the sync archived it, so its item's return is a move however the state reads.
-    /// </para>
+    /// anything changed. "Moved" is read against the held <see cref="SourceRef"/>: one with no state
+    /// or title reads as moved, once, and so does a task carrying
+    /// <see cref="LinkedTaskFlags.Vanished"/>, since the sync archived it and its item came back.
     /// </summary>
-    /// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0020 §4 and §9)</remarks>
+    /// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks</remarks>
     private static bool Update(TaskItem task, string connectorId, ConnectedTarget target, SourceItem item, DateOnly today, DateOnly finishedOn)
     {
         var changed = false;

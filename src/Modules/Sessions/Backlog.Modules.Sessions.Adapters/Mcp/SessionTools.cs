@@ -11,19 +11,10 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
-/// The agent sessions this machine can describe.
-/// <para>
-/// Its own group (<see cref="SessionsMcpTools.Sessions"/>) because it is its own
-/// switchable area.
-/// </para>
-/// <para>
-/// The optional repository argument filters on <see cref="AgentSession.ResolvedRepository"/>,
-/// since Claude records none; both repositories travel in the payload, apart.
-/// </para>
-/// <para>
-/// Takes the unkeyed <see cref="IAgentSessionSource"/>, the composite; a keyed reader
-/// would answer with half the sessions.
-/// </para>
+/// The agent sessions this machine can describe. The optional repository argument filters on
+/// <see cref="AgentSession.ResolvedRepository"/>, since Claude records none; both repositories
+/// travel in the payload, apart. Takes the unkeyed <see cref="IAgentSessionSource"/>, the
+/// composite: a keyed reader would answer with half the sessions.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-resolved-repository-sits-beside-the-recorded-one</remarks>
 [McpServerToolType]

@@ -11,7 +11,6 @@ namespace JSdotNet.Domain.Results;
 /// Read it with an exhaustive switch, <c>result switch { Ok =&gt; …, Failure failure =&gt; … }</c>;
 /// CS8509 is an error. An <see cref="Results.Error"/> is not a case: it, or an
 /// <see cref="ImmutableArray{T}"/> of errors, converts to a <see cref="Results.Failure"/> carrying it.
-/// Decision: local ADR 0079 §2
 /// </remarks>
 public union Result(Ok, Failure)
 {

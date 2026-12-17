@@ -17,21 +17,15 @@ namespace Backlog.Modules.Sync.Features.PushNotifications;
 public sealed record PushNotificationsCommand(OwnerScope Scope, IReadOnlyList<NotificationChange> Changes);
 
 /// <summary>
-/// Writes the batch and answers what it took. A notification held under another owner instance
-/// is not written (local ADR 0039 §1) and comes back in
-/// <see cref="PushNotificationsResponse.NotOwned"/> rather than refusing the batch.
-/// <para>
-/// A notification naming screenshots (local ADR 0039 §7) is written only once each is stored
-/// under the token's owner with the size and digest it claims; one that is not comes back in
-/// <see cref="PushNotificationsResponse.AttachmentsMissing"/> and the rest is written.
-/// </para>
-/// <para>
-/// A batch that wrote anything nudges the owner's desktops after the write, and each
-/// notification published or moved in state is pushed to the owner's phones (local ADR 0039 §4).
-/// Best effort: a failure is logged and counted and never fails the push, the batch stops
-/// sending once the hub has failed, and all sends share <see cref="SendBudget"/>.
-/// </para>
+/// Writes the batch and answers what it took. A change held under another owner instance comes
+/// back in <see cref="PushNotificationsResponse.NotOwned"/>, and one naming a screenshot not stored
+/// as claimed in <see cref="PushNotificationsResponse.AttachmentsMissing"/>; the rest is written.
+/// Nudging desktops and pushing to phones come after the write and are best effort: a failure is
+/// logged and counted and never fails the push, the batch stops sending once the hub has failed,
+/// and all sends share <see cref="SendBudget"/>.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
+/// <remarks>Decision: local ADR 0039 §7</remarks>
 public sealed partial class PushNotificationsCommandHandler(
     INotificationReplica replica,
     IAttachmentStore attachments,

@@ -11,7 +11,7 @@ namespace Backlog.Aspire.AppHost;
 /// <para>Publish mode only: a valueless run-mode parameter would hold every unattended
 /// <c>aspire start</c> on a dashboard prompt.</para>
 /// </summary>
-/// <remarks>Decision: local ADR 0058 (Key Vault secrets by managed identity), local ADR 0039 §5</remarks>
+/// <remarks>Decision: local ADR 0039 §5</remarks>
 internal static class SyncDeployment
 {
     /// <summary>The Bicep template of the exception alert, beside this file.</summary>

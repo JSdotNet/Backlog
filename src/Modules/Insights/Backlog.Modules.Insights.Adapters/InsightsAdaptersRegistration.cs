@@ -10,27 +10,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Insights.Adapters;
 
 /// <summary>
-/// Wires the adapters that answer the Insights module's ports from its providers
-/// (local ADR 0074 §2): from GitHub the repository directory, the activity and its
-/// baseline, the Copilot spend and the devbook drift issues; from Anthropic the
-/// Claude spend.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Apart from <c>AddInsightsModule()</c>, which brings the derivations: which providers
-/// stand behind them is the host's choice.
-/// </para>
-/// <para>
-/// A host calls this after registering the provider clients the adapters hold —
+/// Wires the adapters that answer the Insights module's ports, from GitHub, Anthropic and the
+/// Sessions, Work and Devbook contexts, apart from <c>AddInsightsModule()</c>. Call it after
+/// registering the clients they hold:
 /// <c>IGitHubActivityClient</c>, <c>IGitHubActivityBaselineClient</c>,
 /// <c>IGitHubIdentityClient</c>, <c>IGitHubBillingClient</c>, <c>IGitHubClient</c>,
 /// <c>GitHubSettingsStore</c>, <c>IClaudeUsageClient</c>, <c>ClaudeSettingsStore</c>
-/// (and <c>IClaudeCodeUsageCache</c> when it composes one).
-/// </para>
-/// <para>
-/// Singletons: an adapter holds no per-view state.
-/// </para>
-/// </remarks>
+/// (and <c>IClaudeCodeUsageCache</c> when the host composes one).
+/// </summary>
+/// <remarks>Decision: local ADR 0074 §2</remarks>
 public static class InsightsAdaptersRegistration
 {
     public static IServiceCollection AddInsightsAdapters(this IServiceCollection services)

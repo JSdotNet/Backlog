@@ -6,17 +6,12 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// Every source of sessions this host composed, answered as one catalog, so every
-/// surface shows the same list. <c>Unreadable</c> is the union and <c>Discovered</c> the
-/// sum, so a capped source keeps the list visibly capped. One answer per session: the
-/// files, then the record, then sync, keyed on agent and id together.
-/// <para>
-/// Takes only this module's abstractions; the replicated source lives in
-/// <c>Backlog.Modules.Sync.Adapters</c>, where the Sync surface it needs is.
-/// </para>
+/// Every source of sessions this host composed, answered as one catalog with one answer per
+/// session, <see cref="Precedence"/> choosing it. <c>Unreadable</c> is the union and
+/// <c>Discovered</c> the sum less the dropped answers, so a capped source keeps the list
+/// visibly capped.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sessions/features.md#say-how-much-was-left-out;
-/// .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-appears-once</remarks>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-appears-once</remarks>
 internal sealed class CompositeAgentSessionSource : IAgentSessionSource
 {
     /// <summary>

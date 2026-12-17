@@ -15,7 +15,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// the shell owns their vocabulary. Every key is left out while at its default, so a
 /// file keeps its shape across builds; <see cref="Normalize"/> migrates a roadmap surface.
 /// </summary>
-/// <remarks>Decision: local ADR 0022 §6, local ADR 0019 §4, local ADR 0029 §3, local ADR 0060 §3</remarks>
+/// <remarks>Decision: local ADR 0022 §6</remarks>
 // Reads through JsonFileStore<T>; writes stay queued, which that store's synchronous save is not.
 public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
 {

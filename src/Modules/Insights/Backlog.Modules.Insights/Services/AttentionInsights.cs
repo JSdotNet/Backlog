@@ -6,16 +6,11 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// The Needs-you items: four rules, each over its tab's own insight, in a fixed order.
+/// The Needs-you items: four rules, each over its tab's own insight and never a source of its
+/// own, so an item never says what its tab does not show. A source that cannot answer is skipped
+/// into <see cref="NeedsYouInsight.Skipped"/>; only the caller's own cancellation is let through.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Every rule reads its tab's insight, never a source of its own, so an item never says what
-/// its tab does not show. A source that cannot answer is skipped into
-/// <see cref="NeedsYouInsight.Skipped"/>; only the caller's own cancellation is let through.
-/// </para>
-/// Rule: .devbook/domain/insights/requirements.md#requirement-needs-you-lists-its-items-in-rule-order
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-needs-you-lists-its-items-in-rule-order</remarks>
 internal sealed class AttentionInsights(
     IDriftInsights drift,
     ITaskInsights tasks,

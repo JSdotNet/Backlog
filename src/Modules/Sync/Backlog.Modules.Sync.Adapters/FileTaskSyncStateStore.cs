@@ -3,22 +3,14 @@ using System.Text.Json;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// This device's replication progress, as one small JSON file.
-/// <para>
-/// Plaintext, because neither value is a secret: the watermark is a timestamp off this
-/// machine's tasks, and the signed cursor is useless without a device token.
-/// </para>
-/// <para>
-/// Not a table in <c>backlog.db</c>, which holds the person's work, not this installation's
-/// bookkeeping; and not workspace settings, whose root may be synced to another device that
-/// would then skip its own unpushed work.
-/// </para>
-/// <para>
-/// A file that cannot be read reads as "got nowhere" rather than as an error, as
-/// <see cref="DpapiDeviceCredentialStore"/> treats an envelope it cannot open; starting over is safe.
-/// </para>
+/// This device's replication progress, as one small JSON file in plaintext: neither the watermark nor
+/// the cursor is a secret. A file that cannot be read reads as "got nowhere" rather than as an error.
 /// </summary>
-/// <remarks>Decision: local ADR 0005, local ADR 0006</remarks>
+/// <remarks>
+/// Not in <c>backlog.db</c>, which holds the person's work, and not in workspace settings, whose root
+/// may be synced to another device that would then skip its own unpushed work.
+/// </remarks>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-sync-progress-belongs-to-one-owner-and-device</remarks>
 public sealed class FileTaskSyncStateStore : ITaskSyncStateStore
 {
     /// <summary>Where a device that has never synced starts. The minimum instant

@@ -24,29 +24,14 @@ namespace Backlog.Modules.Sync.Adapters.Notifications;
 public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejected, bool PolledReplies, DateTimeOffset At);
 
 /// <summary>
-/// One exchange of the owner instance with the notification replica (local ADR 0039,
-/// <c>.devbook/arc42/06-runtime-view.md#notification-reply</c>):
-/// <list type="number">
-/// <item>push the notifications published here, and the ones that settled here, since the last
-/// push;</item>
-/// <item>while any notification is open, list the replies addressed to this instance and hand
-/// each, in the replica's order, to <see cref="INotificationReplication.AcceptReplyAsync"/>, the
-/// owner's one gate;</item>
-/// <item>delete each reply once processed, and push the notifications the replies settled or
-/// added a rejection to.</item>
-/// </list>
-/// <para>
-/// Before the gate, a reply is checked for its owner (<see cref="INotificationReplication.CheckOwner"/>)
-/// and its device; a device that cannot be checked stops the exchange before that reply is
-/// deleted. Processing is idempotent, so a reply whose delete failed is safe to see again.
-/// </para>
-/// <para>
-/// A notification's screenshots are uploaded here, never in the call that published it, under
-/// the id <see cref="NotificationAttachments.IdFor"/> derives, before the push names them.
-/// </para>
+/// One exchange of the owner instance with the notification replica: push what was published or
+/// settled here; while a notification is open, and once more when one settles, hand each reply
+/// addressed to this instance to <see cref="INotificationReplication.AcceptReplyAsync"/> in the
+/// replica's order, after the owner and device checks; delete it once processed, and push what the
+/// replies changed. Processing is idempotent, so a reply whose delete failed is safe to see again.
 /// </summary>
-/// <remarks>Rules: .devbook/domain/notifications/domain.invariants.md#reply; local ADR 0039 §2,
-/// §7; what a notification says is the owner's (local ADR 0078).</remarks>
+/// <remarks>Rule: .devbook/domain/notifications/domain.invariants.md#reply</remarks>
+/// <remarks>Decision: local ADR 0039 §7</remarks>
 public sealed partial class NotificationSyncSession
 {
     /// <summary>

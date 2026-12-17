@@ -7,18 +7,12 @@ using Microsoft.AspNetCore.Components;
 namespace Backlog.Modules.Insights.UI.Parts;
 
 /// <summary>
-/// What every part of the Insights view has in common: it fetches its own figures,
-/// carries its own status, and refreshes on its own.
+/// What every part of the Insights view has in common: it fetches its own figures, carries its
+/// own status, and refreshes on its own.
 /// </summary>
 /// <remarks>
-/// <para>
-/// No <c>try</c> around the fetch: the module already turns a provider's throw into an
-/// unavailable result, so only a wiring fault stays loud.
-/// </para>
-/// <para>
 /// No <c>ConfigureAwait(false)</c> below: continuations must return to the renderer's
 /// dispatcher, or <see cref="ComponentBase.StateHasChanged"/> throws.
-/// </para>
 /// Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing
 /// </remarks>
 /// <typeparam name="T">What this part renders once it has it.</typeparam>

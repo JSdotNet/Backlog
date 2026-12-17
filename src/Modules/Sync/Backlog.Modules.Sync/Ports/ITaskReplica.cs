@@ -4,18 +4,13 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// Where an owner's task documents are kept while they travel between that
-/// person's devices. Implemented outside, so the module names no storage.
-/// <para>
-/// It never filters, searches, sorts by a caller's key or projects a document: no query
-/// serves a UI out of the replica (local ADR 0005 §Storage). <see cref="ListCaptures"/> is
-/// the one exception, the inbox, which has no local counterpart to disagree with.
-/// </para>
-/// <para>
-/// Every method takes the owner, from the caller's validated token; nothing underneath
-/// re-checks it (local ADR 0005 §Identity).
-/// </para>
+/// Where an owner's task documents are kept while they travel between that person's devices;
+/// implemented outside, so the module names no storage. No query serves a UI from it, except
+/// <see cref="ListCaptures"/>: the inbox has no local counterpart to disagree with. Every method
+/// takes the owner from the caller's validated token, and nothing underneath re-checks it.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Storage</remarks>
+/// <remarks>Decision: local ADR 0005 §Identity</remarks>
 public interface ITaskReplica
 {
     /// <summary>

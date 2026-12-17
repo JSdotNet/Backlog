@@ -20,7 +20,7 @@ namespace Backlog.Modules.Work.Adapters.Sqlite;
 /// <see cref="ReadAsync"/> hands out the stored text and its stamp, and <see cref="TryWriteAsync"/>
 /// takes another device's copy verbatim, so a field a newer build wrote survives here.
 /// </summary>
-/// <remarks>Decision: local ADR 0018 §1 (the plan is one document); local ADR 0005 (one database).</remarks>
+/// <remarks>Decision: local ADR 0018 §1</remarks>
 public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadmapReplicaStore
 {
     /// <summary>The row's identity. One workspace plans one roadmap, so the id is a

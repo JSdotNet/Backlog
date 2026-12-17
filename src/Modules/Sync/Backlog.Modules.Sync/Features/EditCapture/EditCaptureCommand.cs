@@ -16,19 +16,12 @@ namespace Backlog.Modules.Sync.Features.EditCapture;
 public sealed record EditCaptureCommand(OwnerScope Scope, Guid Id, string Title, string? BodyMd);
 
 /// <summary>
-/// Replaces the title and body of a live capture document and nothing else; the id,
-/// capture time, source, tags, person and named files stay as the capture made them.
-/// <para>
-/// The edit is stamped with this service's time, or one tick after the held version
-/// when that time is not later, since an edit stamped at or before the held version
-/// would be refused as stale by <see cref="TaskChangePrecedence"/>.
-/// </para>
-/// <para>
-/// Anything but a waiting capture of this owner — acknowledged, not a capture, another
-/// owner's, or tombstoned between the read and the write — answers not found.
-/// Rule: .devbook/domain/capture/domain.invariants.md#invariant-an-edit-changes-only-a-waiting-captures-title-and-body
-/// </para>
+/// Replaces the title and body of a waiting capture and nothing else. When this service's time is
+/// not later than the held stamp, the edit is stamped one tick after it, since
+/// <see cref="TaskChangePrecedence"/> would refuse it as stale otherwise. Anything but a waiting
+/// capture of this owner answers not found, one tombstoned between the read and the write included.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/domain.invariants.md#invariant-an-edit-changes-only-a-waiting-captures-title-and-body</remarks>
 public sealed class EditCaptureCommandHandler(ITaskReplica replica, TimeProvider clock)
     : ICommandHandler<EditCaptureCommand, Result<InboxItem>>
 {

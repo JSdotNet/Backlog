@@ -11,20 +11,12 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
-/// The delivery engine's <c>delivery.surface.lifecycle@1</c> capability, as the
-/// eight tools a flow reaches it by. Every <c>Name</c> is a
-/// <see cref="DeliverySurfaceOperations"/> constant, the wire contract's one spelling.
-/// <para>
-/// Addressed by worktree, not repository: a run belongs to the checkout a flow runs in,
-/// and the caller names it (local ADR 0012 §4). The port's refusals pass through: a
-/// rule's <see cref="Error"/> (local ADR 0079 §3) is raised as the
-/// <see cref="ArgumentException"/> on the argument it judged (<see cref="Relayed"/>).
-/// </para>
-/// <para>
+/// The delivery engine's <c>delivery.surface.lifecycle@1</c> capability, as the eight tools a
+/// flow reaches it by, addressed by the worktree the caller names. The port's refusals are
+/// raised as the <see cref="ArgumentException"/> on the argument they judged.
 /// <c>runContext</c> and <c>execution</c> bind as <see cref="JsonElement"/>, not
-/// <see cref="System.Text.Json.Nodes.JsonObject"/>, so a non-object reaches this layer
-/// and fails with an <see cref="McpException"/> naming the argument.
-/// </para>
+/// <see cref="System.Text.Json.Nodes.JsonObject"/>, so a non-object reaches this layer and
+/// fails with an <see cref="McpException"/> naming the argument.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#delivery-run-recording</remarks>
 [McpServerToolType]

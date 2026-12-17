@@ -3,16 +3,10 @@ using System.Text.Json;
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 
 /// <summary>
-/// This device's session-replication progress, as one small JSON file.
-/// <para>
-/// Plaintext, since neither value is a secret, and its own file beside the task one
-/// (<see cref="ISessionSyncStateStore"/>), never in <c>backlog.db</c> or workspace
-/// settings, for the reasons <see cref="FileTaskSyncStateStore"/> gives.
-/// </para>
-/// <para>
-/// A file that cannot be read reads as "got nowhere" rather than as an error:
-/// starting over is safe, since a re-pushed record lands on the document it already wrote.
-/// </para>
+/// This device's session-replication progress, as one small plaintext JSON file of its own, kept out
+/// of <c>backlog.db</c> and workspace settings as <see cref="FileTaskSyncStateStore"/> is. A file that
+/// cannot be read reads as "got nowhere" rather than as an error: a re-pushed record lands on the
+/// document it already wrote.
 /// </summary>
 public sealed class FileSessionSyncStateStore : ISessionSyncStateStore
 {

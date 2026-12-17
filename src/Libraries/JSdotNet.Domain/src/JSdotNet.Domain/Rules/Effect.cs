@@ -8,7 +8,7 @@ public sealed class Effect
 {
     // Asked once per Apply: whether the rule makes its change. Not readonly and never exposed:
     // the proof kit swaps it from the test assembly to knock the rule out and count how often
-    // the rule was reached (local ADR 0079 §4), and shipped code has no other way to reach it.
+    // the rule was reached, and shipped code has no other way to reach it.
 #pragma warning disable IDE0044 // Make field readonly: the knockout seam must stay writable.
     private Func<bool> _applies = static () => true;
 #pragma warning restore IDE0044

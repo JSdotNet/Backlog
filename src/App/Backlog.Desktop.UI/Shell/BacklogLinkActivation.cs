@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// naming a surface <see cref="ISurfaceCatalog"/> does not offer, or no window link, opens
 /// nothing and logs a warning. A singleton, for the windows outlive every window's scope.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §7, local ADR 0043 §5</remarks>
+/// <remarks>Decision: local ADR 0043 §7</remarks>
 public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfaceCatalog catalog, ILogger<BacklogLinkActivation> logger)
 {
     private readonly object _gate = new();

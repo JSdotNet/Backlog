@@ -7,19 +7,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The session list as every consumer reads it, watched for a session that ends, which
-/// closes its notifications with <see cref="SessionNotificationSubjects.SessionEndedReason"/>.
-/// A session ends here when the last reading had it open in the Claude desktop app
-/// (<see cref="AgentSession.Archived"/> false) and this one finds it:
-/// <list type="bullet">
-/// <item><b>archived</b> — <see cref="AgentSession.Archived"/> true; or</item>
-/// <item><b>deleted</b> — no desktop record in two full readings in a row, since a record
-/// being rewritten reads as none for a moment.</item>
-/// </list>
-/// <para>
-/// Missing from a reading is no end: capped readings leave sessions out. A session archived
-/// before this process saw it open is the startup probe's to catch.
-/// </para>
+/// The session list as every consumer reads it, closing a session's notifications when it
+/// ends: the last reading had it open in the Claude desktop app and this one finds it
+/// archived, or it has no desktop record in two full readings in a row, since a record
+/// being rewritten reads as none for a moment. Missing from a reading is no end: capped
+/// readings leave sessions out. The startup probe catches one archived before this process
+/// saw it open.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 internal sealed partial class SessionEndWatchingSource(

@@ -3,20 +3,13 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// Every source of activity this host composed — this machine's transcripts and the
-/// records that travelled from other machines — answered as one log, so Insights injects
-/// one port. <see cref="CompositeAgentSessionSource"/>'s twin.
-/// <para>
-/// <c>Unreadable</c> is the union. Sessions and subagents are concatenated, never
-/// deduplicated: a record this device pushed is dropped on its way back, so no two
-/// sources describe one session.
-/// </para>
-/// <para>
-/// <c>IdleAfter</c> is the first non-zero answer: the replicated source answers
-/// <see cref="TimeSpan.Zero"/> for a threshold it cannot know, whatever the order.
-/// </para>
+/// Every source of activity this host composed, answered as one log:
+/// <see cref="CompositeAgentSessionSource"/>'s twin, with its one answer per session.
+/// <c>Unreadable</c> is the union and subagents are concatenated. <c>IdleAfter</c> is the
+/// first non-zero answer: the replicated source answers <see cref="TimeSpan.Zero"/> for a
+/// threshold it cannot know.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-only-the-gathering-environment-writes-a-session-record</remarks>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-appears-once</remarks>
 internal sealed class CompositeAgentActivitySource : IAgentActivitySource
 {
     private readonly IReadOnlyList<IAgentActivitySource> _sources;

@@ -120,17 +120,13 @@ public sealed record AssistantActivityReport(
 }
 
 /// <summary>
-/// PORT — when the assistants on this installation were actually producing.
-/// <para>
-/// A port of its own, apart from <see cref="IAssistantSessionSource"/>, because its cost
-/// grows with the horizon it is asked for. Availability is
-/// <see cref="IAssistantSessionSource.GetAvailabilityAsync"/>'s: the folders are the same.
-/// </para>
-/// <para>
-/// Nothing in this contract names a Sessions type; the adapter that answers it may.
-/// </para>
+/// PORT — when the assistants on this installation were actually producing. Apart from
+/// <see cref="IAssistantSessionSource"/> because its cost grows with the horizon it is asked
+/// for; its availability is <see cref="IAssistantSessionSource.GetAvailabilityAsync"/>'s, since
+/// both read the same folders.
 /// </summary>
-/// <remarks>Term: .devbook/domain/sessions/domain.md#wait</remarks>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#activity-run
+/// Term: .devbook/domain/sessions/domain.md#wait</remarks>
 public interface IAssistantActivitySource
 {
     /// <summary>Everything since <paramref name="since"/>. Intervals are clipped to it

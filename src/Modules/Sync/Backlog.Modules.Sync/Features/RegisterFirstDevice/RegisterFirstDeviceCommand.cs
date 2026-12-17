@@ -20,27 +20,14 @@ namespace Backlog.Modules.Sync.Features.RegisterFirstDevice;
 public sealed record RegisterFirstDeviceCommand(string DeviceName, string? EnrolmentCode = null, string? CodeVerifier = null, string? PublicKey = null);
 
 /// <summary>
-/// Redeems the enrolment code, then mints the device and its credential, storing only
-/// the credential's hash; the plaintext goes back in the response once. A device that
-/// brought a public key gets no credential: the key is stored instead.
-/// <para>
-/// The key and the verifier are both checked before the code is burned, so a malformed key
-/// does not cost the owner a sign-in, and somebody who saw the code but not the verifier
-/// cannot spend it.
-/// Term: .devbook/domain/sync/domain.md#enrolment-ticket
-/// </para>
-/// <para>
-/// With an owner configured, the device joins that owner, and when the owner already has
-/// devices every other one is revoked (recovery). With no owner configured, a Development
-/// service only, every enrolment mints an owner of its own.
-/// Term: .devbook/domain/sync/domain.md#owner
-/// </para>
-/// <para>
-/// A deployed service with no pinned owner refuses the enrolment while any device of another
-/// owner is on record, before anything is added or revoked.
-/// Rule: .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners
-/// </para>
+/// Redeems the enrolment code, then registers the device: under its public key when it brought one,
+/// else with a credential whose plaintext is in this answer only. The key and the verifier are
+/// checked before the code is burned, so neither a malformed key nor a wrong verifier spends it.
+/// Under a configured owner, every other device that owner has is revoked; with none configured, a
+/// Development service only, each enrolment mints an owner of its own.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §1</remarks>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners</remarks>
 public sealed partial class RegisterFirstDeviceCommandHandler(
     IDeviceRegistry devices,
     IEnrolmentTicketStore tickets,

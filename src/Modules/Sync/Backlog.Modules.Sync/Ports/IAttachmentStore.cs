@@ -4,20 +4,14 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// Where the bytes of an owner's attachments wait between the device that
-/// uploaded them and the desktop that fetches them (local ADR 0014 §Lifecycle).
-/// Implemented outside, beside <see cref="ITaskReplica"/>, so the module names no storage.
-/// <para>
-/// Every method takes the owner, from the caller's validated token, and the store keys each
-/// attachment under it, so another owner's id reads as never uploaded. These parameters are
-/// the boundary (local ADR 0005 §Identity).
-/// </para>
-/// <para>
-/// A store that cannot be reached throws <see cref="SyncReplicaException"/>
-/// with <c>SyncErrorCodes.AttachmentStoreUnavailable</c>, which the host
-/// renders as a 503 in the one place it renders the replica's.
-/// </para>
+/// Where the bytes of an owner's attachments wait between the device that uploaded them and the
+/// desktop that fetches them; implemented outside, so the module names no storage. Every method
+/// takes the owner from the caller's validated token and nothing underneath re-checks it; another
+/// owner's id reads as never uploaded. A store that cannot be reached throws
+/// <see cref="SyncReplicaException"/> with <c>SyncErrorCodes.AttachmentStoreUnavailable</c>.
 /// </summary>
+/// <remarks>Decision: local ADR 0014 §Lifecycle</remarks>
+/// <remarks>Decision: local ADR 0005 §Identity</remarks>
 public interface IAttachmentStore
 {
     /// <summary>What is stored under this owner and id, or null when nothing
@@ -25,18 +19,11 @@ public interface IAttachmentStore
     Task<StoredAttachment?> Find(OwnerId owner, Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads <paramref name="content"/> to its end into the store without
-    /// making it visible, and hands back what can commit it.
-    /// <para>
-    /// Staged because the digest is known only after the last byte; bytes never committed
-    /// are never served, so a refused upload leaves nothing <see cref="Find"/> or
-    /// <see cref="Open"/> could see.
-    /// </para>
-    /// <para>
-    /// Exceptions thrown by <paramref name="content"/> propagate unchanged, so a
-    /// caller that bounds the stream sees its own refusal rather than a store
-    /// failure.
-    /// </para>
+    /// Reads <paramref name="content"/> to its end into the store without making it visible, and hands
+    /// back what can commit it: the digest is known only after the last byte. Bytes never committed
+    /// are never served by <see cref="Find"/> or <see cref="Open"/>. Exceptions thrown by
+    /// <paramref name="content"/> propagate unchanged, so a caller that bounds the stream sees its own
+    /// refusal rather than a store failure.
     /// </summary>
     Task<IStagedAttachment> Stage(OwnerId owner, Guid id, Stream content, CancellationToken cancellationToken = default);
 

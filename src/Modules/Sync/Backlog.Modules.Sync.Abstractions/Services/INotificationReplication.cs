@@ -157,7 +157,7 @@ public enum OwnedElsewhereOutcome
 /// to; the Notifications context answers it in its adapters. Registered on an owner instance
 /// only: a viewer owns nothing to carry.
 /// </summary>
-/// <remarks>Decision: local ADR 0039, local ADR 0078</remarks>
+/// <remarks>Decision: local ADR 0039</remarks>
 public interface INotificationReplication
 {
     /// <summary>Every open notification this instance owns, oldest first.</summary>

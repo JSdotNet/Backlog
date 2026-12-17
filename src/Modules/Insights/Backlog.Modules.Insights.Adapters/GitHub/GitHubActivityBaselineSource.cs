@@ -4,21 +4,12 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.Adapters.GitHub;
 
 /// <summary>
-/// Answers <see cref="IActivityBaselineSource"/> from GitHub: how much the signed-in
-/// person merged and closed in each of a series of past blocks.
+/// Answers <see cref="IActivityBaselineSource"/> from GitHub: how much the person merged and
+/// closed in each of a series of past blocks. Whose work is resolved here, per repository, so
+/// the port never carries a login. A repository Settings does not hold is skipped; a refusal
+/// leaves its share out and marks the answer incomplete, never a silent zero.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Whose work is resolved here, as <see cref="GitHubActivitySource"/> does, so the port
-/// never carries a login: a personal view. The repositories are grouped by the login they
-/// are worked as (local ADR 0031 §1), the client asked once per group, the counts summed.
-/// </para>
-/// <para>
-/// A repository Settings does not hold is skipped; a refusal is never a silent zero, which
-/// the client's <c>Complete</c> flag carries. No availability method: it rides behind
-/// <see cref="IActivitySource"/>'s.
-/// </para>
-/// </remarks>
+/// <remarks>Decision: local ADR 0031 §1</remarks>
 internal sealed class GitHubActivityBaselineSource(
     IGitHubActivityBaselineClient baseline,
     IGitHubIdentityClient identity,

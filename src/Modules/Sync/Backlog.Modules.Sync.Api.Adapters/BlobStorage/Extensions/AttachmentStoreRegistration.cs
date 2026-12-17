@@ -23,17 +23,12 @@ public static class AttachmentStoreRegistration
     public const string ConnectionName = "attachments";
 
     /// <summary>
-    /// Registers the container client and the store that writes to it.
-    /// <para>
-    /// In Development a missing connection is a no-op, so the module's in-memory
-    /// <c>TryAddSingleton</c> stands; anywhere else it throws, because process memory would lose
-    /// every upload on scale-in. Rule: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md
-    /// </para>
-    /// <para>
-    /// Call it before <c>AddSyncModule()</c>; the module's registration is a
-    /// <c>TryAdd</c>, so whichever runs first wins.
-    /// </para>
+    /// Registers the container client and the store that writes to it. Call it before
+    /// <c>AddSyncModule()</c>, whose <c>TryAdd</c> then steps aside. A missing connection leaves the
+    /// module's in-memory store in Development and throws anywhere else, because process memory would
+    /// lose every upload on scale-in.
     /// </summary>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md</remarks>
     public static TBuilder AddAttachmentBlobStore<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {

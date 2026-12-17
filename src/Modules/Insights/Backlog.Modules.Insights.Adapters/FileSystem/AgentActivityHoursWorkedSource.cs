@@ -5,18 +5,11 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Insights' <see cref="IHoursWorkedSource"/> out of the Sessions
-/// context's agent activity: the person's working stretches on each local date, split
-/// into the time inside that date's office hours and the time outside them, beside the
-/// date's planned hours (local ADR 0019, §7).
-/// <para>
-/// The same <see cref="WorkingStretches"/> <see cref="RoadmapActualHours"/> sums, read the
-/// same way, so inside plus outside is always the roadmap head's figure. The week is read
-/// per call through <see cref="IWorkingHoursSettings.Current"/>, so a day blocked counts at once.
-/// </para>
-/// <para>
-/// A failed read is not caught: a zero for a day that was worked is worse than none.
-/// </para>
+/// Answers <see cref="IHoursWorkedSource"/> from the Sessions context's agent activity: the
+/// person's working stretches on each local date, split into the time inside that date's office
+/// hours and the time outside them, beside the date's planned hours. Reads the same
+/// <see cref="WorkingStretches"/> as <see cref="RoadmapActualHours"/>, so inside plus outside is
+/// the roadmap head's figure. A failed read is not caught: a worked day never reads as zero.
 /// </summary>
 /// <remarks>Term: .devbook/domain/insights/domain.md#office-hours</remarks>
 public sealed class AgentActivityHoursWorkedSource : IHoursWorkedSource

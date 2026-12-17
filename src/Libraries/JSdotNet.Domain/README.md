@@ -132,7 +132,7 @@ public sealed record Nights
 ## Proving the rules
 
 `JSdotNet.Domain.Testing` proves a rule load-bearing in the ordinary xUnit v3 run, with no
-mutation tool (Backlog local ADR 0079 §4). A `[ProofFact("<rule-id>")]` test runs as two cases,
+mutation tool. A `[ProofFact("<rule-id>")]` test runs as two cases,
 both with the trait `proves` set to the id:
 
 - `[rule on]` — the test as written.
@@ -256,7 +256,7 @@ public sealed class BookingRulesAreProved()
 
 The package incubates in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), its first
 consumer, and is meant to move to [JSdotNet/app-defaults](https://github.com/JSdotNet/app-defaults)
-and be published from there (Backlog local ADR 0079). Until then it is packable but not published.
+and be published from there. Until then it is packable but not published.
 
 This folder is self-contained so it can move as is: its own `JSdotNet.Domain.slnx`,
 `Directory.Build.props`, `Directory.Packages.props` and `global.json`, none of which imports

@@ -32,29 +32,14 @@ public sealed record CaptureInboxItemCommand(
 public sealed record CaptureOutcome(InboxItem Item, bool Created);
 
 /// <summary>
-/// Writes the capture as a task-shaped document of the <see cref="CaptureType"/>
-/// kind, so the desktop pulls it through the task feed. Its three wire tokens are
-/// duplicated literals, never a reference to the task domain (local ADR 0009 §The document).
-/// <para>
-/// A client id already stored under this owner as a capture is answered as it
-/// stands and nothing is written; as anything else it is a conflict.
-/// Rule: .devbook/domain/inbox/domain.invariants.md#invariant-a-resent-capture-is-the-same-capture
-/// </para>
-/// <para>
-/// The person travels as the one <c>@name</c> tag.
-/// Rule: .devbook/domain/inbox/domain.invariants.md#invariant-the-captures-person-travels-as-its-one-name-tag
-/// </para>
-/// <para>
-/// Every attachment named must already be stored with the size and digest
-/// claimed, or the whole capture is refused naming the ids; the document carries
-/// metadata only.
-/// Rule: .devbook/domain/capture/domain.invariants.md#invariant-attachments-named-are-already-stored
-/// </para>
-/// <para>
-/// A capture's <c>CapturedAt</c> becomes the document's creation stamp; without
-/// one it is stamped on arrival. The change stamp is always the service's clock.
-/// </para>
+/// Writes the capture as a task-shaped document of the <see cref="CaptureType"/> kind, so the
+/// desktop pulls it through the task feed. A client id this owner already stored as a capture is
+/// answered as it stands; one stored as anything else is a conflict. Every attachment named must
+/// already be stored, or the whole capture is refused naming the ids. <c>CapturedAt</c> becomes
+/// the creation stamp, or the arrival time without one; the change stamp is the service's clock.
 /// </summary>
+/// <remarks>Decision: local ADR 0009 §The document</remarks>
+/// <remarks>Rule: .devbook/domain/inbox/domain.invariants.md#invariant-a-resent-capture-is-the-same-capture</remarks>
 public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttachmentStore attachments, TimeProvider clock)
     : ICommandHandler<CaptureInboxItemCommand, Result<CaptureOutcome>>
 {

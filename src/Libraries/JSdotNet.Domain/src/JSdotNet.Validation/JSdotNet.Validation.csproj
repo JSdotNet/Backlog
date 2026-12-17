@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The validation bridge (local ADR 0079): a guard surfaced on a form or a command as a
+    The validation bridge: a guard surfaced on a form or a command as a
     Microsoft.Extensions.Validation attribute, and a rule's Error turned into the shapes
     validation speaks — a ValidationResult carrying the member name, the errors dictionary
     a validation problem holds. The rules core never references validation; this package

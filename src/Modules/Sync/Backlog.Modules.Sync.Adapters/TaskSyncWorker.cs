@@ -251,7 +251,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// is not running or the first cycle has finished; a failed cycle counts as finished,
     /// and a timeout is logged, never thrown.
     /// </summary>
-    /// <remarks>Decision: local ADR 0018 §Consequences; the port: local ADR 0078</remarks>
+    /// <remarks>Decision: local ADR 0078</remarks>
     public async Task CatchUpAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         if (_firstCycle.Task.IsCompleted || !ShouldRun) return;
@@ -544,7 +544,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// has not replayed yet, recorded in the same save so a restart does not take it again.
     /// </summary>
     /// <remarks>A build that could not take a kind moved its cursor past such documents;
-    /// a replayed page writes nothing. Decision: local ADR 0035 §9, local ADR 0036 §6</remarks>
+    /// a replayed page writes nothing. Decision: local ADR 0036 §6</remarks>
     private void ApplyFeedReplays()
     {
         var state = _state.Current;

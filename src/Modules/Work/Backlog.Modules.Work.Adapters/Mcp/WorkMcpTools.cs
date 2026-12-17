@@ -5,16 +5,12 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Modules.Work.Adapters.Mcp;
 
 /// <summary>
-/// Work's MCP tool groups — the backlog, the tracker operations and the planned work — with
-/// the scope each tool requires and the notice each write raises. Work's inbound surface,
-/// shipped from its adapters as its screens ship from its UI (local ADR 0074 §2); the channel
-/// composes it into the catalog.
-/// <para>
-/// Nothing here registers a repository (see <c>RepositoryScope</c>), and every backlog write
-/// goes through the Tasks port's one text grammar rather than setting a field.
-/// </para>
+/// Work's MCP tool groups — the backlog, the tracker operations and the planned work — with the
+/// scope each tool requires and the notice each write raises. Every backlog write goes through
+/// the Tasks port's one text grammar rather than setting a field.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</remarks>
+/// <remarks>Decision: local ADR 0074 §2
+/// Rule: .devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</remarks>
 public static class WorkMcpTools
 {
     /// <summary>The notice every backlog write raises.</summary>

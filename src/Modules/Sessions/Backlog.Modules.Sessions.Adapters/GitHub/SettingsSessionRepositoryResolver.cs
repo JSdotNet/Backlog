@@ -4,18 +4,12 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters.GitHub;
 
 /// <summary>
-/// Answers the Sessions module's <see cref="ISessionRepositoryResolver"/> from the
-/// repositories already configured in Settings — the same store the Repositories
-/// screen writes and the Work module's repository directory reads.
-/// <para>
-/// Here because the module may not reference a technology project (local ADR 0074 §1, §4).
-/// Read on every call, so a clone registered while the pane is open places the next reading.
-/// Only a repository with a clone directory on this machine is a candidate.
-/// </para>
-/// <para>
-/// It lists the same clones as <see cref="IRegisteredClones"/>, read off one store.
-/// </para>
+/// Answers <see cref="ISessionRepositoryResolver"/> and <see cref="IRegisteredClones"/> from
+/// the repositories configured in Settings. Only a repository with a clone directory on this
+/// machine is a candidate. Read on every call, so a clone registered while the pane is open
+/// places the next reading.
 /// </summary>
+/// <remarks>Decision: local ADR 0074 §2</remarks>
 public sealed class SettingsSessionRepositoryResolver(GitHubSettingsStore settings) : ISessionRepositoryResolver, IRegisteredClones
 {
     public string? RepositoryOf(string workingFolder)
