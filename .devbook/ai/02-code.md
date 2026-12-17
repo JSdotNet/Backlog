@@ -154,7 +154,8 @@ detail, and the runtime facts sit in the `run` recipe and the `diagnose` procedu
   one marketplace list, enabled in `.claude/settings.json` and in
   `.github/copilot/settings.json`, rather than skill files copied into each.
 - **Adopted by** — every session, on every matching file read.
-- **Evidence** — the wrappers under `.claude/rules/`; the two settings files.
+- **Evidence** — the wrappers under `.claude/rules/` and `.github/instructions/`; the two
+  settings files.
 - **Limits** — a rule fires on a read, so a file authored from scratch may not trigger it.
 
 ## Backlog as the delivery tracker

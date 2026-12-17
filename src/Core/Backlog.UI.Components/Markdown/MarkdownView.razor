@@ -1770,21 +1770,11 @@
         };
 
     /// <summary>
-    /// A remark's body as inline Markdown: links, code spans, emphasis, strong and
-    /// struck text, through <see cref="MarkdownRender.Inlines(IReadOnlyList{MdInline}, MarkdownRender.MarkdownInlineTarget?)"/>
-    /// and <see cref="InlineTarget"/>, so nothing typed into a remark can emit
-    /// markup and a link resolves exactly as the document's own does.
-    /// <para>
-    /// Inline only: a remark is a sentence or two in a margin, and promoting a
-    /// <c>-</c> to a list there would make it a second document. Each line is
-    /// parsed on its own and the line break kept as text, which the body's
-    /// <c>white-space: pre-line</c> draws as a break — so a plain body reads, and
-    /// its text is, exactly what was typed. An image shows as its alt text: a
-    /// remark never embeds a picture. A <c>#word</c> stays the text it was rather
-    /// than a tag chip — in a margin note it is a word, not a filter. A bare
-    /// <c>https://…</c> becomes a link, opening in a new tab like any other.
-    /// </para>
+    /// A remark's or reply's body as inline Markdown, resolved through <see cref="InlineTarget"/>.
+    /// Each line is parsed on its own and the break kept as text, which the body's
+    /// <c>white-space: pre-line</c> draws.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-remarks-body-is-inline-markdown-only</remarks>
     private RenderFragment RemarkBody(string body) => builder =>
     {
         var lines = body.ReplaceLineEndings("\n").Split('\n');

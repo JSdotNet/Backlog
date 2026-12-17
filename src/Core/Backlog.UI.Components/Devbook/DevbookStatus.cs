@@ -125,19 +125,10 @@ public static class DevbookStatus
     };
 
     /// <summary>
-    /// The tone a devbook subject's state carries: a decision record's, a debt
-    /// record's or a proposal's, which the tool keeps rather than the file.
-    ///
-    /// <para>On the same scale as a folder's status, because a reader meets the two
-    /// side by side in one headline and the colour scheme allows one scale. Unset is
-    /// quiet, as nothing has happened to it yet. Work under way is live: a debt
-    /// record planned or in progress, a proposal approved and being built. A state
-    /// that has finished is settled: resolved, decided, accepted. A declined
-    /// decision is out of force, so it is retired. The kind is asked because the
-    /// same word could mean different things in different subjects; a kind or a
-    /// word this does not know gets <see cref="DevbookStatusTone.Unknown"/> rather
-    /// than a guess.</para>
+    /// The tone a devbook subject's state carries. <see cref="DevbookStatusTone.Unknown"/> for a
+    /// kind or a word this does not know.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/color-scheme.md#devbook-subject-states</remarks>
     /// <param name="kind">The subject's kind as the contract names it —
     /// <c>decision</c>, <c>debt</c>, <c>proposal</c>.</param>
     /// <param name="state">The state, or null for a subject nobody has set one

@@ -60,26 +60,10 @@ public sealed record C4CodeTab(string Id, string Title, IReadOnlyList<C4CodeTabT
 public sealed record C4CodeTabType(C4CodeType Type, bool Stub, IReadOnlyList<string> Referenced);
 
 /// <summary>
-/// Groups a component's Code level into the tabs a lens offers (local ADR 0046 §3), so
-/// the level opens on something readable rather than every type and every use.
-/// <para>
-/// <b>Domain.</b> A root is a type its base list marks as one; its aggregate is the root
-/// and what it holds — through fields, properties and positional parameters, never
-/// another use — without crossing into another root. A type two aggregates reach is
-/// Shared's; a marked type no root reaches is Unowned's. Another root, or a Shared type,
-/// held from a tab is drawn there as a stub.
-/// </para>
-/// <para>
-/// <b>Application.</b> The types the Domain lens does not draw, a tab per namespace; a
-/// use of a type in another namespace is on the badge, as any use not drawn is.
-/// </para>
-/// <para>
-/// In both, only inheriting and holding are arrows, and never into an enum; what else a
-/// type uses is counted on its badge. Below <see cref="C4CodeDetail.All"/> a type that is
-/// not public, or is nested, is not drawn. Everything draws every type the detail shows
-/// and every use between them.
-/// </para>
+/// Groups a component's Code level into the tabs a lens offers. Below
+/// <see cref="C4CodeDetail.All"/> a type that is not public, or is nested, is not drawn.
 /// </summary>
+/// <remarks>Rules: .devbook/domain/devbook/requirements.md#c4-zoom-navigation</remarks>
 public static class C4CodeLens
 {
     /// <summary>The lens the level opens on: Domain when any type is marked as part of

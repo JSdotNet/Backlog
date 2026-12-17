@@ -32,51 +32,12 @@ public static class DevbookInlineTargets
         (target, text, kind) => Draw(target, text, kind, documentPath, hrefFor, onNavigate, images);
 
     /// <summary>
-    /// The rule itself.
-    ///
-    /// <para>A code span is read exactly as it was before any of this: rooted form
-    /// only, because a span is a command, a type name or a single word far more
-    /// often than it is a path, and <c>domain.md</c> resolved against the chapter
-    /// around it would put a destination on the most quotable file name in the
-    /// repository.</para>
-    ///
-    /// <para>A link is read against the document, because the author wrote the
-    /// syntax of a thing to be followed. What it cannot place divides in two. A
-    /// target naming a scheme was never this to place — an <c>https</c> link is
-    /// somebody else's destination and stays the anchor
-    /// <see cref="MarkdownRender"/> already writes — so it is handed back. A
-    /// relative one that reaches no chapter is the author's own mistake, or an
-    /// image, or a path that climbs out of the repository, and none of those is
-    /// worth opening a browser for: the words stay, the destination does not. That
-    /// is the same bargain <see cref="MarkdownRender"/> already strikes for a
-    /// scheme it will not navigate to, wearing the same class, so a reader meets one
-    /// shape of unfollowable link rather than two.</para>
-    ///
-    /// <para>An image splits the same two ways and settles both without asking
-    /// where the file is. A scheme is somebody else's picture, hosted where it is
-    /// reachable, and stays the <c>img</c> <see cref="MarkdownRender"/> already
-    /// writes. A relative target is the file beside the chapter, and there is no
-    /// origin it could be resolved against: the folders sit outside every
-    /// <c>wwwroot</c>, so the <c>src</c> the author wrote is a request to whatever
-    /// host happens to be serving the app, which answers 404. So it is not
-    /// resolved — it is dropped, and the alt text stands in its place. Which is
-    /// the answer a link already gave to this exact target: <c>assets/shot.png</c>
-    /// written as <c>[…](…)</c> has been inert since relative links were read at
-    /// all, and the same path written as <c>![…](…)</c> reaching a different
-    /// verdict was the whole of the defect.</para>
-    ///
-    /// <para>It is a smaller loss than it sounds. The picture is still correct
-    /// where the file is read as plain markdown — a checkout, or GitHub — because
-    /// there the relative path is the right spelling and this changes nothing
-    /// about it. What a reader loses is a broken-image icon.</para>
-    ///
-    /// <para>Nothing here reaches for the file, and that is the point rather than
-    /// an omission. Serving it would make this a file server with a root to pin
-    /// and a traversal rule to get right, and inlining it would put a synchronous
-    /// disk read inside a render pass; both belong to a decision about whether the
-    /// Devbook pane displays pictures at all, which is not a decision a
-    /// rendering rule gets to make on its own.</para>
+    /// What one code span, link or image draws. Null leaves it to <see cref="MarkdownRender"/>'s
+    /// own rule: a span that names no chapter, and a link, or an image <paramref name="images"/>
+    /// does not claim, whose target names a scheme. The image file is never read here: that would
+    /// put a disk read inside a render pass.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/content-editing.md#references-in-a-devbook-chapter</remarks>
     private static RenderFragment? Draw(
         string target,
         string text,
