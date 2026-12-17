@@ -23,10 +23,7 @@ namespace Backlog.Modules.Inbox.Services;
 /// <list type="number">
 /// <item><b>B's source link</b>, for <c>B</c> in the batch. The reason is the
 /// link as <c>A</c> wrote it.</item>
-/// <item><b>B's title</b>, for <c>B</c> in the batch — whole words, any case,
-/// and only a title of at least <see cref="MinTitleWords"/> words and
-/// <see cref="MinTitleLength"/> characters, because "Fix" or "Notes" would match
-/// half the inbox. The reason is the text that matched.</item>
+/// <item><b>B's title</b>, for <c>B</c> in the batch. The reason is the text that matched.</item>
 /// <item><b>An issue an open task was filed as</b>: <c>#123</c> when the task's
 /// repository is one of <c>A</c>'s, or the issue's GitHub URL wherever it
 /// lives. The reason is the text that matched.</item>
@@ -34,14 +31,8 @@ namespace Backlog.Modules.Inbox.Services;
 /// source link it was captured from. The reason is the link as written.</item>
 /// </list>
 /// <para>
-/// One dependency per pair; the first rule to match gives the reason. An item
-/// never waits on itself, and two items with the same title do not wait on each
-/// other for it — the same words are the same thought captured twice, not one
-/// naming the other. The same goes for any two items that are directly
-/// duplicates (<see cref="DuplicateReason"/>): the same link or nearly the same
-/// title is one capture made twice, which the panel offers to merge rather than
-/// chain. Only the pair itself: two items that are each a duplicate of a third
-/// are not, for that, duplicates of each other, and may still wait on one another.
+/// One dependency per pair; the first rule to match gives the reason. When none is proposed:
+/// .devbook/domain/inbox/requirements.md#before-you-route
 /// </para>
 /// <para>
 /// Beneath the tier-one rules sit the <see cref="Hints"/> — same list, same

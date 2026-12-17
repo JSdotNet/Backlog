@@ -25,55 +25,11 @@ public sealed record RouteBatchToBacklogCommand(
     string? PlanTitle = null);
 
 /// <summary>
-/// <c>RouteToBacklog</c> once for several items, with the one difference that
-/// makes it a batch rather than a loop: Tasks is asked once, for one document,
-/// and takes all of it or none. So the order of writes is the single route's —
-/// Tasks first, the items only once it has answered — and a refusal leaves every
-/// item exactly as it was.
-/// <para>
-/// What would make the import refuse for one item's sake is refused here first,
-/// per item and with the single route's own errors: an item already routed or
-/// archived, or gone. Those are named and the rest still go, as the other acts
-/// across a selection name theirs. What only the target can judge — whether an
-/// item's text stays one entry in a document, whether its repositories are
-/// ones the workspace knows — it judges per item too, and the items it leaves
-/// out come back named with their own reasons. Only Work's refusal of the
-/// document itself is every sent item's.
-/// </para>
-/// <para>
-/// Every batch is a new plan. The tag's eight hex digits come from a fresh batch
-/// id, so routing a list twice — once today, once after more has arrived — makes
-/// two plans, and the second import's clear-then-write (ADR 0007) cannot reach
-/// the first one's entries. The list is only where the name comes from; which
-/// items go is the caller's list of ids. A tag handed back from the proposal is
-/// that same fresh tag, minted a moment earlier so the panel could show it.
-/// </para>
-/// <para>
-/// The confirmed dependencies go to the target as facts — which other items of
-/// the batch, which tasks — and never as tokens: which of an item's entries an
-/// <c>after:</c> names is the grammar's business, and the adapter writes it.
-/// Two things are decided here first. A dependency on an item that is not going
-/// (refused above) is dropped, since there is nothing for it to name. And a set
-/// that loops is refused whole, before Tasks is asked — the panel will not
-/// confirm one, and the command does not take its word for it. The items go in
-/// the order their dependencies give (<see cref="InboxBatchOrder"/>), so the
-/// document reads first-things-first.
-/// </para>
-/// <para>
-/// A merge the person turned on (<see cref="InboxBatchRouteChoicesDto.Merges"/>)
-/// keeps one item and sends only it: the items it was kept in favour of are
-/// taken out of the document and archived as duplicates of it once it is routed
-/// and saved. What they waited on, and what waited on them, is carried onto the
-/// kept item (<see cref="InboxBatchOrder.Carry"/>) — the same thought still
-/// waits on the same things — and checked for a loop with the rest. This is done
-/// here rather than
-/// in the pane, so the two halves of one decision are one command. When the kept
-/// item is not routed, its duplicates are left in the Inbox with it and named
-/// (<c>inbox.batch.merge_not_routed</c>). A merge naming an item that is not
-/// going, or an item twice, is read for what it can mean: each item is kept or
-/// merged at most once, and anything else is ignored.
-/// </para>
+/// Routes the items as one import: those that cannot go are named and the rest still do, while a refused
+/// import or a dependency loop routes nothing. A dependency on an item that is not going is dropped. The loop
+/// is checked here again because the command does not take the panel's word for it.
 /// </summary>
+/// <remarks>Rules, merges included: .devbook/domain/inbox/requirements.md#route-a-batch-to-tasks</remarks>
 public sealed partial class RouteBatchToBacklogCommandHandler(
     IInboxItemRepository items,
     IInboxOrganizerRepository organizer,
@@ -115,8 +71,6 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
 
             if (routable.Count == 0) return new InboxBatchRoutedDto(planTag, [], Ordered(failed));
 
-            // The items a merge folds into another are not sent; they wait for the
-            // one kept, and are archived as its duplicates once it has gone.
             var keptFor = Merges(command.Choices, routable);
             var extras = routable.Where(entry => keptFor.ContainsKey(entry.Item.Id)).ToList();
             routable = [.. routable.Where(entry => !keptFor.ContainsKey(entry.Item.Id))];
@@ -146,10 +100,7 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
             var repositories = routable.ToDictionary(entry => entry.Item.Id, entry => RepositoriesFor(entry.Item, command.Choices));
             var byId = routable.ToDictionary(entry => entry.Item.Id, entry => entry.Item);
 
-            // "Keep one, attach the other" holds whichever door the kept item
-            // leaves by: its archived duplicates go with it as on a single route.
-            // A merge made in this batch is not among them — those items are
-            // archived only once the kept one has gone.
+            // The items merged in this batch are not archived yet, so they are not among these.
             var all = await items.ListAsync(cancellationToken).ConfigureAwait(false);
 
             var request = new InboxBatchRouteRequestDto(
@@ -220,13 +171,8 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
         }
     }
 
-    /// <summary>
-    /// The merges that can be done, as "merged item → the item kept". A kept item
-    /// must be going and not itself merged; a merged item must be going, not the
-    /// kept one, not kept by another merge, and merged once. Kept items are read
-    /// in the batch's order, so which merge claims an item twice named is the
-    /// same on every run.
-    /// </summary>
+    /// <summary>The merges that can be done, as "merged item → the item kept"; empty when there are none.</summary>
+    /// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-an-item-is-kept-or-merged-at-most-once</remarks>
     private static Dictionary<Guid, Guid> Merges(InboxBatchRouteChoicesDto? choices, List<(int Position, InboxItem Item)> routable)
     {
         var keptFor = new Dictionary<Guid, Guid>();
