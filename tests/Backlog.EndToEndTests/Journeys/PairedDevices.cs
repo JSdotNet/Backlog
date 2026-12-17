@@ -110,6 +110,11 @@ internal sealed class PairedDevices : IAsyncDisposable
             },
             () => Centre.IsVisibleAsync(),
             "showing the notification centre");
+
+        // The repository scope is the shared workspace's, and a test before this one may
+        // leave a repository pressed (on the nightly's Linux job, `backlog`). An agent's
+        // question is about no repository, so the centre lists it outside that scope.
+        await Desktop.ClearScopeAsync();
     }
 
     /// <summary>Opens one notification on the phone, which pulls it on open.</summary>
