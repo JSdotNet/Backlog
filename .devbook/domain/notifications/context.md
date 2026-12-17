@@ -243,16 +243,18 @@ Sessions list keeps (local ADR 0027), as
 says. A notification carries no repository of its own. The host works it out at read time
 from what its producer left on it:
 
-- a run's worktree or place;
-- a session's repository;
-- a pull request's or a linked task's;
-- a spec-manager product's connected target;
-- a remark's chapter.
+- [a session, pull request, schedule or remark](requirements.md#requirement-a-notifications-repository-is-the-one-its-subject-names)
+  names its own;
+- [a run](requirements.md#requirement-a-runs-question-is-about-the-clone-its-worktree-lies-in)
+  has its worktree's;
+- [a task or a spec-manager product](requirements.md#requirement-a-tasks-repository-comes-before-its-products)
+  has the one it is filed under;
+- [anything else](requirements.md#requirement-a-notification-that-names-no-known-repository-is-the-brains),
+  such as pairing and the settings test, is the Brain's.
 
-Pairing, the settings test and an MCP call from no session name none and are the
-Brain's. One whose source could not be read has no repository the host can work
-out, and the centre lists it under every scope, so a failing source never hides a
-question.
+The centre lists one whose repository is
+[unknown](requirements.md#requirement-a-source-that-cannot-be-read-leaves-the-repository-unknown)
+under every scope, so a failing source never hides a question.
 
 The owner desktop publishes that answer with each notification it pushes, and the
 phone's Repository filter reads it
@@ -323,7 +325,10 @@ On the phone the person reads and answers on the Notifications screen in
   up to three choices gets one action per choice, an open-answer-only question an
   inline reply, and choices with an open answer, up to two choices, both. Anything
   else, the Personal Validation question and `answerOn: owner` included, gets no
-  actions and a tap opens it in the app. A settled notification leaves the tray;
+  actions and a tap opens it in the app. A question answered in the tray leaves it once
+  [the reply is queued](requirements.md#requirement-a-reply-from-the-tray-is-queued-like-one-made-in-the-app).
+  One whose reply [is not queued](requirements.md#requirement-a-question-the-phone-cannot-answer-takes-no-reply-from-the-tray)
+  comes back without actions, so a tap opens it in the app. A settled notification leaves the tray;
   swiping an alert away clears only the tray. The phone registers for the push once
   paired, and again when Firebase hands it a new token.
 
