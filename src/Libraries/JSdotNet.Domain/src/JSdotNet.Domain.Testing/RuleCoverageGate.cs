@@ -10,11 +10,9 @@ namespace JSdotNet.Domain.Testing;
 /// <see cref="ProofFactAttribute"/> test for its id in the deriving project.
 /// </summary>
 /// <remarks>
-/// A proof that drives a form's <c>[Rule&lt;TAdapter&gt;]</c> names the same rule id, so it
-/// covers the rule just as a proof at the aggregate does. Given the assemblies that hold the
-/// forms, the gate also fails while one of their <c>RuleAdapter</c>s has no proof that names it
-/// through <see cref="ProofFactAttribute.Adapter"/>. A proof counts for the gate whatever its
-/// verdict: one that is not PROVEN fails on its own.
+/// A proof at a form's adapter covers its rule too, and each adapter needs a proof naming it
+/// through <see cref="ProofFactAttribute.Adapter"/>. A proof counts whatever its verdict.
+/// Decision: local ADR 0079 §4
 /// </remarks>
 /// <param name="domainAssembly">The assembly that declares the rules.</param>
 /// <param name="adapterAssemblies">The assemblies whose <c>RuleAdapter</c>s must each be proved; none by default.</param>

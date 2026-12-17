@@ -18,19 +18,10 @@ public static class SqliteRegistration
     /// file store records through (local ADR 0071 §2 and §4), the journal's own bootstrap,
     /// the runner over every registered <see cref="SqliteBootstrap"/> and the worker the
     /// hosts start it with — each a singleton following <paramref name="rootDirectory"/>.
-    /// <para>
-    /// The root is asked per call rather than fixed here, because somebody can move their
-    /// backlog while the app is open and the database follows the folder. It arrives as a
-    /// delegate over the provider because this project may not see the workspace settings
-    /// that know it.
-    /// </para>
-    /// <para>
-    /// The journal reads and restores each document kind through the
-    /// <see cref="SqliteJournalledKind"/> its owner registered, and the kinds kept outside
-    /// this file through their <see cref="IJournalledDocumentStore"/> — both resolved per
-    /// call, so the order the hosts register them in does not matter.
-    /// </para>
+    /// The registered kinds are resolved per call, so registration order does not matter.
     /// </summary>
+    /// <remarks>The root is read per call, as the backlog can move while the app is open;
+    /// a delegate, as this project may not see the workspace settings that know it.</remarks>
     public static IServiceCollection AddSqlite(this IServiceCollection services, Func<IServiceProvider, string> rootDirectory)
     {
         ArgumentNullException.ThrowIfNull(services);

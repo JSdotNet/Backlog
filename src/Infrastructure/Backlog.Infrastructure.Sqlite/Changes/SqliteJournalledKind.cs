@@ -7,14 +7,10 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// <summary>
 /// What one owner's journalled table tells the change journal about its rows (local ADR
 /// 0071 §2 and §4): the stamp a row holds now, how a revision of it reads, and how a
-/// restore writes it back.
-/// <para>
-/// The journal itself is shared and knows no bounded context (local ADR 0074 §1): its
-/// tables hold a <c>document_kind</c>, and each context's adapter registers the kinds
-/// it owns as one of these. A kind nobody registered reads as its stored fields and is
-/// never restored.
-/// </para>
+/// restore writes it back. Each context's adapter registers the kinds it owns; a kind
+/// nobody registered reads as its stored fields and is never restored.
 /// </summary>
+/// <remarks>Decision: local ADR 0074 §1</remarks>
 public abstract class SqliteJournalledKind
 {
     /// <summary>The <c>revisions.document_kind</c> values this answers.</summary>

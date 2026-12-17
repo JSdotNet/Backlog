@@ -8,29 +8,13 @@ using ModelContextProtocol.Server;
 namespace Backlog.Infrastructure.Mcp;
 
 /// <summary>
-/// <c>open_window</c>, the tool that shows the person a registered surface (local ADR
-/// 0043 §7): in a native window of the desktop app, or as a web link to the page the
-/// app serves on its loopback listener.
-/// <para>
-/// <b>It opens a window only when asked to.</b> <c>target: "web"</c> opens nothing and
-/// answers a link; only <c>target: "desktop"</c> puts a window on the person's screen,
-/// and the description says so, so a model does not call it that way by default. That
-/// keeps the rule <c>open_dashboard</c> keeps — what a window shows changes on the
-/// person's click, not on an agent's whim — for every call but the one that names a
-/// window as the point.
-/// </para>
-/// <para>
-/// <b>The catalog is the gate.</b> A surface the catalog does not offer — an id nothing
-/// registered, a surface whose own flag is off, and <c>proposals</c> until its pane
-/// registers — is refused before anything is opened or minted, and the refusal lists the
-/// ids it does offer. So is a query key the surface did not register: a link that
-/// carried one would open on something other than what was asked.
-/// </para>
-/// <para>
-/// <b>No feature flag</b> (local ADR 0043 §7): its group is ungated, and a surface's own
-/// flag still hides that surface here as everywhere the catalog is read.
-/// </para>
+/// <c>open_window</c>, the tool that shows the person a registered surface: in a native
+/// window of the desktop app (<c>target: "desktop"</c>), or as a web link to the page the
+/// app serves on its loopback listener (<c>target: "web"</c>, which opens nothing). A
+/// surface or query key the catalog does not offer is refused before anything is opened
+/// or minted, and the refusal lists the ids it does offer.
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §7</remarks>
 /// <param name="catalog">The surfaces on offer, and the query keys each accepts.</param>
 /// <param name="host">What this host can open and link to.</param>
 [McpServerToolType]

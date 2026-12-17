@@ -7,56 +7,15 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// Remembers what the shell was showing, so it reopens there instead of always
-/// defaulting to the workspace panes.
-/// <para>
-/// Its own file beside the app's other per-user settings, for the same reason
-/// <see cref="WorkingHoursSettingsStore"/> has one: what is currently on
-/// screen changes far more often than the workspace pointer <c>settings.json</c>
-/// holds.
-/// </para>
-/// <para>
-/// Holds the surface and the view names as plain strings rather than the
-/// shell's own enums, which are internal to the desktop UI project and not
-/// visible from here — the shell is the one that knows what the names mean
-/// and is the only reader of them.
-/// </para>
-/// <para>
-/// One file for both, not two, because a fresh shell instance restores them
-/// together: which takeover was open and which main view the workspace was
-/// showing under it are both "what the reader was looking at", read back in the
-/// same <c>OnInitializedAsync</c>. The side panes that once sat beside the view
-/// are gone (local ADR 0022, amendment of 2026-10-15).
-/// </para>
-/// <para>
-/// The roadmap was a takeover before it was a view, so a file from then names it
-/// as the surface. Reading such a file is where it migrates — see
-/// <see cref="Normalize"/> — and nothing here ever writes it as a surface again.
-/// </para>
-/// <para>
-/// The roadmap's Hours switch rides here too (local ADR 0019, §4): it is how the
-/// reader last had the roadmap drawn, it belongs to this device, and sync never
-/// carries it. Roadmap reads it through its own port, answered over this store. The
-/// bands the reader folded to one lane are the same kind of choice and ride beside it.
-/// </para>
-/// <para>
-/// So do the Calendar's Month | Week range, its Show tasks, plans and events boxes, and the
-/// header's repository scope, and the system tools pane's tab and host filter: each is
-/// how the reader last had a screen, kept on this device only. So is show archived
-/// (local ADR 0029, §3), whether the archived repositories are offered where they are
-/// otherwise hidden. Every key is additive and left out while at its default — the tools
-/// pane's two until it has been on a tab or a filter here, the notification centre's Group by
-/// and filters until chosen and its Show settled switch while off — so a file
-/// written before it keeps its shape and an older build reads a newer file.
-/// </para>
-/// <para>
-/// <b>A relabelled repository takes what is remembered of it along</b> (local ADR 0060
-/// §3): the repository scope, the atlas's scope and the surface in their
-/// <c>repo:</c> and <c>ghost:</c> forms, and the roadmap bands folded by alias move to
-/// the new alias. The file is this device's own, so every device re-keys its copy
-/// from the registry's alias moves.
-/// </para>
+/// Remembers what the shell was showing, and how the reader last had each screen, on
+/// this device only, so it reopens there: the surface and main view, the roadmap's
+/// Hours switch and folded bands, the Calendar's range and boxes, the repository scope,
+/// the tools pane, the notification centre's choices and show archived. Its own file,
+/// because it changes far more often than <c>settings.json</c>. Names are plain strings:
+/// the shell owns their vocabulary. Every key is left out while at its default, so a
+/// file keeps its shape across builds; <see cref="Normalize"/> migrates a roadmap surface.
 /// </summary>
+/// <remarks>Decision: local ADR 0022 §6, local ADR 0019 §4, local ADR 0029 §3, local ADR 0060 §3</remarks>
 // Reads through JsonFileStore<T>; writes stay queued, which that store's synchronous save is not.
 public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
 {
@@ -237,8 +196,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// <para>
     /// A name rather than the enum, for the reason <see cref="LastView"/> is one:
     /// this store sits below the module that owns the vocabulary. Left out of the
-    /// file while it is the default, so a file from before the Board keeps its
-    /// shape; a name the shell no longer knows is read back as Status there.
+    /// file while it is the default; a name the shell does not know is read back
+    /// as Status there.
     /// </para>
     /// </summary>
     public string BoardColumns { get; private set; }
@@ -271,7 +230,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// The header's repository scope by alias, in the order it was chosen: the first is
     /// the anchor. Empty is every repository, the scope nobody narrowed. Aliases are
-    /// kept as written; the shell drops one no longer configured when it restores them.
+    /// kept as written; the shell drops one not configured when it restores them.
     /// <para>
     /// The Brain is kept here as the reserved <see cref="BrainScope.Value"/>, the empty
     /// string, in its place (local ADR 0027, §5): no configured alias is ever empty, so
@@ -686,7 +645,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// Moves every alias the mapping names to its new one, each value mapped once, so a
     /// swap never runs one move into the other. A list that then names an alias twice
-    /// keeps it once, at the first place either held: the old alias's place when it
+    /// keeps it once, at the first place either held: the moved alias's place when it
     /// stood first, the anchor included, since both now name the same repository. The
     /// Brain's empty scope value and a surface or scope that names no repository stay.
     /// Saved once, and only when something moved. Runs on the follower's thread, under
@@ -779,23 +738,11 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
 
     /// <summary>
     /// Snapshots the choices on the caller's thread and hands the file write to the
-    /// pool (<see cref="QueuedFileWrites"/>).
-    /// <para>
-    /// The setters run on the click path — a view option, a takeover, a toggle — and
-    /// on the desktop that is the renderer's UI thread, where a synchronous write
-    /// held the press's own repaint behind the disk, or OneDrive, or a virus scan
-    /// (.devbook/design/interaction-guidelines.md#press-feedback, "No synchronous IO
-    /// on the UI thread"). The properties are the truth for this process and change
-    /// at once, so nothing that reads them waits; only the file lags.
-    /// </para>
-    /// <para>
-    /// The compare, the change, the snapshot and the enqueue all run under
-    /// <see cref="_gate"/>: the setters run on the UI thread and a relabel's re-key on the
-    /// alias follower's (local ADR 0060 §3), and without it one could drop the other's
-    /// change, or enqueue an older snapshot after a newer one. <see cref="Changed"/> is
-    /// raised after the gate is left, so no handler runs while holding it.
-    /// </para>
+    /// pool (<see cref="QueuedFileWrites"/>); only the file lags. All of it runs under
+    /// <see cref="_gate"/>, as a relabel's re-key runs on another thread;
+    /// <see cref="Changed"/> is raised after the gate is left.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#press-feedback</remarks>
     /// <param name="change">Applies the change to the properties and says whether
     /// anything changed; it runs under the gate.</param>
     /// <returns>Whether anything changed.</returns>
@@ -825,12 +772,12 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
                 // Likewise left out while the columns are the default ones.
                 BoardColumns = BoardColumns == DefaultBoardColumns ? null : BoardColumns,
                 // Left out while on, the default, so only turning it off writes a key. A
-                // stored name: never rename it without reading the old one.
+                // stored name: never rename it without reading the previous name.
                 CalendarTasksShown = CalendarTasksShown ? null : false,
                 // Left out while off, the default, so only turning it on writes a key.
                 CalendarPlansShown = CalendarPlansShown ? true : null,
                 // The same for the events box. A stored name: never rename it without
-                // reading the old one.
+                // reading the previous name.
                 CalendarEventsShown = CalendarEventsShown ? true : null,
                 // Each of these is left out while at its default, the same way.
                 CalendarRange = CalendarRange == DefaultCalendarRange ? null : CalendarRange,
@@ -839,37 +786,37 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
                 ToolsTab = ToolsTab,
                 ToolsHostFilter = ToolsHostFilter,
                 // Left out while at their defaults. All four keys are stored names: never
-                // rename them without reading the old ones.
+                // rename them without reading the previous names.
                 NotificationsGroupBy = NotificationsGroupBy,
                 NotificationsAskedBy = NotificationsAskedBy,
                 NotificationsKind = NotificationsKind,
                 NotificationsFrom = NotificationsFrom,
                 // Left out while off, the default. A stored name: never rename it without
-                // reading the old one.
+                // reading the previous name.
                 NotificationsShowSettled = NotificationsShowSettled ? true : null,
                 // Left out until the atlas has been opened here. Both keys are stored
-                // names: never rename them without reading the old ones.
+                // names: never rename them without reading the previous names.
                 AtlasReturnSurface = AtlasReturnSurface,
                 AtlasScope = AtlasScope,
                 // Left out while off, the default. The key is a stored name: never
-                // rename it without reading the old one.
+                // rename it without reading the previous name.
                 ShowArchivedRepositories = ShowArchivedRepositories ? true : null,
                 // Left out until dismissed. The key is a stored name: never rename it
-                // without reading the old one.
+                // without reading the previous name.
                 C4ZoomHintDismissed = C4ZoomHintDismissed ? true : null,
                 // Likewise left out while off, and likewise a stored name.
                 BrainHiddenShown = BrainHiddenShown ? true : null,
                 // Left out while expanded, the default. A stored name: never rename it
-                // without reading the old one.
+                // without reading the previous name.
                 FactoryPanelCollapsed = FactoryPanelCollapsed ? true : null,
                 // Left out on All, the default. A stored name: never rename it
-                // without reading the old one.
+                // without reading the previous name.
                 BrainLifeLens = BrainLifeLens,
                 // Left out on the default. A stored name: never rename it without
-                // reading the old one.
+                // reading the previous name.
                 BrainJournalSendAt = BrainJournalSendAt,
                 // Left out until the first offer. A stored name: never rename it
-                // without reading the old one.
+                // without reading the previous name.
                 RoadmapArchiveOffered = RoadmapArchiveOffered.Count == 0 ? null : [.. RoadmapArchiveOffered]
             }, JsonOptions);
 

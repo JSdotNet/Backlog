@@ -6,26 +6,12 @@ namespace JSdotNet.Domain.Results;
 /// The outcome of an operation that can fail for a reason the caller is
 /// expected to handle: <see cref="Ok"/>, or a <see cref="Results.Failure"/>
 /// carrying one <see cref="Results.Error"/> or more.
-/// Exceptions stay for genuinely exceptional situations; everything a feature
-/// slice can reasonably anticipate comes back as a result.
 /// </summary>
 /// <remarks>
-/// A C# union (app-defaults ADR 0005): read it with an exhaustive
-/// <c>switch</c> over its cases, so the compiler proves every outcome is
-/// handled — CS8509 is an error.
-/// <para>
-/// An <see cref="Results.Error"/> is not a case: it converts to a
-/// <see cref="Results.Failure"/> carrying it, as an
-/// <see cref="ImmutableArray{T}"/> of errors converts to one carrying them all
-/// (local ADR 0079 §2).
-/// </para>
-/// <code>
-/// return result switch
-/// {
-///     Ok => ...,
-///     Failure failure => ...,
-/// };
-/// </code>
+/// Read it with an exhaustive switch, <c>result switch { Ok =&gt; …, Failure failure =&gt; … }</c>;
+/// CS8509 is an error. An <see cref="Results.Error"/> is not a case: it, or an
+/// <see cref="ImmutableArray{T}"/> of errors, converts to a <see cref="Results.Failure"/> carrying it.
+/// Decision: local ADR 0079 §2
 /// </remarks>
 public union Result(Ok, Failure)
 {
@@ -57,13 +43,7 @@ public union Result(Ok, Failure)
 /// <see cref="Ok{TValue}"/>, or a <see cref="Results.Failure"/>.
 /// </summary>
 /// <remarks>
-/// <code>
-/// return result switch
-/// {
-///     Ok&lt;Entry&gt; ok => ok.Value,
-///     Failure failure => ...,
-/// };
-/// </code>
+/// Read it as <c>result switch { Ok&lt;Entry&gt; ok =&gt; ok.Value, Failure failure =&gt; … }</c>.
 /// </remarks>
 public union Result<TValue>(Ok<TValue>, Failure)
 {

@@ -10,14 +10,9 @@ namespace Backlog.Infrastructure.FileSystem;
 /// The agents' access requests (local ADR 0058 §5), in <c>mcp-access-requests.json</c> beside
 /// <c>mcp-grants.json</c> in the installation's app-data folder. Legible JSON and nothing
 /// secret: a request names a grant id, which is a label, and what the agent said about itself.
-/// <para>
-/// Read from the file on every call, written to a temporary file that then replaces it, under
-/// one lock — as <see cref="FileMcpGrantStore"/> does, for the same reasons. A file that does
-/// not parse reads as no requests and is never written over: <see cref="Add"/> and
-/// <see cref="Answer"/> throw <see cref="UnreadableMcpAccessRequestFileException"/> until the
-/// person mends or moves it. With no request read, a pending grant holds no scope and so
-/// reaches nothing: an unreadable file fails closed.
-/// </para>
+/// Read and written as <see cref="FileMcpGrantStore"/> is. A file that does not parse reads as
+/// no requests, so it fails closed, and is never written over: <see cref="Add"/> and
+/// <see cref="Answer"/> throw <see cref="UnreadableMcpAccessRequestFileException"/>.
 /// </summary>
 public sealed class FileMcpAccessRequestStore : IMcpAccessRequestStore
 {

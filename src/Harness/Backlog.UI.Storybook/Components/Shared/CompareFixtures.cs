@@ -7,27 +7,11 @@ namespace Backlog.UI.Storybook.Components.Shared;
 /// plus the ranges and commits the picker shows.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Markdown written out by hand, and nothing here reads a repository. The
-/// storybook references the component library and the service defaults and
-/// nothing else, which is what proves the library carries no domain — and the
-/// comparison components are presentational for the same reason. A fixture that
-/// shelled out to git would quietly undo both.
-/// </para>
-/// <para>
-/// The bodies are short but real: each carries a <c>meta</c> fence, a table or a
-/// code block, so the stories also prove that MarkdownView still renders every
-/// block shape correctly inside a compare wrapper. A comparison that renders
-/// paragraphs and quietly mangles tables would look fine on a fixture made only
-/// of paragraphs.
-/// </para>
-/// <para>
-/// Self-consistent on purpose, the way ProductivityFixtures is. The per-file
-/// counts shown in the file list are <em>counted from the comparison</em> rather
-/// than typed in beside it, so the "+3 −1 ±2" on a row cannot drift away from
-/// what the pane beside it draws. A fixture whose summary disagrees with its
-/// detail hides exactly the bug this view exists to surface.
-/// </para>
+/// Markdown written out by hand; nothing here reads a repository or shells out to git.
+/// Each body carries a <c>meta</c> fence, a table or a code block, so every block shape
+/// renders inside a compare wrapper. The per-file counts are counted from the comparison,
+/// never typed in, so a row's "+3 −1 ±2" cannot drift from the pane beside it.
+/// Rule: .devbook/design/README.md#living-reference-the-ui-storybook
 /// </remarks>
 internal static class CompareFixtures
 {

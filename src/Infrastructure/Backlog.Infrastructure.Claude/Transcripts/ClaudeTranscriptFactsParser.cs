@@ -7,17 +7,11 @@ namespace Backlog.Infrastructure.Claude.Transcripts;
 /// the folder and branch from the first lines that state them, how many human turns the
 /// person took, and — through <see cref="ClaudeTranscriptWork"/> — the entry point,
 /// the pull requests and the tokens per model.
-/// <para>
-/// A fold rather than a pass, so a transcript that is being written to can be read
-/// from where the last read stopped: everything a later line's meaning depends on is
-/// a field here. Most of it is order-dependent — the folder and branch are first-wins
-/// and line-counted, a message's usage is last-wins per id and its lines can straddle
-/// two reads, a pull request is first-wins per URL — so a resumed read is only right
-/// if it continues this state rather than starting a new one. <see cref="Clone"/> is
-/// what makes that safe: a reader keeps the state its last read left untouched, folds
-/// the new lines into a copy, and keeps the copy only when the read completes.
-/// </para>
 /// </summary>
+/// <remarks>
+/// A resumable fold whose fields are order-dependent: a reader folds new lines into a
+/// <see cref="Clone"/> and keeps it only when the read completes.
+/// </remarks>
 public sealed class ClaudeTranscriptFactsParser
 {
     /// <summary>How far into a transcript to look for the folder it ran in. The
@@ -112,15 +106,11 @@ public sealed class ClaudeTranscriptFactsParser
     /// The instant of this line when it is a human turn — the classification
     /// <see cref="ClaudeTranscriptEvents"/> lifts the activity record's human turns with,
     /// on the same terms: a conversation turn with a timestamp. Null for every other line.
-    /// <para>
-    /// Two substring scans before the line is parsed at all, because most lines of a
-    /// transcript are neither a user turn nor a question asked, and parsing every line of
-    /// 64 MB to count part of it is the version of this that is too slow to ship. Claude
-    /// writes compact JSON, so these are the exact bytes such a line carries; a future
-    /// format that spaced its separators would fail the filter and the count would go
-    /// absent rather than wrong.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// Two substring scans of Claude's compact JSON skip parsing most lines; a format that
+    /// spaced its separators would make the count absent, never wrong.
+    /// </remarks>
     private DateTimeOffset? HumanTurnAt(string line)
     {
         if (line.Length == 0 || line[0] is not '{') return null;

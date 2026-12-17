@@ -52,15 +52,10 @@ public sealed record GitHubPullRequest(
 
 /// <summary>
 /// The combined result of every check and commit status on a pull request's head
-/// commit — GitHub's <c>statusCheckRollup</c>, in the four answers a link can give.
-/// <para>
-/// <see cref="None"/> is its own member rather than a null: a pull request with no
-/// checks configured is a real, common state and not a failure to read one, and a
-/// link that drew "pending" for it would be promising a result that never comes.
+/// commit, GitHub's <c>statusCheckRollup</c>, in the four answers a link can give.
+/// <see cref="None"/> is no checks configured, a real state and not a failure to read.
 /// GitHub's <c>ERROR</c> folds into <see cref="Failing"/> and <c>EXPECTED</c> into
-/// <see cref="Pending"/>, because the reader's question is only ever "will this go
-/// green on its own".
-/// </para>
+/// <see cref="Pending"/>: the question is only "will this go green on its own".
 /// </summary>
 public enum GitHubCheckState
 {
@@ -80,20 +75,13 @@ public enum GitHubMergeMethod
 }
 
 /// <summary>
-/// One pull request as the merge controls need it: what state it is in, how its
-/// checks stand, and whether GitHub is already holding it for auto-merge.
-/// <para>
-/// Read in one GraphQL query rather than assembled from REST, because REST has no
-/// home for the check roll-up or the auto-merge request and no endpoint for
-/// enabling auto-merge at all. <see cref="NodeId"/> is what the mutations name the
-/// pull request by, and <see cref="PreferredMergeMethod"/> is the method they send —
-/// so reading this is everything a merge act has to know beforehand.
-/// </para>
+/// One pull request as the merge controls need it: its state, its checks, and whether
+/// GitHub holds it for auto-merge. Read in one GraphQL query, since REST has no home for
+/// the roll-up or auto-merge; <see cref="NodeId"/> is what the mutations name it by.
 /// </summary>
 /// <param name="MergeReady">GitHub's <c>mergeStateStatus</c> is <c>CLEAN</c>,
-/// <c>UNSTABLE</c> or <c>HAS_HOOKS</c>: the pull request can merge right now. GitHub
-/// refuses to queue auto-merge in exactly these states, which is why they are the
-/// ones that turn the offer into "merge now".</param>
+/// <c>UNSTABLE</c> or <c>HAS_HOOKS</c>: the pull request can merge right now, and
+/// GitHub refuses to queue auto-merge, so the offer reads "merge now".</param>
 /// <param name="PreferredMergeMethod">The first method the repository allows, in the
 /// order its merge button lists them: merge commit, then squash, then rebase.</param>
 public sealed record GitHubPullRequestStatus(
@@ -122,31 +110,21 @@ public sealed record GitHubPullRequestStatus(
 }
 
 /// <summary>
-/// One open pull request as the pull requests list shows it: where it lives, whose
-/// it is, which branch it would merge where, and everything the three acts on that
-/// list — update the branch, mark it ready, merge it — have to know beforehand.
-/// <para>
-/// Its own record rather than a wider <see cref="GitHubPullRequestStatus"/>, because
-/// that one is what an entry's link reads about a pull request somebody already
-/// recorded, and its every field is something a merge act needs. The list asks a
-/// different question — which pull requests are there at all — and the head branch,
-/// the author and the distance from the base are its answer, not a merge's. The two
-/// meet in <see cref="ToStatus"/>, so the merge acts are written once.
-/// </para>
+/// One open pull request as the pull requests list shows it: where it lives, whose it
+/// is, which branch it would merge where, and what the list's acts (update the branch,
+/// mark it ready, merge it) need beforehand. Its own record beside
+/// <see cref="GitHubPullRequestStatus"/>; the two meet in <see cref="ToStatus"/>.
 /// </summary>
 /// <param name="HeadSha">The head commit, sent back as <c>expected_head_sha</c> when
-/// the branch is updated so GitHub refuses rather than merges into a branch that
-/// moved since it was read.</param>
+/// the branch is updated, so GitHub refuses rather than merges into a moved branch.</param>
 /// <param name="ViewerDidAuthor">Whether the account this repository is read as
-/// opened it — GitHub's own answer, per repository, so "mine" means the identity the
-/// repository is bound to rather than a login this app would have to guess.</param>
+/// opened it: GitHub's own answer, per repository.</param>
 /// <param name="MergeReady">As <see cref="GitHubPullRequestStatus.MergeReady"/>.</param>
 /// <param name="IsBehind">GitHub's <c>mergeStateStatus</c> is <c>BEHIND</c>: the base
-/// branch moved on and the repository requires the head to be up to date, which is
-/// the state "Update branch" exists for.</param>
+/// moved on and the repository requires the head to be up to date.</param>
 /// <param name="HasConflicts"><c>mergeStateStatus</c> is <c>DIRTY</c>, or
-/// <c>mergeable</c> is <c>CONFLICTING</c>. Both, because GitHub computes the merge
-/// state lazily and a list read can carry the one before the other.</param>
+/// <c>mergeable</c> is <c>CONFLICTING</c>; both, because GitHub computes the merge
+/// state lazily and a list read can carry one before the other.</param>
 /// <param name="MergeStateStatus">GitHub's word, verbatim, for the title of the
 /// status cell; null where GitHub did not say.</param>
 public sealed record GitHubOpenPullRequest(
@@ -313,18 +291,13 @@ public sealed record GitHubPullRequestListing(
 }
 
 /// <summary>
-/// One merged pull request as the pull requests list's "Recently merged" view shows
-/// it: where it lives, whose it is, which branch went where, and when and by whom it
-/// was merged.
-/// <para>
-/// Its own record rather than a <see cref="GitHubOpenPullRequest"/> with a merge time,
-/// because nearly everything that one carries — the checks, the merge state, the node
-/// id and the head commit — is what an act on an open pull request needs, and a merged
-/// one has no act left.
-/// </para>
+/// One merged pull request as the pull requests list's "Recently merged" view shows it:
+/// where it lives, whose it is, which branch went where, and when and by whom it was
+/// merged. Its own record, because what <see cref="GitHubOpenPullRequest"/> carries
+/// beyond that serves acts on an open pull request, and a merged one has none left.
 /// </summary>
 /// <param name="ViewerDidAuthor">As <see cref="GitHubOpenPullRequest.ViewerDidAuthor"/>.</param>
-/// <param name="MergedByLogin">Who merged it; null where GitHub no longer knows the
+/// <param name="MergedByLogin">Who merged it; null where GitHub does not know the
 /// account.</param>
 public sealed record GitHubMergedPullRequest(
     int Number,
@@ -364,21 +337,18 @@ public sealed record GitHubCheckCounts(int Passed, int Failed, int Pending)
 }
 
 /// <summary>
-/// One check on a head commit: a check run, or a commit status another service set.
-/// <para>
-/// The state is read the way <see cref="GitHubCheckCounts"/> counts: a run that has
-/// not completed is <see cref="GitHubCheckState.Pending"/>; one that succeeded, was
-/// neutral or was skipped is <see cref="GitHubCheckState.Passing"/>; one that failed,
-/// errored, timed out, was cancelled, wants action or never started is
-/// <see cref="GitHubCheckState.Failing"/>. Never <see cref="GitHubCheckState.None"/>.
-/// </para>
+/// One check on a head commit: a check run, or a commit status another service set. Its
+/// state is read as <see cref="GitHubCheckCounts"/> counts: not completed is
+/// <see cref="GitHubCheckState.Pending"/>; succeeded, neutral or skipped is
+/// <see cref="GitHubCheckState.Passing"/>; failed, errored, timed out, cancelled, wanting
+/// action or never started is <see cref="GitHubCheckState.Failing"/>; never
+/// <see cref="GitHubCheckState.None"/>.
 /// </summary>
 /// <param name="Name">The check run's name, or the commit status's context.</param>
-/// <param name="Duration">From start to completion, for a check run that has completed;
-/// null for one still running and for a commit status, which records only when it was
-/// set.</param>
-/// <param name="Url">Where the check's own page is — the run's details, or the status's
-/// target — or null where it names none.</param>
+/// <param name="Duration">From start to completion, for a completed check run; null for
+/// one still running and for a commit status, which records only when it was set.</param>
+/// <param name="Url">The check's own page (the run's details, or the status's target),
+/// or null where it names none.</param>
 /// <param name="WorkflowRunId">The GitHub Actions workflow run the check run belongs to;
 /// null for a check run another app made and for every commit status.</param>
 public sealed record GitHubCheck(
@@ -421,15 +391,12 @@ public sealed record GitHubReviewSummary(GitHubReviewState Decision, int Approva
     public static GitHubReviewSummary None { get; } = new(GitHubReviewState.None, 0, 0);
 
     /// <summary>
-    /// The approving reviews the base branch requires before a merge: the larger of
-    /// its branch protection rule's <c>requiredApprovingReviewCount</c> (where that
-    /// rule requires approving reviews at all) and every pull request rule a ruleset
-    /// applies to it. Null where no rule asks for an approval, where the branch is
-    /// gone, where the token could not read the rules, and for every read that does not
-    /// ask — the adapter's open and pinned lists ask through
-    /// <see cref="IGitHubClient.ReadRequiredApprovalsAsync"/>. Zero is never
-    /// reported: a rule requiring no approval is no rule for this count. An init
-    /// property, so every construction written before it reads as no rule.
+    /// The approving reviews the base branch requires before a merge: the larger of its
+    /// branch protection rule's <c>requiredApprovingReviewCount</c> (where that rule
+    /// requires approving reviews) and every pull request rule a ruleset applies to it.
+    /// Null where no rule asks for an approval, the branch is gone, the token could not
+    /// read the rules, or the read does not ask (the open and pinned lists ask through
+    /// <see cref="IGitHubClient.ReadRequiredApprovalsAsync"/>). Never zero.
     /// </summary>
     public int? Required { get; init; }
 
@@ -491,15 +458,12 @@ public sealed record GitHubIssueSnapshot(
         ?? PullRequests.FirstOrDefault();
 }
 
-/// <summary>
-/// One issue as the issue search answers it — what the GitHub connector turns into
-/// a linked task's item.
-/// </summary>
+/// <summary>One issue as the issue search answers it, which the GitHub connector turns
+/// into a linked task's item.</summary>
 /// <param name="NodeId">GitHub's global id for the issue. Stable across a transfer
 /// or a rename, which the number and the repository are not.</param>
-/// <param name="StateReason">Why a closed issue closed — <c>completed</c>,
-/// <c>not_planned</c>, <c>duplicate</c> — or null, which an issue closed before
-/// GitHub recorded reasons answers with.</param>
+/// <param name="StateReason">Why a closed issue closed (<c>completed</c>,
+/// <c>not_planned</c>, <c>duplicate</c>), or null where GitHub recorded none.</param>
 /// <param name="AssigneeLogin">The first assignee's login, or null.</param>
 /// <param name="Labels">The label names, as GitHub spells them.</param>
 public sealed record GitHubSearchedIssue(

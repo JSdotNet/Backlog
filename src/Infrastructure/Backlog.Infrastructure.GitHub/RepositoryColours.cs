@@ -1,19 +1,11 @@
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// Which identity hue each configured repository wears.
-/// <para>
-/// One algorithm, in one place, because four surfaces read the answer — the header
-/// filter, the roadmap band, an entry row and an agent session row — and the same
-/// project has to be the same colour on all of them.
-/// <c>.devbook/design/color-scheme.md#band-identity-tokens</c> says so in as many words: a
-/// surface that worked its own hue out would be a second identity for the same thing.
-/// </para>
-/// <para>
-/// A number, never a colour. This says <em>which</em> of the sanctioned hues; the
-/// values belong to the stylesheet and nothing here ever sees one.
-/// </para>
+/// Which identity hue each configured repository wears, as a number naming one of the
+/// sanctioned hues, never a colour value. One algorithm in one place, because every
+/// surface that shows a repository has to show it in the same colour.
 /// </summary>
+/// <remarks>Rule: .devbook/design/color-scheme.md#band-identity-tokens</remarks>
 public static class RepositoryColours
 {
     /// <summary>How many hues the design system sanctions. Stated here because this is

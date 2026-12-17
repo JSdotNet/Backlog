@@ -30,15 +30,9 @@ public sealed record GitHubActivityBaseline(IReadOnlyList<ActivityBlockCounts> B
 
 /// <summary>
 /// Counts, and nothing else: how much was merged and closed in each of a series of
-/// time blocks.
-/// <para>
-/// Deliberately a different port from <see cref="IGitHubActivityClient"/> rather
-/// than a mode of it. That one answers "which pull requests, and what happened
-/// inside them", which costs a page walk plus several calls per pull request and is
-/// therefore affordable only over a recent window. This one answers "how many", at
-/// two calls per block per owner regardless of how many pull requests the block
-/// holds, which is what makes a year of history drawable at all.
-/// </para>
+/// time blocks. A port apart from <see cref="IGitHubActivityClient"/>, whose per-pull
+/// request walk is affordable only over a recent window; this costs two calls per
+/// block per owner, so a year can be drawn.
 /// </summary>
 public interface IGitHubActivityBaselineClient
 {
@@ -58,28 +52,9 @@ public interface IGitHubActivityBaselineClient
 /// <c>total_count</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <strong>Search is the right tool here, and the comment in
-/// <c>GitHubActivityClient.ReadPullRequestsAsync</c> rejecting it is not being
-/// contradicted.</strong> That comment rejects search for <em>listing</em>, and
-/// both of its objections are about the results array: search caps at a thousand
-/// hits with no way to tell that it did, and its index lags behind by up to a
-/// minute. Neither bites a historical count. The cap applies to the rows search
-/// will hand back, not to <c>total_count</c>, which is exact and comes with
-/// <c>incomplete_results: false</c> — verified live against a repository well past
-/// a thousand matches. And index lag is a fact about the last minute, while every
-/// block here closed days or weeks ago. So please do not "fix" this back to the
-/// list endpoints: doing so would turn two calls per block into a page walk over
-/// the entire history of the repository.
-/// </para>
-/// <para>
-/// One query per owner rather than one query for everything. A single query naming
-/// repositories under two owners has to be authenticated by one credential, and no
-/// credential is guaranteed to satisfy both — the result would not be an error, it
-/// would be a count silently missing whichever repositories that credential cannot
-/// see. Split, each query goes out on the identity <c>GitHubSettings.AccountForPath</c>
-/// binds to its owner.
-/// </para>
+/// Search is right for a count: its thousand-hit cap and minute of index lag bite a
+/// listing, not an exact <c>total_count</c> over blocks long closed; the list endpoints
+/// would be a page walk. One query per owner, so each goes out on that owner's identity.
 /// </remarks>
 public sealed class GitHubActivityBaselineClient(IGitHubTransport transport) : IGitHubActivityBaselineClient
 {

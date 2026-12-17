@@ -10,6 +10,7 @@ namespace JSdotNet.Domain.Testing;
 /// passes only when the verdict is <see cref="ProofVerdict.Proven"/>. Both carry the trait
 /// <c>proves</c> set to the rule id.
 /// </summary>
+/// <remarks>Decision: local ADR 0079 §4</remarks>
 /// <param name="ruleId">The id of the rule the test proves, <c>&lt;context&gt;.&lt;aggregate&gt;.&lt;rule&gt;</c>.</param>
 /// <param name="sourceFilePath">Filled in by the compiler.</param>
 /// <param name="sourceLineNumber">Filled in by the compiler.</param>
@@ -42,11 +43,9 @@ public sealed class ProofFactAttribute(
 
     /// <summary>
     /// The <c>RuleAdapter</c> the test drives, when it proves the rule at a form's
-    /// <c>[Rule&lt;TAdapter&gt;]</c> rather than at the aggregate. The knockout still disables the
-    /// rule's guard, so the proof fails while the adapter asks it and passes — VACUOUS — once
-    /// the adapter stops asking. The rule-off case checks that the adapter asks
-    /// <see cref="RuleId"/>, and <see cref="RuleCoverageGate"/> counts the proof for the adapter
-    /// as well as for the rule.
+    /// <c>[Rule&lt;TAdapter&gt;]</c> rather than at the aggregate; null for a proof at the aggregate.
+    /// The rule-off case checks that the adapter asks <see cref="RuleId"/>, and
+    /// <see cref="RuleCoverageGate"/> counts the proof for the adapter as well as the rule.
     /// </summary>
     /// <example>
     /// <code>

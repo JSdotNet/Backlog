@@ -1,10 +1,10 @@
 namespace JSdotNet.Domain.Rules;
 
 /// <summary>
-/// Declares the named rules an aggregate enforces (local ADR 0079). Declare each once,
-/// as a <c>static readonly</c> field, so a chapter, the rule and its proving test share
-/// one id.
+/// Declares the named rules an aggregate enforces. Declare each once, as a
+/// <c>static readonly</c> field, so a chapter, the rule and its proving test share one id.
 /// </summary>
+/// <remarks>Decision: local ADR 0079 §3</remarks>
 /// <example>
 /// <code>
 /// public static readonly Guard&lt;(EntryStatus From, EntryStatus To)&gt; StatusLifecycle =

@@ -3,20 +3,14 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// The Repository Registry's rules the store enforces, one per invariant of
-/// <c>.devbook/domain/repositories/domain.invariants.md</c> whose <c>Enforced at:</c> names
-/// <see cref="GitHubSettingsStore"/> (local ADR 0079). The registry has no aggregate class — it
-/// is the store's two documents — so each rule sits on the store, and the one
-/// <see cref="GitHubSettings"/> answers sits there. Each id is the chapter's <c>rule:</c> and the
-/// <c>[ProofFact]</c> that proves it.
-/// <para>
-/// The store's mutators return a <see cref="Result"/> (local ADR 0079 §3): a guard's refusal is
-/// the guard's own <see cref="Error"/>, its code the rule id and its <see cref="Error.Message"/>
-/// the sentence the settings screen shows — <see cref="LastActiveRepository"/> for
-/// <see cref="LastActiveRepositoryStays"/>. Every other refusal is an <see cref="Error"/> with a
-/// <c>repositories.*</c> code of its own and the sentence the store always gave.
-/// </para>
+/// The Repository Registry's rules the store enforces, one per invariant whose
+/// <c>Enforced at:</c> names <see cref="GitHubSettingsStore"/>: the registry has no
+/// aggregate class, so each rule sits on the store, its id the chapter's <c>rule:</c>.
+/// A guard's refusal is the guard's own <see cref="Error"/>, its message the sentence
+/// the settings screen shows; every other refusal of a mutator has a
+/// <c>repositories.*</c> code of its own.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/repositories/domain.invariants.md#repository-registry (local ADR 0079 §3)</remarks>
 public sealed partial class GitHubSettingsStore
 {
     /// <summary>

@@ -8,38 +8,15 @@ using ModelContextProtocol.Server;
 namespace Backlog.Infrastructure.Mcp;
 
 /// <summary>
-/// The delivery surface's arguments, read against the tool's own input schema
-/// before the SDK binds them.
-/// <para>
-/// <b>Why before.</b> The SDK answers every exception but an
-/// <see cref="McpException"/> with "An error occurred invoking '&lt;tool&gt;'." and
-/// nothing else, and both ways binding fails are other exceptions: a required
-/// argument left out is an <see cref="ArgumentException"/>, an argument of the
-/// wrong JSON kind a <see cref="JsonException"/>. An execute-plan worker that sent
-/// <c>start_run</c> its stages as a string and no worktree got that sentence back
-/// twice and could correct neither. Read here, both are refused by the argument's
-/// name, as the one exception whose message the SDK hands the client.
-/// </para>
-/// <para>
-/// <b>Why tolerant of one shape.</b> Agents send a structured argument as the JSON
-/// text of it often enough — <c>"stages": "[\"Scope\",…]"</c>, <c>"stageIndex":
-/// "3"</c> — that refusing it costs a run its record over a quoting choice. A string
-/// sent where the schema asks for anything but a string is parsed, and kept when
-/// what it encodes is the kind asked for. Nothing else is coerced: a string that
-/// encodes some other kind, or no JSON at all, is refused by name.
-/// </para>
-/// <para>
-/// <b>Why read off the schema.</b> The schema is what <c>tools/list</c> told the
-/// caller, built by the SDK from the method's parameters. Reading the same document
-/// keeps this check from becoming a second list of parameters to drift from
-/// <c>SurfaceTools</c>'s signatures.
-/// </para>
-/// <para>
-/// <b>Why only the surface.</b> Its callers are flows, which compose these calls
-/// from the engine's contract rather than from the live schema, and lose the run's
-/// record when one fails. Every other group keeps the SDK's binding unchanged.
-/// </para>
+/// The delivery surface's arguments, read against the tool's own input schema before the
+/// SDK binds them, so a missing or wrong-kind argument is refused by name as an
+/// <see cref="McpException"/>. A string sent where the schema asks for another kind is
+/// parsed and kept when it encodes that kind; nothing else is coerced.
 /// </summary>
+/// <remarks>
+/// The SDK answers other binding exceptions with a generic sentence a flow cannot correct.
+/// Read off the <c>tools/list</c> schema so it cannot drift from <c>SurfaceTools</c>.
+/// </remarks>
 public static class ToolArguments
 {
     /// <summary>

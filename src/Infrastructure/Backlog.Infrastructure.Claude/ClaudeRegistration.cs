@@ -12,17 +12,12 @@ public static class ClaudeRegistration
     /// <summary>
     /// Registers everything Claude usage reporting needs, each once. Safe to call
     /// unconditionally: the clients report themselves unavailable until an Admin API
-    /// key is configured, and the <c>usage-metrics</c> feature decides whether
-    /// anything asks them.
-    /// <para>
-    /// The settings file and the cache folder are the host's to say: the installed
-    /// app keeps its settings per user, and a development host keeps its own copy so
-    /// a session there never rewrites the real one. The cache folder arrives as a
-    /// delegate over the provider because the workspace that names it is not this
-    /// project's to see; it is read per call, so settled days land wherever the
-    /// workspace says at the time.
-    /// </para>
+    /// key is configured. The host names the settings file and the cache folder.
     /// </summary>
+    /// <remarks>
+    /// The cache folder is a delegate read per call because the workspace that names
+    /// it is not this project's to see.
+    /// </remarks>
     public static IServiceCollection AddClaude(
         this IServiceCollection services,
         Func<IServiceProvider, ClaudeSettingsStore> settings,

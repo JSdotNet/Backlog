@@ -12,39 +12,10 @@ namespace Backlog.UI.Storybook.Components.Shared;
 /// and annotated.
 /// </summary>
 /// <remarks>
-/// <para>
-/// One entry rather than a fresh set per page. The whole argument of this section
-/// is that the same six acts and the same reference shapes hold across a backlog
-/// entry, a devbook chapter and a roadmap bar, and five pages inventing five
-/// unrelated fixtures would quietly undercut it — a reader could not tell whether
-/// the density page and the actions page were showing the same acts collapsing or
-/// two different sets that happen to look alike.
-/// </para>
-/// <para>
-/// A provider is set here only where work crosses out of the application. The
-/// three AI acts and the proposals they produce carry none, because "Ask AI",
-/// "Resolve comments with AI" and "Rewrite part with AI" are this product's own
-/// features and a Claude or Copilot logo on one would be the sample claiming a
-/// hand-off that never happened. The acts that do hand a section to an outside
-/// session, the sessions that come back, and the proposals written in them carry
-/// the provider they belong to. Getting that backwards in a fixture is how a
-/// storybook teaches the wrong rule.
-/// </para>
-/// <para>
-/// No clock and no <c>Random</c>. Every timestamp here is a preformatted string
-/// because <c>IntegrationReading.AsOf</c> and <c>AiProposal.Timestamp</c> are
-/// preformatted by design — the library holds no clock, so the fixture holds no
-/// clock either, and a screenshot taken today compares with one taken next month.
-/// </para>
-/// <para>
-/// Nothing here calls into the library's internals. <c>IntegrationStates</c> is
-/// <c>internal</c>, so every sentence a story quotes back — "GitHub is not
-/// connected", the four remedy labels — is written out where it is shown rather
-/// than read out of the mapper. That is a real cost: the storybook can restate a
-/// sentence the library later changes. It is accepted because the alternative is
-/// an <c>InternalsVisibleTo</c> for a harness, which would make the library's
-/// private vocabulary part of its contract.
-/// </para>
+/// One entry for all five pages; no clock and no <c>Random</c>. Quoted sentences are written
+/// out because <c>IntegrationStates</c> is <c>internal</c>, and an <c>InternalsVisibleTo</c>
+/// for a harness would make its vocabulary part of the library's contract.
+/// Rule (provider marks): .devbook/design/color-scheme.md#integration-roles
 /// </remarks>
 internal static class IntegrationFixtures
 {

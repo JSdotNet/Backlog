@@ -181,7 +181,7 @@ The comparison pane's scroll region is named “{file}, {before} to {after}”, 
 
     /// <summary>Changing the range invalidates the file selection: the path that
     /// was chosen may not be in the new list, and a stale selection would leave
-    /// the comparison pane showing a file the list beside it no longer offers.</summary>
+    /// the comparison pane showing a file the list beside it does not offer.</summary>
     private void OnScopeChanged(string? scopeId)
     {
         _scopeId = scopeId;

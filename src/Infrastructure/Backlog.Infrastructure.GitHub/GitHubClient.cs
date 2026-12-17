@@ -97,13 +97,10 @@ public interface IGitHubClient
     /// The approving reviews each named branch of one repository requires before a merge
     /// (<see cref="GitHubReviewSummary.Required"/>), keyed by branch name: a value of null
     /// is a branch whose rules were read and ask for none. A branch whose rules could not
-    /// be read — gone, or refused to the token — is left out, so a caller can tell "none
-    /// required" from "not read". What the Pull requests list asks once per base branch
-    /// rather than once per row, beside its list read, which stays as it is.
-    /// <para>
-    /// A default body that reads nothing, for the reason <see cref="ListOpenPullRequestsAsync"/>
-    /// has one: a client that cannot read the rules leaves every row without a verdict.
-    /// </para>
+    /// be read (gone, or hidden from the token) is left out, so a caller can tell "none
+    /// required" from "not read". Asked once per base branch, not once per row.
+    /// The default body reads nothing, so a client that cannot read the rules leaves
+    /// every row without a verdict.
     /// </summary>
     Task<IReadOnlyDictionary<string, int?>> ReadRequiredApprovalsAsync(
         GitHubRepositoryRef repository,
@@ -160,14 +157,8 @@ public interface IGitHubClient
     /// The repository's open issues carrying <paramref name="label"/>, through the
     /// repository's own issue listing — <c>repos/{owner}/{name}/issues?labels=</c> — so a
     /// repository with a thousand open issues answers with the handful that matter.
-    /// <para>
-    /// Not through search, on purpose. Search shares thirty requests a minute across every
-    /// search the app makes, and answers "Validation Failed" (422) for a <c>repo:</c>
-    /// qualifier naming a repository the credential cannot see; the listing counts against
-    /// the core limit and fails as the plain not-found it is. Its path routes to the
-    /// repository's account as every <c>repos/</c> call does. A default body for the
-    /// reason <see cref="SearchIssuesAsync"/> has one.
-    /// </para>
+    /// Not search: it shares thirty requests a minute app-wide and answers 422 for a
+    /// <c>repo:</c> it cannot see, where the listing fails as a plain not-found.
     /// </summary>
     Task<GitHubIssueSearchRead> ListOpenIssuesWithLabelAsync(
         GitHubRepositoryRef repository,
@@ -189,18 +180,10 @@ public interface IGitHubClient
     /// <summary>
     /// The commit that added <paramref name="path"/> to the repository's default
     /// branch — the oldest one GitHub lists for the path — and the pull request it
-    /// belongs to. What the devbook import keys a decision record by, because the
-    /// record's Markdown does not say which pull request it was decided in.
-    /// <para>
-    /// A result, never a throw: <see cref="GitHubPathAdditionRead.Addition"/> is
-    /// null when the default branch has no history for the path or one the lookup
-    /// cannot settle (<see cref="GitHubPathAdditionRead.Unanswered"/> says which), and
-    /// <see cref="GitHubPathAddition.PullRequest"/> null when the commit belongs to
-    /// no pull request; anything GitHub or the network refused is
-    /// <see cref="GitHubPathAdditionRead.Failure"/>. A default body that answers
-    /// "not read", for the reason <see cref="GetPullRequestAsync"/> has one.
-    /// </para>
+    /// belongs to. A result, never a throw; <see cref="GitHubPathAdditionRead"/> says what
+    /// each outcome means. The default body answers "not read".
     /// </summary>
+    /// <remarks>Term: .devbook/domain/devbook/domain.md#devbook-subject</remarks>
     Task<GitHubPathAdditionRead> FindPathAdditionAsync(
         GitHubRepositoryRef repository,
         string path,
@@ -425,17 +408,10 @@ public sealed partial class GitHubClient(IGitHubTransport transport, TimeProvide
     /// <summary>
     /// The list query: every open pull request's state, head-commit check roll-up and
     /// auto-merge request at once, plus the branches, the author, and the merge state's
-    /// other answers. The repository's merge settings ride along because the method an
-    /// auto-merge request is made with has to be one the repository allows, and asking
-    /// in the same round trip keeps "read, then act" to one read.
-    /// <para>
-    /// Fifty, most recently updated first, read as pages of
-    /// <see cref="OpenPullRequestPageSize"/>. A repository with more open pull requests
-    /// than that has a queue nobody reads row by row, and the ones at the top are the
-    /// ones that moved. The pages are for GitHub's sake, not the reader's: fifty rows of
-    /// these fields in one request take about ten seconds on a busy repository, which is
-    /// where GitHub gives up on a GraphQL query and answers 502 or 504.
-    /// </para>
+    /// other answers, with the repository's allowed merge methods so "read, then act" is
+    /// one read. Fifty, most recently updated first, in pages of
+    /// <see cref="OpenPullRequestPageSize"/>: fifty rows in one request take about ten
+    /// seconds on a busy repository, where GitHub gives up with a 502 or 504.
     /// </summary>
     private const string OpenPullRequestsQuery = $$"""
         query($owner: String!, $name: String!, $first: Int!, $after: String) {
@@ -457,34 +433,11 @@ public sealed partial class GitHubClient(IGitHubTransport transport, TimeProvide
     /// <summary>
     /// What the list reads of each pull request, the open list and the pinned read
     /// alike, so a pinned row and a listed one carry the same facts.
-    /// <para>
-    /// The check counts are read under their own alias, <c>checkCounts</c>, rather
-    /// than beside <c>state</c> in the one roll-up selection: GitHub answers a
-    /// <c>state</c> selected together with <c>contexts</c> pessimistically, counting
-    /// runs a later run superseded, and the state is what the merge acts trust. A token
-    /// refused the contexts is refused them under that alias, which
-    /// <see cref="OnlyTheListsExtraFactsWereRefused"/> reads around.
-    /// </para>
-    /// <para>
-    /// The same alias lists the checks one by one, after the counts: each check run
-    /// with its state, its times and, for a GitHub Actions run, the workflow run Re-run
-    /// failed names; each commit status with its context and state. Up to
-    /// <see cref="HeadCheckLimit"/>, and the counts cover the rest — except where a
-    /// failed check lies past them, which <see cref="WithUnlistedFailuresAsync"/> pages
-    /// in so Re-run failed sees every failed run.
-    /// </para>
-    /// <para>
-    /// Twenty labels, twenty reviews, twenty review requests and ten closing issues per
-    /// pull request: a list row shows a handful of each, and a page of these —
-    /// 25 × (20 + 20 + 20 + 10 + 50 checks) nodes — stays well inside GitHub's node
-    /// limit. <c>writersOnly</c> keeps the reviews to people whose review counts
-    /// towards the merge.
-    /// </para>
-    /// <para>
-    /// The review requests are read only for whether one names the viewer as a
-    /// <c>User</c> (<c>isViewer</c>); a request to a team carries no <c>isViewer</c>, so
-    /// a team the viewer is in does not count.
-    /// </para>
+    /// Checks sit under their own alias, <c>checkCounts</c>, because a <c>state</c> selected
+    /// with <c>contexts</c> counts superseded runs; <see cref="OnlyTheListsExtraFactsWereRefused"/>
+    /// reads around its refusal, and <see cref="WithUnlistedFailuresAsync"/> pages in failures
+    /// past <see cref="HeadCheckLimit"/>. Twenty labels, reviews and requests and ten issues keep
+    /// a page inside GitHub's node limit; a request counts only when it names the viewer.
     /// </summary>
     private const string ListedPullRequestFields = $$"""
         id

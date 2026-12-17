@@ -6,20 +6,9 @@ namespace Backlog.Infrastructure.GitHub;
 /// <summary>
 /// The token route's <see cref="HttpClient"/> registration, in one place both
 /// hosts call so the pipeline on it cannot drift between the desktop app and the
-/// web harness.
-/// <para>
-/// The host's <c>AddServiceDefaults()</c> puts the standard resilience pipeline
-/// on every client with the defaults meant for a service talking to a service:
-/// retries on 5xx, 408, 429 and timeouts for every method, ten seconds an
-/// attempt, thirty in all. Neither half fits GitHub's calls. This client carries
-/// writes that are not safe to send twice — <c>POST</c> an issue, <c>POST</c> a
-/// ref, the backup's <c>PUT</c> of a whole database — and a 502 on one of those
-/// does not say the write did not land. And that backup <c>PUT</c> and a branch
-/// snapshot download are megabytes, not the small answer ten seconds is sized
-/// for. So this client takes that pipeline off and puts its own on: retries for
-/// reads only, and budgets sized for the largest transfer rather than the
-/// typical call.
-/// </para>
+/// web harness. It replaces <c>AddServiceDefaults()</c>'s standard pipeline: writes
+/// here are not safe to send twice, so only reads retry, and the budgets fit a
+/// megabytes-long database <c>PUT</c> or snapshot download rather than a typical call.
 /// </summary>
 public static class GitHubHttpRegistration
 {

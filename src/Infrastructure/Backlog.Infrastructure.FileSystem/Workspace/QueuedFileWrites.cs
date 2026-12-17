@@ -4,14 +4,9 @@ namespace Backlog.Infrastructure.FileSystem;
 /// The pool writer the shell's own stores hand their file writes to, so that none is
 /// written on the click path — <see cref="ShellNavigationStore"/> and
 /// <see cref="ShellWindowStore"/>.
-/// <para>
-/// The JSON is taken by the caller, in call order, and the writer only ever writes the
-/// newest snapshot it holds, so the last value set is the last one written however the
-/// writes interleave. One writer per file, shared by every store on it, so two stores on
-/// one path — a shell remounted, a test restarting — cannot land their writes out of
-/// order, and a store constructed on a path can wait for the writes still queued for it
-/// before it reads.
-/// </para>
+/// The writer writes only the newest snapshot, so the last value set is the last written.
+/// One writer per file, shared by every store on that path, so writes never land out of
+/// order and a new store can wait for the queued ones before it reads.
 /// </summary>
 internal static class QueuedFileWrites
 {

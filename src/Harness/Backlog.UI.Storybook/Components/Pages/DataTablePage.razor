@@ -271,15 +271,13 @@ Two lines rather than one, because “no rows” and “no rows yet, and here is
 
     /// <summary>
     /// A row of the kind this component was built for, declared here rather than
-    /// imported. The storybook renders the library with nothing behind it — no app,
-    /// no module, no cloud — so a story that reached for the real session record
-    /// would be the one thing this host is not allowed to do.
+    /// imported: the storybook renders the library with no app, module or cloud
+    /// behind it.
     /// </summary>
     /// <param name="From">The machine that recorded this run, where it was not this
-    /// one. Null for a row read locally, which is every row but the two in
-    /// <see cref="Elsewhere"/> — and null rather than an empty string, so "read here"
-    /// and "reported by a machine that did not name itself" stay two different
-    /// answers.</param>
+    /// one; null for a row read locally (every row but the two in
+    /// <see cref="Elsewhere"/>), never empty, so "read here" and "a machine that did
+    /// not name itself" stay apart.</param>
     private sealed record Run(
         string Id,
         string Title,

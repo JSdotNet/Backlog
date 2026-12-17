@@ -38,10 +38,8 @@ public sealed class Effect
     }
 
     /// <summary>
-    /// Applies the rule's change to a value and returns the changed value: what
-    /// <paramref name="change"/> returns, or <paramref name="value"/> as it was when the rule
-    /// makes no change. Use it where the change replaces a value, such as a record updated
-    /// with <c>with</c>, rather than mutating an object. Pass a <c>static</c> lambda, as for
+    /// Applies the rule's change to a value that is replaced rather than mutated, such as a
+    /// record updated with <c>with</c>. Pass a <c>static</c> lambda, as for
     /// <see cref="Apply{TState, TArg}(TState, TArg, Action{TState, TArg})"/>.
     /// </summary>
     /// <typeparam name="T">The value the change replaces.</typeparam>
@@ -49,7 +47,8 @@ public sealed class Effect
     /// <param name="value">The value before the change.</param>
     /// <param name="argument">The input the change needs.</param>
     /// <param name="change">The change: the value after it.</param>
-    /// <returns>The value after the change.</returns>
+    /// <returns>What <paramref name="change"/> returns, or <paramref name="value"/> as it was when the
+    /// rule makes no change.</returns>
     public T Apply<T, TArg>(T value, TArg argument, Func<T, TArg, T> change)
     {
         ArgumentNullException.ThrowIfNull(change);

@@ -6,18 +6,13 @@ using Backlog.Modules.Events.DomainModels;
 namespace Backlog.Desktop.WebHarness;
 
 /// <summary>
-/// A geocoder for this harness that answers from a fixed table of towns, so an address saved, or
-/// looked up with Look up now, gets an answer with no Azure Maps key and no network (local ADR
-/// 0061). The harness registers it in place of the Azure Maps adapter, with
-/// <see cref="HarnessEventMapTiles"/> for the tiles, when <see cref="ConfigurationKey"/> is true.
-/// Its Development settings turn that on.
-/// <para>
-/// Only the town is read, compared without case or accents. A town in <see cref="Towns"/> is
-/// Placed at that town's centre. <see cref="OfflineTown"/> gets no answer back, as an offline or
-/// failed call would, so the "nothing was looked up" path can be driven. Anything else, an address
-/// with no town included, is Address not found.
-/// </para>
+/// A geocoder for this harness that answers from a fixed table of towns, with no Azure Maps key
+/// and no network; registered in place of the Azure Maps adapter while
+/// <see cref="ConfigurationKey"/> is true. Only the town is read, without case or accents: a town
+/// in <see cref="Towns"/> is Placed at its centre, <see cref="OfflineTown"/> gets no answer, as a
+/// failed call would, and anything else is Address not found.
 /// </summary>
+/// <remarks>Decision: local ADR 0061</remarks>
 public sealed class HarnessAddressGeocoder : IAddressGeocoder
 {
     /// <summary>The configuration value that swaps this geocoder and the local tiles in.</summary>

@@ -9,14 +9,9 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// <summary>
 /// The change journal's read side (local ADR 0071 §2) over one database: the
 /// <c>change_sets</c> newest first, and per change set the documents its
-/// <c>revisions</c> name, each read as the text it was before and the text it is now.
-/// <para>
-/// Each revision reads the way the <see cref="SqliteJournalledKind"/> its owner
-/// registered says — a task as its entry text, the same text the pane and
-/// <c>read_item</c> show, so the two sides compare as a person reads an entry. A kind
-/// with no text of its own, or none registered, is shown as its stored fields, one per
-/// line.
-/// </para>
+/// <c>revisions</c> name, each read as the text it was before and the text it is now —
+/// as its registered <see cref="SqliteJournalledKind"/> says (a task as its entry text),
+/// or as its stored fields, one per line, when the kind has no text or none is registered.
 /// </summary>
 public sealed class SqliteChangeJournal(string databasePath, IEnumerable<SqliteJournalledKind>? kinds = null) : IChangeJournal
 {

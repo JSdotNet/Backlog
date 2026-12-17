@@ -7,21 +7,11 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.UI.Storybook.Components.Shared;
 
 /// <summary>
-/// A rule from `.devbook/design` that governs a storybook page, and the text of it.
-///
-/// <para>The storybook says how a component is used; it does not say what the
-/// rules are. Those live in `.devbook/design`, which is the checked-in, reviewable record
-/// of the product's design and UX guidelines — and the two used to disagree,
-/// because a rule written into a story description is a second copy of a rule
-/// nobody diffs against the first.</para>
-///
-/// <para>The chapter is <b>rendered here</b> rather than linked. A link is a
-/// promise that somebody will open it, and a reviewer comparing a component
-/// against a rule will not leave the page to do it — so the rule is drawn beside
-/// the thing it governs, out of the repository's own file, with no copy in
-/// between. The files are embedded (see the csproj) so this works wherever the
-/// host runs.</para>
+/// A rule from `.devbook/design` that governs a storybook page, and the text of it,
+/// rendered beside the component out of the repository's own file rather than linked
+/// or copied. The files are embedded (see the csproj) so this works wherever the host runs.
 /// </summary>
+/// <remarks>Rule: .devbook/design/README.md#living-reference-the-ui-storybook</remarks>
 /// <param name="Path">The chapter, and optionally its anchor, relative to
 /// `.devbook/design` — <c>color-scheme.md#role-tokens</c>. The anchor is a GitHub-style
 /// heading slug, so it is the same string that works in a link.</param>

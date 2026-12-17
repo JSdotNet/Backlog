@@ -6,20 +6,9 @@ namespace Backlog.UI.Storybook.Components.Shared;
 /// <c>FileContentPage</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Written out by hand, and nothing here reads a repository — the same rule
-/// <see cref="CompareFixtures"/> keeps, for the same reason: the storybook
-/// references the component library and the service defaults and nothing else.
-/// Where a body is a cut of a real file in this repository it says so, because
-/// the story it feeds is about what a real file does and a made-up one would
-/// only prove that a made-up one does it.
-/// </para>
-/// <para>
-/// Shared so that a header, a body and the pane composed of both are shown over
-/// the same text. A header story copying one version of a document while the
-/// content page renders another is a drift nobody would notice until the two
-/// disagreed about the file's size.
-/// </para>
+/// Written out by hand, as <see cref="CompareFixtures"/> is; a body cut from a real file
+/// in this repository says so. Shared so a header, a body and the pane composed of both
+/// are shown over the same text.
 /// </remarks>
 internal static class FileFixtures
 {

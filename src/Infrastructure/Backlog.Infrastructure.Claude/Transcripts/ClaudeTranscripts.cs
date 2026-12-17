@@ -2,53 +2,19 @@ namespace Backlog.Infrastructure.Claude.Transcripts;
 
 /// <summary>
 /// Which file is a Claude session's transcript, once a session filed under two
-/// project folders has been collapsed back into one.
-/// <para>
-/// Extracted from the Sessions adapters' <c>ClaudeSessionReader</c> rather than copied out of it,
-/// because the activity reader needs the identical rule and two copies of it is
-/// exactly the drift the comment below exists to prevent. It is already load-bearing:
-/// it was found on a real profile, and the defect it removes takes the circuit down
-/// rather than merely showing a duplicate row.
-/// </para>
+/// project folders has been collapsed back into one. The one copy of the rule the
+/// session list and the activity reader both apply.
 /// </summary>
 public static class ClaudeTranscripts
 {
     /// <summary>
     /// Every session the history holds, with the one file that speaks for it. Ordering
-    /// is deliberately not decided here: a session list wants the most recent first and
-    /// an activity read wants whatever the walk gives it, and a helper that sorted
-    /// would be making one of those choices on the other's behalf.
+    /// is not decided here: a session list and an activity read want different orders.
     /// </summary>
     /// <remarks>
-    /// A transcript is a file sitting <em>directly</em> in a project folder, and that
-    /// position is the whole test. Claude files a session at
-    /// <c>projects/&lt;slug&gt;/&lt;id&gt;.jsonl</c> and everything that session spawned
-    /// in a folder of its own beside it — <c>projects/&lt;slug&gt;/&lt;id&gt;/subagents/</c>,
-    /// holding a sidechain's transcript per subagent and a <c>journal.jsonl</c> of
-    /// started/result records per Workflow run. Those belong to the session named by the
-    /// folder they are under; none of them is a session.
-    /// <para>
-    /// This walk used to recurse, and so read every one of those filenames as a session
-    /// id. On the profile it was found on that was 1,136 rows that were not sessions
-    /// against 460 that were — a <c>journal</c> row with no folder and no branch,
-    /// because a journal record states neither, and 1,135 <c>agent-&lt;id&gt;</c> rows
-    /// wearing the cwd and branch of the session that spawned them, which is why those
-    /// read as plausible rather than as broken. It cost more than the rows: the count of
-    /// what a machine has been doing was over three times the truth, and the cap the
-    /// list is read under was being spent on them.
-    /// </para>
-    /// <para>
-    /// By position rather than by name, and not only to avoid chasing whatever Claude
-    /// files under a session next: the alternative that reads as principled — keep a
-    /// file whose basename is the session id it states inside — would have to open all
-    /// 1,596 of them to build a list that currently opens none, and it separates the
-    /// same two sets. Position is the same answer for free.
-    /// </para>
-    /// <para>
-    /// A file that is in the right place and cannot be read is still a session. That is
-    /// a transcript this reader failed on, not a file that was never a transcript, and
-    /// the difference is a session missing from the list versus a session listed thinly.
-    /// </para>
+    /// A transcript is a file sitting <em>directly</em> in a project folder; everything under
+    /// <c>projects/&lt;slug&gt;/&lt;id&gt;/</c> belongs to that session and is none, so do not
+    /// recurse. A file in place that cannot be read is still a session.
     /// </remarks>
     public static IReadOnlyList<(string SessionId, FileInfo File)> Newest(string home)
     {
@@ -98,44 +64,14 @@ public static class ClaudeTranscripts
     }
 
     /// <summary>
-    /// Every agent a session spawned, with the one file that speaks for it and the
-    /// session it belongs to. Ordering is deliberately not decided here, for the reason
-    /// <see cref="Newest"/> gives about its own.
+    /// Every agent a session spawned, with the one file that speaks for it and the session
+    /// it belongs to: every <c>agent-*.jsonl</c> at any depth under
+    /// <c>projects/&lt;slug&gt;/&lt;id&gt;/subagents/</c>, the session read off the path.
+    /// Ordering is not decided here, as with <see cref="Newest"/>.
     /// </summary>
     /// <remarks>
-    /// The other side of <see cref="Newest"/>'s rule, and here rather than in a sibling
-    /// helper because it is the same rule read from the far end. That one says a session
-    /// is a file sitting <em>directly</em> in a project folder; this one says everything
-    /// under <c>projects/&lt;slug&gt;/&lt;id&gt;/subagents/</c> belongs to the session
-    /// named by the folder above it and is none of them. Two owners for one boundary is
-    /// how the two walks come to disagree about which files they have each already taken.
-    /// <para>
-    /// <b>All the way down, not the top of the folder.</b> A Workflow's subagent is filed
-    /// under <c>subagents/workflows/wf_&lt;runId&gt;/</c> and a directly spawned one sits
-    /// in <c>subagents/</c>. On the profile this was measured against, 377 of 655 files
-    /// were the deeper spelling — so a <c>TopDirectoryOnly</c> walk finds 42% of them and
-    /// reports a peak of 9 where the truth is 19. This is the one rule here somebody will
-    /// "simplify" back into a bug, and the number it produces is plausible rather than
-    /// broken, which is what makes it worth the sentence.
-    /// </para>
-    /// <para>
-    /// <b>By name as well as by position.</b> Beside these sit <c>journal.jsonl</c> — a
-    /// Workflow run's started/result ledger — and <c>agent-&lt;id&gt;.meta.json</c>
-    /// sidecars, and neither is a subagent. Admitting whatever is in the folder would make
-    /// the set "whatever Claude files under a session next", which is the open-ended
-    /// admission <see cref="Newest"/> refuses in its own remarks.
-    /// </para>
-    /// <para>
-    /// <b>The session comes off the path.</b> The directory that owns the
-    /// <c>subagents</c> folder is the session, and the id is never read out of the file.
-    /// Opening 1,146 files to learn what the path already says is the trade
-    /// <see cref="Newest"/> rejects: position is the same answer for free.
-    /// </para>
-    /// <para>
-    /// <b>A folder that cannot be listed costs its own session.</b> The guard is around
-    /// the per-session enumeration rather than around the whole walk, so one session's
-    /// permissions lose one session's agents instead of every agent on the machine.
-    /// </para>
+    /// Recursive, since a Workflow's subagent sits under <c>subagents/workflows/wf_&lt;runId&gt;/</c>;
+    /// by name, so <c>journal.jsonl</c> and <c>.meta.json</c> sidecars are not agents.
     /// </remarks>
     public static IReadOnlyList<(string SessionId, string AgentId, FileInfo File)> Spawned(string home)
     {

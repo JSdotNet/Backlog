@@ -10,32 +10,11 @@ namespace Backlog.Infrastructure.FileSystem;
 /// The MCP grants (local ADR 0058 §3), in <c>mcp-grants.json</c> in the installation's
 /// app-data folder: legible JSON, one record per grant, with only each grant's secret sealed
 /// under the Windows user (local ADR 0030 §2).
-/// <para>
-/// <b>Read from the file on every call.</b> The listener checks every grant token against the
-/// stored version, and a person who bumps a version in the file by hand — beside the Agents
-/// card on the MCP server settings page — expects the next request to be refused. The
-/// file is a few hundred bytes, so a cache would buy nothing that matters and cost that.
-/// </para>
-/// <para>
-/// <b>The secret.</b> Each grant gets 32 random bytes, base64url, sealed. No token carries it
-/// and nothing reads it yet besides <see cref="OpenSecret"/>: it is for the later registration
-/// and rotation steps. A record that has no secret, or one in the clear, gets it sealed on the
-/// first read (ADR 0030 §3), which is what lets a person hand-write a grant. An envelope this
-/// user cannot open reads as no secret and is left as it is (§4): replacing it would be a
-/// rotation, and a rotation raises the version.
-/// </para>
-/// <para>
-/// <b>A file that does not parse is never written over.</b> A hand edit can leave one — a
-/// trailing comma, a version in quotes — and every grant in it would go with a write. It reads
-/// as no grants, so every token for it is refused, and a create or revoke throws
-/// <see cref="UnreadableMcpGrantFileException"/> until the person mends it. A record with a
-/// blank id, and any member this release does not know, are written back as they were read.
-/// </para>
-/// <para>
-/// Writes go to a temporary file beside the real one and replace it, under one lock, so a
-/// reader never sees half a file.
-/// </para>
+/// Read on every call, so a version bumped by hand refuses the next request. A file that
+/// does not parse reads as no grants and is never written over: a create or revoke throws
+/// <see cref="UnreadableMcpGrantFileException"/>. Unknown members are written back as read.
 /// </summary>
+/// <remarks>Decision: local ADR 0030 §3 and §4</remarks>
 public sealed class FileMcpGrantStore : IMcpGrantStore
 {
     /// <summary>The file's name in the app-data folder.</summary>
@@ -154,7 +133,7 @@ public sealed class FileMcpGrantStore : IMcpGrantStore
             record.Scopes = [.. scopes];
             record.Version++;
 
-            // A token a grant it delegated holds was cut to the old scopes: raising their versions
+            // A token a grant it delegated holds was cut to the replaced scopes: raising their versions
             // in this write makes the next request mint again, under the new cut (local ADR 0058 §5).
             foreach (var delegated in Delegated(file, record.Id)) delegated.Version++;
 

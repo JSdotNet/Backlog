@@ -10,28 +10,12 @@ namespace Backlog.Infrastructure.GitHub;
 public static class GitHubRegistration
 {
     /// <summary>
-    /// Registers the GitHub clients, each a singleton.
-    /// <para>
-    /// A host registers <see cref="GitHubSettingsStore"/> first, because half of a
-    /// repository's configuration follows the workspace root and this project may
-    /// not see the store that knows it. The file caches the activity and billing
-    /// clients read — <see cref="IPullRequestDetailCache"/>,
-    /// <see cref="IActivityListingCache"/> and <see cref="IAiCreditUsageCache"/> —
-    /// are the host's too, for the same reason: their folders sit beside the
-    /// per-user settings, which is the file-system adapter's to say.
-    /// </para>
-    /// <para>
-    /// Which credential a call leaves with is decided per call, against the settings
-    /// as they are at that moment: a repository bound to an account goes out as that
-    /// account, and never as whoever <c>gh</c> happens to be switched to. The gh CLI
-    /// is a source of credentials as well as a way of sending, so the account source
-    /// is registered once and shared — its token cache and its account list are the
-    /// things "Check the connection" invalidates. The token route asks the factory
-    /// for its client on every send, and
-    /// <see cref="GitHubHttpRegistration.AddGitHubHttpClient"/> puts GitHub's own
-    /// pipeline on that client.
-    /// </para>
+    /// Registers the GitHub clients, each a singleton. The host registers
+    /// <see cref="GitHubSettingsStore"/> and the file caches (<see cref="IPullRequestDetailCache"/>,
+    /// <see cref="IActivityListingCache"/>, <see cref="IAiCreditUsageCache"/>) first. The account
+    /// source is shared, since "Check the connection" invalidates its token cache and accounts.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §1</remarks>
     public static IServiceCollection AddGitHub(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

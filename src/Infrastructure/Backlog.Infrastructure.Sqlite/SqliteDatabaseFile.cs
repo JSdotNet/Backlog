@@ -5,16 +5,11 @@ namespace Backlog.Infrastructure.Sqlite;
 /// <summary>
 /// Copies the backlog database from one folder to another while the app may
 /// still be using it.
-/// <para>
-/// Not <see cref="File.Copy(string, string)"/>, and deliberately: the database
-/// runs in WAL mode, so the newest writes can sit in <c>backlog.db-wal</c>
-/// rather than in the file itself, and a copy of the file alone would arrive
-/// missing them. SQLite's own backup API reads through the connection instead,
-/// so what lands in the destination is the database as it currently reads —
-/// journal included — and the pooled handles other repositories keep on the
-/// source do not get in the way.
-/// </para>
 /// </summary>
+/// <remarks>
+/// Through SQLite's backup API, not <see cref="File.Copy(string, string)"/>: in WAL mode the
+/// newest writes may sit in <c>backlog.db-wal</c>, which a file copy would miss.
+/// </remarks>
 public static class SqliteDatabaseFile
 {
     /// <summary>The one database file every store in a workspace root shares.</summary>
@@ -77,7 +72,7 @@ public static class SqliteDatabaseFile
             // nobody else, so they leave the pool with it: a pooled handle on
             // the destination would keep the file open under whatever the
             // caller does next with it, and one on the source is one more
-            // reason the old folder cannot be deleted.
+            // reason the source folder cannot be deleted.
             destination.Close();
             source.Close();
             SqliteConnection.ClearPool(destination);
