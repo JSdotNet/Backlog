@@ -13,7 +13,7 @@ type: invariants
 related: [.devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook/domain/dev-pc-management/domain.md#machine, .devbook/domain/dev-pc-management/domain.md#tool-catalog-entry, .devbook/domain/dev-pc-management/domain.md#version-authority]
 ```
 
-> The rules the Machine Registry holds its machines and their [updates](domain.md#pending-update) to.
+> The rules the Machine Registry holds its machines, their [updates](domain.md#pending-update) and their [catalog entries](domain.md#tool-catalog-entry) to.
 
 No code yet keeps the fleet half of the registry, so its rules are not invariants yet. Once built, the registry is to hold that:
 
@@ -67,7 +67,7 @@ same [Version Authority](domain.md#version-authority) or at least one is
 `Unattributed`. Update installs from one source, so it could never clear a difference
 between two.
 
-Enforced at: structure — `DevToolHostState.ComparableAuthorities`, which `ReportsUpdate` and `DevToolInfo.AvailableVersionKnown` both ask
+Enforced at: structure — `DevToolHostState.ComparableAuthorities`, which `ReportsUpdate` and `DevToolInfo.AvailableVersionKnown` both ask; its ordinary test is `DevToolVersionAuthorityTests`
 
 ### Invariant: Only a newer dotted version is an update
 
@@ -81,7 +81,7 @@ Between two versions made only of dotted numbers, the available one is an update
 when it is newer. An application that updates itself often runs ahead of the source the
 catalog reads.
 
-Enforced at: structure — `DevToolInfo.VersionDiffers()`
+Enforced at: structure — `DevToolInfo.VersionDiffers()`; its ordinary test is `DevToolVersionComparisonTests`
 
 ### Invariant: A version without an order updates on any difference
 
@@ -94,7 +94,7 @@ tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionCompa
 Between two versions of which at least one is not a dotted number, such as two commits,
 any difference is an update.
 
-Enforced at: structure — `DevToolInfo.VersionDiffers()`
+Enforced at: structure — `DevToolInfo.VersionDiffers()`; its ordinary test is `DevToolVersionComparisonTests`
 
 ### Invariant: An extension's available version is never a pre-release
 
@@ -108,18 +108,19 @@ The available version of a VS Code extension is the latest stable one its market
 lists, never a pre-release. VS Code installs the stable one, so an update to a
 pre-release would never arrive.
 
-Enforced at: structure — `DevToolOutput.ParseMarketplaceExtensionVersions()`
+Enforced at: structure — `DevToolOutput.ParseMarketplaceExtensionVersions()`; its ordinary test is `DevToolOutputTests`
 
-### Invariant: Update all takes a missing tool only where it can install it
+### Invariant: The only missing tools Update all takes are marketplaces and installable applications
 
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#tool-catalog-entry, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolRunProgressTests.Update_all_takes_a_row_behind_a_missing_marketplace_and_an_installable_application]
+tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolRunProgressTests.Update_all_takes_a_row_behind_a_missing_marketplace_and_an_installable_application, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolRunProgressTests.Update_all_leaves_out_a_missing_plugin_and_what_is_switched_off_or_not_installable]
 ```
 
-Update all takes every switched-on tool that has an update, and a missing one only when
-it is a marketplace or an application the app can install. Every Claude plugin needs its
-marketplace, and an application the app cannot install would fail on every run.
+Update all takes every switched-on tool with an update the app can install, and a missing
+one only when it is a marketplace or an application the app can install. Every Claude
+plugin needs its marketplace, and an application the app cannot install would fail on
+every run.
 
-Enforced at: structure — `DevToolRunQueueItem.InUpdateAll()`, which both the run and the pane's queue ask
+Enforced at: structure — `DevToolRunQueueItem.InUpdateAll()`, which both the run and the pane's queue ask; its ordinary test is `DevToolRunProgressTests`

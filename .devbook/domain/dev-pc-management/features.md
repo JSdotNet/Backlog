@@ -200,7 +200,7 @@ the machine's native package manager. Once it completes or fails, it is kept as 
 type: sub-feature
 feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
 depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
-related: [.devbook/domain/dev-pc-management/requirements.md#local-tool-enablement-and-updates, .devbook/domain/dev-pc-management/domain.invariants.md#invariant-update-all-takes-a-missing-tool-only-where-it-can-install-it]
+related: [.devbook/domain/dev-pc-management/requirements.md#local-tool-enablement-and-updates, .devbook/domain/dev-pc-management/domain.invariants.md#invariant-the-only-missing-tools-update-all-takes-are-marketplaces-and-installable-applications]
 ```
 
 Act on the machine the person is sitting at: re-check the catalog for newer
