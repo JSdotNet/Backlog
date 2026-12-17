@@ -9,6 +9,34 @@ type: requirements
 > chapter says what the capability is and why it exists; this file says what it
 > promises.
 
+## Sessions from another machine
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/domain/sync/context.md]
+```
+
+### Requirement: No session from another machine shows while sync is off
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Nothing_is_answered_while_the_feature_is_off, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentActivitySourceTests.Nothing_is_answered_while_the_feature_is_off]
+```
+
+The system SHALL leave other machines' sessions out of every reading while the `sync` flag is off.
+
+#### Scenario: Sync is turned off
+
+- **Given** a session list that shows another machine's session
+- **When** the person turns sync off and the list is read again
+- **Then** that session is not in the list
+
+#### Scenario: Sync is turned on again
+
+- **Given** sync is off and this machine still holds another machine's session records
+- **When** the person turns sync on and the list is read again
+- **Then** those sessions show without waiting for the next exchange
+
 ## Re-read on request
 
 ```meta
@@ -991,7 +1019,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.The_person_left_the_desk, seam:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.The_screen_is_locked]
 ```
 
-The system SHALL publish as a notification a question asked while the person is away: no keyboard or mouse input for the away setting, 10 minutes by default, or a locked screen.
+The system SHALL publish as a notification, once [no project manager holds it](#requirement-a-question-is-held-for-a-project-manager-first), a question asked while the person is away: no keyboard or mouse input for the away setting, 10 minutes by default, or a locked screen.
 
 #### Scenario: The person left the desk
 
@@ -1006,6 +1034,28 @@ The system SHALL publish as a notification a question asked while the person is 
 - **Given** the screen of the desktop is locked
 - **When** a session asks a question
 - **Then** the question is Notified at once
+
+### Requirement: A question is held for a project manager first
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md#3-a-question-or-a-gate-goes-to-the-project-manager-first]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.With_a_project_manager_checked_in_the_question_is_held_from_the_person_for_its_tick, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.Unanswered_after_the_tick_it_routes_by_presence_and_reaches_the_person]
+```
+
+The system SHALL publish no question to the person for one of the project manager's ticks after it is asked, while a project manager is checked in for the session's repository.
+
+#### Scenario: The project manager's tick has not passed
+
+- **Given** a project manager is checked in for the session's repository
+- **When** the session asks a question
+- **Then** the question stays InSession
+
+#### Scenario: The project manager did not answer
+
+- **Given** a held question asked while the person is away
+- **When** the project manager's tick passes without an answer
+- **Then** the question is Notified
 
 ### Requirement: A question asked at the keyboard waits before it is notified
 

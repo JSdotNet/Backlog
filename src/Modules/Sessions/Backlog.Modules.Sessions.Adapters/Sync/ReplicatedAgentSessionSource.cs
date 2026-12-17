@@ -52,28 +52,14 @@ public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
         _own = new OwnEnvironment(thisDevice, identity);
     }
 
-    /// <summary>
-    /// Every record this device has been told about, as sessions.
-    /// <para>
-    /// <strong>The flag is read here and not only by the loop.</strong> Switching
-    /// session sync off has to take the other machines' rows off the screen, not
-    /// merely stop new ones arriving — a feature that kept showing what it
-    /// gathered while it was on would be a switch that does not switch anything a
-    /// person can see. The cache is left on disk rather than deleted, so switching
-    /// it back on shows what was already there instead of waiting for a cycle.
-    /// </para>
-    /// <para>
-    /// Synchronous work behind an async signature, and deliberately not wrapped in
-    /// <see cref="Task.Run"/>: the store holds its records in memory and the port
-    /// is async because the local reader has files to open. Nothing is gained by
-    /// moving a dictionary walk to the thread pool.
-    /// </para>
-    /// </summary>
+    /// <summary>The newest records this device has been told about, as sessions; empty while
+    /// sync is off.</summary>
+    /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-no-session-from-another-machine-shows-while-sync-is-off</remarks>
     public Task<AgentSessionCatalog> GetSessionsAsync(CancellationToken cancellationToken = default) =>
         GetSessionsAsync(AgentSessionQuery.Newest, cancellationToken);
 
     /// <summary>
-    /// The held records, in the shape the query asks for.
+    /// The held records, in the shape the query asks for; empty while sync is off.
     /// <para>
     /// The <see cref="AgentSessionQuery.Newest"/> shape is cut to
     /// <see cref="ReplicatedSessionLimits.PerEnvironmentPerAgent"/> per environment per
