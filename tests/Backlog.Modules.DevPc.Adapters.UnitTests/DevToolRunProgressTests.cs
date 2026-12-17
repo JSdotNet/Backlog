@@ -20,6 +20,17 @@ public sealed class DevToolRunProgressTests
     }
 
     [Fact]
+    public void Update_all_leaves_out_a_missing_plugin_and_what_is_switched_off_or_not_installable()
+    {
+        var behind = Plugin(installed: "1.0.0", available: "1.1.0");
+
+        Assert.False(DevToolRunQueueItem.InUpdateAll(behind with { Installed = false, InstalledVersion = DevToolOutput.NotInstalled }));
+        Assert.False(DevToolRunQueueItem.InUpdateAll(behind with { ConfiguredEnabled = false }));
+        Assert.False(DevToolRunQueueItem.InUpdateAll(behind with { Installable = false }));
+        Assert.False(DevToolRunQueueItem.InUpdateAll(Application(installable: true) with { ConfiguredEnabled = false }));
+    }
+
+    [Fact]
     public void A_row_is_queued_with_the_versions_it_is_taken_from_and_to()
     {
         var item = DevToolRunQueueItem.Queue(Plugin(installed: "1.0.0", available: "1.1.0"));

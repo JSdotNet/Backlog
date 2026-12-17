@@ -33,21 +33,6 @@ public static class DevToolUpdateAll
         // failure that mattered behind whichever one happened to go last.
         var commands = new List<DevToolCommand>(catalog.Commands);
 
-        // A marketplace Claude has never been told about is included even though it
-        // has no version to be behind. It is the one gap that fails a whole block
-        // of rows for a single reason — every Claude plugin id resolves against a
-        // marketplace — and an "Update all" that skipped it would leave the
-        // operator pressing Update on plugin after plugin that cannot resolve.
-        // An application is included when it is genuinely behind *or* absent,
-        // which is one more case than the other kinds get. "Update all" for a
-        // software inventory is read as "make this machine match the catalog", and
-        // an app the catalog asks for and the machine does not have is the most
-        // obvious thing that sweep should fix.
-        //
-        // Installable is what keeps it honest: a checklist row, a detect-only
-        // package and a manual acknowledgement are all permanently "not
-        // installed", and each of them would otherwise be attempted — and reported
-        // as a failure — on every sweep forever.
         var candidates = catalog.Tools.Where(DevToolRunQueueItem.InUpdateAll).ToArray();
         if (candidates.Length == 0)
         {

@@ -603,8 +603,7 @@ public static partial class DevToolOutput
     /// response, by <c>publisher.name</c> id, case-insensitively; an extension with no stable
     /// version is left out. Never throws: an error page costs the column, not the pane.
     /// </summary>
-    /// <remarks>A pre-release is skipped: <c>code --install-extension</c> installs the stable
-    /// channel, so reporting one offers an update the install never delivers.</remarks>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-an-extensions-available-version-is-never-a-pre-release</remarks>
     public static IReadOnlyDictionary<string, string> ParseMarketplaceExtensionVersions(string json)
     {
         var versions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -1057,12 +1056,7 @@ public static partial class DevToolOutput
         public bool IsUserScope => Scope.Contains("user", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>The transport the registration was made with — <c>http</c>,
-        /// <c>stdio</c>, or empty from output that predates this being read.
-        ///
-        /// <para>Init-only with an empty default and not a positional parameter,
-        /// for the reason <see cref="DevToolHostState.InstalledAuthority" /> is:
-        /// every one of these built positionally keeps compiling and keeps
-        /// comparing exactly as it did.</para></summary>
+        /// <c>stdio</c>, or empty when the output named none.</summary>
         public string Type { get; init; } = string.Empty;
 
         /// <inheritdoc cref="Type" />
