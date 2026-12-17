@@ -88,6 +88,10 @@ item, the phone learns it was dealt with, and
 [that decision stands](../capture/domain.invariants.md#invariant-a-captures-tombstone-is-final)
 against a late edit.
 
+A capture needs
+[a title and a source](requirements.md#requirement-a-capture-has-a-title-and-a-source), and
+[a time near the service's clock](requirements.md#requirement-a-captures-time-is-near-the-services-clock).
+
 A capture made while the service is newer than the phone's app waits in the outbox
 until the app is updated or the service rolled back
 ([A phone holds its outbox for a newer sync service](requirements.md#requirement-a-phone-holds-its-outbox-for-a-newer-sync-service)).

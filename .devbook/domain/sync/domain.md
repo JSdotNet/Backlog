@@ -64,6 +64,13 @@ hash and records who issued it, when it expires, and whether it has been redeeme
 Redeeming it is the one transition, and
 [the code is burned before the new Device is added](domain.invariants.md#invariant-a-pairing-code-is-burned-before-its-device-is-added).
 
+[A wrong code counts against no code](requirements.md#requirement-a-wrong-pairing-code-counts-against-no-code).
+Its hash matches nothing the service holds, so there is no code to count it against.
+What bounds guessing is the number of codes, about 8.5 x 10^11 from 31 symbols over
+eight characters, tried against a single-use code within ten minutes. Slowing a
+caller who guesses in bulk is left to the per-address rate limit that local
+[ADR 0066 §2](../../arc42/adr/0066-sync-identity-stays-github-and-device-keys-and-every-anonymous-route-is-rate-limited.md#decision) proposes.
+
 ## Enrolment Ticket
 
 ```meta
@@ -142,7 +149,7 @@ family, and [a spent one presented again revokes it](domain.invariants.md#invari
 
 ```meta
 type: domain-service
-aliases: [TaskChangePrecedence, AnnotationChangePrecedence, DevbookSubjectChangePrecedence, last-write-wins]
+aliases: [TaskChangePrecedence, AnnotationChangePrecedence, DevbookSubjectChangePrecedence, KnowledgeEventChangePrecedence, last-write-wins]
 related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
 ```
 
@@ -156,14 +163,16 @@ device therefore echoes every document it pulled, once, on its next push. Withou
 the rule that echo would replace what the replica learned in between: a
 tombstone would come back as the live copy, and an edit would revert.
 
-There are four copies of the rule: `TaskChangePrecedence` for the task feed,
+There are five copies of the rule: `TaskChangePrecedence` for the task feed,
 `AnnotationChangePrecedence` for the annotation feed,
-`DevbookSubjectChangePrecedence` for the devbook subject feed, and
+`DevbookSubjectChangePrecedence` for the devbook subject feed,
+`KnowledgeEventChangePrecedence` for the knowledge event feed, and
 `FactoryConfigurationChangePrecedence` for the factory feed, which carries only the autonomy
 record and compares the stamp alone as the devbook subject copy does (local ADR 0081 §1). The change records
 share a shape and not a type, and the rule is four lines (local ADRs 0011 and
 0044). The devbook subject copy
-[compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone). Both replica adapters of a feed, the
+[compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone), and so does
+[the knowledge event copy](domain.invariants.md#invariant-a-knowledge-events-later-stamp-wins-alone). Both replica adapters of a feed, the
 in-memory one and the Cosmos one, call the same copy, so they cannot disagree
 about what a stale push is. Session records need no precedence: each is
 written by one machine only (local ADR 0005 §Session records).
@@ -204,6 +213,12 @@ The identifier the sync service issues a [Device](#device) at registration or
 pairing. It names the caller and grants nothing on its own. A session record is
 stamped with it as the machine that wrote it. It is not the shared kernel's
 installation identity, and the desktop maps one onto the other for its own records.
+
+Nothing is paired to the installation identity, so
+[a corrupt one is replaced and the pairing stays](requirements.md#requirement-a-corrupt-installation-identity-is-replaced-and-the-pairing-stays).
+Sessions read afterwards carry a new machine id, and the open notifications the old
+identity owns no longer count as this desktop's. Should anything come to be paired to
+it, the desktop would have to ask the person instead of replacing it.
 
 ### OwnerScope
 
