@@ -10,16 +10,9 @@ namespace Backlog.Modules.Events.Adapters.FileSystem;
 /// <summary>
 /// Answers Events' <see cref="IEventTaskTarget"/> over Work's published <see cref="ITaskItems"/>
 /// and <see cref="ITaskChangeSignal"/>: the one place an event's prep or harvest task becomes entry text.
-/// <para>
-/// Here and not in either module, for the reason the Inbox's backlog target is: Events may not
-/// see Tasks, and Tasks never learns of the event (local ADR 0050 §3). The text is the title
-/// line and the type word, nothing else — no <c>repo:</c> token, so the task lands under the
-/// Brain scope (local ADR 0027 §2), and no tag, body or link naming the event.
-/// </para>
-/// <para>
-/// The title is written as one line, every whitespace run one space, so nothing in it can start
-/// a step, a second entry or a fence. A <c>#word</c> in it is a tag, as on any typed title line.
-/// </para>
+/// The text is the title line and the type word only: nothing names the event (local ADR 0050 §3), and
+/// no <c>repo:</c> token, so it lands under the Brain scope (local ADR 0027 §2). The title is one line,
+/// whitespace runs folded, so it cannot start a step, entry or fence.
 /// </summary>
 internal sealed partial class EventsTaskTarget(ITaskItems tasks, ITaskChangeSignal signal, TimeProvider? clock = null) : IEventTaskTarget
 {

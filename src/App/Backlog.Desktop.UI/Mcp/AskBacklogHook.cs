@@ -48,8 +48,8 @@ public static class AskBacklogHook
     /// <summary>
     /// Writes the script to <c>hooks\ask-backlog.mjs</c> under <paramref name="appDataDirectory"/>
     /// and answers its path. A file already holding the same bytes is left alone; a different one
-    /// is replaced through a temporary file, so a hook starting meanwhile reads the old script or
-    /// the new one and never half of each.
+    /// is replaced through a temporary file, so a hook starting meanwhile reads the one script or
+    /// the other and never half of each.
     /// </summary>
     public static string Install(string appDataDirectory) => Write(PathUnder(appDataDirectory), Script.Value);
 

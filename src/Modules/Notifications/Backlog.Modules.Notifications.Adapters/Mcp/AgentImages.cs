@@ -8,25 +8,14 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 
 /// <summary>
 /// The images an agent attaches to <c>notify</c> or <c>ask</c> by path (local ADR 0039 §8): which
-/// paths this app reads, and what each file must be. Any MCP client could otherwise have the app
-/// read and upload any file the person can read.
-/// <para>
-/// <b>The order is the protection.</b> Every path is judged by its text first, so one that names a
-/// share or a device is refused before any file system call — opening it would send the person's
-/// credentials to the host it names — and before the registered checkouts, whose listing reads
-/// git metadata, are asked for. Then the path must lie in a checkout, then pass through no link,
-/// and only then is the file opened, once (<see cref="LocalPaths.OpenReal"/>): its size and first
-/// bytes are read from that one handle, and its real path must still lie in the checkout. On
-/// Windows that real path is the handle's own answer, so a folder swapped for a link after the
-/// checks gets nothing attached; elsewhere the path is asked again after the read. A link to a
-/// share swapped in between the checks and the open is followed by the open itself before
-/// anything can refuse it.
-/// </para>
-/// <para>
-/// <b>One refused image refuses the call</b>, named by its place in the list and the rule, never by
-/// a path: a caller learns nothing of the disk outside the checkouts.
-/// </para>
+/// paths this app reads, and what each file must be. One refused image refuses the call, named by
+/// its place and rule, never by a path.
 /// </summary>
+/// <remarks>
+/// The order is the protection: path text first (no share is ever touched), then the checkout,
+/// then no link, then one open (<see cref="LocalPaths.OpenReal"/>) whose real path is re-checked.
+/// Rule: .devbook/domain/notifications/requirements.md#requirement-only-a-file-in-a-registered-checkout-is-read
+/// </remarks>
 internal static class AgentImages
 {
     /// <summary>The most bytes one of git's one-line pointer files is read for.</summary>

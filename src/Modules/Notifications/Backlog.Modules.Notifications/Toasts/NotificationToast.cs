@@ -5,25 +5,14 @@ using Backlog.Modules.Notifications.Abstractions;
 namespace Backlog.Modules.Notifications.Toasts;
 
 /// <summary>
-/// What an operating-system notification shows for a notification on its owner instance, and what
-/// a press in one asks the centre to do (<c>.devbook/domain/notifications/context.md</c>, the
-/// proposal's "Windows app notifications with action buttons").
-/// <para>
-/// Platform-free on purpose: the Windows head draws <see cref="NotificationToastContent"/> with the
-/// Windows App SDK and hands what comes back to <see cref="Read"/>, and every rule about which
-/// buttons appear is tested here, where no notification server is needed.
-/// </para>
-/// <list type="bullet">
-/// <item>Set answers become action buttons, at most <see cref="MaxButtons"/>.</item>
-/// <item>An open answer gets an inline text box and a Send button beside it.</item>
-/// <item>A question whose answers do not fit — several to pick, more choices than buttons, or a
-/// choice that takes text — offers "Open in Backlog", which opens it in the centre.</item>
-/// <item>An alert offers Acknowledge.</item>
-/// <item>Only the title, the summary and the origin's "System · Place" leave the app, and a
-/// private notification's summary is replaced by <see cref="PrivateSummary"/>. The origin is the
-/// attribution line.</item>
-/// </list>
+/// What an operating-system notification shows for a notification on its owner instance, and
+/// what a press in one asks the centre to do. Only the title, the summary (or
+/// <see cref="PrivateSummary"/>) and the origin's "System · Place" leave the app.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/notifications/context.md#owner-screens
+/// Platform-free so the button rules are tested here; the Windows head draws the content.
+/// </remarks>
 public static class NotificationToast
 {
     /// <summary>The most buttons one notification carries.</summary>
@@ -48,7 +37,7 @@ public static class NotificationToast
     public static string TagFor(Guid notificationId) => notificationId.ToString("N", CultureInfo.InvariantCulture);
 
     /// <summary>The notification to raise for <paramref name="notification"/>, or null when it is
-    /// no longer open and so raises none.</summary>
+    /// not open and so raises none.</summary>
     public static NotificationToastContent? For(NotificationView notification)
     {
         ArgumentNullException.ThrowIfNull(notification);

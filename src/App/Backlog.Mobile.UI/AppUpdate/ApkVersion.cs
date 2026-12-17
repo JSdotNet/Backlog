@@ -8,13 +8,9 @@ namespace Backlog.Mobile.UI.AppUpdate;
 /// compares when one APK replaces another.
 /// </summary>
 /// <remarks>
-/// The packing is <c>build/Get-NextReleaseVersion.ps1</c>'s, the script Release All
-/// numbers its releases with, digit for digit: <c>major * 10^7 + minor * 10^5 + patch</c>,
-/// with the same limits. A version that script would refuse to publish is one
-/// the phone refuses to read, so the two cannot disagree about which release is
-/// newer. The code is a
-/// <see cref="long"/> because Android's <c>PackageInfo.LongVersionCode</c> is, and
-/// because the script's ceiling (214.99.99999) is just past <see cref="int.MaxValue"/>.
+/// Packs exactly as <c>build/Get-NextReleaseVersion.ps1</c> does, limits included. A
+/// <see cref="long"/> because <c>PackageInfo.LongVersionCode</c> is and 214.99.99999 passes
+/// <see cref="int.MaxValue"/>. Decision: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public sealed partial record ApkVersion(string Display, long VersionCode)
 {

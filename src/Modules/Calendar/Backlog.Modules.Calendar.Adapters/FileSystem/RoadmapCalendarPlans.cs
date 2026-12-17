@@ -8,24 +8,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers the Calendar's <see cref="ICalendarPlans"/> (local ADR 0055 §2) from
-/// the Work context's own abstractions: the plan through <see cref="IRoadmapPlanning"/>, its windows as the
-/// keep-up projection reads them today (<see cref="EffortWindow"/>), what each item
-/// gathered through <see cref="IRoadmapItemRollup"/>, and the shelf through
-/// <see cref="IImportedPlanSource"/>.
-/// <para>
-/// It holds no roadmap rule. A window started on a day goes through
-/// <see cref="IRoadmapPlanning.ImportPlanItemsAsync"/> — the door the roadmap's own shelf
-/// uses — carrying the day as the entry's <see cref="PlanImportEntryDto.Start"/>, so the
-/// roadmap places it and counts its end from the plan's points and the pace in use.
-/// </para>
-/// <para>
-/// <see cref="Changed"/> is raised for everything that moves what the Calendar draws — the
-/// plan, the work its items gather (<see cref="IRoadmapWorkChanges"/>) and the pace
-/// (<see cref="IPlanningPace"/>) — the three the roadmap band redraws on. The shelf is the
-/// band's own (<see cref="RoadmapShelf"/>).
-/// </para>
+/// ADAPTER — answers <see cref="ICalendarPlans"/> (local ADR 0055 §2) from Work's plan
+/// abstractions. A window started on a day goes through
+/// <see cref="IRoadmapPlanning.ImportPlanItemsAsync"/>, the shelf's own door, so the roadmap
+/// places it. <see cref="Changed"/> follows the plan, its gathered work and the pace.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-a-shelf-plan-starts-where-it-is-dropped</remarks>
 public sealed class RoadmapCalendarPlans : ICalendarPlans, IDisposable
 {
     private readonly IRoadmapPlanning _planning;

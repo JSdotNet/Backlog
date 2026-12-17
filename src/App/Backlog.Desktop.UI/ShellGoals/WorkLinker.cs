@@ -11,14 +11,9 @@ namespace Backlog.Desktop.UI.ShellGoals;
 /// Links one loose session or pull request to one entry, the act behind "Link a
 /// session or pull request…" on a task's side panel.
 /// <para>
-/// A session is recorded under the repository it is placed in, else under the
-/// entry's own; a pull request under the repository it was opened in. Both go
-/// through <see cref="TasksDesktopState.LinkWorkAsync"/>, which writes through the
-/// use case the Backlog server's <c>link_session</c> and <c>link_change</c> use and
-/// says its own refusals. What is said here is the outcome nobody else would say:
-/// the link made, or a session or pull request with no repository to record it under.
-/// A pull request typed by number or link (<see cref="LinkPullRequestAsync"/>) is
-/// linked whatever its state, once it has been read by number.
+/// A session is recorded under the repository it is placed in, else the entry's; a pull
+/// request under its own. Both go through <see cref="TasksDesktopState.LinkWorkAsync"/>,
+/// which says its own refusals; this says the link made, or that there is no repository.
 /// </para>
 /// </summary>
 public static class WorkLinker
@@ -96,17 +91,11 @@ public static class WorkLinker
 
     /// <summary>
     /// Links the pull request a person named by number or link — "Link a session or pull
-    /// request…" on a task's side panel — whatever its state: open, draft, merged or
-    /// closed. Work that merged before its task was linked is still the task's work, and
-    /// a task a goal holds counts as done by its pull requests only once they are linked.
-    /// <para>
-    /// The pull request must be in a repository registered here: a link or
-    /// <c>owner/name#123</c> names it, a bare number is the task's own repository's. It
-    /// is read by number through <see cref="WorkInProgressReader.ReadPullRequestAsync"/>
-    /// before anything is recorded, so a number GitHub does not know is refused rather
-    /// than linked, and the link carries the state that read found.
-    /// </para>
+    /// request…" on a task's side panel — whatever its state. It must be in a registered
+    /// repository (a bare number is the task's own), and is read through
+    /// <see cref="WorkInProgressReader.ReadPullRequestAsync"/> first, so an unknown number is refused.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/features.md#from-a-tasks-side-panel</remarks>
     /// <returns>Null when the link was made; else why not.</returns>
     public static async Task<string?> LinkPullRequestAsync(
         TasksDesktopState state,

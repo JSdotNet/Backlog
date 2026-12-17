@@ -8,24 +8,15 @@ using AWebView = Android.Webkit.WebView;
 namespace Backlog.Mobile;
 
 /// <summary>
-/// Android's Back, offered first to whatever sheet or dialog is open over the page.
-/// <para>
-/// A sheet or a dialog opens without a navigation, so the WebView's history does not
-/// know it is there. The BlazorWebView's own Back handling walks that history: from
-/// the Inbox with a capture open, Back went to whichever tab came before and took the
-/// sheet down with the page. This callback is added after the BlazorWebView's, and
-/// the dispatcher runs the most recently added enabled callback first, so it asks
-/// the page before the history is touched. <c>window.backlogBack</c> in
-/// components.js hands the topmost open layer Escape and answers true; with nothing
-/// open it answers false, and Back is passed on to the callbacks behind this one —
-/// the BlazorWebView's history, then the activity — exactly as before.
-/// </para>
-/// <para>
-/// A press is never lost: a page that has not answered within <see cref="AnswerTimeout"/>
-/// — busy, or not loaded — is treated as having nothing open, and whichever of the
-/// answer and the timeout comes first decides the press; the other finds it decided.
-/// </para>
+/// Android's Back, offered first to whatever sheet or dialog is open over the page through
+/// <c>window.backlogBack</c> in components.js; with nothing open, Back passes on to the
+/// BlazorWebView's history, then the activity. A page that has not answered within
+/// <see cref="AnswerTimeout"/> is treated as having nothing open.
 /// </summary>
+/// <remarks>
+/// A sheet opens without a navigation, so the WebView's history does not know it is there.
+/// Added after the BlazorWebView's callback, so the dispatcher runs this one first.
+/// </remarks>
 internal sealed class OpenLayerBackCallback : OnBackPressedCallback
 {
     /// <summary>True only when the page closed, or kept open, a layer of its own. A

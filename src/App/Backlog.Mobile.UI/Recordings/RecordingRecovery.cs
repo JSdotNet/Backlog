@@ -4,16 +4,12 @@ using Backlog.Mobile.UI.TalkNotes;
 namespace Backlog.Mobile.UI.Recordings;
 
 /// <summary>
-/// The sweep at the start of a process (<c>.devbook/arc42/06-runtime-view.md#meeting-recording</c>):
-/// every part file a killed app left in <c>notes/recordings/</c> is attached to its note as
-/// "Recording (interrupted)" and queued. A file whose note the phone does not hold stays where
-/// it is, and so does one that cannot be attached this time.
+/// The sweep at the start of a process: every part file a killed app left in
+/// <c>notes/recordings/</c> is attached to its note as "Recording (interrupted)" and queued; a
+/// file whose note the phone does not hold, or that cannot be attached now, stays.
 /// </summary>
-/// <remarks>
-/// Run once per process, before anything can record: a sweep while a recording runs would
-/// attach its live file. That is why the hosts run it after building the app, and the layout
-/// never does — an Android activity is recreated while the recording service keeps going.
-/// </remarks>
+/// <remarks>Run once per process by the hosts, never the layout: a sweep while a recording
+/// runs would attach its live file. Rule: .devbook/domain/inbox/requirements.md#requirement-a-recording-cut-off-by-a-killed-app-is-kept</remarks>
 public sealed class RecordingRecovery(RecordingFiles files, TalkNoteComposer composer, NoteViewProjection notes)
 {
     /// <summary>Attaches what was left and answers how many files it attached. One note's

@@ -3,9 +3,8 @@ using Backlog.Modules.Factory.Abstractions;
 namespace Backlog.Modules.Factory;
 
 /// <summary>
-/// What this device keeps beside a repository's committed <c>.devbook/factory.json</c> (local
-/// ADR 0081 as amended): the draft, the pending pull request, the export, and the last file it
-/// read. Never replicated: each is this device's own.
+/// What this device keeps beside a repository's committed <c>.devbook/factory.json</c>; never
+/// replicated (local ADR 0081 §1).
 /// </summary>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
 /// <param name="Draft">The edit kept beside the file, or null.</param>

@@ -7,16 +7,8 @@ namespace Backlog.Desktop.UI.Shell;
 /// application attach themselves here, and a caller from outside the user interface
 /// can ask them whether they offer the Sessions pane.
 /// <para>
-/// Asking, not showing. The surfaces are the reader's: only a click in the window
-/// changes what it shows. An earlier version brought the pane forward here, and since
-/// every agent run calls <c>open_dashboard</c> when it starts, the window jumped to
-/// Sessions whenever an agent did — the thing this class must never do again.
-/// </para>
-/// <para>
-/// A registry of attached shells rather than a single one, because the harness runs a
-/// circuit per browser tab and a person may have two open. Each is asked, and the best
-/// answer wins — one window offering the pane is the pane being available, whatever a
-/// second window was doing.
+/// Asking, never showing: every agent run calls <c>open_dashboard</c> when it starts. A
+/// registry, since the harness runs a circuit per tab; the best answer wins.
 /// </para>
 /// </summary>
 public sealed class SessionsSurfaceActivator : ISessionsSurfaceActivator

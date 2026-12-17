@@ -4,16 +4,10 @@ namespace Backlog.Mobile.UI.Services;
 
 /// <summary>
 /// Which <c>CaptureKindMarker</c> glyph a row leads with, read off the capture's
-/// text.
-/// <para>
-/// The same heuristic the desktop's <c>ContentKindDetector</c> applies, kept
-/// here as the phone's own copy because neither side may reach the other: the
-/// sync service interprets no more of a capture than it must (ADR 0005), so it
-/// does not send a kind, and the phone does not reference the Inbox module. The
-/// glyph is a hint beside the title, never a decision — the desktop classifies
-/// the item for real when it arrives.
-/// </para>
+/// text. A hint beside the title, never a decision: the desktop classifies the item.
 /// </summary>
+/// <remarks>A copy of the desktop's <c>ContentKindDetector</c> heuristic: the service sends no
+/// kind (local ADR 0005) and the phone does not reference the Inbox module.</remarks>
 public static partial class CaptureKindGuess
 {
     private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"];

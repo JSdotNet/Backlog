@@ -7,19 +7,10 @@ namespace Backlog.Mobile.UI.Outbox;
 
 /// <summary>
 /// The capture, as an outbox entry: a <see cref="CaptureRequest"/> carrying the
-/// entry's own id, posted to <c>POST /api/sync/inbox</c>.
-/// <para>
-/// The id is the point. It is minted when the capture is queued and sent on
-/// every attempt, and the service answers a second post of the same id with the
-/// capture it already has (200) instead of a second one — so a phone that lost
-/// the first 201 to a dropped connection can send again without doubling it.
-/// </para>
-/// <para>
-/// The time goes with it for the same reason: the entry was stamped when the
-/// capture was queued, and every attempt sends that stamp as the capture's time,
-/// so a capture flushed after a morning offline still reads as the morning's.
-/// </para>
+/// entry's own id, posted to <c>POST /api/sync/inbox</c>. Every attempt sends the id and
+/// the time minted when the capture was queued.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-a-resent-capture-is-delivered-once</remarks>
 public sealed class CaptureOutboxKind(CloudSyncClient sync) : IOutboxKind
 {
     /// <summary>A stored value — the <c>kind</c> column of every queued capture.</summary>

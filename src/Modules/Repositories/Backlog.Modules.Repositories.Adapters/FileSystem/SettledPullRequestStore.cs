@@ -6,21 +6,13 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Modules.Repositories.Adapters.FileSystem;
 
 /// <summary>
-/// The disk half of <see cref="ISettledPullRequestStore"/>: Repositories'
-/// merged pull requests, remembered across a restart in app storage and never in a
-/// repository (local ADR 0004, 0015, 0042 §3).
+/// The disk half of <see cref="ISettledPullRequestStore"/>: merged pull requests remembered across
+/// a restart in app storage, never in a repository (local ADR 0042 §3).
 /// <para>
-/// Laid out as <see cref="PullRequestFinishMemory"/> lays out its files — one small JSON
-/// file per pull request, under one folder per repository named in lower case —
-/// because the folder is shared by every process on the machine that runs the app, and
-/// one file per repository rewritten by each would lose the other's entry. Each file is
-/// written beside its final name and moved over it, so a reader never sees half of one.
-/// </para>
-/// <para>
-/// Only the fields of <see cref="SettledPullRequest"/> are written: where it merged,
-/// when, what a reader draws it with, and the head branch and closing issues its task
-/// and session are found by. Never a check, a review, auto-merge, mergeability or how
-/// far behind — a stale one would offer a merge GitHub no longer allows.
+/// One small JSON file per pull request, under one folder per repository in lower case, as
+/// <see cref="PullRequestFinishMemory"/> lays them out: every process of the app on the machine
+/// shares the folder, and one file per repository would lose another's entry. Each file is
+/// written beside its final name and moved over it.
 /// </para>
 /// </summary>
 public sealed class SettledPullRequestStore(Func<string> root) : ISettledPullRequestStore

@@ -32,7 +32,7 @@ public enum NotificationStanding
     AwaitingOwner,
 
     /// <summary>The owner rejected the last reply made here, with a reason, or cloud sync
-    /// refused to take it; the notification is still open, so the phone may reply, or dismiss,
+    /// would not take it; the notification is still open, so the phone may reply, or dismiss,
     /// again.</summary>
     Rejected,
 
@@ -81,8 +81,7 @@ public enum OwnerPresence
 /// <param name="Verdict">The winning answer, the rejection's reason, or the close reason, in words.</param>
 /// <param name="Waiting">The outbox entry still carrying this phone's reply, or null.</param>
 /// <param name="Repository">The repository its owner published it as being about — an alias or
-/// the Brain (local ADR 0039 §6) — or null when the owner could not work it out or predates the
-/// field: not known, so kept under every Repository choice.</param>
+/// the Brain (local ADR 0039 §6) — or null when not known, so kept under every Repository choice.</param>
 public sealed record PhoneNotification(
     NotificationSnapshot Notification,
     string? OwnerName,

@@ -28,12 +28,8 @@ public static class NotificationText
     /// <summary>
     /// <paramref name="text"/> unchanged when it fits <paramref name="length"/>; otherwise cut so
     /// that, with <see cref="Ellipsis"/> after it, it is at most <paramref name="length"/> UTF-16
-    /// units — the owner's bounds count <see cref="string.Length"/>.
-    /// <para>
-    /// The cut keeps whole text elements, so it never leaves half a surrogate pair or splits an
-    /// emoji joined with zero-width joiners or a flag. A first element longer than the room on its
-    /// own is cut between code points instead.
-    /// </para>
+    /// units. Whole text elements are kept; a first element longer than the room is cut between
+    /// code points.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="length"/> is below one.</exception>
     public static string Cut(string text, int length)
@@ -58,14 +54,10 @@ public static class NotificationText
     }
 
     /// <summary>
-    /// A title that reads at a glance: <c>repository · change · what the person must do</c>, each
-    /// part made one line and a blank part dropped. The repository is named without its owner.
-    /// <para>
-    /// The repository and the ask stay whole, and only the change is cut to the room they leave;
-    /// one that does not fit, with less than <see cref="MinChangeRoom"/> left, is dropped, since a
-    /// stub names nothing. A change that only repeats the repository's name is dropped too. The
-    /// whole is then cut to <paramref name="length"/>, so a long ask still fits.
-    /// </para>
+    /// A title that reads at a glance: <c>repository · change · what the person must do</c>, blank
+    /// parts dropped, the repository without its owner. Only the change is cut, and dropped with
+    /// less than <see cref="MinChangeRoom"/> left or when it repeats the repository; the whole is
+    /// then cut to <paramref name="length"/>.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="length"/> is below one.</exception>
     public static string Glance(string? repository, string? change, string ask, int length)

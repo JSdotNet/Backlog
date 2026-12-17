@@ -114,7 +114,7 @@
     });
 
     /// <summary>
-    /// Sends a task that has no Focus — or no longer has one, because it was
+    /// Sends a task that has no Focus — or has lost it, because it was
     /// moved or ticked elsewhere — to its own page, in place of this one so Back
     /// does not return here. Not before the first look — a task still being
     /// pulled is not yet known not to have one — and not while this page's own
@@ -143,13 +143,9 @@
     /// How long is left of the block now, negative once it has ended, and how
     /// much of the block that is. Before the block starts the ring is full. A
     /// block that runs past midnight ends the next day.
-    /// <para>
-    /// The block's start and end are wall-clock times on today's date, turned
-    /// into instants through the phone's own zone before they are subtracted, so
-    /// a block the clocks change inside is as long as it really is: 01:30–03:30
-    /// on the night they go forward is one hour.
-    /// </para>
     /// </summary>
+    /// <remarks>Start and end become instants through the phone's zone before they are
+    /// subtracted, so a block the clocks change inside keeps its real length.</remarks>
     private (TimeSpan Remaining, double Left) Countdown(AgendaTime time)
     {
         var zone = Clock.LocalTimeZone;

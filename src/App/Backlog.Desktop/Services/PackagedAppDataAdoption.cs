@@ -11,15 +11,11 @@ namespace Backlog.Desktop.Services;
 /// The host's half of <see cref="PackagedAppData"/>: knows where a packaged
 /// install's redirected AppData is, and runs the adoption before any store is
 /// constructed over the real folder.
-/// <para>
-/// Only a packaged process has a redirected folder to adopt from, and only a
-/// packaged process can name it — <see cref="ApplicationData.Current"/> throws
-/// in an unpackaged one, which is what every Debug run is
-/// (<c>WindowsPackageType=None</c>). That throw is the whole of how "not
-/// packaged" is detected here, the same way <see cref="MsixAppUpdateService"/>
-/// detects it.
-/// </para>
 /// </summary>
+/// <remarks>
+/// "Not packaged" is detected by <see cref="ApplicationData.Current"/> throwing, as
+/// <see cref="MsixAppUpdateService"/> detects it; every Debug run is unpackaged.
+/// </remarks>
 internal static partial class PackagedAppDataAdoption
 {
     /// <summary>Runs before the service provider exists, so the result is

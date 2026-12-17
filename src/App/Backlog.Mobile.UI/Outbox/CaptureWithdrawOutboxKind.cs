@@ -13,16 +13,11 @@ public sealed record CaptureWithdrawal(Guid CaptureId);
 /// capture's acknowledgement (<c>POST /api/sync/inbox/{id}/ack</c>): the service
 /// tombstones it, and the desktop archives the item it made from it. A capture
 /// still waiting in the outbox is taken out there instead
-/// (<c>CaptureEdits</c>) and never reaches the service.
-/// <para>
-/// Queued rather than sent at once, so a Delete made with no signal is kept. The
-/// entry's id is its own and the capture's travels in the payload. Answers are
-/// counted as an edit's are (<see cref="CaptureEditOutboxKind"/>).
-/// </para>
-/// <para>
-/// <see cref="Token"/> is a stored value and is never renamed.
-/// </para>
+/// (<c>CaptureEdits</c>) and never reaches the service. Answers are counted as an
+/// edit's are (<see cref="CaptureEditOutboxKind"/>).
 /// </summary>
+/// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-a-phone-delete-archives-the-open-item
+/// (<see cref="Token"/> is a stored value and never changes).</remarks>
 public sealed class CaptureWithdrawOutboxKind(CloudSyncClient sync, CaptureDealtWithNotices notices) : IOutboxKind
 {
     public const string Token = "capture-withdraw";

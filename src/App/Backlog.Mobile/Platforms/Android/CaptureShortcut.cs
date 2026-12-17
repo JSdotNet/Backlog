@@ -10,15 +10,12 @@ namespace Backlog.Mobile;
 
 /// <summary>
 /// The Capture shortcut a long press on the launcher icon lists: a tap opens the capture sheet
-/// over the Inbox, through <see cref="MainActivity"/>.
-/// <para>
-/// Dynamic rather than a static <c>shortcuts.xml</c>: Android starts a static shortcut with
-/// <c>FLAG_ACTIVITY_CLEAR_TASK</c>, which would restart the BlazorWebView and lose a capture
-/// typed but not saved, and its intent would need the activity's generated Java name. A dynamic
-/// one reaches the running activity through <c>OnNewIntent</c>, like a share or a tray tap. It
-/// exists once the app has been opened and is not backed up, so it is published on every start.
-/// </para>
+/// over the Inbox, through <see cref="MainActivity"/>. Published on every start.
 /// </summary>
+/// <remarks>
+/// Dynamic, not <c>shortcuts.xml</c>: a static shortcut starts with <c>FLAG_ACTIVITY_CLEAR_TASK</c>,
+/// which restarts the BlazorWebView and loses an unsaved capture. A dynamic one is not backed up.
+/// </remarks>
 internal static partial class CaptureShortcut
 {
     /// <summary>The intent action of a tap on the shortcut.</summary>

@@ -6,23 +6,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Notifications.Services;
 
 /// <summary>
-/// Hands an accepted answer to the <see cref="INotificationAnswerHandler"/> registered for its
-/// source, and replays the ones no handler took
-/// (<c>.devbook/domain/notifications/domain.md#answer</c>).
-/// <para>
-/// The answer is already stored when it arrives here. It is marked delivered only once every
-/// handler for the source returned, so an answer whose handler is not registered yet, or threw,
-/// stays waiting and the next <see cref="ReplayAsync"/> — at startup — hands it over again. One
-/// delivery at a time, each re-reading the stored notification first, so the startup replay and a
-/// reply accepted while it runs never hand the same answer over twice in one session. A handler
-/// still treats a second delivery for the same notification id as the same answer: delivery is at
-/// least once, and a crash between the handler returning and the mark being stored repeats it.
-/// </para>
-/// <para>
-/// Logs carry the notification's id and source, never its body or an open answer's text
-/// (<c>.devbook/domain/notifications/context.md</c>).
-/// </para>
+/// Hands an accepted, already stored answer to the <see cref="INotificationAnswerHandler"/>
+/// registered for its source, marking it delivered only once every handler returned, and
+/// replays the rest at startup through <see cref="ReplayAsync"/>. One delivery at a time,
+/// each re-reading the stored notification first. Logs carry id and source, never content.
 /// </summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#answer</remarks>
 internal sealed partial class AnswerDelivery(
     IEnumerable<INotificationAnswerHandler> handlers,
     INotificationRepository repository,

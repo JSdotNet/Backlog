@@ -25,17 +25,11 @@ public enum PushActionKind
 public sealed record PushAction(string Key, string Label, PushActionKind Kind, string? Placeholder = null);
 
 /// <summary>
-/// The answers a question offers from the tray (local ADR 0039 §4,
-/// <c>.devbook/domain/notifications/requirements.md#requirement-android-is-the-only-phone-platform</c>), and
-/// the reply one of them makes. Pure, so the mapping is tested without a device.
-/// <para>
-/// Android shows at most three actions, the inline reply included. A question whose whole answer
-/// does not fit — several picks, more choices than buttons, an open answer beside three choices,
-/// a choice that takes text —
-/// gets no actions, and its tap opens the question in the app instead. So does anything this
-/// phone may not answer now: an alert, an owner-only question, a reply already on its way.
-/// </para>
+/// The answers a question offers from the tray, and the reply one of them makes. Pure, so the
+/// mapping is tested without a device. A question whose whole answer does not fit Android's
+/// three actions, and anything this phone may not answer now, gets none: its tap opens the app.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-android-is-the-only-phone-platform</remarks>
 public static class PushActions
 {
     /// <summary>The most actions Android draws on one notification.</summary>

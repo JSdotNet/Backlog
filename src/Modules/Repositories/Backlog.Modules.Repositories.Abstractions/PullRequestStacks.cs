@@ -18,17 +18,12 @@ public sealed record PullRequestStack(PullRequestStatus Bottom, IReadOnlyList<Pu
 }
 
 /// <summary>
-/// The stacks among a list of open pull requests, derived from nothing but the branch
-/// names GitHub already reports: a pull request whose base branch is the head branch of
-/// another open one in the same repository sits on top of it.
-/// <para>
-/// Derived from every author's pull requests rather than from the rows on screen, so
-/// that Mine hiding somebody else's bottom does not make the reader's own pull request
-/// on top of it look like the bottom. A pull request is found by its
-/// <see cref="PullRequestReference.Key"/>, without regard to case, so a newer read of
-/// it, or the same one with its parent set, is still found.
-/// </para>
+/// The stacks among a list of open pull requests, derived from branch names alone. Derived from
+/// every author's pull requests rather than the rows on screen, so Mine hiding somebody else's
+/// bottom does not make the reader's own look like the bottom. A pull request is found by its
+/// <see cref="PullRequestReference.Key"/>, without regard to case.
 /// </summary>
+/// <remarks>Term: .devbook/domain/repositories/domain.md#stack-parent</remarks>
 public sealed class PullRequestStacks
 {
     private readonly Dictionary<string, PullRequestStatus> _parents;
@@ -198,25 +193,11 @@ public sealed class PullRequestStacks
     }
 
     /// <summary>
-    /// One pull request read by number, placed in its stack — the one rule every screen
-    /// that shows a single pull request (the task row, the session card) places it by, so
-    /// they and the Pull requests pane cannot give it different verdicts (local ADR 0042,
-    /// V2).
-    /// <list type="number">
-    /// <item>Merged or closed: placed, with no parent — it waits on nothing.</item>
-    /// <item>Held by its repository's <paramref name="openList"/> with a parent: that
-    /// parent. One the list holds with none goes on to the rules below.</item>
-    /// <item>Based on its repository's default branch: placed, with no parent, whatever
-    /// the list — which is capped, may be refused, and is not kept for an unregistered or
-    /// archived repository.</item>
-    /// <item>Based on the head of an open pull request <paramref name="openList"/> holds:
-    /// stacked on that one.</item>
-    /// <item>Otherwise, with a list read: placed, with no parent — no open pull request
-    /// the list holds is what it is based on, which is what the Pull requests pane's own
-    /// stacks conclude.</item>
-    /// <item>Otherwise, with no list: null — it might wait on a pull request nobody could
-    /// list, so neither its place nor its verdict can be told.</item>
-    /// </list>
+    /// One pull request read by number, placed in its stack — the one rule every single-pull-request
+    /// screen places it by, so it reads the verdict the pane gives it (local ADR 0042 §6). No parent
+    /// when merged, closed or based on the default branch; else the parent <paramref name="openList"/>
+    /// gives it, or the open pull request whose head it is based on; else no parent with a list, and
+    /// null without one, since neither its place nor its verdict can be told.
     /// </summary>
     /// <param name="pull">The pull request, as read by number.</param>
     /// <param name="openList">Its repository's open list, placed

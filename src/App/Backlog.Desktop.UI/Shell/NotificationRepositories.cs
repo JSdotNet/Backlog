@@ -30,7 +30,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// </list>
 /// Each answer is the configured alias the header scope is written in, or null for the Brain's —
 /// a repository this workspace does not know included. A notification whose source could not be
-/// read (the session catalog failed, or no longer holds its session) is left out of the answer,
+/// read (the session catalog failed, or does not hold its session) is left out of the answer,
 /// so the centre shows it under every scope rather than hiding it.
 /// </summary>
 /// <param name="aliasOf">The configured alias for a repository named as <c>owner/name</c> or by

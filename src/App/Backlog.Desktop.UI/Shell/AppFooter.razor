@@ -17,15 +17,8 @@
     what changed. Its end is an outlet the page on screen may fill: Home puts
     its Settings gear there, so the main window's band closes on it.
 
-    Both used to live in Home's header, in among the repository scope, the view
-    switcher and the pane strip — a region that is entirely about the work on
-    screen. That arrangement made two window-wide concerns into a page's
-    property, and the cost showed up twice. Settings had to mount
-    FeedbackReportButton a second time to have a Report issue button at all, and
-    the version was simply not reachable from Settings, which is the screen a
-    reader is most likely to be on when they want to know what they are running.
-    Neither is a page's fact, so neither belongs to a page: the layout mounts
-    this once, and a third route gets both without saying anything.
+    Neither the version nor Report issue is a page's fact, so neither belongs to
+    a page: the layout mounts this once, and every route gets both.
 
     Nothing interactive here is hand-rolled. The version is AppButton wearing
     `.header-util` — the utility-button shape, which is what that class has
@@ -142,9 +135,7 @@
    moves focus into itself when it opens and has no restore path at all, so
    Escape leaves focus on the document body — measured, and true of every Modal
    in the app, this one no more than the rest. Fixing it belongs in Modal, where
-   every dialog gets it at once. What is new is only that the control focus
-   should come back to is now at the bottom of the document rather than the top,
-   which makes the missing restore cost a reader more than it used to. *@
+   every dialog gets it at once. *@
 <Modal Open="_appUpdateWindowOpen"
        OpenChanged="value => { if (!value) CloseUpdateWindow(); }"
        Element="section"

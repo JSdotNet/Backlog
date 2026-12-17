@@ -15,15 +15,9 @@ namespace Backlog.Modules.Events.Adapters.Sqlite;
 /// Local-first <see cref="IEventSeriesRepository"/>: one row per event series in
 /// <c>events_series</c>, in the same SQLite database the tasks live in (local ADR 0003, ADR 0050
 /// §2), each row the whole series as one JSON document.
-/// <para>
-/// This repository creates only its own table (inherited ADR 0014), under its own schema stamp
-/// (local ADR 0006). A document that will not parse is skipped rather than rewritten.
-/// <c>created_at</c> is stamped on the first save and kept; <c>updated_at</c> on every save.
-/// </para>
-/// <para>
-/// It also answers <see cref="IEventSeriesReplicaStore"/> over the same rows, on
-/// <see cref="SqliteKnowledgeEventRepository"/>'s terms.
-/// </para>
+/// Creates only its own table, under its own schema stamp (local ADR 0006); a document that will not
+/// parse is skipped. Also answers <see cref="IEventSeriesReplicaStore"/> over the same rows, as
+/// <see cref="SqliteKnowledgeEventRepository"/> does.
 /// </summary>
 public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEventSeriesReplicaStore
 {

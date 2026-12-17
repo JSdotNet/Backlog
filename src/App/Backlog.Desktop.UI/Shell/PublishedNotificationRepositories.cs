@@ -9,23 +9,16 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// The repository each notification this desktop pushes is about (local ADR 0039 §6), worked out
-/// by <see cref="NotificationRepositories"/> — the rule the centre's header scope keeps — for the
-/// background exchange rather than for a window.
-/// <para>
-/// The centre's resolution reads the window's live task rows on the window's thread; the push
-/// runs on no window's thread, so this reads a linked task's filing through
-/// <paramref name="taskFiling"/> first, ahead of the resolution, and hands it the answers. A
-/// task that could not be read leaves its notification not known, never guessed into the Brain.
-/// </para>
+/// The repository each notification this desktop pushes is about, worked out by
+/// <see cref="NotificationRepositories"/> for the background exchange rather than a window.
+/// The push runs on no window's thread, so a linked task's filing is read through
+/// <paramref name="taskFiling"/> first; a task that could not be read leaves it not known.
 /// </summary>
-/// <param name="aliasOf">The configured alias for a repository named as <c>owner/name</c> or by
-/// its alias; null for one this workspace does not know.</param>
-/// <param name="sessions">The session catalog, asked for on each call; null leaves session
-/// questions not known.</param>
+/// <remarks>Decision: local ADR 0039 §6</remarks>
+/// <param name="aliasOf">The configured alias for <c>owner/name</c> or an alias; null if unknown.</param>
+/// <param name="sessions">The session catalog, asked for on each call; null leaves session questions not known.</param>
 /// <param name="worktrees">Which registered clone a working folder lies in, asked for on each call.</param>
-/// <param name="taskFiling">Where a Backlog entry is filed, by its id; null leaves a task's
-/// notification to the rules that need no task.</param>
+/// <param name="taskFiling">Where an entry is filed, by its id; null leaves tasks to the other rules.</param>
 /// <param name="targets">The connected targets, asked for on each call.</param>
 public sealed class PublishedNotificationRepositories(
     Func<string?, string?> aliasOf,

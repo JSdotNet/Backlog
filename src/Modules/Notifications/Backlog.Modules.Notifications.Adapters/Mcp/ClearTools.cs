@@ -9,46 +9,15 @@ using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Notifications.Adapters.Mcp;
 
-/// <summary>
-/// <c>clear_notifications</c>: the person's request, made through an agent, to settle the open
-/// notifications this owner desktop holds that are older than a cutoff
-/// (<c>.devbook/domain/notifications/requirements.md#closing-a-notification</c>).
-/// <para>
-/// <b>Through the settle paths the app already has.</b> An alert is acknowledged through
-/// <see cref="INotificationCentre.AcknowledgeAsync"/>, from this desktop's device, as the centre's
-/// own Dismiss does; a question, which is never acknowledged, is closed through
-/// <see cref="INotifications.CloseAsync"/> with a reason. Each write is the owner's own, so the
-/// centre raises its change and the owner exchange pushes it to every device. Nothing here holds a
-/// lock across the run: the owner gates each change itself, and one settled meanwhile is skipped.
-/// </para>
-/// <para>
-/// <b>Questions only on request, and never one a session still waits on.</b> A question the
-/// Sessions relay published is closed by the relay when its session answers or ends (local ADR
-/// 0041); closing its notification here would leave the waiting question open in Sessions, so it
-/// is skipped while the relay still holds it open.
-/// </para>
-/// <para>
-/// <b>Never a question a run's gate waits on.</b> A run's Personal Validation question (Sessions,
-/// about the run) and a Factory gate's question (about the run's gate) hold the run until the
-/// person decides; closed here, the gate would stay pending with its question gone from every
-/// device. Each is skipped as a gate question; the alert that a gate passed is acknowledged as any
-/// alert is.
-/// </para>
-/// <para>
-/// <b><c>work:admin</c>, so Windows Hello asks every time</b> (local ADR 0058 §4 and §6): a bulk
-/// change on the person's behalf is confirmed at the desk, never by a held grant alone.
-/// </para>
-/// <para>
-/// <b>An instance per call</b>, like every tool group: it holds nothing between calls.
-/// </para>
-/// </summary>
+/// <summary><c>clear_notifications</c>: the person's request, through an agent, to settle the open
+/// notifications this owner holds older than a cutoff, through the app's own settle paths.
+/// <c>work:admin</c>, so Windows Hello asks every call (local ADR 0058 §4, §6).</summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-the-person-clears-older-notifications-through-an-agent
+/// Rule: .devbook/domain/notifications/requirements.md#requirement-clearing-closes-a-question-only-when-asked-and-nobody-waits-on-it</remarks>
 /// <param name="notifications">The Notifications port a question is closed through.</param>
-/// <param name="centre">The owner instance's notification centre, or null where the host composed
-/// none — a viewer; the tool then refuses as not available.</param>
-/// <param name="snapshots">The owner's own notifications, or null where the host composed none; the
-/// tool then refuses as not available.</param>
-/// <param name="relay">The Sessions question relay, or null when the host composed none; no
-/// question then counts as waiting in a session.</param>
+/// <param name="centre">The owner's notification centre, or null (a viewer): the tool refuses.</param>
+/// <param name="snapshots">The owner's own notifications, or null: the tool refuses.</param>
+/// <param name="relay">The Sessions question relay, or null: no question counts as waiting.</param>
 /// <param name="clock">The clock the cutoff is measured from; the system's when none is given.</param>
 [McpServerToolType]
 public sealed class ClearTools(

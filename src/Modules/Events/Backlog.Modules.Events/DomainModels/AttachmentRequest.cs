@@ -5,16 +5,14 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Events.DomainModels;
 
 /// <summary>
-/// What the phone sends to attach a Talk note to a knowledge event
-/// (<c>.devbook/domain/events/domain.md#attachment-request</c>): the event and the Inbox note, by
-/// id, and the note's title as the phone showed it. A request, not content: it carries no file.
-/// <para>
-/// Its rules are <c>.devbook/domain/events/domain.invariants.md#attachment-request</c>. It names
-/// exactly one event and one note (<see cref="AttachmentRequestRules.NamesOneEventAndOneNote"/>),
-/// and it never changes: there is no mutator, so a desktop applies it whole and the sync client
-/// then retires it. Its id, inherited, is the document it travelled as.
-/// </para>
+/// What the phone sends to attach a Talk note to a knowledge event: the event and the Inbox note, by
+/// id, and the note's title as the phone showed it; no file. It has no mutator, and its id is the
+/// document it travelled as.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/events/domain.md#attachment-request
+/// Invariant: .devbook/domain/events/domain.invariants.md#attachment-request
+/// </remarks>
 public sealed class AttachmentRequest : AggregateRoot<Guid>
 {
     private AttachmentRequest(Guid id, Guid eventId, Guid noteId, string noteTitle)

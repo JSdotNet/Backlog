@@ -5,25 +5,13 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What activating a <c>backlog://window/{surfaceId}?…</c> link does in the desktop app
-/// (local ADR 0043 §7): one more window on the surface it names, through
-/// <see cref="IShellWindows"/>, with the query it carries.
-/// <list type="bullet">
-/// <item>A link that opens a window brings the main window back first, so one hidden
-/// to the tray is shown again (local ADR 0043 §5); a link that opens nothing leaves it
-/// where it is.</item>
-/// <item>A link that arrives before the app has started — the one the app was launched
-/// with — waits, and opens once <see cref="Started"/> says the main window is up.</item>
-/// <item>A link that names a surface <see cref="ISurfaceCatalog"/> does not offer — an
-/// unknown id, one whose feature is off, or the reserved <c>proposals</c> until its pane
-/// registers — opens nothing and logs a warning, as does text that is no window link.
-/// Nothing is shown to the person: the link came from outside the app, and the app
-/// cannot tell whether anyone is watching it.</item>
-/// </list>
-/// The desktop head feeds it: the protocol activation at launch, and every activation a
-/// later launch redirected to this instance. A singleton, for the windows outlive every
-/// window's scope.
+/// What activating a <c>backlog://window/{surfaceId}?…</c> link does in the desktop app: one
+/// more window on the surface it names, through <see cref="IShellWindows"/>, with its query,
+/// the main window shown first. A link that arrives before <see cref="Started"/> waits; one
+/// naming a surface <see cref="ISurfaceCatalog"/> does not offer, or no window link, opens
+/// nothing and logs a warning. A singleton, for the windows outlive every window's scope.
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §7, local ADR 0043 §5</remarks>
 public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfaceCatalog catalog, ILogger<BacklogLinkActivation> logger)
 {
     private readonly object _gate = new();

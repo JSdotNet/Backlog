@@ -101,17 +101,11 @@ public static class TestNotifications
 }
 
 /// <summary>
-/// The <see cref="INotificationAnswerHandler"/> for the test's source: it takes every answer and
-/// does nothing with it, because the Settings page reads the stored answer off the centre. Registered
-/// all the same, so a test answer is marked delivered rather than replayed on every start, as
-/// <c>McpNotificationAnswers</c> does for the MCP <c>ask</c> tool.
-/// <para>
-/// Answers are handed over by source context alone, so this handler takes every answer to a
-/// question the <c>notifications</c> context raises. The test is the only one today; a later
-/// question of the context's own needs a handler that tells them apart by
-/// <see cref="NotificationSource.Key"/>.
-/// </para>
+/// The <see cref="INotificationAnswerHandler"/> for the test's source: takes every answer and
+/// does nothing, since Settings reads the stored answer off the centre; registered so a test
+/// answer is marked delivered rather than replayed on every start.
 /// </summary>
+/// <remarks>Answers route by source context alone, so a second <c>notifications</c> question needs a handler keyed on <see cref="NotificationSource.Key"/>.</remarks>
 public sealed class TestNotificationAnswers : INotificationAnswerHandler
 {
     public string Source => TestNotifications.SourceContext;

@@ -22,10 +22,8 @@ public enum AutonomyLevel
     Dark = 3,
 }
 
-/// <summary>
-/// The limits that stop a repository's factory (local ADR 0081 §1). The two budgets are the
-/// person's text — <c>2M tokens</c> — as devbook's factory contract shapes them; null is unset.
-/// </summary>
+/// <summary>The limits that stop a repository's factory (local ADR 0081 §1). The budgets are the
+/// person's text, such as <c>2M tokens</c>; null is unset.</summary>
 /// <param name="DailyBudget">What a day may spend, or null when no budget is set — which keeps
 /// Factory and Dark from switching on.</param>
 /// <param name="ItemCap">What one entry may spend before it stops and waits, or null.</param>
@@ -93,44 +91,27 @@ public sealed record AutonomyReviewer(
 }
 
 /// <summary>
-/// A repository's autonomy record (local ADR 0081 §1 and §3): its level, the limits and
-/// switches around it, the reviewer that stands in at Factory and Dark, whether the merge queue
-/// merges at Factory, and the protected paths the protected-areas switch guards.
-/// <para>
-/// No MCP tool, import or sync pull writes <see cref="Level"/>: only the person's click in the
-/// desktop app raises it, with Windows Hello, through <see cref="IAutonomyLevelChanges"/>.
-/// </para>
-/// <para>
-/// The record replicates between the owner's devices (local ADR 0081 §1). The settings follow
-/// whole-record last-write-wins on <see cref="UpdatedAt"/>; the level does not. A level a pull
-/// brings in applies only when it is lower and a person set it later than
-/// <see cref="LevelSetAt"/>; a higher one is kept as <see cref="OtherDeviceLevel"/> and shown,
-/// never applied, and never sent on.
-/// </para>
+/// A repository's autonomy record: its level, the limits and switches around it, the stand-in
+/// reviewer, whether the merge queue merges at Factory, and the protected paths. Only the person's
+/// click raises <see cref="Level"/>, through <see cref="IAutonomyLevelChanges"/>.
 /// </summary>
-/// <param name="Id">The record's id, <see cref="FactoryConfigurationIds.For"/> of its alias and
+/// <remarks>Rule: local ADR 0081 §1 and §3</remarks>
+/// <param name="Id"><see cref="FactoryConfigurationIds.For"/> of its alias and
 /// <see cref="FactoryConfigurationIds.AutonomyKind"/>.</param>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
 /// <param name="Level">The level the person set.</param>
 /// <param name="Limits">The limits.</param>
 /// <param name="Switches">The switches.</param>
 /// <param name="Reviewer">The stand-in reviewer.</param>
-/// <param name="AutoMerge">Whether the merge queue merges at Factory; it always does at
-/// Dark.</param>
-/// <param name="ProtectedPaths">The globs the protected-areas switch guards, such as
-/// <c>infra/**</c>.</param>
+/// <param name="AutoMerge">Whether the merge queue merges at Factory; it always does at Dark.</param>
+/// <param name="ProtectedPaths">The globs the protected-areas switch guards, such as <c>infra/**</c>.</param>
 /// <param name="By">Who last changed the record, or null for the default no one saved.</param>
-/// <param name="UpdatedAt">When it last changed; <see cref="DateTimeOffset.MinValue"/> for the
-/// default.</param>
-/// <param name="LevelSetAt">When a person's click last set <see cref="Level"/>, on this device or
-/// on the one whose lower this device took; <see cref="DateTimeOffset.MinValue"/> for a level
-/// nobody set, and for a record saved before the record replicated.</param>
-/// <param name="OtherDeviceLevel">The level another device holds, as the newest level-setting
-/// any pulled record carried: shown when higher than this desktop's, never applied, never
-/// pushed. Null when no pulled record carried a level set after this desktop's.</param>
-/// <param name="OtherDeviceLevelSetAt">When a person set <see cref="OtherDeviceLevel"/> on the
-/// device that holds it, so a newer setting replaces it and an older one does not; null with
-/// it.</param>
+/// <param name="UpdatedAt">When it last changed; <see cref="DateTimeOffset.MinValue"/> for the default.</param>
+/// <param name="LevelSetAt">When a person's click last set <see cref="Level"/>, here or on the device
+/// whose lower this one took; <see cref="DateTimeOffset.MinValue"/> for a level nobody set.</param>
+/// <param name="OtherDeviceLevel">The newest level another device set after this desktop's: shown
+/// when higher, never applied or pushed; null when none.</param>
+/// <param name="OtherDeviceLevelSetAt">When a person set <see cref="OtherDeviceLevel"/>; null with it.</param>
 public sealed record AutonomyRecord(
     Guid Id,
     string RepositoryAlias,
@@ -218,14 +199,11 @@ public sealed record AutonomyPreconditions(
         [.. Checks.Where(check => !check.Met).Select(check => check.Precondition)];
 }
 
-/// <summary>
-/// The facts about a repository that a raise depends on and the record does not hold, read
-/// from its default branch on GitHub (local ADR 0081 §3). Null is a fact that could not be
-/// read.
-/// </summary>
+/// <summary>The facts a raise depends on that the record does not hold, read from the default
+/// branch on GitHub (local ADR 0081 §3); null is a fact that could not be read.</summary>
 /// <param name="Ceiling">The committed <c>policy["autonomy.ceiling"]</c> in
-/// <c>.devbook/config.json</c> on the default branch — <see cref="AutonomyLevel.Assisted"/>
-/// when the file or the key is absent — or null when the branch could not be read.</param>
+/// <c>.devbook/config.json</c> — <see cref="AutonomyLevel.Assisted"/> when absent — or null when
+/// the branch could not be read.</param>
 /// <param name="RequiredPullRequestChecks">Whether the default branch requires status checks
 /// before a pull request merges, by a protection rule or a ruleset.</param>
 /// <param name="BranchProtection">Whether the default branch is protected, by a protection rule
@@ -278,16 +256,13 @@ public sealed record AutonomyChangeResult(
     AutonomyPreconditions? Preconditions = null);
 
 /// <summary>What a settings save did: the record as it now stands, every problem that kept it
-/// from saving, and — for the policy, which the repository commits — what proposing it in
-/// <c>.devbook/factory.json</c> did.</summary>
+/// from saving, and what proposing the policy in <c>.devbook/factory.json</c> did.</summary>
 /// <param name="Saved">The values were taken: written to the record, or handed to the
-/// configuration's pull request path, whose own answer is <paramref name="Proposal"/>.</param>
-/// <param name="Record">The record as the panel shows it: its level and protected paths, and the
-/// policy as edited on this device.</param>
+/// configuration's pull request path, whose answer is <paramref name="Proposal"/>.</param>
+/// <param name="Record">The record as the panel shows it, with the policy as edited here.</param>
 /// <param name="Problems">Every value outside what the contract allows; nothing was saved when
 /// there is one.</param>
-/// <param name="Proposal">What the configuration's save did with the policy — proposed,
-/// committed onto the pending pull request, unchanged, or kept as a draft — or null when the
+/// <param name="Proposal">What the configuration's save did with the policy, or null when the
 /// save did not reach it.</param>
 public sealed record AutonomySettingsResult(
     bool Saved,

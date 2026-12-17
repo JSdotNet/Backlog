@@ -12,36 +12,18 @@ namespace Backlog.Desktop.Mcp;
 /// screen's MCP server page: the configured port, whether and where the listener
 /// holds it, why nothing is listening when nothing is, and the escape hatch's
 /// token where a debug setting switched it on.
-/// <para>
-/// Two sources, because the facts genuinely live in two places. The port and
-/// the escape hatch are the workspace settings, and why the socket was not taken is
-/// the only thing the worker knows. Nothing here decides any of them; it reads
-/// them and says when one moved.
-/// </para>
 /// </summary>
+/// <remarks>Reads the workspace settings and the worker, and decides none of it.</remarks>
 public sealed class DesktopMcpEndpointSource : IMcpEndpointSource, IDisposable
 {
     private readonly WorkspaceSettingsStore _settings;
 
-    /// <summary>
-    /// The worker, asked for rather than held.
-    /// <para>
-    /// A <see cref="Func{TResult}"/> and not the worker itself, and that is a
-    /// correctness requirement rather than a style: <c>McpServerWorker</c>'s
-    /// constructor calls <c>ApplyGates()</c>, which is what binds the port. The
-    /// head resolves it deliberately after <c>Build()</c> — one line, with a
-    /// comment saying why — and resolving <see cref="IDevToolService"/> must
-    /// never be a second way to reach that, or composing the tool service
-    /// before <c>Build()</c> had finished would be what bound the port.
-    /// </para>
-    /// <para>
-    /// So it is reached only where the answer genuinely requires it: the
-    /// properties that are about a socket, <see cref="Retry"/>, and the
-    /// subscription. All of them happen when a pane or the Settings page opens,
-    /// long after the head has already composed the worker — so in the app this
-    /// is a singleton lookup, not a construction.
-    /// </para>
-    /// </summary>
+    /// <summary>The worker, asked for rather than held.</summary>
+    /// <remarks>
+    /// Constructing <c>McpServerWorker</c> binds the port, which the head does after
+    /// <c>Build()</c>; resolving this source must never be a second way to do that, so the
+    /// worker is reached only by the socket properties, <see cref="Retry"/> and the subscription.
+    /// </remarks>
     private readonly Func<McpServerWorker> _worker;
 
     private bool _listening;
@@ -108,15 +90,9 @@ public sealed class DesktopMcpEndpointSource : IMcpEndpointSource, IDisposable
 
     /// <inheritdoc />
     /// <remarks>
-    /// Written out rather than left to the compiler because the <c>add</c> has
-    /// something of its own to do — see <see cref="Listen"/>. The combine and
-    /// the remove are then this file's job to get right, and they are done the
-    /// way the compiler would have done them: a compare-and-swap loop, not
-    /// <c>_changed += value</c>. The raise arrives off a thread pool thread and
-    /// the pane subscribes off the renderer's, so two threads reaching a
-    /// read-modify-write on the same field is the ordinary case here rather than
-    /// a contrived one, and losing a subscription that way is a pane that
-    /// silently stops re-listing.
+    /// Written out because <c>add</c> has work of its own (<see cref="Listen"/>); combine and
+    /// remove use a compare-and-swap loop, as the compiler's would, since the raise and the
+    /// subscription arrive on different threads.
     /// </remarks>
     public event Action? Changed
     {

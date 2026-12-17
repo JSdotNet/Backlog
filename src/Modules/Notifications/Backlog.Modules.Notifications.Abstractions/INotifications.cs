@@ -2,20 +2,13 @@
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// The one port every context tells the person something, or asks them something, through
-/// (<c>.devbook/domain/notifications/context.md</c>, local ADR 0039). The
-/// desktop that publishes becomes the notification's owner instance, and only it changes the
-/// notification afterwards.
-/// <para>
-/// A refusal a rule makes comes back coded with the rule's id (<see cref="NotificationRuleIds"/>,
-/// local ADR 0079 §3); the codes named on the members below are the ones an edge publishes for
-/// it through <see cref="NotificationsPublishedCodes"/>.
-/// </para>
-/// <para>
-/// On a viewer instance — the phone — every call is refused with
-/// <c>notifications.viewer_only</c>: a viewer never publishes and never changes a notification.
-/// </para>
+/// The one port every context tells or asks the person something through (local ADR 0039 §1);
+/// the publishing desktop becomes the owner instance. A rule's refusal is coded with its id
+/// (<see cref="NotificationRuleIds"/>, local ADR 0079 §3); the codes named below are published
+/// through <see cref="NotificationsPublishedCodes"/>. On a viewer every call is refused with
+/// <c>notifications.viewer_only</c>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#notification</remarks>
 public interface INotifications
 {
     /// <summary>
@@ -85,19 +78,13 @@ public interface INotificationReplies
 /// <summary>
 /// Registered by each context that asks questions, for its source name
 /// (<see cref="NotificationSource.Context"/>), with <c>AddNotificationAnswerHandler&lt;T&gt;()</c>.
-/// An alert-only source registers none.
-/// <para>
-/// Delivery is at least once: the owner stores an accepted answer before it calls the handler,
-/// and replays one the handler did not take — because it was not registered yet, or it threw —
-/// on the next start. <see cref="HandleAnswerAsync"/> must therefore be idempotent on
+/// Delivery is at least once, so <see cref="HandleAnswerAsync"/> is idempotent on
 /// <see cref="NotificationAnswer.NotificationId"/>.
-/// </para>
-/// <para>
-/// Answers are handed over one at a time. A handler that wants to publish, close or answer
-/// another notification in response starts that work rather than awaiting it inside
-/// <see cref="HandleAnswerAsync"/>: an answer it causes cannot be handed over until it returns.
-/// </para>
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/notifications/domain.md#answer
+/// Answers are handed over one at a time: start follow-up notification work, never await it here.
+/// </remarks>
 public interface INotificationAnswerHandler
 {
     /// <summary>The source context this handler answers for.</summary>
@@ -122,7 +109,7 @@ public interface INotificationAnswerReplay
 /// <summary>
 /// Registered by each context that owns subjects, so the owner can catch a subject end it
 /// missed: at startup it asks the probe for <see cref="Context"/> about every open
-/// notification's subject, and closes the ones that are no longer live — with the reason
+/// notification's subject, and closes the ones not live any more — with the reason
 /// <see cref="EndReasonAsync"/> names, else a generic one. Notifications never reads the
 /// context's data itself.
 /// </summary>

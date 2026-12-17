@@ -13,14 +13,9 @@ namespace Backlog.Modules.Events.Adapters.Sync;
 /// <see cref="IKnowledgeEventReplication"/>, whose rule decides whether a copy beats the local
 /// one, and an attachment request handed to <see cref="IEventAttachmentRequests"/> while the
 /// <c>events</c> area is on.
-/// <para>
-/// Each of the three is optional. A head without Events' replication lists nothing and finds
-/// every copy <see cref="EventReplicaOutcome.Unreadable"/>, as Events does when it keeps no
-/// events; a head without the attachment port answers
-/// <see cref="AttachmentRequestOutcome.NotKept"/>, so the request stays on the replica; one
-/// without feature settings cannot say the area is on, and answers
-/// <see cref="AttachmentRequestOutcome.AreaOff"/>.
-/// </para>
+/// Each dependency is optional: without replication every copy is <see cref="EventReplicaOutcome.Unreadable"/>;
+/// without the attachment port a request is <see cref="AttachmentRequestOutcome.NotKept"/>; without
+/// feature settings it is <see cref="AttachmentRequestOutcome.AreaOff"/>.
 /// </summary>
 public sealed class EventReplication : IEventReplication
 {

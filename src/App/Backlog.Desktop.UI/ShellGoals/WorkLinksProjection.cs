@@ -37,22 +37,18 @@ public sealed class WorkLinksProjection
     private readonly HashSet<string> _linkedSessions;
     private readonly HashSet<string> _linkedPulls;
 
-    /// <param name="rows">Every entry the workspace holds — what decides whether a
-    /// session or pull request is linked at all.</param>
+    /// <param name="rows">Every entry the workspace holds, which decides what is linked.</param>
     /// <param name="sessions">The session record.</param>
     /// <param name="pulls">The open pull requests of every registered repository.</param>
-    /// <param name="alias">The configured alias of a repository named <c>owner/name</c>,
-    /// or null.</param>
+    /// <param name="alias">The configured alias of a repository named <c>owner/name</c>, or null.</param>
     /// <param name="colour">The repository identity hue, null while colours are hidden.</param>
-    /// <param name="linkedState">What the task list last read about a linked session —
-    /// its state, and whether the desktop app archived it — for a session the record
-    /// no longer lists.</param>
+    /// <param name="linkedState">What the task list last read about a linked session (state,
+    /// archived) for a session the record does not list.</param>
     /// <param name="now">The moment the sentences are measured against, local.</param>
-    /// <param name="sessionsRead">Whether the session record has been read yet. Until
-    /// it has, a linked session it does not list is not said to be missing from it.</param>
-    /// <param name="linkedPulls">The linked pull requests the open read did not list,
-    /// read by number (<see cref="WorkInProgressReader.LinkedPullRequests"/>). They add
-    /// the state, author and merge date to a work link and change nothing it draws.</param>
+    /// <param name="sessionsRead">Whether the session record has been read; until then a
+    /// linked session it does not list is not said to be missing.</param>
+    /// <param name="linkedPulls">The linked pull requests the open read did not list, read
+    /// by number (<see cref="WorkInProgressReader.LinkedPullRequests"/>); data only.</param>
     public WorkLinksProjection(
         IReadOnlyList<EntryRow> rows,
         IReadOnlyList<AgentSession> sessions,
@@ -102,7 +98,7 @@ public sealed class WorkLinksProjection
         $"{repositoryFullName}#{number.ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>The sessions an entry links, in the order they were linked. A session
-    /// the record no longer lists is still drawn, with what the task list last read
+    /// the record does not list is still drawn, with what the task list last read
     /// about it, so a link never silently disappears. A session linked under both its
     /// transcript id and its desktop app alias is drawn once.</summary>
     public IReadOnlyList<WorkSession> SessionsOf(EntryRow row) =>
@@ -123,19 +119,10 @@ public sealed class WorkLinksProjection
             .DistinctBy(session => session.Id, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
-    /// The pull requests an entry links. One no longer open is drawn from what the task
-    /// list last read about it — merged, closed, or not read yet.
-    /// <para>
-    /// Each carries what GitHub said about it — its state, who opened it and when it
-    /// merged — from the open read, or from the read by number for one the open read
-    /// did not list. That is carried, not drawn: the card still draws the task list's
-    /// record for a pull request no longer open.
-    /// </para>
-    /// <para>
-    /// One the open read listed carries its status line too
-    /// (<see cref="PullRequestStatusLines"/>), the Pull requests pane's marks. One it did
-    /// not list carries none: the card draws the task list's record for it.
-    /// </para>
+    /// The pull requests an entry links, each carrying GitHub's state, author and merge date
+    /// from the open read or the read by number. One the open read listed also carries its
+    /// status line (<see cref="PullRequestStatusLines"/>); any other is drawn from what the
+    /// task list last read about it.
     /// </summary>
     public IReadOnlyList<WorkPullRequest> PullRequestsOf(EntryRow row) =>
         [.. row.PullRequestLinks.Select(link => _pullsByKey.TryGetValue(Key(link.Repository, link.Number), out var pull)
@@ -147,15 +134,11 @@ public sealed class WorkLinksProjection
     /// <summary>
     /// What no entry links: sessions still live — running or gone quiet — and the
     /// reader's own open pull requests, under the header's repository scope
-    /// (<paramref name="scope"/> by alias, empty for every repository). Everyone's
-    /// pull requests would be every bot's bump in every repository; a person links
-    /// what they opened.
-    /// <para>
-    /// The Brain in the scope (<see cref="BrainScope.Value"/>, local ADR 0027) takes in
-    /// what resolves to no configured repository — a session placed nowhere
-    /// registered, and never a pull request, which is always read from one.
-    /// </para>
+    /// (<paramref name="scope"/> by alias, empty for every repository). The Brain
+    /// (<see cref="BrainScope.Value"/>) takes in a session placed in no registered
+    /// repository, never a pull request.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/features.md#from-a-tasks-side-panel; local ADR 0027 §2</remarks>
     public IReadOnlyList<LooseWork> Loose(IReadOnlyCollection<string> scope)
     {
         var loose = new List<LooseWork>();

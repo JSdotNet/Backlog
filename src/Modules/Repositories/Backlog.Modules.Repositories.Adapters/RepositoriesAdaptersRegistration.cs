@@ -12,12 +12,8 @@ namespace Backlog.Modules.Repositories.Adapters;
 /// <c>AddRepositoriesModule()</c> registers.
 /// </summary>
 /// <remarks>
-/// Separate from the module's own registration for the reason Insights' adapters
-/// are: the module brings the cache and the commands, and which provider is behind
-/// them is the host's choice. A host calls this after <c>AddGitHub()</c> and
-/// <c>AddRepositoriesModule()</c>; the adapters hold the
-/// <see cref="GitHubIntegration"/> and <see cref="GitHubSettingsStore"/> that call
-/// registered, and construct neither.
+/// A host calls this after <c>AddGitHub()</c> and <c>AddRepositoriesModule()</c>: the adapters
+/// take the <see cref="GitHubIntegration"/> and <see cref="GitHubSettingsStore"/> those registered.
 /// </remarks>
 public static class RepositoriesAdaptersRegistration
 {

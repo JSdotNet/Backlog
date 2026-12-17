@@ -3,17 +3,10 @@ using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Capture.Abstractions.Services;
 
 /// <summary>
-/// What past runs said, per source: when each source was last looked at, what
-/// that run found, and the runs before it.
-/// <para>
-/// A port on Capture's own surface, the same shape as
-/// <see cref="ICaptureSourceSettings"/>: the run writes it, the Inbox's
-/// sources panel reads it, and where the answer is kept is an adapter's
-/// business. The run does not read it back — what is new is decided by id at
-/// delivery, never by remembering the last run — so the log is for the reader
-/// and nothing the run does depends on it.
-/// </para>
+/// What past runs said, per source: when each source was last looked at, what that run found, and
+/// the runs before it. The run writes it and the Sources panel reads it; the run never reads it back.
 /// </summary>
+/// <remarks>Term: .devbook/domain/capture/context.md#capture-sources</remarks>
 public interface ICaptureRunLog
 {
     /// <summary>Raised after a run is written down, so a panel showing the

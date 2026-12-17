@@ -6,34 +6,15 @@ using Backlog.SharedKernel;
 namespace Backlog.Desktop.Services;
 
 /// <summary>
-/// The desktop head's windows (local ADR 0043 §4, §5): the main window
-/// <see cref="App.CreateWindow"/> asks for, and every popped-out window
-/// <see cref="Open"/> adds beside it, each a <see cref="MainPage"/> on its own start
-/// path with a <c>BlazorWebView</c> — and so a scope — of its own.
-/// <list type="bullet">
-/// <item>Every window's <see cref="Window.Destroying"/> flushes
-/// <see cref="ShellNavigationStore"/>, not only the main one's.</item>
-/// <item>Closing the main window hides it to the notification area while the person
-/// keeps the app running in the tray (<see cref="MainWindowClosePolicy"/>): the
-/// stores are flushed, the process, its MCP server and every popped-out window keep
-/// running. The tray's Quit, sign-out and shutdown, or the setting turned off, close
-/// every popped-out window and quit the app.</item>
-/// <item>A popped-out window writes its bounds to <see cref="ShellWindowStore"/> when it
-/// moves, resizes or closes, and the next window of that surface opens there, clamped to
-/// a monitor that is connected now.</item>
-/// <item>Only a window the person remembered reopens at start (<see cref="ReopenRemembered"/>),
-/// under the same key, on what it showed at quit and at its own last bounds. Quitting
-/// keeps it remembered; the person closing it — its own close button, Show in main
-/// window — forgets it.</item>
-/// <item>A popped-out window can be kept on top of other windows. That is remembered per
-/// surface beside its bounds, so the next window of that surface opens kept on top.</item>
-/// <item>A popped-out window's native title bar carries Keep on top and Remember this
-/// window beside the system caption buttons (<see cref="SurfaceWindowTitleBar"/>), drawn
-/// from <see cref="SurfaceWindowCaption"/> and redrawn whenever either changes, whoever
-/// changed it. The main window keeps MAUI's default title bar.</item>
-/// </list>
-/// A singleton, because the windows outlive every window's scope.
+/// The desktop head's windows: the main window <see cref="App.CreateWindow"/> asks for, and
+/// every popped-out window <see cref="Open"/> adds beside it, each a <see cref="MainPage"/>
+/// with a <c>BlazorWebView</c> — and so a scope — of its own. Every window's
+/// <see cref="Window.Destroying"/> flushes <see cref="ShellNavigationStore"/>; a popped-out
+/// window's bounds go to <see cref="ShellWindowStore"/>, and its title bar is
+/// <see cref="SurfaceWindowTitleBar"/>.
 /// </summary>
+/// <remarks>Rule: local ADR 0043 §4 and §5 — closing the main window (<see cref="MainWindowClosePolicy"/>),
+/// remembered windows, kept-on-top and bounds per surface. A singleton: the windows outlive every scope.</remarks>
 public sealed class ShellWindows(
     ShellNavigationStore navigation,
     ShellWindowStore windowBounds,
@@ -281,7 +262,7 @@ public sealed class ShellWindows(
 
     /// <summary>
     /// Reopens every remembered window whose surface the catalog still offers, beside
-    /// the main window, and forgets the ones whose surface it no longer offers (local
+    /// the main window, and forgets the ones whose surface it does not offer (local
     /// ADR 0043 §5). Each opens on its own: one that fails to build leaves the others,
     /// and the main window, as they were. Called once, after the main window is created.
     /// </summary>

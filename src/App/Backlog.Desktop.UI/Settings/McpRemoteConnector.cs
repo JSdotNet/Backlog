@@ -32,7 +32,7 @@ public static class McpRemoteConnector
     /// <summary>The question Revoke asks before it acts.</summary>
     public const string RevokeQuestion = "Revoke the connector's secret? claude.ai loses access now.";
 
-    /// <summary>The question Replace secret asks before it acts: the old secret stops working
+    /// <summary>The question Replace secret asks before it acts: the current secret stops working
     /// the moment the new one is made.</summary>
     public const string ReplaceQuestion = "Replace the secret? claude.ai loses access until you enter the new one.";
 

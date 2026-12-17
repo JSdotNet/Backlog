@@ -5,19 +5,11 @@ namespace Backlog.Mobile.UI.Tasks;
 
 /// <summary>
 /// Reads what was typed into Today's quick add: a title and, where the words name a
-/// clock time, the start of the task's agenda block today.
-/// <para>
-/// Times only, for today: <c>3pm</c>, <c>3 pm</c>, <c>3:30pm</c>, <c>15:00</c>,
-/// <c>12am</c> and <c>12pm</c>, with an <c>at</c>, <c>by</c> or <c>on</c> right before the
-/// time taken off with it. A day word such as "Friday" is not read and stays in the
-/// title, so nothing here sets a date. When the words name more than one time the last
-/// one is the start, the way a sentence ends on its time.
-/// </para>
-/// <para>
-/// The title is never emptied: a time typed on its own is kept as the title and starts
-/// nothing, so the person sees what they typed rather than an "Untitled" task.
-/// </para>
+/// clock time (<c>3pm</c>, <c>3:30pm</c>, <c>15:00</c>, an <c>at</c>/<c>by</c>/<c>on</c> before it
+/// taken off too), the start of the task's agenda block today. Day words stay in the title;
+/// of several times the last wins; a time typed alone stays the title and starts nothing.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-quick-add-reads-a-time-in-the-words</remarks>
 public static partial class QuickAddText
 {
     /// <summary>Splits <paramref name="text"/> into the task's title and its start, or

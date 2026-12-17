@@ -8,21 +8,10 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Modules.Capture.Adapters.FileSystem;
 
 /// <summary>
-/// Keeps which capture sources are watched, and what they are pointed at, in a
-/// JSON file next to the app's other per-user settings.
-/// <para>
-/// Its own file rather than a section of <c>settings.json</c>, for the reason
-/// the refresh, feature and working-week choices each have one: that file is
-/// the pointer to the workspace, and a pointer that has to be rewritten to add
-/// a YouTube channel is a pointer rewritten far more often than it is moved.
-/// </para>
-/// <para>
-/// Targets are URLs and identifiers only — a channel, a page, a sender. Never a
-/// credential: this file is plain text meant to be read and hand-edited, and a
-/// mailbox password does not belong in it. Kinds are written as the domain's
-/// slugs (<c>youtube</c>, not <c>1</c>) for the same reason.
-/// </para>
+/// Keeps which capture sources are watched, and what they are pointed at, in <c>capture-sources.json</c>
+/// next to the app's other per-user settings; kinds written as slugs, targets never a credential.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/context.md#capture-sources</remarks>
 public sealed class CaptureSourcesSettingsStore : ICaptureSourceSettings
 {
     private static readonly JsonSerializerOptions JsonOptions = new()

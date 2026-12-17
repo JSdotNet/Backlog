@@ -429,13 +429,8 @@
     /// <summary>
     /// The pull request the list was opened on — <c>owner/name#number</c> — from a
     /// work card, such as one on a task's side panel, or null. Its row is
-    /// marked current, and the list opens on Everyone's rather than Mine so a pull
-    /// request somebody else opened is still on screen.
-    /// <para>
-    /// One the open read does not hold — merged, closed, or past its fifty — is read
-    /// by number, the way a pin is, and drawn in the open list beside the pins with
-    /// its Merged or Closed said in words; and the list scrolls its row into view.
-    /// </para>
+    /// marked current and scrolled into view, and the list opens on Everyone's. One the
+    /// open read does not hold is read by number, like a pin, with its Merged or Closed in words.
     /// </summary>
     [Parameter]
     public string? FocusPullRequest { get; set; }
@@ -809,7 +804,7 @@
 
     /// <summary>
     /// Takes one repository's rows, and its pins, again from Repositories and
-    /// puts them in place of the old ones. After an act — the pane's own or one from
+    /// puts them in place of the ones shown. After an act — the pane's own or one from
     /// elsewhere — because only that repository can have moved because of it, and a
     /// merged pull request leaves the list here, which is the act's own answer. The
     /// command already read the repository again, so both are answered from its cache.

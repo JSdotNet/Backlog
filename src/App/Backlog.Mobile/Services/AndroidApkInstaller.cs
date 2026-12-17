@@ -15,30 +15,12 @@ namespace Backlog.Mobile.Services;
 /// <summary>
 /// <see cref="IApkInstaller"/> over Android's own <see cref="PackageInstaller"/>:
 /// reads the installed version, downloads the release APK into the app's cache, and
-/// commits it through an install session the person confirms.
+/// commits it through an install session the person confirms. Without the person's
+/// "install unknown apps" allowance it opens that Settings screen and does not start.
+/// Nothing here ever uninstalls.
 /// </summary>
-/// <remarks>
-/// <para>
-/// The session API rather than <c>ACTION_INSTALL_PACKAGE</c>, which Android has
-/// deprecated since API 29, and which would need a <c>FileProvider</c> to hand the
-/// file over. A session takes the bytes directly.
-/// </para>
-/// <para>
-/// Android asks two things before an app may install another package: the
-/// <c>REQUEST_INSTALL_PACKAGES</c> permission, declared in the manifest, and the
-/// person's own "install unknown apps" allowance for this app, which only the
-/// Settings screen grants. When that is missing the person is taken there and the
-/// install does not start; they come back and tap Install again.
-/// </para>
-/// <para>
-/// The signature check is Android's: an APK signed with another key than the
-/// installed app is refused with <c>STATUS_FAILURE_CONFLICT</c> or
-/// <c>INCOMPATIBLE</c>, which <see cref="ApkInstallStatus"/> words as a key mismatch.
-/// That is the integrity check; there is no published hash to check against, so none
-/// is invented here. The app's data — the outbox, the pairing, the cached inbox —
-/// survives because an update keeps the package. Nothing here ever uninstalls.
-/// </para>
-/// </remarks>
+/// <remarks>The session API, not the deprecated <c>ACTION_INSTALL_PACKAGE</c>. The integrity check
+/// is Android's signature check, worded as a key mismatch by <see cref="ApkInstallStatus"/>.</remarks>
 public sealed partial class AndroidApkInstaller(
     IHttpClientFactory httpClientFactory,
     ILogger<AndroidApkInstaller> logger) : IApkInstaller

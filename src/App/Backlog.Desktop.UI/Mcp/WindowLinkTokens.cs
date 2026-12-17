@@ -8,27 +8,11 @@ namespace Backlog.Desktop.UI.Mcp;
 /// loopback MCP listener (local ADR 0043 §7). A web link to <c>/window/{surfaceId}</c>
 /// carries one, minted for that link alone; the page's first load redeems it, once,
 /// within <see cref="Lifetime"/>, for a cookie value the listener sets and every
-/// later request of that page — its files and its circuit — carries instead.
-/// <para>
-/// A singleton of the desktop head, in memory only: a restart forgets every token
-/// and every cookie value, so a link minted before it is dead and a page opened
-/// before it asks for a new one. Nothing a link carries survives into a file, which
-/// is what keeps a token out of a digest read the next morning (ADR 0043 rejects
-/// tokens in <c>backlog://</c> links for the same reason).
-/// </para>
-/// <para>
-/// <b>A cookie value expires after <see cref="IdleTimeout"/> idle</b> (local ADR 0058
-/// §4): every request it admits slides it, and a page whose circuit is still connected
-/// is never idle, so a window in use stays open and one left alone for a working day
-/// asks for a new link.
-/// </para>
-/// <para>
-/// In <c>Backlog.Desktop.UI</c> beside <see cref="McpLoopbackGuard"/>, and for its
-/// reason: the listener lives in a MAUI head no test project can reference, and this
-/// is a security surface to be asserted directly. <c>open_window</c> mints the links
-/// through <see cref="DesktopSurfaceWindowHost"/>, beside it.
-/// </para>
+/// later request of that page — its files and its circuit — carries instead. A cookie
+/// value expires after <see cref="IdleTimeout"/> idle, slid by every request and a live circuit
+/// (local ADR 0058 §4). In memory only, so a restart forgets every token and cookie value.
 /// </summary>
+/// <remarks>Here, beside <see cref="McpLoopbackGuard"/>, so this security surface can be tested directly.</remarks>
 public sealed class WindowLinkTokens(TimeProvider? clock = null)
 {
     /// <summary>How long a minted token can be redeemed, from the moment it is

@@ -5,19 +5,11 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers the Calendar's <see cref="ICalendarCapacity"/> (local ADR 0055 §2)
-/// from the working week the Roadmap keeps (local ADR 0019): its Hours and its Days off, read through
+/// ADAPTER — answers <see cref="ICalendarCapacity"/> (local ADR 0055 §2) from the working
+/// week the Roadmap keeps (local ADR 0019), read through
 /// <see cref="IPlanningVelocitySettings.WorkingWeek"/> and never written.
-/// <para>
-/// One way only. The Calendar's planned hours are the person's own plan; nothing here,
-/// and nothing in the Calendar or in Tasks, hands them to the roadmap, so a block can never move a window
-/// or change a pace.
-/// </para>
-/// <para>
-/// <see cref="Changed"/> is the settings' own signal, which a change to the working week
-/// or a day off raises.
-/// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-planned-hours-move-no-plan</remarks>
 public sealed class RoadmapCalendarCapacity : ICalendarCapacity, IDisposable
 {
     private readonly IPlanningVelocitySettings _settings;

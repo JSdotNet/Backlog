@@ -6,22 +6,17 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 namespace Backlog.Mobile.UI.Events;
 
 /// <summary>
-/// The phone's one write about a knowledge event: attaching a Talk note to it
-/// (<c>.devbook/domain/events/features.md#attach-a-talk-note</c>). It queues an
-/// <c>event-attachment-request</c> through the <see cref="DeviceOutbox"/>, so a request made
-/// with no signal is kept; a desktop then adds the Talk Note Link, and the next pull of the
-/// event brings it back. The Inbox note itself is not changed and holds nothing of the event
-/// (local ADR 0050 §3).
-/// <para>
-/// One per device, a singleton, over the outbox singleton.
-/// </para>
+/// The phone's one write about a knowledge event: attaching a Talk note to it, queued as an
+/// <c>event-attachment-request</c> through the <see cref="DeviceOutbox"/> for a desktop to
+/// apply. One per device, a singleton, over the outbox singleton.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/events/features.md#attach-a-talk-note</remarks>
 public sealed class EventNoteAttachments(DeviceOutbox outbox, TimeProvider clock)
 {
     /// <summary>Every note this app asked to attach to an event since it started, oldest first.
     /// Kept because once a request has left the outbox nothing on the phone says it was sent
     /// until a desktop has applied it and pushed the event back. Held in memory only: after a
-    /// restart a sent request is no longer told, and attaching the note again asks once more.</summary>
+    /// restart a sent request is not told any more, and attaching the note again asks once more.</summary>
     private readonly List<(Guid EventId, Guid NoteId)> _requested = [];
 
     private readonly Lock _requestedLock = new();

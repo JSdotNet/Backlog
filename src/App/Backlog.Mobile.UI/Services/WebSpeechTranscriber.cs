@@ -7,25 +7,9 @@ namespace Backlog.Mobile.UI.Services;
 /// mobile web harness.
 /// </summary>
 /// <remarks>
-/// <para>
-/// This is the implementation Playwright can drive: the harness runs the same
-/// Inbox screen in a real browser, so the feature can be reviewed without an
-/// Android device in the room. It is deliberately not registered in the MAUI
-/// head — the Android System WebView generally has no
-/// <c>webkitSpeechRecognition</c>, and a shared registration would look like it
-/// worked right up until someone ran it on a phone.
-/// </para>
-/// <para>
-/// The JS lives in a module rather than a host <c>&lt;script&gt;</c> tag, so it
-/// arrives through the same static-asset route as <c>app.css</c> and neither
-/// host document has to be edited.
-/// </para>
-/// <para>
-/// The language is the Dictation setting's, read at the start of every turn and handed
-/// to the recogniser as its <c>lang</c>. The Web Speech API has no language detection,
-/// so Dutch and English listens for Dutch here, as it does on a phone older than
-/// Android 14; the phone's language is the browser's own.
-/// </para>
+/// Deliberately not registered in the MAUI head: the Android System WebView generally has no
+/// <c>webkitSpeechRecognition</c>. The Dictation setting is read every turn; with no detection
+/// in Web Speech, Dutch and English listens for Dutch.
 /// </remarks>
 public sealed class WebSpeechTranscriber(IJSRuntime js, ISpeechSettingsStore settings) : ISpeechTranscriber
 {

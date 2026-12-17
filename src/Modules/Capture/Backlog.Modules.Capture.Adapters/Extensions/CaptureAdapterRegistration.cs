@@ -17,37 +17,14 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Capture.Adapters.Extensions;
 
 /// <summary>
-/// The adapters behind the Capture module's two ports, registered in one place
-/// both hosts call so the lifetimes cannot drift between the desktop app and
-/// the web harness.
-/// <para>
-/// Scoped, because the run's handler is scoped and resolves all of them per
-/// run. None of them holds state — the feed client comes from the factory per
-/// fetch, and the delivery is a translation over the Inbox's transient intake
-/// — so nothing here needs to outlive a run, and nothing here is a captive of
-/// anything shorter-lived.
-/// </para>
-/// <para>
-/// The feed client is the one this project fetches everything through, and it
-/// is where the timeout lives (inherited ADR 0015). The host's
-/// <c>AddServiceDefaults()</c> puts the standard resilience pipeline on every
-/// client with the defaults meant for a service talking to a service: three
-/// retries with exponential backoff inside a thirty-second budget. A button
-/// press cannot wait through three retries of a 503, so this client takes
-/// that pipeline off and puts its own on — one retry, ten seconds an attempt,
-/// fifteen in all — and the client's fifteen seconds is the cap over all of
-/// that, chosen for a run that happens while a person watches the pane. Its
-/// own rather than a second one beside the host's, because two pipelines
-/// would be the outer one's three retries over the inner one's one.
-/// </para>
-/// <para>
-/// The primary handler is this project's too. No cookie jar: the one fetch
-/// that carries a cookie carries it as a request header, and the
-/// <c>Set-Cookie</c> YouTube answers with must not be replayed to the next
-/// host the client is pointed at. Redirects are followed, because a feed
-/// moves, but five deep and no further.
-/// </para>
+/// The adapters behind the Capture module's ports, registered in one place both hosts call so the
+/// lifetimes cannot drift. Scoped, like the run's handler; none of them holds state.
 /// </summary>
+/// <remarks>
+/// The feed client replaces the host's resilience pipeline with its own (one retry, ten seconds an
+/// attempt, fifteen in all) because a person is watching the pane; two pipelines would multiply retries.
+/// No cookie jar, so YouTube's <c>Set-Cookie</c> is never replayed to another host; at most five redirects.
+/// </remarks>
 public static class CaptureAdapterRegistration
 {
     /// <summary>What a feed sees asking. A name rather than the runtime's

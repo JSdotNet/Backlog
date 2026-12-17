@@ -52,7 +52,7 @@
 
     Record records a meeting into the note (features.md#meeting-recording). The
     recording is NoteRecordingSession's, not this page's: leaving the note does
-    not stop it, the bar is back when the note opens again, and Stop attaches the
+    not stop it, the bar returns when the note opens again, and Stop attaches the
     file as "Recording · <duration>" through the note's own outbox path.
 
     /notes/new?kind=meeting opens a new meeting
@@ -684,7 +684,7 @@ else
         if (!_disposed) StateHasChanged();
     }
 
-    /// <summary>The words were saved as something: the journal field no longer holds them.</summary>
+    /// <summary>The words were saved as something: the journal field stops holding them.</summary>
     private void ReleaseJournalDraft()
     {
         if (!_carriesJournal) return;

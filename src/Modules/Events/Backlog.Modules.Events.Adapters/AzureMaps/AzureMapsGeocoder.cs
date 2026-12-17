@@ -11,24 +11,12 @@ using Polly.Timeout;
 namespace Backlog.Modules.Events.Adapters.AzureMaps;
 
 /// <summary>
-/// The Events module's geocoder over Azure Maps Search's Get Geocoding (local ADR 0061 §1, §4,
-/// §5). The address's four parts go out as the structured parameters — street to
-/// <c>addressLine</c>, postcode to <c>postalCode</c>, town to <c>locality</c>, country to
-/// <c>countryRegion</c> as the ISO alpha-2 code it names, or not at all when it names none
-/// (<see cref="AzureMapsCountry"/>) — on the endpoint the settings name, the EU one by default, with the key
-/// in the <c>subscription-key</c> header and never in the URL.
-/// <para>
-/// A usable match is the first feature of <c>High</c> or <c>Medium</c> confidence whose type is
-/// finer than a province; its <c>Display</c> point is the place. A feature only at province or
-/// country level counts as not found. No key, being offline, a timeout, an open circuit and any
-/// refusal are <see cref="GeocodeAnswer.Failed"/>, answered rather than thrown, and with no key no
-/// request is made at all.
-/// </para>
-/// <para>
-/// It logs the outcome, the status code and the duration, and nothing else: no address, no point,
-/// no key, and no exception, whose message may quote the request URI and so the address
-/// (guideline 0010).
-/// </para>
+/// The Events module's geocoder over Azure Maps Search's Get Geocoding (local ADR 0061 §1, §4, §5):
+/// the address's four parts go out as structured parameters (country via <see cref="AzureMapsCountry"/>),
+/// the key in the <c>subscription-key</c> header, never in the URL.
+/// A match is the first <c>High</c> or <c>Medium</c> confidence feature finer than a province.
+/// Any failure is <see cref="GeocodeAnswer.Failed"/>, answered not thrown. It logs only the outcome,
+/// status code and duration: never an exception, whose message may quote the address.
 /// </summary>
 public sealed partial class AzureMapsGeocoder(
     HttpClient http,

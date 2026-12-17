@@ -35,11 +35,9 @@ public static class StandIn
     public static IReadOnlyList<string> AlwaysProtected { get; } =
         [".devbook/config.json", ".github/workflows/**", "LICENSE", "LICENSE.*", "infra/**", "**/*.bicep"];
 
-    /// <summary>
-    /// The switches first — a devbook change, a protected path, or a change set that cannot be
-    /// read while protected areas are on sends it to the person — then the run's own merge checks
-    /// from the outcomes its blocks reported, then the reviewer and the draft's checks.
-    /// </summary>
+    /// <summary>The switches first — a devbook change, a protected path, or unreadable changes while
+    /// protected areas are on go to the person — then the run's merge checks from the outcomes its
+    /// blocks reported, then the reviewer and the draft's checks.</summary>
     /// <param name="flow">The lane's flow.</param>
     /// <param name="record">The repository's autonomy record, for its switches and protected
     /// paths.</param>

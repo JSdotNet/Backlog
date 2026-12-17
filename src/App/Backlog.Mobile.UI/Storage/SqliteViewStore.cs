@@ -6,13 +6,10 @@ namespace Backlog.Mobile.UI.Storage;
 /// What every view the phone keeps in its SQLite file has in common: a <c>&lt;prefix&gt;_view</c>
 /// table of rows keyed by id, a one-row <c>&lt;prefix&gt;_cursor</c> the next pull resumes from,
 /// and a save that writes a page of rows and the cursor in one transaction, so a page is never
-/// half kept. Each view store holds one and adds what is its own.
-/// <para>
-/// The tables are created additively and never migrated — the file outlives every build of the
-/// app — so the names and columns a mapping declares are a phone's existing layout. Unpooled,
-/// like the device store: a connection per call.
-/// </para>
+/// half kept. Each view store holds one and adds what is its own. Unpooled: a connection per call.
 /// </summary>
+/// <remarks>Tables are created additively and never migrated, so a mapping's names and columns
+/// are a phone's existing layout. Building block: .devbook/arc42/05-building-block-view.md#mobile-app</remarks>
 internal sealed class SqliteViewStore<TRow>
 {
     private readonly string _connectionString;
@@ -77,10 +74,9 @@ internal sealed class SqliteViewStore<TRow>
         command.ExecuteNonQuery();
     }
 
-    /// <summary>Renames <paramref name="from"/>, a table a build before the rename kept, to
-    /// <paramref name="to"/> when the file has the one and not yet the other. Once renamed
-    /// nothing is left under the old name, so a cursor reset later is never brought back
-    /// from it.</summary>
+    /// <summary>Renames table <paramref name="from"/> to <paramref name="to"/> when the file has the
+    /// one and not yet the other, leaving nothing under <paramref name="from"/>, so a cursor reset
+    /// later is never brought back from it.</summary>
     private static void RenameFrom(SqliteConnection connection, string from, string to)
     {
         if (!TableExists(connection, from) || TableExists(connection, to)) return;

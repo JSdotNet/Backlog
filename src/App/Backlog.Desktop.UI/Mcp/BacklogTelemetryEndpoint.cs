@@ -8,19 +8,11 @@ namespace Backlog.Desktop.UI.Mcp;
 /// The hook telemetry endpoint beside the MCP one: where the <c>backlog-tools</c>
 /// plugin's forwarder posts each Claude Code hook event, for
 /// <see cref="IDeliveryRunTelemetry"/> to attribute to the run in progress.
-/// <para>
-/// Beside <c>/mcp</c> and behind exactly its gate — the same listener, the same
-/// <c>Origin</c> check and, in the desktop head, the same bearer token — because it is
-/// the same trust boundary: a local session reporting on itself to the application
-/// that serves its tools. A second port or a second token would be a second thing to
-/// register for no second question answered.
-/// </para>
-/// <para>
-/// Here rather than in either head because both heads map it, and the handling is the
-/// part worth testing: <c>Microsoft.AspNetCore.App</c> is referenced by the desktop
-/// head alone (local ADR 0012), so each head maps the route and hands the body over.
-/// </para>
 /// </summary>
+/// <remarks>
+/// Behind exactly <c>/mcp</c>'s gate (listener, <c>Origin</c> check, bearer token): the same trust
+/// boundary. Here so both heads share the handling; each head maps the route (local ADR 0012 §2).
+/// </remarks>
 public static class BacklogTelemetryEndpoint
 {
     /// <summary>Where the endpoint is served, under the listener's address.</summary>

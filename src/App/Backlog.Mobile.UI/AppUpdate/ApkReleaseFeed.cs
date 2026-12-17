@@ -4,7 +4,7 @@ namespace Backlog.Mobile.UI.AppUpdate;
 
 /// <summary>A published mobile APK: its version, the release it is on, and where to download it.</summary>
 /// <param name="Version">The version the asset's name carries.</param>
-/// <param name="Tag">The release's tag — <c>v1.2.3</c>, or <c>mobile-v0.1.N</c> for a nightly published before Release All aligned the two channels.</param>
+/// <param name="Tag">The release's tag — <c>v1.2.3</c> or <c>mobile-v0.1.N</c>.</param>
 /// <param name="DownloadUrl">The asset's <c>browser_download_url</c>, exactly as GitHub returned it.</param>
 /// <param name="Size">The asset's size in bytes as GitHub recorded it: the download may not exceed it.</param>
 public sealed record ApkRelease(ApkVersion Version, string Tag, Uri DownloadUrl, long Size);
@@ -13,21 +13,8 @@ public sealed record ApkRelease(ApkVersion Version, string Tag, Uri DownloadUrl,
 /// Picks the APK to offer out of GitHub's "list releases" answer.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <c>/releases/latest</c> cannot answer this. It points at the release flagged latest,
-/// which Release All keeps for the desktop's App Installer: a nightly stays off it while a
-/// higher version holds it, and older <c>v*</c> releases carry no APK at all. The mobile
-/// nightlies before it were published with <c>--latest=false</c> under their own
-/// <c>mobile-v*</c> tags, and phones still run them. So every non-draft release is read,
-/// prerelease or not, and the asset whose name packs to the highest versionCode wins,
-/// whichever tag namespace it came from.
-/// </para>
-/// <para>
-/// Only an https download from github.com is offered: the URL the phone fetches the
-/// package from is the one GitHub returned for that asset, and nothing else. Android
-/// checks the signature at install, so a package that is not ours cannot replace the
-/// app; this keeps the phone from fetching one in the first place.
-/// </para>
+/// Reads every non-draft release, not <c>/releases/latest</c>, and offers only an https
+/// github.com download. Decision: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public static class ApkReleaseFeed
 {

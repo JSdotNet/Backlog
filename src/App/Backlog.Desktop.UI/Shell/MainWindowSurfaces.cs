@@ -3,18 +3,15 @@ using Backlog.SharedKernel;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// How a popped-out window reaches the main window's shell (local ADR 0043 §4):
-/// <c>Home</c> attaches itself here, the way it attaches to
-/// <see cref="SessionsSurfaceActivator"/>, and a <see cref="SurfaceWindow"/>'s
-/// <b>Show in main window</b> — or a jump to a surface the catalog cannot show in a
-/// window yet — asks it to show a surface.
+/// How a popped-out window reaches the main window's shell: <c>Home</c> attaches itself
+/// here, and a <see cref="SurfaceWindow"/>'s <b>Show in main window</b>, or a jump to a
+/// surface the catalog cannot show in a window, asks it to show a surface.
 /// <para>
-/// Process-wide, because the windows are not: each window has its own scope, so
-/// its own <see cref="ISurfaceNavigator"/>, and only a singleton is shared between
-/// them. The shell attached last answers — the desktop head has one main window, and
-/// in the web harness the tab opened last is the one in front.
+/// A singleton, because each window has its own scope and <see cref="ISurfaceNavigator"/>.
+/// The shell attached last answers.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §4</remarks>
 public sealed class MainWindowSurfaces
 {
     private readonly List<Func<SurfaceRequest, Task<bool>>> _shells = [];

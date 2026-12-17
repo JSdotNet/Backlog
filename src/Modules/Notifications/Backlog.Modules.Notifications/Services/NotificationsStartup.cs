@@ -7,21 +7,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Notifications.Services;
 
 /// <summary>
-/// What the owner instance does once at startup: catch every subject end it missed while it was
-/// not running, then hand over every stored answer no handler has taken yet.
-/// <para>
-/// For each open notification this instance owns, the <see cref="INotificationSubjectProbe"/>
-/// registered for its subject's context is asked whether the subject still lives, and the
-/// notifications about a subject that does not are closed — with the reason the probe names for
-/// its end, else <see cref="SubjectEndedReason"/>. A subject with no probe, or whose
-/// probe throws, is left open — Notifications never reads another context's data to decide for
-/// it.
-/// </para>
-/// <para>
-/// A plain singleton the host resolves and starts, rather than an <c>IHostedService</c>: the MAUI
-/// head has no generic host to start one (see <c>TaskSyncWorker</c>).
-/// </para>
+/// What the owner instance does once at startup: closes each open notification whose subject
+/// its context's <see cref="INotificationSubjectProbe"/> reports ended, then hands over every
+/// stored answer no handler has taken. A subject with no probe, or whose probe throws, stays open.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/notifications/domain.md#subject
+/// A plain singleton, not an <c>IHostedService</c>: the MAUI head has no generic host.
+/// </remarks>
 public sealed partial class NotificationsStartup
 {
     /// <summary>The reason a notification whose subject a probe reports ended is closed with,

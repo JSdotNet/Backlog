@@ -6,35 +6,16 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Recordings;
 
 /// <summary>
-/// The meeting recording the note page and the notification both drive
-/// (<c>.devbook/domain/capture/features.md#meeting-recording</c>): which note it is for, where
-/// the recorder is, and, on Stop, each finished part attached to that note as
-/// "Recording · &lt;duration&gt;" through the note's own outbox path.
+/// The meeting recording the note page and the notification both drive: which note it is for,
+/// where the recorder is, and, on Stop, each finished part attached to that note as
+/// "Recording · &lt;duration&gt;" through the note's own outbox path. An ordinary failure never
+/// throws: it lands in <see cref="Error"/>, and a failure while recording stops it and attaches
+/// what was written. A silenced capture is a <see cref="Notice"/>; parts for a note deleted
+/// meanwhile go to a new note, which <see cref="LastMoved"/> names.
 /// </summary>
-/// <remarks>
-/// <para>
-/// The recording belongs to this session, not to the page: leaving the note does not stop it,
-/// and a Stop from the notification attaches it the same way. That is why the Android head
-/// registers it as a singleton — the notification reaches it from outside any scope — and the
-/// browser harness per circuit, where its recorder needs the circuit's JavaScript.
-/// </para>
-/// <para>
-/// Nothing here throws for an ordinary failure. A denied microphone, a busy one, a full disk or
-/// a note that is gone ends up in <see cref="Error"/>, for the bar to say. A failure while
-/// recording stops the recording — on a thread of its own, never inside the recorder's callback
-/// — and attaches what was written. A part that cannot be attached stays in
-/// <c>notes/recordings/</c>, and the next start attaches it.
-/// </para>
-/// <para>
-/// What else Android does to a recording is handled here too, from the recorder's
-/// <see cref="IMeetingRecorder.Changed"/> ticks. A phone call pauses it, and only Resume carries
-/// it on: the end of the call does not. A capture another app silenced, or a level held at 0 on
-/// a recorder that cannot say so, is a <see cref="Notice"/> and nothing more. Free space at the
-/// floor <see cref="RecordingSpace"/> sets stops it the way a failure does. And a note deleted
-/// elsewhere while it records is not written to on Stop: the parts go to a new note of their
-/// own, which <see cref="LastMoved"/> names.
-/// </para>
-/// </remarks>
+/// <remarks>A singleton on Android, because the notification reaches it from outside any scope;
+/// per circuit in the browser harness, whose recorder needs the circuit's JavaScript.
+/// Runtime: .devbook/arc42/06-runtime-view.md#meeting-recording</remarks>
 public sealed class NoteRecordingSession : IAsyncDisposable, IDisposable
 {
     public const string AlreadyRecording = "Another note is recording. Stop it first.";

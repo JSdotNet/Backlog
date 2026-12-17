@@ -16,21 +16,10 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <summary>
 /// The MCP channel's catalog: every context's tool group, composed here from the set each
 /// module's adapters project ships (local ADR 0074 §2), and the channel's own groups, which
-/// <see cref="McpToolCatalog"/> adds.
-/// <para>
-/// The MCP server is a channel (local ADR 0073 §6), so it composes the tool groups the way the
-/// desktop shell composes the modules' screens (ADR 0067). A context's tools live under
-/// <c>src/Modules/&lt;Context&gt;/…Adapters/Mcp</c>; adding a context's group to the server is
-/// one line in <see cref="Sets"/>. Both hosts — the desktop listener and the web harness —
-/// register the server through <see cref="Extensions.BacklogMcpServerRegistration"/>, which
-/// reads this one catalog, so the two cannot list different tools.
-/// </para>
-/// <para>
-/// <c>McpToolNameSetTests</c> pins the names this composes, so a tool renamed or dropped on
-/// the way from one project to another is a failing test rather than a skill that stops
-/// finding its tool.
-/// </para>
+/// <see cref="McpToolCatalog"/> adds. Adding a context's group is one line in <see cref="Sets"/>;
+/// both hosts read this one catalog, so they cannot list different tools.
 /// </summary>
+/// <remarks>Decision: local ADR 0073 §6. <c>McpToolNameSetTests</c> pins the composed names.</remarks>
 public static class BacklogMcpTools
 {
     /// <summary>Each module's tool set, in the order a host registers them.</summary>

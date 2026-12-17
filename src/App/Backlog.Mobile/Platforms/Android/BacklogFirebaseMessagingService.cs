@@ -10,24 +10,14 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Mobile;
 
 /// <summary>
-/// Where Firebase hands this app its token and the data messages Notification Hubs relays
-/// (local ADR 0039 §4). The messages are data-only at high priority, so this runs whether the
-/// app is on screen, in the background or not running at all.
+/// Where Firebase hands this app its token and the data-only, high-priority messages
+/// Notification Hubs relays, so this runs whether the app is on screen or not running.
+/// A message names a notification and its state; the phone pulls the feed first, then shows
+/// the entry or takes it out of the tray. A pull that fails still shows the message's own words,
+/// without actions.
 /// </summary>
-/// <remarks>
-/// <para>
-/// A message names a notification and its state, never its body or its answers. So the phone
-/// pulls the notification feed first — the copy it pulls is what the tray's actions are built
-/// from, and what an answer from the tray is checked against — and then shows the entry, or
-/// takes it out of the tray when the notification has settled. A pull that fails still shows the
-/// message's own words, without actions.
-/// </para>
-/// <para>
-/// Firebase calls <see cref="OnMessageReceived"/> on a worker thread and may end the process
-/// once it returns, so the work is waited for here, under <see cref="Budget"/>: Android allows
-/// a high-priority message about twenty seconds (guideline ADR 0015).
-/// </para>
-/// </remarks>
+/// <remarks>Decision: local ADR 0039 §4. The work is waited for under <see cref="Budget"/>, since
+/// Firebase may end the process once <see cref="OnMessageReceived"/> returns (guideline ADR 0015).</remarks>
 [Service(Exported = false)]
 [IntentFilter(new[] { "com.google.firebase.MESSAGING_EVENT" })]
 public sealed partial class BacklogFirebaseMessagingService : FirebaseMessagingService

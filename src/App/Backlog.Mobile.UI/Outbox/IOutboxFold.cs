@@ -3,18 +3,9 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <summary>
 /// Folds entries waiting in the outbox into one it has set aside, so a change
 /// queued behind an entry the service refused travels with it instead of reaching
-/// the service on its own, about something the service never received.
-/// <para>
-/// The outbox asks the folds as it sets an entry aside and at the start of each
-/// pass, while nothing is being sent and under the lock every change to an entry
-/// takes, so none changes between the question and the answer. It applies the
-/// first answer:
-/// the set-aside entry's new payload, and the waiting entries that are now part of
-/// it and leave unsent — or, for no payload, the set-aside entry leaving unsent with
-/// them. A fold reads payloads and changes nothing itself — the outbox is built from
-/// its kinds, so a kind cannot reach back into it — until the outbox tells it
-/// (<see cref="Removed"/>) that the set-aside entry is gone.
-/// </para>
+/// the service on its own, about something the service never received. The outbox asks
+/// under its write lock and applies the first answer. A fold changes nothing itself until
+/// <see cref="Removed"/> says the set-aside entry is gone.
 /// </summary>
 public interface IOutboxFold
 {

@@ -15,21 +15,12 @@ namespace Backlog.Mobile.UI.Goals;
 public sealed record GoalView(GoalDto Goal, DateTimeOffset? CreatedAt, IReadOnlyList<GoalPullRequestDto> PullRequests);
 
 /// <summary>
-/// The phone's goals and impediments (local ADR 0035 §8,
-/// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>): the task feed's goal,
-/// impediment and stand-up context documents folded into <see cref="IGoalsViewStore"/>,
-/// read back as the published Goals DTOs, and the one change the phone makes — an edit to
-/// an impediment's state, check-again date or note — queued through the
-/// <see cref="DeviceOutbox"/> for a desktop to apply.
-/// <para>
-/// A projection plus a queue, never a second store: the phone keeps no domain rules and
-/// decides nothing about a goal or an impediment. An edit changes nothing here until a
-/// desktop has applied it and the pull that follows brings the impediment back.
-/// </para>
-/// <para>
-/// One per device, a singleton, for the reason the task projection is one.
-/// </para>
+/// The phone's goals and impediments: the task feed's goal, impediment and stand-up context
+/// documents folded into <see cref="IGoalsViewStore"/>, read back as the published Goals DTOs,
+/// and an impediment edit queued through the <see cref="DeviceOutbox"/> for a desktop to apply.
+/// A projection plus a queue, never a second store. One per device, a singleton.
 /// </summary>
+/// <remarks>Decision: local ADR 0035 §8</remarks>
 public sealed class GoalsViewProjection : IDisposable
 {
     private readonly IGoalsViewStore _store;
@@ -376,16 +367,13 @@ public sealed class GoalsViewProjection : IDisposable
     }
 
     /// <summary>
-    /// The last edit asked for this field, while its chain can still apply: the impediment
-    /// still holds what the first edit of the chain saw, or what one of the chain asked for —
-    /// a desktop has applied part of it. Otherwise the field was changed elsewhere, the chain
-    /// is forgotten, and null answers that the impediment's own value is what the phone saw.
-    /// A chain whose every edit a desktop has retired is answered: the copy the phone holds is
-    /// the desktop's verdict, and a chain it does not bear out whole — one move applied and the
-    /// next refused, or none — is forgotten. A chain that has left the outbox whole and is not
-    /// yet retired is forgotten too once a newer copy of the impediment has arrived and bears
-    /// out none of it. Under <see cref="_rowsLock"/>.
+    /// The last edit asked for this field while its chain can still apply: the impediment
+    /// still holds what the chain's first edit saw, or what one of its edits asked for. Null
+    /// when the impediment's own value is what the phone saw. A chain is forgotten once a
+    /// desktop has retired all of it, or a newer copy bears out none of a sent chain, or the
+    /// field changed elsewhere. Under <see cref="_rowsLock"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.goals.md#requirement-the-phone-shows-a-change-until-a-desktop-applies-it</remarks>
     private ImpedimentEditDto? Pending(ImpedimentDto impediment, ImpedimentEditKind kind)
     {
         var key = (impediment.Id, kind);

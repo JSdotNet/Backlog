@@ -1,16 +1,13 @@
 namespace Backlog.Modules.Events.UI;
 
 /// <summary>
-/// Runs the Events pane's writes one at a time, in the order they were asked for.
-/// <para>
-/// Every write loads the whole event, changes it and saves it back, and Add prep task waits on
-/// Tasks between the load and the save. Two writes at once would let the slower one save the
-/// document it loaded before the other landed, undoing it: a rename typed while a prep task was
-/// being filed came back as the old title. One queue per pane, shared by the editor and its
-/// sections, so no write starts before the last one saved.
-/// Driven from one renderer, as every handler in the pane is, so the tail needs no lock.
-/// </para>
+/// Runs the Events pane's writes one at a time, in the order they were asked for: one queue per pane,
+/// shared by the editor and its sections.
 /// </summary>
+/// <remarks>
+/// Each write loads, changes and saves the whole event, so two at once would let the slower undo the
+/// other. Driven from one renderer, so the tail needs no lock.
+/// </remarks>
 public sealed class EventWriteQueue
 {
     /// <summary>The last write asked for, settled either way, so a refused or failed write never

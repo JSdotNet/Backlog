@@ -3,21 +3,15 @@ using global::Backlog.UI.Components.Tasks;
 namespace Backlog.Modules.Calendar.UI;
 
 /// <summary>
-/// Hours set aside for a task on one day, as the month calendar draws them: a chip on
-/// the day — "Refactor sync · 3h" — apart from the task's due-date chip, and a part of
-/// the day's total.
-/// <para>
-/// A date and a number of hours, never a start or an end: the calendar has no time
-/// grid. The person's own plan; the calendar adds it up against the day's capacity and
-/// hands it nowhere else.
-/// </para>
+/// Hours set aside for a task on one day — a date and hours, never a start or an end: a
+/// chip "Refactor sync · 3h" apart from the due-date chip, and part of the day's total.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-a-day-adds-its-hours-up-against-the-working-day</remarks>
 /// <param name="TaskId">The task's id, as on its <see cref="CalendarTask"/>.</param>
 /// <param name="Title">What the chip says before the hours.</param>
 /// <param name="On">The day.</param>
 /// <param name="Hours">How many hours.</param>
-/// <param name="CssClass">The repository identity classes, or null — passed only
-/// while the window's repository colours are showing, as on a <see cref="CalendarTask"/>.</param>
+/// <param name="CssClass">The repository identity classes, or null while the colours are off.</param>
 public sealed record CalendarHoursBlock(
     string TaskId,
     string Title,

@@ -9,37 +9,15 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Notifications.DomainModels;
 
 /// <summary>
-/// One message a source raises on an owner instance
-/// (<c>.devbook/domain/notifications/domain.md#notification</c>, local ADR 0039): its kind,
-/// severity, content and lifecycle, and the consistency boundary for its answer.
-/// <para>
-/// Its rules are <c>.devbook/domain/notifications/domain.invariants.md</c>, each with a unit
-/// test in <c>Backlog.Modules.Notifications.UnitTests</c>: only the owner instance changes it;
-/// a question has an answer spec and a subject; kind and severity come from their fixed sets;
-/// there is no deadline and no default answer; the state moves once, forward from Open; a
-/// question has at most one answer; the content stays within its bounds; and a reply is
-/// accepted only when it fits the spec, the question is open, it comes from the owner when
-/// the question says so, and it is addressed to this owner instance.
-/// </para>
-/// <para>
-/// <c>reply.foreign_owner</c> — a reply from a device under another account — is the sync
-/// service's check first (ADR 0039 §2), and the owner's second check needs the account the
-/// replica carries. Neither exists before the sync exchange does, so this step checks only that
-/// the reply is addressed to this instance (<c>reply.wrong_instance</c>).
-/// </para>
-/// <para>
-/// Every change takes the acting instance's id and is refused for any other than
-/// <see cref="OwnerInstanceId"/> (<c>notification.not_owner</c>): one writer per document is
-/// what lets the replica carry it without merge rules.
-/// </para>
-/// <para>
-/// Every invariant it holds is a named rule in <see cref="NotificationRules"/> or
-/// <see cref="ReplyRules"/>, each proved by a knockout test, and every change returns a
-/// <see cref="Result"/> (local ADR 0079). A refusal a rule makes is coded with the rule's id;
-/// the codes named on the members below are the ones each edge publishes for it through
-/// <see cref="NotificationsPublishedCodes"/>, which sources and viewers match on.
-/// </para>
+/// One message a source raises on an owner instance (local ADR 0039 §1): its kind, severity,
+/// content and lifecycle, and the consistency boundary for its answer. Every change takes the
+/// acting instance's id and returns a <see cref="Result"/> coded by the rule it breaks (local
+/// ADR 0079 §3); the codes named below are published through <see cref="NotificationsPublishedCodes"/>.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/notifications/domain.md#notification
+/// Invariant: .devbook/domain/notifications/domain.invariants.md#notification
+/// </remarks>
 public sealed class Notification : AggregateRoot<Guid>
 {
     /// <summary>The most characters a title holds.</summary>
@@ -355,16 +333,13 @@ public sealed class Notification : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Takes a viewer's acknowledgement of an alert: a reply with no choice, no text and no note
-    /// (local ADR 0039 §2, amended 2026-11-04). The first moves the open alert to Acknowledged and
-    /// records the device it came from; one that reaches an alert already acknowledged changes
-    /// nothing, so the second of two devices is ignored. Refused, in this order, for an acting
-    /// instance other than the owner (<c>notification.not_owner</c>), a reply to another
-    /// notification or addressed to another owner instance (<c>reply.invalid</c>,
-    /// <c>reply.wrong_instance</c>), a question (<c>notification.wrong_kind</c>), a reply that
-    /// carries a choice, text or a note (<c>reply.invalid</c>), and an alert that closed first
-    /// (<c>reply.closed</c>).
+    /// Takes a viewer's acknowledgement of an alert: a reply with no choice, no text and no
+    /// note (local ADR 0039 §2). The first moves the open alert to Acknowledged and records the
+    /// device; a later one changes nothing. Refused, in this order: <c>notification.not_owner</c>,
+    /// <c>reply.invalid</c> or <c>reply.wrong_instance</c> for another notification or instance,
+    /// <c>notification.wrong_kind</c>, <c>reply.invalid</c> for content, <c>reply.closed</c>.
     /// </summary>
+    /// <remarks>Invariant: .devbook/domain/notifications/domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert</remarks>
     public Result Acknowledge(NotificationReply acknowledgement, Guid actingInstanceId, DateTimeOffset at)
     {
         ArgumentNullException.ThrowIfNull(acknowledgement);

@@ -2,31 +2,10 @@ namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
 /// The one mapping from a notification refusal to the code its edges publish (local ADR 0079
-/// §3). Inside the context a refusal a named rule makes is coded with the rule's id
-/// (<see cref="NotificationRuleIds"/>); the MCP tools, the viewers' replicas the phone and the
-/// editor extension read, and the screens that match on a code all answer with the code they
-/// always published — <c>notification.not_owner</c>, <c>reply.closed</c> and the rest — so each
-/// edge asks this mapping once, as it crosses. The message and the error type never change.
-/// <para>
-/// A rule that makes one refusal maps to its one code. Where a rule makes two, the message
-/// <see cref="NotificationsErrors"/> wrote tells them apart, since an <see cref="Error"/> carries
-/// nothing else: <see cref="NotificationRuleIds.KindAndSeverityAreKnown"/> is
-/// <c>notification.unknown_kind</c> for the kind's message, else <c>notification.unknown_severity</c>;
-/// <see cref="NotificationRuleIds.QuestionHasAnswerSpecAndSubject"/> is
-/// <c>notification.alert_with_answer_spec</c> for the alert's message, else
-/// <c>notification.question_incomplete</c>; <see cref="NotificationRuleIds.StateMovesOnceFromOpen"/>
-/// and <see cref="NotificationRuleIds.AcknowledgementSettlesOnlyAnOpenAlert"/> are
-/// <c>notification.wrong_kind</c> for one of the two wrong-kind messages, else
-/// <c>notification.already_settled</c>; and <see cref="NotificationRuleIds.OriginStaysWithinBounds"/>
-/// and <see cref="NotificationRuleIds.OnlyAnAlertCarriesActions"/> are
-/// <c>notification.content_too_long</c> for a message that says a part "holds at most" its bound,
-/// else <c>notification.origin_invalid</c> or <c>notification.action_invalid</c>. Every message
-/// is the factory's own, so the test that walks every rule pins each pair.
-/// </para>
-/// <para>
-/// A code that is no rule id — a refusal no rule makes, or one already published — is answered
-/// as it is.
-/// </para>
+/// §3): each edge — MCP tools, replicas, screens — asks it once as it crosses. A rule that makes
+/// one refusal maps to one code; where a rule makes two, the <see cref="NotificationsErrors"/>
+/// message tells them apart, since an <see cref="Error"/> carries nothing else, and the test
+/// that walks every rule pins each pair. A code that is no rule id is answered as it is.
 /// </summary>
 public static class NotificationsPublishedCodes
 {

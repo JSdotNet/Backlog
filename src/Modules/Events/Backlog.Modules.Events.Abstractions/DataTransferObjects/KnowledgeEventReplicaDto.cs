@@ -1,16 +1,9 @@
 namespace Backlog.Modules.Events.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// One knowledge event as it travels between devices (local ADR 0050 §2): the whole event, so
-/// a desktop that takes another's copy loses nothing of it. Plain data, and no type here carries
-/// a serialization attribute (guideline ADR 0014): Events' adapters map it field for field to the
-/// exchange's wire copy in <c>Backlog.Modules.Sync.Abstractions</c>, which the sync client
-/// serializes and the phone reads (local ADR 0078 §1).
-/// <para>
-/// The phone shows the title, state, dates, place, link, key dates, what to learn and notes, and
-/// ignores the rest; the desktops need every field. A note link's <see cref="EventNoteLinkReplicaDto.Reference"/>
-/// is a Brain note's path or a Talk note's Inbox id.
-/// </para>
+/// One knowledge event as it travels between devices, whole (local ADR 0050 §2). Plain data with no
+/// serialization attribute; adapters map it to the wire copy in <c>Backlog.Modules.Sync.Abstractions</c>
+/// (local ADR 0078 §1).
 /// </summary>
 /// <param name="Id">The event's id.</param>
 /// <param name="Title">Never empty.</param>
@@ -33,12 +26,8 @@ namespace Backlog.Modules.Events.Abstractions.DataTransferObjects;
 /// <param name="Verdict">Whether it was worth it, once Attended or Harvested.</param>
 /// <param name="UpdatedAt">When a desktop last changed the event, on that desktop's clock: the
 /// stamp the later copy wins by.</param>
-/// <param name="Removed">Whether the person removed the event: the copy is its tombstone, and
-/// every device leaves it out. Absent in a document from an older build, which reads as not
-/// removed.</param>
-/// <param name="Address">Where an in-person event is held, or null (local ADR 0061). Absent in
-/// a document from an older desktop build, which reads as the venue alone. The phone ignores
-/// it.</param>
+/// <param name="Removed">Whether the copy is the event's tombstone; absent reads as not removed.</param>
+/// <param name="Address">Where an in-person event is held, or null; absent reads as the venue alone.</param>
 /// <param name="Lookup">What geocoding answered for <paramref name="Address"/>; with an address
 /// and none, it reads as not looked up yet.</param>
 /// <param name="Point">The spot on the map, exactly when <paramref name="Lookup"/> is Placed.</param>

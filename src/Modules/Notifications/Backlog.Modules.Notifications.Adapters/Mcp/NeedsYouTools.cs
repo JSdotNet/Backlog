@@ -12,30 +12,14 @@ using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Notifications.Adapters.Mcp;
 
-/// <summary>
-/// The questions waiting on the person, and the answer to one, for the herdr mods' grant alone
-/// (<c>herdr:mods</c>, local ADR 0058 §4): <c>list_needs_you</c> reads every open question the
-/// notification centre holds, whoever asked it, and <c>answer_question</c> answers one the way
-/// the app's own centre does — from this desktop's device, through
-/// <see cref="INotificationCentre.AnswerAsync"/>, the one path every reply takes.
-/// <para>
-/// <b>Not the <c>notify:ask</c> tools.</b> <see cref="NotificationTools"/> reads and withdraws
-/// only what its caller published; these answer the person's questions, so they sit under a
-/// scope no delegated, tokenless or shared-token caller ever holds.
-/// </para>
-/// <para>
-/// <b>An instance per call</b>, like every tool group: it holds nothing between calls.
-/// </para>
-/// </summary>
-/// <param name="centre">The owner instance's notification centre, or null where the host composed
-/// none — a viewer, or a host without notifications; both tools then refuse as not available.</param>
-/// <param name="repositories">Which repository a question belongs to, for <c>list_needs_you</c>
-/// narrowed to one (local ADR 0080 §2); null where the host composed none, and then a narrowed
-/// list holds nothing rather than every repository's questions.</param>
-/// <param name="held">The questions Backlog holds for a project manager first (local ADR 0080 §3):
-/// a list narrowed to one repository holds its sessions' held questions too, and
-/// <c>answer_question</c> answers a held one before the centre is asked. Null where the host
-/// holds none.</param>
+/// <summary>The questions waiting on the person, for the herdr mods' grant alone (<c>herdr:mods</c>,
+/// local ADR 0058 §4): <c>list_needs_you</c> reads every open question, and
+/// <c>answer_question</c> answers one through <see cref="INotificationCentre.AnswerAsync"/>.
+/// Not the <c>notify:ask</c> tools: no delegated, tokenless or shared-token caller holds the scope.</summary>
+/// <param name="centre">The owner's notification centre, or null: both tools refuse as not available.</param>
+/// <param name="repositories">Which repository a question belongs to (local ADR 0080 §2), or null:
+/// a narrowed list then holds nothing.</param>
+/// <param name="held">The questions held for a project manager first (local ADR 0080 §3), or null.</param>
 [McpServerToolType]
 public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionRepositoryReader? repositories = null, IHeldQuestions? held = null)
 {
@@ -196,16 +180,14 @@ public sealed record NeedsYouListPayload(IReadOnlyList<NeedsYouPayload> Question
 /// <param name="Id">The id <c>answer_question</c> takes.</param>
 /// <param name="Title">Its one-line title.</param>
 /// <param name="Summary">Its summary.</param>
-/// <param name="BodyMarkdown">Its Markdown body: the evidence the asker gave, or empty. Sent whatever
-/// <c>IsPrivate</c> says, as the summary already is: both callers act for the owner on this desktop.</param>
+/// <param name="BodyMarkdown">Its Markdown body, or empty; sent whatever <c>IsPrivate</c> says.</param>
 /// <param name="Severity">Info, warning or critical, in lower case.</param>
 /// <param name="Origin">Where it came from, in words a person reads, or null.</param>
 /// <param name="SourceContext">The context that asked it.</param>
 /// <param name="Subject">What it is about, or null.</param>
 /// <param name="CreatedAt">When it was asked.</param>
 /// <param name="Answer">How it may be answered, or null for a question without an answer spec.</param>
-/// <param name="Held">Whether Backlog holds it for the repository's project manager, published to
-/// nobody yet (local ADR 0080 §3).</param>
+/// <param name="Held">Whether it is held for the project manager (local ADR 0080 §3).</param>
 /// <param name="HeldUntil">When a held question is published to the person if still unanswered.</param>
 public sealed record NeedsYouPayload(
     Guid Id,

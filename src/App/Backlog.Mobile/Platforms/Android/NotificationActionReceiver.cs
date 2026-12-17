@@ -28,7 +28,7 @@ namespace Backlog.Mobile;
 /// </para>
 /// <para>
 /// A reply queued takes the entry out of the tray; the owner's verdict comes back as the next
-/// push. One that could not be queued — the question settled since, the phone no longer holds
+/// push. One that could not be queued — the question settled since, the phone not holding
 /// it — puts the entry back without actions, so the tray stops waiting and the tap opens the app.
 /// Not exported: only this app's own pending intents reach it.
 /// </para>

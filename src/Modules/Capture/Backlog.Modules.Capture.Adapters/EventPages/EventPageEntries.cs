@@ -18,39 +18,24 @@ internal sealed record WatchedPage(string Url, string? Title)
 }
 
 /// <summary>
-/// Turns what the steps read into entries: one per upcoming edition, each
-/// under an external id that stays the same across runs, with a body that
-/// reads on its own and the edition's <see cref="CaptureEventFacts"/>.
-/// <para>
-/// The external id is the whole of "delivered once" (<c>CaptureIds</c> derives
-/// the item's id from it), so it is built from what does not move: the
-/// listing's own number when the edition came from Eventbrite, otherwise the
-/// watched page, the year it starts and its place — the event's own URL after
-/// them when an upcoming edition that starts earlier holds that id. Next year's
-/// edition on the same page is a new item; a date that moves within the year is
-/// not — the known limit the feature chapter records.
-/// </para>
-/// <para>
-/// An edition whose end — or start, when it has no end — is before today is
-/// skipped, because an organiser's page often still shows last year's, and the
-/// read goes on to the next step.
-/// </para>
+/// Turns what the steps read into entries: one per upcoming edition, under an external id that stays
+/// the same across runs, with the edition's <see cref="CaptureEventFacts"/>. An edition whose end (or
+/// start, with no end) is before today is skipped.
 /// </summary>
+/// <remarks>
+/// Rule: .devbook/domain/capture/requirements.md#requirement-an-edition-is-delivered-once
+/// </remarks>
 internal static class EventPageEntries
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
     /// <summary>
-    /// Every structured-data event that has not passed, as its own entry, or
-    /// null when every one has: a passed edition does not stop the read,
-    /// because a page often still carries last edition's event, or links its
-    /// listing, after its text names the next one.
+    /// Every structured-data event that has not passed, as its own entry, or null when every one has,
+    /// so the read goes on to the next step.
     /// </summary>
     /// <param name="events">What the step found.</param>
-    /// <param name="foundOn">The page the events were read from — the watched
-    /// page, or the registration page one hop away.</param>
-    /// <param name="link">The entry's link when an event names no fetchable
-    /// URL of its own.</param>
+    /// <param name="foundOn">The page the events were read from: the watched page, or one hop away.</param>
+    /// <param name="link">The entry's link when an event names no fetchable URL of its own.</param>
     /// <param name="watched">The page the person watches.</param>
     /// <param name="today">The reader's today.</param>
     public static TargetReading? FromSchema(IReadOnlyList<SchemaEvent> events, Uri foundOn, string link, WatchedPage watched, DateOnly today)
@@ -172,21 +157,11 @@ internal static class EventPageEntries
     }
 
     /// <summary>
-    /// Each upcoming event's external id, in the order given. The listing
-    /// number when there is one; otherwise the page, the year and the place.
-    /// Two upcoming events under that one id are told apart by their own URL:
-    /// the one that starts first keeps the plain id, and a later one whose URL
-    /// differs from it gets that URL appended.
-    /// <para>
-    /// The earliest keeps the plain id because it is the edition delivered
-    /// under it before the URL counted: every upcoming edition got the plain
-    /// id then, and the first of them was the one delivered. When it passes,
-    /// the next takes over the plain id, which is already known, so nothing
-    /// arrives twice: that next edition was delivered under its URL while the
-    /// earlier one was still to come. Ranking by start rather than by place on
-    /// the page keeps an id still when an organiser reorders the list.
-    /// </para>
+    /// Each upcoming event's external id, in the order given: the listing number, else the page, year
+    /// and place; of two sharing that id the one starting first keeps it and a later one with a different
+    /// URL gets that URL appended. Ranking by start keeps an id still when the page is reordered.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-an-edition-is-delivered-once</remarks>
     private static string[] EditionIds(IReadOnlyList<SchemaEvent> events, Uri foundOn, WatchedPage watched)
     {
         var firstUrls = new Dictionary<string, string?>(StringComparer.Ordinal);

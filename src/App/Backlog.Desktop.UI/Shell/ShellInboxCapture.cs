@@ -8,19 +8,13 @@ using Microsoft.AspNetCore.Components;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// The Inbox's Capture, answered for one window (local ADR 0043 §1, §5): one run over
-/// the sources switched on in Settings, reported back as a sentence the Inbox can print,
-/// and the Capture context's own sources panel for the Inbox's Sources slot. The Inbox
-/// surface reads both through <see cref="InboxSurfaceWiring"/>, so the Inbox stays free
-/// of Capture's types while its button and its switches sit together on one pane.
-/// <para>
-/// It moved out of <c>Home</c> when the Inbox became a surface a window of its own can
-/// show. Held here rather than in the surface for the reason the Inbox's own view state
-/// lives in <see cref="InboxDesktopState"/>: the surface re-mounts each time it is shown,
-/// and a run's result dropping at that moment would leave the reader with a button that
-/// did nothing. One per window, with the window's view state.
-/// </para>
+/// The Inbox's Capture, answered for one window: one run over the sources switched on in
+/// Settings, reported as a sentence the Inbox can print, and Capture's sources panel for the
+/// Inbox's Sources slot, both read through <see cref="InboxSurfaceWiring"/> so the Inbox
+/// stays free of Capture's types. One per window, held outside the surface as
+/// <see cref="InboxDesktopState"/> is: the surface re-mounts and would drop a run's result.
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §1, local ADR 0043 §5</remarks>
 public sealed class ShellInboxCapture
 {
     /// <summary>Where a failed re-read of the Inbox after a capture is reported.</summary>

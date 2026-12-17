@@ -5,14 +5,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
-/// Resumes the runs that parked on a fact gate (local ADR 0081 §6): every <see cref="Interval"/> it
-/// asks the sequencer to look again at each parked gate, which clears one whose fact cleared or
-/// whose person said continue, and queues the session that resumes it.
+/// Resumes the runs that parked on a fact gate: every <see cref="Interval"/> it asks the sequencer
+/// to look again at each parked gate (local ADR 0081 §6).
 /// <para>
-/// A plain singleton the head resolves once at startup, as the Sessions run watch is: neither
-/// desktop head has a generic host to start an <c>IHostedService</c>. A tick that finds the
-/// previous one still running is skipped, one that fails is logged and never stops the timer,
-/// and one that outlasts <see cref="ReadBound"/> is abandoned.
+/// A plain singleton the head resolves once at startup: neither desktop head has a generic host
+/// to start an <c>IHostedService</c>. A tick still running skips the next, one past
+/// <see cref="ReadBound"/> is abandoned, and a failure is logged and never stops the timer.
 /// </para>
 /// </summary>
 public sealed partial class ParkedRunWatch : IDisposable

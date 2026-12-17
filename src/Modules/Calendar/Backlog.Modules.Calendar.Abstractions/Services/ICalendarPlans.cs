@@ -3,20 +3,11 @@ using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
-/// The Plans layer port the Calendar owns (local ADR 0055 §2): the roadmap's plans as the
-/// Calendar draws them — each planned window, each milestone, and the plans still on the
-/// roadmap's shelf — and the one thing the Calendar does to them, starting a shelf plan's
-/// window on a day.
-/// <para>
-/// A port on the Calendar's own surface rather than a reference to Work, the
-/// shape <c>IRoadmapPlanIntake</c> takes: this module asks its own port, and an
-/// adapter in Backlog.Modules.Calendar.Adapters that may see both contexts answers it through Work's own
-/// abstractions — never its storage. The windows are the ones the roadmap draws, and a
-/// window started here is placed by the roadmap's own import placement, so nothing in the
-/// Calendar sizes a window. Whether the plans are shown is the Calendar's own view
-/// choice, not this port's.
-/// </para>
+/// The Plans layer port the Calendar owns (local ADR 0055 §2): each planned window, each
+/// milestone and the shelf, and starting a shelf plan's window on a day. The windows are
+/// the roadmap's own, so nothing in the Calendar sizes one.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-a-shelf-plan-starts-where-it-is-dropped</remarks>
 public interface ICalendarPlans
 {
     /// <summary>Raised after the plan changed, whichever caller changed it. It may arrive

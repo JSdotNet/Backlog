@@ -8,26 +8,13 @@ using Backlog.Modules.Factory.Sequencing;
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// The ship flow (local ADR 0081 §6): for a run at Dark that opened its pull request ready for
-/// review, it watches that pull request for at most seven days, from the state Repositories
-/// already reads, and queues one session request per event — failing checks, a branch behind
-/// or in conflict, a comment from someone the repository trusts — with a fixed brief naming the
-/// block, the repository, the number and the head commit. A push moves the head, so the change
-/// goes through the reviewer and every merge check again before it may merge. When a limit is
-/// spent — three rounds on checks, three on comments, three on branch updates, seven days in all
-/// — or a block cannot go on, the flow stops and a notice asks the person.
-/// <para>
-/// At Factory with auto-merge on (§7) the watch runs too, because the merge queue merges only a
-/// head it cleared and scored, but it only clears and scores: an event or a push queues no
-/// session — Dark is Factory plus the ship flow — and stops the watch with a notice, so the
-/// person takes the pull request.
-/// </para>
-/// <para>
-/// It never merges: what it leaves for the merge queue is <see cref="ShipWatch.ClearedHead"/>, the
-/// head the reviewer and every merge check passed, once <c>pr-merge-ready</c> scored it ready —
-/// the <see cref="ShipEvents.Ready"/> event asks for that score when nothing else blocks.
-/// </para>
+/// The ship flow: for a run at Dark that opened its pull request, it watches that pull request and
+/// queues one session request per event — failing checks, a branch behind or in conflict, a
+/// trusted comment — until a limit is spent or a block cannot go on, then asks the person. At
+/// Factory with auto-merge on it only clears and scores the head. It never merges: it leaves
+/// <see cref="ShipWatch.ClearedHead"/> for the merge queue.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §6 and §7</remarks>
 public sealed partial class ShipFlow(
     ISequencerRunStore runs,
     IShipWatchStore watches,

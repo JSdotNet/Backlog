@@ -9,25 +9,14 @@ using Backlog.SharedKernel;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The route a scheduled run's hook posts its report to (local ADR 0051 §1):
-/// <c>POST /schedule-runs</c>, on the MCP listener beside <c>/session-requests/wait</c> and
-/// behind the same <c>Origin</c> check and bearer token. The same report
-/// <c>report_schedule_run</c> takes, as JSON — <c>scheduleId</c>, <c>sessionId</c>,
-/// <c>event</c>, and <c>title</c>, <c>repository</c>, <c>cron</c>, <c>verdict</c>,
-/// <c>needsYou</c> and <c>heldBy</c> where they are known — recorded through
-/// <see cref="ScheduleRunReporting"/>, so the two record and answer alike.
-/// <para>
-/// It answers <c>200</c> with the schedule's state as the tool answers it, <c>400</c> for a
-/// body it cannot read or a report missing its ids, <c>413</c> for a body over
-/// <see cref="MaxBodyBytes"/>, and <c>503</c> with a <c>Retry-After</c> when the register
-/// cannot be written. While <c>sessions</c> is off it answers <c>404</c> and records
-/// nothing (§6).
-/// </para>
-/// <para>
-/// A route as well as a tool because a hook is a script, not a model: a Stop hook that had
-/// to ask the session to call a tool would cost the run a turn after it had finished.
-/// </para>
+/// The route a scheduled run's hook posts its report to: <c>POST /schedule-runs</c>, behind
+/// <c>/mcp</c>'s guard. The body is the report <c>report_schedule_run</c> takes, as JSON,
+/// recorded through <see cref="ScheduleRunReporting"/> so the two answer alike. Answers <c>200</c>
+/// with the schedule's state, <c>400</c> for an unreadable body or missing ids, <c>413</c> over
+/// <see cref="MaxBodyBytes"/>, <c>503</c> with <c>Retry-After</c> when the register cannot be
+/// written, and <c>404</c>, recording nothing, while <c>sessions</c> is off.
 /// </summary>
+/// <remarks>Decision: local ADR 0051 §1. A route because a hook is a script: a tool would cost the run a turn.</remarks>
 public static class ScheduleRunReportEndpoint
 {
     /// <summary>Where the route is served, under the listener's address.</summary>

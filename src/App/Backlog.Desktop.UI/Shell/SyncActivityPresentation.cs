@@ -6,19 +6,13 @@ using Backlog.Modules.Sync.Adapters.Sessions;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What the footer reads off the two replication loops, folded into one
-/// reading: task sync and session sync are two workers with two summaries, and
-/// a band with room for one short phrase wants one answer.
+/// What the footer reads off the task and session sync loops, folded into one reading
+/// for a band with room for one short phrase.
 /// <para>
-/// <paramref name="Sent"/> and <paramref name="Received"/> are the counts a
-/// person can act on. Received is what was <em>applied</em>, not what was
-/// pulled: a device's own echo comes back every cycle and changes nothing, and
-/// a footer that counted it would say the backlog moved when it did not.
-/// <paramref name="At"/> is the later of the two last successes, or null when
-/// neither loop has completed a cycle yet. <paramref name="UpdateRequired"/>
-/// is the sync service being newer than this app (<see cref="SyncCompatibility"/>):
-/// nothing syncs until the app is updated, and the band says so ahead of
-/// anything else.
+/// <paramref name="Received"/> counts what was <em>applied</em>, not pulled: a device's own
+/// echo changes nothing. <paramref name="At"/> is the later of the two last successes, or
+/// null before either loop completes a cycle. <paramref name="UpdateRequired"/> is the sync
+/// service being newer than this app (<see cref="SyncCompatibility"/>); the band says it first.
 /// </para>
 /// </summary>
 public sealed record SyncFooterState(bool Syncing, int Sent, int Received, DateTimeOffset? At, string? Error, bool UpdateRequired = false)

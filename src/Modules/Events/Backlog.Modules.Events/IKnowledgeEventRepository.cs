@@ -5,16 +5,9 @@ namespace Backlog.Modules.Events;
 /// <summary>
 /// Local-first persistence for the <see cref="KnowledgeEvent"/> aggregate: whole-event load and
 /// save, because a knowledge event is one consistency boundary (guideline ADR 0014).
-/// <para>
-/// A port, deliberately not registered by <c>AddEventsModule()</c>: which adapter implements it
-/// is the host's decision — one row per event in the SQLite database the tasks live in, as local
-/// ADR 0003 does for tasks and ADR 0050 §2 asks of the module's own documents.
-/// </para>
-/// <para>
-/// A removed event (<see cref="KnowledgeEvent.IsRemoved"/>) stays stored as a tombstone, so the
-/// removal replicates through <see cref="IKnowledgeEventReplicaStore"/>; neither
-/// <see cref="GetAsync"/> nor <see cref="ListAsync"/> answers it.
-/// </para>
+/// The host registers the adapter (local ADR 0050 §2). A removed event
+/// (<see cref="KnowledgeEvent.IsRemoved"/>) stays stored as a tombstone so the removal replicates;
+/// neither <see cref="GetAsync"/> nor <see cref="ListAsync"/> answers it.
 /// </summary>
 public interface IKnowledgeEventRepository
 {

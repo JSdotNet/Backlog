@@ -8,21 +8,10 @@ namespace Backlog.Modules.Capture.Adapters.Import;
 /// Answers <see cref="ICaptureSourceAdapter"/> for an import: reads the
 /// manifest file each target names and hands every readable item to the run
 /// (local ADR 0017).
-/// <para>
-/// The run does the rest, exactly as it does for a feed. It derives each id
-/// with <c>CaptureIds.For(import, …)</c> from the external id this adapter
-/// gives — <c>{tool}:{external_id}</c>, the tool first because two tools may
-/// spell their ids alike — so importing the same export twice adds nothing and
-/// nothing has to remember that it was imported.
-/// </para>
-/// <para>
-/// A file that cannot be opened and an item that cannot be read are notes,
-/// the way a feed that could not be fetched is one: the reader of the run's
-/// line learns which item to fix, and every other item still comes in. The
-/// facts an item carries beyond its text — a content kind, tags, a person, a
-/// list — are passed on untouched for the receiving side to apply.
-/// </para>
+/// Each external id is <c>{tool}:{external_id}</c>; a file or item that cannot be read is a note, and
+/// the item's facts pass on untouched.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-an-import-adds-only-the-items-not-already-there</remarks>
 internal sealed class ImportFileAdapter : ICaptureSourceAdapter
 {
     public CaptureSourceKind Kind => CaptureSourceKind.Import;

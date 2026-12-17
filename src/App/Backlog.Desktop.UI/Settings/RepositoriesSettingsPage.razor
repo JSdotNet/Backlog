@@ -263,7 +263,7 @@
 
             @* What archiving means for this repository, said on its card: why
                Archive is not offered on the last active one, that an archived
-               one is kept and no longer read - with the move-or-drop offer for
+               one is kept and not read - with the move-or-drop offer for
                the open tasks it still files - and GitHub's own word when it
                reports the repository archived or cannot find it. That last
                only suggests: the repository stays active until the person
@@ -324,7 +324,7 @@
                    colour, account and devbook settings under the new name,
                    and every entry and inbox item filed against the old
                    name follows it. Its alias follows the name too, unless it
-                   was chosen by hand (local ADR 0060 §1); the old alias keeps
+                   was chosen by hand (local ADR 0060 §1); the previous alias keeps
                    answering for it. *@
                 <div class="repo-card__section" data-testid="repo-rename">
                     <TextField Bare="true"
@@ -1492,19 +1492,12 @@
     }
 
     /// <summary>
-    /// Applies the rename the form asks for: the store moves its row and records
-    /// the move, and the entries and inbox items filed against the old id are
-    /// carried across here, one call per module. The registry's record means the
-    /// next start would carry them anyway; doing it now is what lets the card say
-    /// how many followed, and what spares the working set a session pointing at
-    /// a coordinate the registry no longer lists.
-    /// <para>
-    /// A refusal from the store is the form's to show and leaves the form open:
-    /// a name that is not a coordinate, or is taken, is a thing to correct, not
-    /// a thing to have tried. Idempotent against the second commit an Enter key
-    /// can raise, because a form that has closed has nothing left to apply.
-    /// </para>
+    /// Applies the rename the form asks for: the store moves its row and records the move,
+    /// and the entries and inbox items filed against the previous id are carried across
+    /// here, so the card can say how many followed. A refusal from the store is shown on
+    /// the form, which stays open. Idempotent against a second Enter.
     /// </summary>
+    /// <remarks>Decision: local ADR 0060 §3</remarks>
     private async Task ApplyRenameAsync(GitHubRepositoryRef repository)
     {
         if (_renamingAlias != repository.Alias || _renaming) return;
@@ -1521,7 +1514,7 @@
         try
         {
             // Read before the call: a merge is a rename onto an id another row
-            // already carried. An alias that changed no longer says so, because a
+            // already carried. An alias that changed does not say so, because a
             // plain rename relabels too (local ADR 0060 §1).
             var othersBefore = GitHub.Settings.Current.Repositories
                 .Where(row => !string.Equals(row.FullName, repository.FullName, StringComparison.OrdinalIgnoreCase))
@@ -1574,16 +1567,12 @@
     private bool _renaming;
 
     /// <summary>
-    /// Re-points the entries and inbox items that named the renamed repository
-    /// by its old id, and words what happened for the card.
+    /// Re-points the entries and inbox items that named the renamed repository by its
+    /// previous id, and words what happened for the card; a module that refuses is reported,
+    /// not swallowed.
     /// <para>
-    /// The two modules are optional here — a host that composes Settings without
-    /// them (the storybook, a unit test) has nothing to carry — so each is
-    /// resolved rather than injected, as the sync services above are. A module
-    /// that refuses is reported in the same breath rather than swallowed: the
-    /// registry has already moved on, and an entry left behind is exactly the
-    /// thing somebody would want to know about — though the next start's pass
-    /// will try it again.
+    /// Each module is resolved rather than injected: a host that composes Settings without
+    /// them (the storybook, a unit test) has nothing to carry.
     /// </para>
     /// </summary>
     private async Task<string> FollowRenameAsync(RepositoryRename rename, bool merged, string? relabelledTo)
@@ -1647,17 +1636,10 @@
     }
 
     /// <summary>
-    /// The badge inside the path field, or nothing at all for a section that was
-    /// never looked up - off, or with no folder of its own. Returning null rather
-    /// than an empty fragment is what keeps the field's suffix box off those rows
-    /// entirely, so their input keeps the width it always had.
+    /// The badge inside the path field, or <c>null</c> for a section that was never looked
+    /// up - off, or with no folder of its own - so the field draws no suffix box there.
+    /// It carries its own accessible name, and its two states differ by glyph as well as fill.
     /// </summary>
-    /// <remarks>
-    /// The sentence under the field no longer says "Folder found.", so this badge
-    /// is where that fact lives: it carries its own accessible name rather than
-    /// leaving the answer to the colour, and the two states differ by glyph as
-    /// well as by fill for a reader who sees neither.
-    /// </remarks>
     private static RenderFragment? DevbookFolderMarker(DevbookFolderLocation? location)
     {
         if (location is null) return null;
@@ -1894,16 +1876,11 @@
     /// whichever card happens to be open.</summary>
     private readonly HashSet<string> _forgottenActivity = new(StringComparer.Ordinal);
 
-    /// <summary>What the section says. Both halves state the cost plainly, because
-    /// the cost is the whole of the decision: the next Insights read is a slow
-    /// one.
+    /// <summary>What the section says; both halves state the cost: the next Insights read is
+    /// a slow one.
     /// <para>
-    /// The resting half states the rule rather than the state. Nothing here reads
-    /// the cache folder, so "saved detail is reused" would be a claim about disk
-    /// that this screen has not checked — and on a first run, before any Insights
-    /// read, it would be false. A sentence describing what the app does with detail
-    /// once it has it is true whether or not any has been saved yet, which is the
-    /// only version of it worth putting on screen.
+    /// The resting half states what the app does with saved detail rather than whether any
+    /// is saved: nothing here reads the cache folder.
     /// </para></summary>
     private string ActivityCacheStatus(GitHubRepositoryRef repository) =>
         _forgottenActivity.Contains(repository.Alias)
@@ -1921,22 +1898,13 @@
     }
 
     /// <summary>
-    /// What the open card knows about its clone, per alias: the question asked
-    /// (which repository, which folder), the answer once it is in, and whether
-    /// it has been long enough coming to show a loader.
+    /// What the open card knows about its clone, per alias: the question asked (which
+    /// repository, which stored folder), the answer once it is in, and whether it has been
+    /// long enough coming to show a loader. A clone is "ready" only when its origin is the
+    /// repository the row names (<see cref="FollowAliases"/>).
     /// <para>
-    /// Asked off the UI thread and kept, because the answer is a git process
-    /// (<c>git remote get-url origin</c>) and this screen used to ask it during
-    /// render, three times per render - every keystroke anywhere on the card
-    /// froze the window for as long as git took.
-    /// </para>
-    /// <para>
-    /// The question names the repository as well as the folder, because the
-    /// answer depends on both: a clone is "ready" only when its origin is the
-    /// repository the row names, and a rename, or a registry edit that points an
-    /// alias at another repository, keeps the folder and changes that (a rename
-    /// may move the alias too: <see cref="FollowAliases"/>). The folder is the stored one, not the field's draft: it is asked
-    /// when the field is left or Enter pressed, not on every keystroke.
+    /// Asked off the UI thread and kept: <c>git remote get-url origin</c> would freeze the
+    /// window if asked during render.
     /// </para>
     /// </summary>
     private readonly Dictionary<string, CloneCheck> _cloneChecks = new(StringComparer.Ordinal);
@@ -1995,7 +1963,7 @@
 
     /// <summary>Asks about the open card's clone after the render that drew the
     /// card, so the card is on screen before git is. The loader shows only once
-    /// the answer is late; an answer to a question no longer asked - another
+    /// the answer is late; an answer to a question not asked any more - another
     /// folder, another repository, a closed card - is dropped on arrival.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -2133,7 +2101,7 @@
             _draftCloneDirectories[repo.Alias] = repo.CloneDirectory ?? string.Empty;
 
             // Reset with the others: an alias can come back naming another
-            // repository, and a draft kept from the old one would be saved onto it.
+            // repository, and a draft kept from the previous one would be saved onto it.
             _draftPullRequestLabels[repo.Alias] = string.Join(", ", repo.PullRequestLabels);
 
             foreach (var folder in repo.DevbookFolders)
@@ -2207,18 +2175,11 @@
     }
 
     /// <summary>
-    /// The accounts a repository can be bound to.
+    /// The accounts a repository can be bound to. A binding this machine cannot satisfy is
+    /// carried first as an option of its own, or the select would read as "Default".
     /// <para>
-    /// A binding this machine cannot satisfy is carried as an option of its own,
-    /// first, even though there is no account behind it. Without one the select
-    /// would fall back to its first entry - the empty one - and read as "Default",
-    /// which is the opposite of what the registry says and would hide the very
-    /// state this panel exists to report.
-    /// </para>
-    /// <para>
-    /// The reason an account cannot be used goes into the option's own text rather
-    /// than into <c>SelectorOption.Hint</c>: a native <c>select</c> draws one string
-    /// per option, so a hint on this control would be written and never shown.
+    /// The reason an account cannot be used goes into the option's text, not
+    /// <c>SelectorOption.Hint</c>: a native <c>select</c> draws one string per option.
     /// </para>
     /// </summary>
     private IReadOnlyList<SelectorOption> AccountOptions(GitHubRepositoryRef repository)

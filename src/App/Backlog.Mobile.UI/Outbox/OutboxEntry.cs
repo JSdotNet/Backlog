@@ -2,23 +2,13 @@ namespace Backlog.Mobile.UI.Outbox;
 
 /// <summary>
 /// One thing the phone has promised to send and has not yet been told arrived.
-/// <para>
 /// <paramref name="Kind"/> names which <see cref="IOutboxKind"/> sends it, and
-/// <paramref name="PayloadJson"/> is whatever that kind wrote — the outbox
-/// itself never reads it. That is what lets a later kind (an attachment upload
-/// that has to go ahead of its capture, a task pushed to another endpoint) join
-/// the same queue, in the same order, with the same backoff, without the queue
-/// learning anything about it.
-/// </para>
+/// <paramref name="PayloadJson"/> is whatever that kind wrote; the outbox never reads it.
 /// </summary>
-/// <param name="Id">Minted once, before the first attempt, and sent on every
-/// retry — which is what lets the service recognise a retry rather than store
-/// the thing twice.</param>
-/// <param name="Attempts">Failed attempts so far. At <see cref="DeviceOutbox.MaxAttempts"/>
-/// the entry is parked until the person asks for another try.</param>
+/// <param name="Id">Minted once, before the first attempt, and sent on every retry.</param>
+/// <param name="Attempts">Failed attempts so far; parked at <see cref="DeviceOutbox.MaxAttempts"/>.</param>
 /// <param name="LastError">What the last failed attempt said, for the person.</param>
-/// <param name="Refused">The service answered and will answer the same way
-/// again. A refused entry is set aside rather than holding up the queue.</param>
+/// <param name="Refused">The service will answer the same way again; set aside, not holding up the queue.</param>
 public sealed record OutboxEntry(
     Guid Id,
     string Kind,
