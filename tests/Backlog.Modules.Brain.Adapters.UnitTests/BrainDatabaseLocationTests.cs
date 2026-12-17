@@ -76,7 +76,7 @@ public class BrainDatabaseLocationTests : IDisposable
         Assert.True(DevbookDatabaseBuilder.Build(Brain, target, BrainCorpusProfile.Instance, TestContext.Current.CancellationToken));
 
         // The text the builder hashed before the profile stored a note's life
-        // (local ADR 0076 §1): the schema version, the `brain` line with the
+        // (.devbook/domain/brain/features.md#life-lens): the schema version, the `brain` line with the
         // folders it resolved, the sorted walk, then the conventions file — each
         // input by path, size and modification time. The tag moved, so a database
         // built then is no longer current and is rebuilt with the field.

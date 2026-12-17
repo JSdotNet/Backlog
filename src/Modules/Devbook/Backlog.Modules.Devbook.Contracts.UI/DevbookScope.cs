@@ -57,7 +57,7 @@ public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolde
     public bool SearchOffered => features.IsEnabled(DevbookFeatures.Search);
 
     /// <summary>
-    /// Whether the pane offers the Brain (local ADR 0027 §4): always. The Brain is
+    /// Whether the pane offers the Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): always. The Brain is
     /// always in the scope, so unlike a repository it needs no
     /// folder behind it to be offered — a pane on a Brain with no folder yet is
     /// where the person is asked for one.

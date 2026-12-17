@@ -50,7 +50,7 @@ public sealed record DomainMovePlace(string DocumentPath, string UnitKey, int Fl
 
 /// <summary>
 /// The Events tab's index and detail, read out of the chapters as written
-/// (local ADR 0047 §5): when an event fires, who consumes it, its payload as
+/// (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>): when an event fires, who consumes it, its payload as
 /// rows, and what the context listens to from its dependency tables.
 /// </summary>
 public static partial class DomainEventIndex

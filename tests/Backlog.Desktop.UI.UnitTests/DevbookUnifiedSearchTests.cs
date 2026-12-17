@@ -98,7 +98,7 @@ public sealed class DevbookUnifiedSearchTests
         Assert.DoesNotContain("repository", message, StringComparison.Ordinal);
     }
 
-    /// <summary>The Brain's life lens (local ADR 0076 §1): on Work, the Brain
+    /// <summary>The Brain's life lens (<c>.devbook/domain/brain/features.md#life-lens</c>): on Work, the Brain
     /// group holds only the work notes, and a repository's group is untouched.</summary>
     [Fact]
     public void The_brain_filter_narrows_the_brain_group_only()

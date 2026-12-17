@@ -7,8 +7,7 @@ namespace Backlog.UI.Components.Devbook;
 public sealed record DomainPageLink(string Text, string TestId, Func<Task> Follow);
 
 /// <summary>
-/// The Domain view's functional pages in the domain's own language (local ADR
-/// 0047 §5–6): a chapter's first sentence as its summary, with any list of
+/// The Domain view's functional pages in the domain's own language (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>): a chapter's first sentence as its summary, with any list of
 /// fields it closes on left to Model, and an enum's values read as words.
 /// </summary>
 public static partial class DomainUnits

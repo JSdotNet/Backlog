@@ -2,7 +2,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>
 /// The Events collection over the Brain folder
-/// (<c>.devbook/domain/brain/features.md#events</c>, local ADR 0076 §3): every
+/// (<c>.devbook/domain/brain/features.md#events</c>): every
 /// <c>conference-session</c> note wherever it is filed and the <c>conference</c>
 /// notes they name. Read only: it changes no file.
 /// </summary>

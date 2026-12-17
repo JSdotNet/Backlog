@@ -45,7 +45,7 @@ public sealed record InboxBrainUnfiledDto(string AreaFolder, int Count);
 public sealed record InboxBrainDestinationDto(string Folder, string Label, bool IsInbox = false, bool IsProject = false)
 {
     /// <summary>The folder of the Brain's <c>someday</c> area, where the Someday
-    /// decision files an item (local ADR 0054 §3): To Brain with that area
+    /// decision files an item (<c>.devbook/domain/brain/requirements.md#para-default-gains-someday</c>): To Brain with that area
     /// chosen, in one press. A Brain whose areas leave it out refuses the route
     /// in its own words.</summary>
     public const string SomedayFolder = "someday";

@@ -55,7 +55,7 @@ public static class BrainAdapterRegistration
         services.AddSingleton<IBrainShowHidden>(sp =>
             new BrainShowHidden(sp.GetService<ShellNavigationStore>()));
 
-        // The life lens (local ADR 0076 §1): All, Work or Personal, kept per device
+        // The life lens (.devbook/domain/brain/features.md#life-lens): All, Work or Personal, kept per device
         // in the same file as Show hidden, and each note's life as the Brain's
         // database carries it.
         services.AddSingleton<IBrainLifeLensChoice>(sp =>
@@ -88,7 +88,7 @@ public static class BrainAdapterRegistration
         // the stamped original to archive/processed/ as tend-brain does.
         services.AddSingleton<IBrainInbox>(sp => new BrainInbox(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>(), sp.GetRequiredService<IBrainJournal>()));
 
-        // The Books shelf (local ADR 0076 §6): every book note, and the rating,
+        // The Books shelf (.devbook/domain/brain/features.md#books): every book note, and the rating,
         // note, Mark as read and Add book it writes into a book's own file.
         services.AddSingleton<IBrainBookShelf>(sp => new BrainBookShelf(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>()));
 

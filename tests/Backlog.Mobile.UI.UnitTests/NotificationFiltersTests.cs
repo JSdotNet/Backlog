@@ -67,7 +67,7 @@ public sealed class NotificationFiltersTests
     // Repository (criteria 7 and 8)
 
     /// <summary>The Brain leads, as it leads the desktop's scope and its repository picker
-    /// (local ADR 0027 §1, §2).</summary>
+    /// (<c>.devbook/domain/brain/features.md#brain-scope</c>).</summary>
     [Fact]
     public void The_repository_options_are_the_brain_then_each_alias_once_and_never_not_known()
     {

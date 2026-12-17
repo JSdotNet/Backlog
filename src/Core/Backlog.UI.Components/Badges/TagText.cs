@@ -16,7 +16,7 @@ public static class TagText
     /// <summary>A tag typed into a title, any kind. The <c>(?&lt;!\S)</c> guard
     /// is what stops <c>bob@example.com</c> naming a person and <c>c++</c> naming
     /// a plan: a sigil only opens a tag when nothing is welded to its left.
-    /// <c>#@pc</c> is a context, one tag (local ADR 0054 §5).</summary>
+    /// <c>#@pc</c> is a context, one tag (<c>.devbook/domain/work/domain.md#context</c>).</summary>
     private static readonly Regex TitleTagRegex =
         new(@"(?<!\S)(#@|[@#+])([A-Za-z][\w-]*)", RegexOptions.Compiled);
 

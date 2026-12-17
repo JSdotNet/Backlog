@@ -7,7 +7,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain's tabs as the pane reads them (local ADR 0076 §2 and §3): the area
+/// The Brain's tabs as the pane reads them (<c>.devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections</c>): the area
 /// tabs, then — after a divider — one tab per collection, listing every note of
 /// its <c>type</c> the Brain's database knows, wherever it is filed, beside the
 /// folder named after it.

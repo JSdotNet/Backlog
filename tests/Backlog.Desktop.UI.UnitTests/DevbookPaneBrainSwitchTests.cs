@@ -3,7 +3,7 @@ using Bunit;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The <c>Brain | repo</c> switch beside the pane's title (local ADR 0027 §4): drawn
+/// The <c>Brain | repo</c> switch beside the pane's title (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): drawn
 /// while the Brain and a repository are both in the scope, a radio group of two
 /// toggle buttons, pressed on the side the pane shows. The pane only asks — the
 /// choice is the shell's, which is what keeps it off the scope and the task filter;

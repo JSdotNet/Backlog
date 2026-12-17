@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
 /// The <b>Next actions</b> slice in the filter bar, its area chips, and the open
-/// task's Area picker (local ADR 0054 §4 and §5,
+/// task's Area picker (local ADR 0054 §4,
 /// <c>.devbook/domain/work/features.task.md#next-actions</c>).
 /// <para>
 /// The slice keeps the open tasks that can be picked up now — readiness ready,

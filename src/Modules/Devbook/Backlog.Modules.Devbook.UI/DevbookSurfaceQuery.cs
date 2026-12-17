@@ -20,7 +20,7 @@ public static class DevbookSurfaceQuery
     public const string Scope = "scope";
 
     /// <summary>The repository on the other side of the pane's <c>Brain | repo</c>
-    /// switch, while the switch is offered (local ADR 0027 §4). The main window's
+    /// switch, while the switch is offered (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>). The main window's
     /// shell sets it from its repository scope.</summary>
     public const string Switch = "switch";
 

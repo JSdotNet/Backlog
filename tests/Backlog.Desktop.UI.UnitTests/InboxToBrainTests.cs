@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// To Brain on the Inbox pane (<c>.devbook/domain/inbox/features.md#route-to-brain</c>):
 /// the decision beside Move to backlog, in triage and on the item, its key, its
-/// destination picker (local ADR 0054 §2), the destination chip that now takes
+/// destination picker (<c>.devbook/domain/inbox/features.md#route-to-brain</c>), the destination chip that now takes
 /// it, its undo, and the words a Brain that is not set up answers with.
 /// </summary>
 public sealed class InboxToBrainTests
@@ -161,7 +161,7 @@ public sealed class InboxToBrainTests
         Assert.Equal(Reason, button.GetAttribute("title"));
     }
 
-    // --- The destination picker (local ADR 0054 §2) --------------------------
+    // --- The destination picker (.devbook/domain/inbox/features.md#route-to-brain) --------------------------
 
     /// <summary>To Brain opens the picker rather than routing: the Brain's areas in
     /// tab order and its projects, the inbox area first and focused.</summary>

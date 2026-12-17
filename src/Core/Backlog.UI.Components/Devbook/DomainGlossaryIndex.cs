@@ -76,8 +76,7 @@ public sealed record DomainBorrowedTerm(string Context, string Reference);
 public sealed record DomainConfusedGroup(IReadOnlyList<DomainGlossaryEntry> Terms);
 
 /// <summary>
-/// Reads the Glossary of a bounded context out of its domain files (local ADR 0047
-/// §5): every term chapter under a <c>ubiquitous-language</c> grouping and every
+/// Reads the Glossary of a bounded context out of its domain files (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>): every term chapter under a <c>ubiquitous-language</c> grouping and every
 /// model chapter, A–Z. Pure, as <see cref="DomainUnits"/> is, so the storybook
 /// draws the page from a sample string.
 /// </summary>
