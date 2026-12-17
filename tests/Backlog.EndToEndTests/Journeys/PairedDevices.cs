@@ -117,6 +117,22 @@ internal sealed class PairedDevices : IAsyncDisposable
         await Desktop.ClearScopeAsync();
     }
 
+    /// <summary>Opens the centre and lets go of Show settled. The switch is remembered on the
+    /// desktop, so a walk that pressed it — this journey's last part does — leaves it pressed
+    /// for the next one.</summary>
+    public async Task HideSettledAsync()
+    {
+        await ShowCentreAsync();
+        var settled = Centre.GetByTestId("notification-centre-show-settled");
+        await Interactive.RepeatAsync(
+            async () =>
+            {
+                if (await settled.GetAttributeAsync("aria-pressed") != "false") await settled.ClickAsync();
+            },
+            async () => await settled.GetAttributeAsync("aria-pressed") == "false",
+            "letting go of Show settled");
+    }
+
     /// <summary>Opens one notification on the phone, which pulls it on open.</summary>
     public Task OpenOnPhoneAsync(Guid id) =>
         Phone.Page.GotoAsync(new Uri(_phoneUrl, $"notifications/{id:D}").ToString());
