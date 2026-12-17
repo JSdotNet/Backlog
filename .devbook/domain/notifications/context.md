@@ -325,9 +325,10 @@ On the phone the person reads and answers on the Notifications screen in
   up to three choices gets one action per choice, an open-answer-only question an
   inline reply, and choices with an open answer, up to two choices, both. Anything
   else, the Personal Validation question and `answerOn: owner` included, gets no
-  actions and a tap opens it in the app, as does
-  [one whose reply could not be queued](requirements.md#requirement-a-reply-the-tray-cannot-queue-hands-the-question-to-the-app).
-  A settled notification leaves the tray;
+  actions and a tap opens it in the app. A question answered in the tray leaves it once
+  [the reply is queued](requirements.md#requirement-a-reply-from-the-tray-is-queued-like-one-made-in-the-app).
+  One whose reply [is not queued](requirements.md#requirement-a-question-the-phone-cannot-answer-takes-no-reply-from-the-tray)
+  comes back without actions, so a tap opens it in the app. A settled notification leaves the tray;
   swiping an alert away clears only the tray. The phone registers for the push once
   paired, and again when Firebase hands it a new token.
 

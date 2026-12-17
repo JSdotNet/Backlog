@@ -257,7 +257,7 @@ The system SHALL list in the centre the notifications about the repositories the
 ```meta
 type: requirement
 related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/domain.md#subject, .devbook/domain/notifications/domain.md#origin]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_relayed_session_question_resolves_through_the_sessions_resolved_repository, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_question_falls_back_to_the_repository_the_session_recorded, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.An_mcp_ask_from_a_session_resolves_as_the_session_does, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_pull_request_notification_resolves_through_the_repository_its_subject_names, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_schedule_alert_resolves_through_the_repository_its_place_leads_with, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_devbook_remark_resolves_through_the_repository_its_chapter_link_names]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_resolved_to_another_repository_than_it_recorded_takes_the_resolved_one, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_relayed_session_question_resolves_through_the_sessions_resolved_repository, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_question_falls_back_to_the_repository_the_session_recorded, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.An_mcp_ask_from_a_session_resolves_as_the_session_does, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_pull_request_notification_resolves_through_the_repository_its_subject_names, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_schedule_alert_resolves_through_the_repository_its_place_leads_with, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_devbook_remark_resolves_through_the_repository_its_chapter_link_names]
 ```
 
 The system SHALL take the repository of a notification about a session, a pull request, a schedule or a Devbook remark from that session, pull request, schedule or remarked chapter.
@@ -354,8 +354,8 @@ The system SHALL give the Brain every notification whose source was read and nam
 
 #### Scenario: A loop that needs the person
 
-- **Given** a loop session
-- **When** its alert is raised
+- **Given** a loop's alert, which names no repository
+- **When** the centre lists it
 - **Then** the alert is the Brain's
 
 #### Scenario: A repository the workspace does not know
@@ -378,7 +378,7 @@ related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domai
 tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_catalog_that_cannot_be_read_leaves_its_notifications_unresolved_and_the_rest_resolved, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_the_catalog_does_not_hold_is_left_unresolved, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_task_notification_read_before_the_task_list_is_left_unresolved_so_the_next_load_asks_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.PublishedNotificationRepositoriesTests.A_task_that_could_not_be_read_leaves_its_question_not_known]
 ```
 
-The system SHALL leave a notification's repository unknown, never the Brain's, when the session or the tasks that would name it cannot be read.
+The system SHALL leave a notification's repository unknown, never the Brain's, when the session that would name it cannot be read or is no longer held, or the tasks cannot be read.
 
 #### Scenario: The sessions cannot be read
 
@@ -920,14 +920,13 @@ related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domai
 tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.A_tapped_choice_queues_a_reply_with_that_choice, seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.An_inline_reply_queues_the_typed_text]
 ```
 
-The system SHALL queue a set answer tapped or an answer typed in the phone's tray in the outbox that holds a reply made in the app.
+The system SHALL queue an answer given in the phone's tray, tapped or typed, in the same outbox as a reply made in the app.
 
 #### Scenario: Tapping a choice in the tray
 
 - **Given** the tray shows a question with the choices Yes and No
 - **When** the person taps Yes while the phone is offline
 - **Then** the outbox holds one reply with Yes
-- **And** it is sent once the phone is back online
 
 #### Scenario: Typing in the tray
 
@@ -935,7 +934,7 @@ The system SHALL queue a set answer tapped or an answer typed in the phone's tra
 - **When** the person types an answer there
 - **Then** the outbox holds one reply with the typed text
 
-### Requirement: A reply the tray cannot queue hands the question to the app
+### Requirement: A question the phone cannot answer takes no reply from the tray
 
 ```meta
 type: requirement
@@ -943,21 +942,19 @@ related: [.devbook/domain/notifications/requirements.md#requirement-a-reply-from
 tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.A_notification_the_phone_does_not_hold_queues_nothing, seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.A_question_settled_before_the_tap_queues_nothing, seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.A_choice_the_question_does_not_offer_queues_nothing]
 ```
 
-The system SHALL take a question out of the tray once a reply given there is queued, and show it there again without actions when the reply cannot be queued.
+The system SHALL queue no reply given in the phone's tray when the phone does not hold the question, holds it as settled, or finds an answer the question does not offer.
 
-#### Scenario: The reply is queued
+#### Scenario: The phone knows the question settled
 
-- **Given** the tray shows an open question
-- **When** the person answers it there
-- **Then** the question leaves the tray
-
-#### Scenario: The question settled first
-
-- **Given** a question settled since the tray showed it
+- **Given** the tray still shows a question the phone has since pulled as settled
 - **When** the person taps a choice in the tray
 - **Then** no reply is queued
-- **And** the tray shows the question without actions
-- **And** a tap on it opens the app
+
+#### Scenario: A question the phone does not hold
+
+- **Given** the tray shows a question the phone does not hold
+- **When** the person taps a choice in the tray
+- **Then** no reply is queued
 
 ## Asking from the contexts
 

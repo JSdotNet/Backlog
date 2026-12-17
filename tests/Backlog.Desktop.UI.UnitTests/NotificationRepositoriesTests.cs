@@ -92,6 +92,14 @@ public sealed class NotificationRepositoriesTests
     }
 
     [Fact]
+    public async Task A_session_resolved_to_another_repository_than_it_recorded_takes_the_resolved_one()
+    {
+        var resolver = new NotificationRepositories(AliasOf, sessions: new StubSessionSource(AgentSession("sess-1", recorded: "JSdotNet/Backlog", resolved: "JSdotNet/Fincent")));
+
+        Assert.Equal("fincent", await ResolveOne(resolver, Session("sess-1")));
+    }
+
+    [Fact]
     public async Task A_session_question_falls_back_to_the_repository_the_session_recorded()
     {
         var resolver = new NotificationRepositories(AliasOf, sessions: new StubSessionSource(AgentSession("sess-1", recorded: "JSdotNet/Backlog")));
