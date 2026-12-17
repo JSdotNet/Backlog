@@ -91,6 +91,8 @@
     <!-- And the pop-out pages it serves (local ADR 0043 §7), which it calls:
          SurfaceWindowPagesTests renders /window/{surfaceId} through it. -->
     <Compile Include="..\..\src\App\Backlog.Desktop\Mcp\SurfaceWindowPages.cs" Link="Head\SurfaceWindowPages.cs" />
+    <!-- And the provider that hands the listener's log to the head's, which it adds. -->
+    <Compile Include="..\..\src\App\Backlog.Desktop\Mcp\HeadLogForwarder.cs" Link="Head\HeadLogForwarder.cs" />
   </ItemGroup>
 
   <!-- And the port the Settings page reads that listener through, for the same
