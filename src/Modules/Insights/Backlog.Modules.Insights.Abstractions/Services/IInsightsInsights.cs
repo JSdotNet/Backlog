@@ -34,10 +34,11 @@ public interface IProductivityInsights
 /// <summary>
 /// What the sessions part of the Insights view asks for.
 /// <para>
-/// The window and the machine narrow the answer; the repository cannot, since Claude
-/// records no repository against a session. The part states that constraint.
+/// The window and the machine narrow the whole answer; the repository scope narrows only
+/// the figures cut by repository.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-on-the-sessions-tab-the-chips-narrow-only-the-cut-by-repository</remarks>
 public interface ISessionInsights
 {
     Task<InsightResult<AssistantSessionsInsight>> GetSessionsAsync(

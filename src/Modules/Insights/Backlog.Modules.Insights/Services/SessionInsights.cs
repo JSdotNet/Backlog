@@ -134,7 +134,7 @@ public sealed class SessionInsights(
 
         // One sweep per measure over the whole window, and the grid is read out of the
         // same dictionaries rather than swept a second time. Cells are disjoint hours,
-        // so the last seven days of a twelve-week sweep are exactly what a seven-day
+        // so one week's cells of a twelve-week sweep are exactly what a seven-day
         // sweep would have produced — and taking them from here is what makes it
         // impossible for the tile and the grid to have measured differently.
         var active = LocalHourBuckets.Sweep(Intervals(scopedActivity, session => session.Active), from, to, zone);

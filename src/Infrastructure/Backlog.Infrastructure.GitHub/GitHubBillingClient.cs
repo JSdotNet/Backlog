@@ -12,11 +12,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// GitHub does the credit-to-money arithmetic and the report returns both the
 /// quantity and the amount; Backlog holds no price table for it, which would go stale.
 /// </para>
-/// <para>
-/// Net rather than gross is what a reader means by "spend": the gross figure is
-/// before the plan's included allowance is applied, so it charges you for credits
-/// the subscription already paid for.
-/// </para>
+/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-copilot-spend-is-what-github-charged</para>
 /// </remarks>
 public sealed record GitHubAiCreditUsageItem(
     string? Product,
@@ -98,13 +94,11 @@ public interface IGitHubBillingClient
 /// </para>
 /// <para>Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing</para>
 /// <para>
-/// One login per identity this machine holds: whoever <c>gh</c> is signed in as,
-/// and every account configured on the Accounts tab. A person with two GitHub
-/// accounts has two Copilot bills, and the figure the Insights view shows is their
-/// sum. Each login's search is the two-endpoint one above, and a
-/// <c>users/{login}</c> path binds to that login's own credential and endpoint
-/// through the transport, so a second account on another host is read there.
+/// Each login's search is the two-endpoint one above, and a <c>users/{login}</c> path
+/// binds to that login's own credential and endpoint through the transport, so a second
+/// account on another host is read there.
 /// </para>
+/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-copilot-spend-adds-up-every-github-account-on-the-machine</para>
 /// <para>
 /// <paramref name="months"/> is an optional cache: a month that ended more than
 /// <see cref="SettlementDays"/> ago is read once per login. <paramref name="time"/> says
