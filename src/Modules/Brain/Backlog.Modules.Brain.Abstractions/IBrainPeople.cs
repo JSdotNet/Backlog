@@ -1,16 +1,8 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The People collection over the Brain folder
-/// (<c>.devbook/domain/brain/features.md#people</c>, local ADR 0076 §3): every
-/// <c>person</c> note wherever it is filed, the meeting notes that name them, the
-/// notes that link to them, and the one note <b>Add person</b> writes. It changes
-/// no other file.
-/// <para>
-/// A Brain that is not set up, or a file that cannot be written, is answered as a
-/// refusal in words, never thrown.
-/// </para>
-/// </summary>
+/// <summary>The People collection over the Brain folder: every <c>person</c> note wherever it is filed, the meeting notes that name them, the notes
+/// that link to them, and the one note <b>Add person</b> writes. A refusal is answered in words, never thrown.</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#people, local ADR 0076 §3.</remarks>
 public interface IBrainPeople
 {
     /// <summary>Every person note in the Brain and every meeting note, the hidden

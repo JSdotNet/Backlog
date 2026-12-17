@@ -5,19 +5,9 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// <see cref="IBrainLives"/> over the Brain's own database in the app's storage
-/// (local ADR 0076 §1): the <c>life</c> the builder resolved for each note, read
-/// once and held until the Brain's folder source says the folder moved or the
-/// database was rebuilt.
-/// <para>
-/// A note the database does not hold — none built yet, or written since — takes
-/// the life its lens folder or its folders give it
-/// (<see cref="BrainLife.FromPath(string, IReadOnlyList{BrainLensFolder})"/>); its own field
-/// is read at the next build. A database that will not answer reads as empty, the
-/// way <see cref="BrainReviewDateReader"/> treats one.
-/// </para>
-/// </summary>
+/// <summary><see cref="IBrainLives"/> over the Brain's own database (local ADR 0076 §1): the <c>life</c> the builder resolved for each note, held until the
+/// folder source says the folder moved or the database was rebuilt. A database that will not answer reads as empty.</summary>
+/// <remarks>A note the database does not hold yet takes the life its folders give it (<see cref="BrainLife.FromPath(string, IReadOnlyList{BrainLensFolder})"/>) until the next build.</remarks>
 public sealed class BrainLifeReader : IBrainLives, IDisposable
 {
     private readonly Func<string?> _brainRoot;

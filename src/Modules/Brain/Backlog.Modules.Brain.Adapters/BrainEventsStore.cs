@@ -4,26 +4,9 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers <see cref="IBrainEvents"/> over the Brain folder the person picked
-/// (<c>.devbook/domain/brain/features.md#events</c>). Read only: no file in the
-/// Brain changes through it.
-/// <para>
-/// The sessions are every note the Brain's database knows as
-/// <c>type: conference-session</c>, every note in the Events collection's own
-/// folder, and every note in a deeper ignored folder, so <b>Show hidden</b> brings
-/// one filed there back whatever the database holds (<see cref="BrainTypedNotes.Read{T}"/>).
-/// The conference notes are every note the database knows as <c>type: conference</c>,
-/// and every note in a folder holding a session or the folder above it — where a
-/// conference note sits beside its sessions, so it is found before the database is
-/// rebuilt.
-/// </para>
-/// <para>
-/// A slide photo is read as a <c>data:</c> URI, as a book's cover is
-/// (<see cref="BrainImageFiles"/>), and opened outside the app in what the machine
-/// opens images with.
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainEvents"/> over the Brain folder the person picked (<c>.devbook/domain/brain/features.md#events</c>); read only.
+/// Sessions and conferences are the database's typed notes plus the folders they sit in and the deeper ignored folders (<see cref="BrainTypedNotes.Read{T}"/>),
+/// so a note shows before the database is rebuilt. A slide photo is read as a <c>data:</c> URI (<see cref="BrainImageFiles"/>) and opened outside the app.</summary>
 public sealed class BrainEventsStore : IBrainEvents
 {
     /// <summary>The largest slide photo the view reads, in bytes: it is handed to

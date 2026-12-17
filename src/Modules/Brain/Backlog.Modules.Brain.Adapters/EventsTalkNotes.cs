@@ -6,21 +6,10 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers Events' <see cref="IEventTalkNotes"/> over the Inbox's <see cref="IInboxItems"/> and
-/// the Brain's <see cref="IBrainNoteWriter"/> (local ADR 0073 §8): on harvest, a Talk note is
-/// written into the Brain's inbox area through the one writer Capture and To Brain use, and the
-/// Inbox note is archived. Neither side learns of the event.
-/// <para>
-/// The note keeps the Inbox note's title and body, word for word; the writer adds the heading
-/// and <c>meta</c> block every Brain note carries, with source <c>inbox</c>. Only an open note —
-/// Unprocessed or Deferred — moves: a note already routed has its home, and an archived one was
-/// dismissed. A note with files attached — a slide photo, a recording — stays in the Inbox, where
-/// its files are, because the Brain note would carry its words and lose the rest. A host composed
-/// without the Inbox moves nothing. The archive raises
-/// <see cref="IInboxChangeSignal"/>, so an open Inbox pane reloads.
-/// </para>
-/// </summary>
+/// <summary>Answers Events' <see cref="IEventTalkNotes"/> over the Inbox's <see cref="IInboxItems"/> and the Brain's <see cref="IBrainNoteWriter"/> (local ADR 0073 §8):
+/// on harvest, an open Talk note's title and body become a note in the Brain's inbox area, source <c>inbox</c>, and the Inbox note is archived, raising
+/// <see cref="IInboxChangeSignal"/>. A note with files attached stays in the Inbox, and a host without the Inbox moves nothing.</summary>
+/// <remarks>Rule: .devbook/domain/capture/features.md#talk-note. Only Unprocessed or Deferred moves: a routed note has its home, an archived one was dismissed.</remarks>
 public sealed class EventsTalkNotes(IInboxItems? inbox, IBrainNoteWriter writer, IInboxChangeSignal? changes = null) : IEventTalkNotes
 {
     public async Task<EventBrainNoteDto?> FileIntoBrainAsync(Guid noteId, CancellationToken cancellationToken = default)

@@ -21,19 +21,9 @@ internal sealed record DevToolProcessLaunch(
 internal sealed record DevToolProcessResult(int ExitCode, string Output, string Error);
 
 /// <summary>
-/// The one place <see cref="DevToolService"/> starts a process.
-///
-/// <para>A seam so that a listing can be driven without a machine full of CLIs:
-/// what the listing does with an answer — the order it is logged in, the timeout
-/// it is held to, how many launches are in flight at once — stays in the service
-/// and is what a test observes; only the launch itself is replaced.</para>
-///
-/// <para>Two ways out besides a result, and the service reads both. A command
-/// that cannot be started at all throws <see cref="Win32Exception"/>, which the
-/// service turns into "not found" rather than a failure. A cancelled token
-/// throws <see cref="OperationCanceledException"/> once whatever was started has
-/// been stopped; whether that was the caller or the deadline is the service's
-/// question, because the service owns the deadline.</para>
+/// The one place <see cref="DevToolService"/> starts a process, a seam so a listing runs without a
+/// machine full of CLIs. A command that cannot start throws <see cref="Win32Exception"/> ("not found");
+/// a cancelled token throws <see cref="OperationCanceledException"/> once the process is stopped.
 /// </summary>
 internal interface IDevToolProcessRunner
 {

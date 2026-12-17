@@ -5,18 +5,9 @@ using Backlog.Modules.Inbox.Abstractions;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// The Classification domain service, at its smallest: what a capture is, read
-/// off its text.
-/// <para>
-/// A heuristic, and named as one. A YouTube host is a video, a Claude host is
-/// an artifact, an image extension is an image, a PDF is a document, a fenced
-/// block is code, any other URL is an article when there are words beside it
-/// and a bare link when there are not, and everything else is text. A channel
-/// that <em>knows</em> what it captured — a mail client, a voice memo — should
-/// say so and skip this; until one exists, a guess a reader can see beats a
-/// column of "Text". This is what <c>TasksDrafts.KindOf</c> did while the Inbox
-/// showed backlog drafts, moved to the context that owns the question.
-/// </para>
+/// The Classification domain service at its smallest: what a capture is, read off its text
+/// (.devbook/domain/inbox/domain.md#classification). A heuristic, and named as one; a channel that knows
+/// what it captured should say so and skip this.
 /// </summary>
 internal static partial class ContentKindDetector
 {

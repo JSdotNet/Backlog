@@ -8,30 +8,12 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// Brings one of an item's files onto this machine: the step the intake runs
-/// for every file it has just recorded, and the one Retry runs again.
-/// <para>
-/// <b>Never throws for a file.</b> Its caller is the sync client pulling a page,
-/// and a throw there leaves the cursor where it was and replays the page for
-/// ever (see <c>TaskFeedMerge</c>). So every way a fetch can go wrong — the
-/// service is unreachable, the blob has aged out of the store, the bytes do not
-/// hash to what the capture said, the disk is full — ends as the file's
-/// <see cref="InboxAttachment.LastError"/>, and the item stays in the inbox
-/// with the rest of its content. Only the caller's own cancellation escapes.
-/// </para>
-/// <para>
-/// <b>Written once.</b> A file whose recorded path — or the path it would be
-/// written to — already holds bytes with the capture's digest is marked
-/// downloaded without a fetch. That covers the replayed page, a Retry pressed
-/// twice, and a crash between writing the file and saving the item.
-/// </para>
-/// <para>
-/// <b>Logged once.</b> Every failure is also a warning in the caller's logger,
-/// with the file's id, the item's and the reason recorded — never the file's
-/// name or bytes — so it reaches the structured logs and not only the row. The
-/// fetch port does not log its own failures; its answer is the reason logged
-/// here.
-/// </para>
+/// Brings one of an item's files onto this machine: the intake's step for each recorded file, and Retry's.
+/// Never throws for a file — a throw would replay the sync page for ever (see <c>TaskFeedMerge</c>) — so every
+/// failure ends as <see cref="InboxAttachment.LastError"/>; only the caller's cancellation escapes. Bytes already
+/// on disk with the capture's digest are marked downloaded without a fetch
+/// (.devbook/domain/inbox/requirements.md#requirement-a-replayed-sync-page-downloads-nothing-twice). Each failure
+/// is logged once here, with ids and reason, never the file's name or bytes.
 /// </summary>
 internal static partial class InboxAttachmentDownloads
 {

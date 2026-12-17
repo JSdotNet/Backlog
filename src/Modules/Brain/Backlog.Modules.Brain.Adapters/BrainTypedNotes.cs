@@ -4,18 +4,10 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Where the views over one note <c>type</c> — the Books shelf, the Meetings view —
-/// look for their notes (local ADR 0076 §3): every note the Brain's database knows
-/// as that type, every note in the collection's own top folder, and every note in
-/// the folders the view writes into, so a note just written shows before the
-/// database is rebuilt. A path in a dot-folder is never one. Each caller reads the
-/// candidates from disk, keeps those whose own block names the type, and applies
-/// its own rule for the ignored folders — or hands that to <see cref="Read{T}"/>,
-/// which also walks the deeper ignored folders so <b>Show hidden</b> can bring their
-/// notes back whatever the database holds. <see cref="WriteNewAsync"/> is the one
-/// way such a view writes a new note.
-/// </summary>
+/// <summary>Where the views over one note <c>type</c> look for their notes (local ADR 0076 §3): the database's notes of that type, the collection's own top
+/// folder, and the folders the view writes into, so a note just written shows before the rebuild; never a path in a dot-folder. Each caller keeps those
+/// whose own block names the type; <see cref="Read{T}"/> also walks the deeper ignored folders for <b>Show hidden</b>.
+/// <see cref="WriteNewAsync"/> is the one way such a view writes a new note.</summary>
 internal static class BrainTypedNotes
 {
     /// <summary>The notes the database at the Brain's root knows as

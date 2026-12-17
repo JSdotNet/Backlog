@@ -1,18 +1,8 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// Picks work up from a note in the Brain
-/// (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): a
-/// draft task made from the note or from one of its lines. The work is made first
-/// and the link second, through <see cref="IBrainNoteLinkWriter"/> (local ADR 0052):
-/// a note whose top <c>meta</c> block does not parse keeps its task, and the answer
-/// says the link was not written.
-/// <para>
-/// Availability is a property because the pane reads it on every render: the
-/// action stays on screen, disabled, with its reason as its title. A host that
-/// composes no pickup offers no action.
-/// </para>
-/// </summary>
+/// <summary>Picks work up from a note in the Brain: a draft task made from the note or one of its lines, linked back through <see cref="IBrainNoteLinkWriter"/>.</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane; the work is made before the link (local ADR 0052).
+/// Availability is a property because the pane reads it on every render. A host that composes no pickup offers no action.</remarks>
 public interface IBrainPickup
 {
     /// <summary>Why <see cref="CreateTaskAsync"/> cannot run here, in words a person

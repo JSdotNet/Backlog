@@ -4,23 +4,10 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers <see cref="IBrainInbox"/> over the Brain folder the person picked: the
-/// clarify queue's notes, and the moves it makes with one (local ADR 0076 §5,
-/// ADR 0054). It is the Brain's third writer beside <see cref="BrainNoteWriter"/>
-/// and <see cref="BrainNoteLinkWriter"/>, and does what tend-brain does
-/// (<c>plugins/backlog-tools/skills/tend-brain/assets/filing.md</c>): the copy is
-/// written first and never over another file, then the original — stamped
-/// <c>filed: YYYY-MM-DD</c>, its words unchanged — is written to the processed
-/// folder and removed from the inbox area.
-/// <para>
-/// The stamped original is written as a new file beside the processed ones and
-/// the inbox file deleted after it, so a move that fails half way leaves the note
-/// in the inbox rather than lost. A name already taken at either end gets the next
-/// free one (<c>name-2.md</c>). After every move the source is told its content
-/// changed, as after a capture.
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainInbox"/> over the Brain folder the person picked: the clarify queue's notes, and the moves it makes with one
+/// (local ADR 0076 §5, local ADR 0054), as tend-brain does them (<c>plugins/backlog-tools/skills/tend-brain/assets/filing.md</c>).</summary>
+/// <remarks>The copy is written first and never over another file; the stamped original is written beside the processed ones before the inbox file is deleted,
+/// so a move that fails half way leaves the note in the inbox. A taken name gets the next free one (.devbook/domain/brain/context.md#brain-folder).</remarks>
 public sealed class BrainInbox : IBrainInbox
 {
     /// <summary>What a move on a note outside the inbox area answers.</summary>

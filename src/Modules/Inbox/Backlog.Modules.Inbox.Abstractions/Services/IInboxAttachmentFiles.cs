@@ -2,20 +2,9 @@
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// Where an inbox item's files live on this machine: one folder per item, under
-/// the workspace's inbox folder, named by the item's id.
-/// <para>
-/// The item owns its local copy once the intake has written it (local ADR 0014
-/// §The desktop's intake) — the blob is a courier, not a home. One folder per
-/// item rather than one shared folder, because that folder is what routing hands
-/// to the task as its attachment: a task points at one place, and the place is
-/// the item's files and nothing else.
-/// </para>
-/// <para>
-/// A port, answered in <c>src/Infrastructure</c>, because the module does no
-/// disk IO of its own; and optional on every handler that takes it, for the
-/// reason <see cref="IInboxAttachmentSource"/> is.
-/// </para>
+/// Where an inbox item's files live on this machine: one folder per item under the workspace's inbox folder, named
+/// by the item's id (.devbook/domain/inbox/domain.md#attachment-folder). A port, since the module does no disk IO;
+/// optional on every handler, as <see cref="IInboxAttachmentSource"/> is.
 /// </summary>
 public interface IInboxAttachmentFiles
 {
@@ -50,7 +39,7 @@ public interface IInboxAttachmentFiles
     /// when there is no folder.</summary>
     Task RemoveFolderAsync(Guid itemId, CancellationToken cancellationToken = default);
 
-    /// <summary>Removes one file the item no longer needs — a recording once its
+    /// <summary>Removes one file the item does not need any more — a recording once its
     /// transcript is on the note. Does nothing for a path outside the workspace's
     /// attachments, which is not ours to delete, or for a file already gone.</summary>
     Task RemoveFileAsync(string path, CancellationToken cancellationToken = default);

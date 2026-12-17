@@ -3,16 +3,8 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 namespace Backlog.Modules.Inbox.UI;
 
 /// <summary>
-/// The backlog tag source a host that has wired none stands in with: it offers
-/// nothing.
-/// <para>
-/// A null object rather than a nullable field, so the picker's union never
-/// branches on whether the backlog is reachable — it asks and gets an empty
-/// list. The application hosts register the real adapter with the other inbox
-/// cross-context adapters; a test that does not care about the backlog's words
-/// gets this without composing one. The same shape Work.UI's
-/// <c>EmptyRoadmapTagSource</c> takes.
-/// </para>
+/// The backlog tag source a host that has wired none stands in with: it offers nothing. A null object, so the
+/// picker never branches on whether the backlog is reachable — the shape Work.UI's <c>EmptyRoadmapTagSource</c> takes.
 /// </summary>
 internal sealed class EmptyBacklogTagSource : IBacklogTagSource
 {

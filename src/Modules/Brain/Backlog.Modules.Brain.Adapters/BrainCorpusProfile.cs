@@ -81,18 +81,10 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     /// before any file under it does.</summary>
     public override IEnumerable<string> ExtraInputs(string root) => [BrainConventions.FileName];
 
-    /// <summary>
-    /// A note's <c>para</c> — its folder unless the block names one, and then the
-    /// block's, so a block naming an empty one gets none rather than the folder; a
-    /// heading carries one only when its block says so — and the <c>repos</c> and
-    /// <c>tasks</c> it names — and, on a file, the <c>review</c> date its top block
-    /// names (local ADR 0054 §6), kept as written: whether it reads as a date is
-    /// <see cref="BrainReviewDateReader"/>'s question, which reports one that does
-    /// not as a warning, so the build never refuses it — and, on a file, its
-    /// <c>life</c> (<see cref="BrainLife.Of(string, string, IReadOnlyList{BrainLensFolder})"/>),
-    /// resolved from the field, the lens folder the Brain's <c>CONVENTIONS.md</c>
-    /// lists or the folders, when any gives one.
-    /// </summary>
+    /// <summary>A note's <c>para</c> (its folder unless the block names one, an empty one giving none), the <c>repos</c> and <c>tasks</c> it names,
+    /// and on a file its <c>review</c> date, as written, and its <c>life</c> (<see cref="BrainLife.Of(string, string, IReadOnlyList{BrainLensFolder})"/>).</summary>
+    /// <remarks>Rules: .devbook/domain/brain/domain.invariants.md#knowledge-note. The review date is not checked here, so the build never refuses one:
+    /// <see cref="BrainReviewDateReader"/> warns on one that is no date.</remarks>
     public override void ApplyNodeFields(IDevbookNodeFields node, string? folder)
     {
         ArgumentNullException.ThrowIfNull(node);

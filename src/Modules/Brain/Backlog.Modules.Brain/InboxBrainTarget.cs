@@ -6,19 +6,9 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 
 namespace Backlog.Modules.Brain;
 
-/// <summary>
-/// Answers the Inbox's <see cref="IInboxBrainTarget"/> port over the Brain's
-/// <see cref="IBrainNoteWriter"/>: an item routed To Brain becomes a note in the
-/// Brain's inbox area, or the area or project its picker named, through the same writer the Devbook pane's Capture uses,
-/// so the two write the same kind of note under the same guard on the text
-/// (<c>.devbook/domain/brain/features.md#capture-into-the-brain</c>).
-/// <para>
-/// The note keeps the item's title and body. A capture that came from a link
-/// keeps the link too — as the body's last line, unless the body already holds
-/// it — because a saved article whose note lost its address has lost the article.
-/// Its source is <see cref="BrainNoteSource.Inbox"/>.
-/// </para>
-/// </summary>
+/// <summary>Answers the Inbox's <see cref="IInboxBrainTarget"/> over the Brain's <see cref="IBrainNoteWriter"/>:
+/// an item routed To Brain becomes a note with the item's title, body and link, source <see cref="BrainNoteSource.Inbox"/>.</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#capture-into-the-brain</remarks>
 public sealed class InboxBrainTarget(IBrainNoteWriter writer, IDevbookPersonalSource? brain = null, IBrainFolderSource? folders = null) : IInboxBrainTarget
 {
     /// <summary>The notes in the inbox area the writer files into, worked out the way

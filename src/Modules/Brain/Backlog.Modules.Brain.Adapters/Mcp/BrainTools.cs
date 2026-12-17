@@ -11,23 +11,10 @@ using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Brain.Adapters.Mcp;
 
-/// <summary>
-/// The Brain's own two tools: <c>capture_note</c>, a new note in the Brain's inbox area, and
-/// <c>list_brain_reviews</c>, the notes whose review date has come (local ADR 0054 §6).
-/// <para>
-/// The Brain is otherwise a scope of the devbook tools — <c>#brain</c> on every tool that
-/// takes a repository — and those stay the Devbook's, read through
-/// <see cref="IDevbookPersonalSource"/>, which this module answers. These two need the
-/// Brain's own ports, so they ship from the Brain's adapters (local ADR 0074 §2) and the
-/// Devbook names no Brain concept (local ADR 0040). A group of their own, always listed as
-/// the devbook tools are: the Brain has no switch of its own.
-/// </para>
-/// <para>
-/// <see cref="CaptureNoteAsync"/> writes through <see cref="IBrainNoteWriter"/> — the writer
-/// the pane's Capture and Inbox triage's To Brain go through — which creates a file and never
-/// opens an existing one, so no chapter and no fence is touched by it.
-/// </para>
-/// </summary>
+/// <summary>The Brain's own two tools: <c>capture_note</c>, a new note in the inbox area through <see cref="IBrainNoteWriter"/>, which never opens an existing
+/// file, and <c>list_brain_reviews</c>, the notes whose review date has come (local ADR 0054 §6).</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#mcp-brain-scope. They need the Brain's own ports, so they ship from its adapters (local ADR 0074 §2,
+/// local ADR 0040); the rest is the <c>#brain</c> scope of the devbook tools. Always listed: the Brain has no switch of its own.</remarks>
 [McpServerToolType]
 public sealed class BrainTools(
     IDevbookPersonalSource? brain = null,

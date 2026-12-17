@@ -74,33 +74,12 @@ public enum DevToolProvider
 }
 
 /// <summary>
-/// How an <see cref="DevToolKind.McpServer"/> entry gets onto the machine, and
-/// therefore what identifies it.
-///
-/// <para>The array has always held both kinds — one installed as a global .NET
-/// tool, one registered by the command that starts it — and only the first was
-/// ever read. A <c>packageId</c> was taken for the array's identity everywhere:
-/// the <c>mcp:</c> key's property, the per-PC override's property, the display
-/// name, and both version lookups. So the Aspire CLI server, which this
-/// repository's own catalog ships as a command, was dropped before a row was
-/// built and the entry's <c>command</c> was read by nothing at all.</para>
-///
-/// <para>What it answers is what this host does for this row: install a .NET
-/// tool, register a command, register a URL, or nothing. That is the question
-/// every caller of it asks — which button the row gets, which CLI call the button
-/// makes, and which of the two columns beside it can mean anything — so it is the
-/// question the vocabulary is written to, rather than a count of the shapes the
-/// array happens to hold today.</para>
-///
-/// <para>Declared rather than implied, for the reason
-/// <see cref="DevToolProvider"/> is: more than one way onto a machine in one
-/// array is exactly the shape that needs saying out loud. Unlike an
-/// application's, it may be left unsaid — the entry's own shape answers it, a
-/// <c>packageId</c> meaning <see cref="DotNetTool"/>, a <c>type</c> of
-/// <c>http</c> or a bare <c>url</c> meaning <see cref="Http"/>, and a bare
-/// <c>command</c> meaning <see cref="Command"/> — because every catalog on every
-/// machine predates the property and none of them is going to grow one.</para>
+/// How an <see cref="DevToolKind.McpServer"/> entry gets onto the machine, and therefore what
+/// identifies it: install a .NET tool, register a command, register a URL, or nothing.
 /// </summary>
+/// <remarks>May be left unsaid, the entry's shape answering it: a <c>packageId</c> is
+/// <see cref="DotNetTool"/>, a <c>type</c> of <c>http</c> or a bare <c>url</c> is <see cref="Http"/>,
+/// and a bare <c>command</c> is <see cref="Command"/>.</remarks>
 public enum DevToolMcpMechanism
 {
     /// <summary>A global .NET tool, installed and updated by its
@@ -141,21 +120,9 @@ public enum DevToolMcpMechanism
 
 /// <summary>
 /// A command an application entry declares, exactly as the catalog spells it.
-///
-/// <para><paramref name="Args"/> is a list and not a command line because the
-/// launcher passes them through <c>ArgumentList</c>: a winget id with a literal
-/// <c>+</c> in it and a path with a space both survive that, and neither survives
-/// hand-quoting.</para>
-///
-/// <para><paramref name="Expect"/> is how a probe with no version answers. Several
-/// real probes print prose rather than a number, and without a substring to look
-/// for each of them would have to invent a fake version to avoid claiming "up to
-/// date" about nothing.</para>
-///
-/// <para><paramref name="Shell"/> and <paramref name="Encoding"/> are two facts
-/// about running the process that only the entry knows: some CLIs on PATH are
-/// <c>.cmd</c> shims that cannot be started directly, and some write UTF-16LE to a
-/// redirected pipe, where a UTF-8 reader gets every other byte as a null.</para>
+/// <paramref name="Args"/> is a list, passed through <c>ArgumentList</c> so no hand-quoting is needed;
+/// <paramref name="Expect"/> is the substring a probe that prints prose rather than a version answers by;
+/// <paramref name="Shell"/> starts a <c>.cmd</c> shim and <paramref name="Encoding"/> reads a UTF-16 pipe.
 /// </summary>
 public sealed record DevToolCommandSpec(
     string Command,
@@ -263,44 +230,18 @@ public sealed record DevToolApplication(
 
     /// <summary>
     /// What answers which version this machine <em>should</em> have, for
-    /// <see cref="DevToolProvider.Command"/> — or nothing, which is every entry
-    /// there was before the property existed.
-    ///
-    /// <para>The other providers get their Available column from a package
-    /// manager; a declared command has none to ask, so its column always read
-    /// "unknown" and the row could never say "update available". An entry that
-    /// can answer the question itself — a deployed service compared against the
-    /// repository it is built from — declares the command that answers it here.</para>
-    ///
-    /// <para>Declaring it changes how <see cref="Detect"/> is read as well: both
-    /// commands' output is taken verbatim, first line as printed, rather than
-    /// through the dotted-version reader. An entry that supplies its own available
-    /// side owns the vocabulary of both columns, and the case this exists for
-    /// prints commit shas, in which the version reader sees no version at all.
-    /// <see cref="DevToolCommandSpec.Expect"/> on the detect command still wins —
-    /// a checklist row has no version on either side to compare.</para>
+    /// <see cref="DevToolProvider.Command"/>, which has no package manager to ask; or <see langword="null"/>.
     /// </summary>
+    /// <remarks>Declaring it reads both it and <see cref="Detect"/> verbatim, first line as printed, as
+    /// such an entry may print commit shas; <see cref="DevToolCommandSpec.Expect"/> on the detect command still wins.</remarks>
     public DevToolCommandSpec? Available { get; init; }
 
     /// <summary>
-    /// Which of a package's installers the install is to take, for a package
-    /// whose manifest publishes more than one. Nothing means the entry did not
-    /// say, which leaves the choice where it has always been: with winget.
-    ///
-    /// <para>A string passed straight through, deliberately not an enum and
-    /// deliberately not the <see cref="DeclaredProvider"/> /
-    /// <see cref="ProviderRecognised"/> treatment beside it. This app dispatches
-    /// on the provider — that is why a provider it does not recognise has to fall
-    /// back to something that runs nothing. Nothing dispatches on an installer
-    /// type: it is handed to winget, which owns the vocabulary (<c>exe</c>,
-    /// <c>msi</c>, <c>msix</c>, <c>inno</c>, <c>nullsoft</c>, <c>wix</c>,
-    /// <c>burn</c>, <c>portable</c>, <c>zip</c>, <c>appx</c>, <c>msstore</c>, and
-    /// whatever it adds next), extends it on its own schedule, and rejects a
-    /// value it does not know itself. An enum would make this build a gate on
-    /// winget's vocabulary, and a recognised/fell-back pair would be worse than
-    /// useless here — coercing a mistyped pin installs the package through a
-    /// different installer than the catalog asked for, silently.</para>
+    /// Which of a package's installers the install is to take, for a package whose manifest
+    /// publishes more than one; <see langword="null"/> leaves the choice with winget.
     /// </summary>
+    /// <remarks>A string passed straight through, not an enum: winget owns and extends the vocabulary
+    /// and rejects what it does not know, and coercing a mistyped pin would install silently another way.</remarks>
     public string? InstallerType { get; init; }
 
     /// <inheritdoc cref="DevToolInfo.Download" />
@@ -328,18 +269,9 @@ public sealed record DevToolApplication(
 }
 
 /// <summary>
-/// One entry of the catalog's <c>mcpServers</c> array, read into something both
-/// hosts can branch on without each of them deciding for itself what identifies
-/// an entry.
-///
-/// <para>That last part is the whole point of this record. The array holds two
-/// mechanisms, and the property that identifies an entry differs between them —
-/// so the rule is written once, here, and read by the reader that mints the row's
-/// key, by the merge that applies a per-PC override, and by the lookup that
-/// resolves a key back to an entry. A stored identifier that stops matching is
-/// silent user-state loss: an override written under a property the catalog entry
-/// does not carry is a setting that saves successfully and reads back as never
-/// saved.</para>
+/// One entry of the catalog's <c>mcpServers</c> array, read into something both hosts can
+/// branch on. What identifies an entry is decided once, here, for the row key, the per-PC
+/// override and the lookup (.devbook/domain/dev-pc-management/domain.md#tool-catalog-entry).
 /// </summary>
 public sealed record DevToolMcpServer(
     string Id,
@@ -431,25 +363,9 @@ public sealed record DevToolMcpServer(
     /// offered an Install with a blank package id behind it.</para></summary>
     public bool Installable => Mechanism is DevToolMcpMechanism.DotNetTool;
 
-    /// <summary>What the row reads as: the name and the package it ships as when
-    /// it ships as one, and the name alone when the package is not what it is.
-    /// An entry with a package and no name still reads as the package, which is
-    /// what it did before there was a second mechanism.
-    ///
-    /// <para>And the command line when the entry carries neither, which is a shape
-    /// the array genuinely holds: a <c>command</c> on its own is all
-    /// <see cref="TryReadCatalog"/> asks of an entry, so one written that way is
-    /// accepted, read, and given a row. The same last fallback
-    /// <c>DevToolService.ToolDisplayName</c> makes for a failure message, and for
-    /// the same reason — a row has to be called something, and the empty string
-    /// this used to return was a nameless line under "MCP servers" whose remove
-    /// control offered to "Remove  from the catalog".</para>
-    ///
-    /// <para>An HTTP entry has to carry a name —
-    /// <see cref="DevToolConfiguration.ReadMcpServer"/> refuses one that does
-    /// not — so it reads as that name. The URL is the last fallback rather than
-    /// the answer: a shape the reader does not produce, but one a caller building
-    /// a record of these by hand can.</para></summary>
+    /// <summary>What the row reads as: the name and the package it ships as when it ships as one,
+    /// the name alone otherwise, and the package when there is no name. An entry with neither reads
+    /// as its command line, then its URL, so a row is never nameless.</summary>
     public string DisplayName => PackageId.Length == 0
         ? Name.Length == 0 ? FirstNonEmpty(CommandLine, Url) : Name
         : Name.Length == 0 ? PackageId : $"{Name} ({PackageId})";
@@ -522,19 +438,9 @@ public sealed record DevToolHostState(
     public DevToolVersionAuthority AvailableAuthority { get; init; } = DevToolVersionAuthority.Unattributed;
 
     /// <summary>
-    /// Whether this host's registration points somewhere other than where the
-    /// catalog says it should — a server registered against last week's port, or
-    /// over the transport an older build of this app would have used.
-    ///
-    /// <para>Set by the describer that already knows, rather than re-derived from
-    /// the two version columns by whoever draws the row. Those columns are prose
-    /// as often as they are targets — "registered at another scope", "not
-    /// registered" — and a caller re-deriving drift from them would be parsing
-    /// sentences to recover a fact the describer had in its hand and threw
-    /// away.</para>
-    ///
-    /// <para>Defaults to false, so every state built positionally behaves exactly
-    /// as it did: nothing drifted until something says so.</para>
+    /// Whether this host's registration points somewhere other than where the catalog says it
+    /// should, such as another port or transport. Set by the describer, since the version columns
+    /// are often prose; defaults to false.
     /// </summary>
     public bool RegistrationDrifted { get; init; }
 
@@ -593,18 +499,8 @@ public sealed record DevToolInfo(
     /// it always did.</para></summary>
     public IReadOnlyList<DevToolHostState> HostStates { get; init; } = [];
 
-    /// <summary>Which heading the row files under, or nothing for a row that has
-    /// none.
-    ///
-    /// <para>Init-only with a default, for the reason <see cref="Hosts"/> is: a
-    /// caller that builds one of these positionally keeps compiling, and a row
-    /// nobody has filed lands in the same "everything else" the catalog means by
-    /// leaving the property out.</para>
-    ///
-    /// <para>It is a property of the entry rather than of the array order,
-    /// because nothing preserves array order once a person hand-edits the file —
-    /// and the setup guide this catalog follows is a sequence of steps that six
-    /// rows can carry implicitly and fifty cannot.</para></summary>
+    /// <summary>Which heading the row files under, or <see langword="null"/> for the ungrouped rest.
+    /// A property of the entry rather than of array order, which a hand edit does not keep.</summary>
     public string? Group { get; init; }
 
     /// <summary>Whether the person said they had done this, for a row nothing can
@@ -615,31 +511,13 @@ public sealed record DevToolInfo(
     /// checked this machine, somebody ticked a box on it.</para></summary>
     public bool Acknowledged { get; init; }
 
-    /// <summary>Whether a person's word is the only answer this row has.
-    ///
-    /// <para>The screen has to draw this row differently from every other one —
-    /// a box to tick rather than a state that was found — and it cannot infer
-    /// that from <see cref="Acknowledged"/>, which is false both for a manual row
-    /// nobody has ticked and for the thirty probed rows that have no box at all.
-    /// Without it the two are the same row and the tick is the only thing that
-    /// tells them apart, which is the wrong way round: what a row can be asked is
-    /// not decided by what it last answered.</para>
-    ///
-    /// <para>Defaults to false, so every row that something can genuinely check
-    /// keeps saying so by saying nothing.</para></summary>
+    /// <summary>Whether a person's word is the only answer this row has, so it draws as a box to
+    /// tick (.devbook/domain/dev-pc-management/requirements.md#requirement-entries-confirmed-by-hand-are-the-checklist).
+    /// Not inferable from <see cref="Acknowledged"/>, which is also false for a probed row. Defaults to false.</summary>
     public bool ConfirmedByHand { get; init; }
 
-    /// <summary>Whether there is a mechanism behind this row at all.
-    ///
-    /// <para>False is the checklist row and the row the package manager knows and
-    /// cannot install unattended — "Dev Drive configured", an IDE whose workloads
-    /// need an override and an hour. Both are worth reporting and neither has a
-    /// button, and without this they were indistinguishable from a tool that is
-    /// simply missing: the row offered an Install that had nothing to run and
-    /// reported the nothing as a failure.</para>
-    ///
-    /// <para>Defaults to true, so every row that predates applications keeps the
-    /// answer it always had.</para></summary>
+    /// <summary>Whether there is a mechanism behind this row at all: false for a checklist row and for
+    /// a package that cannot install unattended, which are reported but offer no Install. Defaults to true.</summary>
     public bool Installable { get; init; } = true;
 
     /// <summary>Where somebody installing this row by hand gets it: the entry's
@@ -682,20 +560,9 @@ public sealed record DevToolInfo(
         : Installed && UpdateAvailable);
 
     /// <summary>
-    /// A registration that exists and points at the wrong thing, on any targeted
-    /// host — the one offer that repairs it, which is to make it again.
-    ///
-    /// <para>Not <see cref="CanUpdate"/> under another name, and it cannot be
-    /// folded into it: that one is gated on <see cref="Installable"/>, and a
-    /// server reached over HTTP or started by a command has nothing to install,
-    /// so it would never qualify. Loosening <see cref="Installable"/> to let it
-    /// through would be worse than leaving it — <see cref="CanInstall"/> reads the
-    /// same flag, and the row would grow an Install button with nothing behind
-    /// it.</para>
-    ///
-    /// <para>Which is also what this repairs. A command-registered server has been
-    /// able to drift since the day the mechanism was added, and all the row could
-    /// do about it was say so in its status.</para>
+    /// A registration that exists and points at the wrong thing, on any targeted host — the one
+    /// offer that repairs it, which is to make it again. Not folded into <see cref="CanUpdate"/>,
+    /// which is gated on <see cref="Installable"/> and so never holds for an HTTP or command server.
     /// </summary>
     public bool CanReRegister => ConfiguredEnabled && HostStates.Any(state => state.Installed && state.RegistrationDrifted);
 
@@ -713,17 +580,9 @@ public sealed record DevToolInfo(
         ? HostStates.Any(state => !state.Installed)
         : !Installed);
 
-    /// <summary>Whether a lookup actually answered with a version.
-    ///
-    /// <para>"Up to date" is a claim about something somebody found. When the
-    /// lookup failed there is no version to have matched, and saying so is the
-    /// difference between a checked tool and an unchecked one.</para>
-    ///
-    /// <para>A version read from an authority the installed column did not come
-    /// from does not count either. Two numbers that were never about the same ref
-    /// are not a lookup that answered — they are the row that reported an update
-    /// forever and could not have cleared it — so such a row says nothing was
-    /// looked up rather than picking whichever of the two suits it.</para></summary>
+    /// <summary>Whether a lookup actually answered with a version, from the same
+    /// <see cref="DevToolVersionAuthority"/> as the installed column; otherwise "up to date"
+    /// would be a claim about nothing found.</summary>
     public bool AvailableVersionKnown => HostStates.Count > 0
         ? HostStates.Any(state => state.ComparableAuthorities && IsKnownVersion(state.AvailableVersion))
         : IsKnownVersion(AvailableVersion);
@@ -742,19 +601,9 @@ public sealed record DevToolInfo(
         && !availableVersion.Trim().Equals(DevToolOutput.NoVersion, StringComparison.Ordinal);
 
     /// <summary>
-    /// Whether the available version is an update to the installed one.
-    ///
-    /// <para>It was a string inequality, and two real packages break that
-    /// permanently: an MSIX app and a click-to-run suite each self-update on a
-    /// channel of their own, so the version on the machine routinely reads
-    /// <em>ahead</em> of the package manager's manifest. Both announced an update
-    /// on every check, forever, and pressing it changed nothing.</para>
-    ///
-    /// <para>So where both sides are dotted numbers they are ordered component by
-    /// component and only a genuinely newer available version counts. Where they
-    /// are not — <c>2.54.0.windows.1</c>, <c>13.5.2+a22cec24</c> and a pair of
-    /// short commit shas are all real contents of these two columns — nothing can
-    /// be ordered and the answer falls back to the inequality this used to be.</para>
+    /// Whether the available version is an update to the installed one: where both are dotted
+    /// numbers, only a newer available one counts, as a self-updating app reads ahead of its
+    /// manifest; otherwise (<c>2.54.0.windows.1</c>, commit shas) a plain inequality.
     /// </summary>
     public static bool VersionDiffers(string installedVersion, string availableVersion)
     {
@@ -775,17 +624,9 @@ public sealed record DevToolInfo(
     }
 
     /// <summary>
-    /// How the available version orders against the installed one, or nothing when
-    /// one of them is not a number to begin with.
-    ///
-    /// <para>Both sides must carry a dot. A bare run of digits is not a version —
-    /// it is what a repository-backed row puts in these columns, where an
-    /// all-numeric short commit sorting lower than the local one is a pending
-    /// update rather than a machine that is ahead.</para>
-    ///
-    /// <para>Missing trailing components are zero, so <c>1.2</c> and <c>1.2.0</c>
-    /// are one version. The package manager prints both forms for the same
-    /// package.</para>
+    /// How the available version orders against the installed one, or <see langword="null"/> when
+    /// either lacks a dot (a bare run of digits may be a short commit). Missing trailing components
+    /// are zero, so <c>1.2</c> and <c>1.2.0</c> are one version.
     /// </summary>
     private static int? CompareNumeric(string installed, string available)
     {
@@ -864,28 +705,10 @@ public sealed record DevToolInfo(
     }
 }
 
-/// <summary>A tool a caller wants written into the catalog, before the catalog
-/// has anything to say about it.
-/// <para>
-/// <paramref name="Id"/> is whichever property identifies the entry — a plugin's
-/// <c>name</c>, an MCP server's <c>packageId</c> — so one draft covers both
-/// kinds without the caller choosing a property name.
-/// </para>
-/// <para>
-/// <paramref name="PluginKind"/> is the catalog's own <c>kind</c> string,
-/// <c>repository-skills</c> and its siblings, and is deliberately not the
-/// <see cref="DevToolKind"/> enum beside it. The enum says which array an
-/// entry lives in; this says what the host does with it once it is there, and
-/// the host reads it as free text it may not recognise.
-/// </para>
-/// <para>
-/// The Claude fields are all optional and all nullable, because every one of them
-/// has a documented fallback in the catalog format — a plugin's Claude name falls
-/// back to its name, its marketplace to the first one configured, an MCP server's
-/// Claude name to the server's own. Writing a property that only restates the
-/// fallback would make the catalog harder to read for no gain, so a blank one is
-/// left out of the entry entirely.
-/// </para></summary>
+/// <summary>A tool a caller wants written into the catalog, before the catalog has anything to
+/// say about it. <paramref name="Id"/> is whichever property identifies the entry;
+/// <paramref name="PluginKind"/> is the catalog's free-text <c>kind</c> (<c>repository-skills</c>),
+/// not the <see cref="DevToolKind"/> array. A blank Claude field is left out, its fallback applying.</summary>
 public sealed record DevToolDraft(
     DevToolKind Kind,
     string Id,
@@ -918,21 +741,9 @@ public sealed record DevToolDraft(
     /// <summary>The arguments that follow the command, in order.</summary>
     public IReadOnlyList<string> ClaudeArgs { get; init; } = [];
 
-    /// <summary>
-    /// How the new MCP server gets onto the machine, for
-    /// <see cref="DevToolKind.McpServer"/> and nothing else.
-    ///
-    /// <para>It decides what <paramref name="Id"/> means, which is why the caller
-    /// says it rather than the writer guessing from which boxes were filled in:
-    /// a <see cref="DevToolMcpMechanism.DotNetTool"/> id is a package id and a
-    /// <see cref="DevToolMcpMechanism.Command"/> id is the server's name.
-    /// Defaults to the .NET tool, which is what every entry written before this
-    /// existed was.</para>
-    ///
-    /// <para>Unlike <see cref="Provider"/> it is not written into the entry. The
-    /// shape of what is written already says it — a <c>packageId</c> or a
-    /// <c>command</c> — and a <c>mechanism</c> line that only restates the shape
-    /// is a line the next reader has to go and check against it.</para></summary>
+    /// <summary>How the new MCP server gets onto the machine, for <see cref="DevToolKind.McpServer"/>
+    /// only. It decides what <c>Id</c> means — a package id for <see cref="DevToolMcpMechanism.DotNetTool"/>,
+    /// the server's name for <see cref="DevToolMcpMechanism.Command"/>; never written, as the entry's shape says it.</summary>
     public DevToolMcpMechanism McpMechanism { get; init; } = DevToolMcpMechanism.DotNetTool;
 
     /// <summary>The command that starts a command-registered MCP server, written
@@ -1002,35 +813,14 @@ public sealed record DevToolDraft(
 }
 
 /// <summary>
-/// One command a host ran while answering, with everything it printed.
-///
-/// <para>Checking tools means running about a dozen processes — a CLI probe, two
-/// inventory listings, and a version lookup per configured tool — and until this
-/// existed the only trace of any of them was the single sentence in
-/// <see cref="DevToolCatalog.Message"/>. A failing <c>dotnet tool search</c>
-/// or a <c>plugin install</c> that refused had already been captured and was then
-/// dropped on the floor, which left the operator with a summary and nothing to
-/// read behind it.</para>
+/// One command a host ran while answering, with everything it printed, so the operator has
+/// more to read than the one sentence in <see cref="DevToolCatalog.Message"/>.
 /// </summary>
 public sealed record DevToolCommand(string CommandLine, int ExitCode, string Output);
 
-/// <summary>What the tools surface has to draw.
-/// <para>
-/// <paramref name="CatalogExists"/> is what separates "there is no catalog file"
-/// from "the catalog is empty". Both used to arrive as an empty
-/// <paramref name="Tools"/> list, so the pane drew the same dead end for a
-/// machine that needs a catalog created and one that needs a tool added.
-/// </para>
-/// <para>
-/// <paramref name="CanEditCatalog"/> is one coarse flag rather than four: a host
-/// that can write the catalog can do all of creating, adding, removing and
-/// importing, and one that cannot can do none of them.
-/// </para>
-/// <para>
-/// The three carry defaults so the positional construction every existing caller
-/// uses still compiles. A host that really answers this port sets them anyway —
-/// the defaults describe the host that cannot.
-/// </para></summary>
+/// <summary>What the tools surface has to draw. <paramref name="CatalogExists"/> separates "there
+/// is no catalog file" from "the catalog is empty"; <paramref name="CanEditCatalog"/> covers
+/// creating, adding, removing and importing alike. The defaults describe a host that cannot.</summary>
 public sealed record DevToolCatalog(
     IReadOnlyList<DevToolInfo> Tools,
     string Message,
@@ -1223,23 +1013,9 @@ public static class DevToolConfiguration
     public static bool CatalogExists(DevToolConfigurationPaths paths) => File.Exists(paths.CatalogPath);
 
     /// <summary>
-    /// The compatibility read for the per-PC folder's move from the machine's name to
-    /// its id (local ADR 0073 §7, §10). When the id's folder does not exist yet and the
-    /// name's folder does, the name's files — the tool choices and the last run — are
-    /// copied into the id's folder, once, and read from there on.
-    /// <para>
-    /// Copied, not moved: the storage root can be synced, and an older build on this
-    /// machine, or another machine of the same name, still reads the name's folder. A
-    /// folder that already exists under the id is this machine's and is never
-    /// overwritten. The copy is staged in a sibling and moved into place, so a reader
-    /// never sees half of it, and losing that move to another process leaves the
-    /// winner's copy.
-    /// </para>
-    /// <para>
-    /// A copy the disk refuses leaves the id's folder absent, and the paths returned
-    /// then read and write the name's folder, as the build before did: the choices stay
-    /// in front of the person, and the next read tries again.
-    /// </para>
+    /// Copies the per-PC folder kept under the machine's name to its id, once
+    /// (.devbook/domain/dev-pc-management/domain.invariants.md#invariant-per-pc-choices-follow-the-machine;
+    /// local ADR 0073 §7). Staged in a sibling and moved into place, so a reader never sees half a copy.
     /// </summary>
     /// <returns>The paths to use: <paramref name="paths"/> unless the copy failed.</returns>
     public static DevToolConfigurationPaths AdoptLegacyPcFolder(DevToolConfigurationPaths paths)
@@ -1317,51 +1093,17 @@ public static class DevToolConfiguration
     public const string McpServersArrayName = "mcpServers";
 
     /// <summary>
-    /// What identifies an <c>mcpServers</c> entry, in precedence order: its
-    /// <c>packageId</c> when it ships as a .NET tool, its <c>name</c> when a
-    /// command registers it instead, and the <c>command</c> itself for an entry
-    /// that never said what to call it.
-    ///
-    /// <para>The one array with more than one of them, and the one list that says
-    /// so. It is read by <see cref="ReadMcpServer"/> — which is what mints the
-    /// row's key — by the merge that applies a per-PC override, and by every
-    /// lookup that resolves a key back to an entry, so those three cannot drift
-    /// apart. The order is what keeps the identifiers already stored in per-PC
-    /// files working: a <c>packageId</c> entry is still a <c>packageId</c>
-    /// entry.</para>
-    ///
-    /// <para>This is precedence for addressing an entry that has already been
-    /// accepted, and not the definition of which entries are acceptable — those
-    /// are two different questions and conflating them is how the reader and
-    /// <see cref="TryReadCatalog"/> came apart. The validator takes a
-    /// <c>packageId</c> or a <c>command</c> as proof there is something to
-    /// address; a <c>name</c> is not on that list, because a <c>name</c> says what
-    /// to call a server and nothing about how to reach one. So <c>name</c> sits
-    /// second here — the live catalog's Aspire entry is identified by it, and every
-    /// per-PC override already written for that entry depends on it staying so —
-    /// while <see cref="ReadMcpServer"/> holds the entry to the validator's bar
-    /// before it gets that far. The third candidate is what addresses the entry
-    /// that cleared that bar with a <c>command</c> and never said what to call
-    /// itself.</para>
+    /// What identifies an accepted <c>mcpServers</c> entry, in precedence order: its <c>packageId</c>,
+    /// its <c>name</c>, then its <c>command</c>. Read by <see cref="ReadMcpServer"/>, the per-PC override
+    /// merge and every key lookup alike; the order keeps stored overrides addressing the same entry.
     /// </summary>
+    /// <remarks>Which entries are acceptable is <see cref="McpServerAddressNames"/>, a different question.</remarks>
     public static readonly IReadOnlyList<string> McpServerIdNames = ["packageId", "name", "command"];
 
     /// <summary>
-    /// Every property that proves there is something to reach, as opposed to
-    /// something to call it: a package to install, a command to start, or a URL
-    /// to open.
-    ///
-    /// <para>Read by both <see cref="ReadMcpServer"/> and
-    /// <see cref="TryReadCatalog"/>, so the two cannot come apart again. Them
-    /// disagreeing <em>was</em> the bug — the comment in the reader records it —
-    /// and a third way to reach a server is exactly the change that would
-    /// reintroduce it if each half carried its own list.</para>
-    ///
-    /// <para>Deliberately not <see cref="McpServerIdNames"/>, which answers a
-    /// different question. A URL is a way to reach a server and never a way to
-    /// identify one: it carries a port that moves, and an override stored under
-    /// it would read back as never saved the first time the port
-    /// changed.</para>
+    /// Every property that proves there is something to reach: a package to install, a command to
+    /// start, or a URL to open. Read by both <see cref="ReadMcpServer"/> and <see cref="TryReadCatalog"/>
+    /// so they agree. Not <see cref="McpServerIdNames"/>: a URL's port moves, so it never identifies.
     /// </summary>
     public static readonly IReadOnlyList<string> McpServerAddressNames = ["packageId", "command", "url"];
 
@@ -1378,35 +1120,12 @@ public static class DevToolConfiguration
     public static IReadOnlyList<string> IdNamesFor(string arrayName, string idName) =>
         arrayName.Equals(McpServersArrayName, StringComparison.Ordinal) ? McpServerIdNames : [idName];
 
-    /// <summary>
-    /// Whether a registration a host reports still points where the catalog says
-    /// it should.
-    /// </summary>
-    /// <param name="declaredType">The transport the catalog entry declares, or
-    /// empty for an entry that declares none — every command-registered entry
-    /// ever written.</param>
-    /// <param name="expectedTarget">Where it should point: the URL for an HTTP
-    /// entry, the command line for a command one, with whatever expansion it
-    /// needed already done.</param>
-    /// <param name="details">What the host answered, or nothing when it has no
-    /// such registration.</param>
-    /// <remarks>
-    /// <para>Nothing registered is not drift. It is absence, which is a different
-    /// row state with a different offer behind it: a registration that was never
-    /// made cannot have moved.</para>
-    ///
-    /// <para>A transport that disagrees is drift on its own, whatever the targets
-    /// say. A stdio registration of a server the catalog reaches over HTTP is one
-    /// an older build of this app would have written, and it cannot work — the
-    /// URL would have been run as a command.</para>
-    ///
-    /// <para>Both targets are normalised as URIs where both parse as one, so a
-    /// trailing slash and the case of a scheme are not drift. The CLI prints back
-    /// the string it was handed and a person hand-edits the catalog, so a literal
-    /// comparison would put a Re-register on a row forever and clear nothing by
-    /// pressing it. Where either side is not a URI — a command line — they are
-    /// compared as the text they are.</para>
-    /// </remarks>
+    /// <summary>Whether a registration a host reports still points where the catalog says it should.</summary>
+    /// <param name="declaredType">The transport the catalog entry declares, or empty when it declares none.</param>
+    /// <param name="expectedTarget">Where it should point: the URL for an HTTP entry, the command line for a command one, already expanded.</param>
+    /// <param name="details">What the host answered, or <see langword="null"/> when it has no such registration.</param>
+    /// <remarks>Nothing registered is absence, not drift; a disagreeing transport is drift whatever the
+    /// targets say. Targets that both parse as URIs compare normalised; anything else compares as text.</remarks>
     public static bool RegistrationDrifted(string declaredType, string expectedTarget, DevToolOutput.ClaudeMcpServerDetails? details)
     {
         if (details is null)
@@ -1523,31 +1242,12 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// One MCP server entry, or nothing when it carries none of
-    /// <see cref="McpServerAddressNames"/> — an entry no override can reach and no
-    /// button can act on, which is exactly the bar <see cref="TryReadCatalog"/>
-    /// holds this array to, out of that same list.
-    ///
-    /// <para>The same bar, deliberately, and it has to be said here rather than
-    /// left to the import: a hand-edited <c>{"name": "foo", "enabled": true}</c> is
-    /// a file nobody validated, and reading it produced a row with an empty command
-    /// line, a status announcing it was registered by a command it never declared,
-    /// and no registration section for any button to run — a row about nothing,
-    /// sitting in a catalog that would be refused the moment somebody exported it
-    /// and read it back.</para>
-    ///
-    /// <para>The mechanism is <see cref="McpMechanismFor"/>'s answer: the entry's
-    /// own <c>mechanism</c> when it names one, and the shape of the entry
-    /// otherwise. Silence is read rather than defaulted because every catalog in
-    /// existence is silent, and reading it as ".NET tool" would put a blank
-    /// package id in front of <c>dotnet tool install</c>.</para>
-    ///
-    /// <para>And nothing when an HTTP entry carries no <c>name</c>. A URL says
-    /// where to reach the server, not what to call it, and both halves of every
-    /// act on the row — the key it is overridden and removed by, and the first
-    /// positional argument <c>claude mcp add --transport http</c> takes — are the
-    /// name.</para>
+    /// One MCP server entry, or <see langword="null"/> when it carries none of
+    /// <see cref="McpServerAddressNames"/> (the bar <see cref="TryReadCatalog"/> holds the array to)
+    /// or is an HTTP entry with no <c>name</c>, which its key and <c>claude mcp add</c> both need.
     /// </summary>
+    /// <remarks>The mechanism is <see cref="McpMechanismFor"/>'s answer, read from the entry's shape
+    /// when it declares none, never defaulted to a .NET tool with a blank package id.</remarks>
     public static DevToolMcpServer? ReadMcpServer(JsonNode? node)
     {
         if (node is not JsonObject entry)
@@ -1571,13 +1271,9 @@ public static class DevToolConfiguration
                 ? (McpServerIdNames[1], name)
                 : (McpServerIdNames[2], command);
 
-        // Addressable is not the same as identified, and this is where the two are
-        // held together. A name identifies the entry above; a packageId or a
-        // command is what says there is anything there to identify. An entry with
-        // neither is the one the import refuses, and it is refused here for the
-        // same reason rather than drawn as a row nothing behind it can act on —
-        // which also subsumes the entry that carries no identity of any kind, the
-        // shape this used to be the only guard against.
+        // Addressable is not the same as identified. A name identifies the entry
+        // above; a packageId, command or url says there is anything to identify.
+        // An entry with none is the one the import refuses, refused here alike.
         if (packageId.Length == 0 && command.Length == 0 && url.Length == 0)
         {
             return null;
@@ -1599,8 +1295,7 @@ public static class DevToolConfiguration
 
         // The same for any other shape that reaches this with nothing to be
         // addressed by — a url-bearing entry whose transport this build does not
-        // know, which the guard above no longer subsumes now that a URL is proof
-        // of reachability.
+        // know, which the guard above lets through.
         if (id.Length == 0)
         {
             return null;
@@ -1625,39 +1320,13 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// What this host does for one entry, and the string the entry said it by —
-    /// empty when it said nothing, which is the ordinary case.
-    ///
-    /// <para>Here rather than inside <see cref="ReadMcpServer"/> because
-    /// <see cref="TryReadCatalog"/> has to ask the same question of the same
-    /// entry: the rule that an HTTP entry needs a name is only the same rule in
-    /// both halves if "is this an HTTP entry" is answered in one place.</para>
-    ///
-    /// <para>A declared <c>mechanism</c> wins outright — that is what declaring
-    /// one is for. Otherwise the entry's shape answers, in the order a shape can
-    /// be trusted: a <c>packageId</c> is a .NET tool, an <c>http</c> transport or
-    /// a bare <c>url</c> is a server to reach, and what is left is the
-    /// <c>command</c> that starts one.</para>
-    ///
-    /// <para>A <c>type</c> this build does not know is read <em>against the shape
-    /// beside it</em> rather than ahead of it, and the difference is the whole of
-    /// this method's history. A transport is not a mechanism: the shape a person
-    /// pastes out of a <c>.mcp.json</c> is
-    /// <c>{"type": "stdio", "command": "…-mcpserver"}</c>, and reading that as
-    /// <see cref="DevToolMcpMechanism.Manual"/> stopped registering an entry that
-    /// registered perfectly well before the <c>type</c> line existed — a
-    /// regression with nothing pointing at it, on the one shape this feature's
-    /// premise is that people paste. So an unknown transport on an entry that
-    /// names a <c>packageId</c> or a <c>command</c> is a redundant label, and the
-    /// label is dropped rather than reported: naming it in the row's "not a
-    /// mechanism this build knows" note would point at the wrong word.</para>
-    ///
-    /// <para>Only an entry with nothing to fall back on lands on
-    /// <see cref="DevToolMcpMechanism.Manual"/>, carrying the type as the declared
-    /// string: <c>sse</c> with a URL and no command is a real transport in real
-    /// config files that nothing here can speak, and registering it over HTTP
-    /// because it happens to have a URL is the silent wrong answer.</para>
+    /// What this host does for one entry, and the string the entry said it by — empty when it said
+    /// nothing. A declared <c>mechanism</c> wins; otherwise a <c>packageId</c> is a .NET tool, an
+    /// <c>http</c> type or bare <c>url</c> is HTTP, and the rest is the <c>command</c>.
     /// </summary>
+    /// <remarks>An unknown <c>type</c> beside a <c>packageId</c> or <c>command</c> is dropped, as a pasted
+    /// <c>"type": "stdio"</c> is; with nothing to fall back on (<c>sse</c> with a URL) it is
+    /// <see cref="DevToolMcpMechanism.Manual"/>. Shared with <see cref="TryReadCatalog"/>.</remarks>
     private static (DevToolMcpMechanism Mechanism, string Declared) McpMechanismFor(JsonObject entry)
     {
         var declared = GetString(entry, "mechanism").Trim();
@@ -1692,20 +1361,9 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// What registers this server with a host, and with what.
-    ///
-    /// <para>The nested <c>claude</c> section when the entry has one, and the
-    /// entry's own top-level <c>command</c> and <c>args</c> otherwise —
-    /// synthesised into the same shape, so one code path registers both kinds of
-    /// entry and there is one definition of which wins.</para>
-    ///
-    /// <para>The nested section wins, wherever an entry carries both. It is the
-    /// more specific of the two: the top level says what the server is, and the
-    /// section says what one particular host is to be told, which is routinely
-    /// not the same string — <c>jsdotnet-project-guidelines</c> is registered with
-    /// Claude as <c>jsdotnet-coding-guidelines</c>. An entry with neither has
-    /// nothing to register, and says so with a null rather than with a section
-    /// whose command is blank.</para>
+    /// What registers this server with a host: the nested <c>claude</c> section when the entry has
+    /// one, as the more specific, else its top-level <c>command</c> and <c>args</c> in the same shape;
+    /// <see langword="null"/> when it has neither.
     /// </summary>
     public static JsonNode? McpRegistrationSection(JsonNode? server)
     {
@@ -1773,15 +1431,8 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// A <c>headers</c> object read as ordered name/value pairs, skipping any
-    /// value that is not a string — <see cref="ReadArgs"/>'s tolerance, for the
-    /// same reason: the catalog is hand-edited, and a number where a header value
-    /// belongs is one header nobody can send rather than a whole catalog that
-    /// fails to load.
-    ///
-    /// <para>Ordered, because the order is what the repeated <c>--header</c>
-    /// flags are built from — a <see cref="JsonObject"/> enumerates in the order
-    /// it was parsed, which is the order the file lists.</para>
+    /// A <c>headers</c> object read as name/value pairs in file order, which the repeated
+    /// <c>--header</c> flags follow, skipping any value that is not a string, as <see cref="ReadArgs"/> does.
     /// </summary>
     private static IReadOnlyList<KeyValuePair<string, string>> ReadHeaders(JsonNode? node)
     {
@@ -1852,16 +1503,9 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// A string property of a catalog node, or empty: absent, not a string, or
-    /// on a node that is not an object at all.
-    ///
-    /// <para>Public because the desktop adapter reads the same hand-written
-    /// entries this reader does, and it has to read them with the same
-    /// tolerance. A <c>"claude": "name"</c> where a section was expected, or an
-    /// <c>args</c> holding a port number, is a finding for one row; read with an
-    /// indexer that throws on a value node or a <c>GetValue</c> that throws on a
-    /// number, it was the whole Tools list gone behind "could not be
-    /// checked".</para>
+    /// A string property of a catalog node, or empty: absent, not a string, or on a node that is
+    /// not an object. Public so the desktop adapter reads hand-written entries with the same
+    /// tolerance, where a misshapen value costs one row rather than the whole list.
     /// </summary>
     public static string ReadString(JsonNode? node, string name) =>
         node is JsonObject entry ? GetString(entry, name) : string.Empty;
@@ -2093,12 +1737,8 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// Appends one entry to the catalog — never to the per-PC file. The merge in
-    /// <see cref="ReadAsync"/> drops a PC entry with no catalog match, so a tool
-    /// added to the PC file would be a tool that never appears.
-    ///
-    /// <para>New entries arrive enabled. Adding a tool is the act of asking for
-    /// it; the per-PC override is where "not on this machine" is said.</para>
+    /// Appends one entry, enabled, to the catalog — never to the per-PC file, whose entries
+    /// <see cref="ReadAsync"/> drops without a catalog match.
     /// </summary>
     /// <exception cref="InvalidOperationException">There is no catalog yet, the
     /// draft is missing something the entry cannot be written without, or the id
@@ -2416,21 +2056,11 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// Replaces the catalog with the document in <paramref name="json"/>. A
-    /// replace and not a merge: an import is somebody saying "this is the
-    /// catalog", and a merge would leave entries behind that the file they
-    /// handed over does not have.
-    ///
-    /// <para>The previous catalog is copied to a <c>.bak</c> sidecar first,
-    /// because that is the only copy of what a replace discards.</para>
-    ///
-    /// <para>The per-PC file is left alone. Its stale overrides go inert on their
-    /// own — the merge drops a PC entry with no catalog match — and rewriting it
-    /// here would throw away the enable state of every tool the import keeps.</para>
+    /// Replaces the catalog with the document in <paramref name="json"/>, the previous one kept in a
+    /// <c>.bak</c> sidecar (.devbook/domain/dev-pc-management/requirements.md#requirement-an-import-replaces-the-whole-catalog-or-nothing).
+    /// The per-PC file is left alone: its overrides for dropped entries go inert.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The text is not a catalog.
-    /// Thrown before the catalog file is opened, so a rejected import leaves it
-    /// exactly as it was.</exception>
+    /// <exception cref="InvalidOperationException">The text is not a catalog; thrown before the catalog file is opened.</exception>
     public static async Task ImportCatalogAsync(DevToolConfigurationPaths paths, string json, CancellationToken ct = default)
     {
         if (!TryReadCatalog(json, out var root, out var error))
@@ -2455,19 +2085,9 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// Whether <paramref name="json"/> is a tool catalog, and if not, what to
-    /// tell the person who pasted it.
-    ///
-    /// <para>Pure and synchronous on purpose. Everything it checks is decided
-    /// from the text alone, so the whole answer is known before any file is
-    /// opened for writing — which is what makes a rejected import a no-op rather
-    /// than a truncated catalog.</para>
-    ///
-    /// <para>The bar is deliberately low: an object, at least one of the two
-    /// arrays, and something to address every entry by. Anything stricter would
-    /// reject a catalog carrying a property this version has not met yet, and the
-    /// file is hand-edited often enough that that is a real shape rather than a
-    /// hypothetical one.</para>
+    /// Whether <paramref name="json"/> is a tool catalog, and if not, what to tell the person who
+    /// pasted it. Pure, so a rejected import is decided before any file is opened. The bar is low —
+    /// an object, one of the two arrays, something to address each entry by — so unknown properties pass.
     /// </summary>
     public static bool TryReadCatalog(string json, out JsonObject root, out string error)
     {
@@ -2501,11 +2121,8 @@ public static class DevToolConfiguration
         var marketplaces = FindArray(document, MarketplacesPath);
         var applications = document[ApplicationsArrayName] as JsonArray;
 
-        // Marketplaces count as content on their own. A machine that installs only
-        // Claude plugins is set up by adding the marketplace first, and refusing
-        // that catalog would mean the import could not be used to bootstrap the one
-        // thing every Claude plugin id resolves against. Applications count for the
-        // matching reason: a machine being set up has software to check before it
+        // Marketplaces and applications count as content on their own: a machine
+        // being set up adds its marketplace, and checks its software, before it
         // has a single plugin.
         if (plugins is null && servers is null && marketplaces is null && applications is null)
         {
@@ -2622,14 +2239,8 @@ public static class DevToolConfiguration
         WritePcOverrideAsync(paths, key, "enabled", enabled, ct);
 
     /// <summary>
-    /// Records that the person has done what a manual row asks for.
-    ///
-    /// <para>Per machine, and in the per-PC file rather than the shared catalog,
-    /// because that is what the fact is about: "this laptop is signed in" is not
-    /// something to sync to the next one. It is deliberately a second property
-    /// beside <c>enabled</c> and not a reuse of it — a row can be one the machine
-    /// wants and has not done yet, and collapsing the two would make ticking the
-    /// box the same act as removing the row.</para>
+    /// Records, in the per-PC file, that the person has done what a manual row asks for on this
+    /// machine. A property beside <c>enabled</c>, not a reuse of it: a row can be wanted and not yet done.
     /// </summary>
     /// <exception cref="InvalidOperationException"><paramref name="key" /> names a
     /// marketplace, which has no <c>acknowledged</c> to set on one machine.</exception>
@@ -2666,10 +2277,9 @@ public static class DevToolConfiguration
                 $"A marketplace is added to or removed from the catalog, so {idValue} has no \"{propertyName}\" to set on one machine.");
         }
 
-        // Under whichever property the catalog entry itself is identified by, and
-        // not whichever one the key's prefix used to imply. An override written
-        // under a property the entry does not carry is dropped by the merge in
-        // ReadAsync — a write that reports success and reads back as never saved.
+        // Under whichever property the catalog entry itself is identified by, not
+        // the one the key's prefix implies. An override under a property the entry
+        // does not carry is dropped by the merge in ReadAsync.
         var overrideIdName = await OverrideIdNameAsync(paths, arrayName, idName, idValue, ct).ConfigureAwait(false);
 
         var root = await ReadPcConfigOrEmptyAsync(paths.PcConfigPath, ct).ConfigureAwait(false);
@@ -2690,17 +2300,9 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// Which property a per-PC override is to be written under, read off the
-    /// catalog entry the key is about.
-    ///
-    /// <para>Only <c>mcpServers</c> has a question here, and only because it has
-    /// two identities. The catalog is the authority on which of them one entry
-    /// uses — <see cref="ReadMcpServer"/> is where that rule lives — so this asks
-    /// it rather than re-deriving anything, and falls back to the key's own
-    /// property when there is no catalog to ask or no entry left in it. That
-    /// fallback is what a write for an entry somebody has just removed does, and
-    /// it is exactly what such a write did before there was a second
-    /// identity.</para>
+    /// Which property a per-PC override is to be written under, read off the catalog entry the key
+    /// is about through <see cref="ReadMcpServer"/>; the key's own property when there is no catalog
+    /// or no entry left in it.
     /// </summary>
     private static async Task<string> OverrideIdNameAsync(
         DevToolConfigurationPaths paths,
@@ -2733,28 +2335,10 @@ public static class DevToolConfiguration
             ?? throw new InvalidOperationException("PC tool config is empty.");
     }
 
-    /// <summary>Applies one array of the per-PC file over the same array of the
-    /// catalog, entry by entry, keyed on <paramref name="idName"/>.
-    ///
-    /// <para>Both sides are resolved through <see cref="FindArray"/> rather than
-    /// with the plain indexer this used to read them with: a dotted path is the
-    /// argument every other array reader in this file already takes, and
-    /// <c>root["claude.marketplaces"]</c> is always null — so a call on a nested
-    /// path compiled, ran, and merged nothing.</para>
-    ///
-    /// <para>Every property of a matched per-PC entry is applied, not a chosen few,
-    /// and that is uniform across all four arrays — so what a per-PC file may carry
-    /// is "anything an entry of that array has", and what the app itself writes
-    /// there is only ever <c>enabled</c> or <c>acknowledged</c>. An entry with no
-    /// catalog entry of the same id property behind it is dropped:
-    /// the per-PC file overrides the catalog and never extends it.</para>
-    ///
-    /// <para>Which property that is comes from <see cref="IdNamesFor" />, because
-    /// <c>mcpServers</c> has two of them and one per-PC file holds both: every
-    /// entry already stored on every machine is keyed on <c>packageId</c>, and a
-    /// command-registered server is keyed on <c>name</c>. A per-PC entry is
-    /// matched on the first of the candidates it actually carries, so neither
-    /// identity is renamed out from under a file somebody already has.</para></summary>
+    /// <summary>Applies one array of the per-PC file over the same array of the catalog, entry by
+    /// entry, matched on the first of <see cref="IdNamesFor" /> it carries; both arrays found by dotted
+    /// path through <see cref="FindArray"/>. Every property of a matched entry applies; an unmatched
+    /// one is dropped, so the per-PC file overrides the catalog and never extends it.</summary>
     private static void MergeArray(JsonNode root, JsonNode pcRoot, string arrayName, string idName)
     {
         var catalogArray = FindArray(root, arrayName);
@@ -2825,18 +2409,9 @@ public static class DevToolConfiguration
     }
 
     /// <inheritdoc cref="GetOrCreateArray" />
-    /// <summary>The array at a dotted path, or nothing when any step of it is
-    /// missing. The reading half of <see cref="GetOrCreateArray"/>, which never
-    /// writes into a document it was only asked to look at.
-    ///
-    /// <para>A step that is there but is not an object counts as missing, rather
-    /// than throwing: <see cref="JsonNode"/>'s string indexer calls
-    /// <c>AsObject()</c> underneath and throws on a value or an array, and both
-    /// files this walks are hand-editable. A <c>"claude": 5</c> in a per-PC file
-    /// has to read as "no such array" — the answer the plain
-    /// <c>root["claude.marketplaces"]</c> lookup gave before there was a walk —
-    /// because <see cref="ReadAsync"/> runs on every load of the pane and one bad
-    /// hand edit is not allowed to take all of it down.</para></summary>
+    /// <summary>The array at a dotted path, or <see langword="null"/> when any step is missing; the
+    /// reading half of <see cref="GetOrCreateArray"/>. A step that is not an object counts as missing
+    /// rather than throwing, so one bad hand edit cannot take <see cref="ReadAsync"/> down.</summary>
     private static JsonArray? FindArray(JsonNode? root, string arrayName)
     {
         JsonNode? node = root;
@@ -3010,17 +2585,9 @@ public static class DevToolConfiguration
     private static bool GetBool(JsonObject node, string name) =>
         node[name] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
 
-    /// <summary>Which array a key addresses, which property identifies an entry
-    /// in it, and the id itself. Public because it is how a caller turns the key
-    /// a row carries back into the entry behind it.
-    ///
-    /// <para>The property is the first candidate rather than the only one, for
-    /// <c>mcpServers</c>: that array holds both a server installed as a .NET tool
-    /// and one registered by a command, and they are identified by different
-    /// properties. <see cref="IdNamesFor" /> is the whole list, and every lookup
-    /// that resolves a key back to an entry goes through it — this answers
-    /// <c>packageId</c> because that is what every stored override and every
-    /// caller that predates the second mechanism means.</para></summary>
+    /// <summary>Which array a key addresses, which property identifies an entry in it, and the id
+    /// itself, so a caller turns a row's key back into its entry. For <c>mcpServers</c> the property is
+    /// the first candidate, <c>packageId</c>; <see cref="IdNamesFor" /> is the whole list.</summary>
     public static (string ArrayName, string IdName, string IdValue) ParseKey(string key)
     {
         if (key.StartsWith("plugin:", StringComparison.OrdinalIgnoreCase))
@@ -3047,19 +2614,8 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// Which kind a key addresses.
-    ///
-    /// <para>Here rather than as another chain of <c>StartsWith</c> at each call
-    /// site, because the two chains that already existed were both written as a
-    /// ternary whose <em>else</em> was "MCP server" — so a key with a prefix
-    /// neither arm named was not rejected, it was quietly run as an MCP server
-    /// against an entry that was not one. An <c>app:</c> key would have been the
-    /// first to hit that.</para>
-    ///
-    /// <para>It throws on an unknown prefix for the same reason
-    /// <see cref="ParseKey"/> does: a key is minted by <see cref="KeyFor"/> and
-    /// nowhere else, so one that parses as nothing is a bug in this file rather
-    /// than bad input from a user.</para>
+    /// Which kind a key addresses. Throws on an unknown prefix, as <see cref="ParseKey"/> does: a key
+    /// is minted by <see cref="KeyFor"/> alone, so one that parses as nothing is a bug, not input.
     /// </summary>
     public static DevToolKind KindOf(string key)
     {
@@ -3093,16 +2649,8 @@ public static class DevToolConfiguration
     };
 
     /// <summary>
-    /// Whether every entry in <paramref name="array"/> can be addressed, by any
-    /// one of <paramref name="idNames"/>.
-    ///
-    /// <para>Several properties rather than one because identity is not always the
-    /// same property: an MCP server is addressed by its package id when it is a
-    /// .NET tool and by its command when it is not, and either is enough.</para>
-    ///
-    /// <para>The reason names the offending entry. A catalog runs to dozens of
-    /// entries, and "one of them is missing something" leaves the person who
-    /// pasted it to find which by eye.</para>
+    /// Whether every entry in <paramref name="array"/> can be addressed by any one of
+    /// <paramref name="idNames"/>; the error names the offending entry.
     /// </summary>
     private static bool EveryEntryCarriesAnId(JsonArray? array, string arrayName, out string error, params string[] idNames)
     {
@@ -3130,16 +2678,9 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// The separate bar an HTTP entry is held to: a <c>url</c> proves there is
-    /// something to reach, and the <c>name</c> is what reaches it.
-    ///
-    /// <para>Its own check with its own sentence rather than another candidate in
-    /// <see cref="McpServerAddressNames"/>, because it is not the same question —
-    /// every other entry in this array may leave the name out, and telling
-    /// somebody a <c>packageId</c> would do just as well would be advice that
-    /// makes the entry worse. <see cref="McpMechanismFor"/> is what decides an
-    /// entry is an HTTP one, so this and <see cref="ReadMcpServer"/> refuse the
-    /// same files.</para>
+    /// The separate bar an HTTP entry is held to: a <c>url</c> proves there is something to reach,
+    /// and the <c>name</c> is what reaches it. <see cref="McpMechanismFor"/> decides an entry is HTTP,
+    /// so this and <see cref="ReadMcpServer"/> refuse the same files.
     /// </summary>
     private static bool EveryHttpServerCarriesAName(JsonArray? array, out string error)
     {
@@ -3187,13 +2728,8 @@ public static class DevToolConfiguration
     }
 
     /// <summary>
-    /// Writes the whole catalog through a temp file and moves it into place.
-    ///
-    /// <para>Serialising straight into the catalog truncates it first, so a
-    /// failure part-way through — a full disk, a sync client holding the handle —
-    /// would leave a file that is neither the old catalog nor the new one and
-    /// that nothing can parse. The move is the only step that touches the real
-    /// path, and it either happens or does not.</para>
+    /// Writes the whole catalog through a temp file and moves it into place, so a failure part-way
+    /// leaves the catalog as it was rather than truncated.
     /// </summary>
     private static async Task WriteCatalogAsync(string catalogPath, JsonNode root, CancellationToken ct)
     {
@@ -3219,15 +2755,9 @@ public interface IDevToolService
     Task<DevToolActionResult> UpdateAllAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// <see cref="UpdateAllAsync(CancellationToken)"/>, telling
-    /// <paramref name="progress"/> where the run stands as it goes: once when it
-    /// has decided which tools it will take, and again as each step starts and
-    /// finishes.
-    ///
-    /// <para>Defaulted to the plain run, which reports nothing: a host whose Update
-    /// all is a refusal — the browser harness, the unsupported service — has no
-    /// steps to report, and the pane draws its queue from its own reading of the
-    /// rows until a report arrives.</para>
+    /// <see cref="UpdateAllAsync(CancellationToken)"/>, telling <paramref name="progress"/> which tools
+    /// it will take and as each step starts and finishes. Defaults to the plain run, which reports
+    /// nothing, for a host whose Update all is a refusal.
     /// </summary>
     Task<DevToolActionResult> UpdateAllWithProgressAsync(IProgress<DevToolRunProgress>? progress, CancellationToken ct = default) =>
         UpdateAllAsync(ct);
@@ -3237,19 +2767,9 @@ public interface IDevToolService
     Task<DevToolActionResult> DisableAsync(string key, CancellationToken ct = default);
 
     /// <summary>
-    /// Records — or withdraws — a person's word about a row nothing can probe.
-    ///
-    /// <para>A method of its own rather than a meaning folded into
-    /// <see cref="UpdateAsync"/>, which is where it started and could not stay.
-    /// Update is what a row offers <em>while</em> there is something to do, so a
-    /// manual row that had been ticked lost its only action and with it the only
-    /// way to untick it: the box was one-way, and a mis-click was permanent
-    /// short of hand-editing the per-PC file.</para>
-    ///
-    /// <para>The desired state is passed rather than toggled, so the caller is
-    /// the checkbox's own value and not a guess about what the row last showed —
-    /// two presses racing cannot land on the state neither of them asked
-    /// for.</para>
+    /// Records — or withdraws — a person's word about a row nothing can probe. Not folded into
+    /// <see cref="UpdateAsync"/>, which a ticked row does not offer; the desired state is passed,
+    /// not toggled, so two racing presses cannot land on a state neither asked for.
     /// </summary>
     Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default);
 
@@ -3281,29 +2801,19 @@ public interface IDevToolService
     Task<DevToolActionResult> ImportAsync(string json, CancellationToken ct = default);
 
     /// <summary>
-    /// Deletes one version of one plugin out of Claude's plugin cache.
-    ///
-    /// <para>Refused, not honoured, for a version some install still points at:
-    /// the folder is what that install loads, and deleting it does not move the
-    /// install on to a newer one — it breaks it. The row already says which
-    /// versions are in use, and this is the port keeping the same promise when
-    /// the screen is not the caller.</para>
+    /// Deletes one version of one plugin out of Claude's plugin cache; refused for a version some
+    /// install still points at, which deleting would break rather than move on.
     /// </summary>
-    /// <param name="key">The plugin row's key, as <see cref="DevToolInfo.Key"/>
-    /// carries it.</param>
-    /// <param name="version">The cached version's folder name, as
-    /// <see cref="DevToolCachedVersion.Version"/> carries it.</param>
+    /// <param name="key">The plugin row's key, as <see cref="DevToolInfo.Key"/> carries it.</param>
+    /// <param name="version">The cached version's folder name, as <see cref="DevToolCachedVersion.Version"/> carries it.</param>
     Task<DevToolActionResult> RemoveCachedVersionAsync(string key, string version, CancellationToken ct = default);
 
     /// <summary>
     /// Deletes every cached version nothing points at, across the whole cache
     /// rather than only the plugins in the catalog.
     ///
-    /// <para>The whole cache, because a folder left behind by a plugin — or a
-    /// marketplace — that is no longer in the catalog is exactly as stale as one
-    /// beside a row, and the row-by-row Remove can never reach it. The rule is
-    /// the same one <see cref="RemoveCachedVersionAsync"/> keeps: a folder with an
-    /// install behind it is not touched.</para>
+    /// <para>A folder left behind by a plugin or marketplace gone from the catalog is as stale as
+    /// one beside a row; as in <see cref="RemoveCachedVersionAsync"/>, a folder in use is not touched.</para>
     /// </summary>
     Task<DevToolActionResult> RemoveStaleCacheAsync(CancellationToken ct = default);
 
@@ -3329,23 +2839,9 @@ public interface IDevToolService
     Task SaveLastRunAsync(DevToolLastRun run, CancellationToken ct = default);
 
     /// <summary>
-    /// Raised when something outside this pane changed what a listing would
-    /// answer.
-    ///
-    /// <para>The machine's own MCP server is the case it exists for: its port is a
-    /// setting somebody edits on another screen, and its listener starts, fails to
-    /// bind and stops without anybody pressing anything here. A row written from
-    /// that port is stale the moment either moves, and the pane has no other way
-    /// to find out.</para>
-    ///
-    /// <para>On whatever thread raised it, which is a thread pool thread whenever
-    /// a bind or a release produced it. A renderer subscribing to this has to
-    /// marshal — the same contract <c>McpServerWorker.Changed</c> carries, because
-    /// this is very often that event forwarded.</para>
-    ///
-    /// <para>A host with nothing behind it declares this and never raises it. It
-    /// is not a promise that anything ever changes; it is the only way to hear
-    /// about it when something does.</para>
+    /// Raised when something outside this pane changed what a listing would answer, such as this
+    /// machine's MCP server port or listener. Raised on whatever thread produced it, often the thread
+    /// pool, so a renderer marshals; a host with nothing behind it never raises it.
     /// </summary>
     event Action? Changed;
 }

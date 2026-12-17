@@ -8,26 +8,11 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Work's <see cref="IDevbookReferenceResolver"/> with a task's Brain notes answered
-/// from the owner's own Brain (local ADR 0053 §2 and §3).
-/// <para>
-/// The repository resolver answers every reference first and leaves each
-/// <c>#brain:</c> one <see cref="DevbookReferenceState.Unverified"/>, never looking it
-/// up in a repository's devbook. This decorator then reads the Brain's database once
-/// for the list and answers those: <see cref="DevbookReferenceState.Page"/> or
-/// <see cref="DevbookReferenceState.Chapter"/> titled as the Brain titles it, or
-/// <see cref="DevbookReferenceState.UnknownPage"/> where this Brain holds no such
-/// note. No Brain set, no database yet, or one that will not answer leaves them
-/// unverified: nobody could look, which is how a reader who is not the Brain's owner
-/// sees the reference.
-/// </para>
-/// <para>
-/// The picker's targets are the repository's alone. A Brain note is typed, as an
-/// address; offering the Brain in a list of a repository's chapters would mix the two
-/// scopes ADR 0027 keeps apart.
-/// </para>
-/// </summary>
+/// <summary>Work's <see cref="IDevbookReferenceResolver"/> with a task's <c>#brain:</c> references answered from the owner's own Brain (local ADR 0053 §2 and §3):
+/// <see cref="DevbookReferenceState.Page"/> or <see cref="DevbookReferenceState.Chapter"/>, or <see cref="DevbookReferenceState.UnknownPage"/> where this Brain holds
+/// no such note. No Brain, no database, or one that will not answer leaves them <see cref="DevbookReferenceState.Unverified"/>, as a non-owner sees them.</summary>
+/// <remarks>Decorates the repository resolver, which leaves every <c>#brain:</c> reference unverified. The picker offers the repository's targets alone,
+/// keeping the two scopes apart (local ADR 0027).</remarks>
 public sealed class BrainDevbookReferenceResolver : IDevbookReferenceResolver
 {
     private readonly IDevbookReferenceResolver _repositories;

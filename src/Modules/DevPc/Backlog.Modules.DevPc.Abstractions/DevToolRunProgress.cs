@@ -20,16 +20,11 @@ public enum DevToolRunStepState
     Failed
 }
 
-/// <summary>
-/// One tool's place in a run that is still going: what it is, which version it is
-/// being taken from and to, where it stands, and — once it has finished — how long
-/// it took and, for a failed step, what the port said about it.
-/// </summary>
-/// <param name="Key">The row's catalog key, so the pane can put a failure back on
-/// the row it belongs to.</param>
+/// <summary>One tool's place in a run that is still going: what it is, the versions it is taken
+/// from and to, where it stands, and once finished its duration and any failure.</summary>
+/// <param name="Key">The row's catalog key, so the pane can put a failure back on the row it belongs to.</param>
 /// <param name="Name">The row's display name, as it read when the run started.</param>
-/// <param name="FromVersion">The version the machine had, or <see langword="null"/>
-/// for an install.</param>
+/// <param name="FromVersion">The version the machine had, or <see langword="null"/> for an install.</param>
 /// <param name="ToVersion">The version the step is taking it to.</param>
 /// <param name="State">Where the step stands.</param>
 public sealed record DevToolRunQueueItem(

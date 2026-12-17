@@ -6,18 +6,11 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>
-/// What <see cref="DevToolService.CatalogOnly"/> answers with: the tools port
-/// read out of the catalog JSON and nothing else.
-/// <para>The web harness's configuration of the one adapter, and not a second
-/// implementation of the port — <see cref="DevToolService"/> hands every call
-/// here when it was composed this way. Everything it answers comes from files,
-/// so the half of the pane a browser is slowest to reach is the half a test can
-/// pin in milliseconds.</para>
-/// <para>It implements the port itself, internally, so the compiler checks
-/// that this configuration answers every member of it — the check the harness's
-/// own class used to get for free. <c>CatalogOnlyDelegationTests</c> checks the
-/// other half: that <see cref="DevToolService"/> forwards every member here.</para>
+/// What <see cref="DevToolService.CatalogOnly"/> answers with: the tools port read out of the
+/// catalog JSON and nothing else — the web harness's configuration of the one adapter, to which
+/// <see cref="DevToolService"/> forwards every call (<c>CatalogOnlyDelegationTests</c>).
 /// </summary>
+/// <remarks>It implements the port itself so the compiler checks it answers every member.</remarks>
 // Not a settings store: its JSON catch guards catalog edits, so JsonFileStore<T> does not apply.
 internal sealed class CatalogOnlyDevTools : IDevToolService
 {
@@ -424,18 +417,9 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     }
 
     /// <summary>
-    /// One application row of every shape the pane can draw.
-    ///
-    /// <para>This is the harness earning its keep. The desktop head is a MAUI
-    /// window that no browser driver can reach, so every application branch the
-    /// pane grew — an update, an install, a package the machine has to be given by
-    /// hand, a checklist item that answers yes, one that answers no, one that can
-    /// fix itself, and a tick nothing can check — is validated here or nowhere.
-    /// A shorter list would be a shorter QA pass, not a smaller harness.</para>
-    ///
-    /// <para>The versions are real ones, and the notes are the catalog's real
-    /// notes, because a sample that reads as sample data teaches a reader nothing
-    /// about how the row will look on the day it matters.</para>
+    /// One application row of every shape the pane can draw, with real versions and notes: no
+    /// browser driver reaches the MAUI desktop head, so each application branch is validated here
+    /// or nowhere.
     /// </summary>
     private IEnumerable<DevToolInfo> SampleApplications()
     {
@@ -586,35 +570,12 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     }
 
     /// <summary>
-    /// One MCP server row, of either mechanism the array holds.
-    ///
-    /// <para>The versions still come out of the catalog — nothing here starts a
-    /// process — but only for a server that ships as a .NET tool, because that is
-    /// the only kind those two properties are about. A server registered by the
-    /// command it declares reports the command line where the installed version
-    /// goes, the way the desktop head lets a command stand in for a registration's
-    /// version, and keeps the no-version dash opposite it: there is nothing
-    /// published for it to be behind, and a second copy of its own command line
-    /// there would make the row read as up to date about a lookup nobody
-    /// performed.</para>
-    ///
-    /// <para>An entry with no .NET tool and no command either — <c>manual</c>, or a
-    /// <c>packageId</c> entry naming a mechanism this build does not know — has no
-    /// command line to stand in, so it keeps the no-version dash on both sides.
-    /// That is the marker the pane already reads as "there is deliberately nothing
-    /// here", where an empty string is a cell that looks like it broke; the desktop
-    /// head answers the same shape the same way, and the two have to agree or the
-    /// browser copy of this pane stops being worth looking at.</para>
-    ///
-    /// <para>And the third shape: a server reached over HTTP, which reports the
-    /// URL <em>exactly as the catalog spells it</em>. Nothing is expanded here and
-    /// nothing ever will be. This harness composes no <c>IMcpEndpointSource</c> —
-    /// it has no MCP settings, no listener and no port to answer with — and one
-    /// that resolved <c>${BACKLOG_MCP_TOKEN}</c> would have to mint a token, which
-    /// is to say write a credential to a machine from a development host. So the
-    /// placeholders stay on screen, which is also the honest thing for the row to
-    /// show: they are what is in the file.</para>
+    /// One MCP server row, answered as the desktop head answers the same shape: a .NET tool's
+    /// versions from the catalog; a command server's command line opposite the no-version dash;
+    /// a dash on both sides for one with neither; an HTTP server's URL exactly as the catalog spells it.
     /// </summary>
+    /// <remarks>Placeholders stay unexpanded: this harness composes no <c>IMcpEndpointSource</c>, and
+    /// resolving <c>${BACKLOG_MCP_TOKEN}</c> would mint a credential from a development host.</remarks>
     private static DevToolInfo McpServer(JsonNode node, DevToolMcpServer server)
     {
         var enabled = server.Enabled;
@@ -655,7 +616,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         // repeating it would be the same fact twice — and its version columns
         // would be the invented version the row above is careful not to have. An
         // HTTP server's registration is a genuinely separate thing from the URL
-        // that reaches it, which is exactly what the guard used to hide.
+        // that reaches it, so it gets its own state.
         if ((server.Installable || http) && hosts.HasFlag(DevToolHosts.Claude)
             && DevToolConfiguration.McpRegistrationSection(node) is { } claude)
         {
@@ -725,7 +686,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         // And the same for the switch beside it. A catalog row arrives here with
         // the override already merged in, so this agrees with what it was passed;
         // a sample row would otherwise be re-seeded from its literal on every
-        // read, which is the whole of what Disable used to do.
+        // read, undoing Disable.
         var wanted = _enabled.TryGetValue(key, out var chosen) ? chosen : enabled;
 
         // The seeded status says what was found, and that stays true when the

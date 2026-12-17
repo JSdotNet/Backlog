@@ -47,11 +47,8 @@
     what is in one.
 
     Three states, not two. "There is no catalog file" and "the catalog is empty"
-    used to render the same sentence and the same nothing-to-do, which made a
-    fresh machine a dead end: the one act that would have helped — write the
-    catalog — was not on the screen. CatalogExists is what tells them apart, and
-    each gets the affordance that actually moves it on — two option cards, the
-    same arrangement for both (plan +system-tools-redesign, step 4).
+    are told apart by CatalogExists, and each gets the affordance that actually
+    moves it on — two option cards, the same arrangement for both.
 
     And a fourth while an Update all runs (step 4 again): the header says
     "Updating" and counts the steps, a progress bar sits under it, a "This run"
@@ -1223,19 +1220,9 @@
     }
 
     /// <summary>
-    /// Where a row stands.
-    ///
-    /// <para>Switched off comes first: a row this machine has said it does not
-    /// want wants nothing, whatever it reports. Then the two shapes with no version
-    /// to compare — a row confirmed by hand, a marketplace — and then the version
-    /// rows, where a drifted registration is an update like a newer version is:
-    /// both are a press of the row's one verb away from matching the catalog.</para>
-    ///
-    /// <para>Wider than the rule before the tabs, which counted only a row with an
-    /// Update or an Install to press. A row that is missing is missing whether or not
-    /// anything here can install it — an install by hand, a server registered by a
-    /// command, a checklist probe that found nothing — and a Needs action that hid it
-    /// would hide the one row somebody has to go and do.</para>
+    /// Where a row stands (.devbook/domain/dev-pc-management/requirements.md#requirement-each-kind-tab-counts-the-entries-that-need-action):
+    /// switched off first, whatever it reports; then a row confirmed by hand and a marketplace; then
+    /// the version rows, where a drifted registration is an update. Missing counts whether or not anything can install it.
     /// </summary>
     private static ToolState StateOf(DevToolInfo tool) => tool switch
     {
@@ -1495,7 +1482,7 @@
             <td class="tools-inventory__actions-cell">
                 @* The grid the three slots sit in is an element inside
                    the cell rather than the cell itself: a `td` carrying
-                   `display: grid` is no longer a table-cell box, so it
+                   `display: grid` is not a table-cell box, so it
                    loses the row's vertical alignment and has the
                    library's bottom rule drawn around the grid instead of
                    at the row's edge. The same reasoning the library
@@ -1736,21 +1723,9 @@
     public void Dispose() => DevTools.Changed -= OnToolsChanged;
 
     /// <summary>
-    /// Something outside this pane changed what a listing would answer, so the
-    /// listing is taken again.
-    ///
-    /// <para><c>InvokeAsync</c> is not optional: the raise arrives on whatever
-    /// thread the MCP worker's bind or release finished on, which is a thread pool
-    /// thread. And <c>StateHasChanged</c> is explicit for the other half of the
-    /// same reason — this is not a component event callback, so Blazor does not
-    /// render for free at the end of it.</para>
-    ///
-    /// <para>The guard is load-bearing rather than hygiene. Registering this
-    /// machine's own server mints a token when it has none, and minting raises
-    /// this very event from inside the apply that is still running — so without
-    /// the guard, pressing Re-register on a fresh machine starts a full listing
-    /// (winget, <c>dotnet tool list</c>, a dozen <c>claude</c> calls) in the middle
-    /// of the registration it was asked for.</para>
+    /// Something outside this pane changed what a listing would answer, so the listing is taken
+    /// again, through <c>InvokeAsync</c> and an explicit <c>StateHasChanged</c>, as it arrives on a
+    /// thread-pool thread. The guard matters: registering mints a token, which raises this mid-apply.
     /// </summary>
     private void OnToolsChanged() => _ = InvokeAsync(async () =>
     {
@@ -1911,27 +1886,9 @@
     }
 
     /// <summary>
-    /// What a row says when there is nothing to press.
-    ///
-    /// <para>Six answers rather than the two it started with. "Up to date" used to
-    /// cover every row without an update button, which put it beside "not
-    /// installed" on enabled tools the machine did not have, and beside "unknown"
-    /// on tools whose version lookup had failed. Neither of those is a tool that
-    /// is up to date.</para>
-    ///
-    /// <para>The two newest arms are what applications brought. A checklist row
-    /// has no version on either side, so every version-shaped answer is a claim
-    /// about nothing — "Version unknown" was true and useless, because the row
-    /// never had one to look up. And a row with no mechanism behind it is not a
-    /// row that failed; it is one somebody has to go and do, which is a different
-    /// sentence and a different afternoon.</para>
-    ///
-    /// <para>And the newest is the MCP server that is not a .NET tool. "Install by
-    /// hand" would be the wrong afternoon entirely for it: nobody is going to
-    /// install anything, because the catalog registers it by the command it
-    /// declares. What the row is short of is a package, and the status beside it
-    /// says whether that is by design or because the mechanism it named is one
-    /// this build has never heard of.</para>
+    /// What a row says when there is nothing to press: "Up to date" only for a tool that is. A
+    /// checklist row says no version-shaped answer; a row with no mechanism is one to do by hand; an
+    /// MCP server that is not a .NET tool is registered by its command, not installed.
     /// </summary>
     private static string ActionNote(DevToolInfo tool) => tool switch
     {
@@ -2021,17 +1978,10 @@
     private void Reveal(ToolGroup group) => _revealed.Add(group.Key);
 
     /// <summary>
-    /// The rows a group's table draws. Under All, a group with work and rows that
-    /// are up to date lists its work and holds the up-to-date rows back behind one
-    /// button, until that button is pressed; then the work first and the rest
-    /// after it, so pressing it adds rows under the ones already read rather than
-    /// shuffling them. Under Needs action the toolbar has already narrowed the
-    /// rows to the work, and a group with no work has nothing to hold back.
-    ///
-    /// <para>Only a row that is up to date is held back. A row switched off here,
-    /// or one whose version nothing could look up, is not outstanding and is not
-    /// up to date either — the button's "more up to date" would be untrue of it,
-    /// so it stays on show after the work.</para>
+    /// The rows a group's table draws
+    /// (.devbook/domain/dev-pc-management/requirements.md#requirement-an-open-group-shows-its-work-before-what-matches):
+    /// the work first, then the rest, so a reveal adds rows under the ones already read. Only an
+    /// up-to-date row is held back; a switched-off or unknown one stays on show after the work.
     /// </summary>
     private IReadOnlyList<DevToolInfo> RowsShown(string tabId, ToolGroup group)
     {
@@ -2225,17 +2175,11 @@
     }
 
     /// <summary>
-    /// Runs one of the pane's runs and, once it has finished, keeps it as this
-    /// machine's last run so the Last run card survives a restart.
-    ///
-    /// <para>Written after the port answers and never before: a run still going
-    /// is not a last run, and an app closed mid-run leaves the previous record
-    /// standing rather than half of this one.</para>
+    /// Runs one of the pane's runs and, once the port has answered, keeps it as this machine's last
+    /// run (.devbook/domain/dev-pc-management/domain.md#last-tool-run).
     /// </summary>
-    /// <param name="tool">The row a single Update or Install acted on — its one
-    /// step is read off the row as it stood before the run. Null for an Update all,
-    /// whose steps the port reports, and for a Clear stale cache, which touches no
-    /// tool.</param>
+    /// <param name="tool">The row a single Update or Install acted on, its step read off the row as it
+    /// stood before the run; <see langword="null"/> for an Update all or a Clear stale cache.</param>
     private async Task<DevToolActionResult> RecordRunAsync(
         DevToolRunKind kind,
         Func<Task<DevToolActionResult>> run,
@@ -2539,7 +2483,7 @@
         };
 
         // The fields the other kind filled in are not this kind's fields, and a
-        // stale error under a field that is no longer on screen would reappear
+        // stale error under a field that has left the screen would reappear
         // over whichever field takes its place.
         _draftIdError = null;
         _draftSourceError = null;
@@ -2845,19 +2789,11 @@
     }
 
     /// <summary>
-    /// The four catalog edits — and the two cache deletes, which are edits to the
-    /// machine rather than the catalog but want exactly this — run the same way:
-    /// hold the busy key, call the port, put whatever it says on the status line,
-    /// and re-read only when it worked.
-    ///
-    /// <para>Only on success, deliberately. A refresh after a failed edit would
-    /// replace the reason it failed with the ordinary "showing tools from ..."
-    /// line, which is the one moment that line is worth less than what it
-    /// overwrites.</para>
+    /// The four catalog edits and the two cache deletes run the same way: hold the busy key, call the
+    /// port, put its answer on the status line, and re-read only on success, so a failure's reason stays.
     /// </summary>
-    /// <param name="keepMessage">Whether the edit's own answer stays on the status line
-    /// after a re-read that worked — for an edit whose answer carries more than "done".
-    /// A re-read that failed still says so instead.</param>
+    /// <param name="keepMessage">Whether the edit's own answer stays on the status line after a re-read
+    /// that worked; a re-read that failed still says so instead.</param>
     private async Task<bool> RunCatalogEditAsync(string busyKey, Func<Task<DevToolActionResult>> edit, bool keepMessage = false)
     {
         _toolActionKey = busyKey;

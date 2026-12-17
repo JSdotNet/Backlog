@@ -7,19 +7,10 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IInboxEventTarget"/> port over Events' published
-/// <see cref="IKnowledgeEvents"/>: an item routed To Event becomes a Spotted knowledge
-/// event (<c>.devbook/domain/inbox/features.md#route-to-event</c>).
-/// <para>
-/// Here rather than in either module, because neither context may see the other.
-/// The route is offered while <see cref="EventsFeatures.Events"/> is on — Events'
-/// key, which the Inbox cannot name. With no Events composed, or no feature settings
-/// to ask, it is not offered, the flag's off answer.
-/// </para>
-/// <para>
-/// The item's link is the event's link. The watched page picks the series and its
-/// title names a new one; which series that is, is Events' to decide.
-/// </para>
+/// Answers the Inbox's <see cref="IInboxEventTarget"/> port over Events' published <see cref="IKnowledgeEvents"/>: an
+/// item routed To Event becomes a Spotted knowledge event (<c>.devbook/domain/inbox/features.md#route-to-event</c>).
+/// Offered while <see cref="EventsFeatures.Events"/> is on, a key the Inbox cannot name; with no Events or no feature
+/// settings, not offered. The item's link is the event's link; which series it joins is Events' to decide.
 /// </summary>
 internal sealed class InboxEventTarget(IKnowledgeEvents? events = null, IAppFeatureSettings? features = null) : IInboxEventTarget
 {

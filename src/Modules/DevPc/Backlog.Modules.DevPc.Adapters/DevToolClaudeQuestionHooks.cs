@@ -6,28 +6,12 @@ using Backlog.Modules.DevPc.Abstractions;
 namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>
-/// The question relay's five hooks (local ADR 0041), installed beside the user-scope
-/// <c>backlog</c> MCP server registration in Claude's <c>settings.json</c>.
-///
-/// <para>The hooks go wherever the server is registered and nowhere else, so a session
-/// that cannot reach Backlog never runs a hook that asks it. They are installed at user
-/// scope only, by this class, driven by the Dev PC catalog's <c>backlog</c> row. This
-/// repository's <c>.mcp.json</c> registration installs none: user-scope hooks already fire
-/// in it, and repository entries would fire for every contributor, CI run and sub-agent,
-/// failing wherever no release Backlog is installed.</para>
-///
-/// <para>The file is the person's whole Claude configuration — permissions, plugins, their
-/// own hooks — so, like <see cref="DevToolClaudeDesktopConfig"/>, everything here edits the
-/// document it read and puts back only what it owns. An entry is ours when its command runs
-/// an <c>ask-backlog.mjs</c> script in the entry's mode, wherever that script lives: the
-/// <c>$LOCALAPPDATA</c> form earlier installs wrote, a release build's path or a Debug
-/// build's. Nothing else is touched.</para>
-///
-/// <para>The Debug and release apps share the one user-scope <c>settings.json</c>, so the
-/// build that installs last owns the hooks: its install rewrites every one of ours to its own
-/// script rather than adding a second set, which would have two Backlogs register every
-/// question.</para>
+/// The question relay's five hooks, installed beside the user-scope <c>backlog</c> MCP server
+/// registration in Claude's <c>settings.json</c> and nowhere else (local ADR 0041 §4).
 /// </summary>
+/// <remarks>The file is the person's whole Claude configuration, so this edits the document it read
+/// and puts back only the entries whose command runs an <c>ask-backlog.mjs</c> in the entry's mode,
+/// wherever it lives. The build that installs last rewrites them all to its own script.</remarks>
 public static partial class DevToolClaudeQuestionHooks
 {
     /// <summary>The Claude server name whose registration carries the hooks.</summary>
@@ -198,8 +182,7 @@ public static partial class DevToolClaudeQuestionHooks
     /// </summary>
     /// <param name="path">Claude's user-scope <c>settings.json</c>.</param>
     /// <param name="install">Whether to install the hooks, or remove them.</param>
-    /// <param name="scriptPath">The absolute path of the installing build's own script, which
-    /// every installed command names.</param>
+    /// <param name="scriptPath">The absolute path of the installing build's own script, which every installed command names.</param>
     /// <param name="ct">Cancels the read and the write.</param>
     public static async Task<DevToolActionResult> ApplyAsync(string path, bool install, string scriptPath, CancellationToken ct = default)
     {
@@ -343,7 +326,7 @@ public static partial class DevToolClaudeQuestionHooks
     }
 
     /// <summary>Whether a handler runs an <c>ask-backlog.mjs</c> script — in any folder,
-    /// quoted or not, the old <c>$LOCALAPPDATA</c> form included — in the entry's mode.</summary>
+    /// quoted or not, a <c>$LOCALAPPDATA</c> form included — in the entry's mode.</summary>
     private static bool IsOurs(JsonNode? handler, Entry entry) =>
         handler is JsonObject candidate
         && candidate["command"] is JsonValue command

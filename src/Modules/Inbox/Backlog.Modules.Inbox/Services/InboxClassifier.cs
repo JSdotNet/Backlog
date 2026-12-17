@@ -8,28 +8,9 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// The Classification domain service's suggestions: the tags, repositories and
-/// destination an open item looks like it wants, each with the reason it was
-/// proposed.
-/// <para>
-/// Only ever proposals. Nothing here writes to the item; the pane shows each one
-/// as a chip the reader accepts or turns down, and a suggestion turned down is
-/// recorded on the item (<see cref="InboxItem.DismissSuggestion"/>) and left out
-/// from then on. A heuristic, deterministic and named as one — like
-/// <see cref="ContentKindDetector"/> — because a suggestion the reader can see the
-/// reason for is one they can trust or dismiss at a glance.
-/// </para>
-/// <list type="bullet">
-/// <item><b>Tags.</b> A <c>#word</c> written in the title or body, and any tag
-/// the backlog already files entries under that the text mentions as a whole
-/// word — so a capture about "sync" is offered the backlog's own <c>#sync</c>
-/// rather than a new spelling of it.</item>
-/// <item><b>Repositories.</b> Every repository a routing rule names whose pattern
-/// the item matches, in the order the rules are written.</item>
-/// <item><b>Destination.</b> One: archive for a newsletter, the backlog for an
-/// item already assigned a repository or a note of the reader's own, and
-/// the Brain for collected material.</item>
-/// </list>
+/// The Classification domain service's suggestions — the tags, repositories and destination an open item looks
+/// like it wants, each with its reason (.devbook/domain/inbox/domain.md#classification). Only ever proposals,
+/// deterministic and named as a heuristic, so the reader can trust or dismiss one at a glance.
 /// </summary>
 internal static partial class InboxClassifier
 {

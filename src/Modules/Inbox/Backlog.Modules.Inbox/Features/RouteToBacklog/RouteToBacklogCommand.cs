@@ -6,20 +6,12 @@ using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Features.RouteToBacklog;
 
-/// <summary>Turns an item into backlog entries — one per assigned repository, or
-/// one untargeted entry — and records where they went. <c>ItemTriaged</c> with
-/// the route set to Tasks, realised as a call on
-/// <see cref="IInboxBacklogTarget"/> rather than an event.
-/// <paramref name="EntryType"/> is the kind of entry to make, one of
-/// <see cref="InboxEntryTypes.All"/> compared case-insensitively, or
-/// null for a task. <paramref name="Schedule"/> is the due date and My Day
-/// chosen beside Move to backlog, given to every entry; null for neither.
-/// <paramref name="DoneNow"/> is the Done now decision (local ADR 0054): one
-/// entry, made Done and ticked today, however many repositories the item names —
-/// the work is already over, so there is nothing to fan out.
-/// <paramref name="WaitingFor"/> is the Waiting for decision (local ADR 0054 §4):
-/// the plain route, every entry made with who it waits on and the optional
-/// follow-up date.</summary>
+/// <summary>Turns an item into backlog entries — one per assigned repository, or one untargeted entry — and
+/// records where they went (.devbook/domain/inbox/features.md#route-to-tasks).
+/// <paramref name="EntryType"/> is one of <see cref="InboxEntryTypes.All"/>, case-insensitive, or null for a task.
+/// <paramref name="Schedule"/> is the due date and My Day given to every entry; null for neither.
+/// <paramref name="DoneNow"/> is Done now: one entry, made Done and ticked today (local ADR 0054).
+/// <paramref name="WaitingFor"/> is Waiting for: every entry made with who it waits on (local ADR 0054 §4).</summary>
 public sealed record RouteToBacklogCommand(
     Guid Id,
     string? EntryType = null,
@@ -51,7 +43,7 @@ public sealed record RouteToBacklogCommand(
 /// the entry. Read at route time rather than copied onto the kept item when the
 /// duplicate was archived: only a note changes after it is captured
 /// (<c>domain.md#content-kind</c>), and the restore that undoes the archive
-/// clears the link, so an undone attach is simply no longer carried.
+/// clears the link, so an undone attach is simply not carried.
 /// </para>
 /// </summary>
 public sealed class RouteToBacklogCommandHandler(
@@ -138,15 +130,9 @@ public sealed class RouteToBacklogCommandHandler(
         AttachedTo(kept.Id, await items.ListAsync(cancellationToken).ConfigureAwait(false));
 
     /// <summary>
-    /// The captures archived as duplicates of <paramref name="keptId"/>, at any
-    /// distance, oldest capture first. Archiving names the root only for the
-    /// item archived; a kept item archived later as another's duplicate keeps
-    /// its own duplicates pointing at it, so the links are walked down from the
-    /// root — every archived item whose chain reaches it. A seen-set stops a
-    /// loop only a hand-edited store could hold, as the archive's own root walk
-    /// does. A link to a task is not a duplicate of an item and is not followed.
-    /// Shared with the batch route, so the kept item carries them whichever way
-    /// it leaves.
+    /// The captures archived as duplicates of <paramref name="keptId"/>, at any distance, oldest capture first.
+    /// Walked down from the root, since a kept item archived later keeps its own duplicates pointing at it;
+    /// a seen-set stops a loop only a hand-edited store could hold, and a link to a task is not followed.
     /// </summary>
     internal static IReadOnlyList<InboxAttachedDuplicateDto> AttachedTo(Guid keptId, IReadOnlyList<InboxItem> all)
     {

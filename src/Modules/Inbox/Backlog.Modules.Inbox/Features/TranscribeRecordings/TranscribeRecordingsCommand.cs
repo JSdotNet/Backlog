@@ -13,43 +13,13 @@ namespace Backlog.Modules.Inbox.Features.TranscribeRecordings;
 public sealed record TranscribeRecordingsCommand(Guid NoteId);
 
 /// <summary>
-/// A note's recordings, from download to removal (local ADR 0049), kept as the write-back
-/// a later transcriber meets: nothing calls it while no transcriber is bound and a
-/// download queues nothing (local ADR 0083 §2). Each recording whose
-/// sha256 this desktop has not transcribed is sent, once downloaded, to the transcriber;
-/// the note is read again after it answers, <c>## Transcript</c> and <c>## Summary</c> are
-/// appended to that body, the recording is taken off the note in the same save, the
-/// sha256 is recorded with the sections written, and the recording's copy on this machine
-/// is deleted — best effort, since the record alone keeps it from being sent again.
-/// <para>
-/// <b>Never on failure.</b> A refused part, a failed summary, a file that cannot be read,
-/// a failed save, no transcriber configured, or a file not downloaded yet leaves the body
-/// and the file as they were and marks nothing transcribed, so the next request tries
-/// again and the recording still plays.
-/// </para>
-/// <para>
-/// <b>At most three attempts.</b> A refused part, a failed summary, a file that cannot be
-/// read, or a failed save counts one attempt in the file's failure record; no transcriber
-/// configured and a file not downloaded yet count none, because nothing was tried. After
-/// the third the file is not sent again, and a success removes the record. This is a
-/// budget per file across take-ups, not a retry loop: a transcriber keeps guideline
-/// ADR 0015's transient retry per call, and answers one
-/// <c>inbox.transcription.failed</c> for every cause, so a machine offline for three
-/// take-ups parks the file as a wrong deployment does — the cost ADR 0049 accepts.
-/// </para>
-/// <para>
-/// <b>A recording already transcribed is repaired, not sent.</b> A phone edit made on the
-/// body before the transcript can arrive later and name the file again or drop the
-/// sections (ADR 0025's whole-note merge). For a file whose sha256 is recorded, the kept
-/// sections are appended again when the body lacks them, and the file is removed again.
-/// </para>
-/// <para>
-/// One recording at a time, in the note's order, so a rolled-over recording's parts append
-/// in order: the second file to be written gets <c>## Transcript (part 2)</c>, and a file
-/// that cannot be written yet holds back the files after it. Answers how
-/// many recordings it wrote or repaired; it never fails, because a background caller has
-/// nobody to tell.
-/// </para>
+/// A note's recordings, from download to removal (local ADR 0049 §1), kept as the write-back a later
+/// transcriber meets: nothing calls it while no transcriber is bound (local ADR 0083 §2). A recording whose
+/// sha256 is not yet transcribed is sent; the note is read again after the answer, the sections appended,
+/// the recording taken off in the same save, the sha256 recorded and the local copy deleted, best effort.
+/// A failure changes nothing and counts toward the three-attempt budget per file; a recording already
+/// transcribed is repaired, not sent. One recording at a time, in the note's order. Answers how many it
+/// wrote or repaired; never fails, because a background caller has nobody to tell.
 /// </summary>
 public sealed partial class TranscribeRecordingsCommandHandler(
     IInboxItemRepository items,
@@ -176,7 +146,7 @@ public sealed partial class TranscribeRecordingsCommandHandler(
         }
     }
 
-    /// <summary>Deletes the recording's copy on this machine once the note no longer names it.
+    /// <summary>Deletes the recording's copy on this machine once the note does not name it.
     /// Best effort, for the reason clearing the failure record is: the transcript is written and
     /// recorded, and a file left behind costs disk space, not a second transcription.</summary>
     private async Task RemoveLocalCopyAsync(string? localPath, Guid recordingId, Guid noteId, CancellationToken cancellationToken)

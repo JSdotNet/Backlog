@@ -2,18 +2,9 @@ using System.Globalization;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The Brain notes whose <c>review</c> date has come (local ADR 0054 §6 and §8,
-/// <c>.devbook/domain/brain/domain.md#knowledge-note</c>): the date a note's top
-/// <c>meta</c> block names for the weekly review to look at it again. Read from the
-/// Brain's own database in the owner's app storage, like <see cref="IBrainTaskLinks"/>,
-/// and never written: no writer of the Brain adds or changes the field.
-/// <para>
-/// With no Brain set, or no database built for it yet, the answer is
-/// <see cref="BrainReviewsDue.None"/> — the same answer as a Brain where no review
-/// date has come.
-/// </para>
-/// </summary>
+/// <summary>The Brain notes whose <c>review</c> date has come, read from the Brain's own database and never written.
+/// With no Brain set, or no database built yet, the answer is <see cref="BrainReviewsDue.None"/>.</summary>
+/// <remarks>Term: .devbook/domain/brain/domain.md#knowledge-note; local ADR 0054 §6 and §8.</remarks>
 public interface IBrainReviewDates
 {
     /// <summary>

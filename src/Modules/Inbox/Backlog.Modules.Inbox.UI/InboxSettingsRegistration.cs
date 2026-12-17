@@ -4,18 +4,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backlog.Modules.Inbox.UI;
 
-/// <summary>
-/// Puts the Inbox's page on the settings screen.
-/// </summary>
+/// <summary>Puts the Inbox's page on the settings screen.</summary>
 /// <remarks>
-/// <para>
-/// An extension method: whether a host's settings screen carries the Inbox is the host's decision, and
-/// the shell knows the page only as the <see cref="SettingsSection"/> this adds.
-/// </para>
-/// <para>
-/// Offered with no feature key: the Inbox is always on, so the menu never marks
-/// the page Off.
-/// </para>
+/// An extension method, as whether a host's settings screen carries the Inbox is the host's decision; the shell knows
+/// the page only as the <see cref="SettingsSection"/> this adds. No feature key: the Inbox is always on.
 /// </remarks>
 public static class InboxSettingsRegistration
 {

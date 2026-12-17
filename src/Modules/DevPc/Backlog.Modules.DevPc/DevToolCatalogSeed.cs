@@ -4,22 +4,14 @@ using Backlog.Modules.DevPc.Abstractions;
 
 namespace Backlog.Modules.DevPc;
 
-/// <summary>
-/// Where each host keeps the manifest that says what it has installed.
-///
-/// <para>These are the files the hosts' own CLIs answer <c>plugin list</c>,
-/// <c>marketplace list</c> and <c>mcp get</c> out of. Reading them rather than
-/// running the CLIs is what lets a new catalog be written in one press, on a
-/// machine where one of the CLIs is missing, without a dozen processes.</para>
-/// </summary>
-/// <param name="CopilotConfig"><c>~/.copilot/config.json</c>, whose
-/// <c>installedPlugins</c> carries each Copilot plugin with where it came from.</param>
+/// <summary>Where each host keeps the manifest its CLI answers <c>plugin list</c>, <c>marketplace list</c>
+/// and <c>mcp get</c> from; read directly, so a catalog is written even where a CLI is missing.</summary>
+/// <param name="CopilotConfig"><c>~/.copilot/config.json</c>, whose <c>installedPlugins</c> carries each Copilot plugin with its source.</param>
 /// <param name="ClaudeInstalledPlugins"><c>~/.claude/plugins/installed_plugins.json</c>.</param>
 /// <param name="ClaudeKnownMarketplaces"><c>~/.claude/plugins/known_marketplaces.json</c>.</param>
 /// <param name="ClaudeSettings"><c>~/.claude/settings.json</c>, for <c>enabledPlugins</c>.</param>
 /// <param name="ClaudeUserConfig"><c>~/.claude.json</c>, for the user-scope <c>mcpServers</c>.</param>
-/// <param name="ClaudeDesktopConfigCandidates">Where Claude Desktop's config may be,
-/// in the order <see cref="DevToolClaudeDesktopConfig.ConfigPathCandidates"/> gives.</param>
+/// <param name="ClaudeDesktopConfigCandidates">Where Claude Desktop's config may be, in the order <see cref="DevToolClaudeDesktopConfig.ConfigPathCandidates"/> gives.</param>
 internal sealed record DevToolHostManifestPaths(
     string CopilotConfig,
     string ClaudeInstalledPlugins,
@@ -79,34 +71,14 @@ internal sealed record DevToolCatalogSeedResult(
 }
 
 /// <summary>
-/// Builds the first catalog for "Create from this machine" out of the hosts'
-/// own manifests.
-///
-/// <para>What goes in: every Copilot plugin with a source to install it from;
-/// every Claude plugin installed at user scope, folded into the Copilot entry of
-/// the same name when there is one; every Claude marketplace; every MCP server
-/// registered with Claude at user scope or with Claude Desktop. Each entry is
-/// written enabled as the host has it, so the first check after the write shows
-/// the machine as it already is.</para>
-///
-/// <para>What stays out, and why:</para>
-/// <list type="bullet">
-/// <item>Applications. Every application probe is read out of its catalog entry,
-/// so nothing can name an installed application before the entry exists.</item>
-/// <item>Claude plugins installed only at project scope. Those are one
-/// repository's choice, the same line local ADR 0012 §3 draws for MCP
-/// registrations.</item>
-/// <item>Copilot's own MCP servers. Nothing in the tools adapter registers an MCP
-/// server with Copilot, so an entry for one would be a row nothing acts on.</item>
-/// <item>Headers, environment values, and URLs or arguments that look like they
-/// carry a credential. They are where tokens live, and the catalog is a file
-/// meant to be shared.</item>
-/// <item>A marketplace kept in a local folder, whose path names this machine.</item>
-/// </list>
-///
-/// <para>Never throws for a manifest that is missing, unreadable or the wrong
-/// shape: that host contributes nothing and the result says so.</para>
+/// Builds the first catalog for "Create from this machine" out of the hosts' own manifests,
+/// each entry enabled as its host has it; what goes in and what stays out:
+/// .devbook/domain/dev-pc-management/context.md#system-tools.
 /// </summary>
+/// <remarks>No header, environment value, or URL or argument that looks like it carries a credential
+/// (.devbook/domain/dev-pc-management/requirements.md#requirement-a-catalog-created-from-this-machine-carries-no-secret),
+/// and no marketplace kept in a local folder, whose path names this machine. Never throws for a
+/// missing, unreadable or misshapen manifest: that host contributes nothing and the result says so.</remarks>
 internal static class DevToolCatalogSeed
 {
     private static readonly JsonDocumentOptions Lenient = new()

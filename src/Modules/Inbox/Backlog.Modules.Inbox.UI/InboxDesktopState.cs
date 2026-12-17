@@ -12,28 +12,11 @@ using Backlog.UI.Components.Selects;
 namespace Backlog.Modules.Inbox.UI;
 
 /// <summary>
-/// Drives the Inbox pane: the snapshot the module handed over, which slice of it
-/// is open, which row is chosen, which kinds are filtered in, which groups are
-/// folded and which side-menu row is being renamed. The same shape as
-/// <c>TasksDesktopState</c> — one object per window (or per circuit), a
-/// <see cref="Changed"/> event the pane re-renders on — and for the same reason:
-/// the shell draws the pane in one of two slots depending on which other panes
-/// are open, and moving slots re-mounts it. A selection held in the component
-/// would drop the moment triage opened the backlog beside it.
-/// <para>
-/// Everything that reads as a decision goes through <see cref="IInboxItems"/>
-/// and comes back as a reload: the module's snapshot is the truth, and this
-/// class never edits a DTO in place. What it owns is view state and the
-/// derivations a render needs — the rows of a slice, the counts on the side
-/// menu, the kind chips — computed here rather than in Razor so they can be
-/// asserted without a DOM.
-/// </para>
-/// <para>
-/// <see cref="Routed"/> is the one thing it says to anyone but the pane. Routing
-/// creates entries in another context, and the shell — which is allowed to see
-/// both — refreshes the Tasks pane on it. The Inbox itself never learns what a
-/// backlog row is.
-/// </para>
+/// Drives the Inbox pane: the module's snapshot, the open slice, the chosen row, the kind filter, folded groups and
+/// the row being renamed. One object per window, with a <see cref="Changed"/> event, as <c>TasksDesktopState</c> is,
+/// since moving slots re-mounts the pane. Every decision goes through <see cref="IInboxItems"/> and comes back as a
+/// reload; the derivations a render needs are computed here so they can be asserted without a DOM.
+/// <see cref="Routed"/> tells the shell to refresh the Tasks pane; the Inbox never learns what a backlog row is.
 /// </summary>
 public sealed class InboxDesktopState : IDisposable
 {
@@ -73,7 +56,7 @@ public sealed class InboxDesktopState : IDisposable
     private readonly HashSet<string> _kindFilter = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Which groups are folded shut. Open is the default, so the set
-    /// holds the exceptions — the same rule the old drawers kept.</summary>
+    /// holds the exceptions.</summary>
     private readonly HashSet<Guid> _collapsedGroups = [];
 
     /// <summary>The number of the latest reload asked for. A read that comes
@@ -190,19 +173,10 @@ public sealed class InboxDesktopState : IDisposable
 
     // --- Derived ------------------------------------------------------------
 
-    /// <summary>The rows of the open slice before the kind filter.
-    /// <para>
-    /// A list or the inbox: everything filed there that is neither archived nor
-    /// deferred, newest capture first. Routed items stay — the reader sees where
-    /// a thing went from the row it was on — and archived ones go, because
-    /// archived is the terminal state and a slice full of what was dismissed
-    /// would not be a queue. Deferred ones go to their own slice for the same
-    /// reason: put aside is the opposite of waiting.
-    /// </para>
-    /// <para>
-    /// The Deferred slice: every deferred item in every list, the soonest review
-    /// date first and the undated ones last — the order they will come back in.
-    /// </para></summary>
+    /// <summary>The rows of the open slice before the kind filter
+    /// (.devbook/domain/inbox/domain.md#slice). A list or the inbox: everything filed there neither archived nor
+    /// deferred, newest capture first, routed items kept so the reader sees where a thing went. The Deferred slice:
+    /// every deferred item, soonest review date first and undated ones last — the order they come back in.</summary>
     public IReadOnlyList<InboxItemDto> SliceItems =>
         DeferredSelected
             ? [.. Items
@@ -465,7 +439,7 @@ public sealed class InboxDesktopState : IDisposable
             .Select(name => new SelectorOption(name, name))];
 
     /// <summary>The alias a repository id is known by in Settings, or the id
-    /// itself when Settings no longer lists it.</summary>
+    /// itself when Settings does not list it.</summary>
     public string RepositoryAlias(string repoId) =>
         _gitHubSettings.Current.Repositories
             .FirstOrDefault(repository => string.Equals(repository.FullName, repoId, StringComparison.OrdinalIgnoreCase))
@@ -555,18 +529,9 @@ public sealed class InboxDesktopState : IDisposable
     }
 
     /// <summary>
-    /// Re-points every item still filed against a coordinate the registry
-    /// remembers renaming away — the Inbox's half of what the Tasks reconcile
-    /// pass does for entries on every start.
-    /// <para>
-    /// Here because a rename applied on another install reaches this one as a
-    /// record in the shared registry, not as a call into this module, and inbox
-    /// items do not travel by the sync service at all: nothing but this pass
-    /// would ever move them. Idempotent, like the rename it repeats — once no
-    /// item names the old id, every run is a pure read — and a store that will
-    /// not answer must not be the reason the inbox will not open, so a refusal
-    /// is left for the next start rather than surfaced.
-    /// </para>
+    /// Re-points every item still filed against a coordinate the registry remembers renaming away — the Inbox's half
+    /// of the Tasks reconcile pass on every start. Inbox items do not travel by sync, so nothing else would move them.
+    /// Idempotent, and a store that will not answer is left for the next start rather than surfaced.
     /// </summary>
     private async Task FollowRepositoryRenamesAsync()
     {
@@ -583,18 +548,9 @@ public sealed class InboxDesktopState : IDisposable
         }
     }
 
-    /// <summary>Re-reads the snapshot and keeps whatever view state still makes
-    /// sense against it: a selected item that has gone is deselected, a selected
-    /// list that was deleted falls back to the inbox.
-    /// <para>
-    /// Reloads are not serialised — the pane, the shell after a sync, and
-    /// every act on an item all ask, and nothing queues them — so the read is
-    /// numbered on the way out and its answer is dropped on the way back if a
-    /// later read has been asked for since. Without that, a slow read started
-    /// first and finished last would put its older snapshot over the newer one
-    /// already on screen, and a capture that had just arrived would vanish
-    /// until the next reload.
-    /// </para></summary>
+    /// <summary>Re-reads the snapshot and keeps whatever view state still makes sense against it: a selected item
+    /// that has gone is deselected, a deleted list falls back to the inbox. Reloads are not serialised, so each read is
+    /// numbered and an answer dropped when a later read was asked for since, lest an older snapshot overwrite a newer.</summary>
     public async Task ReloadAsync()
     {
         var version = ++_reloadVersion;
@@ -970,7 +926,7 @@ public sealed class InboxDesktopState : IDisposable
     /// Classification had anything to propose for it. Any reload makes every
     /// answer stale — a tag just added, a suggestion just turned down, a rule
     /// the backlog's tags now meet — for the reason <see cref="_suggestionsFor"/>
-    /// is cleared by one; the old answer stays on screen until the new one is
+    /// is cleared by one; the earlier answer stays on screen until the new one is
     /// in, so the marker does not flicker.</summary>
     private readonly Dictionary<Guid, (int Reload, bool Has)> _rowSuggestions = [];
 
@@ -1469,15 +1425,10 @@ public sealed class InboxDesktopState : IDisposable
     }
 
     /// <summary>
-    /// Waiting for (<c>w</c>, local ADR 0054 §4): routes the selected item as Move
-    /// to backlog does — one task per repository, with the due date and My Day
-    /// chosen beside it — every task waiting on <paramref name="who"/>, free
-    /// text, with the optional <paramref name="followUpOn"/> day to chase them.
-    /// Moves on, and undoes, as Move to backlog does. A blank who, or one holding
-    /// a backtick, is not sent: the dialog asking for it keeps its button off
-    /// until the name can be written. In triage the repositories ticked there are
-    /// written first, as triage's Move to backlog writes them, and the undo puts
-    /// back the ones the item had.
+    /// Waiting for (<c>w</c>, local ADR 0054 §4): routes the selected item as Move to backlog does, every task waiting on
+    /// <paramref name="who"/>, free text, with the optional <paramref name="followUpOn"/> day to chase them; moves on and
+    /// undoes as Move to backlog does. A blank who, or one holding a backtick, is not sent. In triage the ticked
+    /// repositories are written first, and the undo puts back the ones the item had.
     /// </summary>
     /// <returns>Whether the item was routed, so the dialog knows to close.</returns>
     public async Task<bool> WaitingForAsync(string who, DateOnly? followUpOn)
@@ -1623,7 +1574,7 @@ public sealed class InboxDesktopState : IDisposable
     /// render, so a Brain folder set a moment ago enables the button at once.</summary>
     public string? ToBrainUnavailableReason => _inbox.BrainUnavailableReason;
 
-    /// <summary>The test id of the toast a refused To Brain raises.</summary>
+    /// <summary>The test id of the toast raised when To Brain is refused.</summary>
     internal const string BrainErrorTestId = "inbox-brain-error";
 
     /// <summary>
@@ -1670,7 +1621,7 @@ public sealed class InboxDesktopState : IDisposable
     /// render, so switching the flag shows or withdraws the route at once.</summary>
     public bool ToEventOffered => _inbox.ToEventOffered;
 
-    /// <summary>The test id of the toast a refused To Event raises.</summary>
+    /// <summary>The test id of the toast raised when To Event is refused.</summary>
     internal const string EventErrorTestId = "inbox-event-error";
 
     // --- Triage, one item at a time ---------------------------------------------
@@ -1724,7 +1675,7 @@ public sealed class InboxDesktopState : IDisposable
     public int TriagePosition => SelectedItemId is { } id ? IndexOf(VisibleItems, id) : -1;
 
     /// <summary>Opens or leaves triage mode. Opening it on nothing, or on an
-    /// item no longer in the rows, starts at the first row still waiting for a
+    /// item not in the rows any more, starts at the first row still waiting for a
     /// decision; opening it on a routed row starts at the first waiting row
     /// after it — triage reads only what is still open.</summary>
     public void SetTriageMode(bool on)
@@ -2184,17 +2135,9 @@ public sealed class InboxDesktopState : IDisposable
     internal InboxUndoHistory UndoHistory => _undo;
 
     /// <summary>
-    /// Takes the newest decision back through the module, reloads, and selects
-    /// the item it brought back. Answers whether anything was taken back.
-    /// <para>
-    /// A refusal — the item changed since, or a route whose entry has started —
-    /// is toasted in the module's own words and the step is dropped, so the next
-    /// U reaches the decision before it. A way back that throws is the store
-    /// failing, not a refusal: the decision still stands, so it keeps its place
-    /// in the tally and goes back on top of the history for the next U to try
-    /// again, and the failure is toasted rather than thrown out of the key. In a
-    /// group, only the members that threw go back.
-    /// </para>
+    /// Takes the newest decision back through the module, reloads, and selects the item it brought back; answers
+    /// whether anything was taken back. A refusal is toasted and its step dropped; a way back that throws keeps its
+    /// step and tally for the next U (.devbook/domain/inbox/requirements.md#requirement-an-undo-that-fails-is-kept-for-the-next-u).
     /// </summary>
     public async Task<bool> UndoLatestAsync()
     {
@@ -2902,15 +2845,9 @@ public sealed class InboxDesktopState : IDisposable
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
-    /// One bulk act, end to end: sort the picked items into refused up front,
-    /// already there, and to be written; hand the last to the module's batch;
-    /// fold its refusals in; reload; and say what happened.
-    /// <para>
-    /// An item already at the value is not written, the skip-if-unchanged
-    /// the Tasks pane's bulk edit does: a save per item where nothing moved overstates the
-    /// count. An item refused — here or by its command — is named in the
-    /// sentence, so a batch that only partly landed never reads as a success.
-    /// </para>
+    /// One bulk act, end to end: sort the picked items into refused up front, already there, and to be written; hand the
+    /// last to the module's batch; fold its refusals in; reload; and say what happened. An item already at the value is
+    /// not written, so the count is not overstated; a refused item is named, so a partial batch never reads as a success.
     /// </summary>
     private async Task<InboxBulkOutcome> RunBulkAsync(
         string did,
@@ -3017,7 +2954,7 @@ public sealed class InboxDesktopState : IDisposable
         return -1;
     }
 
-    /// <summary>Drops every pick that is no longer on screen — archived, moved
+    /// <summary>Drops every pick that is not on screen any more — archived, moved
     /// away, filtered out — and keeps the rest. What a refresh does to the
     /// selection: it survives, less what left.</summary>
     private void PruneSelection()

@@ -4,19 +4,9 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IBacklogTagSource"/> port over Work's
-/// published <see cref="ITaskItems"/>: the words the backlog already files
-/// entries under, so the Inbox's picker can offer them.
-/// <para>
-/// Here beside <see cref="InboxBacklogTarget"/> and for its reason: the Inbox
-/// may not see Tasks, and this adapter may see both. The one translation it
-/// makes is which stored tags are words: a backlog entry's tag list carries a
-/// sigil for a person or a roadmap item and none for a general tag, and only
-/// the general ones are tags an inbox item can wear and routing will write —
-/// <see cref="InboxBacklogTarget.Compose"/> drops any tag that does not open
-/// with a letter, so offering one would offer a pick that vanishes on the way
-/// to the backlog.
-/// </para>
+/// Answers the Inbox's <see cref="IBacklogTagSource"/> port over Work's published <see cref="ITaskItems"/>: the words
+/// the backlog files entries under. Only general tags, without a sigil, since <see cref="InboxBacklogTarget.Compose"/>
+/// drops any tag that does not open with a letter.
 /// </summary>
 internal sealed class InboxBacklogTagSource(ITaskItems tasks) : IBacklogTagSource
 {

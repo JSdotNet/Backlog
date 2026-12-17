@@ -4,43 +4,11 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers <see cref="IBrainNoteLinkWriter"/> over the Brain folder the person
-/// picked (local ADR 0052): the link writer beside <see cref="BrainNoteWriter"/>,
-/// which only creates notes.
-/// <para>
-/// A link is read and written as bytes: the file is decoded as strict UTF-8, its
-/// byte order mark kept aside, edited by <see cref="BrainNoteLinks.Append"/>, and
-/// encoded back the same way, so every byte the edit does not touch is the byte
-/// that was read. A file that is not UTF-8 is refused rather than re-encoded. The
-/// new text goes to a dot-file beside the note — a dot-folder or dot-file is never
-/// indexed — and replaces the note in one move, so a write that fails leaves the
-/// note as it was. A value already present writes nothing.
-/// </para>
-/// <para>
-/// One link or move runs at a time: a second append to the same note — two
-/// tasks made from it at once — waits for the first rather than reading
-/// the file the first is about to replace. Just before the replace the note is
-/// read again, and one that changed since — a save from the pane, a sync — is
-/// refused rather than overwritten. That last check is best effort: a save that
-/// lands between it and the replace itself is not seen, since the pane does not
-/// take this writer's gate. Cancellation is thrown, never answered as a refusal,
-/// and leaves the note as it was.
-/// </para>
-/// <para>
-/// The archive move is one <see cref="File.Move(string, string, bool)"/> that never
-/// overwrites: the file's bytes are not read, so they cannot change. It moves the
-/// note into the area the conventions name the archive, keeping its path below the
-/// area it leaves; a Brain without one, a note already there, or a name already
-/// taken there is refused. Which note is a finished project's is the caller's to
-/// decide: the move takes any note outside the archive area.
-/// </para>
-/// <para>
-/// A note is named by its path relative to the Brain's root; one that leaves the
-/// root, is not a <c>.md</c> file, or is not there is refused. After a write or a
-/// move the source is told its content changed, as after a capture.
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainNoteLinkWriter"/> over the Brain folder the person picked (local ADR 0052): the link writer beside <see cref="BrainNoteWriter"/>.
+/// A note is named by its path relative to the Brain's root; one outside it, not <c>.md</c>, or not there is refused. Cancellation is thrown, never a refusal.</summary>
+/// <remarks>Bytes in, bytes out: strict UTF-8, BOM kept aside, edited by <see cref="BrainNoteLinks.Append"/>, written to a dot-file and moved over the note.
+/// One write at a time; a note changed since it was read is refused (best effort: the pane does not take this gate). The archive move (local ADR 0052 §5) is one
+/// non-overwriting <see cref="File.Move(string, string, bool)"/> into the conventions' archive area; which note is finished is the caller's to decide.</remarks>
 public sealed class BrainNoteLinkWriter : IBrainNoteLinkWriter
 {
     /// <summary>What a link to a note path that names no note in the Brain answers.</summary>

@@ -1,17 +1,8 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The Books shelf over the Brain folder (local ADR 0076 §3 and §6,
-/// <c>.devbook/domain/brain/features.md#books</c>): every <c>book</c> note wherever
-/// it is filed, and the four edits the shelf makes. Each edit is written into the
-/// book's own note — its top <c>meta</c> block or its body — through
-/// <see cref="BrainBooks"/>; the shelf keeps nothing anywhere else.
-/// <para>
-/// A Brain that is not set up, a path that names no note in it, a note that changed
-/// while it was being written, or a block the app cannot read whole is answered as
-/// a refusal in words, never thrown.
-/// </para>
-/// </summary>
+/// <summary>The Books shelf over the Brain folder: every <c>book</c> note wherever it is filed, and the four edits the shelf makes,
+/// each written into the book's own note through <see cref="BrainBooks"/>. A refusal is answered in words, never thrown.</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#books, local ADR 0076 §3 and §6.</remarks>
 public interface IBrainBookShelf
 {
     /// <summary>Every book in the Brain, in shelf order

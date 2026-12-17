@@ -2,45 +2,18 @@ using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.DevPc.Abstractions;
 
-/// <summary>What one placeholder resolves to, or <see langword="null"/> when this
-/// resolver does not answer for it.
-///
-/// <para>Not answering is a real answer and is not the same as failing: a
-/// <c>${NAME:-default}</c> falls back to its literal default, and a placeholder
-/// with no default is left exactly as it was and reported. The one thing a
-/// resolver may never do is invent a value.</para></summary>
+/// <summary>What one placeholder resolves to, or <see langword="null"/> when this resolver does
+/// not answer for it: a <c>${NAME:-default}</c> then takes its default, and one with none is left
+/// as written and reported. A resolver never invents a value.</summary>
 internal delegate string? McpPlaceholderResolver(string name);
 
 /// <summary>
-/// The three placeholders a catalog entry may carry, and the one thing that fills
-/// them in.
-///
-/// <para>The vocabulary is closed on purpose, and that is the whole design.
-/// The catalog is a hand-edited JSON file in a folder that syncs between
-/// machines, and what comes out of this ends up on a command line and in an AI
-/// host's own configuration. A general <c>${VAR}</c> expander over
-/// <c>Environment.GetEnvironmentVariable</c> would make that file a way to lift
-/// any environment variable of the machine reading it — a key, a connection
-/// string, a password — into both. So nothing here reads the environment, and
-/// three names are all that resolve.</para>
-///
-/// <para><c>${NAME:-default}</c> is accepted because a person's first HTTP entry
-/// is pasted out of a <c>.mcp.json</c> and that is the syntax those files use.
-/// The source wins wherever it answers: the default in the file is what the file
-/// guessed, and the source is what this machine is actually doing. The default is
-/// what is left when nothing answers.</para>
-///
-/// <para>A name this build does not fill in may still carry a default, and that
-/// default is used: it is a literal out of the same file rather than anything
-/// read off this machine, so honouring it takes nothing from the paragraph above
-/// and is what makes a pasted line work unaltered. What is never resolved is a
-/// name this build does not know <em>with nothing written beside it</em> — that
-/// one is left literal and named in
-/// <see cref="McpExpansion.Problem"/>. Half-expanding and registering anyway is
-/// the one outcome that must not happen — a URL still carrying <c>${</c> is not a
-/// URL, and a registration made from one fails at some later moment, on a machine,
-/// with no trace of why.</para>
+/// The three placeholders a catalog entry may carry, and the one thing that fills them in. The
+/// vocabulary is closed and never reads the environment (local ADR 0012, Deviations).
 /// </summary>
+/// <remarks><c>${NAME:-default}</c> is the <c>.mcp.json</c> syntax: the source wins where it answers,
+/// else the literal default. An unknown name with no default stays literal and is named in
+/// <see cref="McpExpansion.Problem"/>, never half-expanded into a registration.</remarks>
 internal static partial class McpPlaceholders
 {
     /// <summary>The port this machine's MCP server is configured to listen
