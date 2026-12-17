@@ -568,8 +568,16 @@ public sealed partial class McpServerWorker : IDisposable
         // The MAUI head already has logging arranged - a file in an installed
         // build, the debugger in a Debug one - and this listener is not a second
         // application with a second log. Its own providers are cleared and what
-        // matters is written through _log, which is the head's.
+        // matters is written to the head's log: the worker's own lines through
+        // _log, and the listener's through HeadLogForwarder. Only the MCP SDK's
+        // categories and Backlog's own reach it, at Warning and above - the SDK's
+        // error for a tool that throws, an audit write that failed - and never
+        // Kestrel's, routing's or hosting's per-request lines.
         builder.Logging.ClearProviders();
+        builder.Logging.AddProvider(new HeadLogForwarder(_services.GetService<ILoggerFactory>(), _log));
+        builder.Logging.AddFilter<HeadLogForwarder>(category: null, LogLevel.None);
+        builder.Logging.AddFilter<HeadLogForwarder>("ModelContextProtocol", LogLevel.Warning);
+        builder.Logging.AddFilter<HeadLogForwarder>("Backlog", LogLevel.Warning);
 
         // Shutdown is a port change here, not a deployment draining traffic.
         // See ShutdownTimeout: the host's own thirty seconds is spent in full

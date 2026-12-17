@@ -640,10 +640,18 @@ public sealed class DevbookPaneChapterNavigationTests : IDisposable
     private static IElement MenuSeparator(IRenderedComponent<DevbookPane> component) =>
         component.Find("[data-testid='devbook-menu-split-handle']");
 
-    private static Task ClickMenuItemAsync(IRenderedComponent<DevbookPane> component, string label) =>
-        component.InvokeAsync(() => component.FindAll(".devbook-menu__item")
-            .Single(item => string.Equals(item.QuerySelector(".devbook-menu__label")?.TextContent.Trim(), label, StringComparison.Ordinal))
-            .Click());
+    /// <summary>Presses a menu item once the menu drawing it is on screen: the menu
+    /// column is drawn before the menu is read off disk, so the item is waited for,
+    /// then found and clicked in one dispatch so a render in between cannot retire it.</summary>
+    private static async Task ClickMenuItemAsync(IRenderedComponent<DevbookPane> component, string label)
+    {
+        component.WaitForAssertion(() => MenuItem(component, label));
+        await component.InvokeAsync(() => MenuItem(component, label).Click());
+    }
+
+    private static IElement MenuItem(IRenderedComponent<DevbookPane> component, string label) =>
+        component.FindAll(".devbook-menu__item")
+            .Single(item => string.Equals(item.QuerySelector(".devbook-menu__label")?.TextContent.Trim(), label, StringComparison.Ordinal));
 
     /// <summary>The Domain chapter the pane has open, as the document path the
     /// requests name it by: <c>.domain/</c> and the menu path the view was handed.</summary>

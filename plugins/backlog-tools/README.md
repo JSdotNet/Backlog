@@ -296,8 +296,9 @@ from its own `assets/`, which its `tests/shared-copies.test.mjs` holds equal, so
 and copy them there.
 
 `resources/execute-plan/assets/` holds what both hosts' `execute-plan` read: `item-brief.md`, the
-brief each entry session runs; `landing-modes.md`, the modes, branch names and merges; and
-`handoff.md`, the names and the handoff to another repository. `backlog-desktop`'s and
+brief each entry session runs; `landing-modes.md`, the modes, branch names and merges;
+`handoff.md`, the names and the handoff to another repository; and `plan-checks.md`, how
+each source is checked and what a resumed run does with an earlier run's state. `backlog-desktop`'s and
 `backlog-herdr`'s `execute-plan` each read byte-identical copies from their own
 `skills/execute-plan/assets/`, held equal by each plugin's `tests/shared-copies.test.mjs`: edit them
 here and copy them to both.
