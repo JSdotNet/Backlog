@@ -902,7 +902,7 @@ One question a session asked the person and is waiting on. It carries:
   published, never whether the session asks it;
 - when it was **asked**, and when it **escalates**: the moment it becomes a
   notification if still open. That is the notify delay after it was asked, or at once
-  when the person was away;
+  when the person was away, but never before a project manager's hold ends;
 - its **delivery state**, once Backlog accepted an answer for the Manager to send to
   the session;
 - the **device** each answer came from, as the sync service authenticated it, or this
@@ -915,7 +915,7 @@ One question a session asked the person and is waiting on. It carries:
 stateDiagram-v2
   direction LR
   [*] --> InSession: the session asks
-  InSession --> Notified: escalate at passes, at once when away
+  InSession --> Notified: escalate at passes
   InSession --> Answered: answered in the session or by a project manager
   Notified --> Answered: answered in the session or in Backlog
   InSession --> Closed: the session ends
@@ -925,15 +925,15 @@ stateDiagram-v2
 ```
 
 - **InSession.** Every question starts here, and nothing is published until its
-  escalate at. While a project manager is checked in for the repository, it holds every
-  question here for one of its ticks, one asked while the person is away included (local
+  escalate at. While a project manager is checked in for the repository, Backlog holds
+  every question here for at least one of its ticks, even when the person is away (local
   [ADR 0080 §3](../../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md#3-a-question-or-a-gate-goes-to-the-project-manager-first)).
 - **Notified.** Published as one notification per question, under the session as
   subject. [Coming back to the keyboard never takes it
   back](domain.invariants.md#invariant-presence-never-takes-a-question-back).
-- **Answered.** Answered in the session, or every one of its notifications has an
-  accepted answer. [An answer given in the session closes the notifications with the
-  answers](domain.invariants.md#invariant-an-answer-in-the-session-closes-the-question-everywhere),
+- **Answered.** Answered in the session, by a project manager while Backlog held it, or
+  every one of its notifications has an accepted answer. [An answer given in the
+  session closes the notifications with the answers](domain.invariants.md#invariant-an-answer-in-the-session-closes-the-question-everywhere),
   so every viewer shows where it was answered.
 - **Closed.** The session ended. Its notifications close with it.
 
