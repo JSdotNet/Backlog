@@ -12,16 +12,9 @@ namespace Backlog.Infrastructure.FileSystem;
 /// there but unreadable — held open, or freshly empty — is never overwritten: the store
 /// retries for about two seconds, then runs on an identity it does not write down, unless
 /// it is empty and older than <see cref="AbandonedEmptyAfter"/>, which is replaced.
-/// <para>
-/// <b>What a corrupt file costs.</b> A file whose id is missing or is not a Guid is
-/// regenerated in place, which loses the old id. That is acceptable only while nothing
-/// is paired to it: today a lost id means sessions read after this point are stamped
-/// with a new machine, and nothing else. When ADR 0005's pairing lands, this branch has
-/// to become a refusal that asks rather than a rewrite that decides — the sentence is
-/// here so that change is made deliberately rather than discovered.
-/// </para>
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.md#device</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.md#device; why a corrupt id may be replaced:
+/// .devbook/domain/sync/requirements.md#requirement-a-corrupt-installation-identity-is-replaced-and-the-pairing-stays</remarks>
 public sealed class DeviceIdentityStore : IDeviceIdentitySource
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -119,7 +112,7 @@ public sealed class DeviceIdentityStore : IDeviceIdentitySource
                 ReadOutcome.Found => Adopt(stored, machineName),
 
                 // Read through to the end and found nothing usable. See the class
-                // remarks for what regenerating it costs.
+                // remarks for why replacing it is acceptable.
                 ReadOutcome.Unusable => Mint(machineName, overwrite: true),
 
                 // Not readable rather than not usable — which on a shared app-data
