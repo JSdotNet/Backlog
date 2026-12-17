@@ -13,31 +13,12 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <c>insight.mjs</c>, writing the fields <see cref="DeliveryRunReader"/> already reads:
 /// <c>insights</c>, <c>tokenUsage</c> and <c>context</c>.
 /// <para>
-/// <b>Which run.</b> The dashboard keeps an active-run pointer; this product has none,
-/// so the run is found from the event itself. Its <c>cwd</c> names the worktree —
-/// walked upwards, the way <see cref="DeliveryRunWorktrees.KeysUpFrom"/> is — and in
-/// that worktree's folder the run in progress that lists the event's session wins,
-/// else one in progress that lists no session yet, which the session is then added to.
-/// A worktree whose runs in progress all belong to other sessions records nothing:
-/// attributing one session's calls to another's run is the error this lookup exists
-/// to avoid.
-/// </para>
-/// <para>
-/// <b>Tokens come from the transcript, not the event.</b> A hook payload carries no
-/// usage; the transcript it names does, one JSONL line per content block. Each file is
-/// read from a cursor kept per session, so every line is counted once. Two
-/// deliberate differences from the script this ports: a message split over several
-/// lines repeats its <c>usage</c> on every one of them, and is counted once here rather
-/// than once per line; and the cursors live in memory, so a restarted application
-/// resumes at the end of the transcript — losing the gap rather than counting the whole
-/// session again.
-/// </para>
-/// <para>
-/// A session with no run to report to still moves its cursors to the end of its
-/// transcript on every event, so that a run started later in the same session does not
-/// absorb the whole conversation that came before it as its first stage.
+/// The run is found from the event's <c>cwd</c>, walked upwards as
+/// <see cref="DeliveryRunWorktrees.KeysUpFrom"/> is. Tokens come from the transcript, read
+/// from an in-memory cursor per session, so a restart resumes at the end of the file.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself</remarks>
 // Not a settings store: it reads files other tools write, so JsonFileStore<T> does not apply.
 internal sealed partial class DeliveryRunTelemetry : IDeliveryRunTelemetry
 {

@@ -8,29 +8,9 @@ namespace Backlog.Modules.Insights.Adapters.GitHub;
 /// Answers <see cref="ICopilotSpendSource"/> from GitHub's AI-credit usage report.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Copilot has been metered since 1 June 2026: premium request units became AI
-/// credits, billed on token consumption at each model's published rates. The report
-/// returns both the credits and the money, so this adapter reads two figures rather
-/// than multiplying one by a price it would have to hold.
-/// </para>
-/// <para>
-/// The endpoint buckets by calendar month, or by one day of one month. This adapter
-/// asks per month and dates each entry to the first of it, which is what the trend
-/// draws on — asking day by day would be thirty times the calls for a resolution no
-/// part of the Insights view renders.
-/// </para>
-/// <para>
-/// <see cref="SpendReport.Allowance"/> carries the discount GitHub applied, which is
-/// the part of the month's consumption the plan already covered. The plan's total
-/// included credit is not in the response, so it is not invented: what can be said
-/// is how much was consumed and how much of that was charged.
-/// </para>
-/// <para>
-/// When a host composes <paramref name="reads"/>, the read is recorded there as one
-/// GitHub source: any month answering is a successful read, every month refusing a
-/// failed one.
-/// </para>
+/// Reads both the AI credits and the money, so no price is held; asks per month, dated to
+/// its first day. <see cref="SpendReport.Allowance"/> is the discount GitHub applied. With
+/// <paramref name="reads"/>, any month answering records a successful read.
 /// </remarks>
 internal sealed class CopilotSpendSource(IGitHubBillingClient billing, IUsageReadRecorder? reads = null) : ICopilotSpendSource
 {

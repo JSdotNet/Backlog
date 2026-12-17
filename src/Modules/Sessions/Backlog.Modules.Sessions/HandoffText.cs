@@ -9,18 +9,14 @@ namespace Backlog.Modules.Sessions;
 /// label in bold and a list of its <c>;</c>-separated clauses, one a line
 /// (<c>.devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</c>).
 /// <para>
-/// The criteria and what to check are a checklist the reviewer reads against; the evidence
-/// and its open points are plain bullets, because an empty box would read as "not done". An
-/// <c>Open:</c> inside the evidence, after a sentence's end, is lifted out into its own list.
-/// Each clause loses one closing full stop, so the items of a list end alike.
+/// Criteria and what to check become a checklist; evidence and open points plain bullets,
+/// since an empty box would read as "not done". An <c>Open:</c> inside the evidence is
+/// lifted into its own list, and each clause loses one closing full stop.
 /// </para>
 /// <para>
-/// The labels are written ad hoc, so it changes only what it recognises: a <c>;</c> inside
-/// parentheses, brackets, emphasis, a code span, an autolink or a bare address does not
-/// split; a paragraph without a labelled line, one already written as a list, and anything
-/// in a fenced block are left byte for byte as they were — so a handoff it already laid out
-/// is unchanged. It is a presentation of the text only: the run file keeps the handoff as the
-/// gate passed it.
+/// It changes only what it recognises: a <c>;</c> inside brackets, emphasis, code or an
+/// address does not split, and unlabelled paragraphs, lists and fenced blocks are left as
+/// they were. Presentation only: the run file keeps the handoff as passed.
 /// </para>
 /// </summary>
 internal static class HandoffText

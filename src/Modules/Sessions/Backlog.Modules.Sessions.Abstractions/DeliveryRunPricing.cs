@@ -10,12 +10,11 @@ public static class DeliveryRunPricing
 {
     /// <summary>
     /// What each stage of the run cost, in stage order. A store that fails leaves the run
-    /// on its estimate rather than failing the caller: a figure nothing could read is
-    /// absent, which is the honest answer, and the page or the pane goes on drawing.
+    /// on its estimate rather than failing the caller.
     /// </summary>
     /// <param name="run">The run.</param>
-    /// <param name="sessionId">The session the run was joined to — read where the run
-    /// names none of its own.</param>
+    /// <param name="sessionId">The session the run was joined to, read where the run names
+    /// none.</param>
     /// <param name="ownerModel">The owner session's model, for the owner's share of an
     /// estimate.</param>
     /// <param name="store">Where the requests are kept, or null where the host keeps

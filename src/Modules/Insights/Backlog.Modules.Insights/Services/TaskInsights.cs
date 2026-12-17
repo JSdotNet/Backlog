@@ -11,9 +11,8 @@ namespace Backlog.Modules.Insights.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// No cache, unlike the productivity half: the source is the local backlog, so a read
-/// costs a database query rather than a rate-limited call, and a refresh that reads
-/// again is exactly what somebody who just ticked a task off expects.
+/// No cache: the source is the local backlog, a database query rather than a
+/// rate-limited call.
 /// </para>
 /// <para>
 /// A task counts when any repository it targets is in scope, which is how the task
@@ -22,10 +21,8 @@ namespace Backlog.Modules.Insights.Services;
 /// somebody filed against one.
 /// </para>
 /// <para>
-/// The buckets start on the Monday of the window's first week rather than on the
-/// window's own start, so the oldest week is a whole week and not the tail of one. The
-/// read reaches further back again, by as many days as that span through today, for the
-/// previous window the effort is compared with.
+/// The buckets start on the Monday of the window's first week, so the oldest week is
+/// whole; the read reaches back as far again for the previous window.
 /// </para>
 /// <para>
 /// The plan is narrowed the same way with one difference: an item that names no
@@ -141,21 +138,11 @@ internal sealed class TaskInsights(ICompletedTaskSource source, IPlanProgressSou
     /// judged against the item's planned end.
     /// </summary>
     /// <remarks>
-    /// The projection is the roadmap's own arithmetic for a window drawn from its work —
-    /// one part per repository, each part's effort left at its repository's points a
-    /// working week, counted through the working week's hours (local ADR 0019) from the
-    /// later of today and the day after the parts it waits on end, never under a day nor
-    /// over ten years (ADR 0013, ruling 4 as amended on 2026-10-07) — so a dashboard that
-    /// says behind never contradicts the bars drawn past its end. The parts come from the
-    /// roadmap, the one place they are formed; this module may not name its types
-    /// (guideline ADR 0005), so it chains the rows it is handed. It departs in one place:
-    /// an open entry nobody estimated counts nothing here where the bar counts it a point,
-    /// because the section reports it as unestimated and a figure that also guessed at it
-    /// would count it twice. An item placed by effort is not judged at all: its end is not
-    /// a date anybody set but the one the keep-up projection lays out each day — each
-    /// part's gathered effort left at its repository's pace in use, from today (ADR 0013,
-    /// ruling 5 as amended; local ADR 0018) — so there is no promised end for it to be
-    /// behind; this section reports that end.
+    /// The roadmap's own projection (local ADR 0013 §4, local ADR 0019), on the parts it is
+    /// handed, so behind never contradicts the bars. One departure: an unestimated open entry
+    /// counts nothing here, since the section already reports it as unestimated. An item
+    /// placed by effort is not judged; its end is the keep-up projection's (local ADR 0013 §5).
+    /// Rule: .devbook/domain/insights/requirements.md#requirement-behind-pace-counts-every-plan-the-same-way
     /// </remarks>
     private static PlanItemInsight Outlook(PlanItemProgress item, DateOnly today, WorkingHours week)
     {
@@ -183,10 +170,9 @@ internal sealed class TaskInsights(ICompletedTaskSource source, IPlanProgressSou
     /// <c>null</c> when no part has work left to lay out.
     /// </summary>
     /// <remarks>
-    /// A part with nothing left, or with no pace to count at, takes no time: it ends where
-    /// the parts it waits on end, so what waits on it still waits on them. The parts come
-    /// in the roadmap's order, each after the parts it waits on, so one pass sees every
-    /// wait's end first; a position that does not point earlier in the list is ignored.
+    /// A part with nothing left or no pace takes no time and ends where its waits end. The
+    /// parts come in the roadmap's order, so one pass sees every wait's end first; a
+    /// position that does not point earlier in the list is ignored.
     /// </remarks>
     private static DateOnly? PartsEnd(IReadOnlyList<PlanPartProgress> parts, DateOnly today, WorkingHours week)
     {

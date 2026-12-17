@@ -9,31 +9,16 @@ namespace Backlog.Modules.Sessions.Adapters.FileSystem;
 /// transcript, in a folder of its own under the same root as
 /// <see cref="AgentActivityCache"/>.
 /// <para>
-/// The same root, because both are parses of this machine's own transcripts keyed
-/// on those files' paths and write times — meaningless on any other device, and
-/// forgotten together when the activity cache is. Its own folder inside it, so the
-/// two layouts can be versioned apart and a file name never collides with the
-/// activity entry for the same transcript.
-/// </para>
-/// <para>
-/// The key is checked on read rather than folded into the file name: an entry is
-/// named for the transcript alone and carries the length and write time it was
-/// written for, so a transcript that grew replaces its own entry instead of
-/// leaving one stale file per append behind it.
-/// </para>
-/// <para>
-/// Non-throwing on every path, like every cache beside it: a corrupt or unreadable
-/// entry is a miss that costs one pass over the file, and one that could not be
-/// written costs the same pass again next time.
+/// Its own folder, so the two layouts are versioned apart. An entry is named for the
+/// transcript alone and checked on read against the length and write time it holds, so
+/// a transcript that grew replaces its entry. Non-throwing: a bad entry is a miss.
 /// </para>
 /// </summary>
 public sealed class TranscriptFactsCache(Func<string> cacheRoot) : ITranscriptFactsCache
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    // 2 added the entrypoint, the pull requests and the per-model usage: a version-1 entry
-    // would say the session linked nothing and spent nothing, which nothing established.
-    // 3 counts human turns rather than prompts sent: a version-2 entry holds the old count.
+    // Raised whenever an entry's facts change meaning, so an older entry reads as a miss.
     private const int Version = 3;
 
     private const string FolderName = "facts";

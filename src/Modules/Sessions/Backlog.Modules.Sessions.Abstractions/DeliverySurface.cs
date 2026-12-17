@@ -6,18 +6,9 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// The operation names of the delivery engine's <c>delivery.surface.lifecycle@1</c>
 /// capability, spelled the way the contract spells them.
 /// <para>
-/// They are constants rather than literals at the call sites because the names are a
-/// wire contract with something outside this repository: a flow resolves a surface by
-/// matching these names against its live tool list, so a rename here is not a rename —
-/// it is a surface that stops being found, silently, with the flow reporting "no
-/// surface bound" as if that were the normal outcome it also is.
-/// </para>
-/// <para>
-/// <see cref="All"/> is what a host enumerates when it registers the tools, and what a
-/// test asserts against. The two operations of <c>delivery.surface.render@1</c> —
-/// <c>render_diagram</c> and <c>render_markdown</c> — are deliberately absent: they are
-/// a separate capability, bound separately, and a surface implementing half of one is
-/// what the contract's split by operation group exists to allow.
+/// A wire contract: a flow finds a surface by matching these names against its tool
+/// list, so a rename silently unbinds the surface. The <c>delivery.surface.render@1</c>
+/// operations are a separate capability and are not in <see cref="All"/>.
 /// </para>
 /// </summary>
 public static class DeliverySurfaceOperations
@@ -65,16 +56,10 @@ public static class DeliverySurfaceOperations
 }
 
 /// <summary>
-/// The status words a run may carry while this product is the one writing it.
-/// <para>
-/// A narrower set than <see cref="DeliveryRun.Status"/> reports, and that asymmetry is
-/// the point: the reader accepts the seven spellings two dashboard generations left
-/// behind because it is reporting what somebody else wrote, while a writer has no such
-/// excuse. <c>completed</c> and <c>success</c> are not offered here — they are the older
-/// generation's spelling of <see cref="Done"/>, and a third writer reviving them would
-/// make the drift permanent rather than historical.
-/// </para>
+/// The status words a run may carry while this product is the one writing it: a
+/// narrower set than <see cref="DeliveryRun.Status"/> reads.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-recorded-run-is-written-in-one-status-vocabulary</remarks>
 public static class DeliveryRunStatuses
 {
     /// <summary>Under way. The one status <see cref="DeliveryRun.InProgress"/> asks
@@ -110,11 +95,8 @@ public static class DeliveryRunStatuses
 /// stage starts life in.
 /// </summary>
 /// <remarks>
-/// <see cref="Pending"/> is not in the contract's vocabulary for <c>update_stage</c>,
-/// and deliberately so: it is what <c>start_run</c> writes for every stage of the list
-/// it was handed, never something a caller asks for. A run's shape is its whole stage
-/// list from the first write, so a surface can show what is still to come rather than
-/// growing the list one stage at a time.
+/// <see cref="Pending"/> is what <c>start_run</c> writes for every stage it was handed,
+/// never something <c>update_stage</c> accepts.
 /// </remarks>
 public static class DeliveryStageStatuses
 {
@@ -172,9 +154,7 @@ public sealed record DeliverySyncChapterVerdict(string Chapter, string? Verdict,
 
 /// <summary>
 /// One sync unit's row of a devbook sweep's report, passed to <c>finish_run</c> as one of
-/// its <c>verdicts</c> and kept verbatim — the sweep that writes the block owns its shape,
-/// so every value is carried as a string rather than mapped onto members this product
-/// would be deciding the meaning of.
+/// its <c>verdicts</c> and kept verbatim as strings: the sweep owns the shape.
 /// </summary>
 /// <param name="Unit">The unit's root chapter id.</param>
 /// <param name="Kind">The unit's kind: <c>aggregate</c>, <c>feature</c>, ….</param>
@@ -287,22 +267,9 @@ public sealed record DeliverySurfaceOpened(DeliverySurfaceActivation Activation,
 /// The shell's side of <c>open_dashboard</c>: whatever is showing the application can
 /// be asked whether it offers the Sessions pane.
 /// <para>
-/// Asking never navigates. A run calls <c>open_dashboard</c> when it starts, which is
-/// whenever an agent decides to, and a window that jumped to the Sessions pane on that
-/// cue would pull the person off whatever they were doing. What a window shows changes
-/// only on the person's own action.
-/// </para>
-/// <para>
-/// A port in this context rather than a general "surface" service, because this context
-/// is the one asking and the set of answers is this context's: attached or not, gated off
-/// or not. The surfaces themselves stay the Shell's own business and stay internal to it.
-/// </para>
-/// <para>
-/// Asynchronous because of where the call comes from. A tool call arrives on a request
-/// thread with no connection to the renderer's synchronisation context, and touching
-/// component state from there is the race Blazor's <c>InvokeAsync</c> exists to close.
-/// The shell's implementation marshals; the caller waits for the answer, which is the
-/// answer it has to give back.
+/// Asking never navigates: what a window shows changes only on the person's own action.
+/// Asynchronous because a tool call arrives off the renderer's synchronisation context,
+/// so the shell's implementation marshals.
 /// </para>
 /// </summary>
 public interface ISessionsSurfaceActivator
@@ -315,22 +282,12 @@ public interface ISessionsSurfaceActivator
 /// The delivery engine's <c>delivery.surface.lifecycle@1</c> capability, as this
 /// product implements it.
 /// <para>
-/// The counterpart of <see cref="IDeliveryRunSource"/>, and the first thing in this
-/// context that writes: until now every run the pane showed was one another tool left
-/// in the profile, and this is what lets a run be recorded here in the first place.
-/// What it writes is deliberately the same shape the reader already reads, so a run
-/// driven live through these operations and one imported from a dashboard's folder are
-/// the same kind of row, told apart only by which folder wrote them.
-/// </para>
-/// <para>
-/// Every operation is scoped to a worktree. The engine's own decision is that a surface
-/// never infers scope from a process's working directory — the process serving this is
-/// the application's, not the session's, and one clone's worktrees share a repository
-/// while having as many directories. So the caller states the folder its run is about,
-/// and <see cref="DeliveryRunWorktrees.KeyOf"/> turns it into the key the runs are filed
-/// under.
+/// The writing counterpart of <see cref="IDeliveryRunSource"/>, in the shape that reader
+/// reads. Every operation names its worktree, since the serving process's directory is
+/// not the session's; <see cref="DeliveryRunWorktrees.KeyOf"/> files the runs under it.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#delivery-run-recording</remarks>
 public interface IDeliverySurfaceLifecycle
 {
     /// <summary><c>open_dashboard</c>.</summary>
@@ -345,15 +302,12 @@ public interface IDeliverySurfaceLifecycle
     /// <param name="stages">Every stage the run intends to pass, in order. The whole
     /// list is written at once and addressed by index afterwards.</param>
     /// <param name="changeKind">Where the caller already knows it.</param>
-    /// <param name="sessionId">The agent session driving the run — Claude's
-    /// <c>${CLAUDE_SESSION_ID}</c> — or null from a caller that does not send one. Written
-    /// into the run's <c>sessionIds</c>, which a resumed run appends to, so the Sessions
-    /// pane attaches the run to the sessions that drove it by identity rather than by
-    /// worktree and overlapping time.</param>
-    /// <param name="trigger">What started the run — see <see cref="DeliveryRunTriggers"/>
-    /// — or null, which reads as attended. Written when the run begins and never by a
-    /// reattach: a session picking a scheduled run back up does not make it
-    /// attended.</param>
+    /// <param name="sessionId">The agent session driving the run, or null from a caller
+    /// that sends none. Added to the run's <c>sessionIds</c>
+    /// (.devbook/domain/sessions/domain.invariants.md#invariant-a-session-that-picks-a-run-back-up-is-added-beside-the-others).</param>
+    /// <param name="trigger">What started the run, see <see cref="DeliveryRunTriggers"/>,
+    /// or null, which reads as attended. Never rewritten by a reattach
+    /// (.devbook/domain/sessions/domain.invariants.md#invariant-what-started-a-run-is-never-rewritten).</param>
     /// <param name="schedule">The catalog name of the schedule that fired the run.</param>
     /// <param name="repository">The repository the run works in, as
     /// <c>owner/name</c>.</param>
@@ -385,13 +339,9 @@ public interface IDeliverySurfaceLifecycle
     /// <summary><c>set_run_context</c>. Every argument is optional and an absent one
     /// leaves what was there — this is called repeatedly through a run, once per fact
     /// as it becomes known.</summary>
-    /// <param name="runContext">The Reporting Contract's run context — the resolved
-    /// phase map, the tracker, the policy, the gates and where each came from — kept
-    /// at the run's root under <c>runContext</c>, verbatim. A later one merges one
-    /// level deep: each key it names replaces that key whole and every key it does not
-    /// name stays, which is how the collector merges it too. Typed as an object so a
-    /// caller cannot hand this port anything else; the wire's refusal of a non-object
-    /// is the MCP tool's, the one layer that sees the JSON kind.</param>
+    /// <param name="runContext">The Reporting Contract's run context, kept verbatim under
+    /// <c>runContext</c>. A later one merges one level deep: each key it names replaces
+    /// that key whole, every other key stays, as the collector merges it.</param>
     Task SetRunContextAsync(
         string worktree,
         string runId,
@@ -404,11 +354,9 @@ public interface IDeliverySurfaceLifecycle
 
     /// <summary><c>update_stage</c>, addressing the stage by its index in the list the
     /// run was started with.</summary>
-    /// <param name="execution">How the stage ran — inline or delegated, to which agent,
-    /// runner or skill, on which model and effort, and one row per delegated run — kept
-    /// on that stage under <c>execution</c>, verbatim. Replaced whole by the next one
-    /// rather than merged: it describes a pass of the stage, and a re-run delegated
-    /// differently is a different pass. A call without one keeps what was there.</param>
+    /// <param name="execution">How the stage ran, kept verbatim under <c>execution</c>.
+    /// Replaced whole by the next one, since it describes one pass; a call without one
+    /// keeps what was there.</param>
     /// <param name="evidence">The scenario page parts the stage ran, one per part —
     /// optional and additive, so a caller that sends none keeps what an earlier call
     /// recorded, and an empty list says the stage ran none.</param>

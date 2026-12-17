@@ -7,23 +7,16 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <summary>
 /// Where the last complete read of a transcript stopped, and enough about the file it
 /// was taken on to tell whether it is still that file.
-/// <para>
-/// Treated as immutable once a read has returned it: a reader keeps it beside the state
-/// that read folded, and hands it back to resume.
-/// </para>
+/// Immutable once returned; a reader keeps it beside the state that read folded.
 /// </summary>
-/// <param name="Offset">The byte just past the last newline read. Bytes, not
-/// characters: a character count drifts on the first line holding anything outside
-/// ASCII.</param>
-/// <param name="CreatedUtc">The file's creation time when the mark was taken. A file
-/// deleted and written again under the same name is a different file.</param>
+/// <param name="Offset">The byte (not character) just past the last newline read.</param>
+/// <param name="CreatedUtc">The file's creation time when the mark was taken, which tells
+/// a file deleted and written again apart.</param>
 /// <param name="Prefix">The file's first bytes, up to
-/// <see cref="TranscriptTail.PrefixBytes"/> and never past <paramref name="Offset"/>. A
-/// file rewritten in place keeps its name and its creation time; its opening bytes are
-/// what changes.</param>
-/// <param name="Unterminated">Whether the last line read had no newline: the last line
-/// of a settled file, taken as one because it was whole JSON. A newline the writer
-/// appends to it later closes that line rather than being an empty one.</param>
+/// <see cref="TranscriptTail.PrefixBytes"/> and never past <paramref name="Offset"/>,
+/// which tell a file rewritten in place apart.</param>
+/// <param name="Unterminated">Whether the last line read had no newline (a settled
+/// file's whole-JSON last line); a newline appended later closes it.</param>
 internal sealed record TranscriptMark(long Offset, DateTime CreatedUtc, byte[] Prefix, bool Unterminated);
 
 /// <summary>What one read of a transcript reached.</summary>
@@ -39,24 +32,12 @@ internal readonly record struct TranscriptPass(TranscriptMark Mark, bool Whole);
 /// transcript that is being written to costs what was appended rather than its whole
 /// length on every read.
 /// <para>
-/// Shared by the two passes made over the same files — the session list's facts and
-/// the activity reader's events — because what a line is, where the next read starts
-/// and when to start over are the same question for both, and the answer has three
-/// edge cases each of them would otherwise have to get right alone. What a line
-/// <em>means</em> stays with each reader: this hands over text, one line at a time,
-/// and remembers nothing.
+/// Shared by the session list's and the activity reader's passes; what a line means
+/// stays with each reader, and this remembers nothing.
 /// </para>
 /// <para>
-/// Two steps rather than one call, because the reader has to know whether the read
-/// resumes before the first line arrives: a resumed read is folded into a copy of the
-/// state the last one left, a fresh one into new state. <see cref="OpenAsync"/>
-/// decides; <see cref="ReadAsync"/> reads.
-/// </para>
-/// <para>
-/// The precedent is <c>DeliveryRunTelemetry.Fold</c>: start over when the file is
-/// shorter than the mark, read whole lines only, count in bytes. Two checks are added,
-/// because a transcript's mark lives for the app's lifetime rather than for one hook
-/// event: the creation time, and a fingerprint of the opening bytes.
+/// Two steps, because a reader must know whether the read resumes before the first line
+/// arrives: <see cref="OpenAsync"/> decides, <see cref="ReadAsync"/> reads.
 /// </para>
 /// </summary>
 internal sealed class TranscriptTail : IDisposable
@@ -91,7 +72,7 @@ internal sealed class TranscriptTail : IDisposable
     }
 
     /// <summary>Whether this read continues from the mark it was handed. False for a
-    /// first read, and for a mark the file no longer matches — read from the start,
+    /// first read, and for a mark the file does not match — read from the start,
     /// into new state.</summary>
     internal bool Resumes => _start > 0 || _prefix.Length > 0;
 
@@ -109,9 +90,8 @@ internal sealed class TranscriptTail : IDisposable
     /// opens with the same bytes; at the start otherwise.
     /// </summary>
     /// <param name="open">The opener; <see cref="OpenShared"/> outside a test.</param>
-    /// <param name="file">The file as the directory walk saw it. Its length is where
-    /// this read stops, so what a caller remembers against that length is what that
-    /// length held.</param>
+    /// <param name="file">The file as the directory walk saw it; its length is where
+    /// this read stops.</param>
     /// <param name="mark">Where the last read stopped, or null for a first read.</param>
     /// <exception cref="IOException">The file could not be opened or read.</exception>
     /// <exception cref="UnauthorizedAccessException">The file is not ours to open.</exception>
@@ -158,14 +138,9 @@ internal sealed class TranscriptTail : IDisposable
     /// </para>
     /// </summary>
     /// <param name="line">Handed each line, in the order the file holds them.</param>
-    /// <param name="settled">Whether the caller judges the file no longer being written:
-    /// its write time far enough behind the read. Then an unterminated last line that is
-    /// whole JSON is a line its writer never terminated rather than one still arriving,
-    /// and is handed over. Both transcript formats are JSON lines, so a line cut off
-    /// part way through is one that does not parse; whether it parses decides where the
-    /// line ends, and what it means stays the caller's. A file still being written keeps
-    /// the rule that a line ends at its newline: an object can be closed and still have
-    /// its newline to come.</param>
+    /// <param name="settled">Whether the caller judges the file finished being written.
+    /// Then an unterminated last line that parses as JSON is handed over; otherwise a
+    /// line ends only at its newline.</param>
     /// <param name="cancellationToken">Stops the read.</param>
     internal async Task<TranscriptPass> ReadAsync(Action<string> line, bool settled, CancellationToken cancellationToken)
     {

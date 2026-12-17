@@ -33,21 +33,10 @@ public static class SessionsMcpTools
 
     /// <summary>
     /// The delivery surface — the operations of <c>delivery.surface.lifecycle@1</c> — behind
-    /// <c>sessions</c>, the same key <see cref="Sessions"/> reads.
-    /// <para>
-    /// <b>The shared key is the decision.</b> Local ADR 0012 §7 asks for one feature check
-    /// per group, each behind its own context's flag, and the delivery surface is the
-    /// Sessions context: somebody switching the sessions inventory off means "Backlog is not
-    /// where I watch my agents work", which is as true of a run reported into it as of a
-    /// session read off the disk.
-    /// </para>
-    /// <para>
-    /// The names come from <see cref="DeliverySurfaceOperations.All"/> rather than being
-    /// listed again here: they are a wire contract with the engine, and one spelling of them
-    /// keeps the catalog, the attributes and the contract from drifting apart. Its arguments
-    /// are read against the tool's schema before the SDK binds them
-    /// (<see cref="McpToolGroup.PreparesArguments"/>).
-    /// </para>
+    /// <c>sessions</c>, the same key <see cref="Sessions"/> reads: the delivery surface is the
+    /// Sessions context (local ADR 0012 §7). The names come from
+    /// <see cref="DeliverySurfaceOperations.All"/>, the wire contract's one spelling, and the
+    /// arguments are checked against the schema first (<see cref="McpToolGroup.PreparesArguments"/>).
     /// </summary>
     public static McpToolGroup Surface { get; } = new(
         SessionFeatures.Sessions,

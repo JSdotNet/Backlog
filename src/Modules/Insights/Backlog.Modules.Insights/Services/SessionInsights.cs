@@ -11,46 +11,19 @@ namespace Backlog.Modules.Insights.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// One cache entry rather than one per scope, which is the opposite of what
-/// <see cref="ProductivityInsights"/> does and is right for the opposite reason. That
-/// one narrows the <em>call</em> — a repository focus is a different GitHub fetch — so
-/// its key carries the focus. These sources are local reads, so narrowing is a pure
-/// function over what they returned and the reader can move the machine filter or the
-/// window without touching the disk again. It is also why <see cref="Invalidate"/>
-/// takes no scope: there is nothing per-scope to drop.
+/// One cache entry for every scope, unlike <see cref="ProductivityInsights"/>: these
+/// sources are local reads, so a scope change is a derivation over what was read, and
+/// <see cref="Invalidate"/> takes no scope.
 /// </para>
-/// <para>
-/// Two sources, and the second is the expensive one. The session list is a file stat
-/// per session; the activity read parses transcript bodies. Both are pulled under the
-/// one cache entry and both are read at the widest window this surface can be asked for
-/// — see <see cref="Horizon"/> — so that moving the period control stays a derivation
-/// rather than a read.
-/// </para>
-/// <para>
-/// Every figure understates rather than invents. A stretch of activity is clipped to
-/// the window rather than counted whole, a session the activity source could not
-/// describe contributes no duration at all and is counted as such, and a capped or
-/// partly unreadable source travels as such all the way to the screen. Where a number
-/// could be guessed, it is not.
-/// </para>
-/// <para>
-/// Availability is asked before data and a throw is turned into the same
-/// unavailable-with-a-reason answer, exactly as the productivity derivation does. One
-/// source having a bad minute must not take the surface down, and the reader needs a
-/// sentence either way. It is cached with the report rather than beside it, so the claim
-/// above holds for the whole call and not only for its second half: moving the machine
-/// filter asks the sources nothing at all until the reader refreshes.
-/// </para>
+/// Rule: .devbook/domain/insights/requirements.md#requirement-a-missing-figure-is-not-drawn-as-zero
+/// Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing
 /// </remarks>
-/// <param name="sessions">The cheap half: which sessions there were.</param>
+/// <param name="sessions">Which sessions there were; a file stat per session.</param>
 /// <param name="activity">
-/// The expensive half: when an agent was actually producing. Required rather than
-/// optional, and that is a decision. A null activity source would render an empty grid
-/// and a zero tile with no explanation, which is the one thing this surface must not do
-/// — every other absence on it arrives with a sentence attached.
+/// When an agent was producing; parses transcript bodies. Required: a missing source
+/// would draw an empty grid with no sentence.
 /// </param>
-/// <param name="time">The clock the window is measured back from. Read here and
-/// nowhere below it, so the whole derivation stays a pure function of one reading.</param>
+/// <param name="time">The clock the window is measured back from; read only here.</param>
 public sealed class SessionInsights(
     IAssistantSessionSource sessions,
     IAssistantActivitySource activity,
@@ -64,20 +37,14 @@ public sealed class SessionInsights(
     private const string CacheKey = "sessions|all";
 
     /// <summary>
-    /// The widest window this surface can be asked for. The horizon is a constant rather
-    /// than the scope's own window for the property the whole class turns on: reading
-    /// twenty-six weeks once means moving the period control derives again rather than reads
-    /// again, exactly as moving the machine filter already does. It costs one longer read
-    /// on a refresh and buys a scope change that never touches the disk.
+    /// The widest window this surface can be asked for; both sources are read back to it
+    /// once, so moving the period control derives rather than reads again.
     /// <para>
-    /// Both sources are read back to it, the session list included. That list used to be
-    /// read with no horizon at all and came back in the inventory's shape — the newest
-    /// hundred per assistant — so every machine's count was the page size. The Sessions
-    /// context promises to keep records this far back (<c>AgentSessionLimits.History</c>,
-    /// which this module may not name); a horizon longer than that would come back
-    /// capped, and a period control offering more than twenty-six weeks has to move both.
+    /// It may not pass the Sessions history (<c>AgentSessionLimits.History</c>), or the
+    /// session list comes back capped.
     /// </para>
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#session-history</remarks>
     private static TimeSpan Horizon => InsightsScope.Horizon;
 
     private readonly InsightCache _cache = new();
@@ -111,16 +78,13 @@ public sealed class SessionInsights(
     public void Invalidate() => _cache.Clear();
 
     /// <summary>
-    /// One trip to the sources: whether the session list can answer, and — when it can —
-    /// everything both of them have. All under one cache entry, so a refusal is
-    /// remembered for as long as the reports would have been and a scope change costs
-    /// none of the calls.
+    /// One trip to the sources under one cache entry: whether the session list can
+    /// answer and, when it can, everything both sources have. A refusal is cached as
+    /// long as the reports would have been.
     /// </summary>
     /// <remarks>
-    /// The activity source is asked only once the session list has said it can answer.
-    /// The two read the same folders, so a refusal from the first is a refusal about the
-    /// second as well, and parsing hundreds of megabytes to confirm it would be work
-    /// done to produce a sentence already written.
+    /// The activity source is asked only after the session list can answer: both read
+    /// the same folders, so its refusal covers the costly transcript parse too.
     /// </remarks>
     private async Task<Reading> ReadAsync(CancellationToken cancellationToken)
     {
@@ -406,15 +370,7 @@ public sealed class SessionInsights(
     /// null when the records do not cover that window: it opens before the reading does,
     /// or before the earliest record on the scoped machines.
     /// </summary>
-    /// <remarks>
-    /// Null rather than a sweep over whatever part of it was read: part of a window set
-    /// beside a whole one would draw a rise or a fall that never happened. Twenty-six
-    /// weeks is always null for that reason, because the reading goes back exactly
-    /// twenty-six; see <see cref="Horizon"/> for why it goes no further. Asking for
-    /// twenty-six weeks is not the same as holding them: a machine whose records begin a
-    /// few weeks into the previous window has minutes there, and a delta against minutes
-    /// read "up 65251.4%". So the records themselves must reach back past its start.
-    /// </remarks>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-no-delta-without-the-whole-previous-window</remarks>
     private static TimeSpan? PreviousActiveTime(
         Reading reading,
         IReadOnlyList<AssistantActivitySession> scopedActivity,
@@ -473,18 +429,11 @@ public sealed class SessionInsights(
 
     /// <summary>
     /// A sweep cut into the given week buckets: every cell into the week its start
-    /// instant falls in, and the cells that landed in a week reduced to one figure by
-    /// <paramref name="aggregate"/> — a sum of hours or a peak, which are the two
-    /// things a cell holds. A week no cell landed in is handed an empty list and is
-    /// whatever the aggregate makes of nothing, which for both is zero.
+    /// instant falls in, reduced to one figure by <paramref name="aggregate"/> (a sum of
+    /// hours or a peak). A week no cell landed in is the aggregate of nothing, zero.
     /// <para>
-    /// The cell's instant is its local start put back into UTC through the zone the
-    /// sweep was cut on — the offset the zone reports for that local hour, which is
-    /// defined on both sides of a daylight-saving transition rather than throwing on
-    /// the hour that repeats. The hour that does not exist cannot be a cell, because
-    /// every cell came out of a UTC instant. What the round trip buys is the same week
-    /// axis as the sessions series, drawn in UTC like every other week column here, and
-    /// a cell that cannot fall outside the buckets covering its own window.
+    /// A cell's local start goes back to UTC through the sweep's zone, so the weeks share
+    /// the sessions series' UTC axis; the offset is defined on both sides of a DST change.
     /// </para>
     /// </summary>
     private static IReadOnlyList<InsightPoint> PerWeek(
@@ -501,38 +450,12 @@ public sealed class SessionInsights(
             weeks.KeyOf);
 
     /// <summary>
-    /// The weekly series again, one row per repository band, each row swept on its own.
-    /// <para>
-    /// The band is the session's, joined on the id: the activity record carries no
-    /// repository, and the session record carries what the assistant wrote or, failing
-    /// that, the registered clone its folder lies in. A recorded repository the workspace has configured is its
-    /// alias, so the row wears the name the header's chips do; one it has not is folded
-    /// into the other row, because nothing here has a name or a colour for it. A
-    /// subagent takes its parent session's band, and an activity record whose session
-    /// the report did not list — the cap, or a source that read one folder and not the
-    /// other — is unrecorded too, because nothing says where it was.
-    /// </para>
-    /// <para>
-    /// The scope is applied here and nowhere else on this insight: with repositories in
-    /// focus only their rows are built, and the two folded rows are out — the Sessions
-    /// list's treatment of a session it cannot place. The totals above are left whole
-    /// on purpose; the contract says why.
-    /// </para>
-    /// <para>
-    /// One sweep per row per measure rather than a partition of the total sweep, since
-    /// a cell's peak is a property of which intervals overlapped and cannot be split
-    /// after the fact. The hours can, and do add up across rows to the totals above;
-    /// the peaks cannot, and the contract says so.
-    /// </para>
-    /// </summary>
-    /// <summary>
     /// Which band a repository falls in: a configured one by its alias, an unconfigured
-    /// one folded into the other row, none into the unrecorded row. One resolver for
-    /// every chart cut by repository, so the activity rows, the tokens and the pull
-    /// requests cannot band the same repository two ways. A session's repository is the
-    /// one its agent recorded, else the clone the product placed it in — the seam picks
-    /// before it arrives here — so "none" means neither is known.
+    /// one folded into the other row, none (neither recorded nor placed) into the
+    /// unrecorded row. One resolver for every chart cut by repository, so no two charts
+    /// band the same repository two ways.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-resolved-repository-sits-beside-the-recorded-one</remarks>
     private Func<string?, (string Name, RepositoryBandKind Kind)> Bands()
     {
         // owner/name to alias, for the repositories the workspace knows. Case-insensitive
@@ -711,20 +634,11 @@ public sealed class SessionInsights(
         inWeek.Count == 0 ? 0m : inWeek.Max(cell => cell.Value.Peak);
 
     /// <summary>
-    /// The busiest cell of a sweep, or null when the sweep found nothing.
+    /// The busiest cell of the sweep the grid is drawn from, or null when it found nothing;
+    /// on a tie the earliest wins.
     /// <para>
-    /// Ordered before it is maximised, and that is not decoration. A dictionary
-    /// enumerates in whatever order it enumerates in, so two hours that both reached the
-    /// peak would be separated by nothing at all and the tile would name a different hour
-    /// between two refreshes of an unchanged profile — the defect
-    /// <c>ClaudeTranscripts.Newest</c> carries a path tie-break against. The earliest
-    /// wins, because "when it first got that busy" is a question with one answer.
-    /// </para>
-    /// <para>
-    /// A read-out of the same sweep the grid is drawn from, never a second pass. The
-    /// window's true maximum falls inside some hour and that hour's cell recorded it, so
-    /// the tile and the grid cannot have measured differently — the rule the active time
-    /// is already summed under.
+    /// Ordered before it is maximised: dictionary order would name a different hour between
+    /// two refreshes of an unchanged profile.
     /// </para>
     /// </summary>
     private static ConcurrencyPeak? Busiest(IReadOnlyDictionary<HourCell, HourReading> cells) =>
@@ -737,25 +651,12 @@ public sealed class SessionInsights(
             .FirstOrDefault();
 
     /// <summary>
-    /// One grid per week: the week's hours on calendar-day rows, read out of the same
+    /// One grid per week: local calendar-day rows of hours 0–23, read out of the same
     /// sweeps the tiles are summed from, and the refusals that fell inside the week.
+    /// Hours not handed in are drawn as not reported; empty when the sweeps found nothing.
     /// <para>
-    /// Rows are local calendar days, hours 0–23 in clock order, so a row reads the way a
-    /// day does. The caller hands calendar weeks, which start at local midnight, so there
-    /// are seven full rows; a week handed in that started mid-day would hold its first
-    /// and last days in part, and the grid draws the hours it is not given as not
-    /// reported rather than as zero.
-    /// </para>
-    /// <para>
-    /// Empty when the sweeps found nothing at all, so the part can decline to draw an
-    /// axis it has nothing to put on — the rule the weekly series are already under.
-    /// </para>
-    /// <para>
-    /// <b>DST.</b> The week is 168 hours of UTC cut into local hours, so on the two days a
-    /// year the clock skips or repeats an hour a row is an hour short or long. The cells
-    /// are the local hours as the sweep cut them, which is what makes this a stated limit
-    /// rather than a mis-attribution — the choice <see cref="LocalHourBuckets"/> already
-    /// made.
+    /// On a daylight-saving day a row is an hour short or long: the cells are the local
+    /// hours as <see cref="LocalHourBuckets"/> cut them.
     /// </para>
     /// </summary>
     private static IReadOnlyList<WeekGrid> Grids(
@@ -901,23 +802,14 @@ public sealed class SessionInsights(
         cells.Values.Aggregate(TimeSpan.Zero, (running, cell) => running + cell.Total);
 
     /// <summary>
-    /// The breakdown answers whichever question the filter has not already answered:
-    /// by machine while every machine is in view, by assistant once one is focused. A
-    /// machine column under a machine filter would be a restatement of the control the
-    /// reader just used.
+    /// The breakdown by machine while every machine is in view, by assistant once one is
+    /// focused. Machines are grouped by id and labelled with their name.
     /// <para>
-    /// Grouped by the machine's id and labelled with its name, never grouped by the
-    /// name — the rule the session list already follows. Two machines that happen to
-    /// share a name are two rows, because they are two machines, and the group's own key
-    /// travels onto the row so the table can tell those two rows apart as well.
-    /// </para>
-    /// <para>
-    /// The rows are the <em>sessions</em>' groups, not the activity's. A row has to be
-    /// able to say "eight sessions, no recorded activity"; if the activity list decided
-    /// which rows existed, a machine whose transcripts could not be parsed would vanish
-    /// from a table that is counting its sessions in the tile above.
+    /// The rows are the sessions' groups, not the activity's, so a machine whose
+    /// transcripts could not be parsed still has its row.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-an-environment-is-told-apart-by-its-id</remarks>
     private static IReadOnlyList<AssistantSessionRow> Breakdown(
         IReadOnlyList<AssistantSession> scoped,
         IReadOnlyList<AssistantActivitySession> scopedActivity,

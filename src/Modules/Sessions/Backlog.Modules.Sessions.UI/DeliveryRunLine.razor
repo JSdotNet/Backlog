@@ -208,16 +208,9 @@
                     }
                 </div>
 
-                @* A figure the run does not carry is left out rather than shown as
-                   zero — the same rule the figure tiles already apply, and it has
-                   to hold in both places or the details contradict the tiles above
-                   them. It used to hold only above, which cost nothing while every run
-                   came from a dashboard that measured consumption; a run this product
-                   records carries the model it resolved and no consumption at all,
-                   because those figures are counted by watching a session's own tool
-                   calls and this product sees the call rather than the session. That
-                   made "0 calls · 0 out · 0 in" the normal case instead of a rare
-                   one. *@
+                @* A figure the run does not carry is left out rather than shown as zero, as
+                   in the tiles above; a run this product records carries no consumption.
+                   Rule: .devbook/domain/sessions/requirements.md#requirement-a-figure-a-run-did-not-measure-is-left-out *@
                 @if (Run.TokenUsage is { } usage && (usage.Total.ModelCalls > 0 || usage.Models.Count > 0))
                 {
                     <div class="sessions-run__group">

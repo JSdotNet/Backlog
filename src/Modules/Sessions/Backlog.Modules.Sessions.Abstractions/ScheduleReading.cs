@@ -35,33 +35,12 @@ public sealed record ScheduleReadingResult(
 /// The states of local ADR 0051 §2, read from the register, the session records and the
 /// clock. Never stored, as the Liveness Assessment's are not.
 /// <para>
-/// <b>A run</b>, in this order:
-/// <list type="number">
-/// <item><b>Handled</b> when its session is archived, whatever it reported (and, below, a
-/// failed run a later run recovered, or a held run whose holder is archived).</item>
-/// <item><b>Failed</b> when it reported a failure — and Handled instead once a later run of
-/// its schedule finished clean (<see cref="FinishedClean"/>), which recovers it.</item>
-/// <item><b>Held</b> when it reported skipping itself — and Handled instead once the run
-/// that held it, where it named one, is archived, because the cause has cleared.</item>
-/// <item><b>Needs you</b> when it finished with Needs-you lines, or with a
-/// <c>needs-you</c> or <c>blocked</c> verdict.</item>
-/// <item><b>Review ready</b> when it finished otherwise: its summary waits for the person.</item>
-/// <item><b>No summary yet</b> while it has started and not finished.</item>
-/// </list>
-/// </para>
-/// <para>
-/// <b>A schedule</b> reads its latest run's state — the run that began most recently, by
-/// its start report, or by its first report where no start arrived — except <b>Missed</b>, which is the schedule's alone: 30 minutes
-/// (<see cref="MissedGrace"/>) past the first due time after its latest run began, with no
-/// run begun since. A schedule with no cron this reader understands
-/// never reads Missed.
-/// </para>
-/// <para>
-/// Whether a session is archived is the desktop record's flag the Sessions reader already
-/// reads, <see cref="AgentSession.Archived"/>; a session with no desktop record, or one
-/// outside the reading, is not archived.
+/// A run is tried in this order: Handled, Failed, Held, Needs you, Review ready, No
+/// summary yet. A schedule reads its latest run's state, except Missed, which is its own
+/// (<see cref="MissedGrace"/>). Archived is <see cref="AgentSession.Archived"/>.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.md#scheduled-run-state</remarks>
 public static class ScheduleReading
 {
     /// <summary>How long past a due time a schedule waits for a start before it reads Missed.</summary>

@@ -1,10 +1,6 @@
 @*
-    The Insights view: productivity and cost, narrowable to one repository.
-
-    This used to be an empty pane in the Monitoring module, where a dashboard was a
-    derived view over a signal stream nobody had written yet. It is its own context
-    now, and the wording has moved with it — nothing here derives from the old
-    Progress Signal; every figure comes from a provider that already holds it.
+    The Insights view: productivity and cost, narrowable to one repository. Every
+    figure comes from a provider that already holds it.
 
     Two things this pane deliberately is not:
 
@@ -23,9 +19,8 @@
 
     The repositories in focus are handed in, not chosen here. The shell's header
     carries one repository scope for the whole screen — the same chips that narrow
-    the task list — and this pane used to offer a second select for the same
-    question, which put two repository filters on one screen answering differently.
-    So the pane takes the scope whole: the repositories the chips hold, in the order
+    the task list — and a second select here would answer the same question
+    differently. So the pane takes the scope whole: the repositories the chips hold, in the order
     they were taken, or none for all of them. What stays here is what only this
     surface asks: the machine, and the window.
 
@@ -38,9 +33,7 @@
     and a bill does not either. Every one of those refusals is stated on the part it
     applies to rather than left for a reader to work out from a figure that will not
     move — behind an info mark beside the part's title, so the figures are what a part
-    shows and the caveat is there for whoever asks. The sections used to restate them in
-    a paragraph under each heading; that was the same sentence twice on one screen, and
-    it went.
+    shows and the caveat is there for whoever asks.
 
     The sessions part refuses a third dimension that is not a filter at all: its activity
     grid is the last seven days whatever period is selected, and is drawn on a local clock
@@ -52,14 +45,12 @@
     field like the scope: the pane opens on Overview every time and forgets the choice
     when the surface closes, for the reason nothing else here is persisted. Every panel
     renders as the pane opens and stays rendered while another tab is shown — TabPanel's
-    Eager — so each part starts its fetch at once, as it did when the sections were
-    folds, and switching back brings back the figures a part had, not a fresh fetch. It
+    Eager — so each part starts its fetch at once, and switching back brings back the figures a part had, not a fresh fetch. It
     is also what lets the Devbook tab carry the open drift issues' count before anyone
     has opened that tab.
 
-    What used to sit behind a section's More fold is shown directly in its tab: a tab
-    is already the second look a fold was there to defer, so folding inside it again
-    would hide half of what the reader just asked to see.
+    A tab shows its section whole, with no fold inside: a tab is already the second
+    look, so a fold in it would hide half of what the reader just asked to see.
 
     The Overview reads across the other tabs: five headline tiles, then a main column —
     throughput, the roadmap against its pace — and a side column — Needs you, spend by
@@ -418,16 +409,9 @@
     }
 
     /// <summary>
-    /// Takes the repositories the shell handed in into the scope. On every parameter
-    /// set rather than once, because the chips can move while the Insights view is
-    /// open and the parts follow the scope, not the parameter.
-    /// <para>
-    /// The scope is replaced rather than mutated, because every part decides whether
-    /// to re-fetch by comparing the scope it last fetched for against the one it was
-    /// given. A record with value equality makes that comparison correct — and it is
-    /// also what makes this cheap: the same aliases produce an equal focus, and no
-    /// part re-fetches for it.
-    /// </para>
+    /// Takes the repositories the shell handed in into the scope, on every parameter set
+    /// since the chips can move while the view is open. Replaced, never mutated: each part
+    /// re-fetches only when the scope it is given differs by value from its last one.
     /// </summary>
     protected override void OnParametersSet()
     {
@@ -436,29 +420,16 @@
     }
 
     /// <summary>
-    /// The machines the filter offers, asked for once when the pane opens rather than
-    /// read on every render the way the repositories are. The difference is the
-    /// answer's cost: repositories are a settings store already in memory, and a
-    /// machine can only be named by reading the records that arrived from it.
-    /// <para>
-    /// The label is the machine's name and the value is its id, which is the whole
-    /// reason a machine has both: two machines can be called the same thing and one
-    /// machine can be renamed, so a filter whose value was the name would merge or
-    /// split what it is filtering.
-    /// </para>
+    /// The machines the filter offers, asked for once when the pane opens: a machine can
+    /// only be named by reading the records that arrived from it. Labelled by name, valued
+    /// by id (.devbook/domain/sessions/domain.invariants.md#invariant-an-environment-is-told-apart-by-its-id).
     /// </summary>
     private IReadOnlyList<SelectorOption> MachineOptions => _machineOptions;
 
     /// <summary>
-    /// The pane's one await. Not a refresh hook: the parts each own their own, and a
-    /// machine whose first record arrives while this is open turns up the next time
-    /// it is opened — the same currency every figure on this surface has, because
-    /// nothing here polls.
-    /// <para>
-    /// Read back to <see cref="InsightsScope.Horizon"/>, the distance of the figures
-    /// it narrows: a machine whose every record is older than the widest period is an
-    /// option that could only empty the surface.
-    /// </para>
+    /// The pane's one await, not a refresh hook: a machine whose first record arrives while
+    /// this is open turns up the next time it opens. Read back to
+    /// <see cref="InsightsScope.Horizon"/>, so no option could only empty the surface.
     /// </summary>
     protected override async Task OnInitializedAsync()
     {

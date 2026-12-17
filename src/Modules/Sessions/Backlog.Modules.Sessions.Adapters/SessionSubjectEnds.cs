@@ -11,9 +11,8 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// the end is pushed from here, where it is noticed, and the startup probe
 /// (<see cref="SessionSubjectProbe"/>) catches what was missed while the app was closed.
 /// <para>
-/// A close never fails the reading or the write that noticed the end. Notifications being
-/// absent, a viewer instance refusing, the store throwing, or the caller cancelling once
-/// the write has landed is logged and dropped: the next start's probe asks again.
+/// A close never fails the reading or the write that noticed the end: any failure is
+/// logged and dropped, and the next start's probe asks again.
 /// </para>
 /// </summary>
 internal static partial class SessionSubjectEnds

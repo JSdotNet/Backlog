@@ -8,44 +8,26 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// One orchestrated delivery run — a <c>flow-*</c> or <c>orch-*</c> skill driven
-/// through a dashboard — as the dashboard's own run file records it.
+/// One orchestrated delivery run, as the dashboard's own run file records it. Every
+/// value is carried as the file states it.
 /// <para>
-/// A <em>delivery</em> run, with the adjective, because this context already has a
-/// run: <see cref="AgentActivityRun"/> is a stretch of transcript in which an agent was
-/// producing, derived from the transcript by this product. This one is the other way
-/// round — a record another tool wrote about a piece of work it was tracking, with a
-/// title, stages and a status the tool assigned. The two share a word and nothing
-/// else, so the word alone is not allowed to name either.
-/// </para>
-/// <para>
-/// Every value is carried as the file states it. Statuses are strings rather than an
-/// enum because two dashboard generations wrote seven spellings between them —
-/// <c>done</c> and <c>completed</c>, <c>in_progress</c>, <c>blocked</c>, <c>parked</c>
-/// — and a reader mapping them to five members would be deciding what a writer meant
-/// rather than reporting what it wrote; a surface that needs a chip normalises at the
-/// last moment, where a new spelling degrades to a plain label rather than to a
-/// dropped row.
+/// Statuses are strings, not an enum: dashboards wrote several spellings, and a surface
+/// that needs a chip normalises at the last moment, so a new spelling degrades to a label.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#delivery-run</remarks>
 /// <param name="Id">The dashboard's own run id, unique within a worktree's folder.</param>
 /// <param name="Dashboard">Which dashboard wrote it — the folder name under the
-/// profile: <c>orch-dashboard</c> or <c>delivery-surface-dashboard</c> for a run
-/// imported from one of those servers, <c>backlog</c> for one this product recorded
-/// itself through <see cref="IDeliverySurfaceLifecycle"/>. The shape is the same
-/// either way; this is the only thing that tells them apart, and it is provenance
-/// rather than a difference in kind.</param>
+/// profile: <c>orch-dashboard</c>, <c>delivery-surface-dashboard</c>, or <c>backlog</c>
+/// for a run this product recorded through <see cref="IDeliverySurfaceLifecycle"/>.</param>
 /// <param name="Worktree">
-/// The dashboard's key for the worktree the run belonged to: the folder's leaf plus
-/// eight hex characters of a hash of the whole path, exactly as the state folder is
-/// named — see <see cref="DeliveryRunWorktrees"/>, which derives the same key from a
-/// session's folder so the two can be matched. The path itself is not recoverable
-/// from the key, so <see cref="WorktreeName"/> is what to show.
+/// The dashboard's key for the worktree the run belonged to, as
+/// <see cref="DeliveryRunWorktrees"/> derives it. One-way, so show
+/// <see cref="WorktreeName"/>.
 /// </param>
-/// <param name="WorktreeName">The worktree's leaf, which for this product is the name
-/// a session row also shows as its title.</param>
-/// <param name="EnvironmentId">ADR 0005's machine id, stamped by the source: a run
-/// file found here was written here, the same way a transcript was.</param>
+/// <param name="WorktreeName">The worktree's leaf, which a session row also shows as
+/// its title.</param>
+/// <param name="EnvironmentId">ADR 0005's machine id, stamped by the source.</param>
 /// <param name="Environment">What that machine is called.</param>
 /// <param name="SkillId">The skill that owned the run.</param>
 /// <param name="Title">What the run was called.</param>
@@ -58,8 +40,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// <param name="StartedAt">Null where the file does not date its own start.</param>
 /// <param name="UpdatedAt">Always known — at worst the file's own timestamp.</param>
 /// <param name="Stages">In the order the dashboard tracked them.</param>
-/// <param name="TokenUsage">Null where the file carries none: an older generation of
-/// the dashboard wrote no usage at all.</param>
+/// <param name="TokenUsage">Null where the file carries none.</param>
 /// <param name="Context">The owner session's context gauge, where sampled.</param>
 /// <param name="InsightsByCategory">Tool activity summed per category, largest first.</param>
 /// <param name="InsightsByServer">The MCP-tool share of the same activity summed per
@@ -168,18 +149,15 @@ public sealed record DeliveryRun(
     public bool Scheduled => ARunThatNamesNoTriggerWasAttended.Check(Trigger);
 
     /// <summary>
-    /// Every dashboard that reported this run, the one whose file is the record
-    /// first. One entry for a run one surface recorded; two or more once
-    /// <see cref="DeliveryRunMerging"/> has folded a flow's reports to every surface
-    /// it was bound to into one run. Provenance beside <see cref="Dashboard"/>, which
-    /// stays the record's name so that every key and every line built on it holds.
+    /// Every dashboard that reported this run, the one whose file is the record first.
+    /// Two or more once <see cref="DeliveryRunMerging"/> has folded a flow's reports into
+    /// one run; <see cref="Dashboard"/> stays the record's name.
     /// <para>
-    /// Computed from <see cref="Dashboard"/> until set, not initialised from it: an
-    /// initialiser runs once, at construction, and a <c>with</c> that renames the
-    /// dashboard would carry the old name here — which is how the first draft of this
-    /// property failed its own test.
+    /// Computed from <see cref="Dashboard"/> until set, not initialised from it: a
+    /// <c>with</c> that sets another dashboard would otherwise keep the first one here.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-two-surfaces-reports-of-one-run-are-one-run</remarks>
     public IReadOnlyList<string> Surfaces
     {
         get => _surfaces ?? [Dashboard];
@@ -245,42 +223,20 @@ public enum DeliveryRunReferenceKind
 /// <summary>
 /// One piece of work a run is linked to: the item it was for, or the pull request it
 /// produced.
-/// <para>
-/// A list rather than the single tracker item the dashboard's own field holds, because
-/// a run has more than one link and they are not the same link: it is started from an
-/// issue or a Backlog entry and it ends in a pull request, and a reader looking at the
-/// row wants to reach either. The issue comes from the run's own <c>githubIssue</c>
-/// field, the pull requests from the links its stages recorded, and the Backlog entry
-/// from the plan item marker in the prompt the run was started with.
-/// </para>
-/// <para>
-/// <see cref="Url"/> is null for a reference this machine cannot address — a Backlog
-/// entry is in this product rather than on a web page, and a surface renders it as
-/// text or wires its own way of opening it. Nothing here invents an address.
-/// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#delivery-run-reference</remarks>
 /// <param name="Kind">Which sort of work.</param>
 /// <param name="Label">What to show: <c>#128</c> for an issue, <c>PR #74</c> for a
 /// pull request, the entry's id for a Backlog task.</param>
 /// <param name="Title">The item's own title where the file recorded one.</param>
-/// <param name="Url">Where it lives, for the references that live somewhere.</param>
-/// <param name="Repository">
-/// <c>owner/name</c> where the reference names one. This is the one place a run can
-/// say which repository it was working in: the run file itself names none.
-/// </param>
-/// <param name="Plan">
-/// The plan a <see cref="DeliveryRunReferenceKind.Task"/> belongs to, and null for
-/// every other kind. Carried beside the label rather than folded into it because the
-/// two together are what identifies a Backlog entry across plan versions — the app
-/// matches on the pair — and a surface that can open one needs both.
-/// </param>
-/// <param name="EntryId">
-/// The stored id of the Backlog entry a <see cref="DeliveryRunReferenceKind.Task"/>
-/// names, where something named it by id: the line the app puts on every entry it
-/// copies, or the entry that linked the session. The surer of the two ways to find an
-/// entry, so a surface that can open one tries it before <see cref="Plan"/> and the
-/// label.
-/// </param>
+/// <param name="Url">Where it lives; null for a reference with no web address, such as
+/// a Backlog entry.</param>
+/// <param name="Repository"><c>owner/name</c> where the reference names one.</param>
+/// <param name="Plan">The plan a <see cref="DeliveryRunReferenceKind.Task"/> belongs
+/// to, null for every other kind; with the label it identifies the entry.</param>
+/// <param name="EntryId">The stored id of the Backlog entry a
+/// <see cref="DeliveryRunReferenceKind.Task"/> names, where something named it by id;
+/// tried before <see cref="Plan"/> and the label.</param>
 public sealed record DeliveryRunReference(
     DeliveryRunReferenceKind Kind,
     string Label,
@@ -471,15 +427,10 @@ public sealed record DeliveryRunContext(long CurrentTokens, long TokenLimit, lon
 public sealed record DeliveryRunInsightGroup(string Name, int Count, long DurationMs, int Failed);
 
 /// <summary>
-/// What a source found and what it could not read — the same two lists
-/// <see cref="AgentSessionCatalog"/> carries, for the same reason: one dashboard's
-/// folder being unreadable is not a reason to blank the other's runs, and the surface
-/// should be able to say which half is missing.
+/// What a source found and what it could not read.
 /// </summary>
-/// <param name="Runs">Every run every readable folder holds. No cap, unlike sessions:
-/// a run is a piece of work somebody started on purpose, there are a few hundred
-/// rather than a few thousand, and most of them join rows the list already has rather
-/// than adding rows.</param>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#delivery-run-catalog</remarks>
+/// <param name="Runs">Every run every readable folder holds, uncapped.</param>
 /// <param name="Unreadable">The dashboards whose folder could not be read, by name.</param>
 public sealed record DeliveryRunCatalog(IReadOnlyList<DeliveryRun> Runs, IReadOnlyList<string> Unreadable)
 {
@@ -561,27 +512,9 @@ public static partial class DeliveryRunWorktrees
 
 /// <summary>
 /// One row of the session list: a session, the delivery runs it drove, or a run the
-/// list holds no session for — <b>one list, whichever side arrived first.</b>
-/// <para>
-/// The row is the unit the list shows, and the session is not, because the two
-/// sources describe the same piece of work from different sides and neither is
-/// complete without the other. A session record says who was working where and for
-/// how long; a run file says what the work was and what it cost. A row that had to be
-/// a session would drop every run whose session aged out of the reading, and a list
-/// that kept those as a second table would make the reader learn which table to look
-/// in — which is the question the row answers for them.
-/// </para>
-/// <para>
-/// Every fact a surface reads off a row comes from whichever source has it, and the
-/// row says nothing either source did not. A run-only row's title is the worktree's
-/// name, because that is what the dashboard recorded; its state is Finished, because
-/// there is no liveness evidence for it — a session still running would be in the
-/// reading and the run would have joined it. A session row's repository is the
-/// session's, and where the agent recorded none, the tracker item a run of it named:
-/// a recorded fact from a second source, which is not the guess from a path leaf the
-/// Session Log forbids.
-/// </para>
+/// list holds no session for. Every fact a row shows comes from whichever source has it.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#session-row</remarks>
 /// <param name="Session">The session, or null for a row the runs alone account for.</param>
 /// <param name="Runs">The runs, most recently updated first. Exactly one on a row with
 /// no session, unless a schedule fired them — then every session-less run of that
@@ -843,31 +776,10 @@ public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun
 
 /// <summary>
 /// Building the list: which run belongs on which session's row, and which runs are
-/// rows of their own. A pure function over what it is given, like
-/// <see cref="AgentSessionGroups"/>, so the rule can be tested without a profile
-/// underneath it.
-/// <para>
-/// <b>The worktree is the key.</b> A run file is filed under the dashboard's key for
-/// the worktree it ran in, and a session records the folder it ran in; the same key
-/// derived from that folder — or from a folder above it, since a session may be started
-/// below the worktree's top level — is what says the two were in the same place. No
-/// session id is involved, because no run file carries one.
-/// </para>
-/// <para>
-/// <b>The window is the tiebreak, and also a condition.</b> A worktree is worked in by
-/// several sessions over its life — the plan that asks for a change, the session that
-/// makes it, the one that resumes it after a handoff — so a place alone would put a
-/// week-old run on today's session in the same checkout. A run joins a session that
-/// was active while the run was open; of several, the one whose start is nearest the
-/// run's own, which is the session that opened it. A run whose file does not date its
-/// start is placed by its last update, the one moment it is known to have existed.
-/// </para>
-/// <para>
-/// A run that matches nothing is a row of its own, never dropped: its session may be
-/// older than the reading keeps, or read on another environment without its files.
-/// The row says so, and shows what the run recorded.
-/// </para>
+/// rows of their own. A pure function over what it is given, so the rule can be tested
+/// without a profile underneath it.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.md#run-attachment</remarks>
 public static class SessionRows
 {
     // The Run Attachment rules (.devbook/domain/sessions/domain.invariants.md

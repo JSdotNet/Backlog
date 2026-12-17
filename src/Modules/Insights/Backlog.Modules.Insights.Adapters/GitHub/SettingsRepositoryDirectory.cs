@@ -8,11 +8,8 @@ namespace Backlog.Modules.Insights.Adapters.GitHub;
 /// configured in Settings.
 /// </summary>
 /// <remarks>
-/// The Insights view does not own the repository list and must not become a second
-/// place it is configured, so it asks for one. Reading the store on every access
-/// rather than caching a snapshot is deliberate: somebody can add a repository in
-/// Settings while the Insights view is open, and the filter should offer it the next
-/// time it renders.
+/// Read on every access, not cached, so a repository added in Settings while the
+/// Insights view is open is offered the next time the filter renders.
 /// </remarks>
 internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) : IRepositoryDirectory
 {

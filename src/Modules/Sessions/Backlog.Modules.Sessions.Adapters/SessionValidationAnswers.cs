@@ -10,23 +10,16 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// The <see cref="INotificationAnswerHandler"/> for the <c>sessions</c> source. An answer
 /// whose source key is a waiting question's id goes to the <see cref="QuestionRelay"/>
 /// (local ADR 0041), which records it and routes it to the waiting hook or into a delivery.
-/// Otherwise it is the answer to a run's "Approve or revise" question, recorded on the run
-/// as its Personal Validation decision (<see cref="ValidationQuestions"/>), and an Approve +
-/// follow-up first files the follow-up entry after the gated entry through Work's
-/// <see cref="ITaskFollowUps"/>. The flow reads the decision back from the run, and the pull
-/// request is opened at the desktop.
+/// Otherwise it is a run's "Approve or revise" answer, recorded on the run as its Personal
+/// Validation decision (<see cref="ValidationQuestions"/>); an Approve + follow-up first
+/// files the follow-up entry through <see cref="ITaskFollowUps"/>.
 /// <para>
-/// Idempotent, as the contract asks: the run and its worktree are read from the answer's
-/// source key, and the run file records which question it was answered through, so a
-/// replayed answer changes nothing and files nothing. A run that no longer exists has
-/// nothing to record on.
+/// Idempotent: the run file records which question it was answered through, so a replay
+/// changes nothing. A run that does not exist has nothing to record on.
 /// </para>
 /// <para>
-/// The follow-up is filed with the run's gate let go — decide under it, release it, file,
-/// then record under it again, re-checked — so the run file is never held while another
-/// store is awaited. Filing is idempotent on the notification id, so a store that throws
-/// leaves the answer to be delivered again. A follow-up Tasks refuses — the gated entry is
-/// gone — still records the approval with the person's words, and no follow-up.
+/// The follow-up is filed with the run's gate released, so the run file is never held
+/// while another store is awaited. A follow-up Tasks refuses still records the approval.
 /// </para>
 /// </summary>
 public sealed partial class SessionValidationAnswers(

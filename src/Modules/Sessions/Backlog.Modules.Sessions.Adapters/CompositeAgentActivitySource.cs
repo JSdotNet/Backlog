@@ -3,44 +3,20 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// Every source of activity this host composed, answered as one log.
+/// Every source of activity this host composed — this machine's transcripts and the
+/// records that travelled from other machines — answered as one log, so Insights injects
+/// one port. <see cref="CompositeAgentSessionSource"/>'s twin.
 /// <para>
-/// <see cref="CompositeAgentSessionSource"/>'s twin, for the second port, and
-/// there for the same reason: activity stopped having one source the day another
-/// machine's runs and waits started arriving on its session records. This
-/// machine's own reader folds them out of transcripts; the sync slice answers
-/// with the ones that travelled. Merging here rather than in Insights'
-/// adapter is what lets that adapter go on injecting one port and never learn
-/// that there is more than one place an interval can come from.
+/// <c>Unreadable</c> is the union. Sessions and subagents are concatenated, never
+/// deduplicated: a record this device pushed is dropped on its way back, so no two
+/// sources describe one session.
 /// </para>
 /// <para>
-/// <strong>It lives beside the local reader and takes nothing but this module's
-/// own abstractions</strong>, for the reason its twin gives: merging two logs
-/// needs only the port, while producing an activity record from a wire record
-/// needs the Sync context's published surface, which
-/// <c>ModuleBoundaryTests</c> forbids this project from referencing. Each half
-/// sits where its dependencies already point.
-/// </para>
-/// <para>
-/// <strong>The merge is honest about what it could not tell you.</strong>
-/// <c>Unreadable</c> is the union, so an agent folder one source could not open
-/// is still named after the merge; the sessions and the subagents are
-/// concatenated, never deduplicated, because two sources never describe the same
-/// session — a record this device pushed comes back stamped with its own machine
-/// id and is dropped before it reaches a store, so the replicated source cannot
-/// hold a session the local one also folded.
-/// </para>
-/// <para>
-/// <strong><c>IdleAfter</c> is the first source with an opinion, and zero is not
-/// an opinion.</strong> The threshold that ends a run is a judgement the local
-/// reader made and the sentence on screen names it; the replicated source cannot
-/// know what threshold the pushing machine folded with and says so with
-/// <see cref="TimeSpan.Zero"/>. Taking the first non-zero answer names the local
-/// number whichever order the contributors were registered in, which is the
-/// property the keyed collection cannot promise on its own. A host with no local
-/// reader gets zero, which is the truth: nothing here folded anything.
+/// <c>IdleAfter</c> is the first non-zero answer: the replicated source answers
+/// <see cref="TimeSpan.Zero"/> for a threshold it cannot know, whatever the order.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-only-the-gathering-environment-writes-a-session-record</remarks>
 internal sealed class CompositeAgentActivitySource : IAgentActivitySource
 {
     private readonly IReadOnlyList<IAgentActivitySource> _sources;
@@ -53,19 +29,9 @@ internal sealed class CompositeAgentActivitySource : IAgentActivitySource
     }
 
     /// <summary>
-    /// Every source's answer, concatenated, under the horizon that was asked for.
-    /// <para>
-    /// Sequentially rather than in parallel, and with nothing caught, for the
-    /// reasons the session composite gives: the order downstream is imposed by
-    /// the sweep and not by this list, and a source that throws is a fault in a
-    /// source rather than a fact about the machine.
-    /// </para>
-    /// <para>
-    /// <c>Since</c> is the horizon the caller stated rather than any source's
-    /// echo of it. Every source was asked the same horizon, so the two agree on a
-    /// well-behaved day; on any other day a surface reporting a floor should
-    /// report the one it asked for.
-    /// </para>
+    /// Every source's answer, concatenated, under the horizon that was asked for:
+    /// <c>Since</c> is the caller's horizon, not a source's echo of it. Sequential and
+    /// catching nothing, as the session composite: a source that throws is a fault.
     /// </summary>
     public async Task<AgentActivityLog> GetActivityAsync(
         DateTimeOffset since,

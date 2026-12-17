@@ -17,22 +17,18 @@ namespace Backlog.Modules.Insights.Adapters;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Separate from <c>AddInsightsModule()</c> on purpose. That call brings the
-/// derivations; this one decides which providers are behind them, which is the
-/// host's choice — and a test replaces this call rather than having to unpick it.
+/// Apart from <c>AddInsightsModule()</c>, which brings the derivations: which providers
+/// stand behind them is the host's choice.
 /// </para>
 /// <para>
 /// A host calls this after registering the provider clients the adapters hold —
 /// <c>IGitHubActivityClient</c>, <c>IGitHubActivityBaselineClient</c>,
 /// <c>IGitHubIdentityClient</c>, <c>IGitHubBillingClient</c>, <c>IGitHubClient</c>,
 /// <c>GitHubSettingsStore</c>, <c>IClaudeUsageClient</c>, <c>ClaudeSettingsStore</c>
-/// (and <c>IClaudeCodeUsageCache</c> when it composes one). The adapters only hold those and construct none.
+/// (and <c>IClaudeCodeUsageCache</c> when it composes one).
 /// </para>
 /// <para>
-/// Singletons, unlike the scoped derivations above them. An adapter holds no
-/// per-view state — the session cache lives in the module — and the identity
-/// client's one round trip is worth making once per app rather than once per
-/// Insights view.
+/// Singletons: an adapter holds no per-view state.
 /// </para>
 /// </remarks>
 public static class InsightsAdaptersRegistration

@@ -65,8 +65,8 @@ public enum WaitingQuestionCloseReason
     /// every viewer of its notifications.</summary>
     AnsweredInSession,
 
-    /// <summary>The caller stopped waiting. The hook no longer sends it since the dialog always
-    /// opens (local ADR 0041, amended 2026-12-07); kept for an older hook still installed.</summary>
+    /// <summary>The caller stopped waiting. The current hook never sends it, since the
+    /// dialog always opens (local ADR 0041).</summary>
     TimedOut,
 
     /// <summary>The session ended.</summary>
@@ -245,15 +245,12 @@ public sealed record WaitingQuestionOutcome(WaitingQuestion? Question, string? R
 /// The Waiting Question's states and transitions (local ADR 0041), as pure functions of
 /// the question and the clock. The store applies them inside one write.
 /// <code>
-/// [new]     → InSession   asked at the keyboard, or away and not yet published
-/// InSession → Notified    published: at once when away, else once escalate at passes
-/// InSession → Answered    answered in the session
-/// Notified  → Answered    answered in the session, or every notification answered
-/// InSession → Closed      timed out, or the session ended
-/// Notified  → Closed      timed out, or the session ended
+/// [new] → InSession → Notified (published: at once when away, else at escalate)
+/// InSession or Notified → Answered, or → Closed (timed out, or the session ended)
 /// </code>
-/// Answered and Closed are final, and a Notified question never returns to InSession.
+/// Answered and Closed are final; a Notified question never returns to InSession.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#waiting-question</remarks>
 public static class WaitingQuestions
 {
     /// <summary>
@@ -346,13 +343,9 @@ public static class WaitingQuestions
     /// A new waiting question, InSession: a dialog when <paramref name="toolUseId"/> is
     /// given, else a prose question. Its route is <c>backlog</c> when the person is away
     /// — due at once — and <c>session</c> otherwise, due <paramref name="notifyAfter"/>
-    /// from now.
-    /// <para>
-    /// With <paramref name="projectManagerTick"/>, a project manager is checked in for the
-    /// session's repository (local ADR 0080 §3): the question goes to it first and is held from
-    /// the person for that one tick, so it is due no sooner than <c>now + tick</c>. The route is
-    /// still the presence's, and the later of the two times is when it is published.
-    /// </para>
+    /// from now. With <paramref name="projectManagerTick"/>, a project manager is checked in
+    /// and the question is held from the person for that tick: due no sooner than
+    /// <c>now + tick</c> (local ADR 0080 §3).
     /// </summary>
     /// <exception cref="ArgumentException">The questions are not one to four dialog
     /// questions, or one open question for prose.</exception>
@@ -561,14 +554,11 @@ public static class WaitingQuestions
     /// <summary>
     /// Ends an open question with <paramref name="reason"/>. Answered in the session, it is
     /// Answered with <paramref name="answers"/> — one per question — and gets no delivery;
-    /// timed out or session ended, it is Closed.
-    /// <para>
-    /// On a question Backlog answered first whose delivery is not yet sent, an answer in the
-    /// session or the session ending withdraws that delivery: the question stays Answered
-    /// with Backlog's answers, and <paramref name="answers"/> are not stored over them. Every
-    /// other close of an Answered or Closed question is refused.
-    /// </para>
+    /// timed out or session ended, it is Closed. On an Answered question whose delivery is
+    /// not yet sent it withdraws the delivery and keeps Backlog's answers; every other close
+    /// of an Answered or Closed question is refused.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-an-answer-in-the-session-withdraws-a-delivery-not-yet-sent</remarks>
     public static WaitingQuestionOutcome Close(
         WaitingQuestion question,
         WaitingQuestionCloseReason reason,

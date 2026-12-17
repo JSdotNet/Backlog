@@ -9,15 +9,9 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// The latest devbook sync verdict per chapter, kept in one file beside the run files
 /// this product writes: <c>&lt;home&gt;/backlog/sync-verdicts.json</c>.
 /// <para>
-/// Beside the runs because a verdict arrives on one — <c>finish_run</c> carries it — and
-/// the folder is already this product's own. A file rather than a folder of them, and
-/// not a subfolder: the reader lists the folders under <c>backlog/</c> as worktrees, and
-/// a file there is one it never opens.
-/// </para>
-/// <para>
-/// Read on every question rather than held, and only re-parsed when the file's write
-/// time moved: a pane asks once per chapter it renders, and the file is written a few
-/// times a week by sweeps another process may have recorded.
+/// A file, not a folder: the run reader takes every folder under <c>backlog/</c> for a
+/// worktree. Re-parsed only when its write time moved, since another process may have
+/// recorded a sweep.
 /// </para>
 /// </summary>
 // Not on JsonFileStore<T>: it writes through a temporary file and a move, which that store's plain write would drop.

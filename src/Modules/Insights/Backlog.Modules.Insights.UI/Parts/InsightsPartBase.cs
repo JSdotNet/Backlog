@@ -12,30 +12,14 @@ namespace Backlog.Modules.Insights.UI.Parts;
 /// </summary>
 /// <remarks>
 /// <para>
-/// This class is the independence the Insights view promises, in one place. The pane
-/// awaits nothing and renders all of its parts immediately; each one starts its
-/// fetch here, so a provider that is slow or unconfigured delays and explains
-/// itself alone. A base class rather than seven copies of the same lifecycle,
-/// because the interesting failure — a part that forgets to leave
-/// <see cref="MetricStatusKind.Loading"/> when its source refuses — is the kind
-/// that only shows up in the copy nobody re-read.
+/// No <c>try</c> around the fetch: the module already turns a provider's throw into an
+/// unavailable result, so only a wiring fault stays loud.
 /// </para>
 /// <para>
-/// Deliberately no <c>try</c> around the fetch. The module already turns a
-/// provider's throw into an unavailable result carrying the reason, so catching
-/// here would either duplicate that or hide the one case that should still be
-/// loud: this component being wired up wrong.
+/// No <c>ConfigureAwait(false)</c> below: continuations must return to the renderer's
+/// dispatcher, or <see cref="ComponentBase.StateHasChanged"/> throws.
 /// </para>
-/// <para>
-/// Not one <c>ConfigureAwait(false)</c> anywhere below, and that is deliberate
-/// rather than an oversight. A component's continuations have to come back to the
-/// renderer's dispatcher, because <see cref="ComponentBase.StateHasChanged"/>
-/// asserts it is on that dispatcher and throws otherwise. Configuring the awaits
-/// away worked against test doubles that complete synchronously and killed the
-/// circuit against a real provider, which is a failure mode worth naming here: the
-/// awaits in the adapters and the module below them are a different matter and do
-/// configure away, correctly, because nothing there renders.
-/// </para>
+/// Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing
 /// </remarks>
 /// <typeparam name="T">What this part renders once it has it.</typeparam>
 public abstract class InsightsPartBase<T> : ComponentBase, IDisposable
@@ -87,40 +71,24 @@ public abstract class InsightsPartBase<T> : ComponentBase, IDisposable
     protected bool IsLoading => Status == MetricStatusKind.Loading || Refreshing;
 
     /// <summary>
-    /// Whether the repository filter changes this part's answer.
-    /// <para>
-    /// False for every cost part, because neither provider reports spend per
-    /// repository, and false for the sessions part, because Claude records no
-    /// repository against a session and filtering on one would silently drop every
-    /// Claude session from a part whose whole point is showing both assistants. A part
-    /// that returns false ignores that filter and says on screen that it does — the
-    /// constraint is stated in both places rather than left for the reader to notice.
-    /// </para>
+    /// Whether the repository filter changes this part's answer. A part that returns
+    /// false ignores the filter and says so on screen: cost parts, since no provider
+    /// reports spend per repository, and the sessions part, since Claude records none.
     /// </summary>
     protected virtual bool FollowsRepository => true;
 
     /// <summary>
-    /// Whether the machine filter changes this part's answer.
-    /// <para>
-    /// False by default, which is the opposite default from
-    /// <see cref="FollowsRepository"/> and is the honest one: every part that existed
-    /// before the machine filter is GitHub-backed or provider-backed, and neither
-    /// GitHub nor a billing report knows which machine a piece of work was done from.
-    /// Only the sessions part can answer the question, so only it opts in.
-    /// </para>
+    /// Whether the machine filter changes this part's answer. False by default: neither
+    /// GitHub nor a billing report knows which machine work was done from, so only the
+    /// sessions part opts in.
     /// </summary>
     protected virtual bool FollowsMachine => false;
 
     /// <summary>
-    /// Whether the window changes this part's answer.
-    /// <para>
-    /// The third dimension of the scope, and the third flag, because a part declares
-    /// what it can honour one dimension at a time. False for every cost part:
-    /// <c>ICostInsights</c> takes no scope at all — a bill arrives per calendar month
-    /// and the two windows on the strip are not months — so a window change cannot move
-    /// those figures and must not re-ask the providers for them.
-    /// </para>
+    /// Whether the window changes this part's answer. False for every cost part:
+    /// <c>ICostInsights</c> takes no scope, so a window change must not re-ask the providers.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-window-and-machine-do-not-apply-to-devbook-or-cost</remarks>
     protected virtual bool FollowsWindow => true;
 
     /// <summary>Asks this part's question. One call, one part.</summary>
@@ -131,17 +99,9 @@ public abstract class InsightsPartBase<T> : ComponentBase, IDisposable
     protected abstract bool IsEmpty(T value);
 
     /// <summary>
-    /// What this part says when the answer arrived with nothing in it.
-    /// <para>
-    /// Each part supplies its own, because the metric components' default empty line
-    /// talks about usage and most of these parts are not about usage. "No usage in this
-    /// period" under a rework heading tells a reader nothing about whether their work
-    /// came back after review — the sentence has to name the thing that was absent.
-    /// </para>
-    /// <para>
-    /// Read once the empty answer is in <see cref="Value"/>, so a part whose answer can be
-    /// empty for more than one reason can say which.
-    /// </para>
+    /// What this part says when the answer arrived with nothing in it, naming the thing
+    /// that was absent; null for the metric components' default line about usage. Read once
+    /// the empty answer is in <see cref="Value"/>, so a part can say which reason applies.
     /// </summary>
     protected virtual string? EmptyMessage => null;
 
@@ -151,14 +111,8 @@ public abstract class InsightsPartBase<T> : ComponentBase, IDisposable
 
     /// <summary>
     /// The scope as this part sees it: the dimensions it follows kept, the ones it
-    /// cannot answer for blanked.
-    /// <para>
-    /// Comparing this rather than the whole scope is what makes each filter reach
-    /// exactly the parts that can honour it. A record's value equality does the rest —
-    /// moving the machine filter leaves a productivity part's relevant scope identical,
-    /// so it neither re-fetches nor flashes Loading over figures that cannot have
-    /// changed.
-    /// </para>
+    /// cannot answer for blanked. Compared instead of the whole scope, so a filter a part
+    /// cannot honour neither re-fetches it nor flashes Loading.
     /// </summary>
     private InsightsScope Relevant(InsightsScope scope) => scope with
     {

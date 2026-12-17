@@ -3,17 +3,12 @@ using System.Text.RegularExpressions;
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// The frames a stage's screenshots resolve to once its evidence was published — read
-/// from the repository's evidence ref rather than the run's worktree, so a finished run
-/// keeps its pictures after the worktree is removed.
-/// <para>
-/// A stage names the manifest devbook's <c>publish-evidence</c> procedure wrote, as one
-/// of its scenario evidence paths or one of its links (<see cref="DeliveryEvidenceManifestRef"/>).
-/// A stage that names none reads as it always did: its screenshots are file names
-/// relative to the worktree. Notification images are not this port's: the notify
-/// procedure picks them from the local capture before the worktree goes.
-/// </para>
+/// The frames a stage's screenshots resolve to once its evidence was published, read from
+/// the repository's evidence ref so a finished run keeps its pictures after the worktree
+/// goes. A stage that names no manifest (<see cref="DeliveryEvidenceManifestRef"/>) keeps
+/// its worktree-relative file names.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-published-manifest-draws-the-stages-screenshots</remarks>
 public interface IDeliveryRunEvidence
 {
     /// <summary>
@@ -24,13 +19,11 @@ public interface IDeliveryRunEvidence
     Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The manifests published for a branch — devbook's layout gives a feature branch its
-    /// own orphan ref, <c>evidence/&lt;branch-slug&gt;</c>, one
-    /// <c>&lt;short-sha&gt;/manifest.json</c> per run at its root — read from that ref's
-    /// index alone, nothing downloaded; null where the repository's evidence source is
-    /// off, the branch has no such ref, or the ref holds no manifest. The repository's
-    /// configured evidence ref and folder are the default branch's and never read here.
-    /// What a pull request row asks before it shows its evidence chip.
+    /// The manifests published for a branch, read from its own orphan ref
+    /// <c>evidence/&lt;branch-slug&gt;</c> (one <c>&lt;short-sha&gt;/manifest.json</c> per
+    /// run), from the ref's index alone; null where the evidence source is off, the branch has
+    /// no such ref, or it holds no manifest. What a pull request row asks before its evidence chip.
+    /// </summary>
     /// </summary>
     /// <param name="repository">The repository, as <c>owner/name</c> or its alias.</param>
     /// <param name="branch">The branch as git names it, <c>claude/guest-checkout</c>.</param>
@@ -107,18 +100,11 @@ public sealed record DeliveryStageFrames(string Ref, string Commit, IReadOnlyDic
 /// Where a published evidence manifest sits, as a stage named it — in one of two
 /// spellings, both ending in <c>manifest.json</c>:
 /// <list type="bullet">
-/// <item><description><c>&lt;ref&gt;:&lt;path&gt;</c>, git's own way of naming a file on
-/// a ref — <c>evidence/main:3f9c2e1/manifest.json</c>;</description></item>
-/// <item><description>the file's github.com address —
-/// <c>https://github.com/&lt;owner&gt;/&lt;repo&gt;/blob/&lt;ref or commit&gt;/&lt;path&gt;</c>,
-/// which also names the repository.</description></item>
+/// <item><description><c>&lt;ref&gt;:&lt;path&gt;</c> — <c>evidence/main:3f9c2e1/manifest.json</c>;</description></item>
+/// <item><description>the file's github.com address, which also names the repository.</description></item>
 /// </list>
-/// <para>
-/// A ref may itself hold slashes, so a github.com address cannot say where its ref
-/// ends; <see cref="Location"/> keeps ref and path together and the reader splits it
-/// against the evidence ref it knows. Anything else — a worktree path to a manifest
-/// nobody published — is not a reference, and the stage reads as it did.
-/// </para>
+/// A ref may hold slashes, so <see cref="Location"/> keeps ref and path together for the
+/// reader to split. Anything else is not a reference.
 /// </summary>
 /// <param name="Repository">The repository as <c>owner/name</c>, where the address names one.</param>
 /// <param name="Location">The ref or commit, a slash, then the manifest's path on it.</param>

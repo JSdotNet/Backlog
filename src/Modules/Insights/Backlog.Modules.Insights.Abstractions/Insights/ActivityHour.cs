@@ -56,7 +56,7 @@ namespace Backlog.Modules.Insights.Abstractions.Insights;
 /// <param name="InWorkingHours">
 /// Whether any part of this hour falls inside the reader's own working hours for that day.
 /// <para>
-/// Carried rather than worked out where it is drawn, because it is no longer only a
+/// Carried rather than worked out where it is drawn, because it is more than a
 /// shade: the day counts beside the grid are split on the same question, and two places
 /// deciding what "in hours" means is two places for the outline and the count under it to
 /// disagree.
@@ -73,21 +73,9 @@ public sealed record ActivityHour(
 {
     /// <summary>
     /// The most agents a session had spawned and running at one instant in this hour.
-    /// <para>
-    /// A second population in the same cell, and the member name is the only warning a
-    /// reader gets, because the record's name is not going to give them one. It is not
-    /// comparable to <see cref="PeakSessions"/> and it is not a share of it: one session
-    /// can hold five of these at once, so the two are freely in any ratio and neither
-    /// bounds the other. The surface may draw them side by side; it may not divide them.
-    /// </para>
-    /// <para>
-    /// Here rather than in a record of its own so the three grids are the same 168 cells,
-    /// dated the same way and outlined by the same <see cref="InWorkingHours"/> answer.
-    /// A parallel record would be a second list of days and a second decision about what
-    /// "in hours" means — the exact defect that member's own note exists to have stopped.
-    /// </para>
-    /// <para>An init property rather than an eighth parameter; the fixtures construct
-    /// this positionally.</para>
+    /// A second population, neither bounded by nor a share of <see cref="PeakSessions"/>:
+    /// draw them side by side, never divide them. Kept on this record so every grid shares
+    /// the same cells and <see cref="InWorkingHours"/> answer.
     /// </summary>
     public int PeakAgents { get; init; }
 }

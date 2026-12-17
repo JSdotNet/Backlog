@@ -39,7 +39,7 @@
 
     /// <summary>The pane's refresh fan-out. The header joins it for every source, so a
     /// part's refresh re-reads the sentence too and it never says something the tab
-    /// under it no longer shows; reading again is the cached read the part just made.</summary>
+    /// under it does not show; reading again is the cached read the part just made.</summary>
     [CascadingParameter]
     public InsightsRefreshes? Refreshes { get; set; }
 

@@ -9,17 +9,15 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <para>
 /// herdr's Backlog settings keep the accounts in <c>&lt;herdr app home&gt;/backlog/agent-settings.json</c>
 /// under <c>accounts</c> — <c>{ id, name, provider, configDir }</c> — and start a session under one
-/// with <c>CLAUDE_CONFIG_DIR</c> set to its <c>configDir</c>, so that session's live marker and
-/// transcript land there and never under <c>~/.claude</c>. herdr's app home is
-/// <c>$HERDR_APP_HOME</c>, else <c>~/.config/herdr-app</c>. An account is kept by the rules
+/// with <c>CLAUDE_CONFIG_DIR</c> set to its <c>configDir</c>, so that session's files land
+/// there. An account is kept by the rules
 /// <c>plugins/backlog-herdr/mods/backlog-agents/agent-settings.js</c> keeps it by
 /// (<c>settingsFrom</c>, <c>claudeFolders</c>): a kebab-case id other than <c>default</c>, a name, a
 /// <c>claude</c> provider and an absolute folder other than <c>~/.claude</c>; anything else is left out.
 /// </para>
 /// <para>
-/// No settings file, one that cannot be read, or one with no accounts answers <c>~/.claude</c> alone —
-/// the reading before accounts existed. The file is read on every call: it is small, and the person
-/// may add an account while the app runs.
+/// No settings file, one that cannot be read, or one with no accounts answers <c>~/.claude</c> alone.
+/// The file is read on every call: it is small, and the person may add an account while the app runs.
 /// </para>
 /// </summary>
 internal sealed partial class HerdrClaudeFolders

@@ -10,34 +10,16 @@ namespace Backlog.Modules.Insights.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The direction is the one the sweep resolved when it verified the unit, carried on its
-/// verdict. A unit whose direction changed since reads under the old one until the next
-/// sweep picks it up — under its new direction, which is the sweep that now owns it.
-/// A unit no sweep has verified is not listed: this part reads what the sweeps said, and
-/// listing units nobody has looked at would need the devbook's own unit lister.
+/// A unit reads under the direction its last verdict carries; a unit no sweep verified
+/// is not listed. A unit is <see cref="DriftUnit.SyncFailed"/> when its issue, matched by
+/// the title <c>[Devbook drift] &lt;unit&gt;</c> as written, carries <c>sync-failed</c>.
 /// </para>
 /// <para>
-/// A unit is marked <see cref="DriftUnit.SyncFailed"/> when its drift issue — titled
-/// <c>[Devbook drift] &lt;unit&gt;</c> by the sweep — carries <c>sync-failed</c>. The
-/// title is the only key the sweep gives the issue, so it is matched as written.
+/// Issues are read once per repository focus and kept until <see cref="Invalidate"/>, a
+/// rate-limit refusal included, so the three asks as the pane opens make one read; any
+/// other failed read is asked again. Verdicts are a local file, read on every ask.
 /// </para>
-/// <para>
-/// Either source may answer alone. Only both failing makes the part unavailable, because
-/// the verdicts are worth seeing without GitHub and the issues without a local verdict.
-/// </para>
-/// <para>
-/// The issues are read once per repository focus and kept until <see cref="Invalidate"/>
-/// (entry 21). The Overview tile, the Devbook tab and Needs you all ask as the pane opens,
-/// and each used to go to GitHub once per repository — three reads for one answer, against
-/// a rate limit. The verdicts are a local file and are read on every ask, so a sweep that
-/// lands shows at once. A read GitHub's rate limit refused is kept, because asking again
-/// within seconds would only spend the limit that refused it, and the part's refresh is
-/// how a person asks again; any other failed or partial read is asked again next time.
-/// </para>
-/// <para>
-/// Aliases are matched ignoring case: the verdict file and the issue source can spell a
-/// repository's alias differently, and it is still the one repository.
-/// </para>
+/// Rule: .devbook/domain/insights/requirements.md#requirement-unreadable-issues-leave-the-units-standing
 /// </remarks>
 internal sealed class DriftInsights(
     IRepositoryDirectory repositories,

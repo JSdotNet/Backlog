@@ -5,36 +5,12 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// was last written and the threshold it was folded at, so an activity read parses
 /// only what has changed.
 /// <para>
-/// The key is the triple, not the path: a finished transcript never changes, so it is
-/// parsed once ever and read from here forever after, while the one transcript being
-/// appended to right now misses on every refresh — which is exactly the file whose
-/// answer must not be stale.
+/// The threshold (<see cref="AgentActivityEntry.IdleAfter"/>) is in the key rather than a
+/// version number, so moving it invalidates every entry without anyone remembering to.
 /// </para>
 /// <para>
-/// The threshold is part of the key rather than part of a version number, and that is
-/// the difference worth stating. <see cref="AgentActivityEntry.IdleAfter"/> is a
-/// judgement the parser made, not a shape this file has; moving it invalidates every
-/// entry by comparison, where a <c>Version</c> bump would only do so if somebody
-/// remembered to make one.
-/// </para>
-/// <para>
-/// The port is declared here and implemented in
-/// <c>Backlog.Infrastructure.FileSystem</c>, the arrangement
-/// <c>IPullRequestDetailCache</c> and <c>IDevbookSnapshotCache</c> already live on
-/// either side of and for the same reason: a contract phrased in
-/// <see cref="AgentActivityRun"/>s belongs where that type is, while the half that
-/// decides where bytes land on disk belongs with the workspace that owns the root.
-/// </para>
-/// <para>
-/// A cache port in a module's published abstractions is worth one sentence of defence,
-/// because it looks like an implementation detail escaping. It is not: it sits here on
-/// the same footing <see cref="IAgentSessionSource"/> does — a port a host composes,
-/// naming no implementation, leaving this project reference-free BCL.
-/// </para>
-/// <para>
-/// Synchronous and non-throwing on purpose. It sits inside a read a person is waiting
-/// on; an entry that cannot be read is a miss and an entry that cannot be written is
-/// parsed again next time — wasteful, not wrong.
+/// Synchronous and non-throwing: it sits inside a read a person waits on. An unreadable
+/// entry is a miss and an unwritable one is parsed again next time.
 /// </para>
 /// </summary>
 public interface IAgentActivityCache

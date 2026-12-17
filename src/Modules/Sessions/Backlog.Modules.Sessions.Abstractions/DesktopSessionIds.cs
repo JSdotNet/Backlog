@@ -13,20 +13,15 @@ namespace Backlog.Modules.Sessions.Abstractions;
 public sealed record SessionTarget(string SessionId, string? DesktopSessionId);
 
 /// <summary>
-/// Resolves the ids a session is known by. The Claude Code transcript id is the canonical
-/// one: a session links itself and asks by it. A Claude desktop app id,
-/// <c>local_&lt;guid&gt;</c>, stays accepted as an alias of the same session — a
-/// dispatcher reports it, and links and deliveries stored before the transcript id was
-/// canonical carry it — and resolves to the transcript id wherever the desktop app's
-/// record names one.
+/// Resolves the ids a session is known by: a Claude desktop app id, <c>local_&lt;guid&gt;</c>,
+/// resolves to the transcript id wherever the desktop app's record names one.
 /// <para>
-/// Reads the session list once and keeps what it found for this instance's life — one wait
-/// call, or one tool call — reading it again only for an id not looked up before. A session
-/// the desktop app holds no record of, or archived, has no desktop target: a CLI session
-/// gets its answer only in the session (local ADR 0041 §3), and an
-/// ended one has nobody to send it to.
+/// Reads the session list once per instance (one wait or tool call), again only for an id
+/// not looked up before. A session the desktop app holds no record of, or archived, has no
+/// desktop target (local ADR 0041 §3).
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-session-is-keyed-by-its-transcript-id-and-a-desktop-id-is-its-alias</remarks>
 /// <param name="sessions">The session list; null when the host composed none, and then
 /// every id is its own canonical id and no session has a desktop id.</param>
 public sealed class DesktopSessionIds(IAgentSessionSource? sessions)

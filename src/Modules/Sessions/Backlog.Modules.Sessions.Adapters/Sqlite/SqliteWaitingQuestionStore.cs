@@ -14,17 +14,12 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 /// The Sessions context's <see cref="IWaitingQuestionStore"/> (local ADR 0041): one row per
 /// waiting question in the <c>waiting_questions</c> table of the same <c>backlog.db</c> the
 /// <c>session_requests</c> live in. The questions are this machine's — presence is read
-/// here — and nothing replicates them.
+/// here — and nothing replicates them. Created by idempotent DDL (local ADR 0003); the
+/// list columns are JSON text, read and written whole.
 /// <para>
-/// The table is this context's, created by idempotent <c>IF NOT EXISTS</c> DDL on any open
-/// the file is not yet stamped for (local ADR 0003). The questions, the notification ids
-/// and the answers are JSON text: they are read and written whole, never queried.
-/// </para>
-/// <para>
-/// <b>Every write is one immediate transaction</b> that reads the rows it decides on,
-/// applies the pure transition from <see cref="WaitingQuestions"/> and writes the result,
-/// so two hooks registering one dialog are serialized and the second gets the first's
-/// question back. Instants are round-trip text in UTC.
+/// Every write is one immediate transaction applying a <see cref="WaitingQuestions"/>
+/// transition, so two hooks registering one dialog are serialized and the second gets the
+/// first's question back. Instants are round-trip text in UTC.
 /// </para>
 /// </summary>
 public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore

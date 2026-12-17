@@ -15,57 +15,27 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An extension method rather than a public adapter, for the reason Insights'
-/// registration gives: composition is the host's decision, and keeping the types
-/// internal means the pane cannot reach past its own port to the readers behind it.
-/// A test replaces this call rather than having to unpick it.
+/// Both hosts get the same adapters: the sessions are files in the signed-in person's
+/// profile, which the harness reads as well.
 /// </para>
 /// <para>
-/// Both hosts call it, and both get the same adapters — unlike
-/// <c>IDevToolService</c>, where the desktop's adapter shells out to the CLIs and
-/// the harness configures the same adapter to read the JSON only. There is nothing to differ about here: the sessions
-/// are files in the profile of whoever is signed in, and the harness runs as the same
-/// person on the same machine, so a "local development" variant would be the same
-/// code reading the same folders.
+/// Singletons: the Claude session reader and the delivery-run readers remember each file
+/// by length and write time and reread only what moved. Every call still walks the
+/// folders; a racing read repeats work rather than spoiling it.
 /// </para>
 /// <para>
-/// Singletons, and two of the readers behind them keep a memory that one instance is
-/// what makes worth keeping. The Claude session reader remembers what each transcript
-/// was found to say, keyed on its length and write time, and — for the few written in
-/// the last day — where its read stopped, so a refresh still walks every folder and
-/// reads every live file but opens only the transcripts that moved, and reads only what
-/// was appended to them. The delivery-run reader remembers what each run file was read
-/// as, on the same key, and parses only the files that moved. There are two of those:
-/// <see cref="LocalDeliveryRunSource"/> and <see cref="LocalDeliverySurfaceLifecycle"/>
-/// each build their own over the same folders, so each keeps its own memory — the
-/// pane's, and the one the lifecycle's run tools read through — and a parsed run is held
-/// once per reader that has read it. Nothing else is held — no
-/// handle, nothing per-surface — and every call still walks the folders again, which is
-/// what makes the pane's refresh mean anything. Both memories are safe to share: a read
-/// only ever replaces an entry with the same file read again, and a read that loses a
-/// race to another repeats work rather than spoiling it.
-/// </para>
-/// <para>
-/// A host must register <see cref="IDeviceIdentitySource"/> before calling this. The
-/// local adapter stamps every session it reads with this device's id, and the identity is
-/// the kernel's answer rather than this context's, because a machine name is not an
-/// identity and three contexts need the same answer to that.
+/// A host must register <see cref="IDeviceIdentitySource"/> before calling this: every
+/// session read is stamped with this device's id.
 /// </para>
 /// </remarks>
 public static class SessionsAdapterRegistration
 {
     /// <summary>
-    /// The key the local reader is registered under.
+    /// The key the local reader is registered under, keeping it out of the unkeyed slot
+    /// the composite (which collects <c>KeyedService.AnyKey</c>) occupies.
     /// <para>
-    /// The composite never has to agree with its value — it collects
-    /// <c>KeyedService.AnyKey</c> — so a second contributor in another project picks
-    /// its own. What the key does is keep this registration out of the unkeyed slot
-    /// the composite occupies, which is what stops the two from overwriting one
-    /// another and what stops the composite enumerating itself.
-    /// </para>
-    /// <para>
-    /// Public for a host that needs this machine's sessions without the decorators on
-    /// the unkeyed port, which read the question relay: the relay's own lookup.
+    /// Public for the question relay's own lookup, which needs this machine's sessions
+    /// without the decorators on the unkeyed port.
     /// </para>
     /// </summary>
     public const string LocalSourceKey = "sessions.local";
@@ -87,23 +57,9 @@ public static class SessionsAdapterRegistration
     /// This machine's own session readers, the merged source every consumer asks
     /// for, and the reader of the delivery runs the pane shows against them.
     /// <para>
-    /// <strong>The unkeyed registration is a composite from the first day rather
-    /// than from the day a second source appeared</strong>, and that is the part
-    /// worth arguing. A host that composes only this call gets a composite of one,
-    /// which behaves exactly as the local reader did; a host that also composes
-    /// session replication gets a composite of two, without either call knowing
-    /// about the other and without the order of the two lines mattering — every
-    /// part is resolved lazily. The alternative, decorating whatever
-    /// <see cref="IAgentSessionSource"/> was registered first, would have made the
-    /// merged list depend on which line a host happened to write first, and the
-    /// failure mode of getting it wrong is a pane that quietly shows half the
-    /// sessions.
-    /// </para>
-    /// <para>
-    /// Both consumers get the merge for free: <c>SessionsPane</c> injects the port,
-    /// and Insights reaches the same registration through
-    /// <c>AgentSessionAssistantSessionSource</c>. Neither learns that there is more
-    /// than one place a session can come from.
+    /// The unkeyed registration is always a composite of the keyed parts, resolved
+    /// lazily, so session replication can add a part in either order; decorating the
+    /// first registration would make the merged list depend on line order.
     /// </para>
     /// </summary>
     public static IServiceCollection AddAgentSessionSource(this IServiceCollection services)
@@ -240,39 +196,14 @@ public static class SessionsAdapterRegistration
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A separate call rather than part of <see cref="AddAgentSessionSource"/>, because
-    /// the two ports are separate for a reason a shared registration would quietly
-    /// undo: a host that wants the session list is not thereby asking for hundreds of
-    /// megabytes of transcript to be parsed. One call per port keeps that a decision
-    /// somebody made.
+    /// A call of its own so a host that wants the session list does not also parse the
+    /// transcript bodies. The cache is optional (<see cref="ServiceProviderServiceExtensions.GetService{T}"/>):
+    /// without one the figures are correct, only slower.
     /// </para>
     /// <para>
-    /// <see cref="ServiceProviderServiceExtensions.GetService{T}"/> for the cache and
-    /// not <c>GetRequiredService</c> — the cache is an optimisation, and a host that has
-    /// not registered one still gets correct figures, slowly. A required dependency here
-    /// would turn "this host did not compose a cache" into a startup failure over
-    /// something that only ever costs time.
-    /// </para>
-    /// <para>
-    /// The same shape as <see cref="AddAgentSessionSource"/>, for the same argument:
-    /// the local reader is keyed and the unkeyed registration is a composite from the
-    /// first day. A host that composes only this call gets a composite of one, which
-    /// behaves exactly as the reader did; a host that also composes session
-    /// replication gets a composite of two, in either order, and Insights'
-    /// adapter — the one consumer — sees the other machines' runs and waits without
-    /// learning that there is more than one place an interval can come from.
-    /// </para>
-    /// <para>
-    /// Singletons, as the session sources are, and the local activity adapter keeps a
-    /// memory the way the Claude session reader does, through the same
-    /// <see cref="ResumableFileMemory{TFold, TValue}"/>: what each event file was found
-    /// to hold, keyed on its length and write time, and — for the few written in the last
-    /// day — where its read stopped and the events it left, so a refresh still walks
-    /// every folder but opens only the files that moved, and reads only what was appended
-    /// to them. The cache behind the port stays the layer that survives a restart, keyed
-    /// on files rather than on this object's lifetime. The memory is safe to share for
-    /// the reason the session reader's is: a read only ever replaces an entry with the
-    /// same file read again.
+    /// The same keyed-part composite as <see cref="AddAgentSessionSource"/>. A singleton:
+    /// the local reader remembers each event file through
+    /// <see cref="ResumableFileMemory{TFold, TValue}"/> and reads only what was appended.
     /// </para>
     /// </remarks>
     public static IServiceCollection AddAgentActivitySource(this IServiceCollection services)

@@ -150,15 +150,8 @@ public sealed record LoopSessionReading(LoopSession Loop, LoopState State, LoopP
 /// <summary>
 /// The Loop State's thresholds and reading (local ADR 0051 §3), as pure functions of the
 /// latest check-in, the session's process and the clock.
-/// <code>
-/// archived or no process            → Not running
-/// checked in within heartbeat + 10  → Listening, or Holding while work waits and a limit is reached
-/// past heartbeat + 10               → Stalled
-/// </code>
-/// A check-in or a dispatch wait keeps a loop off Stalled; what the last full check-in said
-/// about holding stands only until its own heartbeat has passed, and a loop past it reads
-/// Listening. The Brain tender has no queue, so it never holds.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#loop-state</remarks>
 public static class LoopSessions
 {
     /// <summary>How far past its own heartbeat a loop may go quiet before it reads Stalled.</summary>
@@ -235,16 +228,11 @@ public static class LoopSessions
 
     /// <summary>
     /// Whether a checked-in loop is holding work back at <paramref name="now"/> (local ADR
-    /// 0051 §3, §4). Nothing holds once the last full check-in's own heartbeat has passed:
-    /// a dispatch wait moves the check-in time but says nothing new about capacity or work,
-    /// so the reading and the loop's word lapse at the next tick they promised. Within it, the
-    /// app's own reading decides when it can: a limit reached, or all four figures measured —
-    /// then the loop holds only while a limit is reached and work waits. A reading that cannot
-    /// decide (a figure unavailable and none of the others reached, or no reading at all), or
-    /// a reached limit with the work waiting unknown, leaves the loop's own
-    /// <see cref="LoopActivity.Holding"/> to decide. Only a dispatcher holds: the Brain tender
-    /// and a project manager start nothing, so they have nothing to hold back.
+    /// 0051 §3, §4). Nothing holds past the last full check-in's own heartbeat, since a
+    /// dispatch wait says nothing new. Where the app's reading cannot decide, the loop's own
+    /// <see cref="LoopActivity.Holding"/> does; only a dispatcher holds.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-backlogs-own-reading-decides-whether-a-loop-holds</remarks>
     private static bool Holds(LoopCheckIn checkIn, DateTimeOffset now)
     {
         if (checkIn.Kind != LoopKind.Dispatcher) return false;

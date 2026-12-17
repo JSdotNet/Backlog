@@ -10,16 +10,11 @@ namespace Backlog.Modules.Insights.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every rule reads an insight the Insights view already has rather than a source of its own,
-/// so an item never says something the tab it links to does not show. The reads run
-/// side by side; each insight keeps its own cache, so the tab that opens next reads what
-/// this read.
+/// Every rule reads its tab's insight, never a source of its own, so an item never says what
+/// its tab does not show. A source that cannot answer is skipped into
+/// <see cref="NeedsYouInsight.Skipped"/>; only the caller's own cancellation is let through.
 /// </para>
-/// <para>
-/// A source that cannot answer — unavailable, or throwing — is skipped and its reason kept
-/// in <see cref="NeedsYouInsight.Skipped"/>. The list is never an error: one unconfigured
-/// provider must not hide the drift. The caller's own cancellation is the exception and is let through; a source timing out on its own is skipped.
-/// </para>
+/// Rule: .devbook/domain/insights/requirements.md#requirement-needs-you-lists-its-items-in-rule-order
 /// </remarks>
 internal sealed class AttentionInsights(
     IDriftInsights drift,

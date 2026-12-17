@@ -3,28 +3,10 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// <summary>
 /// The person's working stretches, drawn from the Sessions context's activity: each
 /// session's human turns and the agent's runs (ADR 0019 §6). Pure: no I/O, and the
-/// clock arrives as a parameter.
-/// <para>
-/// A stretch starts at a human turn. It ends when the agent finishes answering its last
-/// turn: the end of the run that turn started, being the run that contains it or begins
-/// at it. When no such run ends after the turn, the stretch ends at the turn itself. A
-/// turn less than <see cref="JoinWithin"/> after the stretch so far ended belongs to it,
-/// and the stretch covers the gap. Only the session's own runs count; a subagent's work
-/// starts and extends nothing, so overnight agents with no human turn behind them add
-/// no time.
-/// </para>
-/// <para>
-/// Stretches of every session are then joined the same way: one that starts less than
-/// <see cref="JoinWithin"/> after another ended continues it, because the person moving
-/// from one session to the next was working between them.
-/// </para>
-/// <para>
-/// Published with the activity it reads, because two contexts count it: Work's
-/// plan actual hours (<c>RoadmapActualHours</c>) and Insights'
-/// hours worked (in Insights' adapters) both count these same stretches, so a date's hours inside
-/// and outside office hours always add up to the figure on the roadmap's head.
-/// </para>
+/// clock arrives as a parameter. Published here because Work's actual hours and
+/// Insights' hours worked both count these same stretches.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#working-stretch</remarks>
 public static class WorkingStretches
 {
     /// <summary>A stretch with what it was made of: the sessions worked in it and the
@@ -38,20 +20,16 @@ public static class WorkingStretches
     /// <summary>
     /// Thirty minutes. A turn closer than this to the end of a stretch, in its own
     /// session or another, continues it; one this far or further starts a new one, and
-    /// the gap between them belongs to neither. The owner's choice of 2026-10-03: the
-    /// reading and thinking between two prompts is work, and a longer pause is not. Since
-    /// 2026-10-05 the pause is measured from the end of the agent's answer rather than
-    /// from the prompt before it, and across sessions: reading the answer is the work.
+    /// the gap between them belongs to neither.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#working-stretch</remarks>
     public static readonly TimeSpan JoinWithin = TimeSpan.FromMinutes(30);
 
     /// <summary>
-    /// Four in the morning, local. A working day runs from this time on its date to this
-    /// time on the next, so an evening that goes on past midnight counts on the day it
-    /// began. The owner's choice of 2026-10-05, after evenings worked until two read as
-    /// two short days. It also keeps the cut clear of the hour a European clock change
-    /// skips or repeats.
+    /// Four in the morning, local: where one working day ends and the next begins. It
+    /// also keeps the cut clear of the hour a European clock change skips or repeats.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#actual-hours</remarks>
     public static readonly TimeSpan DayStartsAt = TimeSpan.FromHours(4);
 
     /// <summary>
@@ -65,13 +43,8 @@ public static class WorkingStretches
     /// <summary>
     /// Every session's stretches in a log, joined where one starts less than
     /// <see cref="JoinWithin"/> after another ended, so time two sessions shared counts
-    /// once, clipped to the window and to now, in order.
-    /// <para>
-    /// Sessions from every source the log composed count alike — this machine's
-    /// transcripts, its records and the records replicated from paired machines — and
-    /// the log's subagents count not at all. An open stretch counts up to now; see
-    /// <see cref="Of(AgentSessionActivity, DateTimeOffset, TimeSpan)"/>.
-    /// </para>
+    /// once, clipped to the window and to now, in order. Sessions from every source count
+    /// alike; the log's subagents not at all.
     /// </summary>
     /// <param name="log">The activity read, with each session's human turns.</param>
     /// <param name="from">The start of the window.</param>
@@ -148,13 +121,9 @@ public static class WorkingStretches
 
     /// <summary>
     /// One session's stretches, unclipped and in order. A stretch with a lone turn and
-    /// no run after it starts and ends at that turn, so it may be empty.
-    /// <para>
-    /// A stretch is open while the agent may still be answering its last turn: its end
-    /// lies less than <paramref name="idleAfter"/> before now, the gap after which the
-    /// fold would have closed the run. An open stretch counts up to now. One that ends
-    /// after now, which only a skewed clock produces, ends at now.
-    /// </para>
+    /// no run after it starts and ends at that turn, so it may be empty. A stretch whose
+    /// end lies less than <paramref name="idleAfter"/> before now is open and counts up to
+    /// now; one that ends after now (a skewed clock) ends at now.
     /// </summary>
     /// <param name="session">One session's activity.</param>
     /// <param name="now">What time it is.</param>

@@ -149,21 +149,14 @@ internal sealed class HcProcess : IHcCommand
 /// state, and the terminal is left out.
 /// </para>
 /// <para>
-/// <b>Keyed by transcript id, which herdr does not know.</b> No row of <c>hc ls</c> names
-/// the Claude session (<c>plugins/backlog-herdr/docs/rehearsal.md</c>, "Terminal to
-/// transcript"). <c>hc get</c> names the program in the terminal's foreground and its
-/// process id, and Claude Code's live marker for that process,
-/// <c>~/.claude/sessions/&lt;pid&gt;.json</c>, names its session — or the same marker under the
-/// config folder of the Claude account herdr started it under (<see cref="HerdrClaudeFolders"/>),
-/// each folder a reading is given asked in turn. That process id is
-/// remembered per terminal while the process runs and its marker is still there, so a
-/// steady reading costs one <c>hc ls</c>; a terminal whose Claude restarted has a new
-/// process and is asked again. One reading spends at most five seconds on <c>hc get</c>.
+/// Keyed by transcript id, which herdr does not know: <c>hc get</c> gives the foreground
+/// process id, whose live marker <c>sessions/&lt;pid&gt;.json</c> in each of
+/// <see cref="HerdrClaudeFolders"/> names the session. The process id is remembered per
+/// terminal while its marker stands, so a steady reading costs one <c>hc ls</c>.
 /// </para>
 /// <para>
-/// A machine without herdr — no <c>hc</c>, or no herdr-core server — answers no agents and
-/// no error. Only output that is not the JSON herdr writes is let out, for the source to
-/// name the reader unreadable.
+/// A machine without herdr answers no agents and no error; only output that is not
+/// herdr's JSON is let out, for the source to name the reader unreadable.
 /// </para>
 /// </summary>
 internal sealed class HerdrSessionReader

@@ -7,84 +7,18 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The sessions on this machine: what the two agents left in the user profile,
-/// answered as one list.
+/// The sessions on this machine: what the two agents left in the user profile, answered
+/// as one list; a missing folder is no failure, an unreadable one is named.
 /// <para>
-/// The two readers are asked independently and their failures are collected rather
-/// than thrown. A machine with only one of the two agents installed is the ordinary
-/// case, not an error — the other folder simply is not there — and a folder that
-/// exists but cannot be read is worth naming rather than worth blanking the
-/// surface for. Either way the reader sees the half of the picture that is
-/// available, and is told which half is missing.
-/// </para>
-/// <para>
-/// Every session is stamped with this machine's identity, because that is the only
-/// environment this source can speak for: neither agent records a hostname in what
-/// it writes, so a session found here ran here. Sessions from another environment
-/// arrive when that environment reports them, and this source is deliberately not
-/// the thing that would have to be widened for that: it answers a port, and a second
-/// implementation of that port can answer for a fleet without this one changing. The
-/// stamp is the kernel's device identity, so a session and a registered Machine are the
-/// same environment by identity rather than by their names agreeing; see
-/// <c>.devbook/domain/sessions/dependencies.md</c>.
-/// </para>
-/// <para>
-/// Every session is also stamped <see cref="AgentSessionOrigin.Local"/>, which is
-/// the one field on a session record that describes the reading rather than the
-/// session. This source read it off this machine's own disk and can open the same
-/// file again to check; a record that arrived from elsewhere cannot say that, and
-/// the source that produces those says <see cref="AgentSessionOrigin.Replicated"/>
-/// on all of them. Stamped at the source rather than worked out later from whether
-/// the environment id matches this device: the readers know without comparing
-/// anything, and a comparison gets the wrong answer for a record this device pushed
-/// and received back.
-/// </para>
-/// <para>
-/// The identity is the kernel's <see cref="IDeviceIdentitySource"/> rather than
-/// <c>Environment.MachineName</c>, and that is the substantive change in this class:
-/// a name is not an identity. It is asked for once, at composition, because a machine
-/// is not renamed mid-session and the identity source reads once too.
-/// </para>
-/// <para>
-/// And every session is placed, where it can be, inside a registered clone:
-/// <see cref="AgentSession.ResolvedRepository"/> is stamped here, after the readers
-/// have answered, from the working folder each recorded and the clones this
-/// machine's Repositories screen knows. Here and not in the readers, because the
-/// readers report what the agents wrote and this is something the product adds;
-/// and here rather than on the surface, because only the machine that ran a
-/// session has both the folder and the clone, and the wire carries the answer
-/// from this source outward. With no resolver composed nothing is placed, which
-/// is the true answer on a head without a repository list.
-/// </para>
-/// <para>
-/// The Claude desktop app's session store is read first, beside the two agents' folders,
-/// because it is the only record of which sessions the desktop app still holds open —
-/// see <see cref="ClaudeDesktopSessionReader"/>. Its answer goes to the Claude reader,
-/// which stamps <see cref="AgentSession.Archived"/> and
-/// <see cref="AgentSession.ScheduledTask"/> on the sessions it names and exempts the open
-/// ones from the cap. A store that cannot be walked is named on the unreadable list and
-/// costs only those two facts: the Claude sessions still answer, unstamped.
-/// </para>
-/// <para>
-/// herdr's agents are read beside it, by <see cref="HerdrSessionReader"/>: a Claude session
-/// a herdr terminal runs is stamped <see cref="AgentSession.Herdr"/>, and reads
-/// <see cref="AgentSessionState.Running"/> while herdr says it is working and
-/// <see cref="AgentSessionState.Waiting"/> while herdr says it is blocked; idle leaves the
-/// state the live marker gave. A machine without herdr stamps nothing and names nothing
-/// unreadable; output from <c>hc</c> that is not its JSON names herdr on the unreadable list
-/// and costs only the stamps.
-/// </para>
-/// <para>
-/// Claude sessions are read from every Claude folder on this machine, not only
-/// <c>~/.claude</c>: herdr starts a session under a Claude account with that account's config
-/// folder as <c>CLAUDE_CONFIG_DIR</c>, and its live marker and transcript land there
-/// (<see cref="HerdrClaudeFolders"/>). Without those sessions the failure pause (local ADR 0080
-/// §5) could never see one of them end. The folders are asked for once per reading and handed
-/// to both the Claude reader, which reads them as one profile — one cap, one count, one row
-/// per session — and the herdr reader. With no account configured they are <c>~/.claude</c>
-/// alone, which is the reading before accounts.
+/// Each session is stamped with this device's identity (<see cref="IDeviceIdentitySource"/>,
+/// asked once) and <see cref="AgentSessionOrigin.Local"/>, placed in a registered clone where
+/// it can be, and stamped from the desktop app's store (<see cref="ClaudeDesktopSessionReader"/>)
+/// and herdr (<see cref="HerdrSessionReader"/>); either unreadable costs only its stamps.
+/// Claude is read from every folder <see cref="HerdrClaudeFolders"/> names, so the failure
+/// pause (local ADR 0080 §5) sees a herdr session end.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-one-unreadable-source-costs-only-its-own-sessions</remarks>
 // Not a settings store: it reads files other tools write, so JsonFileStore<T> does not apply.
 internal sealed class LocalAgentSessionSource : IAgentSessionSource
 {

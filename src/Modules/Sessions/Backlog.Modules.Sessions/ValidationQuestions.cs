@@ -10,40 +10,20 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// The question Sessions asks when a delivery run reaches Personal Validation, titled
-/// "&lt;run&gt; · Approve or revise", with the gate's handoff as its body — after the Ready
-/// stage's output and a line per earlier stage that reported one, since a handoff is often
-/// only a status line and the evidence sits on those stages — and the choices
-/// Approve, Approve + follow-up and Revise, and a quiet Dismiss that withdraws the question
-/// and records nothing
-/// (<c>.devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</c>).
-/// It is about the run, so the run's end closes it, and its answer is recorded on the run
-/// file as the gate decision — the desktop session then opens the pull request, or marks
-/// the draft one it already opened ready for review. That pull request is shown first, and a
-/// review link only the desktop can open is left out of the body (<see cref="ReviewLinks"/>):
-/// the phone cannot open it, and the run's own panel at the desktop lists it.
+/// The "&lt;run&gt; · Approve or revise" question Sessions asks when a delivery run reaches
+/// Personal Validation, and the recording of its answer as the run's gate decision.
 /// <para>
-/// The run file remembers the question under <c>validationQuestion</c>: the notification's
-/// id, when it was asked, whether it was answered, dismissed or closed, and whether the gate's current
-/// attempt still has to ask (<c>armed</c>). An attempt begins when the gate moves into
-/// progress from another status, or is reported in progress again while the run's approval
-/// is back to pending after a rejection — and only once the earlier question is settled. It
-/// asks on its first report that passes links or handoff text, once: the stage still holds
-/// an earlier attempt's links and output, so only what the call itself passes counts, and
-/// only that of the gate reaches the body; the stages before the gate add what they recorded.
+/// The run file keeps it under <c>validationQuestion</c>: the notification's id, when it
+/// was asked, how it ended, and whether the gate's current attempt still has to ask
+/// (<c>armed</c>). Only what a report itself passes counts, since the stage still holds an
+/// earlier attempt's links and output.
 /// </para>
 /// <para>
-/// A decision the desktop recorded after the question was asked wins over a late answer:
-/// the answer is recorded only while the run's approval is not newer than the question.
-/// </para>
-/// <para>
-/// The question opens with the run's screenshots on the other devices (local ADR 0039 §7):
-/// <see cref="Images"/> names up to six from the stages' scenario evidence on the draft, by a
-/// stat alone. Nothing here reads, hashes or uploads a file — the owner's notification
-/// exchange does, outside the run's gate, and writes the image references into the body it
-/// pushes.
+/// <see cref="Images"/> names the screenshots by a stat alone; the owner's notification
+/// exchange reads and uploads them (local ADR 0039 §7).
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</remarks>
 internal static partial class ValidationQuestions
 {
     private const string Key = "validationQuestion";
@@ -378,25 +358,18 @@ internal static partial class ValidationQuestions
     }
 
     /// <summary>
-    /// The screenshots the question opens with: from every stage's <c>scenarios[].evidence</c>,
-    /// the stages newest report first — <c>completedAt</c>, else <c>startedAt</c>, else the later
-    /// stage — and within a stage the reverse of the order sent; each a png, jpeg or webp of at
-    /// most <see cref="NotificationImage.MaxBytes"/>, with a name a notification takes
-    /// (<see cref="NotificationImage.IsAllowedName"/>), inside <paramref name="worktree"/>, and
-    /// present now; each file once; at most <see cref="NotificationImage.MaxImages"/>. A file
-    /// skipped for any of these takes no place among them.
+    /// The screenshots the question opens with, from every stage's <c>scenarios[].evidence</c>,
+    /// newest stage report first and within a stage the reverse of the order sent: each a
+    /// png, jpeg or webp of at most <see cref="NotificationImage.MaxBytes"/>, with an
+    /// allowed name (<see cref="NotificationImage.IsAllowedName"/>), present now inside
+    /// <paramref name="worktree"/>; each file once; at most <see cref="NotificationImage.MaxImages"/>.
     /// <para>
-    /// A path is resolved against the worktree as the stage sent it, and must stay inside it as
-    /// spelled — that stops a network path sent as evidence before anything looks at it — and
-    /// then as it really is (<see cref="LocalPaths.RealPath"/>, which refuses a worktree, or a
-    /// link, on a network share): a link that leads outside the worktree is skipped,
-    /// and one that stays inside is taken as the file it leads to, whose type, name, size and
-    /// path are the ones named — the path in <see cref="LocalPaths.CanonicalPath"/>'s spelling,
-    /// the one the owner's later reads hold the opened file to. The worktree itself may be reached
-    /// through a link. Each file is looked at by a stat, and on Windows a handle opened for its
-    /// attributes alone: no byte of it is read here.
+    /// A path must stay inside the worktree as spelled and as resolved
+    /// (<see cref="LocalPaths.RealPath"/>), so neither a network path nor a link out is
+    /// looked at; a file is named in <see cref="LocalPaths.CanonicalPath"/>'s spelling and read by a stat only.
     /// </para>
     /// </summary>
+    /// <remarks>Decision: local ADR 0039 §7</remarks>
     internal static IReadOnlyList<NotificationImage> Images(JsonObject run, string worktree)
     {
         if (run["stages"] is not JsonArray stages || string.IsNullOrWhiteSpace(worktree)) return [];
@@ -654,20 +627,13 @@ internal static partial class ValidationQuestions
     }
 
     /// <summary>
-    /// The question as Markdown: the pull request first, where there is one, so it is what a
-    /// phone shows before anything else; then the review links any device can open (label,
-    /// address, description) — the gate's, then those earlier stages recorded — under a heading
-    /// only when there is one; then the evidence the gate's handoff often only points at: the
-    /// Ready stage's output under <c>## Ready</c> (cut to <see cref="MaxReadyBytes"/>), and under
-    /// <c>## Stages</c> one <c>run-stages</c> fence with a line <c>Name · status: output</c> per
-    /// earlier stage that reported how it ended, each cut to <see cref="MaxStageLineBytes"/>,
-    /// which the cards draw as steps; and last the handoff text, its labelled
-    /// paragraphs laid out as lists (<see cref="HandoffText"/>). The whole is cut to
-    /// <see cref="MaxBodyBytes"/>, ending with a line that says so, when it is longer; a cut
-    /// inside the fence closes it first.
-    /// The title, the summary and the origin already say which run, where, and what an answer
-    /// does, and the buttons name the answers, so the body repeats none of it.
+    /// The question as Markdown: the pull request; the review links any device can open;
+    /// the Ready output under <c>## Ready</c> (cut to <see cref="MaxReadyBytes"/>); a
+    /// <c>run-stages</c> fence under <c>## Stages</c>, one line per earlier stage (cut to
+    /// <see cref="MaxStageLineBytes"/>); then the handoff (<see cref="HandoffText"/>). The
+    /// whole is cut to <see cref="MaxBodyBytes"/> with a closing line, closing the fence first.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</remarks>
     private static string Body(
         string? handoff,
         IReadOnlyList<DeliveryStageLink> pulls,

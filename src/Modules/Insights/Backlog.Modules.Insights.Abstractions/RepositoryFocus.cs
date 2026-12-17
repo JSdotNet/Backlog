@@ -3,29 +3,14 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Abstractions;
 
 /// <summary>
-/// Which repositories the Insights view is looking at: every one of them, or a set of
-/// aliases in the order they were taken into focus.
+/// Which repositories the Insights view is looking at: every one of them, or the shell's
+/// repository scope as aliases in the order taken into focus, the first being the
+/// <em>anchor</em> a one-repository reader takes. Equal by its aliases, ignoring case, so
+/// <see cref="InsightsScope"/> compares by value and an unchanged scope does not re-fetch.
 /// <para>
-/// A set rather than one alias, because the focus is the shell's repository scope
-/// and that scope holds several repositories at once — the same chips that narrow
-/// the task list. The first alias is the <em>anchor</em>, the one a reader that
-/// can take one repository and not several takes: the trend highlights it, the way
-/// Devbook reads it.
-/// </para>
-/// <para>
-/// A class with its own equality rather than a record over a list. Every part
-/// decides whether to re-fetch by comparing the scope it last fetched for against
-/// the one it was given, and <see cref="InsightsScope"/> is a record precisely so
-/// that comparison is by value. A list member would compare by reference and make
-/// every render look like a new focus; this compares the aliases, ignoring case,
-/// so an unchanged scope is an equal scope.
-/// </para>
-/// <para>
-/// The Brain (local ADR 0027) is a member like any other, held as the reserved
-/// <see cref="BrainScope.Value"/>: the scope of everything filed against no
-/// repository. It names no repository, so <see cref="Contains"/> never matches an
-/// alias with it; <see cref="IncludesBrain"/> is how a part asks for the work filed
-/// nowhere, and <see cref="RepositoryAliases"/> is the focus with the Brain left out.
+/// The Brain (local ADR 0027) is a member held as <see cref="BrainScope.Value"/>;
+/// <see cref="Contains"/> never matches it, <see cref="IncludesBrain"/> asks for it, and
+/// <see cref="RepositoryAliases"/> leaves it out.
 /// </para>
 /// </summary>
 public sealed class RepositoryFocus : IEquatable<RepositoryFocus>

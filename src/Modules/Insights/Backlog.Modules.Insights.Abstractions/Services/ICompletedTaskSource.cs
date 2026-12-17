@@ -3,12 +3,9 @@ namespace Backlog.Modules.Insights.Abstractions.Services;
 /// <summary>
 /// One task the person ticked off, reduced to what a weekly figure is worked out from.
 /// </summary>
-/// <param name="CompletedOn">The day it was ticked off. A day rather than an instant,
-/// because that is all the task records — and the only dated completion fact it has:
-/// a status of Done carries no date.</param>
+/// <param name="CompletedOn">The day it was ticked off: all the task records.</param>
 /// <param name="Effort">Its estimate in story points, or null where nobody estimated
-/// it. Null and never 0 standing in for absent, on <see cref="AssistantSession.Prompts"/>'
-/// rule: 0 is a real estimate meaning trivial.</param>
+/// it; 0 is a real estimate meaning trivial.</param>
 /// <param name="RepositoryAliases">The repositories it targets, by alias — what
 /// <see cref="RepositoryFocus"/> is matched against. Empty for a task that names none.</param>
 public sealed record CompletedTask(DateOnly CompletedOn, int? Effort, IReadOnlyList<string> RepositoryAliases);

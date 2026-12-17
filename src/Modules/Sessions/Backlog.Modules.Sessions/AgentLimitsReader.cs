@@ -9,15 +9,12 @@ namespace Backlog.Modules.Sessions;
 /// person set, the delivery runs' recorded usage — the figures <c>list_run_usage</c> reports —
 /// and the dispatched session requests with their sessions, for the failure pause.
 /// <para>
-/// The settings are read on every call, so a kill switch or a Resume holds at once. The runs,
-/// sessions and requests are kept for <see cref="InputsFor"/>: the wait route asks once a
-/// second while a request waits, and the run files are tens of megabytes.
-/// </para>
-/// <para>
-/// Every store but the settings is optional, and one that fails leaves its part empty: no
-/// spend, no pause. A missing figure holds nothing back, the rule the capacity reading follows.
+/// Settings are read on every call, so a kill switch holds at once; the rest is kept for
+/// <see cref="InputsFor"/>, since the wait route asks every second and run files are large.
+/// A store that fails leaves its part empty, which holds nothing back.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#agent-limits</remarks>
 internal sealed partial class AgentLimitsReader(
     IAgentLimitStore settings,
     IDeliveryRunSource? runs,

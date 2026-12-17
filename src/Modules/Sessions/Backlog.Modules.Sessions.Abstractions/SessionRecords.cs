@@ -5,19 +5,12 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// <summary>
 /// What this machine knows about one of its own sessions, kept after the agent's
 /// files are gone: the session as last read, and what its transcript was last folded
-/// into.
-/// <para>
-/// The record is this machine's, and independent of sync. The assistants clean their
-/// transcripts away — Claude after a month by default — and a session read from
-/// nothing is a session the log no longer holds, so every reading of a local session
-/// amends its record here (<see cref="AgentSessionRecords.Amend"/>). Sync, when it is
-/// on, carries the same session to the other machines; it is not where this machine
-/// keeps its own.
-/// </para>
+/// into. This machine's, independent of sync: every reading of a local session amends it
+/// (<see cref="AgentSessionRecords.Amend"/>).
 /// </summary>
-/// <param name="Session">The session as last read, with its working folder and title —
-/// the record stays on this machine, so nothing here is subject to the sync
-/// whitelist.</param>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#session-record</remarks>
+/// <param name="Session">The session as last read, with its working folder and title;
+/// the record stays on this machine.</param>
 /// <param name="Activity">What the transcript was folded into — runs, waits, limit
 /// hits and human turns — or null where no reading ever folded one.</param>
 /// <param name="RecordedAt">When a reading last amended the record.</param>
@@ -81,18 +74,11 @@ public interface ISessionRecordPublisher
 }
 
 /// <summary>
-/// How a reading amends a record: <b>added to, never taken from.</b>
-/// <para>
-/// A reading is what the agent's files say now, and they can say less than they once
-/// did — a transcript cut short, a live file gone, a field an older agent did not
-/// write. So a value the reading has wins, a value it lacks keeps what the record
-/// held, the lists keep what came before the reading's own start, and the instants —
-/// limit hits and human turns — are a union. The one thing
-/// a reading replaces is the stretch it covers: its runs and waits from its first
-/// instant on are the fold of the same lines the record's were, so keeping both would
-/// count that time twice.
-/// </para>
+/// How a reading amends a record: added to, never taken from. A value the reading lacks
+/// keeps the recorded one; its runs and waits replace the stretch it covers, so that time
+/// is not counted twice.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-record-is-added-to-and-never-taken-from</remarks>
 public static class AgentSessionRecords
 {
     /// <summary>

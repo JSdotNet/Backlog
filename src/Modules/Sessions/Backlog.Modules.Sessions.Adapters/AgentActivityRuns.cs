@@ -3,27 +3,15 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// One thing a transcript recorded happening, reduced to the two facts the fold
-/// needs — when, and whether it was a prompt arriving — and the two facts it does not:
-/// whether the line was a refusal for a usage limit, and whether the person made it.
+/// One thing a transcript recorded happening, reduced to what the fold needs — when, and
+/// whether a prompt arrived — plus two facts it ignores and the source lifts off after:
+/// a usage-limit refusal, and whether the person made it. The same fold serves both agents.
 /// <para>
-/// A struct with three fields rather than the line it came from, because the fold is
-/// the same fold for both agents and the two formats have nothing else in common.
-/// Whatever else a line said is the reader's business and is deliberately lost here.
-/// </para>
-/// <para>
-/// The hit rides on the event rather than coming back beside the list, so the read
-/// stays one pass and one delegate for both agents. The fold never looks at it: a
-/// refusal is a turn with a timestamp and counts as activity exactly as it did before
-/// it had a name, and the source lifts the hits off afterwards.
-/// </para>
-/// <para>
-/// <paramref name="IsHumanTurn"/> rides the same way and is not <paramref name="IsPrompt"/>.
-/// A prompt is anything that ended a wait, and most are an SDK, a skill or a task
-/// notification; a human turn is the person, which only Claude's <c>origin</c> field and
-/// an answered question can say (ADR 0019 §6). The fold never looks at it either.
+/// <paramref name="IsHumanTurn"/> is not <paramref name="IsPrompt"/>: a prompt is anything
+/// that ended a wait, a human turn is the person (local ADR 0019 §6).
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#human-turn</remarks>
 internal readonly record struct ActivityEvent(
     DateTimeOffset At,
     bool IsPrompt,
@@ -37,46 +25,24 @@ internal readonly record struct ActivityEvent(
 internal static class AgentActivityRuns
 {
     /// <summary>
-    /// Five minutes. The gap that ends a run.
-    /// <para>
-    /// Evidence rather than taste: the 99th percentile gap between two consecutive
-    /// events inside genuine agent work is 15.5 seconds, so five minutes is twenty
-    /// times the longest thing a working agent does and clips nothing real. It is
-    /// still a judgement, and it is a judgement the answer moves under —
-    /// 2 / 5 / 15 minutes give 84.1 h, 99.5 h and 142.7 h over the same week. A
-    /// figure that swings by 70% on a constant has to have that constant somewhere
-    /// arguable and named on screen, which is why it travels out on
-    /// <see cref="AgentActivityLog.IdleAfter"/> rather than staying private to this
-    /// fold, and why the footnote spells it out.
-    /// </para>
+    /// Five minutes. The gap that ends a run. The 99th-percentile gap inside agent work is
+    /// 15.5 seconds; the figure moves with this constant, so it travels out on
+    /// <see cref="AgentActivityLog.IdleAfter"/> to be named on screen.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#activity-run</remarks>
     internal static readonly TimeSpan IdleAfter = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// The runs and waits a stream of events implies.
+    /// The runs and waits a stream of events implies. A gap larger than
+    /// <paramref name="idleAfter"/> closes the run, and opens a wait only when a prompt
+    /// ended it. Zero-length runs are dropped.
     /// <para>
-    /// Events are sorted before folding rather than trusted to arrive ordered: a
-    /// transcript is appended to by one process and is very nearly ordered, and
-    /// "very nearly" is what produces a negative-length run.
-    /// </para>
-    /// <para>
-    /// A gap larger than <paramref name="idleAfter"/> closes the run. It opens a wait
-    /// only when the event that ended it was a real prompt — otherwise the session was
-    /// idle or abandoned, and calling that "waiting for you" would put a fortnight's
-    /// silence on somebody's conscience.
-    /// </para>
-    /// <para>
-    /// Zero-length runs are dropped. A session with one event happened, and the
-    /// session list says so; claiming it took no time is one thing and claiming it
-    /// occupied an instant of the grid is another.
-    /// </para>
-    /// <para>
-    /// The threshold arrives as a parameter rather than being read off
-    /// <see cref="IdleAfter"/>, which is the only reason the three-way comparison in
-    /// the tests can exist at all: a fold that knew its own constant could not be
-    /// asked what a different one would say.
+    /// Events are sorted first: a transcript is only nearly ordered, which would produce a
+    /// negative-length run. The threshold is a parameter, not <see cref="IdleAfter"/>, so
+    /// the tests can ask what another one would say.
     /// </para>
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#wait</remarks>
     internal static (IReadOnlyList<AgentActivityRun> Runs, IReadOnlyList<AgentActivityWait> Waits) Fold(
         IEnumerable<ActivityEvent> events,
         TimeSpan idleAfter)

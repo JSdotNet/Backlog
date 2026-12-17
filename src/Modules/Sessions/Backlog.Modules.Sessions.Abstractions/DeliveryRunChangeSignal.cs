@@ -1,29 +1,16 @@
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// Says that a delivery run was written on this machine — started, resumed by another
-/// session, given its prompt or context, moved a stage, finished, or had its Personal
-/// Validation answered — so an open Sessions pane can re-read the runs rather than go on
-/// showing the list it read when it opened or when the reader last pressed Refresh.
-/// <see cref="IDeliverySurfaceLifecycle"/> is its only raiser: every write that reaches a
-/// run file through the surface tools or a validation answer goes through it.
+/// Says that a delivery run was written on this machine, so an open Sessions pane re-reads
+/// the runs through <see cref="IDeliveryRunSource"/>. <see cref="IDeliverySurfaceLifecycle"/>
+/// is its only raiser; hook telemetry does not raise it, since its figures show on the next
+/// lifecycle write.
 /// <para>
-/// The Sessions twin of the Inbox's <c>IInboxChangeSignal</c>, and kept as small: a
-/// signal and not an event stream, carrying no run, because a listener reads what changed
-/// through <see cref="IDeliveryRunSource"/> as it always does. It has no suppression scope
-/// and no self-write mark, because the pane never writes a run — a validation answer is
-/// written by the notification handler, outside the pane, and the pane should hear it.
-/// The hook telemetry that writes the same files does not raise it: it writes once per
-/// hook event, often once per tool call, and its figures show on the next lifecycle write
-/// — <c>finish_run</c> always being one.
-/// </para>
-/// <para>
-/// One per process, as every data change signal is (local ADR 0043, §5): the MCP listener
-/// raises it on a request thread, and every window's pane listens on the same instance.
-/// A listener marshals onto its own thread before it touches anything, and returns at
-/// once: the raiser may be holding the run's write gate.
+/// One per process (local ADR 0043, §5). It is raised on a request thread, possibly under
+/// the run's write gate, so a listener marshals onto its own thread and returns at once.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-run-recorded-here-shows-in-an-open-list-without-refresh</remarks>
 public interface IDeliveryRunChangeSignal
 {
     /// <summary>Raised after a run file was written, on whatever thread wrote it.</summary>

@@ -17,17 +17,15 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <param name="CliSessionId">The Claude Code session the record drives, which is the
 /// id every other Claude reader knows the session by; null where the record names
 /// none.</param>
-/// <param name="Archived">The record's <c>isArchived</c>, or null where it states none —
-/// an absent property in an undocumented format states nothing, and is not
-/// <c>false</c>.</param>
+/// <param name="Archived">The record's <c>isArchived</c>, or null where it states none
+/// (never <c>false</c>).</param>
 /// <param name="ScheduledTask">The record's <c>scheduledTaskId</c>, or null.</param>
 /// <param name="LastActivityAt">The record's <c>lastActivityAt</c>, or null. Only
 /// ranks two records that name one CLI session.</param>
 /// <param name="Title">The record's <c>title</c> — the name the sidebar shows, whatever
 /// its <c>titleSource</c> — or null where it is absent or blank.</param>
-/// <param name="SpawnedFrom">The desktop id of the session that started this one — the
-/// <c>sessionId</c> of the record's <c>spawnedFrom</c> object — or null where it names
-/// none.</param>
+/// <param name="SpawnedFrom">The desktop id of the session that started this one
+/// (<c>spawnedFrom.sessionId</c>), or null where it names none.</param>
 internal sealed record ClaudeDesktopSession(
     string? DesktopId,
     string? CliSessionId,
@@ -119,46 +117,23 @@ internal sealed class ClaudeDesktopSessions
 /// <summary>
 /// The Claude desktop app's session store:
 /// <c>%APPDATA%\Claude\claude-code-sessions\&lt;account&gt;\&lt;org&gt;\local_&lt;guid&gt;.json</c>,
-/// one record per session in the desktop app's sidebar, archived or not.
-/// <para>
-/// The one place this machine says which sessions the desktop app still holds open.
-/// Nothing under <c>~/.claude</c> does: the desktop app ends an idle session's CLI
-/// process, so a session open in the sidebar has no live marker and reads Finished, and
-/// the transcript says nothing about the sidebar either. This store does, as
-/// <c>isArchived</c>, along with the <c>scheduledTaskId</c> of a routine's run and the
-/// <c>title</c> the sidebar shows.
-/// </para>
-/// <para>
-/// <b>The format is the desktop app's private one</b>, read the way the
-/// <c>~/.claude</c> readers read Claude Code's: only the properties used, an absent one
-/// as null rather than a default, and every other value skipped unread. Skipped and not
-/// bound, because a record carries blobs — tool surfaces, prompt snapshots — of up to a
-/// hundred kilobytes: on the machine this was built against, 1,388 records came to 41 MB.
-/// <c>scheduled-tasks.json</c> sits in the same folders and is never read; only
+/// one record per session in the desktop app's sidebar, archived or not. Only
 /// <c>local_*.json</c> is a session.
+/// <para>
+/// A private format: only the properties used are read, an absent one as null, and every
+/// other value skipped unbound, because records carry blobs of up to a hundred kilobytes.
 /// </para>
 /// <para>
-/// That cost is paid once per record rather than once per refresh: a record at the same
-/// length and write time is answered from what the last read of it found, the way
-/// <see cref="ResumableFileMemory{TFold, TValue}"/> answers a transcript, and only from
-/// a read of the settled file. A record the walk no longer finds is forgotten.
+/// A record at the same length and write time is answered from its last settled read; a
+/// record the walk does not find is forgotten. A locked record is not remembered; a
+/// malformed one is, until rewritten. A missing store is ordinary; an unreadable one throws.
 /// </para>
 /// <para>
-/// A record that is half-written, held open by the desktop app or not JSON at all costs
-/// that record and never the reading: the same per-file guard as the live-marker read in
-/// <see cref="ClaudeSessionReader"/>. A locked record is not remembered, so the next read
-/// has it; a malformed one is, at its length and write time, until the desktop app writes
-/// it again. A store that is not there is a machine without the desktop app, which is
-/// ordinary. Only the walk itself failing — the store unreadable — is let out, for the
-/// source to name.
-/// </para>
-/// <para>
-/// <b>A known limit.</b> A record whose CLI session has no transcript under
-/// <c>~/.claude/projects</c> — Claude Code cleans old transcripts — gives the session
-/// list nothing to build a row from, so an open session that old is not listed. None
-/// was, on the machine this was built against.
+/// <b>A known limit.</b> An open session whose transcript Claude Code has cleaned up has no
+/// row to build, so it is not listed.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-open-admits-on-the-desktop-record-never-on-state</remarks>
 internal sealed class ClaudeDesktopSessionReader
 {
     /// <summary>

@@ -10,38 +10,19 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 /// The sessions other environments have reported, answered as a second
 /// implementation of <see cref="IAgentSessionSource"/>.
 /// <para>
-/// This is the widening <c>LocalAgentSessionSource</c>'s own doc comment
-/// anticipates in as many words — "sessions from another environment arrive when
-/// that environment reports them, and this source is deliberately not the thing
-/// that would have to be widened for that: it answers a port, and a second
-/// implementation of that port can answer for a fleet". It is that second
-/// implementation, and the local reader did not change to make room for it.
+/// In the adapters because the join needs both Sessions' and Sync's published surfaces,
+/// which the module's screens may not reference (local ADR 0074 §2).
 /// </para>
 /// <para>
-/// <strong>It lives in the Sessions adapters rather than in the module's screens,
-/// and the boundary tests are why.</strong> Producing an <see cref="AgentSession"/> from a
-/// <c>SessionRecordEntry</c> needs both contexts' published surfaces, and
-/// <c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>
-/// forbids <c>Backlog.Modules.Sessions.UI</c> referencing
-/// <c>Backlog.Modules.Sync.Abstractions</c>. That rule's own remedy is the one
-/// taken here: push the join down into the context's adapters, which may see
-/// both contexts, and leave each screen asking only its own module.
-/// </para>
-/// <para>
-/// It reads a store and never the network. The pull loop is
-/// Sync's <c>SessionSyncSession</c>, on a timer; this answers from what that loop
-/// last wrote, so opening the pane costs a file read and works on a laptop with
-/// no signal. Every reading re-reads, which is what makes the pane's refresh
-/// button mean something.
+/// It reads the store Sync's <c>SessionSyncSession</c> fills, never the network, and
+/// re-reads on every call.
 /// </para>
 /// </summary>
+/// <remarks>Feature: .devbook/domain/sessions/features.md#sessions-from-another-machine</remarks>
 public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
 {
-    /// <summary>What the surface is told could not be read when the feature is on
-    /// and the cache is unreadable. Not used today — an unreadable cache reads as
-    /// empty and the next pull refills what the cursor has not yet passed — and
-    /// named here so that the day it is, it is one word rather than one per
-    /// caller.</summary>
+    /// <summary>The name the surface would be told could not be read. Unused: an
+    /// unreadable cache reads as empty and the next pull refills it.</summary>
     internal const string SourceName = "Replicated sessions";
 
     private readonly IReplicatedSessionStore _store;
@@ -94,16 +75,12 @@ public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
     /// <summary>
     /// The held records, in the shape the query asks for.
     /// <para>
-    /// The store retains more than the inventory shows — everything inside
-    /// <see cref="ReplicatedSessionLimits.History"/> as well as the newest
-    /// <see cref="ReplicatedSessionLimits.PerEnvironmentPerAgent"/> — so the
-    /// <see cref="AgentSessionQuery.Newest"/> shape is cut back to the cap here, per
-    /// environment per agent, exactly as the local reader cuts its own. A horizon
-    /// reading is everything held at or after the horizon, and it is capped only
-    /// when asked past what the store retains: a horizon inside the retention was
-    /// kept whole, and what the cap discarded beyond it is older than the question.
+    /// The <see cref="AgentSessionQuery.Newest"/> shape is cut to
+    /// <see cref="ReplicatedSessionLimits.PerEnvironmentPerAgent"/> per environment per
+    /// agent; a horizon reading is everything held since the horizon.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-reading-since-a-horizon-is-never-capped-by-the-session-limit</remarks>
     public Task<AgentSessionCatalog> GetSessionsAsync(AgentSessionQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);

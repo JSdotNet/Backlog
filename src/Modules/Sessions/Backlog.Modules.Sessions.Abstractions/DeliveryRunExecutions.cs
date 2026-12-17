@@ -4,42 +4,19 @@ using System.Text.RegularExpressions;
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// What a run's stage executions say about the session that owned the run.
-/// <para>
-/// A stage's <see cref="DeliveryRunStage.Execution"/> is the object <c>update_stage</c>
-/// last sent for it — how the stage ran, inline or delegated, to which agent, on which
-/// model and effort. A stage that ran <b>inline</b> ran in the owner session, so the
-/// effort it recorded is the owner session's own; a delegated or forked stage's effort
-/// is its sub-agent's and says nothing about the session. This is the one place that
-/// reads the effort out of that object, so the row and the detail panel cannot read
-/// it two ways.
-/// </para>
-/// <para>
-/// Telemetry is the better source — Claude Code reports the effort on every request —
-/// so <see cref="TelemetryEffort"/> is read first wherever a session's requests are
-/// in, and the run file is the fallback. With neither, a surface says "not recorded"
-/// rather than assuming a default.
-/// </para>
+/// What a run's stage executions say about the session that owned the run: only an
+/// <b>inline</b> stage's recorded effort is the owner session's. The one place that reads
+/// it, so the row and the detail panel agree. <see cref="TelemetryEffort"/> is read first
+/// where the session's requests are in; with neither, a surface says "not recorded".
 /// </summary>
 public static class DeliveryRunExecutions
 {
     /// <summary>
     /// The effort the owner session ran at, as its own requests reported it: the most
     /// recent main-loop request of <paramref name="sessionId"/> that carried an effort,
-    /// or null where none did.
-    /// <para>
-    /// Main loop only, because a sub-agent's request carries the sub-agent's effort and
-    /// says nothing about the session — the same reason <see cref="OwnerEffort"/> reads
-    /// only inline stages. Most recent, because the effort can be changed while the
-    /// session runs.
-    /// </para>
-    /// <para>
-    /// The main loop is a request whose <c>query_source</c> is the interactive loop's
-    /// (<c>repl_main_thread</c>) or the SDK's (<c>sdk</c>); a side query Claude Code makes
-    /// for itself — a title, a compaction, a classifier — is not the session's effort.
-    /// Where <paramref name="model"/> is given, only requests on that model count, since
-    /// such a side query can also run on a small model under the <c>sdk</c> source.
-    /// </para>
+    /// or null where none did. Main loop is <c>query_source</c> <c>repl_main_thread</c> or
+    /// <c>sdk</c>, on <paramref name="model"/> where given: a sub-agent's or a side query's
+    /// effort says nothing about the session.
     /// </summary>
     public static string? TelemetryEffort(string? sessionId, IEnumerable<ClaudeApiRequest> requests, string? model = null)
     {

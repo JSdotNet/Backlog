@@ -14,8 +14,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// <param name="KillSwitch">Whether the person has stopped every orchestrating agent.</param>
 /// <param name="KillSwitchSetAt">When they last turned the kill switch on, or null.</param>
 /// <param name="ResumedAt">When the person last resumed each repository, by <c>owner/name</c>,
-/// matched without regard to case: only the dispatched sessions requested after it count
-/// towards a new pause.</param>
+/// ignoring case; only sessions requested after it count towards a new pause.</param>
 public sealed record AgentLimitSettings(
     long? DailyBudgetTokens,
     long? ItemCapTokens,
@@ -59,9 +58,8 @@ public sealed record PausedRepository(string Repository, int FailuresInRow, Date
 /// nothing recorded is null and holds nothing back.
 /// </summary>
 /// <param name="Settings">What the person set.</param>
-/// <param name="SpentTodayTokens">The uncached tokens the runs started today (UTC) recorded —
-/// the figure <c>list_run_usage</c> reports as a run's <c>total.uncachedTokens</c>; null where
-/// no run of today recorded any.</param>
+/// <param name="SpentTodayTokens">The uncached tokens the runs started today (UTC) recorded,
+/// as <c>list_run_usage</c> reports them; null where no run of today recorded any.</param>
 /// <param name="SpentByEntry">The uncached tokens the runs of each entry recorded, all time, by
 /// the entry their prompt names.</param>
 /// <param name="Paused">The repositories the failure pause holds, by name.</param>
@@ -240,11 +238,10 @@ public static class AgentLimits
     }
 
     /// <summary>
-    /// What came of the session a dispatcher reported for <paramref name="request"/>: the
-    /// latest run that session drove decides — <c>done</c> or <c>parked</c> landed,
-    /// <c>blocked</c> failed, <c>cancelled</c> neither — and with no finished run, a session
-    /// that is over failed (it ended without finishing its run) while a live one is undecided.
-    /// A session neither the runs nor the session list knows is undecided.
+    /// What came of the session a dispatcher reported for <paramref name="request"/>, on
+    /// <see cref="DispatchedSessionOutcome"/>'s terms: the latest run that session drove
+    /// decides; with none finished, an ended session failed and a live or unknown one is
+    /// undecided.
     /// </summary>
     /// <param name="request">A Started or Linked request with its session id.</param>
     /// <param name="runs">Every run.</param>

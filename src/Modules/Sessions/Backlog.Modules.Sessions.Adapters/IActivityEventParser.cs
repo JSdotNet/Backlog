@@ -4,18 +4,13 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// One agent's event file, folded a line at a time into the <see cref="ActivityEvent"/>s
 /// it records.
 /// <para>
-/// A fold rather than a pass for the reason <see cref="Backlog.Infrastructure.Claude.Transcripts.ClaudeTranscriptFactsParser"/> is
-/// one: the activity reader resumes a file that is being written to from where its last
-/// read stopped, so everything a later line's meaning depends on has to be state held
-/// here, and <see cref="ILineFold{TSelf}.Clone"/> is what makes that safe. The
-/// resuming itself is <see cref="ResumableFileMemory{TFold, TValue}"/>'s.
+/// A fold, as <see cref="Backlog.Infrastructure.Claude.Transcripts.ClaudeTranscriptFactsParser"/>
+/// is, so <see cref="ResumableFileMemory{TFold, TValue}"/> can resume a growing file;
+/// <see cref="ILineFold{TSelf}.Clone"/> makes that safe.
 /// </para>
 /// <para>
-/// The events themselves are what is kept, not runs folded from them.
-/// <see cref="AgentActivityRuns.Fold"/> sorts before it folds, and a line appended later
-/// can carry an earlier timestamp than one already read, so the runs of a grown file are
-/// folded again over the whole list rather than continued from where the last fold
-/// stopped. That costs no I/O; continuing would cost a wrong answer.
+/// Events are kept, not runs: a later line can carry an earlier timestamp, so
+/// <see cref="AgentActivityRuns.Fold"/> folds the whole list again rather than continuing.
 /// </para>
 /// </summary>
 internal interface IActivityEventParser : ILineFold<IActivityEventParser>

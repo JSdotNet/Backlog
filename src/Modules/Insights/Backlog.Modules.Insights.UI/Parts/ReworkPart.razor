@@ -112,8 +112,8 @@
                                    Label="Churn by repository — pull requests that came back after review"
                                    FormatValue="MetricFormat.Compact"
                                    TestId="dashboard-rework-by-repository" />
-                    @* The total the old breakdown carried (entry 20): the rows above add
-                       up to it, so it reads as the sum and not as a figure of its own. *@
+                    @* The rows above add up to this total, so it reads as their sum and
+                       not as a figure of its own. *@
                     <p class="dashboard-rework__total" data-testid="dashboard-rework-by-repository-total">
                         Total <strong>@MetricFormat.Compact(Value!.PullRequestsWithChurn)</strong>
                         of @MetricFormat.Compact(Value!.PullRequestsReviewed) reviewed

@@ -72,13 +72,10 @@
     definition surprises, so it keeps its footnote, says the unattended sessions count,
     and stays a measure on the chart.
 
-    One chart, drawn one measure at a time. It used to be four — hours stacked with the
-    counts as lines on a second scale, the same stack by repository, tokens, pull
-    requests — and the first of them put six measures on one plot, which the chart rule
-    in color-scheme.md says to draw as separate charts. A measure control picks which one
-    and a cut control picks how it is divided: all together as plain columns, by
-    repository as bands, or by model for the one measure recorded per model. Every figure
-    the four charts drew is still one choice away, and no plot mixes two units.
+    One chart, drawn one measure at a time, because the chart rule in color-scheme.md
+    draws separate measures as separate charts. A measure control picks which one and a
+    cut control picks how it is divided: all together as plain columns, by repository as
+    bands, or by model for the one measure recorded per model. No plot mixes two units.
 
     The grid outlines the hours the reader said they work, and that outline is the one
     thing on this surface driven by a preference rather than by what happened. It moves no
@@ -219,8 +216,8 @@
                                account's allowance resets on its own clock. Here rather than in
                                the pane header, because the header's controls scope every tab
                                and this cut is the sessions part's alone. Only the named
-                               resets are offered: detection comes back when Settings holds
-                               none. *@
+                               resets are offered; with none in Settings, the detected reset
+                               applies. *@
                             @if (UsageReset.Resets.Count >= 2)
                             {
                                 <SelectField CurrentValue="@UsageReset.Selected?.Id"
@@ -570,9 +567,8 @@
 
             if (!IsReady) return basis;
 
-            // No per-assistant number any more: the read is everything inside the
-            // period, and this sentence is for the source that could not reach that far
-            // back — not for a cap the read no longer has.
+            // The read is everything inside the period, so this sentence is for a
+            // source that could not reach that far back.
             if (Value!.Capped)
             {
                 basis += " Not every session in this period could be read, "
@@ -683,9 +679,9 @@
 
     /// <summary>
     /// Whether the window has anything to chart for a measure. A measure is left out
-    /// where its tile shows a dash, on that tile's rule: a chart of zeros would be the
-    /// chart claiming the zero the tile refused to.
+    /// where its tile shows a dash.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-a-missing-figure-is-not-drawn-as-zero</remarks>
     private bool Offers(Measure measure) => measure switch
     {
         Measure.Prompts => Value!.SessionsWithPrompts > 0,
@@ -1008,8 +1004,7 @@
     private string? SelectedColumnLabel => Grid?.UsageWeek;
 
     /// <summary>The grid the picked week names, or the latest one while nothing is
-    /// picked — or was picked in a window that no longer holds it, which a change of
-    /// period does.</summary>
+    /// picked or the window does not hold the picked week.</summary>
     private WeekGrid? Grid =>
         !IsReady || Value!.Grids.Count == 0
             ? null
@@ -1068,16 +1063,9 @@
     /// The grid as the chart component wants it: one series per day, each carrying all
     /// twenty-four hours, counting whatever the count control asks.
     /// <para>
-    /// Every row carries every hour, including the empty ones. The component matches
-    /// cells by label and drops a series with no points, so a row that omitted its quiet
-    /// hours would render short and read as "not reported" where the honest answer is
-    /// zero — a distinction the component draws deliberately and this part must not blur.
-    /// </para>
-    /// <para>
-    /// Names only, no arithmetic. The bucketing happened where the intervals were, and a
-    /// second pass here would be a second place for the grid and the tile above it to
-    /// disagree. All three counts are read off the same cell, so they are one set of days
-    /// outlined by one answer about working hours.
+    /// Every row carries every hour, even empty ones: the component drops a series with no
+    /// points, so an omitted quiet hour would read as "not reported" rather than zero. No
+    /// arithmetic here; the bucketing is the insight's, so grid and tile cannot disagree.
     /// </para>
     /// </summary>
     private IReadOnlyList<MetricSeries> GridSeries => _count switch
@@ -1153,39 +1141,14 @@
                 : $"calendar week {GridWeekNumber}, picked above, Monday to Sunday — the columns run from {ResetPossessive} reset ({Value!.Week.ResetAt}), so the column pressed is the usage week that begins in it"
             : string.Empty;
 
-    /// <summary>
-    /// What the grid is, the two things it refuses, and what the column on the end is
-    /// not, said where the grid is.
-    /// <para>
-    /// The refusals belong in the caption rather than only in the note, because the note
-    /// sits at the top of the part and the thing that will not move is down here. A reader
-    /// who changes the period and watches every figure move except this one should have
-    /// been told by the caption on the one that stayed still.
-    /// </para>
-    /// <para>
-    /// The Sessions clause is there because a column of numbers at the end of a row of
-    /// numbers reads as that row's total, and this one is not: a session that ran from
-    /// nine to five is the peak in eight cells and one session in the column. Saying what
-    /// it counts is cheaper than letting a reader add a row up and find it does not agree.
-    /// </para>
-    /// <para>
-    /// The outlined-hours clause says two things a reader would otherwise have to work out
-    /// from the picture: that the outline is their own setting rather than something the
-    /// data knows, and that an hour only partly inside the day is outlined whole. A
-    /// working day ending at half five leaves the five o'clock hour half worked, and there
-    /// is no half-outlined cell to draw that with.
-    /// </para>
-    /// <para>
-    /// It opened "Peak agents running at once" and counted <em>sessions</em>, which was
-    /// harmless for exactly as long as no count on the surface used the word for real
-    /// agents. The agent count does, so one word would mean two populations on one grid —
-    /// and of the two, the one that was already borrowing the other's noun is the one
-    /// that had to give it up.
-    /// </para>
-    /// </summary>
     /// <summary>The week this grid is showing leads the note, because it is the one
     /// thing about the grid a reader chose; the limit marks and the working-hours
-    /// outline follow, then what the row totals are and are not.</summary>
+    /// outline follow, then what the row totals are and are not.
+    /// <para>
+    /// Said in the caption, not only the note, because the note sits at the top of the
+    /// part. The column on the end counts sessions, so it is not the row's total.
+    /// </para>
+    /// </summary>
     private string ByHourNote =>
         $"Your local clock, {GridWeekSentence}. "
         + "A cell in the error colour is an hour Claude had walled you out for the 5-hour limit — from the refusal to the hour the window reset — "
@@ -1197,14 +1160,9 @@
         + "them both, so those two do not add up to the first either.";
 
     /// <summary>
-    /// What the on-the-go count is, and why it is never lower than the producing one.
-    /// <para>
-    /// The pair is the point, so the caption has to name the difference rather than leave
-    /// two nearly identical readings for a reader to diff from memory. What it does not
-    /// include is the third state — a session that went quiet and never came back —
-    /// because nothing records an end, and counting to the last thing that happened would
+    /// What the on-the-go count is, and why it is never lower than the producing one. A
+    /// session that went quiet is not counted: nothing records an end, so counting it would
     /// hold an abandoned window open for days.
-    /// </para>
     /// </summary>
     private const string ByHourOpenNote =
         "Producing, or stopped with nothing having prompted them yet. Never lower than "
@@ -1213,21 +1171,11 @@
         + "counted, because nothing records when a session ended.";
 
     /// <summary>
-    /// What the agent count is, and the two ways a reader would otherwise get it wrong.
-    /// <para>
-    /// The first is arithmetic. Three counts on one axis invite being added or divided,
-    /// and none of these is another's total: one session can hold five agents at once, so
-    /// this count is freely above or below either of the others and the ratio between
-    /// them means nothing. Saying it here is cheaper than letting somebody work out a
-    /// percentage.
-    /// </para>
-    /// <para>
-    /// The second is the run's own edge, carried over from the tile because it applies
-    /// harder here. A run ends at the last thing an agent wrote down rather than at the
-    /// moment it handed back, and a subagent that finished quietly — one last tool call
-    /// and then nothing — is short by its own silence.
-    /// </para>
+    /// What the agent count is: not a share of either session count, since one session
+    /// can hold several agents, and short by a run's trailing silence, since a run ends at
+    /// the last thing an agent wrote down.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#activity-run</remarks>
     private string ByHourAgentsNote =>
         $"Your local clock, {GridWeekSentence}. "
         + "These are the agents Claude's sessions spawned, and "
@@ -1252,13 +1200,8 @@
 
     /// <summary>
     /// Whether a cell falls inside the reader's own working hours, for the outline the
-    /// grid draws round it.
-    /// <para>
-    /// Read off the cell rather than worked out here. It began as a purely presentational
-    /// question and stopped being one the moment the day counts were split on the same
-    /// answer: two places deciding what "in hours" means is two places for the outline and
-    /// the count beside it to disagree. The insight decides once and both read it.
-    /// </para>
+    /// grid draws round it. Read off the cell, not worked out here, so the outline and the
+    /// day counts split on the same answer.
     /// </summary>
     private Func<string, string, bool> InsideWorkingHours => (day, hour) =>
         Cell(day, hour)?.InWorkingHours ?? false;
@@ -1478,36 +1421,12 @@
     private string BreakdownLabel => Scope.IsAllMachines ? "Sessions by machine" : "Sessions by assistant";
 
     /// <summary>
-    /// What the agent-active time is not. Four sentences, and only the last of them is
-    /// conditional.
-    /// <para>
-    /// The first says what it measures, because the name no longer gives it away on its
-    /// own and the figure it replaced measured something twenty-eight times larger.
-    /// "Active" used to mean a transcript file's whole span — every overnight gap, every
-    /// abandoned window — and 2,527 hours inside a 168-hour week is what that reads as.
-    /// This one counts only the stretches an agent was producing.
-    /// </para>
-    /// <para>
-    /// The second names the threshold, and names it from the source rather than from a
-    /// constant here. It is a judgement the answer moves under: two, five and fifteen
-    /// minutes give 84, 99 and 143 hours over the same week. A figure that swings by
-    /// seventy percent on a number nobody can see is a figure nobody can argue with, and
-    /// this surface would rather be argued with.
-    /// </para>
-    /// <para>
-    /// The third is the overlap sentence, carried over from when this tile measured
-    /// something else and deliberately not reworded. It was a caveat then and it is the
-    /// definition now — agent-hours is what summing concurrent sessions produces — but it
-    /// stays permanent for the reason it always was: this part never learns whether any
-    /// two of its sessions overlapped, so the qualification cannot wait for a condition it
-    /// cannot see.
-    /// </para>
-    /// <para>
-    /// The fourth is conditional for the opposite reason. "Excludes 0 sessions" on every
-    /// complete reading would train the reader to stop reading footnotes, and then the
-    /// first three would go unread too.
-    /// </para>
+    /// What the agent-active time is not: what it measures, the threshold the runs were
+    /// folded at, that concurrent sessions are summed, and — only when there are any — the
+    /// sessions that left no activity record. The overlap sentence is permanent because
+    /// this part never learns whether two sessions overlapped.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#activity-run</remarks>
     private string ActiveTimeFootnote =>
         string.Join(' ', new[] { Producing, Threshold, Concurrency, Unrecorded }.Where(sentence => sentence is not null));
 
@@ -1530,30 +1449,10 @@
     /// <summary>
     /// What the waiting time is, whose prompt ended it, and what it does not exclude.
     /// Every sentence is permanent rather than conditional, because every condition is
-    /// true on every machine and invisible from here.
-    /// <para>
-    /// The second sentence is the one this tile was renamed over. A gap ends in a
-    /// <em>prompt</em>, and a prompt is overwhelmingly not a person: 1,623 of the 1,728
-    /// that end a gap on this machine carry <c>promptSource: sdk</c> — an orchestrator or
-    /// a skill sending the next message — against 43 somebody typed. The tile said
-    /// "waiting on you" first, which measured one thing and named another, and that is
-    /// the failure this whole part is built to avoid. Naming the mechanism instead costs
-    /// nothing and claims nothing untrue.
-    /// </para>
-    /// <para>
-    /// Claude marks a prompt in its transcript, so a gap one ended is a gap the agent
-    /// spent stopped. Copilot's own user message lands in the same instant as the event
-    /// before it, so there is nothing in that format that means "the agent stopped and
-    /// nothing had answered yet". Reporting Claude's figure under both names would be the
-    /// same failure as a capped read presented as a total.
-    /// </para>
-    /// <para>
-    /// The last sentence is the price of leaving a wait uncapped. A gap counts however
-    /// long it ran, so a session picked up on Monday puts the whole weekend here. Capping
-    /// it would need a second arguable constant to explain; saying what it includes costs
-    /// a sentence.
-    /// </para>
+    /// true on every machine and invisible from here. A wait is uncapped, so the footnote
+    /// says a weekend counts in full.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#wait</remarks>
     private const string WaitingFootnote =
         "Time a run had ended and nothing had prompted the agent yet. "
         + "Most prompts here come from an SDK or a skill rather than from the keyboard, "
@@ -1583,28 +1482,17 @@
         peak is { } at ? $"{InsightsFormat.Day(at.Day)}, {InsightsFormat.Hour(at.Hour)}:00" : null;
 
     /// <summary>
-    /// The sentence the owner asked about when this tile read seventeen. The figure was
-    /// right and the definition was the surprise: nothing about a session that ran asks
-    /// whether anybody was there, so a sweep of background workers counts in full. Said on
-    /// both peaks, because both count that way.
+    /// Says that a session counts whether or not anybody was there, so a sweep of
+    /// background workers counts in full. Said on both peaks, because both count that way.
     /// </summary>
     private const string Unattended =
         "Every session with events under five minutes apart counts, attended or not — a parallel "
         + "sweep of twelve workers reads as twelve.";
 
     /// <summary>
-    /// What the peak counts, who it counts, and where it happened.
-    /// <para>
-    /// The hour sentence is conditional because the hour is: a period nothing produced
-    /// in has no hour to name, and "First reached in the hour of —" is the kind of sentence
-    /// that makes a reader stop trusting the ones beside it.
-    /// </para>
-    /// <para>
-    /// It names the clock as well as the hour, and that clause is not decoration. Every
-    /// other instant on this part is UTC and this one is not, so a reader comparing this
-    /// hour against the last-activity tile is comparing two clocks — which is fine if they
-    /// know, and a silent error if they do not.
-    /// </para>
+    /// What the peak counts, who it counts, and where it happened. The hour sentence is
+    /// left out when there is no hour to name, and it names the local clock because every
+    /// other instant on this part is UTC.
     /// </summary>
     private string SessionsAtOnceFootnote =>
         Reached(Value!.MostSessionsAtOnce) is { } at
@@ -1616,19 +1504,9 @@
         "Sessions producing at the same moment, over the selected period.";
 
     /// <summary>
-    /// What the second peak counts, why it cannot be read against anything above it, and
-    /// whose figure it is.
-    /// <para>
-    /// The middle sentence is the hard constraint said on screen. Nothing on the face
-    /// includes these agents — not the session count, not the agent-active time, not the
-    /// waiting figure, not the grid's session counts — and a reader who assumed otherwise
-    /// would be double-counting a session for having spawned something.
-    /// </para>
-    /// <para>
-    /// The last is the same admission the waiting tile makes the other way round. Copilot
-    /// spawns nothing, so this is Claude's alone, and a figure presented under both names
-    /// would be the failure this whole part exists to avoid.
-    /// </para>
+    /// What the second peak counts, why it cannot be read against anything above it — no
+    /// other figure on the face includes these agents — and that it is Claude's alone,
+    /// because Copilot spawns none.
     /// </summary>
     private string AgentsAtOnceFootnote =>
         string.Join(' ', new[] { AgentsAtOnce, ApartFromSessions, Unattended, AgentsAreClaudes });
