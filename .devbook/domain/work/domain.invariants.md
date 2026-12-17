@@ -373,3 +373,14 @@ tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProo
 The last window is the window of the same length directly before the next window, and no window of that length lies between them.
 
 Enforced at: `IterationRules.LastComesJustBeforeNext` (`work.iteration.last-comes-just-before-next`), in `Iterations.Previous()` and `Iterations.Following()`
+
+### Invariant: A Day window is a worked day
+
+```meta
+type: invariant
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Day_on_a_Saturday_reads_the_next_Monday_and_the_Friday_before, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Day_steps_over_a_blocked_date, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.A_week_with_no_worked_day_reads_Day_as_Monday_to_Friday]
+```
+
+A Day window, and each one before or after it, falls on a worked date of the person's working week, and a week with no worked day reads as Monday to Friday.
+
+Enforced at: structure — `Iterations.Current()`, `Iterations.Previous()` and `Iterations.Following()`; its ordinary test is `IterationsTests.Day_steps_over_a_blocked_date`

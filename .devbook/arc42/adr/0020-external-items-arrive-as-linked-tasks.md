@@ -25,6 +25,13 @@ the settings page and write-back to the source are built. The record now
 describes them as built, and the amendments below say where that differs from
 the proposal.
 
+> **Amended 2026-12-17: the source also feeds three shared fields.** The sync
+> passes on when the source blocks an item, the items it waits on and the devbook
+> pages it names. The person can change each of these on the task too.
+> [The requirements](../../domain/work/requirements.task.md#linked-tasks) hold the
+> rules. [Section 4](#4-the-source-owns-three-fields-backlog-owns-the-rest) still
+> says who owns every other field.
+
 > **Amended 2026-10-15: a reconnected target gets its deleted tasks back.**
 > Deleting a disconnected source's tasks no longer means they are gone for
 > good. A spec-manager product connected again came back with only its newest
@@ -520,6 +527,7 @@ decision; each is how the code stands on 2026-10-15.
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | Amended: the source also feeds the blocked mark, the dependencies and the devbook references, because the sync already did and the record said Backlog owned them. |
 | 2026-10-15 | Amended: deleting a disconnected source's tasks marks their tombstones, a reconnected target's sync restores them, and each connected target can restore its deleted tasks, because a reconnected product came back with only its newest items. |
 | 2026-10-15 | Accepted, as built: "Assigned to me" and Promote to plan are dropped, on-demand sync is a target's "Sync now" in Settings, and the record gains the fetch failures, target picker, repository filing, disconnected-source cleanup and sync log line added since. |
 | 2026-10-13 | Amended: each connected target gets a repository its tasks are filed under and a status map over the fixed one, because a spec-manager product with no status flagged as work put every task In progress. |
