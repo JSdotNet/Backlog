@@ -252,6 +252,153 @@ The system SHALL list in the centre the notifications about the repositories the
 - **When** the person presses "backlog"
 - **Then** the centre still lists the question
 
+### Requirement: A notification's repository is the one its subject names
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/domain.md#subject, .devbook/domain/notifications/domain.md#origin]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_relayed_session_question_resolves_through_the_sessions_resolved_repository, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_question_falls_back_to_the_repository_the_session_recorded, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.An_mcp_ask_from_a_session_resolves_as_the_session_does, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_pull_request_notification_resolves_through_the_repository_its_subject_names, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_schedule_alert_resolves_through_the_repository_its_place_leads_with, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_devbook_remark_resolves_through_the_repository_its_chapter_link_names]
+```
+
+The system SHALL take the repository of a notification about a session, a pull request, a schedule or a Devbook remark from that session, pull request, schedule or remarked chapter.
+
+#### Scenario: A session resolved to another repository than it recorded
+
+- **Given** a session that recorded one repository and was resolved to "fincent"
+- **When** an agent asks a question from that session
+- **Then** the question is about "fincent"
+
+#### Scenario: A session with only a recorded repository
+
+- **Given** a session that recorded "backlog" and was resolved to none
+- **When** an agent asks a question from that session
+- **Then** the question is about "backlog"
+
+#### Scenario: A schedule that needs the person
+
+- **Given** a schedule that runs in "fincent"
+- **When** its alert is raised
+- **Then** the alert is about "fincent"
+
+#### Scenario: A remark on a chapter
+
+- **Given** a chapter of "backlog"
+- **When** a remark on it raises an alert
+- **Then** the alert is about "backlog"
+
+### Requirement: A run's question is about the clone its worktree lies in
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_runs_validation_question_resolves_through_the_worktree_its_source_key_names, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_runs_validation_question_outside_every_clone_falls_back_to_the_repository_its_place_names]
+```
+
+The system SHALL take the repository of a run's Personal Validation question from the registered clone the run's worktree lies in, and from the repository its origin's place starts with when no registered clone holds it.
+
+#### Scenario: A worktree of a registered clone
+
+- **Given** a run in a worktree of "backlog" whose place names something else
+- **When** it reaches Personal Validation
+- **Then** its question is about "backlog"
+
+#### Scenario: A worktree outside every clone
+
+- **Given** a run outside every registered clone whose place starts with "fincent"
+- **When** it reaches Personal Validation
+- **Then** its question is about "fincent"
+
+### Requirement: A task's repository comes before its product's
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-a-spec-manager-question-reaches-the-person-as-a-question]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_spec_manager_question_on_a_linked_task_resolves_through_the_tasks_repository, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_task_filed_under_no_repository_is_the_brains_even_on_a_connected_product, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_task_the_read_list_does_not_hold_falls_back_to_its_products_connected_repository, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_spec_manager_question_on_no_task_resolves_through_its_products_connected_repository, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.Another_spec_manager_notification_resolves_through_the_product_its_place_names, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_spec_manager_refusal_alert_resolves_through_the_product_its_source_key_names, seam:dotnet:Backlog.Desktop.UI.UnitTests.PublishedNotificationRepositoriesTests.A_question_on_a_task_is_published_under_the_repository_the_task_is_filed_in]
+```
+
+The system SHALL take the repository of a notification about a task the backlog holds from where the task is filed, and of any other spec-manager notification from its product's connected target.
+
+#### Scenario: A question on a linked task
+
+- **Given** a spec-manager question of product "fincent" linked to a task filed under "backlog"
+- **When** the question arrives
+- **Then** it is about "backlog"
+
+#### Scenario: A task filed under no repository
+
+- **Given** a spec-manager question linked to a task filed under no repository
+- **When** the question arrives
+- **Then** it is the Brain's, though its product is connected to "fincent"
+
+#### Scenario: A question on no task
+
+- **Given** a product whose connected target is filed under "fincent"
+- **When** a question of that product arrives linked to no task
+- **Then** it is about "fincent"
+
+### Requirement: A notification that names no known repository is the Brain's
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.Pairing_and_the_settings_test_are_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.An_mcp_ask_from_no_session_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_worked_against_no_repository_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_schedule_alert_with_no_repository_and_a_loops_alert_are_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_spec_manager_product_with_no_connected_repository_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_devbook_remark_on_no_repository_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_repository_this_workspace_does_not_know_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.An_archived_repository_still_resolves]
+```
+
+The system SHALL give the Brain every notification whose source was read and names no repository, or names one the workspace does not know.
+
+#### Scenario: A question from no session
+
+- **Given** an agent that runs in no session
+- **When** it asks a question over MCP
+- **Then** the question is the Brain's
+
+#### Scenario: A loop that needs the person
+
+- **Given** a loop session
+- **When** its alert is raised
+- **Then** the alert is the Brain's
+
+#### Scenario: A repository the workspace does not know
+
+- **Given** a notification about a pull request in a repository that is not registered
+- **When** the centre lists it
+- **Then** it is the Brain's
+
+#### Scenario: An archived repository
+
+- **Given** a notification about a pull request in an archived repository
+- **When** the centre lists it
+- **Then** it is about that repository
+
+### Requirement: A source that cannot be read leaves the repository unknown
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-the-owner-publishes-the-repository-a-notification-is-about]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_catalog_that_cannot_be_read_leaves_its_notifications_unresolved_and_the_rest_resolved, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_the_catalog_does_not_hold_is_left_unresolved, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_task_notification_read_before_the_task_list_is_left_unresolved_so_the_next_load_asks_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.PublishedNotificationRepositoriesTests.A_task_that_could_not_be_read_leaves_its_question_not_known]
+```
+
+The system SHALL leave a notification's repository unknown, never the Brain's, when the session or the tasks that would name it cannot be read.
+
+#### Scenario: The sessions cannot be read
+
+- **Given** a question from a session and a pairing question
+- **When** the session records cannot be read
+- **Then** the session's question has an unknown repository
+- **And** the pairing question is still the Brain's
+
+#### Scenario: A session no longer held
+
+- **Given** a question from a session the records no longer hold
+- **When** the centre lists it
+- **Then** its repository is unknown
+
+#### Scenario: The tasks are not read yet
+
+- **Given** a question on a linked task
+- **When** the centre loads before the task list is read
+- **Then** its repository is unknown until a later load
+
 ### Requirement: The centre never hides what waits
 
 ```meta
@@ -764,6 +911,53 @@ The system SHALL deliver notifications to a phone only on Android.
 - **When** Desktop A publishes a multiple-choice question
 - **Then** the phone shows an OS notification with no actions
 - **And** a tap opens the question in the app
+
+### Requirement: A reply from the tray is queued like one made in the app
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/domain.md#reply, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.A_tapped_choice_queues_a_reply_with_that_choice, seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.An_inline_reply_queues_the_typed_text]
+```
+
+The system SHALL queue a set answer tapped or an answer typed in the phone's tray in the outbox that holds a reply made in the app.
+
+#### Scenario: Tapping a choice in the tray
+
+- **Given** the tray shows a question with the choices Yes and No
+- **When** the person taps Yes while the phone is offline
+- **Then** the outbox holds one reply with Yes
+- **And** it is sent once the phone is back online
+
+#### Scenario: Typing in the tray
+
+- **Given** the tray shows an open question
+- **When** the person types an answer there
+- **Then** the outbox holds one reply with the typed text
+
+### Requirement: A reply the tray cannot queue hands the question to the app
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/requirements.md#requirement-a-reply-from-the-tray-is-queued-like-one-made-in-the-app]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.A_notification_the_phone_does_not_hold_queues_nothing, seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.A_question_settled_before_the_tap_queues_nothing, seam:dotnet:Backlog.Mobile.UI.UnitTests.PushReplyTests.A_choice_the_question_does_not_offer_queues_nothing]
+```
+
+The system SHALL take a question out of the tray once a reply given there is queued, and show it there again without actions when the reply cannot be queued.
+
+#### Scenario: The reply is queued
+
+- **Given** the tray shows an open question
+- **When** the person answers it there
+- **Then** the question leaves the tray
+
+#### Scenario: The question settled first
+
+- **Given** a question settled since the tray showed it
+- **When** the person taps a choice in the tray
+- **Then** no reply is queued
+- **And** the tray shows the question without actions
+- **And** a tap on it opens the app
 
 ## Asking from the contexts
 
