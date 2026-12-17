@@ -458,7 +458,7 @@ type: requirement
 tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_import_is_taken_whole_however_many_items_it_holds]
 ```
 
-One import SHALL add every readable manifest item that is not already in the Inbox, however many there are.
+One import SHALL add every readable manifest item that no earlier import brought in, however many there are.
 
 #### Scenario: An import is taken whole however many items it holds
 

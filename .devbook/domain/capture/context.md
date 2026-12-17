@@ -154,11 +154,11 @@ source missing from the file comes back switched off. A corrupt file
 falls back to nothing watched. A save that cannot be written keeps the
 change for the session and says so.
 
-A run answers per source with the number of new captures, or that no
-[Source Adapter](domain.md#source-adapter) exists for the source yet; a source
-that cannot be watched says so rather than finding nothing. With no source on,
+What a run answers per source is in [Run capture now](requirements.md#run-capture-now).
+A site with no feed says so rather than finding nothing. With no source on,
 the run points at the panel. A [composed monitor](features.md#composable-monitors),
-if it comes, is built in-product or run behind the Source Adapter layer.
+if it comes, is built in-product or run behind the
+[Source Adapter](domain.md#source-adapter) layer.
 
 ## Over MCP
 
