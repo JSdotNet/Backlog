@@ -426,15 +426,12 @@ public sealed record DevToolHostState(
     string AvailableVersion,
     string Status)
 {
-    /// <summary>Which mechanism answered <see cref="InstalledVersion" />.
-    ///
-    /// <para>Init-only with a default for the reason <see cref="DevToolInfo.Hosts" />
-    /// is: every state built positionally — the harness, the unsupported service,
-    /// every fixture — keeps compiling and keeps comparing exactly as it
-    /// did.</para></summary>
+    /// <summary>The source <see cref="InstalledVersion" /> speaks for;
+    /// <see cref="DevToolVersionAuthority.Unattributed" /> where nobody named one.</summary>
     public DevToolVersionAuthority InstalledAuthority { get; init; } = DevToolVersionAuthority.Unattributed;
 
-    /// <inheritdoc cref="InstalledAuthority" />
+    /// <summary>The source <see cref="AvailableVersion" /> speaks for;
+    /// <see cref="DevToolVersionAuthority.Unattributed" /> where nobody named one.</summary>
     public DevToolVersionAuthority AvailableAuthority { get; init; } = DevToolVersionAuthority.Unattributed;
 
     /// <summary>
@@ -444,15 +441,9 @@ public sealed record DevToolHostState(
     /// </summary>
     public bool RegistrationDrifted { get; init; }
 
-    /// <summary>Whether the two columns are about the same thing at all.
-    ///
-    /// <para><see cref="DevToolVersionAuthority.Unattributed" /> on either side is
-    /// "nobody said" and answers yes, so a state that predates attribution behaves
-    /// as it always did. Two authorities that were both named and differ answer no:
-    /// that is the <c>claude-desktop</c> row, where Installed came from Claude's
-    /// marketplace clone and Available from a live read of the source repository's
-    /// default branch, and the difference between them was two refs rather than a
-    /// pending update.</para></summary>
+    /// <summary>Whether the two version columns may be compared: true when they share an authority or
+    /// either is <see cref="DevToolVersionAuthority.Unattributed" />.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-versions-are-compared-only-within-one-authority</remarks>
     public bool ComparableAuthorities =>
         InstalledAuthority is DevToolVersionAuthority.Unattributed
         || AvailableAuthority is DevToolVersionAuthority.Unattributed
@@ -580,9 +571,9 @@ public sealed record DevToolInfo(
         ? HostStates.Any(state => !state.Installed)
         : !Installed);
 
-    /// <summary>Whether a lookup actually answered with a version, from the same
-    /// <see cref="DevToolVersionAuthority"/> as the installed column; otherwise "up to date"
-    /// would be a claim about nothing found.</summary>
+    /// <summary>Whether a lookup answered with an available version that may be compared with the
+    /// installed one, on any targeted host.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-tool-is-not-called-up-to-date-without-a-version-to-compare</remarks>
     public bool AvailableVersionKnown => HostStates.Count > 0
         ? HostStates.Any(state => state.ComparableAuthorities && IsKnownVersion(state.AvailableVersion))
         : IsKnownVersion(AvailableVersion);
@@ -600,11 +591,9 @@ public sealed record DevToolInfo(
         && !availableVersion.Trim().Equals(DevToolOutput.Unknown, StringComparison.OrdinalIgnoreCase)
         && !availableVersion.Trim().Equals(DevToolOutput.NoVersion, StringComparison.Ordinal);
 
-    /// <summary>
-    /// Whether the available version is an update to the installed one: where both are dotted
-    /// numbers, only a newer available one counts, as a self-updating app reads ahead of its
-    /// manifest; otherwise (<c>2.54.0.windows.1</c>, commit shas) a plain inequality.
-    /// </summary>
+    /// <summary>Whether the available version is an update to the installed one; <see langword="false"/>
+    /// when either column holds no version.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-only-a-newer-dotted-version-is-an-update</remarks>
     public static bool VersionDiffers(string installedVersion, string availableVersion)
     {
         var installed = NormalizeVersion(installedVersion);
@@ -628,6 +617,7 @@ public sealed record DevToolInfo(
     /// either lacks a dot (a bare run of digits may be a short commit). Missing trailing components
     /// are zero, so <c>1.2</c> and <c>1.2.0</c> are one version.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-version-without-an-order-updates-on-any-difference</remarks>
     private static int? CompareNumeric(string installed, string available)
     {
         if (TryReadComponents(installed) is not { } installedParts || TryReadComponents(available) is not { } availableParts)
