@@ -216,8 +216,8 @@ installation identity, and the desktop maps one onto the other for its own recor
 
 Nothing is paired to the installation identity, so
 [a corrupt one is replaced and the pairing stays](requirements.md#requirement-a-corrupt-installation-identity-is-replaced-and-the-pairing-stays).
-Sessions read afterwards carry a new machine id, and the open notifications the old
-identity owns no longer count as this desktop's. Should anything come to be paired to
+Sessions read afterwards carry a new machine id, and this desktop can no longer answer
+or acknowledge the open notifications the old identity owns. Should anything come to be paired to
 it, the desktop would have to ask the person instead of replacing it.
 
 ### OwnerScope

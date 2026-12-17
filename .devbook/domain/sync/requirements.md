@@ -216,7 +216,7 @@ related: [.devbook/domain/sync/domain.md#deviceid, .devbook/domain/work/domain.m
 tests: [seam:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DeviceIdentityStoreTests.A_file_whose_id_is_not_a_guid_is_regenerated_in_place, seam:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DeviceIdentityStoreTests.A_file_that_is_not_json_at_all_is_regenerated_in_place]
 ```
 
-The desktop SHALL replace an installation identity whose file holds no valid id with a new one, and stay paired under its [DeviceId](domain.md#deviceid).
+The desktop SHALL replace an installation identity whose file holds no valid id, unless that file is still being written, and stay paired under its [DeviceId](domain.md#deviceid).
 
 #### Scenario: The identity file is damaged
 
@@ -287,7 +287,7 @@ related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/domain.md
 tests: [seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.KnowledgeEventSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.FactoryConfigurationSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncSessionTests.Progress_with_no_recorded_identity_is_started_over_and_stamped, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncSessionTests.Progress_recorded_for_this_identity_is_kept, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncSessionTests.A_cursor_recorded_for_another_owner_is_not_sent]
 ```
 
-On every feed but the notification feed, a device SHALL start its push watermark and pull cursor over together when its registration names another owner or device than they were recorded under, or none was recorded.
+On every feed but the notification feed, a desktop SHALL start its push watermark and pull cursor over together when its registration names another owner or device than they were recorded under, or none was recorded.
 
 #### Scenario: A desktop joins another owner
 
@@ -301,6 +301,23 @@ On every feed but the notification feed, a device SHALL start its push watermark
 - **Given** a desktop whose progress was recorded under its current owner and device
 - **When** it syncs
 - **Then** it pushes only what changed since the watermark
+
+### Requirement: Notification progress survives pairing again under one owner
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/notifications/context.md]
+tests: seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.Pairing_again_under_the_same_owner_keeps_the_rejections_and_pushes_everything_again
+```
+
+A desktop paired again under the same owner SHALL keep its notification progress and push every notification it tracks again.
+
+#### Scenario: Pairing again under the same owner keeps the rejections and pushes everything again
+
+- **Given** a desktop that pushed a notification and rejected a reply to it
+- **When** it pairs again under the same owner and syncs
+- **Then** it pushes the notification again
+- **And** the reply stays rejected
 
 ### Requirement: A device sends nothing to a newer sync service
 

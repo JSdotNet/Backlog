@@ -139,10 +139,11 @@ sequenceDiagram
   replica has accepted from one device, and the pull cursor is signed for one
   owner. Carried over to another owner, the watermark would hold back everything below it, so
   [both start over](requirements.md#requirement-sync-progress-belongs-to-one-owner-and-device)
-  on a device that forgot its registration and registered or paired again. The rule
+  on a desktop that forgot its registration and registered or paired again. The rule
   holds for the task, session, annotation, devbook subject, knowledge event and factory
-  feeds. The notification feed starts over only under another owner: paired again under
-  the same one, it keeps its progress and pushes every notification again.
+  feeds. The notification feed
+  [keeps its progress](requirements.md#requirement-notification-progress-survives-pairing-again-under-one-owner)
+  under the same owner.
 - **Pairing, and one owner sign-in.** The first device enrols through the owner's
   GitHub sign-in, under the pinned `Owner:OwnerId` or an id derived from the GitHub
   user id ([OwnerId](domain.md#ownerid)). A second device is paired
