@@ -2,26 +2,11 @@ namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
 /// The app's connection to GitHub: which repositories are configured, how it can
-/// be reached, and how to file or re-read an issue.
-/// <para>
-/// It reads as a port and it very nearly was one — but every type in its
-/// signature is one of this adapter's own (<see cref="GitHubSettingsStore"/>,
-/// <see cref="GitHubRepositoryRef"/>, <see cref="GitHubConnection"/>,
-/// <see cref="GitHubIssueSnapshot"/>), so an interface declared in a module's
-/// abstractions could not be written without that module referencing this
-/// project, which <c>ModuleBoundaryTests.A_module_never_references_infrastructure</c>
-/// forbids and rightly. It is a thin composition over the client, the settings
-/// store and the connection probe, all of which already live here, so here is
-/// where it belongs: a screen may take an adapter, and both screens that take
-/// this one already reference this project.
-/// </para>
-/// <para>
-/// What makes a good issue out of a backlog entry or a bug report is the asking
-/// context's business, so this takes a title and a body and files it.
-/// Work's version of that question lives in its own <c>TasksIssues</c>;
-/// the Shell's lives in its <c>FeedbackReporter</c>.
-/// </para>
+/// be reached, and how to file or re-read an issue. Not a module port: every type in
+/// its signature is this adapter's own, and a module may not reference infrastructure.
+/// It takes a title and a body; what makes a good issue is the asking context's business.
 /// </summary>
+/// <remarks>Decision: local ADR 0074 §4</remarks>
 public sealed partial class GitHubIntegration(
     GitHubSettingsStore settings,
     IGitHubClient client,
@@ -76,21 +61,9 @@ public sealed partial class GitHubIntegration(
     }
 
     /// <summary>
-    /// Every login the <c>gh</c> CLI is signed in to on this machine.
-    /// <para>
-    /// Here rather than injected into Settings directly, for the reason this type
-    /// exists at all: a screen takes one adapter for GitHub rather than four, and
-    /// "which identities can this machine speak as" is the same question
-    /// <see cref="DescribeConnectionAsync"/> answers, asked as a list instead of as
-    /// a sentence. It is what lets the Accounts panel offer the accounts <c>gh</c>
-    /// already holds rather than making somebody paste a token per identity.
-    /// </para>
-    /// <para>
-    /// The source is optional and an absent one answers with an empty list rather
-    /// than throwing. A host that registered none is a host with no CLI to ask,
-    /// which degrades the picker to manual entry in exactly the way a machine
-    /// without <c>gh</c> already does.
-    /// </para>
+    /// Every login the <c>gh</c> CLI is signed in to on this machine, for the Accounts
+    /// picker; empty, never a throw, when the host registered no CLI source, which
+    /// degrades the picker to manual entry as a machine without <c>gh</c> does.
     /// </summary>
     public Task<IReadOnlyList<GhCliAccount>> ListCliAccountsAsync(CancellationToken cancellationToken = default) =>
         cliAccounts?.ListAsync(cancellationToken) ?? Task.FromResult<IReadOnlyList<GhCliAccount>>([]);
@@ -206,14 +179,9 @@ public sealed partial class GitHubIntegration(
 
     /// <summary>
     /// The open pull requests of every repository given, read side by side, most
-    /// recently updated first across all of them.
-    /// <para>
-    /// Concurrently, because each repository is its own GraphQL round trip and the
-    /// list waits on the slowest of them either way. And each one's refusal is caught
-    /// and kept as that repository's failure rather than thrown: a repository the
-    /// account cannot read says nothing about the ones it can, and the list is worth
-    /// having without it. Cancellation is not a refusal and still ends the read.
-    /// </para>
+    /// recently updated first across all of them. Each repository's refusal is kept
+    /// as its failure rather than thrown, since it says nothing about the others;
+    /// cancellation is not a refusal and still ends the read.
     /// </summary>
     public async Task<GitHubPullRequestListing> ListOpenPullRequestsAsync(
         IEnumerable<GitHubRepositoryRef> repositories,
@@ -237,15 +205,11 @@ public sealed partial class GitHubIntegration(
     /// <summary>
     /// GitHub's own word on each repository — live, archived on GitHub, or not found —
     /// keyed by <c>owner/name</c> without regard to case, read side by side. What the
-    /// repository list in Settings asks when it opens, to suggest Archive on a row; the
-    /// answer never archives anything (local ADR 0029).
-    /// <para>
-    /// A repository archived here is not asked about, since no GitHub call is made for
-    /// one. A refusal other than not-found says nothing about the repository, so that
-    /// repository is left out of the answer rather than reported. Cancellation still
-    /// ends the read.
-    /// </para>
+    /// repository list in Settings asks when it opens, to suggest Archive on a row. A
+    /// repository archived here is not asked about; one refused other than not-found is
+    /// left out of the answer. Cancellation still ends the read.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-archiving-is-suggested-and-never-inferred</remarks>
     public async Task<IReadOnlyDictionary<string, GitHubRepositoryState>> ReadRepositoryStatesAsync(
         IEnumerable<GitHubRepositoryRef> repositories,
         CancellationToken cancellationToken = default)
@@ -370,13 +334,9 @@ public sealed partial class GitHubIntegration(
     /// The pull requests merged within <see cref="RecentlyMergedWindow"/> in every
     /// repository given, newest merge first across all of them — read side by side,
     /// each repository's refusal kept as its failure, exactly as
-    /// <see cref="ListOpenPullRequestsAsync"/> reads.
-    /// <para>
-    /// The window's start is taken here, from this adapter's clock, and handed to the
-    /// client, which pages back until it has passed it. A repository whose read stopped
-    /// at the client's page cap inside the window is named in
-    /// <see cref="GitHubMergedPullRequestListing.Truncated"/>.
-    /// </para>
+    /// <see cref="ListOpenPullRequestsAsync"/> reads. The window starts by this adapter's
+    /// clock; a repository whose read hit the client's page cap inside the window is
+    /// named in <see cref="GitHubMergedPullRequestListing.Truncated"/>.
     /// </summary>
     public async Task<GitHubMergedPullRequestListing> ListMergedPullRequestsAsync(
         IEnumerable<GitHubRepositoryRef> repositories,
@@ -455,13 +415,10 @@ public sealed partial class GitHubIntegration(
     /// Runs the failed jobs again of every GitHub Actions workflow run behind one of the
     /// head commit's failed checks — GitHub's "Re-run failed jobs", once per run however
     /// many of its checks failed. A failed check another service set is left alone:
-    /// GitHub cannot run it again.
-    /// <para>
-    /// Every run is asked, one after the other, even when one is refused: the runs are
-    /// independent, and a run already re-running says nothing about the next. The first
-    /// refusal is then thrown, worded, and says how many of the others went through.
-    /// </para>
+    /// GitHub cannot run it again. Every run is asked in turn, even after a refusal;
+    /// the first refusal is then thrown, worded, with how many others went through.
     /// </summary>
+    /// <remarks>Feature: .devbook/domain/repositories/features.md#re-run-failed</remarks>
     /// <exception cref="GitHubException">No failed check is a GitHub Actions run, or
     /// GitHub refused a run; as <see cref="EnableAutoMergeAsync"/>.</exception>
     public async Task RerunFailedChecksAsync(GitHubOpenPullRequest pullRequest, CancellationToken cancellationToken = default)
@@ -524,21 +481,9 @@ public sealed partial class GitHubIntegration(
 
     /// <summary>
     /// Runs one merge act and, when GitHub refuses it, says so in words a person can
-    /// act on.
-    /// <para>
-    /// Here rather than in the client, because this is the one place that knows both
-    /// which pull request was asked about and which act was attempted — the two
-    /// things GitHub's refusals leave out. "Pull request Auto merge is not allowed for
-    /// this repository" names neither the pull request nor the switch that fixes it.
-    /// </para>
-    /// <para>
-    /// Matched on GitHub's words, and on the GraphQL error type where there is one,
-    /// because that is all a refusal carries: the CLI reports GraphQL errors on its
-    /// error line and exits non-zero, the token transport reads them out of the
-    /// <c>errors</c> array, and both arrive here as the same exception with the same
-    /// sentence in it. A refusal not recognised keeps GitHub's own sentence behind the
-    /// act and the pull request rather than being paraphrased into something vaguer.
-    /// </para>
+    /// act on. Here, not in the client, because only here are both the pull request and
+    /// the act known. Matched on GitHub's words and GraphQL error type, all a refusal
+    /// carries; one not recognised keeps GitHub's own sentence behind the act and pull request.
     /// </summary>
     private static async Task Explained(MergeAct act, GitHubPullRequestStatus pullRequest, Func<Task> send)
     {

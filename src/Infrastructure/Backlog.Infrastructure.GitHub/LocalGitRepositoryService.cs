@@ -385,16 +385,12 @@ public sealed class LocalGitRepositoryService : ILocalGitRepositoryService
     private static string? CleanPath(string? path) => string.IsNullOrWhiteSpace(path) ? null : path.Trim();
 
     /// <summary>
-    /// The clone's origin: from its own config when that answers exactly as git
-    /// would and no user or system config rewrites urls, else from
-    /// <c>git remote get-url origin</c>, and when git cannot say either, from
-    /// whatever url the config holds — the answer this gave before git was asked
-    /// second rather than first.
-    /// <para>
-    /// Git's answer is remembered per path until the clone's config, its
-    /// <c>.git</c> file or the user's config changes, because Settings asks on
-    /// every render and the answer only moves when one of those does.
-    /// </para>
+    /// The clone's origin: from its own config when that answers exactly as git would
+    /// and no user or system config rewrites urls, else from
+    /// <c>git remote get-url origin</c>, and when git cannot say either, from whatever
+    /// url the config holds. Git's answer is remembered per path until the clone's
+    /// config, its <c>.git</c> file or the user's config changes, because Settings asks
+    /// on every render.
     /// </summary>
     private string? GetOriginUrl(string path)
     {

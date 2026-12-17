@@ -13,15 +13,10 @@ public static class ChannelMcpTools
 {
     /// <summary>
     /// <c>open_window</c>, which shows the person a registered surface in a window or as a web
-    /// link (local ADR 0043 §7), behind no key.
-    /// <para>
-    /// <b>Ungated on purpose.</b> ADR 0043 §7 gives pop-out, its routes and this tool no
-    /// feature flag: the tool adds no surface and removes none. What a flag hides is the
-    /// surface, and the catalog the tool reads leaves out a surface whose own flag is off — so
-    /// a switched-off surface is out of reach here too, as a refusal naming the surfaces that
-    /// remain.
-    /// </para>
+    /// link, behind no key and no feature flag; a surface whose own flag is off is left out of
+    /// the catalog it reads, so it is refused naming the surfaces that remain.
     /// </summary>
+    /// <remarks>Decision: local ADR 0043 §7</remarks>
     public static McpToolGroup Windows { get; } = new(
         FeatureKey: null,
         typeof(WindowTools),

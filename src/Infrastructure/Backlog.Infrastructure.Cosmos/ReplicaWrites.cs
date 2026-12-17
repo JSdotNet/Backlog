@@ -4,38 +4,15 @@ using System.Runtime.ExceptionServices;
 namespace Backlog.Infrastructure.Cosmos;
 
 /// <summary>
-/// How the task, annotation and session replicas write a pushed batch: several
-/// documents at once, never two writes to one document at once.
-/// <para>
-/// Each document is still its own request — the replicas give the reason a
-/// transactional batch will not do — and each write is still the replica's own
-/// read-compare-write. What this adds is that a two-hundred-item push no longer
-/// waits on four hundred Gateway round trips end to end. The bound is a
-/// constant rather than a setting, and it is per push: one push stays well
-/// inside the client's Gateway connection limit, but the client is shared, so
-/// several large pushes at once can queue for connections, and that wait
-/// counts against the request timeout.
-/// </para>
-/// <para>
-/// What the one-at-a-time loop promised about a batch that succeeds is kept.
-/// Writes to one document run in the order they were sent, so the later of two
-/// versions in one batch is the one that lands, and a session record sent twice
-/// ends as the last copy. The count is the number of writes the replica
-/// accepted.
-/// </para>
-/// <para>
-/// A batch that fails is looser than the loop was, in two ways. Documents
-/// after the failing one may already be written, so what landed is no longer a
-/// prefix of the batch; every write is idempotent against the version it
-/// carries, so the device's retry is still right, but a caller with a side
-/// effect per landed document has to check what landed rather than assume.
-/// And the failure reported is the earliest in the batch among the failures
-/// that happened: a quick failure on a later document stops an earlier one
-/// still in flight, which then never gets to fail. It is always one of the
-/// coded exceptions a write raised, never an aggregate, and nothing starts
-/// after it.
-/// </para>
+/// How the task, annotation and session replicas write a pushed batch: several documents
+/// at once, each its own read-compare-write, never two writes to one document at once, in
+/// the order sent so the later version lands. The count is the writes the replica accepted.
 /// </summary>
+/// <remarks>
+/// On failure, documents after the failing one may already be written (each write is
+/// idempotent against its version); the error is the earliest coded exception, and nothing
+/// starts after it.
+/// </remarks>
 public static class ReplicaWrites
 {
     /// <summary>How many documents of one batch are written at once.</summary>

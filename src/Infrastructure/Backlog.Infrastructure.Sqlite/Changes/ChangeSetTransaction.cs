@@ -9,12 +9,8 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// <c>journal_context</c>, so the table's triggers file their revisions under it;
 /// inside <see cref="ChangeContext.Unjournalled"/> it marks the write as kept out of
 /// the journal instead. <see cref="CommitAsync"/> empties <c>journal_context</c>
-/// before it commits.
-/// <para>
-/// With neither, and no transaction asked for, there is none: the write stays the
-/// one statement it always was, <see cref="Transaction"/> is null, and the triggers
-/// record it under an unknown writer.
-/// </para>
+/// before it commits. With neither, and no transaction asked for, <see cref="Transaction"/>
+/// is null and the triggers record the write under an unknown writer.
 /// </summary>
 public sealed class ChangeSetTransaction : IAsyncDisposable
 {

@@ -35,32 +35,22 @@ public sealed record CopilotWorkspaceReading(IReadOnlyList<CopilotWorkspace> Wor
 /// <summary>
 /// Reads the <c>workspace.yaml</c> descriptors Copilot CLI keeps under
 /// <c>&lt;home&gt;/session-state/</c> into Copilot's own model.
-/// <para>
-/// Parsed by hand rather than with a YAML library. The file is a flat block of
-/// <c>key: value</c> lines with no nesting, no anchors and no multi-line scalars,
-/// and taking a package for it would put a YAML parser in the dependency graph of
-/// the desktop app to read seven strings. If Copilot ever nests something in here,
-/// that trade changes and the package is the right answer then.
-/// </para>
 /// </summary>
+/// <remarks>
+/// Parsed by hand: the file is flat <c>key: value</c> lines, not worth a YAML package in
+/// the desktop app's graph until Copilot nests something in it.
+/// </remarks>
 public static class CopilotWorkspaces
 {
     /// <summary>
     /// Every descriptor written at or after <paramref name="writtenSince"/> is found and
     /// counted, and only the <paramref name="newest"/> most recently written are read.
-    /// <para>
-    /// Copilot keeps a folder per session forever — one machine had 705 of them — so
-    /// reading all of them would cost a file read per folder to produce rows nobody
-    /// scrolls to. The horizon is decided on the file's timestamp before it is opened:
-    /// a superset of the sessions whose <c>updated_at</c> is inside it, because a file
-    /// is written when the session is updated, never before.
-    /// </para>
-    /// <para>
-    /// Guarded per descriptor: a session's own process may be writing the file, and an
-    /// IOException let out of here would cost every descriptor instead of the one it
-    /// concerns.
-    /// </para>
+    /// Guarded per descriptor, so a file being written costs that descriptor alone.
     /// </summary>
+    /// <remarks>
+    /// The horizon is tested on the file's timestamp before opening it — a superset of the
+    /// sessions updated inside it — since Copilot keeps a folder per session forever.
+    /// </remarks>
     public static async Task<CopilotWorkspaceReading> ReadAsync(
         string home,
         DateTimeOffset? writtenSince,

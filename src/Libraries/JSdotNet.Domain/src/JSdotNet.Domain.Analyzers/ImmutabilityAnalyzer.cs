@@ -7,15 +7,15 @@ namespace JSdotNet.Domain.Analyzers;
 
 /// <summary>
 /// JSDOM004–JSDOM007: an <c>ImmutableAggregateRoot&lt;TSelf, TId&gt;</c> subtype, and every record
-/// declared inside one, holds no state that can change in place. It declares no <c>set</c>
-/// accessor (JSDOM004), no <c>init</c> accessor a subtype or outside code can reach — public,
-/// protected, or either combined with internal (JSDOM005) — no field that is not <c>readonly</c>
-/// (JSDOM006), and no instance field or auto-property typed as a mutable collection (JSDOM007);
-/// a computed property hands out a copy and holds nothing. A positional parameter of a nested record is that record's sanctioned construction
-/// and is not held to JSDOM005; one of the aggregate itself is, since it would let outside code
-/// <c>with</c> the aggregate. Mutable <c>AggregateRoot&lt;TId&gt;</c> and <c>Entity&lt;TId&gt;</c>
-/// subtypes are not reported.
+/// declared inside one, holds no state that can change in place: no <c>set</c> accessor
+/// (JSDOM004), no <c>init</c> accessor that is public, protected, or either with internal
+/// (JSDOM005), no non-<c>readonly</c> field (JSDOM006), and no instance field or auto-property
+/// typed as a mutable collection (JSDOM007). A computed property holds
+/// nothing and is not reported. A nested record's positional parameter is not held to JSDOM005;
+/// the aggregate's own is, since it would let outside code <c>with</c> the aggregate. Mutable
+/// <c>AggregateRoot&lt;TId&gt;</c> and <c>Entity&lt;TId&gt;</c> subtypes are not reported.
 /// </summary>
+/// <remarks>Decision: local ADR 0079 §10</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ImmutabilityAnalyzer : DiagnosticAnalyzer
 {

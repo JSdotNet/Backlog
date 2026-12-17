@@ -5,18 +5,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.WebHarness;
 
 /// <summary>
-/// Knowledge events for the browser harness to show without a desktop that has its events
-/// feature on: a series and five events — two coming up, one with no dates yet, one that is over
-/// and one Skipped — dated from today, so the Events tab, its list, the detail and the note editor's
-/// attach picker always have something in them (<c>.devbook/domain/events/requirements.md#events-on-the-phone</c>).
-/// <para>
-/// Written straight into the phone's event view as the feed carries them, and only while it holds
-/// nothing: a real pull later folds over the rows by the usual last-write-wins, and a harness that
-/// already holds events is left alone. No cursor is written, so the first real pull starts from
-/// the beginning. Harness only, and only while <c>Harness:SeedEvents</c> is on. It writes before
-/// anything reads the view, because the projection reads its rows once.
-/// </para>
+/// Knowledge events for the browser harness to show without a desktop: a series and five
+/// events — two coming up, one with no dates yet, one over and one Skipped — dated from today.
+/// Written straight into the phone's event view, only while it holds nothing and
+/// <c>Harness:SeedEvents</c> is on, with no cursor, so a real pull later folds over them. It
+/// writes before anything reads the view, because the projection reads its rows once.
 /// </summary>
+/// <remarks>Term: .devbook/domain/events/requirements.md#events-on-the-phone</remarks>
 internal static class EventsSeed
 {
     /// <summary>Seeds the view when the harness's configuration asks for it and it holds nothing yet.</summary>

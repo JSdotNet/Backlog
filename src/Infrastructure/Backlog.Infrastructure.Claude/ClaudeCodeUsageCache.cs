@@ -7,24 +7,13 @@ namespace Backlog.Infrastructure.Claude;
 
 /// <summary>
 /// The disk half of <see cref="IClaudeCodeUsageCache"/>: one small JSON file per
-/// account per actor per day, under the spend cache root a host names.
-/// <para>
-/// One file per day rather than one per account, because a day is what is
-/// written — an Insights read that settled three new days writes three files and
-/// touches nothing else, where a per-account file would be rewritten whole for
-/// every one of them and could lose the other two to a torn write.
-/// </para>
-/// <para>
-/// The actor names a folder through a digest rather than as itself. It is an
-/// email address, and while a file name could carry one, an address on disk in
-/// a cache folder is a small leak for no gain — nothing ever needs to read it
-/// back out of the path.
-/// </para>
-/// <para>
-/// Non-throwing on every path, like the caches beside it: a corrupt or unreadable
-/// day is fetched, and one that could not be written is fetched again next time.
-/// </para>
+/// account per actor per day, under the spend cache root a host names. Non-throwing
+/// on every path: a day that cannot be read or written is fetched again.
 /// </summary>
+/// <remarks>
+/// One file per day so settling new days never rewrites, or tears, the others. The
+/// actor, an email address, names its folder through a digest so it is not on disk.
+/// </remarks>
 public sealed class ClaudeCodeUsageCache(Func<string> cacheRoot) : IClaudeCodeUsageCache
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };

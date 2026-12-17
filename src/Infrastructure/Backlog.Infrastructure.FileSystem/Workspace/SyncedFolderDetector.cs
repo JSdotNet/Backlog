@@ -7,45 +7,13 @@ public sealed record SyncedFolderMatch(string ProviderName, string SyncedFolder)
 
 /// <summary>
 /// Whether a workspace root sits inside a folder some file-sync provider
-/// replicates.
+/// replicates. It warns and never prevents, so every uncertainty resolves to silence.
 ///
-/// <para>This is the residual half of R9 in
-/// <c>.devbook/arc42/11-risks-and-technical-debt.md</c>. The Storage screen's advice to
-/// put the backlog in a synced folder is gone and its copy now says the opposite,
-/// but a root that followed the old advice stays on OneDrive until somebody moves
-/// it, and nothing in the app used to look. Local ADR 0005's
-/// <c>### The database filename</c> chose this check over giving each device its
-/// own database file, and chose to run it on the <em>root</em> rather than on
-/// <c>backlog.db</c>: everything under the root carries the same hazard, and what
-/// the root holds is not fixed.</para>
-///
-/// <para><strong>It warns; it never prevents.</strong> The root is the user's
-/// choice, so every uncertainty resolves to silence — an absent variable, a probe
-/// that cannot answer, a machine with nothing recognisable on it. A false
-/// negative leaves somebody exactly where they already were; a false positive
-/// would be this app arguing with a folder it cannot see into.</para>
-///
-/// <para>Two signals, and the order is deliberate. The provider variables
-/// Windows sets are trusted on their own: they exist only while OneDrive is
-/// signed in, and their value <em>is</em> the synced folder, so nothing has to be
-/// guessed. The user-folder candidates below are not trusted on their own,
-/// because a folder called <c>Dropbox</c> proves only that somebody once named a
-/// folder that; those need the client's own marker beside them. The exception is
-/// <c>iCloudDrive</c>, believed on its name alone because no installer but iCloud
-/// for Windows writes it — which also means an uninstall that leaves the folder
-/// behind leaves this one candidate able to warn about a folder nothing syncs any
-/// more. That is accepted rather than missed: the cost is advice to move a backlog
-/// out of a folder that genuinely was synced, and the alternative is guessing at an
-/// Apple install path and trading a real warning for silence wherever the guess is
-/// wrong. Every other candidate fails towards silence; this one, alone, fails
-/// towards saying so.</para>
-///
-/// <para>It lives beside the workspace store rather than inside it because
-/// reading environment variables and probing the disk is file-system work and
-/// nothing else — the same reason <c>VsCodeFolderEditorLauncher</c> is a type of
-/// its own, and it takes its machine through the same kind of seam so a fixed
-/// fake one can be asserted against.</para>
+/// <para>The provider variables Windows sets are trusted alone: their value is the synced
+/// folder. A user-folder candidate needs its client's marker beside it, except
+/// <c>iCloudDrive</c>, believed on its name because only iCloud for Windows writes it.</para>
 /// </summary>
+/// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0005</remarks>
 public sealed class SyncedFolderDetector
 {
     private readonly Func<string, string?> _readEnvironmentVariable;

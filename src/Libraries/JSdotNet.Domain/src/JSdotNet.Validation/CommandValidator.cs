@@ -17,12 +17,10 @@ namespace JSdotNet.Validation;
 public static class CommandValidator
 {
     /// <summary>
-    /// Validates <paramref name="command"/>: <see cref="Ok"/> when it passes, else a
-    /// <see cref="Failure"/> holding one <see cref="Error"/> per failing member, in the order
-    /// validation reported them. A member a <see cref="RuleValidationAttribute"/> or an
-    /// <see cref="AsyncRuleValidationAttribute"/> refused carries the rule's error, its code
-    /// the rule id; any other is <see cref="Error.Validation"/> keyed by the member's path.
-    /// A type with no validation metadata has nothing to refuse and is <see cref="Ok"/>.
+    /// Validates <paramref name="command"/>: <see cref="Ok"/> when it passes or has no validation
+    /// metadata, else a <see cref="Failure"/> with one <see cref="Error"/> per failing member, in
+    /// reported order — the rule's error for a <see cref="RuleValidationAttribute"/> or
+    /// <see cref="AsyncRuleValidationAttribute"/>, else <see cref="Error.Validation"/> by member path.
     /// </summary>
     /// <typeparam name="T">The command's type.</typeparam>
     /// <param name="command">The command to validate.</param>

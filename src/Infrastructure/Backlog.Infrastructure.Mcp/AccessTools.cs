@@ -7,24 +7,16 @@ using ModelContextProtocol.Server;
 namespace Backlog.Infrastructure.Mcp;
 
 /// <summary>
-/// <c>request_access</c>, the one tool an agent asks the person for more through (local ADR
-/// 0058 §5): it opens a request for scopes the calling grant does not hold and brings
-/// Backlog's request window forward. It changes no grant — the caller's least of all — because
-/// only the person answers a request, in the desktop window, with Windows Hello.
-/// <para>
-/// <b>Any grant holding a tool scope may call it</b> (<see cref="McpToolCatalog.RequesterTools"/>):
-/// an agent that lacks a scope is exactly the one that needs to ask. A grant holding only
-/// <see cref="McpScopes.SinglePurpose"/> scopes is refused by the host, so a leaked Telemetry
-/// or Question hook block asks for nothing; so is a caller that holds no grant — the shared
-/// token, the harness — which has no grant to add to.
-/// </para>
-/// <para>
-/// <b>Ungated</b>, like <c>open_window</c>: asking adds nothing and removes nothing, and a host
-/// that keeps no grants composes no <see cref="IAgentAccessRequests"/>, so the tool says that.
-/// </para>
+/// <c>request_access</c>, the one tool an agent asks the person for more through: it opens
+/// a request for scopes the calling grant does not hold and brings Backlog's request window
+/// forward. It changes no grant. Any grant holding a tool scope may call it
+/// (<see cref="McpToolCatalog.RequesterTools"/>); a <see cref="McpScopes.SinglePurpose"/>
+/// grant or a caller with no grant is refused. Ungated: a host that keeps no grants composes
+/// no <see cref="IAgentAccessRequests"/>, and the tool says that.
 /// </summary>
 /// <param name="call">The principal the listener put on this call.</param>
 /// <param name="requests">The host's requests, or null in a host that keeps no grants.</param>
+/// <remarks>Decision: local ADR 0058 §5</remarks>
 [McpServerToolType]
 public sealed class AccessTools(McpCallContext call, IAgentAccessRequests? requests = null)
 {

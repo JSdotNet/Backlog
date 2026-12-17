@@ -7,22 +7,13 @@ using Polly.Timeout;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// Talks to the GitHub REST API directly with a token.
-/// <para>
-/// Two jobs now, not one. It is still the fallback for machines where the
-/// <c>gh</c> CLI isn't installed or signed in — and it is also the only way a call
-/// can go out as an identity other than the one <c>gh</c> is switched to, because
-/// <c>gh api</c> has no per-call account selector. So every bound repository comes
-/// through here, whether or not the CLI is available and whether or not the
-/// credential originally came from the CLI.
-/// </para>
-/// <para>
-/// Which credential a path leaves with is not this type's decision. It asks
-/// <see cref="IGitHubCredentialResolver"/>, per call, which is what lets a token
-/// configured after startup take effect and what stops one repository's credential
-/// ever being borrowed for another.
-/// </para>
+/// Talks to the GitHub REST API directly with a token: the fallback where the
+/// <c>gh</c> CLI is not installed or signed in, and the only route for a bound
+/// repository, since <c>gh api</c> has no per-call account selector. Which credential a
+/// path leaves with is <see cref="IGitHubCredentialResolver"/>'s answer, per call, so a
+/// token configured after startup takes effect and no repository's credential is borrowed.
 /// </summary>
+/// <remarks>Decision: local ADR 0031 §1</remarks>
 public sealed class TokenTransport : IGitHubTransport
 {
     /// <summary>The name <see cref="GitHubHttpRegistration.AddGitHubHttpClient"/>
@@ -74,15 +65,8 @@ public sealed class TokenTransport : IGitHubTransport
     internal IGitHubCredentialResolver Credentials => _credentials;
 
     /// <summary>
-    /// Whether this machine holds a token at all — not whether any particular path
+    /// Whether this machine holds a token at all, not whether any particular path
     /// resolves to one.
-    /// <para>
-    /// It used to ask the token lookup with no path, and the only answer that could
-    /// reach was the cross-repository fallback. So deleting the fallback would have
-    /// left this transport permanently unavailable, and a machine with no <c>gh</c>
-    /// but a working repository token would have been told it could not reach GitHub
-    /// at all. The two questions were one question; they are two now.
-    /// </para>
     /// </summary>
     public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(_credentials.HasAnyCredential);
@@ -106,22 +90,12 @@ public sealed class TokenTransport : IGitHubTransport
     }
 
     /// <summary>
-    /// Sends one call with a credential already in hand, rather than one the path
-    /// resolves to.
-    /// <para>
-    /// Internal, with two callers, both in <see cref="ResolvingGitHubTransport"/>.
-    /// The account check resolves the credential for a path that names the account,
-    /// then asks <c>GET user</c> with it - a path that names nobody, and would
-    /// otherwise leave as this machine's default identity, which is exactly the thing
-    /// the check is meant to see past.
-    /// </para>
-    /// <para>
-    /// The unbound route sends with the token the <c>gh</c> CLI holds for its
-    /// signed-in login. It may skip the resolver because it only does so once the
-    /// resolver has answered that the path is <em>not</em> bound, so there is no
-    /// account's refusal to bypass; and it has to, because the resolver would put a
+    /// Sends one call with a credential already in hand, rather than one the path resolves
+    /// to; internal, for <see cref="ResolvingGitHubTransport"/> alone. The account check
+    /// sends <c>GET user</c>, a path naming nobody that would otherwise leave as the default
+    /// identity. The unbound route sends the <c>gh</c> CLI's token, skipping the resolver
+    /// only once it answered that the path is not bound, since the resolver ranks a
     /// repository's own token above the CLI's identity.
-    /// </para>
     /// </summary>
     internal async Task<JsonElement> SendAsAsync(
         GitHubCredential credential,
@@ -198,20 +172,14 @@ public sealed class TokenTransport : IGitHubTransport
 
 
     /// <summary>
-    /// The address one path is requested at.
-    /// <para>
-    /// GraphQL is the exception to joining the path onto the endpoint. github.com
-    /// keeps REST and GraphQL side by side at its API root, so the join is right
-    /// there; GitHub Enterprise Server keeps REST under <c>/api/v3</c> and GraphQL
-    /// beside it at <c>/api/graphql</c>, where the join would produce
-    /// <c>/api/v3/graphql</c> — an address that does not exist. The routing hint a
-    /// GraphQL path carries is dropped here too; it names a repository for the
-    /// credential resolver and is not part of the request.
-    /// </para>
+    /// The address one path is requested at. GraphQL is not joined onto the endpoint:
+    /// GitHub Enterprise Server keeps it at <c>/api/graphql</c> beside REST's
+    /// <c>/api/v3</c>, where the join would name an address that does not exist. A GraphQL
+    /// path's routing hint names a repository for the credential resolver and is dropped.
     /// </summary>
-    /// <param name="apiEndpoint">An endpoint the resolved credential named, which
-    /// wins over the install-wide one. That is how an account on a GitHub Enterprise
-    /// Server host reaches its own API without the whole install moving there.</param>
+    /// <param name="apiEndpoint">An endpoint the resolved credential named, which wins over
+    /// the install-wide one, so an account on a GitHub Enterprise Server host reaches its
+    /// own API without the whole install moving there.</param>
     internal Uri EndpointUri(string path, string? apiEndpoint = null)
     {
         var raw = string.IsNullOrWhiteSpace(apiEndpoint) ? _apiEndpoint() : apiEndpoint;

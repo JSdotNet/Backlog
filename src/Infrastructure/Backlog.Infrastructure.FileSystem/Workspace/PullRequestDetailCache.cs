@@ -7,17 +7,9 @@ namespace Backlog.Infrastructure.FileSystem;
 /// The disk half of <see cref="IPullRequestDetailCache"/>: one small JSON file per
 /// merged pull request, under one folder per repository.
 /// <para>
-/// It lives here rather than beside the port for the reason
-/// <c>DevbookSnapshotCache</c> does: the half that talks to GitHub stays
-/// in <c>Backlog.Infrastructure.GitHub</c> and may not reach for this one, which
-/// the architecture tests enforce. The cache root arrives as a delegate for the
-/// same reason — it is a workspace setting, and a setting read once at
-/// construction would not follow somebody who moved it.
-/// </para>
-/// <para>
-/// A file per pull request rather than one file per repository, so that a write
-/// during a fetch can never lose an entry another write added, and so that
-/// forgetting a repository is a directory delete rather than a rewrite.
+/// The cache root is a delegate because it is a workspace setting that can move. A
+/// file per pull request, so concurrent writes never lose an entry and forgetting a
+/// repository is a directory delete.
 /// </para>
 /// </summary>
 public sealed class PullRequestDetailCache(Func<string> cacheRoot) : IPullRequestDetailCache
@@ -25,32 +17,10 @@ public sealed class PullRequestDetailCache(Func<string> cacheRoot) : IPullReques
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     /// <summary>
-    /// The shape stored on disk. Bumped whenever a field is added, removed, or
-    /// changes meaning.
-    /// <para>
-    /// Version rather than tolerant deserialization, because the honest default
-    /// for a field that was not there is not the type's default. An entry written
-    /// before the size fields existed would deserialize to
-    /// <c>SizeKnown = false</c> and read as "the size could not be fetched" —
-    /// which is a claim about GitHub that nothing ever established. Reading such
-    /// an entry as a miss costs one fetch and states nothing untrue. Version 2
-    /// added the sync-merge fields, for exactly that reason: a version-1 entry
-    /// would read as <c>SyncsKnown = false</c>, and the pull request would sit
-    /// out of the sync figures forever instead of being read once more.
-    /// </para>
-    /// <para>
-    /// 3 added the commit count. An older entry would read it as zero, which is a
-    /// pull request with no commits — a thing that cannot merge — so it is a miss.
-    /// It skips 2 because a sibling branch took 2 for the sync-merge fields, and two
-    /// branches under one number is the silent-zero this constant exists to prevent:
-    /// the cache folder is shared by every checkout on a machine, and a reader that
-    /// accepted the other's entries read every commit count as zero.
-    /// </para>
-    /// <para>
-    /// 4 is the two branches merged: the commit count and the sync-merge fields in
-    /// one shape. A 2 has no commit count and a 3 has no sync fields, so each is a
-    /// miss for the same reason the other was.
-    /// </para>
+    /// The shape stored on disk; an entry of any other version is a miss. Bump it
+    /// whenever a field is added, removed or changes meaning: a missing field would
+    /// otherwise read as the type's default — a false claim about GitHub — and the
+    /// cache folder is shared by every checkout on the machine, so never reuse a number.
     /// </summary>
     private const int Version = 4;
 

@@ -9,36 +9,12 @@ namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
 /// Backs the backlog up to its GitHub repository on the schedule the workspace
-/// settings hold, and on demand.
-/// <para>
-/// A backup is the database and only the database: one consistent copy of
-/// <c>backlog.db</c> taken through SQLite's backup API, so writes still sitting
-/// in the write-ahead log come along, committed to
-/// <see cref="RepositoryPath"/> on the repository's default branch. Every
-/// backup replaces the last one at that path and the repository's history holds
-/// the rest, which is what a repository is for; a database that has not changed
-/// since the last backup makes no commit at all. Nothing beside the database is
-/// taken — not the inbox folder, not the settings, not any cache, not the
-/// <see cref="AgentCheckpoints.FolderName"/> folder of copies beside it — because the
-/// database is what local ADR 0003 makes the whole of the backlog, and a
-/// restore is one file put back. Local ADR 0010 is the decision. The copy
-/// leaves out the change journal's rows (local ADR 0071 §6).
-/// </para>
-/// <para>
-/// One-way, and deliberately so. Nothing here ever reads the repository back
-/// into the folder: a backup that came home on its own would be file sync by
-/// another name, and R9 in <c>.devbook/arc42/11-risks-and-technical-debt.md</c> is what
-/// that did to this database. Getting a backup back is a person's decision,
-/// made by hand.
-/// </para>
-/// <para>
-/// Shaped on <c>TaskSyncWorker</c>: a singleton with a timer of its own rather
-/// than a hosted service, because MAUI has no generic host to start one, and
-/// driven through a <see cref="TimeProvider"/> so a test can move the clock
-/// rather than wait for it. Unlike that worker the timer is a one-shot re-armed
-/// after every run, because a schedule is a time of day rather than a period.
-/// </para>
+/// settings hold, and on demand: one consistent copy of <c>backlog.db</c>, and
+/// nothing beside it, committed to <see cref="RepositoryPath"/>; one-way only.
+/// The timer is a one-shot re-armed after every run, because a schedule is a
+/// time of day rather than a period.
 /// </summary>
+/// <remarks>Decision: local ADR 0010, local ADR 0071 §6</remarks>
 public sealed partial class BackupWorker : IDisposable
 {
     /// <summary>Where the backup lands in the repository. A folder of its own
@@ -47,15 +23,9 @@ public sealed partial class BackupWorker : IDisposable
     public const string RepositoryPath = "backlog/backlog.db";
 
     /// <summary>
-    /// How long after arming a backup the schedule already owes is taken.
-    /// <para>
-    /// A slot that went by while the app was closed is not skipped until the
-    /// next one — it is taken shortly after start. Shortly rather than at once,
-    /// because the first thing a start does is open the database, and a backup
-    /// that raced it would copy a file the app was still settling into; and
-    /// because a person who just changed the schedule to a time that has passed
-    /// today deserves a moment to change it again before it runs.
-    /// </para>
+    /// How long after arming a backup the schedule already owes is taken. Not at
+    /// once: a start is still opening the database, and a person who just set a
+    /// time that has passed gets a moment to change it again.
     /// </summary>
     internal static readonly TimeSpan CatchUpDelay = TimeSpan.FromSeconds(20);
 
@@ -139,15 +109,10 @@ public sealed partial class BackupWorker : IDisposable
     public bool IsConfigured => _settings.RootRepository is not null;
 
     /// <summary>
-    /// Runs a backup now, and returns before it has done anything.
-    /// <para>
-    /// What a button calls, so it never blocks and never throws: copying the
-    /// database is long enough to be felt on the thread that draws the window.
-    /// What happened arrives through <see cref="Changed"/>, the same way a
-    /// scheduled run's does. A request that lands while a run is in flight does
-    /// nothing; pressing the button twice is one backup. The schedule is
-    /// re-armed when it ends, so a slot it settled is no longer owed.
-    /// </para>
+    /// Runs a backup now, and returns before it has done anything; never blocks
+    /// and never throws. What happened arrives through <see cref="Changed"/>. A
+    /// request while a run is in flight does nothing, and the schedule is
+    /// re-armed when it ends, so a slot it settled is not owed.
     /// </summary>
     public void RequestBackup() => _ = RequestBackupAsync();
 
@@ -309,7 +274,7 @@ public sealed partial class BackupWorker : IDisposable
                                    or UnauthorizedAccessException or SqliteException)
         {
             // Every failure the run planned for answers with its own sentence:
-            // GitHub's words for a refused token or a missing repository, the
+            // GitHub's words for a token it refused or a missing repository, the
             // disk's for a folder that would not take the copy. Logged at
             // information, for the reason TaskSyncWorker gives: a laptop with
             // no network is the ordinary failure, and an error per slot for it
@@ -324,7 +289,7 @@ public sealed partial class BackupWorker : IDisposable
         }
         finally
         {
-            // Armed while still in flight: a tick of the old timer landing in
+            // Armed while still in flight: a tick of the replaced timer landing in
             // between is turned away and re-arms itself, rather than starting a
             // second run for a slot this one just settled.
             try
@@ -352,25 +317,11 @@ public sealed partial class BackupWorker : IDisposable
 
     /// <summary>
     /// One consistent copy of the database, as bytes, or null when there is no
-    /// database yet.
-    /// <para>
-    /// Through the backup API into a temporary file and read back, rather than
-    /// reading <c>backlog.db</c> itself: in WAL mode the file on disk is behind
-    /// whatever the log still holds, and a raw read of it is a database missing
-    /// its newest writes — the same reason <see cref="WorkspaceSettingsStore.TryMoveRoot"/>
-    /// copies the way it does. The temporary file is deleted whether or not the
-    /// read succeeded; a copy that could not be removed is left for the
-    /// operating system to clean up and reported by nothing, because it holds
-    /// nothing the backlog does not.
-    /// </para>
-    /// <para>
-    /// The copy leaves the change journal behind (local ADR 0071 §6): its
-    /// <c>revisions</c> and <c>change_sets</c> rows are deleted and the copy vacuumed
-    /// before it is read, because 90 days of them take the file past GitHub's
-    /// 100 MiB limit. Only the copy — the live database keeps its journal. A
-    /// restore from a backup therefore brings back the rows without their history.
-    /// </para>
+    /// database yet; taken through the backup API into a temporary file, never a
+    /// raw read, which in WAL mode misses the newest writes. The temporary file is
+    /// deleted, or left for the operating system when it cannot be.
     /// </summary>
+    /// <remarks>Decision: local ADR 0010, local ADR 0071 §6</remarks>
     private async Task<byte[]?> CopyDatabaseAsync(CancellationToken cancellationToken)
     {
         var source = _settings.DatabasePath;

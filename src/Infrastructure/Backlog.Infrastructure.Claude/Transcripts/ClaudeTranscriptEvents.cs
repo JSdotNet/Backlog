@@ -5,15 +5,11 @@ namespace Backlog.Infrastructure.Claude.Transcripts;
 /// <summary>
 /// One Claude transcript, reduced to the instants it records and which of them a
 /// person caused.
-/// <para>
-/// Folded a line at a time, and the lines are never held. A week of Claude on this
-/// machine is 309 MB across 120,419 lines, and reading a transcript into a string to
-/// split it would put that on the heap of a desktop app to produce a few hundred
-/// intervals. What is held is the events, a few fields each, and the ids of the
-/// questions asked so far — the state a read resumed later needs
-/// (the reading Sessions adapter's resumable fold).
-/// </para>
 /// </summary>
+/// <remarks>
+/// Folded a line at a time and the lines never held: a week of transcripts runs to
+/// hundreds of MB. Only the events and the asked question ids are kept, for a resumed read.
+/// </remarks>
 public sealed class ClaudeTranscriptEvents
 {
     private readonly List<ClaudeTranscriptEvent> _events;
@@ -142,14 +138,11 @@ public sealed class ClaudeTranscriptEvents
     /// <summary>
     /// Whether a line is a turn in the conversation rather than something written beside
     /// it. See rule 1 above for what admitting the rest costs.
-    /// <para>
-    /// A closed list rather than a list of things to exclude, because the two fail in
-    /// opposite directions: a turn type this does not know yet is left out, which
-    /// understates a figure the surface already says is a floor, while a bookkeeping type
-    /// nobody thought of is let in, which silently deletes waits. Of the two, the one
-    /// that goes quiet is the one to avoid.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// A closed list on purpose: an unknown turn type left out understates a floor, while
+    /// an unknown bookkeeping type let in would silently delete waits.
+    /// </remarks>
     private static bool IsTurn(string? type) =>
         type is "user" or "assistant" or "attachment";
 
@@ -243,20 +236,14 @@ public sealed class ClaudeTranscriptEvents
     }
 
     /// <summary>
-    /// Claude Code's own names for the buckets, from its own code: it labels
-    /// <c>five_hour</c> "session limit", <c>seven_day</c> "weekly limit" and
-    /// <c>seven_day_overage_included</c> "Fable limit", which is what the plan's usage
-    /// page shows as 5-hour, Weekly · all models and Weekly · Fable. Its vocabulary
-    /// also holds <c>seven_day_opus</c>, <c>seven_day_sonnet</c> and <c>overage</c>;
-    /// those are deliberately Other, because the model this maps onto is not per
-    /// model — see <see cref="ClaudeLimitBucket"/>.
-    /// <para>
-    /// Two phrases from the prose beside the three names from the field, for the
-    /// refusals that carry no field. "session limit" and "weekly limit" are the two
-    /// 2.1.229 wrote; nothing on any profile yet shows what an older Fable refusal
-    /// would have said, so there is no phrase for it here and one would be a guess.
-    /// </para>
+    /// Maps Claude Code's bucket names (<c>five_hour</c>, <c>seven_day</c>,
+    /// <c>seven_day_overage_included</c>) and the two prose phrases of refusals that
+    /// carry no field ("session limit", "weekly limit") onto <see cref="ClaudeLimitBucket"/>.
     /// </summary>
+    /// <remarks>
+    /// <c>seven_day_opus</c>, <c>seven_day_sonnet</c> and <c>overage</c> are Other on
+    /// purpose: the buckets this maps onto are not per model.
+    /// </remarks>
     private static ClaudeLimitBucket KindOf(string? rateLimitTypeOrText) =>
         rateLimitTypeOrText switch
         {

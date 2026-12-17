@@ -284,19 +284,11 @@ The examples are the reports an author meets most: the resting value written out
     ];
 
     /// <summary>
-    /// One block, read once, drawn by both shapes. Deliberately the same instance
-    /// rather than two parses of the same text: the claim on this page is that the
-    /// shapes differ in their headline and in nothing else, and two records would
-    /// leave room for that not to be true.
-    ///
-    /// <para>Every field the record models, for the same reason the parent page's
-    /// every-field block holds every field: a shape drawn over four of twelve
-    /// fields is a shape nobody has actually seen. It is the one block on these
-    /// pages that no folder would write — the schema is folder-specific and half of
-    /// these fields are meaningless together — and the values are taken from the
-    /// real blocks they belong to rather than invented. <c>issue</c>,
-    /// <c>effort</c> and <c>roadmap</c> are left out on purpose: the record parses
-    /// them and the chapter view draws none of them.</para>
+    /// One block, read once, drawn by both shapes: the same instance, so the shapes
+    /// can differ in their headline and in nothing else. It holds every field the
+    /// record models, with values from the real blocks they belong to, though no
+    /// folder would write them together; <c>issue</c>, <c>effort</c> and
+    /// <c>roadmap</c> are left out because the chapter view draws none of them.
     /// </summary>
     private const string SharedBlock = """
         status: adopted
@@ -355,13 +347,9 @@ The examples are the reports an author meets most: the resting value written out
     /// <summary>
     /// A chapter's heading, in the markup a document hands down.
     ///
-    /// <para>Written out here rather than rendered from markdown, because a heading
-    /// inside a headline is what is being shown and a whole read view around it
-    /// would bring its own wrapper and its own scroll. The real thing — the same
-    /// pairing decided by MarkdownView over a real file — is the parent page's
-    /// first story. What matters for the layout is that the heading arrives as one
-    /// element with block margins of its own, which is exactly what
-    /// <c>.devbook-record__headline .md-heading</c> exists to flatten.</para>
+    /// <para>Written out rather than rendered from markdown, which would bring its own
+    /// wrapper and scroll: one element with block margins of its own, which
+    /// <c>.devbook-record__headline .md-heading</c> flattens.</para>
     /// </summary>
     private readonly RenderFragment ChapterHeading =
         @<p class="md-heading md-heading--2" role="heading" aria-level="2">The Runtime</p>;

@@ -6,25 +6,15 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// The replica half of the store: the repository registry and the account
-/// identities as two whole documents, each last-write-wins on its own stamp (local
-/// ADR 0021, after ADR 0018).
-/// <para>
-/// <b>The registry document</b> is <c>repos.json</c> itself — rows, rename record,
-/// alias moves (local ADR 0060), removal record and its <c>updatedAt</c>. It never held a token or a path, so it
-/// may travel as it is. <b>The accounts document</b> is built from the account list:
-/// one entry per login with its display name, host and endpoint, and nothing else.
-/// The credential kind and the token are this machine's and never enter it.
-/// </para>
-/// <para>
-/// <b>When a stamp moves.</b> Every save rewrites both files, so a stamp cannot move
-/// on every write: a pasted token would then announce a new accounts document. Each
-/// write compares the shared content it is about to write with the content the stamp
-/// was given for — the <em>signature</em> — and restamps only when they differ. A
-/// copy taken from another device sets both the stamp and the signature to the
-/// copy's, so the write that follows is not a change and nothing is pushed back.
-/// </para>
+/// The replica half of the store: the repository registry and the account identities
+/// as two whole documents, each last-write-wins on its own stamp. The registry document
+/// is <c>repos.json</c> itself; the accounts document holds each login's display name,
+/// host and endpoint, never its credential kind or token. Every save rewrites both
+/// files, so a write restamps a document only when its shared content differs from the
+/// <em>signature</em> the stamp was given for; a copy taken from another device sets
+/// both, so nothing is pushed back.
 /// </summary>
+/// <remarks>Decision: local ADR 0021 §1 and §2</remarks>
 public sealed partial class GitHubSettingsStore
 {
     private static readonly JsonSerializerOptions SignatureOptions = new()
@@ -48,17 +38,11 @@ public sealed partial class GitHubSettingsStore
     private string _accountsSignature = string.Empty;
 
     /// <summary>
-    /// Raised after a local write gave the registry or the accounts a new version —
-    /// what the replication port forwards as its own <c>Changed</c>. Never for a copy
-    /// taken from another device, and never for a write that changed neither
-    /// document. <see cref="Changed"/> is the notice every screen reloads on; this
-    /// one is for the sync loop alone.
-    /// <para>
-    /// This member, <see cref="ReadReplica"/> and <see cref="ApplyReplica"/> are
-    /// internal: the replication door in Repositories' adapters is their one caller,
-    /// through <c>InternalsVisibleTo</c>, so no screen or other adapter can write a
-    /// copy past the port.
-    /// </para>
+    /// Raised after a local write gave the registry or the accounts a new version, which
+    /// the replication port forwards as its own <c>Changed</c>; never for a copy taken
+    /// from another device or a write that changed neither document. Internal, like
+    /// <see cref="ReadReplica"/> and <see cref="ApplyReplica"/>: the replication door in
+    /// Repositories' adapters is their one caller, so nothing writes a copy past the port.
     /// </summary>
     internal event Action? SharedDocumentChanged;
 
@@ -273,7 +257,7 @@ public sealed partial class GitHubSettingsStore
 
             // A login this machine holds keeps how this machine satisfies it; one it
             // does not is asked of gh, which needs no secret written anywhere. A login
-            // the list no longer names is simply not carried, and its token goes with
+            // the list does not name is simply not carried, and its token goes with
             // it, as removing it here would.
             var identity = Current.Account(login) is { } known
                 ? known with { Login = login }

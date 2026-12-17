@@ -3,22 +3,15 @@ using System.Text.RegularExpressions;
 namespace Backlog.Infrastructure.Web.YouTube;
 
 /// <summary>
-/// What a YouTube channel page and its spellings say about the channel's Atom
-/// feed — no API key, no quota. A feed URL is used as it is; a
-/// <c>/channel/UC…</c> URL or a bare id names the channel directly; anything
-/// else — a handle, a <c>/user/</c> or <c>/c/</c> page — names a page that has
-/// to be fetched and its channel id read out, because those spellings are names
-/// YouTube resolves and the feed endpoint does not.
-/// <para>
-/// That page fetch carries a consent cookie, and only that fetch does. Asked
-/// without one, YouTube answers a handle page with a redirect to its consent
-/// wall and then a landing page that names no channel — which would read as
-/// "could not find a channel id" for every handle in the EU. <c>SOCS=CAI</c>
-/// is the cookie that gets past the wall; <c>CONSENT=YES+cb</c> is the older
-/// one, kept beside it the way feed readers keep both. The feed does not want
-/// either, and no other host should be shown them.
-/// </para>
+/// What a YouTube channel page and its spellings say about the channel's Atom feed — no
+/// API key, no quota. A feed URL is used as it is; a <c>/channel/UC…</c> URL or a bare id
+/// names the channel directly; a handle, <c>/user/</c> or <c>/c/</c> page is fetched and
+/// its channel id read out, since the feed endpoint does not resolve those names.
 /// </summary>
+/// <remarks>
+/// Only that page fetch carries the consent cookies: without them an EU handle page lands
+/// on a consent wall that names no channel. The feed and every other host get neither.
+/// </remarks>
 public static partial class YouTubeChannelPages
 {
     /// <summary>What the page fetch carries past the consent wall; see the

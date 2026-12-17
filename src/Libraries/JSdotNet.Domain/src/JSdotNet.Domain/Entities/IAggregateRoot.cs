@@ -14,7 +14,7 @@ public interface IAggregateRoot
 
     /// <summary>
     /// Hands the raised events to the saving caller, oldest first, together with the aggregate
-    /// that no longer holds them.
+    /// cleared of them.
     /// </summary>
     /// <returns>
     /// The events raised since the last dequeue, and the aggregate cleared of them: the same

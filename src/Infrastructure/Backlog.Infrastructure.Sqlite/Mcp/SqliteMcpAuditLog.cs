@@ -7,21 +7,12 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Mcp;
 
 /// <summary>
-/// The MCP audit log (local ADR 0058, Phase 0): one row per tool call in the
-/// <c>mcp_calls</c> table of a database file of its own.
-/// <para>
-/// <b>Its own file, never <c>backlog.db</c>.</b> The log is this installation's record of
-/// who called what here. <c>backlog.db</c> is the backlog: local ADR 0010 commits it to a
-/// GitHub repository, and a person may move it with their workspace root. Neither should
-/// carry this machine's call history, so the host names a per-installation path for it,
-/// beside the device files.
-/// </para>
-/// <para>
-/// <b>Thirty days, pruned on write.</b> Each append deletes every row older than
-/// <see cref="McpAudit.Retention"/> in the same transaction, over the index on
-/// <c>called_at</c>. No timer is needed, and a log nobody writes to stops growing.
-/// </para>
+/// The MCP audit log: one row per tool call in the <c>mcp_calls</c> table of a database
+/// file of its own, never <c>backlog.db</c>, which is committed and moved with the
+/// workspace and should not carry this machine's call history. Each append deletes the
+/// rows older than <see cref="McpAudit.Retention"/> in the same transaction.
 /// </summary>
+/// <remarks>Rule: .devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization</remarks>
 public sealed class SqliteMcpAuditLog : IMcpAuditLog
 {
     private readonly string _databasePath;

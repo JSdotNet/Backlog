@@ -7,24 +7,12 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Infrastructure.FileSystem.Logging;
 
 /// <summary>
-/// One plain-text log file per day, in a folder of the host's choosing.
+/// One plain-text log file per day, in a folder of the host's choosing — the sink that
+/// is there whether or not a debugger is attached.
 /// <para>
-/// This exists because an installed build had nowhere to put an exception. The
-/// sync workers catch everything a cycle throws and put one sentence on screen
-/// — "could not be reached, try again in a moment" — on the promise that the
-/// detail went to the log. Under a debugger it did; on a second PC with no
-/// debugger it went to a <c>Debug</c> provider that was compiled out, and the
-/// person was left with the sentence. A file is the sink that is there whether
-/// or not anybody is watching.
-/// </para>
-/// <para>
-/// Deliberately small: no rolling by size, no background writer, no structured
-/// output. A line is appended under a lock with the file opened and closed per
-/// write, which is what makes the file readable while the app is running and
-/// keeps a crash from losing a buffered tail. That costs a file open per line,
-/// and the filters <see cref="FileLoggingRegistration.AddFileLogging"/> puts on
-/// the provider keep the line rate to failures and the app's own progress, so
-/// the cost is nothing anyone measures.
+/// A line is appended under a lock with the file opened and closed per write, so the
+/// file is readable while the app runs and a crash loses no buffered tail; the filters
+/// of <see cref="FileLoggingRegistration.AddFileLogging"/> keep the line rate low.
 /// </para>
 /// </summary>
 public sealed class FileLoggerProvider : ILoggerProvider

@@ -7,49 +7,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// Keeps every alias-keyed store on the aliases the registry now carries (local ADR
-/// 0060 §3).
-/// <list type="bullet">
-/// <item>The device that relabels re-keys the replicated stores, from
-/// <see cref="GitHubSettingsStore.AliasesMoved"/>. Each re-keyed document then travels
-/// through its own change path.</item>
-/// <item>Every device re-keys its own local stores from
-/// <see cref="GitHubSettings.AliasMoves"/>. It applies one move group (one
-/// <see cref="AliasMove.At"/>) at a time, oldest first, past each store's own cursor
-/// (<see cref="GitHubSettingsStore.AliasMovesAppliedThrough"/>).</item>
-/// <item>A backstop moves what a replicated store still holds under an alias no row
-/// carries onto the row <see cref="GitHubSettings.Find"/> resolves it to. It repairs a
-/// crash between the registry save and the re-key, and the registry arriving before
-/// or after the re-keyed documents.</item>
-/// </list>
-/// <para>
-/// <b>Once, whatever the order.</b> The store raises <c>Changed</c> before
-/// <c>AliasesMoved</c> on a local edit.
-/// <list type="bullet">
-/// <item>The <c>Changed</c> of a moving edit is recognized while it is raised
-/// (<see cref="GitHubSettingsStore.IsSavingAliasMovesOnThisThread"/>) and left to the
-/// edit's own pass.</item>
-/// <item>The local stores are re-keyed by the cursor path alone, under one gate, so a
-/// group reaches a local store once, whichever pass gets there first.</item>
-/// <item>The backstop waits while an edit's pass is still queued. Otherwise it could
-/// resolve a chain (<c>x → y</c>, <c>y → z</c> in one edit) ahead of the edit's single
-/// mapping and run <c>x</c>'s data into <c>y</c>'s.</item>
-/// </list>
-/// Each pass starts off the raising thread and is serialized by the gate.
-/// </para>
-/// <para>
-/// <b>Only saved moves.</b> While the registry file does not hold a move the store
-/// recorded (<see cref="GitHubSettingsStore.HasUnsavedAliasMoves"/>), the catch-up and
-/// the backstop do nothing. A re-key to an alias the next start may not know would
-/// orphan the data it moved. The next save that lands raises <c>Changed</c>, and the
-/// pass runs then.
-/// </para>
-/// <para>
-/// <b>Failures.</b> A store that throws is logged and passed over: start never fails
-/// on one. Each local store has its own cursor, keyed by its type, so a store that
-/// fails holds back only itself. It is offered the group again on the next pass.
-/// </para>
+/// Keeps every alias-keyed store on the aliases the registry now carries: the editing
+/// device re-keys the replicated stores from <see cref="GitHubSettingsStore.AliasesMoved"/>,
+/// every device its local stores past each store's cursor, and a backstop moves replicated
+/// data under an alias no row carries onto the row <see cref="GitHubSettings.Find"/> gives.
+/// A group reaches a store once whatever the order: the backstop waits while an edit's pass
+/// is queued, and nothing runs while <see cref="GitHubSettingsStore.HasUnsavedAliasMoves"/>.
+/// A store that throws is logged and holds back only its own cursor.
 /// </summary>
+/// <remarks>Decision: local ADR 0060 §3</remarks>
 public sealed partial class RepositoryAliasFollower : IDisposable
 {
     private readonly GitHubSettingsStore _settings;
@@ -89,24 +55,12 @@ public sealed partial class RepositoryAliasFollower : IDisposable
     }
 
     /// <summary>
-    /// Subscribes, then runs the start pass under the gate:
-    /// <list type="number">
-    /// <item>the one-time relabel of a repository renamed before local ADR 0060 (§5),
-    /// whose moves reach the replicated stores through its own edit pass;</item>
-    /// <item>the local stores caught up past their cursors;</item>
-    /// <item>the backstop.</item>
-    /// </list>
-    /// It completes once the passes the start caused have finished. An edit or an
-    /// arrival during the start pass queues behind the gate. It never throws for a
-    /// store. Cancelled, it can be called again; once it has completed, a second call
-    /// does nothing.
-    /// <para>
-    /// The whole start runs on the thread pool. A host calls this from its UI thread,
-    /// and the store loads and the §5 save would otherwise run there until their first
-    /// real await. <c>Task.Yield</c> would not help: it resumes on the caller's context.
-    /// §5's <c>Changed</c> is therefore raised off the UI thread, as a registry arriving
-    /// from another device already is.
-    /// </para>
+    /// Subscribes, then runs the start pass under the gate: the one-time relabel of
+    /// local ADR 0060 §5, the local stores caught up past their cursors, then the backstop.
+    /// Completes once the passes the start caused have finished and never throws for a
+    /// store; cancelled, it can be called again, and once completed a second call does
+    /// nothing. Runs on the thread pool, because a host calls it from its UI thread and
+    /// <c>Task.Yield</c> would resume there.
     /// </summary>
     public Task StartAsync(CancellationToken cancellationToken = default) =>
         Task.Run(() => StartOnPoolAsync(cancellationToken), cancellationToken);
@@ -309,17 +263,12 @@ public sealed partial class RepositoryAliasFollower : IDisposable
     }
 
     /// <summary>
-    /// Every move group past a local store's cursor, oldest first, to that store. Its
-    /// cursor moves past a group once it took it, and its walk stops at the first
-    /// group it did not, so the order holds for it without holding back the others.
-    /// <para>
-    /// A store with no cursor starts from what it holds. If it holds data under an
-    /// alias a move names and no row carries, that data is from before the moves, and
-    /// every group is applied in order. Otherwise it is on the current aliases already,
-    /// whether it is a fresh device's or lost its cursor, and it starts at the newest
-    /// move: replaying a historical swap would undo it.
-    /// </para>
+    /// Every move group past a local store's cursor, oldest first, to that store; its walk
+    /// stops at the first group it did not take. A store with no cursor replays every group
+    /// only when it holds data under an alias a move names and no row carries; otherwise it
+    /// starts at the newest move, since replaying an earlier swap would undo it.
     /// </summary>
+    /// <remarks>Decision: local ADR 0060 §3</remarks>
     private async Task CatchUpLocalAsync(CancellationToken cancellationToken)
     {
         if (_settings.HasUnsavedAliasMoves) return;

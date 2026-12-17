@@ -50,25 +50,15 @@ public sealed class FetchedDocument(Uri url, MediaTypeHeaderValue? mediaType, by
 }
 
 /// <summary>
-/// The one way anything in this project reads from the web.
-/// <para>
-/// Every request goes through <see cref="IHttpClientFactory"/>'s
-/// <see cref="WebHttpClients.Feeds"/> client, which is where the timeout
-/// lives (inherited ADR 0015) — a fetch happens on the reader's machine
-/// when they press the button, and a feed that never answers would be a pane
-/// that never answers. The body is read up to <see cref="MaxBodyBytes"/> and no
-/// further: a channel page is around a megabyte and the id this project needs
-/// from it is in the head, while a feed larger than the cap is not one worth
-/// reading in full on a button press.
-/// </para>
-/// <para>
-/// The client's timeout covers the request up to the headers and no further —
-/// the response is read as <c>ResponseHeadersRead</c> so the cap can stop the
-/// body early — so the body gets the same bound again, on its own clock,
-/// through a token this class links for the read. Either running out is the
-/// <see cref="TimeoutException"/> the caller is promised.
-/// </para>
+/// The one way anything in this project reads from the web: through the
+/// <see cref="WebHttpClients.Feeds"/> client, whose timeout bounds the request
+/// (inherited ADR 0015), with the body read up to <see cref="MaxBodyBytes"/> under the
+/// same bound on its own clock. Either running out is a <see cref="TimeoutException"/>.
 /// </summary>
+/// <remarks>
+/// The response is read at <c>ResponseHeadersRead</c> so the cap can stop the body early,
+/// which leaves the client's timeout covering only the headers.
+/// </remarks>
 public sealed class FeedFetcher(IHttpClientFactory clients)
 {
     /// <summary>Two megabytes. Comfortably more than any feed and most pages;

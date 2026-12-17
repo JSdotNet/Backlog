@@ -17,17 +17,12 @@ public sealed record SchemaEvent(string? Name, SchemaDate Start, SchemaDate? End
 
 /// <summary>
 /// The first step of reading an event page: the schema.org events in its
-/// <c>&lt;script type="application/ld+json"&gt;</c> blocks.
-/// <para>
-/// Structured data is the one place a page says its dates for a machine, so it
-/// is believed over anything in the page text. It is still a page's markup and
-/// as untrusted as the rest: a block that is not JSON is skipped rather than
-/// thrown on, and an event whose start cannot be read is not an event the
-/// reader can be told about. Every block is walked — objects, arrays,
-/// <c>@graph</c>, an <c>ItemList</c>'s items — because where a site's
-/// generator nests its events is the generator's choice.
-/// </para>
+/// <c>&lt;script type="application/ld+json"&gt;</c> blocks, believed over the page text.
+/// Untrusted all the same: a block that is not JSON is skipped and an event whose start
+/// cannot be read is dropped. Every block is walked — objects, arrays, <c>@graph</c>, an
+/// <c>ItemList</c>'s items — wherever a site's generator nests its events.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-the-monitor-takes-the-first-step-that-gives-an-edition-to-come</remarks>
 public static partial class SchemaOrgEvents
 {
     /// <summary>Lenient where JSON-LD written by hand tends to be: a trailing

@@ -4,22 +4,13 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// The pull requests pinned on this device: each stays on the pull requests list —
-/// read by number, whatever state it reaches — until it is unpinned.
-/// <para>
-/// Its own file beside the app's other per-user settings, for the reason
-/// <c>ShellNavigationStore</c> has one: a pin is how one reader keeps one thing in
-/// front of them on this PC, it changes far more often than anything in
-/// <c>github.json</c>, and sync never carries it. Here rather than in the file-system
-/// adapter because what it holds is this adapter's <see cref="PullRequestPin"/>, and
-/// <see cref="GitHubIntegration.ListPinnedPullRequestsAsync"/> is what reads them.
-/// </para>
-/// <para>
-/// Follows the house rule of no save button: a pin is written as it is made. A file
-/// that cannot be read opens as nothing pinned, and a write that fails keeps the pin
-/// for this session — losing it costs the next launch the pin, never this one.
-/// </para>
+/// The pull requests pinned on this device: each stays on the pull requests list, read
+/// by number whatever state it reaches, until it is unpinned. Its own per-user file, as
+/// <c>ShellNavigationStore</c> has: a pin is one reader's, changes far more often than
+/// <c>github.json</c>, and never syncs. Written as it is made; a file that cannot be read
+/// opens as nothing pinned, and a failed write keeps the pin for this session.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-a-pinned-pull-request-stays-in-view</remarks>
 // Not on JsonFileStore<T>: it writes through a temporary file and a move, which that store's plain write would drop.
 public sealed class PullRequestPinsStore
 {

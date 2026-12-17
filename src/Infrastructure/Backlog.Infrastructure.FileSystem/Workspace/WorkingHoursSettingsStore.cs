@@ -9,39 +9,15 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// Keeps the reader's working week in a JSON file next to the app's other
-/// per-user settings.
-/// <para>
-/// Its own file rather than a section of <c>settings.json</c>, for the reason
-/// the refresh and feature choices each have one: that file is the pointer to
-/// the workspace, and a pointer that has to be rewritten to move Friday's
-/// finishing time is a pointer that gets rewritten far more often than it is
-/// moved.
-/// </para>
-/// <para>
-/// Times are written as <c>HH:mm</c>, invariant, rather than as
-/// <see cref="TimeOnly"/>'s round-trip form. This file is meant to be read and
-/// hand-edited, <c>09:00</c> is what a person writes, and it is the same wire
-/// format the <c>time</c> input on the settings screen takes and returns — so
-/// the file, the field and the reader all say the same thing. The round-trip
-/// form (<c>09:00:00.0000000</c>) would have carried a precision nobody chose
-/// and cost a translation at both ends.
-/// </para>
-/// <para>
-/// This file is the device's copy of a week that is one per person (local ADR
-/// 0019, §3). The roadmap's pace document carries the same shape under
-/// <c>workingWeek</c> (<see cref="ToJson"/>, <see cref="FromJson"/>), and a pace
-/// document pulled from another device replaces this copy through
-/// <see cref="Replace"/>.
-/// </para>
-/// <para>
-/// The dates that differ from the pattern (local ADR 0019, §5) sit beside the days as
-/// <c>"overrides": [{ "date": "yyyy-MM-dd", "worked": false }]</c>, left out while there
-/// are none so a week nobody blocked a date in keeps the file's old shape. They are read
-/// one entry at a time: a list that is not a list reads as none, and an entry nobody can
-/// read is dropped without costing the rest.
-/// </para>
+/// Keeps the reader's working week in its own JSON file next to the app's other
+/// per-user settings — the device's copy of a week that is one per person, replaced
+/// by a pulled pace document through <see cref="Replace"/> and shaped as
+/// <see cref="ToJson"/> and <see cref="FromJson"/> write it.
+/// Times are <c>HH:mm</c>, invariant, as a person hand-edits them. Dates that differ from
+/// the pattern sit beside the days as <c>"overrides": [{ "date": "yyyy-MM-dd", "worked": false }]</c>,
+/// left out while there are none; an unreadable entry is dropped alone.
 /// </summary>
+/// <remarks>Decision: local ADR 0019 §3 and §5</remarks>
 public sealed class WorkingHoursSettingsStore : IWorkingHoursSettings
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -102,27 +78,12 @@ public sealed class WorkingHoursSettingsStore : IWorkingHoursSettings
     }
 
     /// <summary>
-    /// Writes the default week rather than deleting the file.
-    /// <para>
-    /// Deleting it would read the same on the next start — a missing file is the
-    /// default — but it would also silently discard whatever a hand-edit had put
-    /// there, and this is the one button on the screen whose whole promise is
-    /// that the reader can see what it did. A file saying Monday to Friday is
-    /// that promise kept.
-    /// </para>
-    /// <para>
-    /// A week that already is the default is left as it is, file and all, and nothing
-    /// is announced, as <see cref="SetDay"/> and <see cref="Replace"/> do. A listener
-    /// re-stamps the pace document on every change (local ADR 0019, §3), so an
-    /// announced non-change would let this device's older pace win over a newer one
-    /// from another device.
-    /// </para>
-    /// <para>
-    /// The overrides are kept (<see cref="IWorkingHoursSettings.ResetToDefault"/>): the
-    /// button is about the pattern on the settings screen, and each blocked or unblocked
-    /// date is undone where it was set, on the roadmap's axis.
-    /// </para>
+    /// Writes the default week rather than deleting the file, so the reader can see what
+    /// it did. A week that already is the default is left alone and nothing is announced:
+    /// an announced non-change re-stamps the pace document and could let this device's
+    /// older pace win. The overrides are kept (<see cref="IWorkingHoursSettings.ResetToDefault"/>).
     /// </summary>
+    /// <remarks>Decision: local ADR 0019 §3</remarks>
     public string? ResetToDefault()
     {
         var reset = WorkingHours.Default with { Overrides = Current.Overrides };
@@ -319,21 +280,9 @@ public sealed class WorkingHoursSettingsStore : IWorkingHoursSettings
     /// Makes the week whole and puts it in reading order: exactly one entry per
     /// day, Monday first, anything absent taken from the default and any
     /// duplicate resolved by keeping the first. The overrides are put in date order
-    /// the same way, one per date.
-    /// <para>
-    /// A range that ends at or before it starts is deliberately left alone. The
-    /// setter refuses one, so it can only arrive by hand-edit, and
-    /// <see cref="WorkingHours.Covers"/> already says what such a day means:
-    /// nothing is marked. Repairing it here would have to invent an end nobody
-    /// chose, and a grid quietly showing hours the file does not claim is worse
-    /// than one showing none.
-    /// </para>
-    /// <para>
-    /// An override that matches its pattern is kept too. It can only arise from a
-    /// pattern changed after the date was set, and dropping it would lose the date
-    /// should the pattern change back: a day of leave on a Friday the person briefly
-    /// marked off would come back as worked.
-    /// </para>
+    /// the same way, one per date. A range ending at or before its start is left alone —
+    /// <see cref="WorkingHours.Covers"/> marks nothing for it, and a repair would invent an
+    /// end. An override matching its pattern is kept, so it survives the pattern changing back.
     /// </summary>
     private static WorkingHours Normalize(WorkingHours hours) =>
         hours with { Days = [.. WorkingHours.Week.Select(hours.On)], Overrides = [.. OverridesOf(hours)] };

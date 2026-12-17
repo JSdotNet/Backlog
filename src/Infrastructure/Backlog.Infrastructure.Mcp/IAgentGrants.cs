@@ -3,17 +3,12 @@ using System.Security.Claims;
 namespace Backlog.Infrastructure.Mcp;
 
 /// <summary>
-/// What the <c>agents:grant</c> tools ask of the host (local ADR 0058 §5, agents that grant other
-/// agents): list the requests waiting, answer one, change or renew a grant the caller made, and
-/// revoke one. A port, because the grants and the requests are the desktop head's; a host that
-/// keeps no grants composes none, and the tools say so.
-/// <para>
-/// <b>Every rule is the host's to enforce, never the tool's:</b> a granter grants only scopes it
-/// holds, never <c>devbook:decide</c>, <c>agents:grant</c> or <c>work:admin</c>; one level deep;
-/// never its own grant or its granter's; and the grants the person or another granter made are
-/// read-only to it.
-/// </para>
+/// What the <c>agents:grant</c> tools ask of the host: list the requests waiting, answer
+/// one, change or renew a grant the caller made, and revoke one. A port, because the
+/// grants and the requests are the desktop head's; a host that keeps no grants composes
+/// none, and the tools say so. Every granter rule is the host's to enforce, never the tool's.
 /// </summary>
+/// <remarks>Rule: local ADR 0058 §5</remarks>
 public interface IAgentGrants
 {
     /// <summary>The requests waiting for an answer, and the grants <paramref name="caller"/> made.

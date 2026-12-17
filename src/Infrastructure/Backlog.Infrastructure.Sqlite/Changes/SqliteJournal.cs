@@ -4,23 +4,14 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
-/// The change journal's <c>revisions</c> and <c>journal_context</c> tables (local
-/// ADR 0071 §2), and the triggers that fill <c>revisions</c> from a journalled table.
-/// <para>
-/// The triggers, not the repositories, write the revisions, so a write from any
-/// process is caught. The app names its change set in the single
-/// <c>journal_context</c> row inside the write's own transaction and deletes the row
-/// before it commits, so the row is never seen outside that transaction. A write that
-/// finds the table empty — another process, <c>sqlite3</c> — is recorded under an
-/// unknown-writer change set the trigger creates on the spot, one per document
-/// touched. A row with <c>skip</c> set keeps the write out of the journal.
-/// </para>
-/// <para>
-/// Each change set keeps one revision per document: the document as it was before
-/// the change set first touched it, null when the change set created it. A later
-/// touch only moves the revision's <c>after_updated_at</c> on.
-/// </para>
+/// The change journal's <c>revisions</c> and <c>journal_context</c> tables, and the
+/// triggers that fill <c>revisions</c> from a journalled table. The app's
+/// <c>journal_context</c> row lives only inside the write's transaction; a write that
+/// finds it empty is recorded under an unknown-writer change set the trigger creates,
+/// one per document touched, and a row with <c>skip</c> set keeps the write out. A later
+/// touch in a change set only moves its revision's <c>after_updated_at</c> on.
 /// </summary>
+/// <remarks>Rule: local ADR 0071 §2</remarks>
 public static class SqliteJournal
 {
     public static readonly SqliteSchemaDefinition Schema = new(
@@ -141,25 +132,14 @@ public static class SqliteJournal
     }
 
     /// <summary>
-    /// The four triggers that journal <paramref name="table"/>: after an insert and
-    /// after an update, each once for a write the app named and once for one it did
-    /// not. Dropped and created again, so the setup is idempotent and a column added
-    /// to the table — which changes <paramref name="columns"/> and with it the
-    /// owner's fingerprint — reaches the before-image.
-    /// <para>
-    /// With <paramref name="journalDeletes"/>, a third pair after a delete, for a table
-    /// whose rows are removed outright rather than tombstoned: the before-image is the
-    /// removed row and <c>after_updated_at</c> is null, the stamp a missing row holds,
-    /// so a restore finds no conflict and writes the row back. Opt-in, so a table that
-    /// tombstones keeps its triggers, and its owner's fingerprint, as they were.
-    /// </para>
+    /// The triggers that journal <paramref name="table"/>: after an insert and after an
+    /// update, each once for a write the app named and once for one it did not, and with
+    /// <paramref name="journalDeletes"/> a pair after a delete, whose before-image is the
+    /// removed row and whose <c>after_updated_at</c> is null so a restore writes it back.
+    /// Dropped and created again, so a column added to the table reaches the before-image.
     /// </summary>
-    /// <remarks>
-    /// Each <c>CREATE</c> says <c>IF NOT EXISTS</c>. The batch runs outside a transaction,
-    /// and two connections can set up the same unstamped file at once: both drop, the first
-    /// creates, and a bare <c>CREATE</c> on the second then failed with "trigger … already
-    /// exists". Both create the same body, so the second skipping is the right outcome.
-    /// </remarks>
+    /// <remarks>Each <c>CREATE</c> says <c>IF NOT EXISTS</c>: two connections can set up one
+    /// unstamped file at once, outside a transaction, with the same body.</remarks>
     /// <param name="table">The journalled table; a compile-time constant.</param>
     /// <param name="documentKind">What <c>revisions.document_kind</c> calls its rows.</param>
     /// <param name="columns">Every column of the table, the before-image's keys.</param>

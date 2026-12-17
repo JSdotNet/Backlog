@@ -4,21 +4,9 @@ namespace Backlog.Aspire.ServiceDefaults;
 
 /// <summary>
 /// Which checkout this process was started from, so a development window or
-/// browser tab says which worktree it belongs to.
-/// <para>
-/// Several worktrees of this repository are routinely run side by side, and
-/// every one of them names itself the same thing: the desktop window says
-/// "Backlog.Desktop" and the harness tabs say "Backlog", "Backlog Mobile
-/// (browser harness)" and "Backlog UI Storybook". The marker is what tells
-/// them apart, and it is derived rather than configured because there is
-/// nothing for somebody to set: the folder the process runs from already
-/// answers the question.
-/// </para>
-/// <para>
-/// It lives here because <c>Backlog.Aspire.ServiceDefaults</c> is the only
-/// project the MAUI head and all three harnesses share — the storybook is
-/// allowed no other reference besides the component library.
-/// </para>
+/// browser tab says which worktree it belongs to. Derived from the folder the
+/// process runs from, never configured. Here because this is the only project the
+/// MAUI head and all three harnesses share.
 /// </summary>
 public static class DevelopmentWorkspace
 {
@@ -57,12 +45,8 @@ public static class DevelopmentWorkspace
     /// belongs to, or <c>null</c> when it is not a linked worktree — a clone is
     /// its own main checkout, and a bare repository has none.
     /// <para>
-    /// Read from what git wrote rather than from where the folder sits: the
-    /// worktree's <c>.git</c> file names its git folder, whose <c>commondir</c>
-    /// leads to the shared <c>.git</c>, and the main checkout is the folder that
-    /// holds it. A worktree created with <c>--git-dir</c> elsewhere, or moved,
-    /// still answers correctly; a path under <c>.claude/worktrees</c> is not
-    /// taken to mean anything.
+    /// Read from what git wrote — the <c>.git</c> file, then <c>commondir</c> —
+    /// never from where the folder sits, so a moved worktree still answers.
     /// </para>
     /// </summary>
     public static string? MainCheckoutOf(string? checkoutRoot)

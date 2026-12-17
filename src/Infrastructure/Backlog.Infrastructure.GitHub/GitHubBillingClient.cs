@@ -9,11 +9,8 @@ namespace Backlog.Infrastructure.GitHub;
 /// </summary>
 /// <remarks>
 /// <para>
-/// GitHub does the credit-to-money arithmetic. Copilot moved to usage-based billing
-/// on 1 June 2026 — premium request units became AI credits, metered on token
-/// consumption at each model's published rates — and the report returns both the
-/// quantity and the amount. Backlog reads them; it does not hold a price table,
-/// because a price table in an app is a price table that goes stale.
+/// GitHub does the credit-to-money arithmetic and the report returns both the
+/// quantity and the amount; Backlog holds no price table for it, which would go stale.
 /// </para>
 /// <para>
 /// Net rather than gross is what a reader means by "spend": the gross figure is
@@ -91,21 +88,15 @@ public interface IGitHubBillingClient
 /// </summary>
 /// <remarks>
 /// <para>
-/// These endpoints only exist from API version <c>2026-03-10</c>, which is why the
-/// transport takes a per-request version at all. Calling them on the version the
-/// rest of the app uses answers 404, which reads like a missing resource rather
-/// than a missing version.
+/// These endpoints exist only from API version <c>2026-03-10</c>; on the app's usual
+/// version they answer 404, which reads like a missing resource.
 /// </para>
 /// <para>
-/// Two endpoints, tried in order, because which one holds the figures depends on
-/// who pays for the seat. The user endpoint covers a Copilot plan bought on a
-/// personal account. A seat an organization pays for does not appear there at all —
-/// its usage bills to the organization — so the organization endpoint is tried next
-/// with the login as a filter. For an organization owned by an enterprise, GitHub
-/// refuses that filter to organization admins and only answers it at enterprise
-/// level; that refusal is reported as a reason rather than as a zero, because a
-/// dashboard that shows nothing spent is making a claim.
+/// The user endpoint (a personal Copilot plan), then the organization endpoint filtered
+/// by login (a seat an organization pays for). An enterprise-owned organization refusing
+/// that filter is reported as a reason, never a zero.
 /// </para>
+/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing</para>
 /// <para>
 /// One login per identity this machine holds: whoever <c>gh</c> is signed in as,
 /// and every account configured on the Accounts tab. A person with two GitHub
@@ -115,12 +106,9 @@ public interface IGitHubBillingClient
 /// through the transport, so a second account on another host is read there.
 /// </para>
 /// <para>
-/// <paramref name="months"/> is why a seven-month trend costs one call rather
-/// than seven. A month that ended more than <see cref="SettlementDays"/> ago is
-/// read once per login and remembered; only the running month, and the one just
-/// ended while GitHub is still metering it, are asked for again. Optional
-/// because it is an optimization, and <paramref name="time"/> exists only to say
-/// which months those are — a test pins it, a host leaves it on the wall clock.
+/// <paramref name="months"/> is an optional cache: a month that ended more than
+/// <see cref="SettlementDays"/> ago is read once per login. <paramref name="time"/> says
+/// which months those are; a test pins it, a host leaves it on the wall clock.
 /// </para>
 /// </remarks>
 public sealed class GitHubBillingClient(
@@ -252,7 +240,7 @@ public sealed class GitHubBillingClient(
     }
 
     /// <summary>
-    /// Whether a month's report can no longer change: it ended at least
+    /// Whether a month's report is final: it ended at least
     /// <see cref="SettlementDays"/> days ago, by the clock this client was given.
     /// </summary>
     private bool IsSettled(int year, int month)

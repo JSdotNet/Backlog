@@ -5,13 +5,11 @@ namespace Backlog.Infrastructure.Sqlite;
 /// <summary>
 /// One owner's setup of its tables in <c>backlog.db</c>, registered by the adapter that
 /// owns them (local ADR 0074 §6): the schema definitions it opens with, in the order it
-/// sets them up. This project knows no owner; the adapters register theirs, and
-/// <see cref="SqliteBootstrapRunner"/> runs them all.
+/// sets them up. This project knows no owner; <see cref="SqliteBootstrapRunner"/> runs them all.
 /// </summary>
 /// <param name="Name">Who registered it, for a log line and a test.</param>
-/// <param name="Order">Where it runs among the others: lower first. Each owner's place is
-/// its own constant, set to keep the order the stores were registered in before they left
-/// this project.</param>
+/// <param name="Order">Where it runs among the others: lower first; each owner's place is
+/// its own constant.</param>
 /// <param name="Schemas">Its setup, a table before the triggers that journal it.</param>
 public sealed record SqliteBootstrap(string Name, int Order, IReadOnlyList<SqliteSchemaDefinition> Schemas)
 {
@@ -21,15 +19,10 @@ public sealed record SqliteBootstrap(string Name, int Order, IReadOnlyList<Sqlit
 }
 
 /// <summary>
-/// Runs every registered <see cref="SqliteBootstrap"/> against a database, in order (local
-/// ADR 0006, ADR 0074 §6). Each setup is stamp-gated, so a run over a file already set up
-/// is one indexed read per owner, and a second run changes nothing.
-/// <para>
-/// It does not replace an owner's own setup on open: a store still brings its tables up to
-/// date the first time it opens a file, which keeps a store used alone — a test, a tool —
-/// and a file swapped in under a running app right. The runner sets the whole file up in
-/// one known order rather than in whichever order the stores happen to be first used.
-/// </para>
+/// Runs every registered <see cref="SqliteBootstrap"/> against a database, in one known
+/// order (local ADR 0006, local ADR 0074 §6). Each setup is stamp-gated, so a second run
+/// changes nothing. A store still sets its own tables up on open, so a store used alone or
+/// a file swapped in under a running app stays right.
 /// </summary>
 public sealed class SqliteBootstrapRunner
 {
@@ -71,13 +64,8 @@ public sealed class SqliteBootstrapRunner
 /// Runs the <see cref="SqliteBootstrapRunner"/> once over the database in the workspace
 /// root when a host starts, in the background, the way the hosts start their other
 /// workers: by resolving it. A failure is logged and left to each store's own setup on
-/// open, which it does not replace.
-/// <para>
-/// Disposed with the host's container, and that stops it: the run is cancelled between
-/// statements and the disposal waits for it, so nothing opens the file once the host is
-/// gone. A run that went on opened its connection after a host had let go of its
-/// databases, and the pooled handle it left kept the file open until the process ended.
-/// </para>
+/// open, which it does not replace. Disposing it cancels the run between statements and
+/// waits for it, so nothing opens the file once the host is gone.
 /// </summary>
 public sealed partial class SqliteBootstrapWorker : IAsyncDisposable, IDisposable
 {

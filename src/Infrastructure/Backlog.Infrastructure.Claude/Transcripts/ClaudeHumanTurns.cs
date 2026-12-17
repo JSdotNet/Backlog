@@ -3,23 +3,15 @@ using System.Text.Json;
 namespace Backlog.Infrastructure.Claude.Transcripts;
 
 /// <summary>
-/// Which conversation turns of a Claude transcript are
-/// human turns
-/// (<c>.devbook/domain/sessions/domain.md#human-turn</c>), folded a turn at a time. The one classification both <see cref="ClaudeTranscriptEvents"/> (the
-/// instants) and <see cref="ClaudeTranscriptFactsParser"/> (the count) read, so the two
-/// cannot disagree.
-/// <para>
-/// A user turn whose <c>origin.kind</c> is <c>human</c> is one, unless it is a scheduled
-/// task's opening prompt, which the desktop app also marks <c>human</c>. So is the tool
-/// result answering an earlier <c>AskUserQuestion</c> call, unless the tool refused it
-/// before it reached the person (<c>&lt;tool_use_error&gt;</c>). Not
-/// <c>promptSource</c>: the desktop app writes <c>sdk</c> on the person's own prompts.
-/// </para>
-/// <para>
-/// The state is the ids of the questions asked so far, carried across reads because an
-/// answer can arrive in lines appended after the read that saw the question.
-/// </para>
+/// Which conversation turns of a Claude transcript are human turns, folded a turn at a
+/// time: the one classification <see cref="ClaudeTranscriptEvents"/> (the instants) and
+/// <see cref="ClaudeTranscriptFactsParser"/> (the count) both read. The state is the ids of
+/// the questions asked so far, since an answer can arrive in a later read.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/sessions/domain.md#human-turn. A refused answer (<c>&lt;tool_use_error&gt;</c>)
+/// is not one; <c>promptSource</c> is ignored, as it reads <c>sdk</c> on the person's prompts.
+/// </remarks>
 public sealed class ClaudeHumanTurns
 {
     private readonly HashSet<string> _questions;

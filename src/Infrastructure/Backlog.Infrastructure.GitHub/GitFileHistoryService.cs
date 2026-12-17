@@ -70,14 +70,8 @@ public sealed class GitFileHistoryService : IGitFileHistoryService
 
     /// <summary>
     /// The repository root and the file's folder within it, both straight from git.
-    /// <para>
-    /// Walking up the tree looking for <c>.git</c> would find the wrong answer in a
-    /// worktree, where <c>.git</c> is a file pointing elsewhere, and subtracting the
-    /// root from the absolute path afterwards would compare two path spellings that
-    /// need not match — git reports the resolved real path with forward slashes,
-    /// while the caller's path may run through a junction or a short name. Asking
-    /// git for the prefix instead means no path arithmetic happens at all.
-    /// </para>
+    /// No path arithmetic: in a worktree <c>.git</c> is a file, and git's resolved
+    /// forward-slash path need not match the caller's junction or short-name spelling.
     /// </summary>
     private static async Task<(string Root, string Prefix)?> LocateAsync(string directory, CancellationToken cancellationToken)
     {
@@ -217,17 +211,10 @@ public enum GitFileAtRevisionState
 }
 
 /// <summary>
-/// What git had to say about one file at one revision.
-/// <para>
-/// The four states are kept apart deliberately. An empty committed file and a file
-/// that has never been committed are both "no text", and a compare view has to say
-/// something different about each — so <see cref="Content"/> is null for everything
-/// except <see cref="GitFileAtRevisionState.Committed"/>, and an empty string there
-/// means the committed file really is empty. <see cref="GitFileAtRevisionState.NotTracked"/>
-/// is an ordinary state a new file sits in, not a failure; only
-/// <see cref="GitFileAtRevisionState.Failed"/> means something went wrong, and it
-/// carries what git printed rather than a message of our own invention.
-/// </para>
+/// What git had to say about one file at one revision. <see cref="Content"/> is null
+/// except for <see cref="GitFileAtRevisionState.Committed"/>, where an empty string means
+/// the committed file is empty. <see cref="GitFileAtRevisionState.NotTracked"/> is not a
+/// failure; only <see cref="GitFileAtRevisionState.Failed"/> is, carrying what git printed.
 /// </summary>
 public sealed record GitFileAtRevisionResult(
     GitFileAtRevisionState State,

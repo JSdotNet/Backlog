@@ -5,15 +5,9 @@ namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
 /// What a branch changed, as GitHub answers it: the whole branch against its
-/// base, and one commit against its first parent.
-/// <para>
-/// Separate from <see cref="IGitHubTreeClient"/> and
-/// <see cref="IGitHubBranchCatalog"/> because it answers a different question —
-/// not "what does this commit contain" or "where does this branch point", but
-/// "what moved between these two". It reads lists of changed paths and the blob
-/// id each one ends at; the text on either side is the tree client's to read,
+/// base, and one commit against its first parent: the changed paths and the blob id
+/// each ends at. The text on either side is <see cref="IGitHubTreeClient"/>'s to read,
 /// one file at a time, when somebody opens it.
-/// </para>
 /// </summary>
 public interface IGitHubBranchComparison
 {

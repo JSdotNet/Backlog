@@ -4,35 +4,14 @@ using System.Text;
 namespace Backlog.Infrastructure;
 
 /// <summary>
-/// One secret value in a per-user settings file, sealed under the signed-in
-/// Windows user (local ADR 0030): a GitHub token, the Claude admin key, the Azure
-/// Maps key, an MCP grant's secret.
-/// <para>
-/// The envelope is on the value rather than on the file, so the files stay
-/// legible JSON and only the secret becomes <c>dpapi:</c> followed by the base64
-/// of a <see cref="UserDpapi"/> envelope — the seal <c>DpapiDeviceCredentialStore</c>
-/// uses for the sync credential, and for the same reason: another account on the
-/// machine, or the file copied to another machine, opens nothing.
-/// </para>
-/// <para>
-/// A value without the prefix is plaintext an earlier release wrote. It is read as
-/// it is and reported, so the store can seal it straight away rather than leave it
-/// in the clear until somebody next saves. An envelope this user cannot open reads
-/// as no secret: the recovery is entering it again in Settings, which an empty key
-/// field already offers.
-/// </para>
-/// <para>
-/// A platform without DPAPI — only a development harness off Windows, since the
-/// stores that use this are desktop-only — keeps the value as it was, plaintext,
-/// rather than refusing to keep it.
-/// </para>
+/// One secret value in a per-user settings file, sealed under the signed-in Windows
+/// user: a GitHub token, the Claude admin key, the Azure Maps key, an MCP grant's secret.
+/// Sealed, it reads <c>dpapi:</c> and the base64 of a <see cref="UserDpapi"/> envelope.
+/// A value without the prefix is plaintext, read as it is and reported so the store can
+/// seal it; an envelope this user cannot open reads as no secret. Off Windows, in a
+/// development harness only, the value stays plaintext.
 /// </summary>
-/// <remarks>
-/// One copy for every settings adapter, compiled into the Claude, Events and
-/// file-system adapters as a linked <c>Compile</c> item the way <c>IsoTimestamps</c> is —
-/// the last for the MCP grant secrets in <c>mcp-grants.json</c> (local ADR 0058 §3) —
-/// beside the <see cref="UserDpapi"/> it seals with.
-/// </remarks>
+/// <remarks>Decision: local ADR 0030 §2; linked into the Claude, Events and file-system adapters as a <c>Compile</c> item.</remarks>
 internal static class SecretEnvelope
 {
     /// <summary>What marks a stored value as sealed.</summary>

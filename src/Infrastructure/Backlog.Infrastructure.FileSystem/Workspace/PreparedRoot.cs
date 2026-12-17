@@ -4,14 +4,8 @@ namespace Backlog.Infrastructure.FileSystem;
 /// A folder change whose disk work is done and whose repoint is still to come:
 /// what <see cref="WorkspaceSettingsStore.PrepareMoveRoot"/> and
 /// <see cref="WorkspaceSettingsStore.PrepareUseRoot"/> hand to
-/// <see cref="WorkspaceSettingsStore.CommitRoot"/>.
-/// <para>
-/// Two steps rather than one call because they belong on different threads. The
-/// copy can take as long as the backlog is big and touches nothing the app reads,
-/// so it runs off the UI thread; the repoint raises
-/// <see cref="WorkspaceSettingsStore.RootChanged"/>, whose listeners replace
-/// state a renderer reads, so it runs where they expect to be called.
-/// </para>
+/// <see cref="WorkspaceSettingsStore.CommitRoot"/>: the copy runs off the UI thread,
+/// the repoint where <see cref="WorkspaceSettingsStore.RootChanged"/>'s listeners expect.
 /// </summary>
 /// <param name="Source">The folder the app was in when the preparation began.</param>
 /// <param name="Target">The folder to point at, or null when there is nothing to
