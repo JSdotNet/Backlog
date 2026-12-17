@@ -61,7 +61,7 @@ other repository could reuse them.
 
 | Package | Holds |
 | --- | --- |
-| `JSdotNet.Results` | `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Error`, `Failure` and `ErrorType`, in the namespace `JSdotNet.Results`. It depends on no package |
+| `JSdotNet.Results` | `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Error`, `Failure` and `ErrorType`, in the namespace `JSdotNet.Results`. It depends on no package. Under `analyzers/dotnet/cs` it carries the Roslyn rules `JSRES001` and `JSRES002` over how a result is read (§2), built from the unpackable `JSdotNet.Results.Analyzers` project |
 | `JSdotNet.Domain` | `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; `IEntity<TId>`, `IAggregateRoot`, `IDomainEvent`; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM008` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope, the verdicts and the `RuleCoverageGate` |
 | `JSdotNet.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result, for the UI and API edge |
@@ -100,6 +100,11 @@ This departs from the single-`Error` union Backlog applies under inherited
 [ADR 0004](guidelines/0004-result-objects-for-expected-failures.md), in which a failure is one
 `Error`. The shape follows the union of the Nijhuis template's
 [ADR 0020](https://github.com/BasNijhuis/Awesome-Opinionated-.NET-React-SSR-Template/blob/main/docs/adr/0020-result-as-csharp-union.md).
+
+A result is read with a `switch` expression, which CS8509 checks for a missing case. Two
+analyzers in `JSdotNet.Results`, both errors, hold a project that takes that package or
+`JSdotNet.Domain` to it: `JSRES001` reports a cast of a result's `Value` to one of its cases or to
+`Error`, and `JSRES002` a `switch` statement over a result whose labels name one of them.
 
 ### 3. Behaviour returns `Result`, coded by the rule id
 
@@ -246,8 +251,9 @@ aggregate.
 - `JSdotNet.Domain.slnx` builds and tests on its own, and Backlog's build includes its projects.
 - The test run grows by one rule-off case per proving test, run serially.
 - A project that references `JSdotNet.Domain` by `ProjectReference` adds
-  `JSdotNet.Domain.Generators` as an `Analyzer` reference itself: analyzers do not flow across
-  project references. A `RuleCoverageGate` over a domain assembly reads its `RuleCatalog` and
+  `JSdotNet.Domain.Generators` and `JSdotNet.Results.Analyzers` as `Analyzer` references itself:
+  analyzers do not flow across project references. A package consumer of `JSdotNet.Domain` gets
+  `JSRES001` and `JSRES002` with it. A `RuleCoverageGate` over a domain assembly reads its `RuleCatalog` and
   fails while a rule it declares has no `[ProofFact]`.
 - `.editorconfig` raises `JSDOM002` (a state change that returns `void`) and `JSDOM003` (a
   `throw` other than an `ArgumentException`) to errors for `src/**.cs`.
@@ -312,6 +318,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-17 | Amended in place: §1 and §2 name `JSRES001` and `JSRES002`, shipped in `JSdotNet.Results`, which replace Backlog's `ResultPayloadCastTests` and `ResultSwitchStatementTests`. | Entry `results-analyzers` of plan `jsdotnet-domain-to-app-defaults`: the two architecture tests scanned Backlog's `src/` for text, and an analyzer also reaches another application that takes the package, at build time. |
 | 2026-12-17 | Amended in place: §1 and §2 put `Result` and its cases in a package of their own, `JSdotNet.Results`, namespace `JSdotNet.Results`, split out of `JSdotNet.Domain` (namespace `JSdotNet.Domain.Results`), which now depends on it. | Entry `split-results` of plan `jsdotnet-domain-to-app-defaults`: a caller returns a `Result` without taking the domain package, and renaming the namespace after the first publish would be a breaking change. |
 | 2026-12-16 | §3 states the exception: an edge that never published a code a client relied on for a refusal may publish the rule id, as Work's goal and impediment refusals do. | Final check of plan `proven-domain-rules`: PR #2388 published Work's goal and impediment rule ids by the person's choice; decision 30's text had not said so. |
 | 2026-12-16 | §1 and §10 name `JSDOM008`, an immutable aggregate's equality by `Id`; §10 extends `JSDOM002` and `JSDOM003` to immutable aggregates and `JSDOM002` to a discarded new version. | Entry `immutability-analyzer-gaps` of plan `jsdotnet-domain-refactor-prep` closes what the analyzers left to documentation. |

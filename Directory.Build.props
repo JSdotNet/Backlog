@@ -99,6 +99,8 @@
     .editorconfig severity, so either diagnostic in it reports as a warning again.
     The RuleCatalog generator rides along: it writes a catalog only into an
     assembly that declares a rule, which the proof kit's coverage gate reads.
+    The JSdotNet.Results analyzers come the same way: JSRES001, a cast of a
+    result's Value, and JSRES002, a switch statement over one, are errors.
   -->
   <ItemGroup Condition="'$(UseJSdotNetDomainResults)' != 'false'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Analyzers\JSdotNet.Domain.Analyzers.csproj"
@@ -106,6 +108,10 @@
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Results.Analyzers\JSdotNet.Results.Analyzers.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />
