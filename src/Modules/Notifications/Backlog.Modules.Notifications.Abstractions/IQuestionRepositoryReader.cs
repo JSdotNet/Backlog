@@ -1,10 +1,11 @@
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// PORT — the repository a waiting question belongs to, for <c>list_needs_you</c> narrowed to
-/// one repository (local ADR 0080 §2): a project manager reads its own repository's questions and
-/// no other's. The host answers it from what it knows about the question's subject — a Claude
-/// session's own question, by the repository that session runs in.
+/// PORT — the repository a waiting question belongs to, named on each question
+/// <c>list_needs_you</c> answers and read for a list narrowed to one repository (local ADR 0080
+/// §2): a project manager reads its own repository's questions and no other's. The host answers
+/// it from what it knows about the question's subject — a Claude session's own question, by the
+/// repository that session runs in.
 /// </summary>
 public interface IQuestionRepositoryReader
 {

@@ -61,9 +61,9 @@ the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
 | --- | --- | --- |
 | `plugins/backlog-tools` | the twelve skills and the telemetry hook every host runs | Claude Desktop and herdr |
 | `plugins/backlog-desktop` | `execute-plan`, `dispatch-sessions`, the scheduled-run report hooks and the plan-progress band and pane | Claude Desktop, beside `backlog-tools` |
-| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, `execute-plan`, which runs a plan through child sessions of its herdr tab, and `sequencer`, a `delivery.sequencer@1` provider that relays to Backlog | herdr, beside `backlog-tools` |
+| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, `execute-plan`, which runs a plan through child sessions of its herdr tab, `sequencer`, a `delivery.sequencer@1` provider that relays to Backlog, `pr-walkthrough`, which walks the person through a pull request before they review it, and `pr-review`, which drafts the remarks of a review for the person to decide | herdr, beside `backlog-tools` |
 
-Each README says what it holds. None of their eighteen skills, nor their hooks, changes the
+Each README says what it holds. None of their twenty skills, nor their hooks, changes the
 paragraph above; the plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`)
 only read the calls an `execute-plan` run makes. `import-plan` and `import-inbox` are user-invoked
 (`disable-model-invocation: true`) and one-shot: each writes an import file for the Backlog
@@ -115,6 +115,12 @@ so it is no flow and adds no path beside the gate.
 `sequencer` (`backlog-herdr`) is invoked by delivery's flow-runner, once per operation, where a
 repository binds it as its `delivery.sequencer` provider; it relays the operation to Backlog and
 returns the answer, writes nothing and is no flow: it answers inside a flow already past the gate.
+`pr-walkthrough` (`backlog-herdr`) is user-invoked and changes no repository: it reads a pull
+request as the repository's GitHub account, posts nothing, never checks out the branch, and keeps
+its walkthrough and the person's remarks under the herdr app home, so it is no flow.
+`pr-review` (`backlog-herdr`) is user-invoked and changes no repository: it reads a pull request the
+same way, drafts its remarks beside the person's under the herdr app home and posts nothing, so it
+is no flow.
 `tend-brain` is model- or user-invoked and changes only the Brain folder it runs in, outside every
 repository, by the rules that folder carries, plus the Backlog `task` and `plan` entries it files for the
 follow-ups the person routes there or the app's inbox holds, and the app inbox items it archives
@@ -269,6 +275,12 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
 - `plugins/backlog-herdr/skills/sequencer/SKILL.md` — answers one `delivery.sequencer@1` operation
   for the flow-runner by relaying it to Backlog while the repository's project manager is checked
   in, else unavailable; no flow.
+- `plugins/backlog-herdr/skills/pr-walkthrough/SKILL.md` — walks the person through a pull
+  request before they review it, step by step against its lines, and keeps their remarks for the
+  herdr Remarks tab; posts nothing to GitHub; user-invoked only.
+- `plugins/backlog-herdr/skills/pr-review/SKILL.md` — reviews a pull request at its head commit
+  and drafts remarks for the herdr Remarks tab, replacing its own undecided ones on a rerun; posts
+  nothing to GitHub; user-invoked only.
 - `plugins/backlog-tools/skills/weekly-review/SKILL.md` — runs the GTD weekly review over the
   Inbox, the Brain and the backlog and reports what to clarify, chase, plan or drop; no flow.
 - `plugins/backlog-tools/skills/weekly-cost-analysis/SKILL.md` — reports what the delivery runs

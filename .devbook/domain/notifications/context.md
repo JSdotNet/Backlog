@@ -339,7 +339,7 @@ No desktop shows a notification another desktop owns, so the phone's Dismiss is 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6).
 
 - `NotificationTools`: `notify`, `ask`, `get_answer` and `close`, behind the `notifications` flag.
-- `NeedsYouTools`: `list_needs_you` and `answer_question`, behind the same flag, under `herdr:mods`, so no agent grant reaches them (local ADR 0058 §4).
+- `NeedsYouTools`: `list_needs_you` and `answer_question`, behind the same flag, under `herdr:mods`, so no agent grant reaches them (local ADR 0058 §4). Each listed question names the repository it belongs to, which herdr's bell mode groups and filters by.
 - `ClearTools`: `clear_notifications`, behind the same flag, under `work:admin`, so Windows Hello confirms every call. It [clears the older notifications on the person's request](requirements.md#requirement-the-person-clears-older-notifications-through-an-agent).
 
 The channel's own `ChangeTools` publishes its restore proposal through this context's port, as any other source does.
