@@ -98,16 +98,7 @@ internal sealed partial class DesktopHarness
         await SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
         await SetQuickViewAsync("Everything");
         await ClearPlanRailAsync();
-
-        // The flat list's status strip; the grouped board kept the older id.
-        var all = Page.Locator("[data-testid='flat-status-tab'][data-status=''], #status-filter-all").First;
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await all.GetAttributeAsync("aria-checked") != "true") await all.ClickAsync();
-            },
-            async () => await all.GetAttributeAsync("aria-checked") == "true",
-            "the All status filter");
+        await ShowEveryStatusAsync();
     }
 
     /// <summary>Presses nothing in the repository scope: every chip that reads
