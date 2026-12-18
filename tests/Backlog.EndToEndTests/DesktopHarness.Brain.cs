@@ -180,14 +180,24 @@ internal sealed partial class DesktopHarness
     public ILocator BrainNote(string title) =>
         Page.GetByTestId("brain-note").And(Page.Locator($"[aria-label='{title.Replace("'", "\\'", StringComparison.Ordinal)}']"));
 
-    /// <summary>Captures a note through the pane's Capture dialog.</summary>
+    /// <summary>The note the inbox tab's clarify queue has picked, by its title.
+    /// The desktop composes the inbox, so that tab is the queue (local ADR 0076 §5)
+    /// and a note in it opens there, not in the note panel <see cref="BrainNote"/> reads.</summary>
+    public ILocator InboxQueueNote(string title) =>
+        Page.GetByTestId("brain-inbox-title").Filter(new LocatorFilterOptions { HasText = title });
+
+    /// <summary>The path of the note the clarify queue has picked.</summary>
+    public ILocator InboxQueueNotePath => Page.GetByTestId("brain-inbox-path");
+
+    /// <summary>Captures a note through the pane's Capture dialog. The pane opens
+    /// it on the inbox tab, picked in the clarify queue.</summary>
     public async Task CaptureIntoBrainAsync(string title, string body)
     {
         var dialog = Page.GetByTestId("devbook-brain-capture-dialog");
         await Interactive.ClickAsync(Page.GetByTestId("devbook-brain-capture"), dialog);
         await Interactive.FillAsync(Page.GetByTestId("devbook-brain-capture-title").Locator("input"), title);
         await Interactive.FillAsync(Page.GetByTestId("devbook-brain-capture-body").Locator("textarea"), body);
-        await Interactive.ClickAsync(Page.GetByTestId("devbook-brain-capture-save"), BrainNote(title));
+        await Interactive.ClickAsync(Page.GetByTestId("devbook-brain-capture-save"), InboxQueueNote(title));
     }
 
     /// <summary>Follows the open note's gold <c>repo:</c> chip.</summary>

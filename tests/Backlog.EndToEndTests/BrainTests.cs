@@ -202,7 +202,7 @@ public sealed class BrainTests
 
         var title = $"Ideas for the sync {scenario.Token}";
         await desktop.CaptureIntoBrainAsync(title, "Batch the pulls.\n```meta\ntype: not-a-note\n```");
-        await Expect(desktop.Page.GetByTestId("brain-note-file")).ToContainTextAsync("_inbox/");
+        await Expect(desktop.InboxQueueNotePath).ToContainTextAsync("_inbox/");
         await scenario.Evidence.ScreenshotAsync(desktop.Page, "captured-note-open");
 
         var note = Assert.Single(scenario.NotesIn("_inbox"));
