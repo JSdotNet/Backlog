@@ -200,12 +200,19 @@ public sealed class BrainTests
         await desktop.ShowDevbookAsync();
         await Expect(desktop.BrainBadge).ToBeVisibleAsync();
 
+        // A week-old note heads the clarify queue, so the queue shows the capture
+        // only because the pane picked it, not because it is the first row.
+        const string earlier = "an-earlier-thought.md";
+        scenario.Write($"_inbox/{earlier}", "# An earlier thought\n\n```meta\ntype: note\nstatus: draft\nsource: manual\n```\n\nWaiting since last week.\n");
+        File.SetLastWriteTime(Path.Combine(scenario.Folder, "_inbox", earlier), DateTime.Now.AddDays(-7));
+
         var title = $"Ideas for the sync {scenario.Token}";
         await desktop.CaptureIntoBrainAsync(title, "Batch the pulls.\n```meta\ntype: not-a-note\n```");
-        await Expect(desktop.InboxQueueNotePath).ToContainTextAsync("_inbox/");
+
+        var note = Assert.Single(scenario.NotesIn("_inbox"), path => Path.GetFileName(path) != earlier);
+        await Expect(desktop.InboxQueueNotePath).ToHaveTextAsync($"_inbox/{Path.GetFileName(note)}");
         await scenario.Evidence.ScreenshotAsync(desktop.Page, "captured-note-open");
 
-        var note = Assert.Single(scenario.NotesIn("_inbox"));
         var text = await File.ReadAllTextAsync(note, cancellationToken);
         Assert.StartsWith($"# {title}", text, StringComparison.Ordinal);
         Assert.Contains("Batch the pulls.", text, StringComparison.Ordinal);
