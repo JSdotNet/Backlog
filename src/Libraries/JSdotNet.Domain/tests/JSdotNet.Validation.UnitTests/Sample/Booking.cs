@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using JSdotNet.Domain.Results;
 using JSdotNet.Domain.Rules;
+using JSdotNet.Results;
 using Microsoft.Extensions.Validation;
 
 namespace JSdotNet.Validation.UnitTests.Sample;

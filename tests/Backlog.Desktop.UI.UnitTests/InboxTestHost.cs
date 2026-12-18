@@ -602,14 +602,13 @@ internal sealed class FakeInboxItems : IInboxItems
         {
             var result = Refuse.TryGetValue(id, out var error) ? Result.Failure(error) : await one(id);
 
-            switch (result)
+            if (result is Failure { Error: var firstRefused })
             {
-                case Ok:
-                    changed.Add(id);
-                    break;
-                case Failure { Error: var firstRefused }:
-                    failed.Add(new InboxBatchFailureDto(id, firstRefused));
-                    break;
+                failed.Add(new InboxBatchFailureDto(id, firstRefused));
+            }
+            else
+            {
+                changed.Add(id);
             }
         }
 

@@ -508,7 +508,7 @@ public sealed class C4DevbookCodeTests : IDisposable
     /// and a marker in the base list still wins over the convention.</summary>
     [Theory]
     [InlineData(C4CodeRole.ValueObject, CodeTypeKind.Record, "Create(string text) : Result<EventDate>")]
-    [InlineData(C4CodeRole.ValueObject, CodeTypeKind.RecordStruct, "Create(DateOnly value) : JSdotNet.Domain.Results.Result<Shop.EventDate>")]
+    [InlineData(C4CodeRole.ValueObject, CodeTypeKind.RecordStruct, "Create(DateOnly value) : JSdotNet.Results.Result<Shop.EventDate>")]
     [InlineData(C4CodeRole.None, CodeTypeKind.Record, "Create(string text) : Result<Order>")]
     [InlineData(C4CodeRole.None, CodeTypeKind.Class, "Create(string text) : Result<EventDate>")]
     [InlineData(C4CodeRole.None, CodeTypeKind.Record, "Create(string text) : EventDate")]

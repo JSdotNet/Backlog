@@ -297,12 +297,16 @@ public sealed class SessionsPaneSchedulesTests
 
     // --- The schedules requirements, case by case ------------------------------------------
 
-    /// <summary>The pane with the Schedules page open, every row drawn.</summary>
+    /// <summary>The pane with the Schedules page open, every row drawn.
+    /// The header's button and the page are drawn before the pane's first read lands, so
+    /// the page shows its empty state until the register's answer arrives off the pool;
+    /// a check that finds a row at once then races that read. The page's content drops
+    /// <c>aria-busy</c> once the read is in, which is the signal waited for.</summary>
     private static IRenderedComponent<SessionsPane> OpenSchedules(BunitContext context)
     {
         var pane = context.Render<SessionsPane>();
         pane.WaitForElement("[data-testid='sessions-open-schedules']").Click();
-        pane.WaitForElement("[data-testid='schedules-page']");
+        pane.WaitForElement("[data-testid='schedules-page'] .schedules-page__content:not([aria-busy])");
 
         return pane;
     }
