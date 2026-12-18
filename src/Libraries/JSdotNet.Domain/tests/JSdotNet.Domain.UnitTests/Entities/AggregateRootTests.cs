@@ -43,7 +43,7 @@ public class AggregateRootTests
         book.Rename("First");
         book.Rename("Second");
 
-        var (events, cleared) = ((IAggregateRoot)book).DequeueEvents();
+        var (events, cleared) = ((IVersionedAggregateRoot)book).DequeueEvents();
 
         Assert.Equal([new Renamed("First"), new Renamed("Second")], events);
         Assert.Same(book, cleared);
@@ -55,9 +55,9 @@ public class AggregateRootTests
     {
         var book = new Book(Guid.NewGuid());
         book.Rename("First");
-        _ = ((IAggregateRoot)book).DequeueEvents();
+        _ = ((IVersionedAggregateRoot)book).DequeueEvents();
 
-        var (events, _) = ((IAggregateRoot)book).DequeueEvents();
+        var (events, _) = ((IVersionedAggregateRoot)book).DequeueEvents();
 
         Assert.Empty(events);
     }
@@ -67,7 +67,7 @@ public class AggregateRootTests
     {
         var book = new Book(Guid.NewGuid());
         book.Rename("First");
-        var (events, _) = ((IAggregateRoot)book).DequeueEvents();
+        var (events, _) = ((IVersionedAggregateRoot)book).DequeueEvents();
 
         book.Rename("Second");
 
@@ -88,7 +88,7 @@ public class AggregateRootTests
 
         book.ReadAt(7);
 
-        Assert.Equal(7u, ((IAggregateRoot)book).Version);
+        Assert.Equal(7u, ((IVersionedAggregateRoot)book).Version);
     }
 
     [Fact]

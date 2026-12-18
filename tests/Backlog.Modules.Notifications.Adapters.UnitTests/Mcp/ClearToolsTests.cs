@@ -1,7 +1,7 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 using Microsoft.Extensions.Time.Testing;
 

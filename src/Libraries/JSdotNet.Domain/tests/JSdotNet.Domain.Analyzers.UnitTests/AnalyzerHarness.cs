@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
-using JSdotNet.Domain.Results;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Results;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -7,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace JSdotNet.Domain.Analyzers.UnitTests;
 
 /// <summary>
-/// Compiles a source against JSdotNet.Domain and the running framework, fails on any
+/// Compiles a source against JSdotNet.Domain, JSdotNet.Results and the running framework, fails on any
 /// compiler error, and answers what one analyzer reports over it.
 /// </summary>
 internal static class AnalyzerHarness
@@ -15,6 +16,7 @@ internal static class AnalyzerHarness
     private static readonly Lazy<ImmutableArray<MetadataReference>> References = new(() =>
         ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
+            .Append(typeof(Rule).Assembly.Location)
             .Append(typeof(Result).Assembly.Location)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))

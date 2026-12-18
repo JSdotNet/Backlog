@@ -407,16 +407,16 @@ public sealed class NotificationsSettingsTests : IDisposable
     // Differs from RecordingNotifications: refuses every publish, as notifications switched off do.
     private sealed class RefusingNotifications : INotifications
     {
-        public Task<JSdotNet.Domain.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default) =>
-            Task.FromResult(JSdotNet.Domain.Results.Result.Failure<Guid>(NotificationsErrors.NotAvailable()));
+        public Task<JSdotNet.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Results.Result.Failure<Guid>(NotificationsErrors.NotAvailable()));
 
-        public Task<JSdotNet.Domain.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
+        public Task<JSdotNet.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<JSdotNet.Domain.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
+        public Task<JSdotNet.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<JSdotNet.Domain.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        public Task<JSdotNet.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
 }

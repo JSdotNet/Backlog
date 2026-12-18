@@ -9,7 +9,7 @@ public class ImmutabilityAnalyzerTests
         using System.Collections.Generic;
         using System.Collections.Immutable;
         using JSdotNet.Domain.Entities;
-        using JSdotNet.Domain.Results;
+        using JSdotNet.Results;
 
         public sealed record Booking : ImmutableAggregateRoot<Booking, int>
         {

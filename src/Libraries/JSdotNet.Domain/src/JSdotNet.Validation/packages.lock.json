@@ -17,6 +17,12 @@
         "contentHash": "TLEeeJXNv7WOG7sd11k+fPcfWiaUMO5rmP/IEacGuH9sT+XlOlFyjj/r9Ghrl7Zlod/QXx5I6g0drQ4hsPUVZA=="
       },
       "jsdotnet.domain": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Results": "[1.0.0, )"
+        }
+      },
+      "jsdotnet.results": {
         "type": "Project"
       }
     }

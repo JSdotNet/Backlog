@@ -3,7 +3,7 @@ using System.Security.Claims;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 using ModelContextProtocol;
 
@@ -101,6 +101,69 @@ public sealed class NeedsYouToolsTests
         Assert.Equal(mine.HeldUntil, narrowed.Questions[0].HeldUntil);
         Assert.False(narrowed.Questions[1].Held);
         Assert.Equal([published.Id], all.Questions.Select(question => question.Id));
+    }
+
+    /// <summary>Each question says which repository it belongs to, as the host places it, so a
+    /// caller can group them; one the host cannot place carries none, never a guess.</summary>
+    [Fact]
+    public async Task A_question_says_which_repository_it_belongs_to_when_the_host_knows()
+    {
+        var known = Question("Known?", Noon);
+        var unknown = Question("JSdotNet/Backlog or not?", Noon.AddMinutes(-1));
+        var reader = new PlacedQuestions(new Dictionary<Guid, string> { [known.Id] = "JSdotNet/Backlog" });
+        var tools = new NeedsYouTools(new FakeCentre(known, unknown), reader);
+
+        var all = await tools.ListNeedsYouAsync(cancellationToken: Cancellation);
+        var narrowed = await tools.ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
+
+        Assert.Equal([known.Id, unknown.Id], all.Questions.Select(question => question.Id));
+        Assert.Equal("JSdotNet/Backlog", all.Questions[0].Repository);
+        Assert.Null(all.Questions[1].Repository);
+        Assert.Equal("JSdotNet/Backlog", Assert.Single(narrowed.Questions).Repository);
+    }
+
+    [Fact]
+    public async Task A_held_question_says_which_repository_its_session_runs_in()
+    {
+        var mine = Held("sess-mine");
+        var reader = new PlacedQuestions(new Dictionary<Guid, string>()) { Sessions = { ["sess-mine"] = "JSdotNet/Backlog" } };
+        var tools = new NeedsYouTools(new FakeCentre(), reader, new FakeHeld(mine));
+
+        var narrowed = await tools.ListForAsync("jsdotnet/backlog", Manager, Cancellation);
+
+        var held = Assert.Single(narrowed.Questions);
+        Assert.True(held.Held);
+        Assert.Equal("JSdotNet/Backlog", held.Repository);
+    }
+
+    [Fact]
+    public async Task Without_a_reader_no_question_names_a_repository()
+    {
+        var question = Question("Merge it?", Noon);
+
+        var payload = await new NeedsYouTools(new FakeCentre(question)).ListNeedsYouAsync(cancellationToken: Cancellation);
+
+        Assert.Null(Assert.Single(payload.Questions).Repository);
+        var json = System.Text.Json.JsonSerializer.SerializeToElement(payload.Questions[0]);
+        Assert.False(json.TryGetProperty(nameof(NeedsYouPayload.Repository), out _));
+    }
+
+    /// <summary>A read that fails leaves that one question without a repository; the list still
+    /// answers, in its order, and a narrowed list leaves the question out as it did.</summary>
+    [Fact]
+    public async Task A_question_whose_repository_cannot_be_read_does_not_fail_the_list()
+    {
+        var known = Question("Known?", Noon);
+        var broken = Question("Broken?", Noon.AddMinutes(-1));
+        var reader = new PlacedQuestions(new Dictionary<Guid, string> { [known.Id] = "JSdotNet/Backlog" }) { Failing = { broken.Id } };
+        var tools = new NeedsYouTools(new FakeCentre(known, broken), reader);
+
+        var all = await tools.ListNeedsYouAsync(cancellationToken: Cancellation);
+        var narrowed = await tools.ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
+
+        Assert.Equal([known.Id, broken.Id], all.Questions.Select(question => question.Id));
+        Assert.Null(all.Questions[1].Repository);
+        Assert.Equal([known.Id], narrowed.Questions.Select(question => question.Id));
     }
 
     [Fact]
@@ -263,8 +326,12 @@ public sealed class NeedsYouToolsTests
     {
         public Dictionary<string, string> Sessions { get; } = new(StringComparer.Ordinal);
 
+        public HashSet<Guid> Failing { get; } = [];
+
         public Task<string?> RepositoryOfAsync(NotificationView question, CancellationToken cancellationToken = default) =>
-            Task.FromResult(placed.GetValueOrDefault(question.Id));
+            Failing.Contains(question.Id)
+                ? throw new InvalidOperationException("The source could not be read.")
+                : Task.FromResult(placed.GetValueOrDefault(question.Id));
 
         public Task<string?> RepositoryOfSessionAsync(string? sessionId, CancellationToken cancellationToken = default) =>
             Task.FromResult(sessionId is null ? null : Sessions.GetValueOrDefault(sessionId));

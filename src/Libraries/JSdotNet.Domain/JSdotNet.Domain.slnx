@@ -10,6 +10,8 @@
     <Project Path="src/JSdotNet.Domain/JSdotNet.Domain.csproj" />
     <Project Path="src/JSdotNet.Domain.Generators/JSdotNet.Domain.Generators.csproj" />
     <Project Path="src/JSdotNet.Domain.Testing/JSdotNet.Domain.Testing.csproj" />
+    <Project Path="src/JSdotNet.Results.Analyzers/JSdotNet.Results.Analyzers.csproj" />
+    <Project Path="src/JSdotNet.Results/JSdotNet.Results.csproj" />
     <Project Path="src/JSdotNet.Validation.Blazor/JSdotNet.Validation.Blazor.csproj" />
     <Project Path="src/JSdotNet.Validation/JSdotNet.Validation.csproj" />
   </Folder>
@@ -20,6 +22,8 @@
     <Project Path="tests/JSdotNet.Domain.Generators.UnitTests/JSdotNet.Domain.Generators.UnitTests.csproj" />
     <Project Path="tests/JSdotNet.Domain.Testing.UnitTests/JSdotNet.Domain.Testing.UnitTests.csproj" />
     <Project Path="tests/JSdotNet.Domain.UnitTests/JSdotNet.Domain.UnitTests.csproj" />
+    <Project Path="tests/JSdotNet.Results.Analyzers.UnitTests/JSdotNet.Results.Analyzers.UnitTests.csproj" />
+    <Project Path="tests/JSdotNet.Results.UnitTests/JSdotNet.Results.UnitTests.csproj" />
     <Project Path="tests/JSdotNet.Validation.UnitTests/JSdotNet.Validation.UnitTests.csproj" />
   </Folder>
 </Solution>

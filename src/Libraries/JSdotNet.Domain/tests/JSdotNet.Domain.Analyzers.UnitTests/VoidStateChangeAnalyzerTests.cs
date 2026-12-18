@@ -8,8 +8,8 @@ public class VoidStateChangeAnalyzerTests
     private const string Counter = """
         using System.Collections.Generic;
         using JSdotNet.Domain.Entities;
-        using JSdotNet.Domain.Results;
         using JSdotNet.Domain.Rules;
+        using JSdotNet.Results;
 
         public sealed record Counted(int Value) : IDomainEvent;
 
@@ -129,7 +129,7 @@ public class VoidStateChangeAnalyzerTests
 
     private const string Booking = """
         using JSdotNet.Domain.Entities;
-        using JSdotNet.Domain.Results;
+        using JSdotNet.Results;
 
         public sealed record Extended(int Nights) : IDomainEvent;
 
