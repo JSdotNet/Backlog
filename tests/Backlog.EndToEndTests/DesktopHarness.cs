@@ -202,21 +202,29 @@ internal sealed partial class DesktopHarness
         await ShowTasksAsync();
         await SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
         await SetQuickViewAsync("MyDay");
-
-        var all = Page.Locator("#status-filter-all");
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (await all.GetAttributeAsync("aria-checked") != "true") await all.ClickAsync();
-            },
-            async () => await all.GetAttributeAsync("aria-checked") == "true",
-            "the All status filter");
+        await ShowEveryStatusAsync();
 
         // The Completed fold is drawn with the list, a moment after the filters
         // settle; unfolding before it exists unfolds nothing.
         await Page.Locator("[data-task-id]").First.WaitForAsync(new LocatorWaitForOptions { Timeout = 15_000 });
         await Task.Delay(1_000);
         await ShowCompletedAsync();
+    }
+
+    /// <summary>Picks the All status. The List draws the plans bar, whose status
+    /// tabs are <c>flat-status-tab</c> (local ADR 0072 §1); the Board's chip bar
+    /// draws <c>#status-filter-all</c>. Only one bar is drawn at a time, so the
+    /// first of the two present is the one in force.</summary>
+    private Task ShowEveryStatusAsync()
+    {
+        var all = Page.Locator("[data-testid='flat-status-tab'][data-status=''], #status-filter-all").First;
+        return Interactive.RepeatAsync(
+            async () =>
+            {
+                if (await all.GetAttributeAsync("aria-checked") != "true") await all.ClickAsync();
+            },
+            async () => await all.GetAttributeAsync("aria-checked") == "true",
+            "the All status filter");
     }
 
     /// <summary>Picks a quick view above the list (Everything, MyDay, InTheQueue,
