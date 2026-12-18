@@ -3,7 +3,7 @@ using System.Security.Claims;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 using ModelContextProtocol;
 

@@ -1,22 +1,35 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The domain building blocks (local ADR 0079): the Result union, the entity
-    and aggregate bases, and the named rules. It depends on no package, so any
-    application can take it. Packable, but not published yet: moving this folder
-    to JSdotNet/app-defaults and publishing it is a later plan.
+    The domain building blocks (local ADR 0079): the entity and aggregate bases,
+    and the named rules. It depends on JSdotNet.Results alone, whose Result a rule
+    answers with, so any application can take it. Packable, but not published yet:
+    moving this folder to JSdotNet/app-defaults and publishing it is a later plan.
   -->
   <PropertyGroup>
     <RootNamespace>JSdotNet.Domain</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>JSdotNet.Domain</PackageId>
-    <Description>Result, entity and aggregate bases, and named domain rules whose violations come back as a Result coded by the rule id.</Description>
+    <Description>Entity and aggregate bases, and named domain rules whose violations come back as a JSdotNet.Results Result coded by the rule id.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!--
+    PrivateAssets leaves out analyzers, which NuGet holds back from a package's own
+    consumers by default: taking JSdotNet.Domain switches JSRES001-002 on as well.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\JSdotNet.Results\JSdotNet.Results.csproj"
+                      PrivateAssets="contentfiles;build" />
+    <ProjectReference Include="..\JSdotNet.Results.Analyzers\JSdotNet.Results.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
   </ItemGroup>
 
   <!--

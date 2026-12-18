@@ -216,9 +216,15 @@
         }
       },
       "jsdotnet.domain": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Results": "[1.0.0, )"
+        }
       },
       "jsdotnet.domain.generators": {
+        "type": "Project"
+      },
+      "jsdotnet.results": {
         "type": "Project"
       },
       "xunit.v3.extensibility.core": {

@@ -70,7 +70,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library" "Supporting"
             repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library" "Supporting"
             factory = component "Factory" "Each repository's committed factory configuration, read and checked and edited through pull requests, its autonomy record, and the delivery sequencer's answers, gates, ship flow and merge queue (local ADR 0081)." "Class Library, Razor Class Library"
-            sync = component "Sync Client" "Device pairing and the push and pull loops against the cloud service." "Class Library, Razor Class Library" "Generic"
             mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0073 §6)." "ASP.NET Core, Kestrel"
             components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
             workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"

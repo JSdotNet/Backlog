@@ -460,7 +460,10 @@
         }
       },
       "jsdotnet.domain": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Results": "[1.0.0, )"
+        }
       },
       "jsdotnet.domain.testing": {
         "type": "Project",
@@ -468,6 +471,9 @@
           "JSdotNet.Domain": "[1.0.0, )",
           "xunit.v3.extensibility.core": "[4.0.4, )"
         }
+      },
+      "jsdotnet.results": {
+        "type": "Project"
       },
       "Microsoft.Data.Sqlite": {
         "type": "CentralTransitive",

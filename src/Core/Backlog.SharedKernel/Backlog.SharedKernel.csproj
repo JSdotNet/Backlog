@@ -9,7 +9,8 @@
     <RootNamespace>Backlog.SharedKernel</RootNamespace>
   </PropertyGroup>
 
-  <!-- The Result union every module returns (local ADR 0079). -->
+  <!-- The domain building blocks, and through them JSdotNet.Results, whose Result union
+       every module returns (local ADR 0079). -->
   <ItemGroup>
     <ProjectReference Include="..\..\Libraries\JSdotNet.Domain\src\JSdotNet.Domain\JSdotNet.Domain.csproj" />
   </ItemGroup>

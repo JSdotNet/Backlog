@@ -1,6 +1,4 @@
-using JSdotNet.Domain.Results;
-
-namespace JSdotNet.Domain.UnitTests.Results;
+namespace JSdotNet.Results.UnitTests;
 
 /// <summary>
 /// The result union (app-defaults ADR 0005): the factories and conversions put

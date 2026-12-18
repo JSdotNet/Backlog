@@ -209,7 +209,7 @@ public sealed class WeeklyReviewSurfaceTests : IDisposable
             [],
             [],
             []);
-        _source.Answer = Result.Failure(JSdotNet.Domain.Results.Error.Validation("weekly_review.archive_refused", "The note was not moved."));
+        _source.Answer = Result.Failure(JSdotNet.Results.Error.Validation("weekly_review.archive_refused", "The note was not moved."));
 
         var review = Render();
         review.WaitForAssertion(() => Assert.NotEmpty(review.FindAll("[data-testid='weekly-review-next']")));

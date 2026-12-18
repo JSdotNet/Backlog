@@ -1,5 +1,6 @@
 using System.Reflection;
 using JSdotNet.Domain.Rules;
+using JSdotNet.Results;
 
 namespace JSdotNet.Domain.Testing;
 
@@ -9,7 +10,8 @@ namespace JSdotNet.Domain.Testing;
 /// </summary>
 public static class RuleCatalogs
 {
-    private static readonly string DomainAssemblyName = typeof(Rule).Assembly.GetName().Name!;
+    private static readonly string?[] LibraryAssemblyNames =
+        [typeof(Rule).Assembly.GetName().Name, typeof(Result).Assembly.GetName().Name];
 
     /// <summary>
     /// The rules <paramref name="assembly"/> declares, or <see langword="null"/> when it carries
@@ -44,7 +46,7 @@ public static class RuleCatalogs
     /// <summary>
     /// Finds the rule with <paramref name="ruleId"/> among the catalogs of
     /// <paramref name="testAssembly"/> and of every assembly it references that builds on
-    /// <c>JSdotNet.Domain</c>, directly or through another such assembly.
+    /// <c>JSdotNet.Domain</c> or <c>JSdotNet.Results</c>, directly or through another such assembly.
     /// </summary>
     /// <param name="ruleId">The rule id.</param>
     /// <param name="testAssembly">The assembly whose test proves the rule.</param>
@@ -76,7 +78,7 @@ public static class RuleCatalogs
 
             foreach (var reference in assembly.GetReferencedAssemblies())
             {
-                if (reference.Name == DomainAssemblyName || !seen.Add(reference.FullName))
+                if (LibraryAssemblyNames.Contains(reference.Name) || !seen.Add(reference.FullName))
                 {
                     continue;
                 }
@@ -91,8 +93,9 @@ public static class RuleCatalogs
                     continue;
                 }
 
-                // Only an assembly that builds on JSdotNet.Domain can declare a rule.
-                if (loaded.GetReferencedAssemblies().Any(name => name.Name == DomainAssemblyName))
+                // Only an assembly that builds on JSdotNet.Domain can declare a rule, but one that
+                // uses nothing but Result, as an endpoint does, can lead to it.
+                if (loaded.GetReferencedAssemblies().Any(name => LibraryAssemblyNames.Contains(name.Name)))
                 {
                     queue.Enqueue(loaded);
                 }

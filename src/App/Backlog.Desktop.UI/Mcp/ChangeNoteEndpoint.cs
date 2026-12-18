@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Adapters.Mcp;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 
 namespace Backlog.Desktop.UI.Mcp;
 

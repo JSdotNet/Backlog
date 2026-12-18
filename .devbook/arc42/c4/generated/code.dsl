@@ -20,6 +20,11 @@ image backlog.desktop.notifications backlog-desktop-notifications-code {
     mermaid code/backlog.desktop.notifications.mmd
 }
 
+image backlog.desktop.sync backlog-desktop-sync-code {
+    title "ConnectorAuthorization, ConnectorClient, ConnectorRefreshToken, Device, EnrolmentTicket, PairingCode"
+    mermaid code/backlog.desktop.sync.mmd
+}
+
 image backlog.desktop.work backlog-desktop-work-code {
     title "Goal, Impediment, RoadmapPlan, TaskItem"
     mermaid code/backlog.desktop.work.mmd

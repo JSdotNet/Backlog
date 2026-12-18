@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
-using JSdotNet.Domain.Results;
+using JSdotNet.Results;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace JSdotNet.Validation.Blazor;

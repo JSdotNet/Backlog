@@ -173,6 +173,31 @@ public sealed class LaneWalkerTests
     }
 
     [Fact]
+    public void A_clean_review_at_a_spent_budget_after_a_revise_goes_to_build_test_not_the_gate()
+    {
+        // v0.1.166 sent any outcome at a spent budget whose target the run had visited to the
+        // next gate, skipping Build & Test, Verify, Spec Check and Ready.
+        var (run, configuration) = Walk(SequencerFixtures.DefaultLanes, "feature", until: "personal-validation");
+        run.Decisions["personal-validation"] = new GateDecision("revise", null, null, null, "person", null, null, Now);
+        LaneWalker.Complete(run, configuration, "personal-validation", "revise", null, Facts(run), Now);
+
+        for (var round = 1; round <= 3; round++)
+        {
+            LaneWalker.Complete(run, configuration, "implement", "built", null, Facts(run), Now);
+            LaneWalker.Complete(run, configuration, "review", "blockers", null, Facts(run), Now);
+        }
+
+        LaneWalker.Complete(run, configuration, "implement", "built", null, Facts(run), Now);
+        var review = LaneWalker.Describe(run, configuration);
+        Assert.Equal("review", review["step"]!.GetValue<string>());
+        Assert.Equal(0, review["budgetLeft"]!.GetValue<int>());
+
+        LaneWalker.Complete(run, configuration, "review", "clean", null, Facts(run), Now);
+
+        Assert.Equal("build-test", run.Current);
+    }
+
+    [Fact]
     public void The_ready_checks_missing_spends_its_budget_and_once_spent_goes_on_by_ready()
     {
         var (run, configuration) = Walk(SequencerFixtures.DefaultLanes, "feature", until: "ready");
