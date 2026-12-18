@@ -52,6 +52,9 @@ enter the outbox. It serves the Notes editor and the capture sheet's photo.
   hand and drops everything else in EXIF.
 - **Why** — it is MIT-licensed with the Android and Windows natives in the
   package, so the MAUI head, the browser harness and the unit tests run one codec.
+  The package carries no Linux native, so the browser harness also references
+  `SkiaSharp.NativeAssets.Linux.NoDependencies` at SkiaSharp's version: the nightly
+  walks it on Linux, and without that native the first photo it saves fails.
 
 ## Android MediaRecorder
 

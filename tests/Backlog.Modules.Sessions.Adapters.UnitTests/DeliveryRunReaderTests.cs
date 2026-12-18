@@ -1,7 +1,4 @@
 using System.Globalization;
-using System.Runtime.Versioning;
-using System.Security.AccessControl;
-using System.Security.Principal;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sessions.Adapters.UnitTests;
@@ -763,22 +760,14 @@ public sealed class DeliveryRunReaderTests : IDisposable
 
         var locked = Directory.CreateDirectory(Path.Combine(_home, "orch-dashboard"));
 
-        DenyListing(locked);
-
-        try
+        using (ListingDenial.Deny(locked))
         {
-            ListingDenial.SkipUnlessItHolds(locked);
-
             var catalog = await ReadAsync();
 
             Assert.Equal(["orch-dashboard"], catalog.Unreadable);
 
             // The other dashboard is unaffected.
             Assert.Equal("flow-code", Assert.Single(catalog.Runs).SkillId);
-        }
-        finally
-        {
-            AllowListing(locked);
         }
     }
 
@@ -1024,32 +1013,6 @@ public sealed class DeliveryRunReaderTests : IDisposable
         File.WriteAllText(path, json);
 
         return path;
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static void DenyListing(DirectoryInfo folder)
-    {
-        var security = folder.GetAccessControl();
-
-        security.AddAccessRule(new FileSystemAccessRule(
-            WindowsIdentity.GetCurrent().User!,
-            FileSystemRights.ListDirectory,
-            AccessControlType.Deny));
-
-        folder.SetAccessControl(security);
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static void AllowListing(DirectoryInfo folder)
-    {
-        var security = folder.GetAccessControl();
-
-        security.RemoveAccessRule(new FileSystemAccessRule(
-            WindowsIdentity.GetCurrent().User!,
-            FileSystemRights.ListDirectory,
-            AccessControlType.Deny));
-
-        folder.SetAccessControl(security);
     }
 
     public void Dispose() => _temp.Dispose();

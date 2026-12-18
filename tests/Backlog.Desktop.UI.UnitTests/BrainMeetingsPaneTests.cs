@@ -49,7 +49,7 @@ public sealed class BrainMeetingsPaneTests
     {
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("Meetings", DevbookPaneBrainHarness.Tabs(component)));
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Meetings").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Meetings");
         component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='brain-meetings-reading']")));
         return component;
     }
@@ -293,7 +293,7 @@ public sealed class BrainMeetingsPaneTests
         await component.ClickAsync("[data-testid='brain-inbox-row'][data-path='_inbox/amsterdam/meeting 2026-12-01.md']");
         component.WaitForAssertion(() => Assert.Equal("_inbox/amsterdam/meeting 2026-12-01.md", PickedInQueue(component)));
 
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Meetings").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Meetings");
         component.WaitForAssertion(() => Assert.Equal(2, RowPaths(component).Count));
         await component.ClickAsync("[data-path='_inbox/meeting 2026-12-03.md']");
         await component.ClickAsync("[data-testid='brain-meetings-process']");
@@ -310,7 +310,7 @@ public sealed class BrainMeetingsPaneTests
 
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("Meetings", DevbookPaneBrainHarness.Tabs(component)));
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Meetings").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Meetings");
 
         component.WaitForAssertion(() => Assert.Contains("The disk went away.", Text(component, "brain-meetings-error"), StringComparison.Ordinal));
         Assert.Empty(component.FindAll("[data-testid='brain-meetings-reading']"));
@@ -329,7 +329,7 @@ public sealed class BrainMeetingsPaneTests
 
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("Meetings", DevbookPaneBrainHarness.Tabs(component)));
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Meetings").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Meetings");
         component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='brain-meetings-reading']")));
 
         await component.ClickAsync("[data-testid='brain-meetings-new']");

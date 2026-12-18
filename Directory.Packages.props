@@ -251,6 +251,14 @@
       the MAUI head, the browser harness and the unit tests run one codec.
     -->
     <PackageVersion Include="SkiaSharp" Version="4.158.0" />
+    <!--
+      SkiaSharp's Linux native, which SkiaSharp itself does not bring: without it
+      the browser harness on the nightly's Linux e2e job fails SkiaApi's type
+      initializer on the first photo it shrinks, and the capture sheet says
+      "Couldn't save it". No-dependencies, since the downscaler draws no text and
+      needs no fontconfig. Only the harness takes it; keep it on SkiaSharp's version.
+    -->
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
     <!--
       The Android push (local ADR 0039 §4): Firebase Cloud Messaging's token and

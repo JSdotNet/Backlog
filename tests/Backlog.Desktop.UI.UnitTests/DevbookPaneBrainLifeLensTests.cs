@@ -46,7 +46,7 @@ public sealed class DevbookPaneBrainLifeLensTests
         });
 
         // The other tab, under the same lens: its personal note is gone too.
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Areas").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Areas");
         component.WaitForAssertion(() => Assert.Empty(Files(component)));
 
         component.Find("[data-testid='brain-life-lens-all']").Click();

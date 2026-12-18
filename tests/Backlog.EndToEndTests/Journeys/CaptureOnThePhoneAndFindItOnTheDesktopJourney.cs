@@ -166,6 +166,11 @@ public sealed partial class CaptureOnThePhoneAndFindItOnTheDesktopJourney
                             {
                             }
 
+                            // The repository scope is the shared workspace's, and a test before
+                            // this one may leave a repository pressed; the phone's task is filed
+                            // against none, so the scope is cleared rather than assumed.
+                            await desktop.ClearScopeAsync();
+
                             return await ShowsAsync(desktop.TaskRow(today));
                         },
                         "the Today capture to reach the desktop's My Day"));

@@ -83,7 +83,7 @@ public sealed class BrainEventsPaneTests : IDisposable
     {
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("Events", DevbookPaneBrainHarness.Tabs(component)));
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Events").Click();
+        DevbookPaneBrainHarness.PressTab(component, "Events");
         component.WaitForAssertion(() =>
         {
             Assert.NotEmpty(component.FindAll("[data-testid='brain-events']"));
@@ -106,8 +106,8 @@ public sealed class BrainEventsPaneTests : IDisposable
     private static string Counts(IRenderedComponent<DevbookPane> component) =>
         $"{Text(component, "brain-events-count-sessions")}, {Text(component, "brain-events-count-notes")}, {Text(component, "brain-events-count-later")}";
 
-    private static void Pick(IRenderedComponent<DevbookPane> component, string chip) =>
-        component.Find($"[data-testid='brain-events-chip-{chip}']").Click();
+    private static Task PickAsync(IRenderedComponent<DevbookPane> component, string chip) =>
+        component.ClickAsync($"[data-testid='brain-events-chip-{chip}']");
 
     [Fact]
     public async Task The_events_tab_opens_on_the_newest_event_listing_each_by_title_and_date_range()
@@ -152,7 +152,7 @@ public sealed class BrainEventsPaneTests : IDisposable
         component.WaitForAssertion(() => Assert.Equal(["Techorama 2026 · 26–28 Oct 2026", "devdays-2025 · 20–21 May 2025", "No event · 2 Nov 2026"], Picker(component)));
         Assert.Equal(["Aspire in production"], Texts(component, "brain-events-slot-title"));
 
-        component.Find("[data-testid='brain-events-picker'] select").Change(string.Empty);
+        await component.ChangeAsync("[data-testid='brain-events-picker'] select", string.Empty);
         component.WaitForAssertion(() => Assert.Equal(["Loose"], Texts(component, "brain-events-slot-title")));
     }
 
@@ -170,7 +170,7 @@ public sealed class BrainEventsPaneTests : IDisposable
         var component = OpenEvents(harness);
         component.WaitForAssertion(() => Assert.Equal(4, Texts(component, "brain-events-slot").Count));
 
-        Pick(component, "later");
+        await PickAsync(component, "later");
 
         component.WaitForAssertion(() => Assert.Equal(["C"], Texts(component, "brain-events-slot-title")));
         Assert.Equal("Techorama 2026", Text(component, "brain-events-title"));
@@ -192,7 +192,7 @@ public sealed class BrainEventsPaneTests : IDisposable
         component.WaitForAssertion(() => Assert.Equal(["All 3", "With notes 2", "Watch later 1"], component.FindAll("[data-testid^='brain-events-chip-'][role='radio']").Select(chip => Squash(chip.TextContent))));
         Assert.Equal(["true", "false", "false"], component.FindAll("[data-testid^='brain-events-chip-'][role='radio']").Select(chip => chip.GetAttribute("aria-checked")));
 
-        Pick(component, "notes");
+        await PickAsync(component, "notes");
 
         component.WaitForAssertion(() => Assert.Equal(["A", "B"], Texts(component, "brain-events-slot-title")));
         Assert.Equal("true", component.Find("[data-testid='brain-events-chip-notes']").GetAttribute("aria-checked"));
@@ -213,7 +213,7 @@ public sealed class BrainEventsPaneTests : IDisposable
         component.WaitForAssertion(() => Assert.Equal(["Tuesday 27 October 2026", "No date"], Texts(component, "brain-events-day-name")));
         Assert.Equal(["Early", "Late", "Untimed", "Undated"], Texts(component, "brain-events-slot-title"));
 
-        Pick(component, "later");
+        await PickAsync(component, "later");
         component.WaitForAssertion(() => Assert.Equal("No sessions match", Text(component, "brain-events-no-sessions")));
         Assert.Empty(component.FindAll("[data-testid='brain-events-detail']"));
     }
@@ -275,7 +275,7 @@ public sealed class BrainEventsPaneTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='brain-events-session-page']"));
 
         // A chip that leaves the selected one out selects the first slot again.
-        Pick(component, "notes");
+        await PickAsync(component, "notes");
         component.WaitForAssertion(() => Assert.Equal("Aspire in production", Text(component, "brain-events-detail-title")));
     }
 
@@ -295,10 +295,10 @@ public sealed class BrainEventsPaneTests : IDisposable
         await component.ClickAsync("[data-testid='brain-events-slot'][data-path='resources/x/c.md']");
         component.WaitForAssertion(() => Assert.Equal("C", Text(component, "brain-events-detail-title")));
 
-        Pick(component, "notes");
+        await PickAsync(component, "notes");
         component.WaitForAssertion(() => Assert.Equal("B", Text(component, "brain-events-detail-title")));
 
-        Pick(component, "all");
+        await PickAsync(component, "all");
         component.WaitForAssertion(() => Assert.Equal(3, Texts(component, "brain-events-slot").Count));
         Assert.Equal("B", Text(component, "brain-events-detail-title"));
         Assert.Equal(["false", "true", "false"], component.FindAll("[data-testid='brain-events-slot']").Select(slot => slot.GetAttribute("aria-pressed")));
@@ -385,9 +385,9 @@ public sealed class BrainEventsPaneTests : IDisposable
         await component.ClickAsync("[data-testid='brain-events-photo']");
         // A link is the host's to open: an address handed to the system browser.
         Assert.Equal("_blank", component.Find("[data-testid='brain-events-session-page']").GetAttribute("target"));
-        Pick(component, "later");
+        await PickAsync(component, "later");
         await component.ClickAsync("[data-testid='brain-events-slot'][data-path='resources/x/b.md']");
-        Pick(component, "all");
+        await PickAsync(component, "all");
         component.WaitForAssertion(() => Assert.Equal(2, Texts(component, "brain-events-slot").Count));
 
         Assert.Single(_opened);

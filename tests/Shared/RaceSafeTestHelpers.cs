@@ -27,7 +27,8 @@ namespace Backlog.Tests;
 /// Linked by the projects that render a busy pane rather than from
 /// <c>tests/Directory.Build.props</c>, because it needs bUnit:
 /// <c>Backlog.Desktop.UI.UnitTests</c> and <c>Backlog.Modules.Sessions.UnitTests</c>, whose
-/// Sessions pane keeps landing renders from its sources' background raises.
+/// Sessions pane keeps landing renders from its sources' background raises, and
+/// <c>Backlog.Mobile.UI.UnitTests</c>, whose capture sheet redraws once more after a photo pick.
 /// </para>
 /// <para>
 /// A file a component writes is read through <see cref="ReadOrNull"/> inside a

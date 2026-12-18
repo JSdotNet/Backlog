@@ -30,6 +30,7 @@ public sealed class AnswerAnAgentsQuestionJourney
         try
         {
             await devices.PairAsync();
+            await devices.HideSettledAsync();
 
             await run.PartAsync("an-agents-question-waits-in-the-centre", async () =>
             {

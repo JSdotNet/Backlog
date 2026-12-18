@@ -110,6 +110,27 @@ internal sealed class PairedDevices : IAsyncDisposable
             },
             () => Centre.IsVisibleAsync(),
             "showing the notification centre");
+
+        // The repository scope is the shared workspace's, and a test before this one may
+        // leave a repository pressed (on the nightly's Linux job, `backlog`). An agent's
+        // question is about no repository, so the centre lists it outside that scope.
+        await Desktop.ClearScopeAsync();
+    }
+
+    /// <summary>Opens the centre and lets go of Show settled. The switch is remembered on the
+    /// desktop, so a walk that pressed it — this journey's last part does — leaves it pressed
+    /// for the next one.</summary>
+    public async Task HideSettledAsync()
+    {
+        await ShowCentreAsync();
+        var settled = Centre.GetByTestId("notification-centre-show-settled");
+        await Interactive.RepeatAsync(
+            async () =>
+            {
+                if (await settled.GetAttributeAsync("aria-pressed") != "false") await settled.ClickAsync();
+            },
+            async () => await settled.GetAttributeAsync("aria-pressed") == "false",
+            "letting go of Show settled");
     }
 
     /// <summary>Opens one notification on the phone, which pulls it on open.</summary>

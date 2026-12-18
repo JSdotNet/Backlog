@@ -83,6 +83,31 @@ public sealed class GhCliTransportTests
         Assert.False(await gh.Transport().IsAvailableAsync(TestContext.Current.CancellationToken));
     }
 
+    /// <summary>A workflow's <c>GITHUB_TOKEN</c> in <c>GH_TOKEN</c> authenticates as an
+    /// app installation, which GitHub refuses <c>GET /user</c> by naming the
+    /// integration: the credential works and reads the repository, it has no login.</summary>
+    [Fact]
+    public async Task A_cli_signed_in_with_an_installation_token_is_available_with_no_account()
+    {
+        using var gh = new GhStub()
+            .Answers("""{"message":"Resource not accessible by integration","status":"403"}""")
+            .Fails(1, "gh: Resource not accessible by integration (HTTP 403)");
+        var transport = gh.Transport();
+
+        Assert.True(await transport.IsAvailableAsync(TestContext.Current.CancellationToken));
+        Assert.Null(transport.Account);
+    }
+
+    /// <summary>Any other 403 — a rate limit, an SSO the token was not authorised
+    /// for — is a credential that cannot be used, as before.</summary>
+    [Fact]
+    public async Task Another_forbidden_answer_leaves_the_cli_unavailable()
+    {
+        using var gh = new GhStub().Fails(1, "gh: API rate limit exceeded for user ID 1. (HTTP 403)");
+
+        Assert.False(await gh.Transport().IsAvailableAsync(TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task An_answer_that_is_not_json_leaves_the_cli_unavailable()
     {

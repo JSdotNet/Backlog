@@ -63,7 +63,7 @@ public sealed class BrainPeoplePaneTests : IDisposable
     {
         var component = harness.RenderBrain();
         component.WaitForAssertion(() => Assert.Contains("People", DevbookPaneBrainHarness.Tabs(component)));
-        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "People").Click();
+        DevbookPaneBrainHarness.PressTab(component, "People");
         component.WaitForAssertion(() =>
         {
             Assert.NotEmpty(component.FindAll("[data-testid='brain-people']"));
@@ -212,7 +212,7 @@ public sealed class BrainPeoplePaneTests : IDisposable
 
         foreach (var (path, said) in new[] { ("_inbox/meeting 2026-12-02.md", "Inbox sync"), ("archive/processed/meeting 2026-12-01.md", "Old intake") })
         {
-            component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "People").Click();
+            DevbookPaneBrainHarness.PressTab(component, "People");
             component.WaitForAssertion(() => Assert.Equal("Met · 3", Text(component, "brain-people-met-heading")));
 
             await component.ClickAsync($"[data-testid='brain-people-met-row'][data-path='{path}']");
