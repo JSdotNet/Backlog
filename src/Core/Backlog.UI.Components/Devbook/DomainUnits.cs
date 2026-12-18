@@ -7,24 +7,19 @@ using Backlog.SharedKernel.Metadata;
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>
-/// One chapter of a <c>.domain</c> file as the Domain view reads it (local ADR
-/// 0047): its heading, the fields of its <c>meta</c> block it needs, the prose it
-/// holds itself, and the chapters beneath it.
+/// One chapter of a <c>.domain</c> file as the Domain view reads it (local ADR 0047):
+/// its heading, the <c>meta</c> fields it needs, its own prose, and the chapters beneath.
 /// </summary>
 /// <param name="Title">The heading as written.</param>
-/// <param name="Anchor">The heading's slug, GitHub's rule: what a reference to
-/// this chapter names after the <c>#</c>.</param>
+/// <param name="Anchor">The heading's GitHub slug: what a reference names after the <c>#</c>.</param>
 /// <param name="Level">The heading level, 2 for a <c>##</c>.</param>
-/// <param name="Type">The block's <c>type</c>, or <see langword="null"/> when it
-/// states none.</param>
+/// <param name="Type">The block's <c>type</c>, or <see langword="null"/> when it states none.</param>
 /// <param name="Related">The block's <c>related</c> entries as written.</param>
 /// <param name="Aliases">The block's <c>aliases</c> as written.</param>
-/// <param name="Prose">The chapter's own markdown: its body without its heading,
-/// its <c>meta</c> block or any <c>annotation</c> fence, and with every untyped
-/// sub-chapter kept in place — a sub-heading that states no <c>type</c> is part of
-/// the prose rather than a unit of its own.</param>
-/// <param name="Children">The typed chapters one level down, and the untyped ones
-/// too, so an event's <c>### Consumers</c> is reachable.</param>
+/// <param name="Prose">The chapter's markdown without its heading, <c>meta</c> block or
+/// <c>annotation</c> fences, every untyped sub-chapter kept in place as prose.</param>
+/// <param name="Children">The chapters one level down, typed and untyped, so an event's
+/// <c>### Consumers</c> is reachable.</param>
 public sealed record DomainChapter(
     string Title,
     string Anchor,
@@ -176,8 +171,7 @@ public sealed record DomainGuarantee(string Title, string Reference);
 public sealed record DomainTerm(string Title, string Summary);
 
 /// <summary>
-/// Reads the units of a <c>.domain</c> file for the Domain view (local ADR 0047
-/// §4–6). Pure: text in, records out, so the storybook draws the same pages from a
+/// Reads the units of a <c>.domain</c> file for the Domain view (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>). Pure: text in, records out, so the storybook draws the same pages from a
 /// sample string that the app draws from a repository.
 /// <para>
 /// Everything is read from what the chapters already say, as §5 decides: headings

@@ -8,13 +8,6 @@ namespace Backlog.Desktop.UI.Mcp;
 /// Which scope each served tool requires (local ADR 0058 §4), read off the channel's
 /// composed catalog (<see cref="BacklogMcpTools.Catalog"/>). Each module states its own tools'
 /// scopes in the set its adapters ship; this is where the scope policies and the step-up ask.
-/// <para>
-/// No tool requires <c>devbook:decide</c>: approving and accepting are not served over MCP at
-/// all (§7). <c>telemetry:write</c> has no tool: it guards a route. <c>inbox:capture</c> is
-/// <c>capture_to_inbox</c> alone — write-only, so the Inbox's reads and its archive are the
-/// backlog's <c>work:read</c> and <c>work:write</c>. <c>agents:grant</c> guards the granting
-/// tools, whose rules the host enforces beyond the scope.
-/// </para>
 /// </summary>
 public static class McpToolScopes
 {

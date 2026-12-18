@@ -112,34 +112,13 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     public static bool IsPersonalTabKey(string? tabKey) => DevbookTabKeys.IsPersonalTabKey(tabKey);
 
     /// <summary>
-    /// The rail over the personal devbook — the Brain (local ADR 0040 §2): one
-    /// root per tab its source answers (<see cref="IDevbookPersonalSource.Tabs"/>),
-    /// in that order, keyed <see cref="PersonalTabKey"/>, labelled with the tab's
-    /// label, each listing that folder's chapters.
-    /// <para>
-    /// With <paramref name="showHidden"/> on (Show hidden), the hidden tabs
-    /// (<see cref="IDevbookPersonalSource.HiddenTabs"/>) follow every other root,
-    /// and every tab lists its dot-entries too. Off, a dot-folder or dot-file — an
-    /// editor's or a sync client's own state — is not a chapter and is not listed.
-    /// </para>
-    /// <para>
-    /// Every node's <see cref="DevbookMenuNode.Path"/> is relative to the
-    /// devbook's root (<c>projects/plan.md</c>), the way its database names a
-    /// chapter, so a panel opens it against the one folder the source resolves
-    /// to. A tab whose folder is not there yet is a root that says so rather than
-    /// an error. With no folder set, or one that is not there, the tree is empty:
-    /// what to say about that is <see cref="IDevbookFolderSource.Resolve"/>'s
-    /// message, not a menu row.
-    /// </para>
-    /// <para>
-    /// No generated outline is read: a chapter's place in its tab is its name,
-    /// the same order the folder shows in any file browser.
-    /// </para>
-    /// <para>
-    /// With <paramref name="include"/> — the mode's note filter, the Brain's life
-    /// lens — a tab lists only the notes it keeps, by path from the root, and a
-    /// folder left with none of its notes is not listed; the tabs themselves stay.
-    /// </para>
+    /// The rail over the personal devbook, the Brain (local ADR 0040 §2): one root per tab
+    /// its source answers (<see cref="IDevbookPersonalSource.Tabs"/>), in that order, keyed
+    /// <see cref="PersonalTabKey"/>, each listing that folder's chapters by name, with paths
+    /// relative to the devbook's root. A tab whose folder is missing is a root that says so;
+    /// with no folder at all the tree is empty (<see cref="IDevbookFolderSource.Resolve"/>).
+    /// <paramref name="showHidden"/> adds the <see cref="IDevbookPersonalSource.HiddenTabs"/>
+    /// and dot-entries; <paramref name="include"/> keeps only the notes the mode's filter keeps.
     /// </summary>
     public async Task<DevbookMenuTree> LoadBrainAsync(
         IDevbookPersonalSource source,
@@ -221,7 +200,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         // A lens folder's sub-folder named like this area, then — on the Areas
         // tab — the rest of each lens folder: one row each, named after the lens
         // folder, keyed apart so `Work/projects/plan.md` never shares a key with
-        // `projects/plan.md` (local ADR 0076 §2).
+        // `projects/plan.md` (.devbook/domain/brain/domain.md#lens-folder).
         foreach (var group in tab.MergedFolders.Concat(tab.Groups))
         {
             if (!tree.DirectoryExists(Path.Combine(root, group.Folder))) continue;
@@ -232,7 +211,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         }
 
         // A collection's notes filed elsewhere, one row each, by the name on disk
-        // (local ADR 0076 §3).
+        // (.devbook/domain/brain/features.md#collections).
         if (tab.Chapters is { } chapters)
         {
             rows.AddRange(chapters
@@ -367,15 +346,9 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     }
 
     /// <summary>
-    /// The instruction files that live at the root, as leaves beside the folders.
-    ///
-    /// <para>Without these the menu offers three folders and nothing else, so
-    /// <c>CLAUDE.md</c> - which discovery reads and the loading comparison lists -
-    /// has no row to click. The names come from discovery rather than from a
-    /// second list here, because two lists is how a menu starts disagreeing with
-    /// what the panel beside it can open.</para>
-    /// <para>Last, after the folders: they are the structure, and a handful of
-    /// loose files reads as a footnote to it rather than as a peer.</para>
+    /// The instruction files that live at the root, as leaves after the folders, so
+    /// <c>CLAUDE.md</c> has a row. The names come from discovery, so the menu and the
+    /// panel beside it cannot disagree.
     /// </summary>
     private static void AddRootInstructionFiles(IDevbookFileTree tree, List<DevbookMenuNode> roots, string repositoryRoot, string areaKey)
     {
@@ -637,23 +610,11 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     internal static string AreaKey(string folderKey) => DevbookTabKeys.AreaKey(folderKey);
 
     /// <summary>
-    /// One level of the rail in reading order: the entries in the order the
-    /// folder convention reads them (<see cref="DevbookReadingConvention"/>, from
-    /// their names alone), then anything it did not place, in the order the rail
-    /// has always sorted them.
-    ///
-    /// <para>A directory the convention has no entry for keeps that sort alone —
-    /// which is <c>arc42</c>, whose numbered chapters sequence themselves, whose
-    /// <c>building-blocks</c> folder belongs at 05.5 and whose two record folders
-    /// belong at 09.5 and 11.5, and anything below a bounded
-    /// context. That is rung five of ADR 0004's ladder: no convention has to read
-    /// exactly as it did before there was one. A <c>_reading-order.json</c> is
-    /// never read (local ADR 0016).</para>
-    ///
-    /// <para>Except for its root document: <paramref name="rootDocument"/> —
-    /// <c>arc42/adr/README.md</c> — still opens such a directory, as the
-    /// database outline has it, and everything after it keeps the rail's
-    /// sort.</para>
+    /// One level of the rail in reading order: the entries in the order the folder
+    /// convention reads them (<see cref="DevbookReadingConvention"/>, from their names
+    /// alone), then anything it did not place, sorted as the rail sorts; a
+    /// <c>_reading-order.json</c> is never read (local ADR 0016).
+    /// <paramref name="rootDocument"/> still opens a directory the convention has no entry for.
     /// </summary>
     private static List<(string DiskPath, DevbookMenuNode Node)> Order(
         List<(string DiskPath, DevbookMenuNode Node)> entries,
@@ -694,16 +655,9 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     }
 
     /// <summary>
-    /// The rail's row labels, taking a chapter's real title from the generated
-    /// outline only where it still tells one row from another.
-    ///
-    /// <para>The outline knows that <c>dev-pc-management</c> is "Dev PC
-    /// Management", which a title-cased filename cannot say. It also knows that every document
-    /// inside a bounded context carries the context's own H1, so a rail that took
-    /// every title would replace six distinguishable rows with six called
-    /// "Inbox". A title is therefore adopted only when no sibling's title and no
-    /// sibling's filename label already claims it — whatever a level adopts, its
-    /// rows still tell each other apart.</para>
+    /// The rail's row labels, taking a chapter's title from the generated outline only
+    /// where no sibling's title or filename label already claims it: every document in a
+    /// bounded context carries the context's H1, so taking every title would blur the rows.
     /// </summary>
     private static IReadOnlyList<DevbookMenuNode> Label(
         List<(string DiskPath, DevbookMenuNode Node)> ordered,

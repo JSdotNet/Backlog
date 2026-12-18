@@ -8,15 +8,11 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Work.Adapters.Sqlite;
 
 /// <summary>
-/// The <c>tasks</c> table as the change journal reads and restores it (local ADR 0071 §2
-/// and §4). A task reads as its entry text, the same text the pane and <c>read_item</c>
-/// show, so the two sides compare as a person reads an entry.
-/// <para>
-/// A task is rebuilt from its before-image and saved through <see cref="ITaskRepository"/>
-/// — the store the app writes through, so the pane and the sync hear it — after
-/// <see cref="Tasks.DomainModels.TaskItem.Supersede"/> stamps it later than the version
-/// it replaces. One the change set created is tombstoned, so the deletion travels.
-/// </para>
+/// The <c>tasks</c> table as the change journal reads and restores it (local ADR 0071 §2 and §4).
+/// A task reads as its entry text, the text the pane and <c>read_item</c> show. A restore saves the
+/// before-image through <see cref="ITaskRepository"/> after
+/// <see cref="Tasks.DomainModels.TaskItem.Supersede"/> stamps it later than the version it
+/// replaces; a task the change set created is tombstoned, so the deletion travels.
 /// </summary>
 public sealed class TaskJournalledKind(ITaskRepository tasks) : SqliteJournalledKind
 {

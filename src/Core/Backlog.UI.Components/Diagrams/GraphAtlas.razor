@@ -188,8 +188,8 @@
     /// row to it, so the list's tab stop and the spotlight follow. A selection
     /// cleared leaves the active row where it was, unspotlit: closing a sheet
     /// returns the focus to that row, and the list must still be on it. An active
-    /// row the nodes no longer hold is dropped, so a later scope that brings the
-    /// id back does not bring the old row back with it.</summary>
+    /// row missing from the nodes is dropped, so a later scope that brings the
+    /// id back does not restore that row as active.</summary>
     protected override void OnParametersSet()
     {
         if (_activeId is { } active && Nodes.All(node => !string.Equals(node.Id, active, StringComparison.Ordinal)))

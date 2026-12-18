@@ -12,34 +12,15 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Work.Adapters.Sqlite;
 
 /// <summary>
-/// An <see cref="ITaskRepository"/> that follows a folder somebody can move.
-/// <para>
-/// The desktop lets you point the app at a different workspace root while it is
-/// running. Handlers should not have to know that, and the container cannot
-/// re-resolve a singleton on a settings change, so the current root is read per
-/// call and the underlying repository is rebuilt only when it actually changes.
-/// </para>
-/// <para>
-/// It is also where a local write is announced. This is the repository every
-/// head registers, so every write on the machine - a person's edit, a drag, an
-/// import, and the sync merge applying another device's document - passes
-/// through <see cref="SaveAsync"/> here, which makes it the one place a
-/// <see cref="ITaskChangeSignal"/> can be raised without a handler being
-/// forgotten. The merge silences the signal around its own writes; see that
-/// interface for why. Raised after the write and never before it, so a listener
-/// that reads the store on the signal finds the row already there.
-/// </para>
-/// <para>
-/// For the same reason it is where a task's end reaches Notifications
-/// (<c>.devbook/domain/notifications/domain.md#subject</c>): a write that takes a task
-/// into Done or Archived, or deletes it, closes every notification about that task with
-/// <see cref="TaskNotificationSubjects.EndedReason"/> — a person's tick, an MCP
-/// <c>transition</c>, and a tick another device made that the sync merge applies alike.
-/// Only the step into the end counts, read off the stored row before the write, so saving a
-/// task that was already done closes nothing and a task that comes back reopens nothing.
-/// The close comes after the write and never fails it.
-/// </para>
+/// An <see cref="ITaskRepository"/> that follows a workspace root somebody can move while the app
+/// runs. Every head registers it, so every write on the machine, the sync merge's included, passes
+/// through <see cref="SaveAsync"/>: it raises <see cref="ITaskChangeSignal"/> after the write, and
+/// closes every notification about a task whose write steps it into Done or Archived, or deletes
+/// it, with <see cref="TaskNotificationSubjects.EndedReason"/>; that close never fails the write.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.md#subject
+/// The container cannot re-resolve a singleton on a settings change, so the root is read per call
+/// and the underlying repository is rebuilt only when it changes.</remarks>
 public sealed partial class RootedSqliteTaskRepository(
     Func<string> currentRootDirectory,
     ITaskChangeSignal? changes = null,

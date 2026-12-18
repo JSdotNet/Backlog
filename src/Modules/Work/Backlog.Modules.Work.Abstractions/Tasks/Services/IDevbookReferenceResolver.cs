@@ -3,25 +3,13 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
-/// PORT — what a task's Devbook references point at right now, and what a person
-/// could point one at.
-/// <para>
-/// A task stores its references as text (<see cref="DataTransferObjects.TaskItemDto.DevbookReferences"/>)
-/// and never asks whether they exist: a reference outlives a rename of the chapter
-/// it names, and showing it as broken is the reader's answer to that. This is the
-/// reader. Tasks does not own the Devbook and a Tasks screen may not reference
-/// Devbook's published surface
-/// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>),
-/// so it asks here and an infrastructure adapter that can see both contexts
-/// answers — the shape <see cref="IRoadmapTagSource"/> and
-/// <see cref="IRepositoryDirectory"/> take for the same reason.
-/// </para>
-/// <para>
-/// Neither method throws for a reference it cannot place. A malformed or missing
-/// one is an ordinary answer with a <see cref="DevbookReferenceState"/> saying so,
-/// because a list of chips with one broken link in it should still draw.
-/// </para>
+/// PORT — what a task's Devbook references (<see cref="DataTransferObjects.TaskItemDto.DevbookReferences"/>)
+/// point at right now, and what a person could point one at. Neither method throws
+/// for a reference it cannot place: a <see cref="DevbookReferenceState"/> says so.
 /// </summary>
+/// <remarks>A port, because a Tasks screen may not reference Devbook's published surface
+/// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>);
+/// an adapter that sees both contexts answers.</remarks>
 public interface IDevbookReferenceResolver
 {
     /// <summary>
@@ -47,16 +35,12 @@ public interface IDevbookReferenceResolver
 
 /// <summary>What one stored reference points at.</summary>
 /// <param name="Reference">The reference exactly as it was asked about.</param>
-/// <param name="Path">Its page, repository-relative with <c>/</c> separators — the
-/// reference itself when it could not be read.</param>
+/// <param name="Path">Its page, repository-relative with <c>/</c> separators; the reference itself when unreadable.</param>
 /// <param name="Anchor">Its heading slug, or null for a whole page.</param>
 /// <param name="State">What was found.</param>
-/// <param name="Title">The heading's text for a chapter, else the page's title,
-/// else the reference — always something a chip can show.</param>
-/// <param name="Status">The chapter's <c>meta</c> status for a
-/// <see cref="DevbookReferenceState.Chapter"/>; null otherwise.</param>
-/// <param name="Folder">The devbook folder it lies in (<c>domain</c>,
-/// <c>arc42</c>, …), or null when it lies in none.</param>
+/// <param name="Title">The heading's text, else the page's title, else the reference; never empty.</param>
+/// <param name="Status">The chapter's <c>meta</c> status for a <see cref="DevbookReferenceState.Chapter"/>; null otherwise.</param>
+/// <param name="Folder">The devbook folder it lies in (<c>domain</c>, <c>arc42</c>, …), or null for none.</param>
 public sealed record ResolvedDevbookReference(
     string Reference,
     string Path,
@@ -122,12 +106,10 @@ public sealed record ResolvedDevbookReference(
 }
 
 /// <summary>One part of a journey and how its last run went.</summary>
-/// <param name="Reference">The part as a reference would name it:
-/// <c>&lt;scenarios file&gt;#&lt;anchor&gt;</c> — anchors are unique in a scenarios file.</param>
+/// <param name="Reference">The part as a reference names it: <c>&lt;scenarios file&gt;#&lt;anchor&gt;</c>.</param>
 /// <param name="PagePath">The scenarios file the journey is in, repository-relative.</param>
 /// <param name="PageTitle">The journey's heading.</param>
-/// <param name="Stem">The journey's anchor: the last segment of its run folder, and
-/// the name a run's evidence is filed under.</param>
+/// <param name="Stem">The journey's anchor, which names its run folder and evidence.</param>
 /// <param name="Anchor">The part's heading slug.</param>
 /// <param name="Title">The part's heading as the scenarios file writes it.</param>
 /// <param name="State">The part's state against its journey's last run.</param>

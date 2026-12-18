@@ -1,32 +1,14 @@
 namespace Backlog.UI.Components.Feedback;
 
 /// <summary>
-/// The state behind a <see cref="SaveIndicator"/> on a surface that auto-saves:
-/// <see cref="SaveState.Saving"/> while edits are still arriving, and
-/// <see cref="SaveState.Saved"/> once they have stopped for long enough to be
-/// written.
+/// The state behind a <see cref="SaveIndicator"/> on a surface that auto-saves, one instance
+/// per thing being saved: <see cref="Touch"/> for a keystroke restarts the delay,
+/// <see cref="SaveNowAsync"/> for a discrete change saves at once
+/// (.devbook/design/interaction-guidelines.md#save-timing-and-debounce).
 /// </summary>
-/// <remarks>
-/// <para>
-/// One instance per thing being saved. <see cref="Touch"/> is what a keystroke
-/// calls: it restarts the delay, and the save runs once the delay has passed with
-/// no further touch. <see cref="SaveNowAsync"/> is what a discrete change calls —
-/// a checkbox, a pick from a list — because there is nothing to wait for.
-/// </para>
-/// <para>
-/// A host binds <see cref="State"/> to the indicator and re-renders on
-/// <see cref="StateChanged"/>; in a component that is
-/// <c>_save.StateChanged += () => InvokeAsync(StateHasChanged)</c>. Not
-/// thread-safe: it is meant to be driven from one renderer's synchronisation
-/// context, which is where every event handler already runs.
-/// </para>
-/// <para>
-/// A save that throws leaves the state at <see cref="SaveState.Failed"/>. The
-/// debounced path has nobody awaiting it, so the state is the only place that
-/// failure can be reported; the immediate path reports it there too and then
-/// rethrows to its caller.
-/// </para>
-/// </remarks>
+/// <remarks>Not thread-safe: drive it from one renderer's synchronisation context. A save
+/// that throws leaves <see cref="SaveState.Failed"/>, the only report the unawaited debounced
+/// path has; the immediate path also rethrows.</remarks>
 public sealed class DebouncedSave : IDisposable
 {
     private readonly TimeSpan _delay;
@@ -97,7 +79,7 @@ public sealed class DebouncedSave : IDisposable
 
     /// <summary>Cancels a save still waiting on its delay, or queued behind one
     /// that is writing. One already writing is not stopped — its write is in the
-    /// store's hands — but it no longer reports. Nothing here waits on a save, so
+    /// store's hands — but it stops reporting. Nothing here waits on a save, so
     /// disposing from inside one cannot deadlock.</summary>
     public void Dispose()
     {

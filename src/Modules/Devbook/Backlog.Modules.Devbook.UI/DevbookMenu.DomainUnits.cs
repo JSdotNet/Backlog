@@ -1,38 +1,13 @@
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// A bounded context listed by unit, as the Domain view reads it (local ADR
-/// 0047, "The menu follows the reading order" and "A split file is a child of its
-/// kind").
-/// <para>
-/// The kinds come first, in the devbook reading order, each one row: Domain,
-/// Actors, Features, Skills, Requirements, Model. A split file
-/// <c>&lt;kind&gt;.&lt;name&gt;.md</c> is a child of its kind's row, and each further
-/// dot nests it one level deeper — <c>features.producten.budgetbeheer.md</c> under
-/// <c>features.producten.md</c>. A kind, or a split, with no file of its own is a
-/// row that only opens its children. The files shown on another page draw no
-/// row: <c>domain*.invariants.md</c> is Always true and <c>dependencies.md</c> is
-/// the neighbours atop its context's page (a <c>*.demo.html</c> never reaches the
-/// menu, which lists Markdown only). The <c>assets</c> folder draws no row either:
-/// it holds the images the chapters show, not a page, and the board draws none.
-/// Every other page — a legacy <c>flow.md</c> among them, since devbook contract
-/// 37 retired it — and every folder, follows the kinds in the order the rail has
-/// always given them.
-/// </para>
-/// <para>
-/// A kind's row is labelled by its base file's heading — Fincent's
-/// <c>actors.md</c> is "Actoren" — and counts the
-/// rows under it. A heading that only repeats the context's name, as every
-/// chapter of an unsplit Backlog context does, says nothing about the kind, so
-/// that row keeps the kind's own name, as it does with no database.
-/// </para>
-/// <para>
-/// Derived from the file names alone, as the rest of the rail is. A split row is
-/// labelled by its heading as the devbook database outline recorded it, and by
-/// its last name segment, sentence-cased, where there is no database or the
-/// chapter moved since it was built — the menu never opens a chapter to find one.
-/// </para>
+/// A bounded context listed by unit, as the Domain view reads it (local ADR 0047): the
+/// kinds first in reading order, a split file <c>&lt;kind&gt;.&lt;name&gt;.md</c> nested under
+/// its kind's row, a kind's row labelled by its base file's heading unless that only
+/// repeats the context's name. Files shown on another page and the <c>assets</c> folder
+/// draw no row. Derived from file names alone; the menu never opens a chapter.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-split-file-is-a-child-of-its-kinds-row</remarks>
 public sealed partial class DevbookMenu
 {
     /// <summary>The kinds a context is read by, in reading order, with the label

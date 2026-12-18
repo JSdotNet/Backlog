@@ -8,22 +8,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// The Remote connector card on Settings › MCP server (local ADR 0058 §8): the claude.ai
-/// connector's client id and redirect URI, where its secret stands, and Create, Replace
-/// and Revoke over <see cref="IRemoteConnector"/>.
-/// <para>
-/// A partial of its own because the card's state is self-contained and the page's file is
-/// long enough already. The port is read off the service provider rather than injected: a
-/// host with no sync client still renders the page, and the card says so.
-/// </para>
-/// <para>
-/// The desktop keeps nothing of the connector (local ADR 0030): a secret just created lives
-/// in <see cref="_connectorSecret"/> until Done, a revoke, a replacement or the page going
-/// away, and is never logged or written anywhere. Leaving the page while a Create or Replace
-/// is on its way cancels the call; if the service minted the secret anyway, it is lost with
-/// the page - the service keeps only its hash - and the person creates another.
-/// </para>
+/// The Remote connector card on Settings › MCP server: the claude.ai connector's client id
+/// and redirect URI, where its secret stands, and Create, Replace and Revoke over
+/// <see cref="IRemoteConnector"/>. A secret just created lives only in
+/// <see cref="_connectorSecret"/> until Done, a revoke, a replacement or the page going away.
+/// The port is resolved, not injected: a host with no sync client still renders the page.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §8</remarks>
 public partial class McpServerSettingsPage
 {
     /// <summary>The card with the claude.ai connector - one of the page's

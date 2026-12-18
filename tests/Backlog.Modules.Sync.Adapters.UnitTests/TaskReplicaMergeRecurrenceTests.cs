@@ -122,7 +122,7 @@ public sealed class TaskReplicaMergeRecurrenceTests
 
     /// <summary>An untick arriving after the spawn leaves the successor in place,
     /// as the desktop's own untick does: unticking clears the day and nothing
-    /// else (<c>.devbook/domain/tasks/domain.md#completed</c>).</summary>
+    /// else (<c>.devbook/domain/work/domain.md#completed</c>).</summary>
     [Fact]
     public async Task An_untick_after_the_spawn_leaves_the_successor_in_place()
     {

@@ -6,19 +6,12 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 /// <summary>
-/// How an attachment request the phone writes travels on the task feed: one document per
-/// request, under the request's own id, with the kind token <c>event-attachment-request</c> and
-/// <c>{requestId, eventId, noteId, noteTitle}</c> as its text
-/// (<c>.devbook/domain/events/domain.md#attachment-request</c>). A command, not a note or an
-/// event: a desktop applies it through Events and then retires it with a tombstone, on the terms
-/// an impediment edit is retired by (<see cref="PhoneRequestTombstone"/>, local ADR 0035 §8).
-/// <para>
-/// The one place its text is written and read (guideline ADR 0014): the phone writes the
-/// document with <see cref="ToChange"/> and the desktop reads it with <see cref="ToRequest"/>.
-/// The kind token is a literal the phone's folds duplicate to skip it; persisted on every
-/// replica, so never renamed.
-/// </para>
+/// The one place an attachment request's document on the task feed is written and read: the phone
+/// writes it with <see cref="ToChange"/>, under the request's own id; a desktop reads it with
+/// <see cref="ToRequest"/>, applies it through Events and retires it with a tombstone
+/// (<see cref="PhoneRequestTombstone"/>).
 /// </summary>
+/// <remarks>Term: .devbook/domain/events/domain.md#attachment-request</remarks>
 public static class EventAttachmentReplicaDocuments
 {
     /// <summary>The kind token an attachment request carries.</summary>

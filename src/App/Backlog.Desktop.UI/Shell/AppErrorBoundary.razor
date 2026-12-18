@@ -100,19 +100,9 @@ else
     /// <summary>
     /// The navigation escape the design asks for beside the retry.
     /// <para>
-    /// Home first and recover second — and "second" means after the router has
-    /// actually swapped the body, not after <c>NavigateTo</c> returns. In a live
-    /// circuit the location changes on the far side of a browser round trip,
-    /// and a recovery made before that re-renders the body the layout still
-    /// holds: the page that just failed, which fails again, and the reader who
-    /// asked for Home is looking at the same error over a changed address bar.
-    /// Measured in the harness before this waited. So the recovery is armed here
-    /// and fired by <see cref="RecoverOnceNavigated"/>, which the router's own
-    /// handler runs ahead of because it subscribed first.
-    /// </para>
-    /// <para>
-    /// Already at Home, there may be no location change to wait for, and the
-    /// retry is the same thing anyway.
+    /// Home first, and recover only once the router has swapped the body: a recovery made
+    /// before that re-renders the failed page. So it is armed here and fired by
+    /// <see cref="RecoverOnceNavigated"/>. Already at Home, it is the retry.
     /// </para>
     /// </summary>
     private void GoHome()

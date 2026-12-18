@@ -9,15 +9,11 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
 /// The Sessions context's <see cref="IProjectManagerDigest"/> (local ADR 0080 §2–§3): one
-/// <c>project_manager_digest</c> row per thing a project manager's tick did — an answer, a gate
-/// decided or passed to the person, a steer, a review verdict with its pull request, head commit
-/// and merge order, a follow-up — keyed by its repository and when, in the same <c>backlog.db</c>
-/// the session requests live in. This machine's; nothing replicates it.
+/// <c>project_manager_digest</c> row per thing a project manager's tick did, keyed by its
+/// repository and when, in <c>backlog.db</c>. This machine's; nothing replicates it.
 /// <para>
-/// The table is this context's, created by idempotent <c>IF NOT EXISTS</c> DDL on any open the
-/// file is not yet stamped for, the verdict's columns added to a table that already has rows
-/// (local ADR 0003, 0006). A row is written once and never changed. It is read by instant, so the
-/// person's local day is a range of <c>at</c>; <c>day</c> keeps the local day it was written on.
+/// Created and widened by additive DDL (local ADR 0006). A row is written once and never
+/// changed; it is read by instant, and <c>day</c> keeps the local day it was written on.
 /// </para>
 /// </summary>
 public sealed class SqliteProjectManagerDigest : IProjectManagerDigest

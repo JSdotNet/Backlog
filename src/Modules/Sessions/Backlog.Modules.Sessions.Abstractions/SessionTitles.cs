@@ -79,17 +79,10 @@ public sealed record SessionTitleReading(
     string Raw);
 
 /// <summary>
-/// Reading a session's title for its purpose and plan. A pure function over the
-/// title it is given; see <c>.devbook/domain/sessions/domain.session-log.md#session-title-reading</c>
-/// for the grammar.
-/// <para>
-/// Prefixes are uppercase only, so a sentence that happens to open "Plan: …" stays
-/// Other. The skill-written shapes are the ones
-/// <c>plugins/backlog-desktop/skills/execute-plan/assets/handoff.md</c> and
-/// <c>import-plan/assets/backlog-import-grammar.md#step-numbers</c> own; an unnumbered
-/// <c>tag - title</c> is indistinguishable from an ordinary title and is not read.
-/// </para>
+/// Reading a session's title for its purpose and plan: a pure function over the title
+/// it is given.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#session-title-reading</remarks>
 public static class SessionTitles
 {
     /// <summary>

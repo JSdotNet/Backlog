@@ -10,22 +10,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Desktop.UI.PullRequests;
 
 /// <summary>
-/// The Sessions context's pull request activity, as the desktop reads it through
-/// Repositories' contract (<see cref="IPullRequests"/>, local ADR 0042), telling
-/// Notifications when a pull request a notification can be about ends
-/// (<c>.devbook/domain/notifications/domain.md#subject</c>, <c>sessions / pull-request</c>).
-/// <para>
-/// Here rather than in <c>Backlog.Modules.Sessions.Adapters</c> because this is where the
-/// pull-request contract and the session list meet: the session card reads each linked pull
-/// request by number (<see cref="SessionPullRequestStatuses"/>), and a reading that finds
-/// it merged or closed is the end, which closes every notification about it with
+/// Tells Notifications when a session's pull request, read through Repositories' contract
+/// (<see cref="IPullRequests"/>, local ADR 0042), ends
+/// (<c>.devbook/domain/notifications/domain.md#subject</c>, <c>sessions / pull-request</c>):
+/// a read finding it merged or closed closes every notification about it, once per process, with
 /// <see cref="SessionNotificationSubjects.PullRequestMergedReason"/> or
-/// <see cref="SessionNotificationSubjects.PullRequestClosedReason"/>, as the reading found
-/// it — once per process, since the card reads it again on every render. It also answers
-/// <see cref="ISessionPullRequestStates"/> — which the Sessions subject probe asks at startup
-/// and while a validation question is open, and a run's gate asks before its question is
-/// published — with the same read by number, through the contract's one cache.
-/// </para>
+/// <see cref="SessionNotificationSubjects.PullRequestClosedReason"/>. It also answers
+/// <see cref="ISessionPullRequestStates"/> with the same read by number, through the one cache.
 /// </summary>
 /// <param name="pullRequests">The contract, resolved per call; null reads nothing.</param>
 public sealed partial class PullRequestSubjects(

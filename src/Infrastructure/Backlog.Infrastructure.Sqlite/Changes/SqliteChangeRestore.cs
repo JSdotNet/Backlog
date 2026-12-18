@@ -4,31 +4,14 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
-/// Restores a change set (local ADR 0071 §4) over the database in one folder: walks
-/// its revisions newest first and writes each document back as a new, later save.
-/// <para>
-/// <b>A conflict is decided per document.</b> A document whose stamp no longer matches
-/// the <c>after_updated_at</c> the change set left was changed since; it is kept as it
-/// is unless the person chose to restore it anyway. The check runs again as each
-/// document is written, and a task save is itself conditional on the version it was
-/// read at, so a write that lands between the check and the save is kept too.
-/// </para>
-/// <para>
-/// <b>Otherwise the prior document comes back, stamped now,</b> through the
-/// <see cref="SqliteJournalledKind"/> its owner registered for its kind — a task through
-/// the store the app writes, so the pane and the sync hear it; a goal, an impediment or
-/// the roadmap plan as its prior stored document verbatim; an inbox item and a knowledge
-/// event through their own repositories. What each kind does with a document the change
-/// set created is the owner's: tombstoned where it has a tombstone, kept where it has
-/// none, and the plan says which. A devbook subject state or a remark — JSON files
-/// outside this database — goes back through the <see cref="IJournalledDocumentStore"/>
-/// that keeps its kind. A kind nobody registered is kept.
-/// </para>
-/// <para>
-/// The restore is a change set of its own, actor <see cref="ChangeActor.Person"/>,
-/// labelled "Restore of &lt;label&gt;", and the restored change set's
-/// <c>undone_by</c> points at it once it wrote anything.
-/// </para>
+/// Restores a change set (local ADR 0071 §4) over the database in one folder: walks its
+/// revisions newest first and writes each document back as a new, later save through the
+/// <see cref="SqliteJournalledKind"/> or <see cref="IJournalledDocumentStore"/> its owner
+/// registered; a kind nobody registered is kept. A document whose stamp does not match the
+/// <c>after_updated_at</c> left is kept unless the person chose to restore it anyway, a check
+/// repeated at each write. The restore is a change set of its own, actor
+/// <see cref="ChangeActor.Person"/>, labelled "Restore of &lt;label&gt;", and the restored
+/// change set's <c>undone_by</c> points at it once it wrote anything.
 /// </summary>
 public sealed class SqliteChangeRestore : IChangeRestore
 {

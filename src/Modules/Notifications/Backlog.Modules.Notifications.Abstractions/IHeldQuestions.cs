@@ -3,12 +3,10 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// PORT — the questions Backlog holds for a project manager first (local ADR 0080 §3): a
-/// session's waiting question that is not yet published to the person, one per question of a
-/// dialog. A project manager reads them beside the published ones through <c>list_needs_you</c>
-/// narrowed to its repository, and answers one through <c>answer_question</c>; once published,
-/// a question is the notification centre's and no longer held. The host answers it from the
-/// Sessions context's question relay; a host without one holds nothing.
+/// PORT — the questions Backlog holds for a project manager first (local ADR 0080 §3), one per
+/// question of a dialog, read through <c>list_needs_you</c> and answered through
+/// <c>answer_question</c>. Once published a question is the centre's and not held any more. A
+/// host without the Sessions question relay holds nothing.
 /// </summary>
 public interface IHeldQuestions
 {
@@ -29,8 +27,7 @@ public interface IHeldQuestions
         CancellationToken cancellationToken = default);
 }
 
-/// <summary>One question Backlog holds for a project manager, shaped as the notification it
-/// becomes once the hold ends.</summary>
+/// <summary>One held question, shaped as the notification it becomes once the hold ends.</summary>
 /// <param name="Id">The id <c>answer_question</c> takes.</param>
 /// <param name="SessionId">The Claude session that asked, which names its repository.</param>
 /// <param name="Title">Its one-line title.</param>

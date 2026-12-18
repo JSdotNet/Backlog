@@ -1,16 +1,10 @@
 namespace Backlog.Mobile.UI.Services;
 
 /// <summary>
-/// Where a talk note's photos and files come from. Two implementations, one per
-/// host, the way <see cref="ISpeechTranscriber"/> has two: the MAUI head asks
-/// Android's camera and pickers, and the browser harness renders
-/// <c>&lt;InputFile&gt;</c> elements Playwright can hand a fixture to.
-/// <para>
-/// Nothing here throws for the ordinary outcomes. A person who backs out of a
-/// picker gets <see cref="AttachmentPick.None"/>, and a camera the platform
-/// refused gets <see cref="AttachmentPick.Failed"/> with a sentence for the
-/// screen.
-/// </para>
+/// Where a talk note's photos and files come from: Android's camera and pickers in the MAUI
+/// head, <c>&lt;InputFile&gt;</c> elements in the browser harness. Never throws for an
+/// ordinary outcome: backing out is <see cref="AttachmentPick.None"/>, a refused camera
+/// <see cref="AttachmentPick.Failed"/> with a sentence for the screen.
 /// </summary>
 public interface IAttachmentPicker
 {

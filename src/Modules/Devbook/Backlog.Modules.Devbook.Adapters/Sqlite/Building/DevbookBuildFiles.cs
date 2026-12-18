@@ -78,19 +78,13 @@ internal static class DevbookBuildFiles
     }
 
     /// <summary>
-    /// One directory's entries: plain files and plain directories. A link of
-    /// either kind — a symbolic link, a junction — is neither, as it is to Node's
-    /// <c>Dirent</c>. A directory that cannot be read has no entries.
+    /// One directory's entries: plain files and plain directories; a symbolic link or
+    /// junction is neither, as to Node's <c>Dirent</c>. A directory that cannot be read
+    /// has no entries.
     /// <para>
-    /// With <paramref name="placeholders"/> — the walk of a profile that reads cloud
-    /// placeholders, such as the Brain's — a link is told by
-    /// its target rather than by the reparse-point attribute, because a synced
-    /// folder's placeholders carry that attribute too: under OneDrive's Files
-    /// On-Demand every file and folder is a cloud-file reparse point, cloud only
-    /// or not, and skipping them all would leave a Brain kept in OneDrive with
-    /// nothing to index. A repository's walk keeps skipping every reparse point,
-    /// as Node's <c>Dirent</c> does, so the two writers still agree on a clone
-    /// that happens to sit in a synced or virtualized folder.
+    /// With <paramref name="placeholders"/> (the Brain's walk) a link is told by its
+    /// target, since every OneDrive placeholder is a reparse point too; a repository's
+    /// walk skips every reparse point, as Node does, so the two writers agree.
     /// </para>
     /// </summary>
     public static IEnumerable<(string Name, bool IsDirectory)> Entries(string repositoryRoot, string relative, bool placeholders = false)
@@ -113,16 +107,9 @@ internal static class DevbookBuildFiles
     }
 
     /// <summary>
-    /// Whether the file is a cloud-only placeholder: listed on this machine but
-    /// with its content still in the cloud, so reading it would download it.
-    /// <para>
-    /// Such a file is indexed by its name alone — a node, an outline row — and
-    /// not read: a build that opened every placeholder of a synced Brain would
-    /// download the whole folder behind the person's back. Once the sync client
-    /// hydrates it, the attributes change, the inputs fingerprint with them
-    /// (<see cref="DevbookDatabaseBuilder.IsCurrent(string, string, DevbookCorpusProfile)"/>),
-    /// and the next build reads its <c>meta</c> and its text.
-    /// </para>
+    /// Whether the file is a cloud-only placeholder: listed here, its content still in
+    /// the cloud. Indexed by name alone, so a build never downloads a synced Brain; once
+    /// hydrated its attributes change the inputs fingerprint and the next build reads it.
     /// </summary>
     public static bool IsCloudOnly(string repositoryRoot, string relative)
     {

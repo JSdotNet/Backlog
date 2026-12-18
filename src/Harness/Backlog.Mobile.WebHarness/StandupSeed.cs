@@ -12,19 +12,13 @@ using Backlog.SharedKernel;
 namespace Backlog.Mobile.WebHarness;
 
 /// <summary>
-/// A stand-up for the browser harness to show without a desktop that has goals on: three
-/// goals, four impediments — three open and one resolved last week — a stand-up context
-/// with the pull requests' statuses and a pace, and the synced tasks the goals count, all
-/// dated from today so Finished and Planned always have something in them
-/// (<c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>).
-/// <para>
-/// Written straight into the phone's Goals and task views, in the shapes a desktop's
-/// documents fold into, and only while the Goals view holds no goal: a real pull later
-/// folds over the rows by the usual last-write-wins, and a harness that already has goals is
-/// left alone. Harness only, and only while <c>Harness:SeedStandup</c> is on. It writes
-/// before anything reads the views, because both projections read their rows once.
-/// </para>
+/// A stand-up for the browser harness to show without a desktop: three goals, four
+/// impediments (one resolved last week), a stand-up context and the synced tasks the goals
+/// count, dated from today. Written straight into the phone's Goals and task views, only while
+/// the Goals view holds no goal and <c>Harness:SeedStandup</c> is on, so a real pull later folds
+/// over them. It writes before anything reads the views, because both projections read once.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/features.goals.md#goals-on-the-phone</remarks>
 internal static class StandupSeed
 {
     private const string Repository = "JSdotNet/Backlog";

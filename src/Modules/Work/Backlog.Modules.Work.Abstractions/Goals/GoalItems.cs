@@ -23,31 +23,13 @@ public enum GoalItemState
 public sealed record GoalItem(GoalsTaskDto? Task, PullRequestRefDto? PullRequest, GoalItemState State, DateOnly? DoneOn);
 
 /// <summary>
-/// Counts a goal's items from the current state of its work — the rules of
-/// <c>.devbook/domain/work/domain.goal.md#goal-progress</c> and <c>#done</c>, each item once:
-/// <list type="bullet">
-/// <item>an attached plan counts each entry its roadmap item gathers by tag — the slugs
-/// <see cref="GoalsTaskDto.PlanTags"/> carries — in any repository,
-/// except an entry another goal holds directly as a task, which counts in that goal
-/// (<c>#goal-assignment</c>);</item>
-/// <item>an attached task counts 1, and the pull requests it links ride along and do not
-/// count again;</item>
-/// <item>an attached pull request counts 1, unless a task the goal counts links it;</item>
-/// <item>a task attached directly and also an entry of an attached plan counts once.</item>
-/// </list>
+/// Counts a goal's items, each once, from the current state of its work, and says where each
+/// open item stands. A plan's entries are gathered by <see cref="GoalsTaskDto.PlanTags"/>.
 /// <para>
-/// A task is done when its status is Done, or when it links pull requests and every one
-/// is merged; a pull request when it is merged. An open item is blocked when its task is
-/// marked blocked, doing when its task is in progress or its pull request is open or a
-/// draft, and to do otherwise. The day an item was done is the day its task was
-/// completed, or the day its last pull request merged.
-/// </para>
-/// <para>
-/// Pure, over the published <see cref="GoalDto"/>, and in the module's published surface so
-/// every head counts alike: the desktop over what Tasks and GitHub answered, the phone over
-/// what the task feed carried (local ADR 0035 §8).
+/// Pure and published so every head counts alike, the desktop and the phone (local ADR 0035 §8).
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.goal.md#goal-progress and .devbook/domain/work/domain.md#delivered</remarks>
 public static class GoalItems
 {
     /// <summary>What a reading of <paramref name="goals"/> has to ask Tasks for: every
@@ -127,7 +109,7 @@ public static class GoalItems
     /// <summary>
     /// Each item <paramref name="goal"/> counts, once, with where it stands: its counted
     /// tasks first, then the attached pull requests no counted task links. A task id no
-    /// answer has is a task that no longer lives, and is not counted; a pull request with
+    /// answer has is a task that is gone, and is not counted; a pull request with
     /// no answer reads as not merged.
     /// </summary>
     public static IReadOnlyList<GoalItem> Items(

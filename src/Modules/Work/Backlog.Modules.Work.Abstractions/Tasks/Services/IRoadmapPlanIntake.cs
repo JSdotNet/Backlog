@@ -4,17 +4,11 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
 /// Where Import hands the <c>plan</c> entries of a document once its task entries are
-/// down (ADR 0013, ruling 3).
+/// down (local ADR 0013).
 /// <para>
-/// A port on the task side rather than a reference to the plan side, the
-/// shape <see cref="IRoadmapTagSource"/> takes in the other direction: Import
-/// asks its own port, and an infrastructure adapter that may see both sides
-/// answers it by calling the plan side's own import command. Nothing of the parser's
-/// crosses — the request is plain values.
-/// </para>
-/// <para>
-/// A person pressing Import is a person changing the plan, so this is a command
-/// carried across, not an event Roadmap reacts to.
+/// A port on the task side, as <see cref="IRoadmapTagSource"/> is the other way; an adapter that
+/// sees both sides calls the plan side's import command. A command, not an event: pressing
+/// Import changes the plan.
 /// </para>
 /// </summary>
 public interface IRoadmapPlanIntake

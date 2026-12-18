@@ -695,9 +695,9 @@ hatch rows are the Backlog pane's, which hosts these controls in `Backlog.Module
   Every block is rendered except the one holding the caret, which opens as its
   own source; lines no block claims show as a labelled raw passthrough. Undo and
   redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y and the Edit menu) cover the whole
-  document, not the open block. Typing is grouped per word, ticks and joins are
-  steps of their own, and the newest 500 steps are kept until the host sets a
-  new document.
+  document, not the open block. Where one step ends is in
+  [Undo and History](../design/interaction-guidelines.md#undo-and-history). The
+  newest 500 steps are kept until the host sets a new document.
 - **Document surface:** the header also carries what a reader does to the file
   (copy, edit, compare). It carries the file's own `meta` record too, with the
   status beside the name, where it stays while the body moves

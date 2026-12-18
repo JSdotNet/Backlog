@@ -1230,8 +1230,8 @@ else
     /// Listening or Holding — or it went quiet with its process seen alive. The register
     /// keeps every dispatcher that ever checked in, so an old one reads Not running after a
     /// restart; its card then offers no Cancel requests, since the requests are the live
-    /// dispatcher's to claim and start. A quiet entry whose session the list no longer
-    /// holds reads Stalled for ever, and is not taken for a live one.
+    /// dispatcher's to claim and start. A quiet entry whose session the list does not
+    /// hold reads Stalled for ever, and is not taken for a live one.
     /// </summary>
     private bool AnotherDispatcherRuns(LoopSessionReading? loop) =>
         _loops.Values.Any(other =>
@@ -2071,7 +2071,7 @@ else
                 var otherCosts = await PricingOf(other);
 
                 // A refresh cleared the cache and re-read the runs while this waited;
-                // the comparison it was for is no longer on screen.
+                // the comparison it was for has left the screen.
                 if (_disposed || generation != _statusGeneration) return null;
 
                 priced.Add(new PricedDeliveryRun(other, otherCosts));
@@ -2784,7 +2784,7 @@ else
     /// <summary>
     /// A re-read can lose the environment the list was narrowed to. Left in place, the
     /// select would read "All machines" over a list narrowed to nothing; widening back
-    /// out is the honest reset. The same for a plan the new reading no longer names.
+    /// out is the honest reset. The same for a plan the new reading does not name.
     /// </summary>
     private void ResetVanishedChoices()
     {
@@ -2994,7 +2994,7 @@ else
     }
 
     /// <summary>Picks a row; a failed loop command belongs to the loop it was set on, so
-    /// it goes with the selection. A pressed row is no longer a pin a full read drops.</summary>
+    /// it goes with the selection.</summary>
     private void Select(SessionRow row)
     {
         _selectedKey = row.Key;

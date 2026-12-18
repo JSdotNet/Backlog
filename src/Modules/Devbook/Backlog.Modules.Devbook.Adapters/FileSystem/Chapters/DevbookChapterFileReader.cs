@@ -1,16 +1,9 @@
 namespace Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 
 /// <summary>
-/// How a panel's chapter comes off disk: <see cref="File.ReadAllTextAsync(string, CancellationToken)"/>,
-/// and nothing else in any host.
-/// <para>
-/// A seam, and only a seam. A panel starts a chapter read on every parameter
-/// set, so reads overlap whenever the selection moves while a file is still
-/// being read, and they can finish out of order. On a fast disk they almost never
-/// do, which is exactly why a test needs to hold one: registering a subclass is
-/// how it makes the older read finish last on purpose. No host registers one, so
-/// a panel falls back to <see cref="Disk"/>.
-/// </para>
+/// How a panel's chapter comes off disk: <see cref="File.ReadAllTextAsync(string, CancellationToken)"/>.
+/// A test seam only: a subclass lets a test make an older read finish last; no host
+/// registers one, so a panel falls back to <see cref="Disk"/>.
 /// </summary>
 internal class DevbookChapterFileReader
 {

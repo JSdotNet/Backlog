@@ -4,12 +4,8 @@ namespace Backlog.Mobile.UI.Services;
 /// Something another app handed to Backlog: a link, a note, a video.
 /// </summary>
 /// <remarks>
-/// Android sends a share as two loose extras — the text and an optional subject
-/// — and neither is a draft on its own. YouTube is the case that makes this
-/// worth a type: it puts the video title in the subject and the link in the
-/// text, so a screen that read only one of them would show a bare URL or a title
-/// with nothing to open. <see cref="Draft"/> is the one line of text a share is
-/// worth, decided here rather than in each screen that shows one.
+/// A type because Android sends a share as two loose extras — YouTube puts the title in the
+/// subject and the link in the text — and <see cref="Draft"/> decides the one line once.
 /// </remarks>
 /// <param name="Text">The shared text, trimmed. Usually a link.</param>
 /// <param name="Subject">The sending app's title for it, or <c>null</c> when it sent none.</param>
@@ -75,33 +71,17 @@ public enum ShareTarget
 /// Content shared into the app from elsewhere, as the screens see it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// There are two implementations behind this and they are not interchangeable at
-/// runtime: an Android <c>ACTION_SEND</c> intent cannot be delivered to a
-/// browser, and the browser harness has no intents to receive. Each host
-/// registers the one it can honour, so <see cref="SharedContentCapture"/> — the
-/// one subscriber, which turns each share into a capture — is the same code in
-/// the emulator, on a device, and under Playwright.
-/// </para>
-/// <para>
-/// Delivery is push-based <em>and</em> buffered, and the buffer is the reason
-/// this is not a plain event. A share <em>launches</em> the Android activity: the
-/// intent is read in <c>OnCreate</c>, long before the <c>BlazorWebView</c> has
-/// built the layout that starts the subscriber. An event with no subscriber yet
-/// would drop precisely the payload the person just shared, so
-/// <see cref="Subscribe"/> replays the last unconsumed one instead.
-/// </para>
+/// Each host registers the implementation it can honour. Buffered, not a plain event: a share
+/// launches the Android activity long before the layout starts the subscriber, so
+/// <see cref="Subscribe"/> replays the last unconsumed share.
 /// </remarks>
 public interface ISharedContentReceiver
 {
     /// <summary>
     /// Asks to be told about shares, starting with one that is already waiting.
     /// </summary>
-    /// <remarks>
-    /// The callback runs on whichever thread published — the Android main thread,
-    /// or the caller's own thread during the replay — so a subscriber marshals to
-    /// the renderer before touching state.
-    /// </remarks>
+    /// <remarks>The callback runs on whichever thread published, so a subscriber marshals to
+    /// the renderer before touching state.</remarks>
     /// <param name="onShared">Called once per share, and once immediately when a
     /// payload was buffered before this subscription existed.</param>
     /// <returns>Disposed to stop listening.</returns>

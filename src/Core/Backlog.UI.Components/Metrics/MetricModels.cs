@@ -143,16 +143,9 @@ public sealed record MetricSeries(string Name, IReadOnlyList<MetricPoint> Points
 /// <summary>
 /// One input to a score, and how much of the score it is allowed to be worth.
 /// </summary>
-/// <remarks>
-/// <para><c>Max</c> is what counts as full marks for this input, so the component
-/// normalises to 0..1 before the weight applies. Without it a score would be
-/// dominated by whichever input happens to be counted in the largest units —
-/// lines of code would bury pull requests every time.</para>
-/// <para>A score is only ever as trustworthy as its inputs are visible, which is
-/// why this type exists at all rather than a bare number: <c>MetricScore</c> shows
-/// the composition, so a reader who disagrees with the score can see which weight
-/// to argue with.</para>
-/// </remarks>
+/// <remarks><c>Max</c> is full marks for this input, so it normalises to 0..1 before the
+/// weight applies and no input dominates by its units. <c>MetricScore</c> shows the
+/// composition, so a reader can see which weight to argue with.</remarks>
 public sealed record MetricScoreComponent(string Label, decimal Value, decimal Max, decimal Weight = 1m)
 {
     /// <summary>This input as 0..1, clamped: an input past full marks does not earn
@@ -175,12 +168,8 @@ public sealed record MetricBand(string Name, decimal Floor);
 /// one a reader has to guess the meaning of.</param>
 /// <param name="Of">The figure for a row, by that row's name — the same key the grid
 /// already matches its cells on. Null leaves the cell blank.</param>
-/// <remarks>
-/// The figure is always the caller's arithmetic. A grid cannot know whether its rows are
-/// summable — peaks are not, durations are, counts of distinct things are neither — so a
-/// total worked out here would be right for one caller and quietly wrong for the next.
-/// What the grid owns is the column: its heading, a cell per row, and the alignment.
-/// </remarks>
+/// <remarks>The figure is always the caller's arithmetic: only the caller knows whether
+/// its rows are summable. The grid owns the heading, a cell per row and the alignment.</remarks>
 public sealed record MetricTotal(string Heading, Func<string, string?> Of);
 
 /// <summary>

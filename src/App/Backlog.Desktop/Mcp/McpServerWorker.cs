@@ -25,50 +25,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Desktop.Mcp;
 
 /// <summary>
-/// The loopback listener local ADR 0012 §1 decided: a Streamable HTTP MCP
-/// endpoint the desktop application serves from inside its own process, on
-/// <c>127.0.0.1</c> and nothing else.
-/// <para>
-/// A plain object whose constructor queues the listener's build and bind,
-/// on a thread pool thread rather than its own, instead of an
-/// <c>IHostedService</c>, and shaped on <c>TaskSyncWorker</c> deliberately —
-/// §2 names it as the pattern. The reasoning is that worker's own: "There is no
-/// hosted service anywhere in this repository because there is nowhere for one
-/// to start: a <c>BackgroundService</c> would be started by the generic host
-/// behind the browser harness and never by the MAUI desktop head." Something
-/// both heads can resolve after <c>Build()</c> starts in both. That is also why
-/// nothing here is asynchronous at the edges — it is not started, it is
-/// constructed.
-/// </para>
-/// <para>
-/// <b>The web harness does not use this class</b>, and that is the arrangement
-/// rather than an omission. The harness already has a Kestrel pipeline, so it
-/// maps the same endpoint onto it with <c>MapMcp()</c>; what both hosts share is
-/// <see cref="BacklogMcpServerRegistration.AddBacklogMcpServer"/>, which is the
-/// tools and the feature gates. The two things this class adds — a listener of
-/// its own, and the <c>Origin</c> and bearer-token checks in front of it — are
-/// exactly the two the harness must not have: Aspire owns the harness's port, it
-/// binds <c>localhost:0</c>, and the harness is not the installed app.
-/// </para>
-/// <para>
-/// <b>Two containers.</b> The MAUI head's services are not the listener's: a
-/// <c>WebApplication</c> builds a container of its own for Kestrel, routing and
-/// the MCP session. §2 forbids that container from composing a second
-/// <c>ITaskItems</c> or opening a second SQLite connection — "a second
-/// composition would be a second <c>Changed</c> graph the panes do not listen to
-/// and a second connection the sync loops do not know" — so it composes none of
-/// them and forwards instead. See <see cref="BridgeToDesktopContainer"/>.
-/// </para>
-/// <para>
-/// <b>Pop-out pages.</b> The listener also serves <c>/window/{surfaceId}</c> as an
-/// interactive server page for Claude Desktop's browser pane (local ADR 0043 §7),
-/// with the files it loads; see <see cref="SurfaceWindowPages"/>. A page renders this
-/// head's panes, so the bridge forwards everything the head composed, one desktop
-/// scope per circuit. A page carries no bearer token: it is held to the
-/// <c>Origin</c> check, a loopback <c>Host</c> and the cookie its link token was
-/// exchanged for (<see cref="WindowLinkTokens"/>).
-/// </para>
+/// The loopback Streamable HTTP MCP listener the desktop head serves from inside its own
+/// process, on <c>127.0.0.1</c> only (local ADR 0012 §1), and the pop-out pages at
+/// <c>/window/{surfaceId}</c> beside it (local ADR 0043 §7, <see cref="SurfaceWindowPages"/>).
 /// </summary>
+/// <remarks>
+/// Constructed rather than hosted, like <c>TaskSyncWorker</c> (local ADR 0012 §2). The web
+/// harness maps the same endpoint with <c>MapMcp()</c> and has neither this listener nor its
+/// checks (local ADR 0058 §9). See <see cref="BridgeToDesktopContainer"/> for the two containers.
+/// </remarks>
 public sealed partial class McpServerWorker : IDisposable
 {
     /// <summary>Where the endpoint is served from, under the listener's address.
@@ -117,39 +82,21 @@ public sealed partial class McpServerWorker : IDisposable
     /// <summary>
     /// The listener this worker currently means to have: the port it was asked
     /// for, and the host once the chain has built it.
-    /// <para>
-    /// A slot rather than the host itself because the host is no longer built
-    /// where the decision is made. <see cref="ApplyGates"/> runs on the thread
-    /// that raised the event - the one drawing the first window, or the Settings
-    /// screen a port was typed into - and composing a <c>WebApplication</c> there
-    /// is Kestrel, routing, the MCP server and the bridge into the head's
-    /// container, all before a pixel is drawn. So the decision records a slot
-    /// under <see cref="_gate"/>, and <see cref="TransitionAsync"/> builds the
-    /// host into it on the chain, off that thread.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// A slot, not the host: building a <c>WebApplication</c> on the thread that raised the
+    /// event would hold up a screen, so <see cref="TransitionAsync"/> builds it on the chain.
+    /// </remarks>
     private Listener? _listener;
 
     /// <summary>
-    /// Every start and every release this worker has queued, in order, as one
-    /// chain.
-    /// <para>
-    /// The chain is what makes a change of the port safe to do twice in a
-    /// second. Releasing a listener means disposing its host, which blocks until
-    /// Kestrel has closed the socket; starting one means binding that same port.
-    /// Run concurrently, the second change's start meets the first change's release
-    /// still holding 5757 and reports a collision with itself — and this server
-    /// does not retry on another port. Chained, the release is always finished
-    /// before the next bind begins, and <see cref="_listener"/> — assigned under
-    /// <see cref="_gate"/> before anything is queued — is never two listeners or
-    /// one that has already been let go.
-    /// </para>
-    /// <para>
-    /// Continued on <see cref="TaskScheduler.Default"/> on purpose: that is what
-    /// takes the release off the thread that raised the event, which may be the
-    /// one drawing a screen.
-    /// </para>
+    /// Every start and every release this worker has queued, in order, as one chain.
     /// </summary>
+    /// <remarks>
+    /// Chained so a release always finishes before the next bind of the same port begins;
+    /// run concurrently, a quick second port change collides with itself. Continued on
+    /// <see cref="TaskScheduler.Default"/> to keep the release off a screen's thread.
+    /// </remarks>
     private Task _pending = Task.CompletedTask;
 
     private bool _disposed;
@@ -222,16 +169,9 @@ public sealed partial class McpServerWorker : IDisposable
 
     /// <summary>
     /// Why the listener is not running, or null when it is or was never asked
-    /// to be.
-    /// <para>
-    /// The overwhelmingly likely value is a port already in use, and local ADR
-    /// 0012 is explicit about what happens then: "a collision at start is
-    /// reported on the row, not retried on another port, because every
-    /// registration names the port". A listener that moved to 5758 by itself
-    /// would be a server no <c>.mcp.json</c> in the world points at, reporting
-    /// success.
-    /// </para>
+    /// to be — most often a port already in use.
     /// </summary>
+    /// <remarks>A collision is reported, never retried on another port (local ADR 0012 §1).</remarks>
     public string? LastError { get; private set; }
 
     /// <summary>Where the endpoint is, for a settings screen to show beside the
@@ -291,7 +231,7 @@ public sealed partial class McpServerWorker : IDisposable
         // see ApplyGates - because there the thread being blocked may be drawing
         // a screen, and the app carries on afterwards.
         // A slot whose host the chain has not built yet has nothing to release
-        // here: the chain finds it is no longer the current one and lets the host
+        // here: the chain finds it is not the current one any more and lets the host
         // go itself, which the drain below waits for.
         if (listener?.App is { } app) Release(app);
 
@@ -313,25 +253,12 @@ public sealed partial class McpServerWorker : IDisposable
     }
 
     /// <summary>
-    /// Tries the configured port again after a bind that failed — the Settings
-    /// page's Retry, for the person who has just closed whatever held the port.
-    /// <para>
-    /// Not a second way to start: it does nothing while a listener is current,
-    /// running or still being built, and nothing once the worker is disposed. A
-    /// listener that is running is left alone for the reason <see cref="ApplyGates"/>
-    /// gives — a click is no reason to drop a session mid-call. Only the state a
-    /// failure leaves behind, no slot at all, is one this can act on, and then it
-    /// queues the start on <see cref="_pending"/> exactly as a port change does, so
-    /// it never builds or binds on the thread that clicked.
-    /// </para>
-    /// <para>
-    /// The same port, never another: §1's "not retried on another port" is about
-    /// which port, not about how many times. <see cref="LastError"/> is cleared
-    /// as the attempt is queued, so a screen can say it is trying instead of
-    /// going on showing the last failure as if nothing had happened; a second
-    /// failure sets the same sentence again.
-    /// </para>
+    /// Tries the configured port again after a bind that failed — the Settings page's
+    /// Retry. Does nothing while a listener is current or once the worker is disposed;
+    /// otherwise clears <see cref="LastError"/> and queues the start on <see cref="_pending"/>
+    /// as a port change does.
     /// </summary>
+    /// <remarks>Always the same port, never another (local ADR 0012 §1).</remarks>
     public void Retry()
     {
         lock (_gate)
@@ -350,44 +277,23 @@ public sealed partial class McpServerWorker : IDisposable
 
     /// <summary>
     /// Stops a listener and gives its port back.
-    /// <para>
-    /// Through <see cref="IDisposable"/> because <see cref="WebApplication"/>
-    /// implements <see cref="IHost"/> explicitly and has no <c>Dispose</c> of
-    /// its own to call. Synchronous on purpose: disposing the host disposes
-    /// Kestrel, and Kestrel closes its listening socket before it returns — so
-    /// when this method ends, the port is free. The asynchronous form would let
-    /// a relaunch seconds later meet the previous process still holding 5757,
-    /// and this server does not retry on another port; it would report a
-    /// collision with itself and stop.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// Through <see cref="IDisposable"/> because <see cref="WebApplication"/> implements
+    /// <see cref="IHost"/> explicitly. Synchronous on purpose: Kestrel closes its socket before
+    /// <c>Dispose</c> returns, so a relaunch never meets its own process holding the port.
+    /// </remarks>
     private static void Release(WebApplication listener) => ((IDisposable)listener).Dispose();
 
     /// <summary>
-    /// Brings the listener into line with the configured port: started when
-    /// there is none, and rebound when the port moved under it. There is no
-    /// switch to turn it off — the MCP server is always on while the app runs.
-    /// <para>
-    /// An already-running listener on the port it was asked for is left alone
-    /// rather than recycled — the same reasoning <c>TaskSyncWorker.ApplyGates</c>
-    /// gives for not rescheduling its timer. That matters more here than there:
-    /// <c>McpChanged</c> also fires the first time a token is generated, and
-    /// tearing the port down for that would drop whatever session was mid-call.
-    /// The token is read per request, so a listener never needs rebuilding for
-    /// one.
-    /// </para>
-    /// <para>
-    /// <b>Nothing blocks here, and that is the point.</b> This runs on the thread
-    /// that raised the event, which may be a screen's own. Releasing a listener in place would block that
-    /// thread inside <c>Host.Dispose()</c> — <c>StopAsync().GetAwaiter().GetResult()</c>,
-    /// up to <see cref="HostOptions.ShutdownTimeout"/>, and with a session holding
-    /// the Streamable-HTTP stream open it really does take that long — while
-    /// <see cref="_gate"/> was held, so a <c>McpChanged</c> from another thread
-    /// queued behind it. So the decision is made under the lock and the work is
-    /// handed to <see cref="_pending"/>, which runs it off this thread and in
-    /// order.
-    /// </para>
+    /// Brings the listener into line with the configured port: started when there is
+    /// none, and rebound when the port moved under it. There is no switch to turn it off.
     /// </summary>
+    /// <remarks>
+    /// A running listener on its port is left alone: <c>McpChanged</c> also fires for other
+    /// settings, and rebinding would drop a session mid-call. Nothing blocks here, since this may
+    /// run on a screen's thread; the work is queued on <see cref="_pending"/>.
+    /// </remarks>
     private void ApplyGates()
     {
         lock (_gate)
@@ -415,7 +321,7 @@ public sealed partial class McpServerWorker : IDisposable
 
             // Both under the gate, and queued as one step: a release and the
             // start that replaces it must not overlap, or the new listener binds
-            // a port the old one has not given back yet.
+            // a port the previous one has not given back yet.
             if (releasing is not null || starting is not null)
             {
                 _pending = Continue(_pending, releasing, starting);
@@ -428,15 +334,12 @@ public sealed partial class McpServerWorker : IDisposable
     /// <summary>
     /// Queues one transition behind whatever the chain is already doing, on a
     /// thread pool thread.
-    /// <para>
-    /// <c>Unwrap</c> because the continuation is itself asynchronous: without it
-    /// the chain would carry the task that <em>starts</em> the transition rather
-    /// than the one that finishes it, and the next change would run on top of this
-    /// one. <see cref="CancellationToken.None"/> for the same reason
-    /// <see cref="Dispose"/> waits: a queued release still has to run when the
-    /// window is closing, because it is what gives the port back.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// <c>Unwrap</c> so the chain carries the task that finishes the transition, not the one
+    /// that starts it; <see cref="CancellationToken.None"/> because a queued release still has
+    /// to run while the window closes, to give the port back.
+    /// </remarks>
     private Task Continue(Task previous, Listener? releasing, Listener? starting) =>
         previous
             .ContinueWith(
@@ -446,7 +349,7 @@ public sealed partial class McpServerWorker : IDisposable
                 TaskScheduler.Default)
             .Unwrap();
 
-    /// <summary>Let the old listener go, then build and bind the new one. Never
+    /// <summary>Let the previous listener go, then build and bind the new one. Never
     /// throws: every failure inside it is caught and reported through
     /// <see cref="LastError"/> and the log, so the chain is never faulted and the
     /// next change is never queued behind a broken task.</summary>
@@ -481,14 +384,11 @@ public sealed partial class McpServerWorker : IDisposable
     /// Builds the slot's host and hands it to the slot, or answers null when there
     /// is nothing to start: the slot was superseded or the worker disposed while
     /// this step waited, or the build itself failed.
-    /// <para>
-    /// The ownership check is under <see cref="_gate"/>, the lock
-    /// <see cref="Dispose"/> and <see cref="ApplyGates"/> take to replace the
-    /// slot, so a host is either handed to a slot that is still current - and
-    /// whoever replaces it later finds it there to release - or released here.
-    /// Never both and never neither.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// The ownership check is under <see cref="_gate"/>, so a host is either handed to a
+    /// current slot or released here, never both and never neither.
+    /// </remarks>
     private WebApplication? Build(Listener slot)
     {
         lock (_gate)
@@ -760,15 +660,9 @@ public sealed partial class McpServerWorker : IDisposable
     }
 
     /// <summary>
-    /// Binds the port, and reports it either way.
-    /// <para>
-    /// Never awaited by the thread that asked for it: the constructor and a port
-    /// change both run on the thread drawing the window, and what happened arrives
-    /// through <see cref="Changed"/> the way a sync cycle's result does. It is
-    /// awaited inside <see cref="TransitionAsync"/> only so the next transition
-    /// queues behind this bind rather than beside it. Everything is caught, so
-    /// the chain is never left faulted.
-    /// </para>
+    /// Binds the port, and reports it either way through <see cref="Changed"/>. Never
+    /// throws, so the chain is never left faulted; awaited in <see cref="TransitionAsync"/>
+    /// only so the next transition queues behind this bind.
     /// </summary>
     private async Task StartAsync(Listener slot, WebApplication listener)
     {
@@ -827,23 +721,14 @@ public sealed partial class McpServerWorker : IDisposable
     }
 
     /// <summary>
-    /// The two checks in front of every request, in the order a refusal is
-    /// cheapest. Both reject before <c>MapMcp</c> is reached, so neither can let
-    /// a tool run first.
-    /// <para>
-    /// The predicates themselves are <see cref="McpLoopbackGuard"/>'s, in
-    /// <c>Backlog.Desktop.UI</c>, because no test project can reference a MAUI
-    /// head and this is the security surface of the feature. What is left here
-    /// is the header plumbing and the status codes.
-    /// </para>
-    /// <para>
-    /// A header sent more than once is refused outright, which is a decision
-    /// this method makes rather than the predicate. Two <c>Origin</c>s is not
-    /// something a browser produces, so it is a confused proxy or an attempt to
-    /// have one of the two read — and honouring either would be choosing which
-    /// caller to believe.
-    /// </para>
+    /// The checks in front of every request, in the order a refusal is cheapest, all before
+    /// <c>MapMcp</c> so none can let a tool run first. The predicates are
+    /// <see cref="McpLoopbackGuard"/>'s, in <c>Backlog.Desktop.UI</c>, where a test can reach them.
     /// </summary>
+    /// <remarks>
+    /// A header sent more than once is refused: honouring either copy would be choosing which
+    /// caller to believe. Decision: local ADR 0012 §1
+    /// </remarks>
     private async Task GuardAsync(HttpContext context, RequestDelegate next)
     {
         var origin = context.Request.Headers.Origin;
@@ -1036,38 +921,13 @@ public sealed partial class McpServerWorker : IDisposable
 
     /// <summary>
     /// Makes the desktop application's own instances answerable from inside the
-    /// listener's container, without composing any of them twice.
-    /// <para>
-    /// One scope of the MAUI container is opened per listener request and
-    /// registered as a scoped service, so the container disposes it with the
-    /// request; every port is then resolved out of <em>that</em> scope. It is
-    /// the arrangement <c>TaskSyncWorker.ResolveSession</c> uses per cycle, for
-    /// the same reason: <c>ITaskItems</c> and <c>IRoadmapPlanning</c> are
-    /// registered <c>AddScoped</c>, and a singleton holding one would pin it.
-    /// </para>
-    /// <para>
-    /// A port the head composed as a singleton is the exception: it is handed over
-    /// as the instance, resolved from the desktop root here, at build, the way
-    /// <see cref="SurfaceWindowPages.Forward"/> hands over every other singleton. The
-    /// listener's container disposes whatever a factory gives it when the scope that
-    /// asked ends, so a singleton store forwarded through a scoped factory was
-    /// disposed with the first request or page that ended, and went on serving the
-    /// main window disposed. An instance registered as one is never the container's
-    /// to dispose. The lifetime is read off <see cref="DesktopServiceRegistrations"/>;
-    /// a head that registered no snapshot forwards every port out of the request's
-    /// desktop scope, as before.
-    /// </para>
-    /// <para>
-    /// Which ports, read off the tool classes' own constructors rather than
-    /// listed here. A list would be a second statement of what the tools need,
-    /// in a project that does not own them — and the group table is already
-    /// where a group is added or split, so a tool that grows a dependency is
-    /// carried across without this file being edited. Anything the desktop
-    /// container does not provide is deliberately left un-forwarded, so that the
-    /// listener's own container still answers for <c>ILogger&lt;T&gt;</c>,
-    /// <c>IOptions&lt;T&gt;</c> and the rest of the framework's own services.
-    /// </para>
+    /// listener's container, without composing any of them twice (local ADR 0012 §2).
     /// </summary>
+    /// <remarks>
+    /// One desktop scope per listener request, as <c>TaskSyncWorker.ResolveSession</c> opens per
+    /// cycle; a singleton port is handed over as the instance, because the listener's container
+    /// disposes what a factory gives it. The ports are read off the tool constructors, not listed.
+    /// </remarks>
     private void BridgeToDesktopContainer(IServiceCollection listenerServices)
     {
         var probe = _services.GetService<IServiceProviderIsService>();
@@ -1137,36 +997,15 @@ public sealed partial class McpServerWorker : IDisposable
     }
 
     /// <summary>
-    /// Every service the tool classes are constructed from, plus the feature
-    /// switches the two request filters read, narrowed to the ones the desktop
-    /// container actually has.
-    /// <para>
-    /// <see cref="IAppFeatureSettings"/> is named rather than discovered because
-    /// nothing constructs it: <see cref="BacklogMcpServerRegistration"/>'s
-    /// filters resolve it from the request, so it appears in no tool's
-    /// constructor and would be missed by the reflection below.
-    /// <see cref="IDeliveryRunTelemetry"/> is named for the same reason: the
-    /// telemetry route beside <c>/mcp</c> resolves it, and no tool does, and
-    /// <see cref="SessionPrompts"/> beside it, which the same route feeds; and
-    /// <see cref="IClaudeApiRequestStore"/> for the OTLP logs route beside it, and
-    /// <see cref="ISessionRequestStore"/> for the session-request wait route, which the
-    /// dispatcher tools would carry across anyway but the route must not depend on, and
-    /// <see cref="IWaitingQuestionStore"/> and <see cref="IAgentSessionSource"/> beside it
-    /// for the answer deliveries the same route hands out, on the same grounds;
-    /// <see cref="IMcpAuditLog"/>, which the audit call filter resolves per request and
-    /// no tool constructs;
-    /// <see cref="ILoopRegister"/> for the check-in a Manager's wait records (local ADR 0051 §3), and
-    /// <see cref="DispatcherContact"/>, which the route records into and the Tasks pane
-    /// reads, so the two must be the app's one instance.
-    /// </para>
-    /// <para>
-    /// The probe is <see cref="IServiceProviderIsService"/>, which every
-    /// <c>Microsoft.Extensions.DependencyInjection</c> provider offers. A host
-    /// that somehow has none forwards everything, which is the behaviour that
-    /// fails loudly rather than the one that silently serves a tool with the
-    /// wrong instance.
-    /// </para>
+    /// Every service the tool classes are constructed from, plus the services the
+    /// request filters and the routes beside <c>/mcp</c> resolve, narrowed by the probe
+    /// to the ones the desktop container has.
     /// </summary>
+    /// <remarks>
+    /// The appended types appear in no tool's constructor, so the reflection would miss them.
+    /// A host with no <see cref="IServiceProviderIsService"/> forwards everything, which fails
+    /// loudly rather than serving a tool the wrong instance.
+    /// </remarks>
     private static IEnumerable<Type> ToolPorts() =>
         BacklogMcpTools.Groups
             .Select(group => group.ToolType)

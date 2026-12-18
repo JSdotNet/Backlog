@@ -6,16 +6,10 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers the Insights view's <see cref="IDriftUnitSource"/> from the Devbook
-/// context's sync verdicts.
+/// context's sync verdicts. Each unit's row is its root chapter's verdict, else the latest
+/// of its chapters'.
 /// <para>
-/// The store keeps one verdict per chapter; the Insights view lists units. Each unit's row
-/// is its root chapter's — the one the unit is named for, where the sweep's unit verdict,
-/// action and link sit beside the chapter's own — and falls back to the latest of its
-/// chapters when the root was never filed.
-/// </para>
-/// <para>
-/// The verdicts are optional: a host that composed no Sessions surface records none, and
-/// the port then answers that it cannot, rather than that no sweep ever ran.
+/// With no verdicts composed the port answers that it cannot, not that no sweep ever ran.
 /// </para>
 /// </summary>
 public sealed class SyncVerdictDriftUnitSource(IDevbookSyncVerdicts? verdicts) : IDriftUnitSource

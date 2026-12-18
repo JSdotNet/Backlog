@@ -27,12 +27,10 @@
     when that change moved something it draws — see HandleStateChanged. Every
     surface below it that reads a state listens to that state itself.
 
-    It used to be called the shell, and it owned the update and feedback windows
-    too. Those were never about this page — MainLayout mounts them below every
-    route now, in AppFooter — and what is left here is genuinely this screen's:
-    the repository scope, the view switch, the Inbox and Devbook toggles, and the
-    surfaces they choose between. The `.shell` class on the wrapper is the older name and stays,
-    because it is what every layout rule in app.css is written against.
+    It holds this screen's own controls: the repository scope, the view switch,
+    the Inbox and Devbook toggles, and the surfaces they choose between; the
+    window-wide ones are AppFooter's. The wrapper keeps the `.shell` class because
+    every layout rule in app.css is written against it.
 
     There are seven, and exactly one of them renders: the workspace — the main view
     the view switch picks, Tasks or Roadmap — the tools surface, Insights, the
@@ -68,11 +66,8 @@
     @* The header is two regions rather than one row of controls: what you are
        looking at and over which repositories, and how the workspace is doing.
 
-       They used to be one flat strip of near-identical pills, which made a
-       multi-select, an exclusive view switch, a panel disclosure and two modal
-       utilities look like the same kind of control. Grouping them is the whole
-       change — almost every behaviour below is the behaviour that was already
-       here.
+       Grouped, so a multi-select, an exclusive view switch, a panel disclosure
+       and the utilities do not look like the same kind of control.
 
        One row at every width. When the row runs out of room the navigation
        options give up their words before anything wraps, in tiers —
@@ -97,10 +92,8 @@
            time and wants the width, and a chapter, its diagrams and the Brain read
            full width too — and pressing it again returns to the view that was
            showing. Escape closes the Devbook as it closes the other takeovers, but
-           not the Inbox, whose own keys use Escape to leave triage. The Tasks
-           pane toggle that used to sit between them is gone with the "side panes
-           only" state it allowed: the task list is the Tasks view now, and no side
-           pane is left at all.
+           not the Inbox, whose own keys use Escape to leave triage. The task list
+           is the Tasks view, and no side pane is left.
 
            The shapes. A fused group is a set of sibling destinations read as one
            control — the view switch, and the Sessions group (Sessions and
@@ -471,14 +464,9 @@
         </nav>
 
         @* Region C — how the workspace is doing. Ambient rather than actionable,
-           which is why it is the quietest thing in the row and why it no longer
-           sits in the middle of the navigation. The auto margin lives here now, so
-           the status travels to the right edge.
-
-           The save state used to lead this region and no longer does. It was the
-           one thing here that was true of the window rather than of this screen,
-           and it was therefore missing from every other route — so it went to the
-           band AppFooter mounts under all of them. The sync control stayed, because
+           so it is the quietest thing in the row, kept out of the navigation; the
+           auto margin here sends the status to the right edge. The save state is
+           the window's and lives in AppFooter; the sync control stays, because
            checking GitHub is a thing you do to the list in front of you. *@
         <div class="app-header__status">
             @* Nothing on screen waits on GitHub: the backlog has to open instantly
@@ -656,15 +644,9 @@
     /// The takeover on screen, by its surface id (local ADR 0043 §2), or null for the
     /// workspace — the main view the view switch picks, alone.
     /// <para>
-    /// One field rather than a flag per takeover, and that is the whole point: a
-    /// takeover cannot coexist with the workspace, and the takeovers cannot coexist
-    /// with each other — opening any of them means the reader has stopped looking at
-    /// the backlog. It was the <c>WorkspaceSurface</c> enum, which kept the takeovers
-    /// exclusive by construction; the modules register their takeovers now, so the
-    /// id of one in the catalog's takeover group keeps them exclusive instead, and a
-    /// takeover the catalog does not offer — its flag off, or not registered — is the
-    /// workspace. Deliberately a field of its own beside <see cref="_view"/>: closing
-    /// a takeover simply reveals the view that was there all along.
+    /// One field, not a flag per takeover, so the takeovers stay exclusive; one the catalog
+    /// does not offer is the workspace. Beside <see cref="_view"/>, so closing a takeover
+    /// reveals the view underneath.
     /// </para>
     /// </summary>
     private string? _takeover;
@@ -810,18 +792,13 @@
     }
 
     /// <summary>
-    /// Has the Tasks state read, in the background, the entries' pull requests it
-    /// does not know to have landed — never read, or last read open and not re-read
-    /// for a while — so work that merged shows merged without the sync button,
-    /// whatever the entry's status, and a prompt entry whose pull request merged into
-    /// the default branch or a <c>plan/</c> branch goes Done. Called after the list
-    /// loads, after every reload of it, and on the state's recheck tick
-    /// (<see cref="HandlePullRequestRecheckDue"/>), so an idle window still notices.
+    /// Has the Tasks state read, in the background, the entries' pull requests it does not
+    /// know to have landed, so merged work shows merged and a prompt entry merged into the
+    /// default or a <c>plan/</c> branch goes Done. Called after every load and on the recheck
+    /// tick (<see cref="HandlePullRequestRecheckDue"/>), so an idle window still notices.
     /// <para>
-    /// Not awaited: the list is already on screen and must stay usable offline, and
-    /// the state keeps its own one-at-a-time guard and stays quiet on failure. The
-    /// flag is checked here because only the shell knows the feature switches; the
-    /// state checks for a configured repository itself.
+    /// Not awaited: the list must stay usable offline, and the state guards itself and stays
+    /// quiet on failure. The flag is checked here because only the shell knows the switches.
     /// </para>
     /// </summary>
     private void CheckPullRequestsAfterLoad()
@@ -1054,20 +1031,10 @@
     /// markup and by <see cref="ReadShellInputs"/>, so the two cannot drift.</summary>
     private bool GitHubSyncOffered => TasksListOnScreen && IsFeatureEnabled(TasksFeatures.GitHubIntegration) && State.GitHubConfigured && State.HasLinkedRows;
 
-    /// <summary>Whether what is on screen can show several repositories at once:
-    /// the task list, the Calendar — whose Tasks layer the scope narrows (local ADR
-    /// 0056 §2) — Insights, the session list, or the pull requests list —
-    /// and the Inbox, which shows none but routes into the list: it sat beside the
-    /// list before it took the screen, and a triage session must not cost the reader
-    /// the scope the list goes back to.
-    /// The Devbook too, for the same reason and one of its own: it reads the anchor,
-    /// but it sat beside the list until it took the screen (local ADR 0022,
-    /// amendment of 2026-10-15), and with the Brain and a repository both pressed it
-    /// offers its <c>Brain | repo</c> switch (local ADR 0027, §4), which a scope
-    /// narrowed to the anchor would take away. The notification centre lists by the
-    /// whole scope, as the session list does, and the atlas draws every member of the
-    /// scope at once. Tools reads none, so there a chip is a single select and the
-    /// scope is kept to its anchor.</summary>
+    /// <summary>Whether what is on screen can show several repositories at once. The Inbox
+    /// and the Devbook count though they read one: triage must not cost the list its scope,
+    /// and the Devbook's <c>Brain | repo</c> switch needs both pressed.</summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#focus-and-selection</remarks>
     private bool RepositoryScopeTakesSeveral =>
         TasksListOnScreen || CalendarViewVisible || GoalsViewVisible || InsightsVisible || SessionsVisible || PullRequestsVisible || InboxVisible || DevbookVisible || NotificationsVisible || AtlasVisible;
 
@@ -1125,15 +1092,8 @@
     /// <c>open_dashboard</c>, registered with <see cref="SessionsSurfaceActivator"/>
     /// while this window is alive.
     /// <para>
-    /// It answers and never navigates. Every agent run calls <c>open_dashboard</c> when
-    /// it starts, so a window that moved to the Sessions pane here would move whenever
-    /// an agent did something, pulling the reader off whatever they were in the middle
-    /// of. Navigating is the reader's act alone: the takeover groups in the header.
-    /// </para>
-    /// <para>
-    /// Inside <c>InvokeAsync</c> because the request arrives on a request thread with no
-    /// relationship to this renderer, and the feature is read there so the answer
-    /// describes the window as it is at the moment it is asked.
+    /// It answers and never navigates: every agent run calls <c>open_dashboard</c> when it
+    /// starts. Inside <c>InvokeAsync</c> because the request arrives on a request thread.
     /// </para>
     /// </summary>
     private async Task<DeliverySurfaceActivation> DescribeSessionsAsync(CancellationToken cancellationToken)
@@ -1209,10 +1169,8 @@
     /// view, which waits underneath, so the Devbook option or Escape goes back to
     /// the list the reader pressed it from.
     /// <para>
-    /// Never onto a Devbook the shell does not offer — its flag off, or nothing for
-    /// it to show: the surface would not render, yet it would be remembered, and the
-    /// flag coming back would put the reader in the Devbook unasked. The callers say
-    /// why out loud before they get here; this is the backstop.
+    /// Never onto a Devbook the shell does not offer: it would be remembered unrendered and
+    /// come back unasked with the flag. The callers say why first; this is the backstop.
     /// </para>
     /// </summary>
     private void ShowDevbook()
@@ -1261,7 +1219,7 @@
     }
 
     /// <summary>The Atlas option: opens the atlas on All over whatever is on
-    /// screen, or takes the way back when it already has the screen.</summary>
+    /// screen, or goes back the way it came if it already has the screen.</summary>
     private void ToggleAtlas()
     {
         if (AtlasVisible)
@@ -1321,7 +1279,7 @@
 
     /// <summary>The atlas's way back — its option pressed again, Escape, or an empty
     /// state's Back: the takeover it was opened over, or the workspace when that takeover
-    /// is no longer offered — what <see cref="AtlasReturnName"/> promised.</summary>
+    /// is not offered any more — what <see cref="AtlasReturnName"/> promised.</summary>
     private void CloseAtlas()
     {
         var back = AtlasReturnTakeover;
@@ -1426,8 +1384,8 @@
     private TasksViewWiring? _tasksViewWiring;
 
     /// <summary>Hands the Tasks views the Brain badges, the scenario screenshots and
-    /// a task's sessions and pull requests — what the shell used to pass the Tasks
-    /// pane itself — again whenever a feature switch rebuilds the last.</summary>
+    /// a task's sessions and pull requests, again whenever a feature switch rebuilds
+    /// the last.</summary>
     private void WireTasksViews()
     {
         if (_tasksViewWiring is not { } wiring) return;
@@ -1457,28 +1415,14 @@
                             ShowPullRequests="PullRequestsOffered" />;
 
     /// <summary>
-    /// The repository an entry's reference asked the Devbook pane to read, and the
-    /// scope anchor it was asked under — or null when nothing has asked, or the
-    /// entry's repository was the anchor anyway.
-    /// <para>
-    /// Held beside the scope rather than written into it, and that is the decision.
-    /// Scoping the list to the entry's repository would also show the pane the right
-    /// devbook, and it would narrow the backlog the reader was working in to answer a
-    /// question about one chapter — and with nothing scoped there is no anchor at
-    /// all, so the pane would have nothing to read. Keyed on the anchor so it lasts
-    /// exactly as long as the scope the reader left alone: choosing a repository in
-    /// the header is choosing what the pane reads, and the request is forgotten.
-    /// </para>
-    /// <para>
-    /// The anchor is <see cref="DevbookRequestAnchor"/>, never
-    /// <see cref="TasksDesktopState.AnchorRepositoryAlias"/>: that one is the empty
-    /// string both with nothing pressed and with the Brain as anchor, so a request
-    /// asked under one outlived a press to the other and the Brain chip could not
-    /// bring the Brain back. And forgotten means dropped
-    /// (<see cref="ForgetDevbookRepositoryRequestLeftBehind"/>), not set aside: a
-    /// request merely ignored while the anchor differed came back with it.
-    /// </para>
+    /// The repository an entry's reference asked the Devbook pane to read, and the scope
+    /// anchor it was asked under — or null when nothing has asked, or it was the anchor.
+    /// Held beside the scope, never written into it, and keyed on
+    /// <see cref="DevbookRequestAnchor"/> (not <see cref="TasksDesktopState.AnchorRepositoryAlias"/>,
+    /// empty for both nothing and the Brain); a new anchor drops it
+    /// (<see cref="ForgetDevbookRepositoryRequestLeftBehind"/>).
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-brain-chip-brings-the-brain-back-after-a-repo-link</remarks>
     private DevbookRepositoryRequest? _devbookRepositoryRequest;
 
     private sealed record DevbookRepositoryRequest(string? Anchor, string RepositoryAlias);
@@ -1529,16 +1473,10 @@
 
     /// <summary>
     /// Which side of the Devbook pane's <c>Brain | repo</c> switch the reader
-    /// pressed, and the scope it was pressed under (local ADR 0027 §4).
-    /// <para>
-    /// Shell state beside <see cref="_devbookRepositoryRequest"/>, for the same
-    /// reason: it chooses what the pane reads and must not touch what the header
-    /// scopes, so it never goes near the scope or the task filter. Keyed on the
-    /// whole scope, so any chip press drops it and the pane reopens on the anchor;
-    /// and not remembered across a restart, which keeps the scope alone (ADR 0027
-    /// §5).
-    /// </para>
+    /// pressed, and the scope it was pressed under. Keyed on the whole scope, so any chip
+    /// press drops it; never remembered across a restart.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-switch-leaves-the-task-filter-alone; local ADR 0027 §5</remarks>
     private DevbookSwitchChoice? _devbookSwitch;
 
     private sealed record DevbookSwitchChoice(string Scope, bool ShowsBrain);
@@ -1575,12 +1513,9 @@
     /// One of an entry's Devbook references, opened from the entry: the Devbook
     /// on screen, reading the entry's repository, on that chapter.
     /// <para>
-    /// The mirror of <see cref="OpenSessionAsync"/>: the entry belongs to Tasks and
-    /// the chapter to Devbook, and the shell is the one place holding both. Opened
-    /// over the view, which waits underneath — the Devbook option or Escape goes
-    /// back to the list the reader pressed it from.
-    /// A repository with no devbook to show is said out loud rather than opening an
-    /// empty Devbook.
+    /// Here, as <see cref="OpenSessionAsync"/> is, because the shell is the one place holding
+    /// both Tasks and Devbook. Opened over the view; a repository with no devbook to show is
+    /// said out loud.
     /// </para>
     /// </summary>
     private Task OpenDevbookReferenceAsync(DevbookReferenceRequest request)
@@ -1605,18 +1540,13 @@
     }
 
     /// <summary>
-    /// The one road every opening of the Devbook from outside its own menu takes —
-    /// an entry's reference, a Brain note's badge or link, a search result, the
-    /// atlas: the Devbook on screen reading <paramref name="alias"/> (the Brain for
-    /// <see cref="BrainScope.Value"/>), at <paramref name="reference"/> when one is
-    /// given.
+    /// The one road every opening of the Devbook from outside its own menu takes: the
+    /// Devbook on screen reading <paramref name="alias"/> (the Brain for
+    /// <see cref="BrainScope.Value"/>), at <paramref name="reference"/> when one is given.
     /// <para>
-    /// It changes what the pane reads and never the header's scope or the task
-    /// filter: the request holds only while the scope it was asked under stands. The
-    /// pane's <c>Brain | repo</c> switch gives way to it, because the reader just
-    /// chose — else a chapter of the anchor repository would leave the pane on the
-    /// Brain. A Devbook with nothing of that alias to show is said out loud with
-    /// <paramref name="unavailable"/> rather than opening an empty one.
+    /// It changes what the pane reads, never the scope or the task filter, and the pane's
+    /// <c>Brain | repo</c> switch gives way to it. Nothing of that alias to show is said out
+    /// loud with <paramref name="unavailable"/>.
     /// </para>
     /// </summary>
     private Task OpenDevbookOnAsync(string alias, string? reference, string unavailable)
@@ -1650,24 +1580,13 @@
     private const string DevbookUnavailableTestId = "tasks-devbook-unavailable";
 
     /// <summary>
-    /// The Devbook asked for through this window's <see cref="ISurfaceNavigator"/>
-    /// (local ADR 0043 §3) — by the Devbook itself, for a jump out of what it shows.
-    /// <list type="bullet">
-    /// <item>A <c>chapter</c> in a repository — a Brain note's <c>repo:</c> link
-    /// (local ADR 0027 §6) or another repository's search result — takes the road a
-    /// task's reference takes (<see cref="OpenRepositoryChapterAsync"/>), so the
-    /// header scope stays as the reader left it and the pane's switch, or the scope,
-    /// brings the Brain back.</item>
-    /// <item>A <c>chapter</c> in the Brain — a Brain search result — is
-    /// <see cref="OpenBrainNoteAsync"/>.</item>
-    /// <item>No chapter, and the Brain or the switch's repository as <c>scope</c>: a
-    /// side of the pane's <c>Brain | repo</c> switch picked.</item>
-    /// <item>No chapter, and any other <c>scope</c> — a popped-out Devbook's Show in
-    /// main window, or the atlas's scope card, reading a repository this window's
-    /// switch does not offer: that repository, read as a reference's is, with the
-    /// header scope left alone — or said out loud when it has nothing to show.</item>
-    /// </list>
+    /// The Devbook asked for through this window's <see cref="ISurfaceNavigator"/>, by the
+    /// Devbook itself: a <c>chapter</c> in a repository goes to
+    /// <see cref="OpenRepositoryChapterAsync"/>, one in the Brain to
+    /// <see cref="OpenBrainNoteAsync"/>; with no chapter, a <c>scope</c> the switch offers
+    /// picks its side, and any other is read as a reference's repository, scope left alone.
     /// </summary>
+    /// <remarks>Decision: local ADR 0043 §3</remarks>
     private Task ShowDevbookAsync(SurfaceRequest request)
     {
         var scope = request.Value(DevbookSurfaceQuery.Scope) is { } given ? DevbookSurfaceQuery.AliasFor(given) : null;
@@ -1968,7 +1887,7 @@
     }
 
     /// <summary>
-    /// Whether the pane has the Brain to offer (local ADR 0027 §4): it reads the
+    /// Whether the pane has the Brain to offer (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>): it reads the
     /// Brain whenever nothing is pressed or the Brain is the anchor, and offers it
     /// beside a repository through the switch. Needs no folder — the Brain is always
     /// in the scope, and a pane on a Brain with no folder is where the person is
@@ -2016,21 +1935,10 @@
     /// A Tasks or Inbox change: the shell keeps its own state in step with it, and
     /// draws itself again only when the change moved something it draws.
     /// <para>
-    /// The Tasks state announces every keystroke in an entry's body and every move
-    /// of the selection, and the shell drew the whole page for each — the header, and
-    /// every pane under it that takes a parameter Blazor cannot compare, the Tasks
-    /// pane among them, which then drew a second time for its own subscription. The
-    /// header draws none of what those change. So the side effects below run for
-    /// every change, and the redraw only when <see cref="ShellInputs"/> differ from
-    /// what the last render drew.
-    /// </para>
-    /// <para>
-    /// Compared after the side effects, because they can move an input themselves:
-    /// narrowing the scope to its anchor raises another change, and a Devbook that
-    /// lost what it shows leaves the screen. And always drawn while the session
-    /// or pull request list is on screen: those read their tasks through this page's
-    /// delegates and listen to nothing, so a row whose link or status moved in place
-    /// reaches their cells only through this render.
+    /// The state announces every keystroke and selection move, so the side effects run for
+    /// every change and the redraw only when <see cref="ShellInputs"/> differ, compared after
+    /// the side effects, which can move an input. Always drawn while the session or pull
+    /// request list is on screen: they read their tasks through this page's delegates.
     /// </para>
     /// </summary>
     private void HandleStateChanged() => _ = InvokeAsync(() =>
@@ -2062,15 +1970,12 @@
         DevbookSwitchRepositoryAlias: DevbookSwitchRepositoryAlias);
 
     /// <summary>
-    /// Everything the shell draws that a Tasks or Inbox change can move without one
-    /// of the shell's own events firing: the scope chips and the Brain chip, the
-    /// Colors switch and the identity marks, the GitHub check, the Devbook option and
-    /// surface and what the Devbook reads — and through the scope, what Insights and
-    /// the two lists are handed. The rest of the page moves only by the shell's own
-    /// handlers, which draw it anyway.
+    /// Everything the shell draws that a Tasks or Inbox change can move without one of the
+    /// shell's own events firing: the scope and Brain chips, the Colors switch and identity
+    /// marks, the GitHub check, the Devbook option, surface and what it reads, and through
+    /// the scope what Insights and the two lists are handed.
     /// <para>
-    /// Copies, never the live lists: the scope the state holds is narrowed in place,
-    /// and a snapshot that shared it would always match.
+    /// Copies, never the live lists: the state narrows its scope in place.
     /// </para>
     /// </summary>
     private sealed record ShellInputs(
@@ -2108,18 +2013,12 @@
     private bool _repositoryScopeRestorePending = true;
 
     /// <summary>
-    /// Keeps the repository scope and <c>shell-navigation.json</c> in step. The first
-    /// pass that finds the registry readable restores the remembered scope; every
-    /// later one writes the scope as it now stands — pressed, narrowed or pruned by
-    /// Settings — for the next fresh shell instance, and the store writes only on a
-    /// change.
-    /// <para>
-    /// While the registry is unreadable it does neither. The state's scope is then
-    /// built against a list nobody could read, and writing it would replace the
-    /// reader's scope with that failure's: the next launch with a readable registry
-    /// must still find the scope as it was left.
-    /// </para>
+    /// Keeps the repository scope and <c>shell-navigation.json</c> in step: the first pass
+    /// that finds the registry readable restores the remembered scope, every later one
+    /// writes it as it stands. While the registry is unreadable it does neither, so a
+    /// failed read never replaces the remembered scope.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-repository-scope-is-remembered-on-this-device</remarks>
     private void RememberRepositoryScope()
     {
         if (!State.RepositoryRegistryReadable) return;
@@ -2133,7 +2032,7 @@
 
         // As the registry names it now: a relabel (local ADR 0060) re-keys the
         // remembered scope, and the state's own scope follows only at its next
-        // filter, so writing that one meanwhile would put the old alias back.
+        // filter, so writing that one meanwhile would put the previous alias back.
         ShellNavigation.SetRepositoryScope(State.FollowedRepositoryAliases);
     }
 
@@ -2185,32 +2084,13 @@
         }
     }
 
-    /// <summary>A pull may have delivered a capture or another device's edits.
-    /// Reloading either pane is a database read, so both are re-read only for a
-    /// cycle that has finished and applied something it had not applied before —
-    /// the Inbox, besides, only once it has loaded at all, since before that the
-    /// first load will read whatever arrived. The worker raises this at both ends
-    /// of a cycle and for cycles that changed nothing, and a list that started over
-    /// on every one of those would replace its rows every five minutes for no
-    /// reader's benefit.
+    /// <summary>A pull may have delivered a capture or another device's edits, so both panes
+    /// are re-read for a finished cycle that applied something new (the Inbox only once
+    /// loaded), and the Inbox after a failed cycle too, which may have merged pages part-way.
+    /// A reload under a live caret is owed until the caret goes.
     /// <para>
-    /// The Inbox is re-read after a cycle that failed as well. A failure leaves the
-    /// last summary as it was, so it cannot say whether pages merged before the
-    /// failure — a pull that failed part-way has written them — and a capture that
-    /// arrived in them is what the Inbox is for.
-    /// </para>
-    /// <para>
-    /// The Tasks reload is what the timestamp poll used to do — a pull writes
-    /// the same database the poll watched — and the state keeps that poll's
-    /// guard: a reload that arrives under a live caret is owed rather than
-    /// dropped, and lands when the caret goes.
-    /// </para>
-    /// <para>
-    /// The task is not awaited — the event is synchronous and the renderer's
-    /// dispatcher owns the continuation — so a failure inside it has nowhere
-    /// to go but the toast. The catch is on this side of <c>InvokeAsync</c> so
-    /// an unobserved exception cannot take the circuit down for a read the
-    /// reader never asked for.
+    /// Not awaited, so a failure goes to the toast; the catch sits inside the
+    /// <c>InvokeAsync</c> callback so an unobserved exception cannot take the circuit down.
     /// </para></summary>
     private void HandleTaskSyncChanged() => _ = InvokeAsync(async () =>
     {
@@ -2258,12 +2138,9 @@
     /// MCP server an agent drives while the person watches the list — so the
     /// pane reloads from the store.
     /// <para>
-    /// On the renderer's dispatcher, because the state raises this on the
-    /// writer's thread and a reload replaces the rows the renderer reads. And
-    /// coalesced through <see cref="CoalescedReload"/>, because an agent's burst is
-    /// one signal per write. A popped-out window reloads its own list the same
-    /// way. The reload keeps its own guard and waits out an open editor; see
-    /// <c>TasksDesktopState.ReloadFromStoreAsync</c>.
+    /// On the renderer's dispatcher, because the state raises this on the writer's thread,
+    /// and coalesced through <see cref="CoalescedReload"/>, because an agent's burst is one
+    /// signal per write; <c>TasksDesktopState.ReloadFromStoreAsync</c> waits out an open editor.
     /// </para></summary>
     private void HandleTasksWrittenElsewhere() => _ = InvokeAsync(async () =>
     {
@@ -2337,15 +2214,12 @@
     /// The scope holds several repositories only while something on screen can show
     /// several — see <see cref="RepositoryScopeTakesSeveral"/>.
     /// <para>
-    /// Several at once is a list affordance: the backlog list and Insights can
-    /// show more than one repository, and Tools shows none. So when the list goes —
-    /// left behind for a screen that cannot show several — the scope drops back to
-    /// the anchor, the repository the Devbook reads. Called from every path that
-    /// changes what is on screen: the view and
-    /// surface switches call it themselves, and the restore and every state change
-    /// through <see cref="SynchronizeDevbookAvailability"/>.
+    /// Called from every path that changes what is on screen: the view and surface switches
+    /// directly, the restore and every state change through
+    /// <see cref="SynchronizeDevbookAvailability"/>.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-scope-narrows-to-one-on-the-roadmap-and-tools</remarks>
     private void KeepRepositoryScopeSingleWhereOnlyOneFits()
     {
         if (!RepositoryScopeTakesSeveral) State.NarrowRepositoryScopeToAnchor();
@@ -2354,16 +2228,9 @@
     /// <summary>Triage: the Inbox turned an item into backlog entries, and the
     /// task list reads them in, so they are there when the reader goes back to it.
     /// <para>
-    /// Only the data moves: the Inbox has the screen, and leaving it for the list
-    /// would take away the queue the reader is working through. The view under it
-    /// stays what it was — the reader chose it, and the Inbox option returns to it.
-    /// </para>
-    /// <para>
-    /// The Tasks pane is reloaded from the store rather than told what changed.
-    /// The Inbox's module wrote the entries through a port an adapter answers,
-    /// so as far as the Tasks state is concerned somebody else wrote its
-    /// database — which is exactly the case its store reload already handles.
-    /// The shell knows both panes exist and nothing about what either holds.
+    /// Only the data moves: the Inbox keeps the screen and its queue. The Tasks pane reloads
+    /// from the store rather than being told what changed, since the Inbox wrote the entries
+    /// through a port, like any other writer.
     /// </para></summary>
     private void HandleInboxRouted(InboxRoutedDto routed) => RefreshTasksAfterRouting();
 
@@ -2421,35 +2288,18 @@
     /// <summary>
     /// Shows or hides the repository identity hues across every surface.
     /// <para>
-    /// The state class writes it, because the settings store is where the hue itself is
-    /// answered and this is the same fact seen from the other side. The store's message
-    /// on a failed write is dropped rather than shown: the choice has taken effect for
-    /// this session either way, and the header has no room for a line of prose that
-    /// would outlive the gesture it belongs to. Settings is where a settings file that
-    /// cannot be written gets reported.
+    /// The store's message on a failed write is dropped: the choice holds for this session
+    /// either way, and Settings is where an unwritable settings file is reported.
     /// </para>
     /// </summary>
     private void ShowRepositoryColours(bool visible) => _ = State.SetRepositoryColoursVisible(visible);
 
     /// <summary>
-    /// A press on a scope chip.
-    /// <para>
-    /// The repository scope is global: it narrows the backlog list and, through the
-    /// anchor handed to the pane, what knowledge is read beside it. A plain press is
-    /// the single select the strip always had — this repository, or none when it was
-    /// already alone in the scope. With Ctrl held (Cmd on a Mac) the press adds the
-    /// repository beside the ones already scoped, or takes it back out: the
-    /// convention every file manager has, so it needs no teaching beyond the tooltip.
-    /// A plain press on a chip inside a wider scope narrows to that one, for the
-    /// same reason — that is what a plain click on one of several selected files does.
-    /// </para>
-    /// <para>
-    /// The modifier counts only while what is on screen can show several — the task
-    /// list, Insights, or the session list; see <see cref="RepositoryScopeTakesSeveral"/>. Without
-    /// one of those there is nothing a second repository could be shown in, so the
-    /// press is an ordinary one.
-    /// </para>
+    /// A press on a scope chip: plain selects this repository alone (or none when it
+    /// already was), Ctrl or Cmd adds or removes it, while
+    /// <see cref="RepositoryScopeTakesSeveral"/>; otherwise every press is plain.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#focus-and-selection</remarks>
     private void ScopeRepository(string repositoryAlias, MouseEventArgs args)
     {
         if ((args.CtrlKey || args.MetaKey) && RepositoryScopeTakesSeveral)
@@ -2566,16 +2416,10 @@
     private string BrainChipLabel => _brainSettings is { IsSet: true } ? BrainSetup.Label : BrainSetup.SetUpLabel;
 
     /// <summary>
-    /// A press on the Brain chip — <see cref="ScopeRepository"/>'s rules, for the Brain:
-    /// a plain press picks it alone, or clears the scope when it already was alone; Ctrl
-    /// adds it beside the repositories already pressed, or takes it back out, while a
-    /// surface that can show several is on screen.
-    /// <para>
-    /// It scopes whether or not a folder is set (local ADR 0027, §1): the tasks filed
-    /// against no repository are there either way. Its tooltip says where the folder is
-    /// set; the Devbook pane on the Brain asks for one.
-    /// </para>
+    /// A press on the Brain chip, by <see cref="ScopeRepository"/>'s rules. It scopes whether
+    /// or not a folder is set: the tasks filed against no repository are there either way.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-ctrl-adds-brain-to-the-pressed-repositories</remarks>
     private void ScopeBrain(MouseEventArgs args)
     {
         if ((args.CtrlKey || args.MetaKey) && RepositoryScopeTakesSeveral)
@@ -2707,7 +2551,7 @@
             {
                 // The Escape listener's one slot is shared with any future Home, so
                 // this would take a newer instance's registration out if disposal of
-                // the old one ran after the new one registered. The router disposes
+                // the outgoing one ran after the new one registered. The router disposes
                 // the outgoing page before rendering the incoming one, so it does
                 // not — stated here so that a change to that ordering is read as
                 // breaking this.

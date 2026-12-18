@@ -2,10 +2,7 @@ using System.Globalization;
 
 namespace Backlog.Modules.Calendar.UI;
 
-/// <summary>
-/// One plan's window as the month calendar draws it: a bar from its first day to its
-/// last, across as many week rows as it reaches.
-/// </summary>
+/// <summary>One plan's window as a bar from its first day to its last.</summary>
 /// <param name="Id">The host's id for the plan.</param>
 /// <param name="Title">What the bar says.</param>
 /// <param name="Tag">The plan tag, bare; the tooltip says it with its <c>+</c>.</param>
@@ -13,9 +10,8 @@ namespace Backlog.Modules.Calendar.UI;
 /// <param name="End">Last day, inclusive.</param>
 /// <param name="DonePoints">The points of its finished work.</param>
 /// <param name="TotalPoints">The points all its work registered.</param>
-/// <param name="Band">The repository band colour, 1 to 5, while the host's repository
-/// colours are showing; null draws the bar neutral grey. The host decides, so the
-/// calendar never knows whether the colours are on.</param>
+/// <param name="Band">The repository band colour, 1 to 5; null draws the bar neutral grey.
+/// The host decides, so the calendar never knows whether the colours are on.</param>
 public sealed record CalendarPlan(
     string Id,
     string Title,
@@ -51,11 +47,8 @@ public sealed record CalendarShelfPlan(
 /// <summary>A shelf plan dropped on a day: start its window there.</summary>
 public sealed record CalendarPlanStart(string Tag, DateOnly Start);
 
-/// <summary>
-/// The part of one plan's bar inside one week row.
-/// </summary>
-/// <param name="Column">The weekday it starts on, Monday 1 to Sunday 7 — a CSS grid
-/// column.</param>
+/// <summary>The part of one plan's bar inside one week row.</summary>
+/// <param name="Column">The weekday it starts on, Monday 1 to Sunday 7: a CSS grid column.</param>
 /// <param name="Span">How many days of the week it covers.</param>
 /// <param name="Lane">Which row of bars it sits in, from 1; overlapping plans take
 /// lanes of their own.</param>

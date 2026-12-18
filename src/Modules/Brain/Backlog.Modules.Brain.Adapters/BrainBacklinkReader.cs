@@ -6,18 +6,9 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// <see cref="IBrainBacklinks"/> over the Brain's own database in the app's
-/// storage (local ADR 0026 §4, ADR 0027 §6): the <c>repo:</c> edges the builder
-/// stored with no node behind them, read in reverse.
-/// <para>
-/// Opened per question, as every reader of the database is, so a rebuild landing
-/// underneath is never blocked. No Brain set, no database built yet, or one that
-/// will not open or answer — a rebuild replacing it mid-read — all answer empty:
-/// a repository chapter then shows no box, which is what it shows for a Brain
-/// that links to nothing.
-/// </para>
-/// </summary>
+/// <summary><see cref="IBrainBacklinks"/> over the Brain's own database (local ADR 0026 §4, local ADR 0027 §6): the <c>repo:</c> edges stored with no node
+/// behind them, read in reverse. No Brain, no database, or one that will not open or answer all answer empty.</summary>
+/// <remarks>Opened per question, as every reader of the database is, so a rebuild landing underneath is never blocked.</remarks>
 public sealed class BrainBacklinkReader : IBrainBacklinks
 {
     private readonly Func<string?> _brainRoot;

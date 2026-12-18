@@ -13,13 +13,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+    checkCommentLinks,
     checkRepository,
+    commentLinks,
     formatReport,
     indexTestSources,
     placementVocabulary,
@@ -608,4 +610,165 @@ test('an invariant quoted in a longer fence is skipped, and the one after it is 
     const result = await checkFixture(INVARIANTS_PATH, `${quoted}\n${invariant({}, 'structured by `Order`')}`);
     assert.equal(result.blocking.length, 1, blockingText(result));
     assert.match(blockingText(result), /"An order is confirmed once" carries none of/);
+});
+
+/** A throwaway repository: one chapter with two headings, one decision record,
+ *  the given source files under `src/` or `tests/`, and the given fixtures list. */
+async function commentFixture(sources, fixtures) {
+    const root = await mkdtemp(join(tmpdir(), 'devbook-comments-'));
+    const files = {
+        '.devbook/domain/work/domain.md': '# Work\n\n## My Day\n\n## My Day\n',
+        '.devbook/arc42/adr/0005-a-decision.md': '# ADR 0005\n',
+        '.devbook/arc42/adr/0006-in-sections.md': '# ADR 0006\n\n## Decision\n\n### 1. One\n\n### 2. Two\n\n### 3. Three\n\n```\n### 4. Fenced\n```\n',
+        '.devbook/arc42/workspace.dsl': 'workspace {}\n',
+        ...sources
+    };
+    if (fixtures) files['tools/devbook/comment-link-fixtures.json'] = JSON.stringify(fixtures);
+    for (const [relPath, text] of Object.entries(files)) {
+        const file = join(root, ...relPath.split('/'));
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, text, 'utf8');
+    }
+    return root;
+}
+
+async function commentFindings(sources, fixtures) {
+    const root = await commentFixture(sources, fixtures);
+    try {
+        return (await checkCommentLinks(root)).blocking.map((finding) => `${finding.path}: ${finding.message}`);
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
+}
+
+test('the repository code comments cite only devbook paths and decisions that exist', async () => {
+    const result = await checkCommentLinks(REPO);
+    assert.ok(result.files > 0 && result.links > 0, 'The comment link check read nothing, so it is passing on nothing.');
+    assert.deepEqual(result.blocking, []);
+});
+
+test('a comment line yields its devbook paths, anchors and local ADR numbers', () => {
+    assert.deepEqual(commentLinks('/// See <c>.devbook/domain/work/domain.md#my-day</c>.'), [
+        { kind: 'path', target: '.devbook/domain/work/domain.md#my-day', path: '.devbook/domain/work/domain.md', anchor: 'my-day' }
+    ]);
+    assert.deepEqual(commentLinks('// (local ADRs 0004 and 0015, local ADR 0035 §2, 2026-10-29)').map((link) => link.number),
+        ['0004', '0015', '0035']);
+    assert.deepEqual(commentLinks('// the record (.devbook/arc42/adr/0005).').map((link) => [link.kind, link.number]), [['adr', '0005']]);
+    assert.deepEqual(commentLinks('/// <c>.devbook/factory.json</c> and <c>.devbook/_meta</c>'), [],
+        'a path outside the chapter folders names a layout, not a chapter');
+});
+
+test('every comment form is read, and code is not', async () => {
+    const findings = await commentFindings({
+        'src/A.cs': [
+            '/// .devbook/domain/gone/one.md',
+            '// .devbook/domain/gone/two.md',
+            '/* .devbook/domain/gone/three.md',
+            '   .devbook/domain/gone/four.md */',
+            'var path = ".devbook/domain/gone/code.md";'
+        ].join('\n'),
+        'tests/B.razor': '@*\n    .devbook/domain/gone/five.md\n*@\n<p>.devbook/domain/gone/markup.md</p>\n',
+        'src/c.ts': '/**\n * .devbook/domain/gone/six.md\n */\n',
+        'src/d.txt': '// .devbook/domain/gone/ignored.md\n'
+    });
+    assert.deepEqual(findings.map((finding) => /gone\/(\w+)/.exec(finding)[1]).sort(),
+        ['five', 'four', 'one', 'six', 'three', 'two']);
+});
+
+test('a missing anchor, a missing decision record and a missing path block; resolving ones pass', async () => {
+    const findings = await commentFindings({
+        'src/A.cs': [
+            '/// .devbook/domain/work/domain.md#my-day and .devbook/domain/work/',
+            '/// .devbook/domain/work/domain.md#my-night',
+            '/// local ADR 0005, .devbook/arc42/adr/0005-…, .devbook/arc42/workspace.dsl#any-view-key',
+            '/// local ADR 0099',
+            '/// .devbook/domain/work/domain.md#my-day-1, the second My Day the graph drops'
+        ].join('\n')
+    });
+    assert.equal(findings.length, 3, findings.join('\n'));
+    assert.match(findings[0], /^src\/A\.cs:2: .*no heading .* renders the anchor "#my-night"/);
+    assert.match(findings[1], /^src\/A\.cs:4: .*local ADR 0099/);
+    assert.match(findings[2], /^src\/A\.cs:5: .*"#my-day-1"/);
+});
+
+test('a cited section is read in every form a comment writes it', () => {
+    const sections = (text) => commentLinks(text).map((link) => [link.number, ...link.sections]);
+    assert.deepEqual(sections('/// (local ADR 0006 §2).'), [['0006', '2']]);
+    assert.deepEqual(sections('// local ADR 0006, §1, §2 and §3'), [['0006', '1', '2', '3']]);
+    assert.deepEqual(sections('// local ADR 0006, §§1 and 3)'), [['0006', '1', '3']]);
+    assert.deepEqual(sections('// local ADR 0006 §4 to §6, local ADR 0007 §5–6'), [['0006', '4', '5', '6'], ['0007', '5', '6']]);
+    assert.deepEqual(sections('// local ADRs 0005 and 0006 §2'), [['0005'], ['0006', '2']], 'the section is the last record\'s');
+    assert.deepEqual(sections('// local ADR 0006 §2, 2 of them, and 3 more'), [['0006', '2']]);
+    assert.deepEqual(sections('// local ADR 0006 §2 – 30 seconds at most'), [['0006', '2']], 'a spaced dash is prose');
+    assert.deepEqual(sections('// (.devbook/arc42/adr/0006, §2)'), [['0006', '2']]);
+    assert.deepEqual(sections('/// local ADR 0005 §Identity'), [['0005']], 'a section cited by name has no number to resolve');
+});
+
+test('a section the record does not number blocks, and any §n into a record with none', async () => {
+    const findings = await commentFindings({
+        'src/A.cs': [
+            '/// local ADR 0006 §1 and §3, .devbook/arc42/adr/0006, §2',
+            '/// local ADR 0006 §4',
+            '/// local ADR 0005 §1',
+            '/// .devbook/arc42/adr/0006-in-sections.md §5'
+        ].join('\n')
+    });
+    assert.equal(findings.length, 3, findings.join('\n'));
+    assert.match(findings[0], /^src\/A\.cs:2: .*cites §4, and \.devbook\/arc42\/adr\/0006-in-sections\.md has no section 4$/);
+    assert.match(findings[1], /^src\/A\.cs:3: .*cites §1, .* has no numbered sections$/);
+    assert.match(findings[2], /^src\/A\.cs:4: .*cites §5, .* has no section 5$/);
+});
+
+test('a comment after code is read, and a URL or path inside a string is not', async () => {
+    const findings = await commentFindings({
+        'src/A.cs': [
+            'x(); // .devbook/domain/gone/trailing.md',
+            'Get("https://example.com/.devbook/domain/gone/url.md");',
+            'Get("https://example.com/.devbook/domain/gone/url.md"); // .devbook/domain/gone/after.md'
+        ].join('\n'),
+        'tests/b.ts': "get('//host/.devbook/domain/gone/url.md'); // local ADR 0099\n"
+    });
+    assert.equal(findings.length, 3, findings.join('\n'));
+    assert.match(findings[0], /^src\/A\.cs:1: .*trailing\.md" does not exist/);
+    assert.match(findings[1], /^src\/A\.cs:3: .*after\.md" does not exist/);
+    assert.match(findings[2], /^tests\/b\.ts:1: .*local ADR 0099/);
+});
+
+test('the workflow runs on pull requests into main and into a plan branch', async () => {
+    const workflow = await readFile(join(REPO, '.github', 'workflows', 'devbook-metadata.yml'), 'utf8');
+    const branches = /^  pull_request:\r?\n    branches:\r?\n((?:      - .*\r?\n)+)/m.exec(workflow)?.[1] ?? '';
+    assert.deepEqual(branches.match(/[^\s'-][^\s']*/g), ['main', 'plan/**']);
+});
+
+test('a listed fixture is skipped, and the list holds real fixtures only', async () => {
+    const sources = { 'tests/A.cs': '/// .devbook/domain/financieel/ is a fixture\n' };
+    assert.deepEqual(await commentFindings(sources, ['.devbook/domain/financieel/']), []);
+
+    // Exact paths: listing a file does not excuse an anchored link into it.
+    const anchored = await commentFindings({ 'tests/A.cs': '/// .devbook/domain/gone.md and .devbook/domain/gone.md#part\n' },
+        ['.devbook/domain/gone.md']);
+    assert.equal(anchored.length, 1, anchored.join('\n'));
+    assert.match(anchored[0], /gone\.md#part" does not exist/);
+
+    const findings = await commentFindings(sources, [
+        '.devbook/domain/financieel/', '.devbook/domain/work/domain.md', '.devbook/domain/nobody-cites-this.md'
+    ]);
+    assert.equal(findings.length, 2, findings.join('\n'));
+    assert.match(findings.join('\n'), /"\.devbook\/domain\/work\/domain\.md" exists, so it is no fixture/);
+    assert.match(findings.join('\n'), /"\.devbook\/domain\/nobody-cites-this\.md" is cited by no comment/);
+});
+
+test('the command exits 1 on a dead comment link', async () => {
+    const root = await commentFixture({
+        '.devbook/domain/work/context.md': chapter({ type: 'context' }, { type: 'setting', key: 'a.json', scope: 'user', default: '1' }),
+        'src/A.cs': '/// .devbook/domain/work/gone.md\n'
+    });
+    try {
+        const run = spawnSync(process.execPath, [SCRIPT, '--root', root], { encoding: 'utf8' });
+        assert.equal(run.status, 1, run.stdout + run.stderr);
+        assert.match(run.stdout, /src\/A\.cs:1: "\.devbook\/domain\/work\/gone\.md" does not exist/);
+        assert.match(run.stderr, /devbook link\(s\) in code comments do not resolve/);
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
 });

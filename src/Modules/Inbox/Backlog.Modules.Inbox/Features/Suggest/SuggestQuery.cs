@@ -18,18 +18,11 @@ public sealed record SuggestQuery(Guid Id);
 public sealed record SuggestManyQuery(IReadOnlyList<Guid> Ids);
 
 /// <summary>
-/// Reads the item, the backlog's tags and the reader's routing rules, and hands
-/// them to <see cref="InboxClassifier"/>. Both ports are optional, like the plan
-/// drafter: a host that registers neither still gets the suggestions the item's
-/// own text supports.
-/// <para>
-/// A suggestion to keep the item as knowledge is still offered while the Brain
-/// cannot take a note — no Brain folder set, one missing, a host without a Brain —
-/// but carries <see cref="InboxSuggestionDto.UnavailableReason"/> in the words the
-/// route would refuse in (<see cref="IInboxBrainTarget.UnavailableReason"/>), so the
-/// chip says why it cannot be taken rather than offering a route that is then
-/// refused. With no target, as the route itself, there is no Brain here.
-/// </para>
+/// Reads the item, the backlog's tags and the reader's routing rules, and hands them to
+/// <see cref="InboxClassifier"/> (.devbook/domain/inbox/domain.md#classification); both ports are optional.
+/// A To Brain suggestion is still offered while the Brain cannot take a note, carrying
+/// <see cref="InboxSuggestionDto.UnavailableReason"/> in the route's own words
+/// (.devbook/domain/inbox/requirements.md#requirement-a-suggestion-that-cannot-be-taken-says-why).
 /// </summary>
 public sealed class SuggestQueryHandler(
     IInboxItemRepository items,

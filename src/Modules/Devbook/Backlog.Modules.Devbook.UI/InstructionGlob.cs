@@ -4,19 +4,10 @@ using System.Text.RegularExpressions;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// Matches a repository-relative path against the globs an instruction file
-/// scopes itself by — GitHub Copilot's <c>applyTo</c> and Claude Code's
-/// <c>paths</c>, which are written in the same shape.
-///
-/// <para>Written here rather than taken from a package. No globbing library is
-/// referenced by this repository, and the vocabulary actually in use is small:
-/// <c>**</c>, <c>*</c>, <c>?</c>, and a comma-separated list written as one
-/// scalar. That is the same call the shared frontmatter reader made — three
-/// shapes of YAML, read here, rather than a YAML parser.</para>
-///
-/// <para>Case-insensitive and forward-slashed, because the hosts treat these
-/// paths that way and the file system underneath does not agree with itself
-/// across platforms.</para>
+/// Matches a repository-relative path against the globs an instruction file scopes
+/// itself by, Copilot's <c>applyTo</c> and Claude Code's <c>paths</c>: <c>**</c>,
+/// <c>*</c>, <c>?</c> and a comma list, case-insensitive and forward-slashed. Hand-written,
+/// since the vocabulary in use is that small.
 /// </summary>
 public static class InstructionGlob
 {

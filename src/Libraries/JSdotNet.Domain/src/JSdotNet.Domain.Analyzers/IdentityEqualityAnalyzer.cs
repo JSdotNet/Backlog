@@ -6,14 +6,10 @@ namespace JSdotNet.Domain.Analyzers;
 
 /// <summary>
 /// JSDOM008: an <c>ImmutableAggregateRoot&lt;TSelf, TId&gt;</c> subtype that holds state of its own
-/// declares <c>Equals</c> over its own type and <c>GetHashCode()</c> itself — handing on to the base,
-/// so equality stays on the type and <c>Id</c>. The rule checks that both are declared, not what
-/// their bodies compare. C# writes a field-by-field pair into every record that declares neither,
-/// and runs it on top of the base's, so without them two versions of one aggregate stop being the
-/// same aggregate. State of its own is an instance field the record declares, the backing field
-/// of a property, a positional parameter or a field-like event included; the backing field of
-/// its <c>Id</c> override is not, since the base compares <c>Id</c> already. A record nested in an
-/// aggregate, and a mutable <c>AggregateRoot&lt;TId&gt;</c> or <c>Entity&lt;TId&gt;</c> subtype,
+/// declares <c>Equals</c> over its own type and <c>GetHashCode()</c> itself; only that both are
+/// declared is checked, not what they compare. State of its own is an instance field, a property's
+/// backing field, a positional parameter or a field-like event — not its <c>Id</c> override's.
+/// Nested records and mutable <c>AggregateRoot&lt;TId&gt;</c> or <c>Entity&lt;TId&gt;</c> subtypes
 /// are not reported.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

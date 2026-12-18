@@ -13,36 +13,12 @@ namespace Backlog.Infrastructure.FileSystem;
 /// <summary>
 /// The workspace's own settings file: where the backlog lives, which GitHub
 /// repository backs it up and on what schedule, and where branch snapshots are
-/// cached when somebody has moved them.
-/// <para>
-/// The setting itself is deliberately <em>not</em> stored in the backlog folder —
-/// it is kept in a fixed per-user location, because a pointer that moves with
-/// the thing it points at is no pointer at all. Move the store to a synced
-/// folder and this app still knows where you sent it.
-/// </para>
-/// <para>
-/// One file rather than several, because they are one decision: this folder,
-/// backed up to that repository, on this schedule. Only the folder itself is a
-/// module port — WorkspaceTaskStore implements the module's store port over
-/// this one. The repository is named in an adapter type that no abstractions
-/// project may see, and its consumers are the desktop settings screen, which
-/// takes this adapter directly the way it already takes the GitHub and Claude
-/// ones, and <see cref="BackupWorker"/>, which does the backing up.
-/// </para>
-/// <para>
-/// The storage folder used to carry a devbook of its own — a configured set of
-/// devbook folders read when no repository was scoped. It no longer does: a
-/// devbook belongs to a repository, and the repository rows on the Repositories
-/// tab are where its folders are configured. A settings file written while that
-/// was still true still opens; the rows it carried are ignored and the next
-/// save drops them.
-/// </para>
-/// <para>
-/// The backup repository follows a relabel (local ADR 0060 §3): its alias moves, its
-/// owner and name stay. The file is this device's own, so every device moves it from
-/// the registry's alias moves.
-/// </para>
+/// cached when somebody has moved them — one file because they are one decision.
+/// Kept in a fixed per-user location, never in the backlog folder: a pointer that moves
+/// with what it points at is no pointer. Only the folder is a module port; devbook rows
+/// a settings file still carries are ignored.
 /// </summary>
+/// <remarks>Decision: local ADR 0060 §3 (the backup repository follows a relabel)</remarks>
 public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -130,9 +106,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         McpServerAcceptsEnvironmentToken = settings?.McpServer?.AcceptEnvironmentToken == true;
         McpServerUnauthenticatedScopes = OfferableUnauthenticated(settings?.McpServer?.UnauthenticatedScopes ?? []);
 
-        // The legacy name is consulted only when the current one is absent, so a
-        // file written before the context was renamed reads as the same choice
-        // and the next save carries it under the current name only.
+        // The legacy name is consulted only when the current one is absent, and
+        // the next save carries the choice under the current name only.
         _devbookCacheOverride = Clean(settings?.DevbookCacheDirectory) ?? Clean(settings?.KnowledgeCacheDirectory);
 
         // Kept as read: whether the row reads as settings, and what an absent value
@@ -154,9 +129,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         UsageReadsPath = Path.Combine(appData, UsageReadsFileName);
 
         // The store owns the location, so it is the store that makes sure the
-        // location is usable. This used to happen as a side effect of building a
-        // repository here; doing it deliberately means a first run still lands in
-        // a folder that exists, now that nothing else is constructed.
+        // location is usable: a first run lands in a folder that exists.
         try
         {
             EnsureStorageFolders(RootDirectory);
@@ -189,16 +162,10 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// The file-sync provider's folder <see cref="RootDirectory"/> turned out to
     /// sit inside, or null when it sits outside every one this app recognises.
-    /// <para>
-    /// Read by the Storage settings screen, which is the only place that can act
-    /// on it: the app warns and the root stays the user's choice. R9 in
-    /// <c>.devbook/arc42/11-risks-and-technical-debt.md</c> is the loss this exists for
-    /// and local ADR 0005's <c>### The database filename</c> is where the check
-    /// was preferred to a per-device database name. Detection is heuristic, so
-    /// null means "nothing recognised" rather than "not synced" — see
-    /// <see cref="SyncedFolderDetector"/>.
-    /// </para>
+    /// Detection is heuristic, so null means "nothing recognised", not "not synced";
+    /// the Storage screen warns and the root stays the user's choice.
     /// </summary>
+    /// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0005</remarks>
     public SyncedFolderMatch? SyncedRoot { get; private set; }
 
     /// <summary>The GitHub repository the backlog is backed up to, or null while
@@ -357,17 +324,9 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public string DefaultDevbookCacheDirectory => Path.Combine(RootDirectory, DevbookCacheFolderName);
 
     /// <summary>
-    /// Where the devbook fetched from a repository branch is cached.
-    /// <para>
-    /// Under the storage folder by default, and configurable, because a machine
-    /// with a small system drive and a large one for work is an ordinary
-    /// machine, and a repository tree per registered repository is the kind of
-    /// thing people want somewhere they chose. A snapshot is a disposable copy
-    /// of a commit that can always be fetched again, so nothing here is backed
-    /// up: <see cref="BackupWorker"/> takes the database and only the database,
-    /// and a move carries <see cref="OwnedRootFolders"/> and leaves this folder
-    /// to refill in the new place.
-    /// </para>
+    /// Where the devbook fetched from a repository branch is cached: under the
+    /// storage folder by default, and configurable. A disposable copy, so neither a
+    /// backup nor a move of the root carries it; it refills in the new place.
     /// </summary>
     public string DevbookCacheDirectory => _devbookCacheOverride ?? DefaultDevbookCacheDirectory;
 
@@ -378,78 +337,34 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public bool IsDefaultDevbookCacheDirectory => _devbookCacheOverride is null;
 
     /// <summary>
-    /// Where the Insights view's merged-pull-request detail is kept.
-    /// <para>
-    /// Beside the per-user settings, and deliberately <em>not</em> under the
-    /// backlog root. <c>FileTaskSyncStateStore</c> spells out why at length: the
-    /// syncing of that root is the hazard ADR 0005 exists to remove, and a folder
-    /// of thousands of tiny per-pull-request files landing in somebody's synced
-    /// drive is exactly the shape of thing that made it a hazard. Nothing in here
-    /// is workspace content either — it is a copy of GitHub's own answers about
-    /// commits that cannot change, and can always be fetched again.
-    /// </para>
-    /// <para>
-    /// Not configurable, unlike <see cref="DevbookCacheDirectory"/>, and not
-    /// under the root either. That one is a setting because a repository tree
-    /// per registered repository is large enough that somebody with a small
-    /// system drive needs a say; this is kilobytes, and a second path field on
-    /// the settings screen would cost more attention than it saves disk.
-    /// </para>
+    /// Where the Insights view's merged-pull-request detail is kept: beside the
+    /// per-user settings, never under the backlog root, whose syncing is the hazard
+    /// local ADR 0005 removes. A disposable copy of GitHub's answers; kilobytes, so
+    /// not configurable.
     /// </summary>
     public string ActivityCacheDirectory { get; }
 
     /// <summary>
-    /// Where the parsed activity of an agent transcript is kept.
-    /// <para>
-    /// Beside the per-user settings and never under the backlog root, for the reason
-    /// <see cref="ActivityCacheDirectory"/> gives and one more that is specific to this
-    /// folder: what is cached here is a parse of files that only exist on <em>this</em>
-    /// machine, keyed on those files' own paths and write times. Synced to another
-    /// device it would be a folder of entries nothing can ever match — ADR 0005's
-    /// hazard in its purest form, since the content is not merely disposable but
-    /// meaningless anywhere else.
-    /// </para>
-    /// <para>
-    /// Separate from <see cref="ActivityCacheDirectory"/> rather than shared with it.
-    /// The two hold unrelated things — GitHub's answers about pull requests, and this
-    /// machine's own transcripts — and one folder would make "forget the activity
-    /// cache" an action that threw away whichever of the two the person did not mean.
-    /// </para>
+    /// Where the parsed activity of an agent transcript is kept: beside the per-user
+    /// settings, never under the backlog root — a parse of this machine's own files,
+    /// meaningless anywhere else. Apart from <see cref="ActivityCacheDirectory"/> so
+    /// forgetting either cache never takes the other.
     /// </summary>
     public string SessionActivityCacheDirectory { get; }
 
     /// <summary>
     /// Where this machine keeps its own session records — what it last read of each
-    /// of its sessions, kept after the agent's files are gone.
-    /// <para>
-    /// Not a cache, and that is why it is not a corner of
-    /// <see cref="SessionActivityCacheDirectory"/>. Everything in that folder can be
-    /// read again from the transcripts it was folded out of; a record here is often the
-    /// only thing left of a session, so clearing the cache must never take it along.
-    /// Beside the per-user settings for the cache's reason: it names folders and titles
-    /// on this machine, and it means nothing on another.
-    /// </para>
+    /// of its sessions, kept after the agent's files are gone. Not a cache: a record is
+    /// often all that is left of a session, so clearing
+    /// <see cref="SessionActivityCacheDirectory"/> never takes it along.
     /// </summary>
     public string SessionRecordsDirectory { get; }
 
     /// <summary>
     /// Where the settled part of the two assistants' spend reports is kept: Claude
     /// Code days more than a couple of days old, Copilot months more than a few
-    /// days over.
-    /// <para>
-    /// Beside the per-user settings and never under the backlog root, for the reason
-    /// <see cref="ActivityCacheDirectory"/> gives — and with one more thing at stake
-    /// than there: what is in here is money, per model, per day, and a folder of it
-    /// carried into a synced drive is a copy of a billing report somebody did not
-    /// ask to have copied.
-    /// </para>
-    /// <para>
-    /// A third folder rather than a corner of either of the other two, so that each
-    /// cache is one deletion: forgetting a repository's pull requests must not take
-    /// a year of spend with it, and clearing the spend must not touch the
-    /// transcripts. Not configurable, for the reason the activity cache is not — it
-    /// is kilobytes.
-    /// </para>
+    /// days over. Beside the per-user settings, never under the backlog root, and a
+    /// folder of its own so each cache is one deletion; kilobytes, so not configurable.
     /// </summary>
     public string SpendCacheDirectory { get; }
 
@@ -462,11 +377,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// </summary>
     public string UsageReadsPath { get; }
 
-    /// <summary>The default cache folder's name under the storage folder. It
-    /// used to sit beside the per-user settings instead, under this name or the
-    /// older <c>knowledge-cache</c>; a machine that still has one of those has a
-    /// folder of snapshots nothing reads any more, which refills in the new
-    /// place on the next fetch and can be deleted by hand.</summary>
+    /// <summary>The default cache folder's name under the storage folder.</summary>
     internal const string DevbookCacheFolderName = "devbook-cache";
 
     private const string ActivityCacheFolderName = "activity-cache";
@@ -505,14 +416,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// database: the inbox folder, the shared repository registry, the
     /// tools catalog when it was put here, the Devbook remarks, the
     /// workflow state of the devbook subjects and the Factory's configurations
-    /// and autonomy records (local ADR 0081 §1). This list is what a move carries
-    /// and the whole of what it carries. The root used to hold one markdown
-    /// file per entry, and a root that old still has that person's own
-    /// notes, folders and images beside the database; copying the folder
-    /// wholesale took all of that to the new place too, which is not what
-    /// "move the backlog" means to the person pressing the button. A folder
-    /// the app wrote that is not named here is one it no longer reads —
-    /// <c>_backlog</c>, <c>_roadmap</c> — and stays behind for the same reason.</summary>
+    /// and autonomy records (local ADR 0081 §1). This list is the whole of what a
+    /// move carries: anything else in the root is the person's and stays.</summary>
     /// <remarks>The tools catalog's and the Devbook stores' folders are written as the
     /// literals their owners keep (local ADR 0074 §6), so this project sees no context;
     /// the DevPc and Devbook adapters' tests pin each to its owner's name.</remarks>
@@ -542,7 +447,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// into a settings field is an ordinary thing to do, not an exception.
     /// <para>
     /// Only the pointer moves: whatever backlog the new folder already holds is
-    /// what the app reads next, and the one in the old folder stays where it
+    /// what the app reads next, and the one in the folder it leaves stays where it
     /// is. That is the right thing for opening a backlog that already lives
     /// somewhere else, and the wrong thing for taking this one along — which
     /// is what <see cref="TryMoveRoot"/> does.
@@ -565,38 +470,20 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     }
 
     /// <summary>Takes the backlog along to a different folder: copies the
-    /// database and the app's own folders beside it there first, then points
-    /// the app at it. The folders too, because the root holds more than the
-    /// database — see <see cref="OwnedRootFolders"/> — and each of those is
-    /// somebody's data that would otherwise be left behind for the same
-    /// reason the database used to be. Only those: whatever else the person
-    /// keeps in the folder is theirs and stays where they put it.
+    /// database and <see cref="OwnedRootFolders"/> there first, then points the app
+    /// at it; anything else the person keeps in the folder stays.
     /// <para>
-    /// The old folder is left as it was rather than emptied. Somebody moving
-    /// off a synced folder is exactly the person whose old copy should not be
-    /// removed by the click that was meant to rescue it — and on Windows the
-    /// pooled connections the repositories keep on the old database would
-    /// refuse the delete anyway. The settings screen says so in its status.
-    /// </para>
-    /// <para>
-    /// A folder that already holds a backlog is never written over. Which of
-    /// two databases to keep is not a decision to make from a settings field;
-    /// the error points at <see cref="TryUseRoot"/> as the way to open that
-    /// one instead.
+    /// The source folder is left as it was rather than emptied: the click that
+    /// rescues a copy must not remove it. A folder that already holds a backlog is
+    /// never written over; the error points at <see cref="TryUseRoot"/>.
     /// </para></summary>
     public RootMove TryMoveRoot(string? path) => CommitRoot(PrepareMoveRoot(path));
 
     /// <summary>
     /// The disk half of <see cref="TryMoveRoot"/>: resolves the folder and copies
     /// the backlog into it, and changes nothing the app reads - no repoint, no
-    /// save, no <see cref="RootChanged"/>. Safe off the UI thread, which is the
-    /// point of it: the copy is the slow part, and a screen that ran it on the
-    /// dispatcher froze for its length.
-    /// <para>
-    /// <see cref="CommitRoot"/> is the other half, run where the listeners of
-    /// <see cref="RootChanged"/> expect to be called, because they replace state
-    /// a renderer reads.
-    /// </para>
+    /// save, no <see cref="RootChanged"/> - so the slow copy runs off the UI thread.
+    /// <see cref="CommitRoot"/> is the other half.
     /// </summary>
     public PreparedRoot PrepareMoveRoot(string? path)
     {
@@ -664,13 +551,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <see cref="PrepareUseRoot"/> made ready, saves the choice, and raises
     /// <see cref="RootChanged"/> on the calling thread. A preparation that
     /// ended in a refusal, or found nothing to change, is answered as it was.
-    /// <para>
-    /// Refused when the app has moved folders since the preparation began:
-    /// the copy was taken of a backlog the app no longer reads, and pointing
-    /// at it would quietly drop whatever the other change brought. Refused too
-    /// when the old folder was written to during the copy. Either way the files
-    /// the preparation created are removed, and the old folder is untouched.
-    /// </para>
+    /// Refused when the app moved folders since the preparation began, or the
+    /// source folder was written to during the copy; the copied files are then removed.
     /// </summary>
     public RootMove CommitRoot(PreparedRoot prepared)
     {
@@ -685,7 +567,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
                 "The backlog folder changed while this one was being prepared, so nothing was switched. Try again.");
         }
 
-        // The copy is a snapshot taken while the old folder stayed live. A task
+        // The copy is a snapshot taken while the source folder stayed live. A task
         // edited, an item captured or a sync applied after it would be in the
         // folder the app is about to stop reading and nowhere else - so the
         // move is refused rather than made without it, and the copy taken back
@@ -777,7 +659,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         if (saveError is not null)
         {
             // The move itself succeeded; only remembering it failed. Say so
-            // rather than silently reverting to the old folder next launch.
+            // rather than silently reverting to the source folder next launch.
             RootChanged?.Invoke();
             return saveError;
         }
@@ -790,18 +672,10 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     internal readonly record struct SourceMarker(long Files, long Bytes, DateTime LatestWriteUtc);
 
     /// <summary>Copies the app's own folders — <see cref="OwnedRootFolders"/>,
-    /// each one whole — from one root into another, and nothing else. The
-    /// database is not among them: it goes through the backup API, and a raw
-    /// copy of the journal SQLite keeps beside it would sit next to a database
-    /// that no longer matches it. Only files the destination does not already
-    /// have: a folder that exists but holds no database is still somebody's
-    /// folder, and nothing in it is replaced. Empty folders come too, so the
-    /// inbox folder is prepared in the new root the way it was in the old one.
-    /// <para>
-    /// Internal rather than private because the packaged app's first start
-    /// after this convention has the same copy to make — from the folder its
-    /// installer used to redirect writes into — and should make it the same way.
-    /// </para>
+    /// each one whole, empty folders included — from one root into another, and
+    /// nothing else. Not the database: it goes through the backup API, so its journal
+    /// is never copied raw. Only files the destination does not already have.
+    /// Internal because <see cref="PackagedAppData"/> makes the same copy.
     /// <para>
     /// <paramref name="written"/>, when given, collects every file and folder
     /// this call created, in creation order - exactly what may be taken back out
@@ -884,18 +758,10 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// A fingerprint of everything a move copies out of <paramref name="root"/>:
     /// the database and its write-ahead log, and every file under the owned
     /// folders - how many, how many bytes, and the newest write. Taken before the
-    /// copy and again at the commit; a difference means something was written to
-    /// the old folder while the copy was being made, and the copy is missing it.
-    /// The <c>-shm</c> index is left out: readers touch it too, and a read is
-    /// not a change.
-    /// <para>
-    /// Limitation: it leans on the write time. NTFS keeps it to 100 ns, so any
-    /// write shows; FAT32 keeps it to 2 s and exFAT to 10 ms, so on a backlog
-    /// folder on such a drive an in-place write of the same length inside that
-    /// window could go unseen. A WAL append usually changes the length too, but
-    /// after a checkpoint SQLite rewrites the WAL at the same length, so on such
-    /// a drive that case relies on the write time alone.
-    /// </para>
+    /// copy and again at the commit; a difference means the source folder was
+    /// written to during the copy. The <c>-shm</c> index is left out: a read touches it.
+    /// Leans on the write time, so on FAT32 or exFAT a same-length rewrite inside the
+    /// timestamp resolution can go unseen.
     /// </summary>
     private static SourceMarker MarkSource(string root)
     {
@@ -975,8 +841,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// failed write keeps the move in memory, as every setter here does. Runs on the
     /// follower's thread, so the read, the move and the write sit under
     /// <see cref="_settingsGate"/>, which the repository's own setters take too: a
-    /// repository the person names meanwhile is never overwritten by the old one's
-    /// relabel.
+    /// repository the person names meanwhile is never overwritten by the relabel of
+    /// the one it replaced.
     /// </summary>
     Task<bool> IRepositoryAliasKeyedStore.MoveAliasesAsync(
         IReadOnlyDictionary<string, string> oldToNew,
@@ -1092,21 +958,10 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     }
 
     /// <summary>
-    /// Changes which loopback port the MCP server listens on.
-    /// <para>
-    /// A port outside the usable range is answered with a sentence rather than
-    /// an exception, the way every setter here answers a bad value: naming a
-    /// port is an ordinary thing to do in a settings field and getting it wrong
-    /// is an ordinary way to do it. Whether anything can actually <em>bind</em>
-    /// the port is not decided here and cannot be — the port may be free now and
-    /// taken by the time the listener starts. That failure is the worker's to
-    /// report, on its own state, per local ADR 0012 §1.
-    /// </para>
-    /// <para>
-    /// The in-memory value moves even when the write fails, the way every setter
-    /// here behaves: the person chose it, and the message says only that it will
-    /// not survive a restart.
-    /// </para>
+    /// Changes which loopback port the MCP server listens on. A port outside the
+    /// usable range is answered with a sentence; whether it can be bound is the
+    /// worker's to report (local ADR 0012 §1). The in-memory value moves even when
+    /// the write fails, as every setter here does.
     /// </summary>
     public string? SetMcpServerPort(int port)
     {
@@ -1143,12 +998,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// one of <see cref="McpScopes.NeverUnauthenticated"/>, or one the app does not know — is
     /// refused with a sentence and the row does not move. Otherwise the row moves even when the
     /// write fails, as every setter here does, and <see cref="McpChanged"/> is raised.
-    /// <para>
-    /// <b>This method asks nobody.</b> Every widening opens a scope to any process on this
-    /// machine, so the caller must have asked for Windows Hello, and been answered yes, for each
-    /// scope it adds (local ADR 0059 §4) before calling this. Only the MCP server page's
-    /// Unauthenticated row calls it; narrowing needs no such check.
-    /// </para>
+    /// This method asks nobody: the caller must have had Windows Hello confirm each scope it
+    /// adds (local ADR 0059 §4).
     /// </summary>
     public string? SetMcpServerUnauthenticatedScopes(IEnumerable<string> scopes)
     {
@@ -1194,14 +1045,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>
     /// Points branch snapshots at a different folder, or — with a blank path —
-    /// back at the default one.
-    /// <para>
-    /// Nothing is moved and nothing is deleted. The old folder's snapshots are
-    /// left where they are and the new folder simply starts empty, refilling on
-    /// the next fetch. Moving them would be a long file copy behind a settings
-    /// field, and deleting them would be this app throwing away a folder
-    /// somebody may have pointed at something else entirely.
-    /// </para>
+    /// back at the default one. Nothing is moved or deleted: the new folder starts
+    /// empty and refills on the next fetch.
     /// </summary>
     public string? SetDevbookCacheDirectory(string? path)
     {
@@ -1254,7 +1099,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         // Typing the default path is choosing the default, not overriding it
         // with a path that happens to match: recorded as no override, so the
         // field shows empty again and a later move of the root takes the cache
-        // default along instead of pinning it to the folder the root used to be.
+        // default along instead of pinning it to the folder the root left.
         _devbookCacheOverride = string.Equals(
             Path.TrimEndingDirectorySeparator(full),
             Path.TrimEndingDirectorySeparator(DefaultDevbookCacheDirectory),

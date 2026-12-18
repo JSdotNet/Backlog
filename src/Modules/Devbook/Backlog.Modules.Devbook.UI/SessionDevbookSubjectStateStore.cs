@@ -5,27 +5,12 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The subject store a panel falls back on when its host composed none — the
-/// storybook, and the unit tests that render a panel with the handful of services
-/// it asks for by name.
-/// <para>
-/// In memory for the life of the object, as <see cref="SessionDevbookAnnotationStore"/>
-/// is for remarks, and unlocked like it: no replication runs against a store no
-/// host composed, so its newer-than check and its write are one step without one.
-/// It keeps the panels on one path through
-/// <see cref="IDevbookSubjectStateStore"/> whether or not a host chose a real
-/// store. The rules are <see cref="DevbookSubjectRules"/>', the same copy the file
-/// store applies, and stamps come from the clock it is given so a test can fix
-/// them.
-/// </para>
-/// <para>
-/// The direction map too (<see cref="IDevbookSyncDirectionStore"/>), as the file
-/// store keeps both in one file: a panel with no host store sets a direction here
-/// and reads it back. No folder is scanned — the one-time import is the file
-/// store's — so <see cref="Import"/> takes only what a caller hands it. The map,
-/// unlike the subjects, is locked: a pane's sync reading asks it off the
-/// dispatcher. Its event is its own, as the file store's is.
-/// </para>
+/// The subject store and direction map a panel falls back on when its host composed
+/// none (the storybook, panel unit tests): in memory, applying
+/// <see cref="DevbookSubjectRules"/> with the clock it is given. The subjects are
+/// unlocked, as no replication runs against it; the direction map is locked, as a
+/// pane's sync reading asks it off the dispatcher. <see cref="Import"/> takes only
+/// what a caller hands it.
 /// </summary>
 public sealed class SessionDevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbookSyncDirectionStore
 {

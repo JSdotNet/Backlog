@@ -74,16 +74,10 @@ public sealed record DevbookDocument(
 }
 
 /// <summary>
-/// One block's <c>meta</c> fields, as far as the panels read them.
-/// <para>
-/// Beyond <see cref="Status"/> and <see cref="Related"/>, the fields devbook 1.28.0
-/// added for the C4 model (<c>devbook-chapter-metadata.md</c>): <see cref="C4"/> and
-/// <see cref="C4Touches"/>, the workspace elements a block is about and the ones its
-/// consequences name; <see cref="Code"/>, a building block's folders; and
-/// <see cref="Severity"/>, a debt record's cost. Each is kept as written — an
-/// identifier is resolved against the workspace by <c>C4DevbookStore</c>, which
-/// is the only place that knows the model.
-/// </para>
+/// One block's <c>meta</c> fields, as far as the panels read them: <see cref="Status"/>,
+/// <see cref="Related"/>, and the C4 links <see cref="C4"/>, <see cref="C4Touches"/>,
+/// <see cref="Code"/> and <see cref="Severity"/> (local ADR 0046 §2). Each is kept as
+/// written; <c>C4DevbookStore</c> resolves an identifier against the workspace.
 /// </summary>
 public sealed record DevbookMeta(string? Status, IReadOnlyList<string> Related)
 {

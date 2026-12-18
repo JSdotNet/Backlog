@@ -13,18 +13,13 @@ namespace Backlog.Modules.Sync.Features.Connector;
 public sealed record RefreshConnectorTokenCommand(ConnectorClientCredentials Client, string? RefreshToken, string? Scope);
 
 /// <summary>
-/// Rotates a refresh token (local ADR 0058 §8, inherited ADR 0012): the answer carries a new
-/// refresh token, and the one presented stops working in the same step. A token that was
-/// already rotated or revoked is a replay, and revokes its whole family — the legitimate
-/// holder then has to connect again, which is the point. There is deliberately no grace for
-/// a retried refresh whose answer was lost: that retry is a replay too (inherited ADR 0012).
-/// A token issued under an earlier client generation — before the secret was revoked or
-/// replaced — is dead, and so is one whose owner or resource is no longer the configured one.
-/// <para>
-/// The rotation runs first, with the replacement drafted beforehand; the last-used stamp, the
-/// access token and <c>tokens_issued</c> follow only for the caller that won it.
-/// </para>
+/// Rotates a refresh token: the answer carries a new one, and the one presented stops working in
+/// the same step. A retried refresh whose answer was lost gets no grace: it is a replay too. A
+/// token granted for another owner or resource than the configured one is refused. The rotation
+/// runs before the access token is made, so only the caller that won it gets one.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-spent-refresh-token-presented-again-revokes-its-family</remarks>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-client-generation-outlives-nothing-issued-under-an-earlier-one</remarks>
 public sealed partial class RefreshConnectorTokenCommandHandler(
     IConnectorClientStore clients,
     IConnectorRefreshTokenStore refreshTokens,
@@ -83,7 +78,7 @@ public sealed partial class RefreshConnectorTokenCommandHandler(
             return ConnectorTokenGrants.InvalidGrant(ConnectorClient.GenerationOutlivesNothingEarlier, ExpiredOrRevoked);
         }
 
-        // A change of owner or resource retires what was granted under the old one.
+        // A change of owner or resource retires what was granted under the one before.
         if (owner.Owner != presented.Owner || !string.Equals(settings.Resource, presented.Resource, StringComparison.Ordinal))
         {
             return ConnectorTokenGrants.InvalidGrant("The refresh token was issued for another owner or resource.");

@@ -5,22 +5,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// Reads Backlog's limits (local ADR 0080 §4–§6) from this app's stores: the settings the
-/// person set, the delivery runs' recorded usage — the figures <c>list_run_usage</c> reports —
-/// and the dispatched session requests with their sessions and the session records' folded
-/// activity, for the failure pause — a session refused for a usage limit is told apart there.
-/// <para>
-/// The settings are read on every call, so a kill switch or a Resume holds at once. The runs,
-/// sessions, requests and session records are kept for <see cref="InputsFor"/>: the wait route
-/// asks once a second while a request waits, and the run files are tens of megabytes.
-/// </para>
-/// <para>
-/// Every store but the settings is optional, and one that fails leaves its part empty: no
-/// spend, no pause. A missing figure holds nothing back, the rule the capacity reading follows.
-/// The session records are the exception: without them no session reads as stopped on a usage
-/// limit, so such a stop counts as the failure it looks like.
-/// </para>
+/// Reads Backlog's limits from this app's stores: the settings the person set, the delivery
+/// runs' recorded usage, and the dispatched session requests with their sessions and session
+/// records. Settings are read on every call, so a kill switch holds at once; the rest is kept for
+/// <see cref="InputsFor"/>. Runs, requests or sessions that cannot be read count as none, which
+/// holds nothing back; without the session records a usage-limit stop counts as a failure.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#agent-limits</remarks>
 internal sealed partial class AgentLimitsReader(
     IAgentLimitStore settings,
     IDeliveryRunSource? runs,

@@ -49,9 +49,7 @@ public sealed record DeliveryRunStageDifference(DeliveryRunStageField Field, str
 /// over it — as the run recorded it, or null where it recorded nothing to say so.</param>
 public sealed record DeliveryRunStageConfiguration(string? Agent, string? Model, string? Effort, string? Origin);
 
-/// <summary>
-/// One sub-agent call a stage made.
-/// </summary>
+/// <summary>One sub-agent call a stage made.</summary>
 /// <param name="Agent">The agent, as recorded.</param>
 /// <param name="Model">The model it ran on, verbatim, where recorded.</param>
 /// <param name="Effort">The effort it ran at, where the stage's execution recorded it.</param>
@@ -60,8 +58,7 @@ public sealed record DeliveryRunStageConfiguration(string? Agent, string? Model,
 /// <param name="Tokens">The tokens it moved, where recorded.</param>
 /// <param name="ToolCalls">The tool calls it made, where recorded.</param>
 /// <param name="Failed">Whether it did not complete.</param>
-/// <param name="Declared">Whether only the stage's declaration names it: nothing
-/// shows it running.</param>
+/// <param name="Declared">Whether only the stage's declaration names it: nothing shows it running.</param>
 /// <param name="Revise">Whether it ran under the gate — a revise round's work.</param>
 /// <param name="Observed">Whether the run's insights saw the call, so its time and
 /// outcome are recorded; a call only the stage's execution lists has neither.</param>
@@ -93,21 +90,19 @@ public sealed record DeliveryRunStageWorker(
 }
 
 /// <summary>
-/// How one stage of a delivery run ran, read off the run: its recorded execution, the
-/// sub-agents seen in it, and the phase map the run resolved — see
+/// How one stage of a delivery run ran, read off the run — see
 /// <see cref="DeliveryRunStageResolution"/>.
 /// </summary>
 /// <param name="Name">The stage's name.</param>
 /// <param name="Status">Its status word, verbatim.</param>
 /// <param name="Mode">How it ran.</param>
-/// <param name="ModeRecorded">Whether the run recorded the mode, rather than it being
-/// inferred from what was seen. The gate is always known.</param>
+/// <param name="ModeRecorded">Whether the run recorded the mode rather than it being
+/// inferred. The gate is always known.</param>
 /// <param name="Agent">The agent whose instructions it ran; null in the owner session.</param>
 /// <param name="Model">The model it ran on, verbatim, where known.</param>
 /// <param name="Effort">The effort it ran at, where known.</param>
 /// <param name="Skill">The skill it followed, where recorded.</param>
-/// <param name="Mcp">The MCP servers it was given: empty for none, null where nothing
-/// was recorded.</param>
+/// <param name="Mcp">The MCP servers it was given: empty for none, null where nothing was recorded.</param>
 /// <param name="Before">The skills run before it.</param>
 /// <param name="After">The skills run after it.</param>
 /// <param name="Fallback">The configured id that did not resolve, where one did not.</param>
@@ -119,8 +114,8 @@ public sealed record DeliveryRunStageWorker(
 /// <param name="DurationMs">Its wall time, where stamped.</param>
 /// <param name="OutputTokens">The output tokens it spent, where recorded.</param>
 /// <param name="ToolCalls">The tool calls filed under it.</param>
-/// <param name="RunRecordsPhases">Whether the run recorded a resolved phase map at
-/// all — what tells a stage the map has no entry for from a run that kept none.</param>
+/// <param name="RunRecordsPhases">Whether the run recorded a resolved phase map at all,
+/// which tells a stage the map lacks from a run that kept none.</param>
 public sealed record DeliveryRunStageExecution(
     string Name,
     string Status,
@@ -174,26 +169,9 @@ public sealed record DeliveryRunStageExecution(
 
 /// <summary>
 /// Reads how each stage of a delivery run ran — the port of the stage resolution the
-/// <c>delivery-run-view</c> plugin draws its pane with, so this product and that pane
-/// say the same thing about the same run.
-/// <para>
-/// Three sources, most specific first: the stage's own <c>execution</c>, what actually
-/// ran; the sub-agents the run's insights saw in the stage; and the run context's
-/// resolved phase map, what the configuration asked for. Where the run records no
-/// resolved phases, the mode and the agent are inferred from what was seen.
-/// </para>
-/// <list type="bullet">
-/// <item><b>Mode.</b> Personal Validation is always the gate; a recorded mode wins; a
-/// stage a sub-agent worked in was delegated; the rest ran inline.</item>
-/// <item><b>Worker.</b> The bound agent, or the agent behind a
-/// <c>delivery:runner-&lt;effort&gt;</c> runner — else the longest-running, so a log
-/// monitor beside the agent does not name the phase.</item>
-/// <item><b>Model and effort.</b> What ran, then the runner, then the
-/// configuration.</item>
-/// <item><b>Configured against ran.</b> Compared on agent, model family and effort,
-/// only for a stage past pending and never for the gate.</item>
-/// </list>
+/// <c>delivery-run-view</c> plugin draws its pane with, so both say the same thing.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.md#stage-resolution</remarks>
 public static partial class DeliveryRunStageResolution
 {
     /// <summary>

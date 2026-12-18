@@ -1,7 +1,7 @@
 # ADR 0041: Agent questions reach Backlog by presence and come back through the hook or the Manager
 
 ```meta
-date: 2026-12-07
+date: 2026-12-17
 related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere"]
 ```
 
@@ -79,10 +79,9 @@ message to any session the host runs.
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> InSession: asked while the person is at the keyboard
-  [*] --> Notified: asked while the person is away
-  InSession --> Notified: still open after the notify delay
-  InSession --> Answered: answered in the session
+  [*] --> InSession: the session asks
+  InSession --> Notified: escalate at passes
+  InSession --> Answered: answered in the session or by a project manager
   Notified --> Answered: answered in the session or in Backlog
   InSession --> Closed: the session ends
   Notified --> Closed: the session ends
@@ -90,6 +89,12 @@ stateDiagram-v2
   Answered --> [*]
   Closed --> [*]
 ```
+
+**Amended 2026-12-17: every question starts InSession.** The route sets only its
+escalate at, at once while the person is away, so an away question passes through
+InSession too. A project manager may answer it there while Backlog holds it (local
+[ADR 0080 §3](0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md#3-a-question-or-a-gate-goes-to-the-project-manager-first)).
+The states are the [Waiting Question](../../domain/sessions/domain.md#waiting-question)'s.
 
 ### 1. A session's question is registered through MCP `ask` and Backlog picks the route
 
@@ -339,6 +344,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-17 | The Decision diagram draws every question starting InSession, published once its escalate at passes, and answerable there by a project manager. The diagram drew an away question going straight to Notified, which the code never did. | Plan `code-comments-vs-devbook` entry 17, PR #2678: the Waiting Question's diagram was corrected to the code, and this record still drew the old flow. |
 | 2026-12-07 | Proposed, §1 to §3 amended: the dialog always opens, because the `PreToolUse` hook registers the question and returns at once. Every answer from Backlog is a delivery, which ends a dialog still open first. An answer in the session, or the session ending, withdraws an unsent delivery. The dialog wait setting and its timeout are retired. | The person: the relay must be additive, never replace the in-session dialog. |
 | 2026-11-26 | Proposed, §3 amended: an answer goes back through the deliver operation of ADR 0038's session-host port, which must start a turn in an idle session; a refused or failed delivery stays pending and is handed out again until one is accepted or the question closes. The record names no host. | Dispatch moves between hosts, and the answer path must not depend on one (plan `agent-factory`, item `adr-session-host-port`). |
 | 2026-11-24 | The owner's notification exchange rejects an unpaired device's reply before it accepts it, so the question's notification stays answerable. The relay's own check (2026-11-18 row) stays as defence in depth, and both audit through the shared `DroppedAnswerAudit`. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0058 §2, ADR 0039 §2). |

@@ -4,17 +4,11 @@ using Backlog.Modules.Sync.Features.Connector;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The one mapping from a rule id to the code the sync service publishes (local ADR 0079 §3).
-/// Inside the module a refusal a named rule makes carries that rule's id,
-/// <c>&lt;context&gt;.&lt;aggregate&gt;.&lt;rule&gt;</c>; a client reads the code this service
-/// has always published for it. Each edge calls this once at its boundary — the problem
-/// details of <see cref="SyncResults"/> (inherited ADR 0017), the remote MCP tools and the
-/// OAuth token endpoint — so no published code, status or message changes.
-/// <para>
-/// Every other code passes through unchanged: the refusals no rule makes already carry their
-/// published code.
-/// </para>
+/// The one mapping from a rule id to the code the sync service publishes; every other code
+/// passes through unchanged. Each edge — <see cref="SyncResults"/>, the remote MCP tools and
+/// the OAuth token endpoint — calls it once at its boundary.
 /// </summary>
+/// <remarks>Decision: local ADR 0079 §3</remarks>
 internal static class SyncPublishedCodes
 {
     /// <summary>The rule a push over its feed's cap breaks. One rule over four feeds, each of

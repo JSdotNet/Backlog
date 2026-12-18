@@ -2,23 +2,13 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 
 /// <summary>
 /// What one node in the plan is waiting for: a set of ids, each naming another
-/// item or milestone in the same plan.
-/// <para>
-/// A first-class collection rather than a bare list on each entity, because the
-/// same behaviour — a dependency declared twice is one dependency, removing one
-/// that was never there is not an error — is needed identically by
-/// <see cref="RoadmapItem"/> and <see cref="Milestone"/>. Those two share this
-/// rather than a base class: they are both dependency endpoints, and that is the
-/// only thing they have in common. A common ancestor would imply a shared
-/// lifecycle they do not have.
-/// </para>
-/// <para>
-/// Held on the waiting side rather than as a separate edge list on the plan,
-/// because "what am I waiting for" is the question a reader asks of an item, and
-/// the direction in which a plan is edited. Whether anything depends on <em>this</em>
-/// is answered by the plan, which can see every node.
-/// </para>
+/// item or milestone in the same plan. Removing one that is not there is no error.
 /// </summary>
+/// <remarks>
+/// Shared by <see cref="RoadmapItem"/> and <see cref="Milestone"/> rather than a base class: being
+/// dependency endpoints is all they have in common. What waits on a node is the plan's to answer.
+/// Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-dependency-declared-twice-is-one-dependency
+/// </remarks>
 public sealed class Dependencies
 {
     private readonly List<Guid> _dependsOn;

@@ -17,20 +17,12 @@ public enum NewEntryType
 }
 
 /// <summary>
-/// Saves a new entry from the phone's editor where its type says
-/// (<c>.devbook/domain/inbox/features.md#notes-on-the-phone</c>):
-/// <list type="bullet">
-/// <item><b>Journal</b>: a <c>- HH:MM text</c> line in today's journal note, its
-/// files attached under the line's time (local ADR 0076 §7).</item>
-/// <item><b>Capture</b>: an Inbox capture — one entry for words alone, a talk note
-/// when files come with them, the one kind that carries files to the Inbox.</item>
-/// <item><b>Note</b> and <b>Meeting</b>: a note, or a meeting, with the words as its
-/// body.</item>
-/// </list>
-/// Each is written to the outbox before anything else, so it is kept with or without a
-/// network. Blank words save nothing. A write that fails throws, so the page keeps the
-/// words and says why; the files it had moved into the outbox folder are let go first.
+/// Saves a new entry from the phone's editor where its type says: a Journal line, a Capture
+/// (a talk note when files come with it), a Note or a Meeting. Each is written to the outbox
+/// first. Blank words save nothing. A failed write throws, so the page keeps the words; the
+/// files it had moved into the outbox folder are let go first.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-the-editors-type-switch-says-what-the-words-become</remarks>
 public sealed class NewEntrySave(NoteViewProjection notes, DeviceOutbox outbox, TalkNoteComposer composer, TalkNoteFiles files)
 {
     /// <summary>Saves <paramref name="text"/> with <paramref name="attachments"/> as a new

@@ -6,30 +6,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// Turns one window of the person's own pull requests and issues into the three
-/// productivity insights.
+/// Turns one window of the person's own pull requests and issues into the three productivity
+/// insights, all off one cached activity fetch per scope. A source that refuses or throws
+/// becomes an unavailable result in its own words; a refused baseline only empties the volume
+/// score.
 /// </summary>
-/// <remarks>
-/// <para>
-/// All three derive from a single activity fetch per scope, cached for the
-/// session. They are still separate methods because they feed separate parts on
-/// screen and each shows its own status — but behind them they join one call rather
-/// than making three, which is what the cache's task-valued entries are for.
-/// </para>
-/// <para>
-/// Availability is asked before data, and a source that says no produces an
-/// unavailable result carrying that source's own words. A throw is treated the
-/// same way rather than propagating: one provider having a bad minute must not be
-/// able to take the surface down, and the reader needs a sentence either way.
-/// </para>
-/// <para>
-/// The baseline is the exception to that, and deliberately so. It is a second
-/// source, and it can only empty the volume score — the quality score's proportions
-/// never needed it. So a baseline that refuses is swallowed here rather than turned
-/// into an unavailable part: a readable card missing its volume half is worth more
-/// to a reader than a sentence where the card was.
-/// </para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-one-source-failing-leaves-the-other-parts-standing</remarks>
 public sealed class ProductivityInsights(
     IActivitySource activity,
     IActivityBaselineSource baseline,
@@ -41,23 +23,9 @@ public sealed class ProductivityInsights(
     /// half a year of history.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Four weeks a block because that is the shorter of the two windows the surface
-    /// offers, so the best block and the shortest reading are the same shape of
-    /// thing. Six of them because a target from one block back would be a target that
-    /// moved every month.
-    /// </para>
-    /// <para>
-    /// The grid ends at NOW rather than at the start of the scored window, which
-    /// means the last block overlaps the reading it sets the bar for. That is on
-    /// purpose. A purely backward-looking bar cannot survive somebody whose output
-    /// grew — this repository's owner went from 34 merges in one block to 304 in the
-    /// next, and a bar drawn before the current window would have read "304 of 34":
-    /// the same defect as "441 of 6", in a new costume. Including the current block
-    /// means a record set today counts today, and the growth headroom in
-    /// <c>ProductivityScoring</c> is what keeps the reading short of full marks
-    /// anyway.
-    /// </para>
+    /// The grid ends at now, not at the start of the scored window, so a record set today
+    /// counts today; a bar drawn only from earlier blocks would be outgrown by a reader
+    /// whose output grew. <c>ProductivityScoring</c>'s headroom keeps it short of full marks.
     /// </remarks>
     private const int BaselineBlocks = 6;
 
@@ -168,17 +136,8 @@ public sealed class ProductivityInsights(
     /// The reader's own record, and the block that set it.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Cached under a key of its own rather than beside the activity, and the prefix
-    /// is what makes that safe: <c>InsightCache.GetOrAddAsync&lt;T&gt;</c> casts the
-    /// stored value to the type the caller asked for, so a baseline landing under an
-    /// activity key would not read as a miss — it would throw at the cast.
-    /// </para>
-    /// <para>
-    /// A refusal is null rather than an exception. This source can only take the
-    /// volume inputs off the card, and a card missing a row still tells the reader
-    /// something; a card replaced by a sentence does not.
-    /// </para>
+    /// Null on a refusal. The key's prefix matters: <c>InsightCache.GetOrAddAsync&lt;T&gt;</c>
+    /// casts the stored value, so a baseline under an activity key would throw at the cast.
     /// </remarks>
     private Task<ProductivityBaseline?> BaselineForAsync(InsightsScope scope, CancellationToken cancellationToken)
     {
@@ -210,21 +169,10 @@ public sealed class ProductivityInsights(
     /// the scoped one, or null when that cannot be said.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// One block of the baseline port rather than a second activity read, because the
-    /// tile compares a count with a count: the activity read's per-pull-request detail
-    /// is what makes it expensive, and none of that detail is wanted here. The block is
-    /// not taken from the record's grid either — that grid ends at the moment the reader
-    /// is looking, so none of its blocks ends where the window opens.
-    /// </para>
-    /// <para>
-    /// Cached under a prefix of its own for the reason <see cref="BaselineForAsync"/>
-    /// gives: a different type under a shared key throws at the cast. And null on any
-    /// failure, on that method's reasoning too — this can only take the comparison off
-    /// the tile, and the tile without it still answers the question it was asked. An
-    /// answer with an uncounted block in it is null as well: a floor set beside a whole
-    /// figure would draw growth that never happened.
-    /// </para>
+    /// One block of the baseline port, not a second activity read, which would fetch detail
+    /// nobody wants here; not from the record's grid, whose blocks end at now. Cached under
+    /// its own prefix for the reason <see cref="BaselineForAsync"/> gives; null on failure.
+    /// Rule: .devbook/domain/insights/requirements.md#requirement-no-delta-without-the-whole-previous-window
     /// </remarks>
     private Task<int?> PreviousMergedAsync(InsightsScope scope, CancellationToken cancellationToken)
     {
@@ -297,9 +245,8 @@ public sealed class ProductivityInsights(
 
     /// <summary>
     /// Which repositories the fetch covers. A focused scope narrows to the ones in
-    /// focus; an alias that no longer matches anything narrows to nothing rather
-    /// than silently widening back to everything, because a filter that fails open
-    /// is worse than one that shows an empty part.
+    /// focus; an alias that matches nothing narrows to nothing rather than widening
+    /// back to everything, because a filter must not fail open.
     /// </summary>
     private IReadOnlyList<InsightsRepository> Scoped(InsightsScope scope) =>
         scope.IsAllRepositories
@@ -479,18 +426,10 @@ public sealed class ProductivityInsights(
     /// The churn figures, and the repositories they came from.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The denominator is pull requests that were reviewed at all, not every merged
-    /// one. A pull request nobody reviewed cannot have churned after a review, and
-    /// counting it as clean would let a quarter of unreviewed merges read as a
-    /// quarter of good ones.
-    /// </para>
-    /// <para>
-    /// The sync figures have their own denominator on the same principle: pull
-    /// requests whose branch was synced with its base at all, and whose commits were
-    /// read to say so. A branch that never needed a sync did not avoid a conflict, it
-    /// never risked one.
-    /// </para>
+    /// The churn share is of reviewed pull requests; the sync share is of pull requests
+    /// whose branch was synced with its base at all, since one never synced never risked
+    /// a conflict.
+    /// Rule: .devbook/domain/insights/requirements.md#requirement-rework-needs-you-above-a-quarter-of-the-reviewed-pull-requests
     /// </remarks>
     private static ReworkInsight Rework(ScopedActivity scoped)
     {

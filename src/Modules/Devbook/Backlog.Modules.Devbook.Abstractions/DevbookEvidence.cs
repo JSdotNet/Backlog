@@ -1,17 +1,10 @@
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
-/// A repository's evidence source: the ref its published evidence lives on — devbook's
-/// <c>publish-evidence</c> procedure pushes the latest default-branch run to the orphan
-/// branch <c>evidence/main</c> — read as a branch snapshot, its index on disk and its
-/// files fetched only when asked for.
-/// <para>
-/// The ref holds one folder per run, <c>&lt;short-sha&gt;/</c>, with a journey's run
-/// under <c>journeys/</c> at the path its run folder has in the repository. A journey's
-/// run is looked up here first, and the chapter's own tree is read only when the ref
-/// holds none for it, so a repository that never published keeps reading as it did.
-/// </para>
+/// A repository's evidence source: the ref its published evidence lives on, read as a
+/// branch snapshot, one <c>&lt;short-sha&gt;/</c> folder per run, its files fetched when asked.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-journeys-run-is-read-from-the-evidence-branch-first</remarks>
 /// <param name="RepositoryAlias">The repository the evidence belongs to.</param>
 /// <param name="Ref">The branch read, <see cref="DefaultRef"/> unless the repository names another.</param>
 /// <param name="Commit">The evidence commit the index on disk describes.</param>
@@ -41,15 +34,9 @@ public sealed record DevbookEvidence(
 
     /// <summary>
     /// Where a journey's run sits in the evidence, as a full path on disk — whether or
-    /// not its files have been fetched yet — or null when the evidence holds no run for
-    /// it.
-    /// <para>
-    /// <paramref name="runFolder"/> is the run folder's repository-relative path, the
-    /// one beside its scenarios file. A published run keeps that path under a
-    /// <c>journeys/</c> folder; one that kept only its tail — the scenarios file's stem
-    /// and the journey, at least — matches too. The longest match wins, so two journeys
-    /// of the same name in two contexts never read each other's run.
-    /// </para>
+    /// not its files have been fetched yet — or null when the evidence holds no run for it.
+    /// <paramref name="runFolder"/> is the run folder's repository-relative path; a published
+    /// run that kept only its tail matches too, and the longest match wins.
     /// </summary>
     public string? RunFolder(string runFolder)
     {

@@ -12,7 +12,7 @@ namespace Backlog.UI.Components.UnitTests;
 /// </summary>
 public sealed class DomainModelArrangementTests
 {
-    /// <summary>The shape of <c>.devbook/domain/tasks/model.md</c>, cut down.</summary>
+    /// <summary>The shape of <c>.devbook/domain/work/model.task.md</c>, cut down.</summary>
     private const string Tasks = """
         classDiagram
             class Task {

@@ -8,67 +8,22 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// An inbox item as backlog entry text (local ADR 0074 §3): the title line, the metadata
-/// line and the body an item routed to the backlog becomes, and the comment a capture
-/// merged into a task leaves. The Inbox decides what its item says as work; it writes
-/// that in Work's published grammar (local ADR 0002, ADR 0007) through Work's own token
-/// and prose writers, so a spelling only the grammar knows is never repeated here.
-/// <para>
-/// One entry per repository. The Tasks vocabulary lets an entry name several
-/// repositories, but an inbox item assigned to two of them is two pieces of work — one
-/// per codebase — rather than one piece of work about both, and a person routing it
-/// expects to see two rows. The <c>repo:</c> token carries the registry id verbatim.
-/// </para>
-/// <para>
-/// Siblings know about each other. When an item goes to two or more repositories, each
-/// entry's body opens with a "Same capture in:" line for every other entry made from it,
-/// and all of them carry the general tag <c>#from-inbox-</c> plus the last eight hex
-/// digits of the item's id — a <c>#</c> tag, never a <c>+</c> plan tag, because the
-/// siblings are one capture and not a plan. One repository or none writes neither.
-/// </para>
-/// <para>
-/// Known and accepted: a title containing <c>#word</c> or <c>@name</c> is read by the
-/// parser as a tag or a person, because that is what those sigils mean on a title line.
-/// The capture said it; the entry keeps it.
-/// </para>
+/// An inbox item as backlog entry text (local ADR 0074 §3), written in Work's published grammar (local ADR 0002,
+/// local ADR 0007) through Work's own token and prose writers. One entry per repository, siblings naming each
+/// other (.devbook/domain/inbox/requirements.md#requirement-sibling-tasks-name-each-other-and-share-a-tag); the
+/// <c>repo:</c> token carries the registry id verbatim. Accepted: a <c>#word</c> or <c>@name</c> in the title is read
+/// by the parser as a tag or a person — the capture said it, and the entry keeps it.
 /// </summary>
 public static partial class InboxEntryText
 {
     /// <summary>
-    /// The item as entry text: title line, one metadata line, body, and the
-    /// source URL as a trailing line the reader can follow — and, when the item
-    /// arrived with files, its folder as the entry's attachment. Born a draft — the
-    /// Inbox has decided the thought is work, and the backlog decides when it
-    /// is ready. Tags go on as the metadata line writes them, bare and
-    /// lower-case, and only those the grammar can read back as a tag (a tag
-    /// opens with a letter); the rest would parse as unreadable tokens and be
-    /// dropped on the next save, so they are not written at all.
-    /// <para>
-    /// The title is one line by the grammar's definition — the parser reads
-    /// line two as the metadata line — so every run of whitespace in it,
-    /// line breaks included, is written as one space. The aggregate stores a
-    /// title that way already; this is the composition refusing to depend on it,
-    /// because the layout it writes is its own to keep.
-    /// </para>
-    /// <para>
-    /// The type word is the request's entry type, <c>task</c> when it names
-    /// none. The captures attached to the item — archived as its duplicates —
-    /// go ahead of the notes, one line each with their title and link, through
-    /// Work's prose writer as the sibling lines do.
-    /// </para>
-    /// <para>
-    /// A due date and a My Day date on the request become the <c>due:</c> and
-    /// <c>myday:</c> tokens, on every entry the request makes; without them the
-    /// metadata line is the plain route's.
-    /// </para>
-    /// <para>
-    /// A completed date on the request — Done now — makes the entry <c>!done</c>
-    /// and writes the tick as <c>completed:</c>, instead of <c>!draft</c>.
-    /// </para>
-    /// <para>
-    /// A waiting-for on the request — Waiting for — becomes the
-    /// <c>waiting:</c> and <c>followup:</c> tokens on every entry it makes.
-    /// </para>
+    /// The item as entry text: title line, one metadata line, body, and the source URL as a trailing line —
+    /// and, when the item has files, its folder as the entry's attachment. Born <c>!draft</c>, or <c>!done</c> with
+    /// <c>completed:</c> for Done now. Only tags the grammar reads back as tags (opening with a letter) are written.
+    /// The title is written as one line whatever the aggregate stored, since the layout is this writer's to keep.
+    /// The type word is the request's entry type, <c>task</c> by default; attached duplicates go ahead of the notes,
+    /// one line each; the request's due, My Day and waiting-for become <c>due:</c>, <c>myday:</c>, <c>waiting:</c>
+    /// and <c>followup:</c> tokens on every entry it makes.
     /// </summary>
     public static string Compose(
         InboxRouteRequestDto request,

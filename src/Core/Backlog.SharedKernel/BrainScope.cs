@@ -1,21 +1,10 @@
 namespace Backlog.SharedKernel;
 
 /// <summary>
-/// The Brain as a member of the header's repository scope (local ADR 0027): the
-/// scope of everything filed against no repository.
-/// <para>
-/// It travels in the same ordered list of aliases the repositories do, as the
-/// reserved value <see cref="Value"/>, so the anchor rule, Ctrl and the remembered
-/// order apply to it unchanged. The empty string, because no configured alias is
-/// ever empty — <c>GitHubRepositoryRef.NormalizeAlias</c> trims and lower-cases one,
-/// and a blank alias falls back to the repository name — so the value cannot
-/// collide with a repository, where a readable word such as <c>brain</c> would
-/// (ADR 0027, <em>Rejected</em>).
-/// </para>
-/// <para>
-/// Every reader of a scope list has to know that <see cref="Value"/> means Brain.
-/// The helpers here are that knowledge, kept in one place.
-/// </para>
+/// The Brain as a member of the header's repository scope: the scope of everything
+/// filed against no repository, carried in the ordered alias list as the reserved
+/// <see cref="Value"/> (local ADR 0027 §5). The helpers here are what every reader of a
+/// scope list needs to know about that value.
 /// </summary>
 public static class BrainScope
 {

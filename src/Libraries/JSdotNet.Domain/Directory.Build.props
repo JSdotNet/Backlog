@@ -2,7 +2,7 @@
 
   <!--
     Build defaults for every JSdotNet.Domain project and its tests. This folder
-    is self-contained on purpose (local ADR 0079): it imports nothing from the
+    is self-contained on purpose: it imports nothing from the
     repository it incubates in, so it moves to JSdotNet/app-defaults as is.
     Being the nearest Directory.Build.props, it is the only one MSBuild loads
     for the projects below it.

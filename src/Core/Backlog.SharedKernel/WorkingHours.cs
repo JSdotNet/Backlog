@@ -23,36 +23,15 @@ public sealed record WorkingDay(DayOfWeek Day, bool Working, TimeOnly Start, Tim
 public sealed record DayOverride(DateOnly Date, bool Worked);
 
 /// <summary>
-/// The person's own working week, as a personal preference rather than anything the data
-/// knows.
-/// <para>
-/// Two readers, two uses. The Insights view reads it for presentation only: agent-active time
-/// is agent-active time whether it happened at eleven in the morning or eleven at night,
-/// so its grids outline the hours meant to be worked and change no figure. The roadmap
-/// reads it as a count of hours (local ADR 0019): an effort window counts the working
-/// hours forward from its start, skipping the days not worked, and a measured pace is
-/// counted over the same hours. One week per person, which the roadmap's pace document
-/// carries between devices.
-/// </para>
-/// <para>
-/// Seven independent days rather than one range and a set of working days, because the
-/// two are not the same preference: somebody who starts at seven on Fridays cannot say so
-/// with a single range, and the shape that cannot express it would have to be replaced
-/// rather than extended.
-/// </para>
-/// <para>
-/// The seven days are the <em>pattern</em>; <see cref="Overrides"/> are the dates that
-/// differ from it (local ADR 0019, §5). The <see cref="DayOfWeek"/> members read the
-/// pattern alone — the Insights view outlines weekdays, not dates — and the
-/// <see cref="DateOnly"/> members read a date, its override first. A week's length,
-/// <see cref="PerWeek"/>, is the pattern's, so an override never changes a pace's unit.
-/// </para>
+/// The person's own working week: seven independent days, the <em>pattern</em>, and the
+/// <see cref="Overrides"/> that differ from it (local ADR 0019 §5). The <see cref="DayOfWeek"/>
+/// members read the pattern alone, the <see cref="DateOnly"/> members a date, its override first.
 /// <para>
 /// A record compares its lists by reference, so two weeks built apart are never equal
-/// by <c>==</c>. Compare them day by day and override by override, as the settings store
-/// does.
+/// by <c>==</c>; compare them day by day and override by override.
 /// </para>
 /// </summary>
+/// <remarks>Setting: .devbook/domain/work/context.md#working-week</remarks>
 public sealed record WorkingHours
 {
     /// <summary>Nine, because that is where a working day conventionally starts and a
@@ -111,20 +90,10 @@ public sealed record WorkingHours
         Days.FirstOrDefault(entry => entry.Day == day) ?? DefaultFor(day);
 
     /// <summary>
-    /// Whether any part of the given local hour falls inside that day's working hours.
-    /// <para>
-    /// Any part, not most of it. A day ending at 17:30 leaves the 17:00 hour half worked,
-    /// and there is no half-marked cell to draw it with — so the choice is to mark the
-    /// hour or to disown it, and disowning it would say that work at ten past five
-    /// happened out of hours. The caption says the hours are marked where they overlap.
-    /// </para>
-    /// <para>
-    /// An end at or before the start is a range nobody can work, so nothing is marked. It
-    /// is reachable only by editing the file by hand — the setter refuses it — and a grid
-    /// that marked every hour because two times were the wrong way round would be worse
-    /// than one that marked none.
-    /// </para>
+    /// Whether any part of the given local hour falls inside that day's working hours; an
+    /// end at or before the start marks nothing.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/context.md#working-week</remarks>
     public bool Covers(DayOfWeek day, int hour)
     {
         var working = On(day);
@@ -190,12 +159,8 @@ public sealed record WorkingHours
     /// This week with <paramref name="date"/> flipped: a date marked worked is blocked,
     /// one marked off is unblocked (local ADR 0019, §5). A flip that brings the date back
     /// to its pattern removes its override rather than storing one, so the set only ever
-    /// holds dates that differ. The overrides stay sorted by date, one per date.
-    /// <para>
-    /// What flips is the mark, not the hours: a weekday storing an empty range reads as
-    /// not worked whichever way it is marked, and a second press still returns the date
-    /// to its pattern.
-    /// </para>
+    /// holds dates that differ. The overrides stay sorted by date, one per date. What flips
+    /// is the mark, not the hours, so a second press always returns the date to its pattern.
     /// </summary>
     public WorkingHours Toggled(DateOnly date)
     {
@@ -214,10 +179,9 @@ public sealed record WorkingHours
     /// <summary>
     /// This week with every date from <paramref name="from"/> through
     /// <paramref name="through"/> a day off, as the Days off dialog adds a holiday (local
-    /// ADR 0019, §4): a date the pattern works is blocked, and a date the pattern leaves
-    /// off holds no override — an unblocked one inside the range loses its own — so the
-    /// set still only holds dates that differ from the pattern. One new week for the whole
-    /// range, so a store writes it once and announces it once.
+    /// ADR 0019 §4): a date the pattern works is blocked, and an unblocked date the pattern
+    /// leaves off loses its override. One new week for the whole range, so a store writes
+    /// and announces it once.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="through"/> is before
     /// <paramref name="from"/>, or the range is longer than <see cref="MaxDaysOffRange"/>
@@ -376,19 +340,9 @@ public sealed record WorkingHours
 }
 
 /// <summary>
-/// Where the reader's working week is kept.
-/// <para>
-/// In the kernel for the reason <see cref="IAppFeatureSettings"/> is: more than one
-/// context asks the question and none of them owns the answer. The Insights view reads it to
-/// shade a grid, the roadmap counts its hours, the settings screen writes it, and none may
-/// reach through the other. What a working day <em>means</em> is the reader's business;
-/// this is only the question and the answer.
-/// </para>
-/// <para>
-/// This is the device's copy. A host that carries the roadmap's pace between devices
-/// writes the week into the pace document beside it and replaces this copy when a pace
-/// document arrives carrying one (local ADR 0019, §3).
-/// </para>
+/// Where the reader's working week is kept: the device's copy, which a pace document
+/// arriving with a week replaces (local ADR 0019 §3). In the kernel for the reason
+/// <see cref="IAppFeatureSettings"/> is.
 /// </summary>
 public interface IWorkingHoursSettings
 {

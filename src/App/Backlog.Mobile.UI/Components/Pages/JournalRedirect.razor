@@ -3,12 +3,11 @@
 @inject NavigationManager Navigation
 
 @*
-    The old addresses of the Journal tab. The phone has no Journal tab any more: today's
-    journal is written and read at the top of the Inbox, and the phone shows no other
-    day's, so /journal, /journal/days and /journal/{day} all open the Inbox, replacing
+    Today's journal is written and read at the top of the Inbox and the phone shows no
+    other day's, so /journal, /journal/days and /journal/{day} open the Inbox, replacing
     the address in the history so Back does not land here again. journal?compose=true,
-    which an older widget or a saved link may still open, opens the Inbox with its
-    journal field focused (Inbox.ComposeHref).
+    which a widget or a saved link may open, opens the Inbox with its journal field
+    focused (Inbox.ComposeHref).
 *@
 
 @code {

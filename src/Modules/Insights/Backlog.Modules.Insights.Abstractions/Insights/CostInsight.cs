@@ -35,20 +35,10 @@ public static class SpendProviderNames
 /// One provider's spend so far this calendar month.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <see cref="Spend"/> is what was charged. <see cref="Allowance"/> is the part of
-/// the month's consumption the plan already covered, which GitHub reports as a
-/// discount against the gross figure and Anthropic does not report at
-/// all — so it is null for Claude. The two together are what was consumed; neither is the
-/// plan's total included credit, because no endpoint publishes that and inventing
-/// a ceiling is how a meter starts lying.
-/// </para>
-/// <para>
-/// <see cref="IsEstimate"/> is true when the provider calls its own figure an
-/// estimate. Anthropic does, for the Claude Code report; GitHub's billing figures
-/// are what it charges. A part that shows both says which is which rather than
-/// adding them into one authoritative-looking total.
-/// </para>
+/// <see cref="Spend"/> is what was charged; <see cref="Allowance"/> the part of the month's
+/// consumption the plan covered, null where the provider reports none (Claude). Neither is
+/// the plan's included credit. <see cref="IsEstimate"/> is true when the provider calls its
+/// own figure an estimate.
 /// </remarks>
 public sealed record MonthlySpend(
     SpendProvider Provider,
@@ -61,20 +51,11 @@ public sealed record MonthlySpend(
     /// <summary>
     /// What the same provider charged over the same days of last month — the first of
     /// it up to the same day of the month as <see cref="Through"/>, or its last day when
-    /// last month was shorter — or null when there is no like-for-like figure.
-    /// <para>
-    /// The same days rather than the whole of last month, because this month is not
-    /// over: a full month set beside nineteen days of one would read as spend falling
-    /// every month until the last day of it.
-    /// </para>
-    /// <para>
-    /// Null for Copilot, whose billing reports one entry per month rather than one per
-    /// day, so "the first nineteen days of last month" is not something it can say.
-    /// Null as well when last month's read refused or failed, or came back in another
-    /// currency. In each case the tile draws no comparison rather than one against a
-    /// zero, which would read as a provider that cost nothing last month.
-    /// </para>
+    /// last month was shorter — or null when there is no like-for-like figure: for Copilot,
+    /// which bills by the month, and when last month's read failed or came back in another
+    /// currency.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-spend-is-compared-with-the-same-days-of-last-month</remarks>
     public InsightsMoney? PreviousSpend { get; init; }
 }
 
@@ -90,16 +71,9 @@ public sealed record SpendThisMonthInsight(IReadOnlyList<MonthlySpend> Providers
 /// brief's Cost block reads.
 /// </summary>
 /// <remarks>
-/// <para>
-/// One point per ISO week a twelve-week window touches, oldest first, labelled as the
-/// productivity series are (<c>W34</c>), and the last point is the week today falls in,
-/// so a reader takes the week before it for the last finished one. A week nobody spent
-/// in is a zero point rather than a gap.
-/// </para>
-/// <para>
-/// Copilot is not in it. Its billing reports a month as one entry, so it has no week to
-/// put that entry in, and drawing a month as one week's spend would be the worse figure.
-/// </para>
+/// One point per ISO week a twelve-week window touches, oldest first, labelled <c>W34</c>;
+/// the last is the week today falls in. A week nobody spent in is a zero point. Copilot is
+/// not in it: it bills a month as one entry, which has no week.
 /// </remarks>
 /// <param name="Weeks">Spend per week, oldest first.</param>
 /// <param name="Currency">The currency every point is in.</param>

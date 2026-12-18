@@ -3,15 +3,9 @@ using Backlog.SharedKernel.Changes;
 namespace Backlog.Modules.Inbox.Features;
 
 /// <summary>
-/// The change set a triage decision writes under (local ADR 0071 §2): the item it
-/// clarifies and the task, plan or knowledge event that becomes its home (local
-/// ADR 0054 §1) are one change set, so restoring it reopens the item and takes back what
-/// it made.
-/// <para>
-/// A decision inside a wider change set — an agent's MCP call, which already names its
-/// own — joins it; one with none current is the person's gesture in the Inbox pane,
-/// labelled by the item it decided.
-/// </para>
+/// The change set a triage decision writes under (local ADR 0071 §2): the item it clarifies and the home it
+/// becomes (local ADR 0054 §1) are one change set. A decision inside a wider change set, such as an agent's
+/// MCP call, joins it; one with none current is the person's gesture, labelled by the item it decided.
 /// </summary>
 internal static class TriageChangeSet
 {

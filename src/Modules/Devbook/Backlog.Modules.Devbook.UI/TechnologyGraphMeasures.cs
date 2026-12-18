@@ -104,24 +104,11 @@ public sealed record TechnologyLayerLink(string FromLayer, string ToLayer, int C
 
 /// <summary>
 /// The measures of <c>.devbook/domain/devbook/features.md#technology-view</c>,
-/// computed once over the graph the reader built so every view reads the same
-/// numbers.
-///
-/// <para>Every walk keeps a visited set, so a cycle — which the metadata permits
-/// and the stack should not have — ends every walk rather than looping it. Cycles
-/// are found as strongly connected components and reported on the graph; a node
-/// never counts itself, however the cycle comes back round to it.</para>
-///
-/// <para>Depth needs one more rule, because inside a cycle the longest chain has no
-/// end: a cycle counts as one step, its members sharing the depth of the longest
-/// chain that leaves it, and a hop between two members is not a hop down the
-/// stack. On an acyclic graph every node is its own step and nothing changes.</para>
-///
-/// <para>The walks run over every edge the graph draws, boundary nodes included:
-/// a node documented in another folder is a foundation for the walk, and counts
-/// in what rests on it. The per-type and per-status counts are of this folder's
-/// own technologies only.</para>
+/// computed once over the graph the reader built so every view reads the same numbers.
+/// Every walk keeps a visited set so a cycle ends it; cycles are found as strongly
+/// connected components and reported on the graph.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-the-members-of-a-cycle-share-one-depth</remarks>
 internal static class TechnologyGraphMeasures
 {
     public static TechnologyGraphData Apply(IReadOnlyList<TechnologyGraphNode> nodes, IReadOnlyList<TechnologyGraphEdge> edges)

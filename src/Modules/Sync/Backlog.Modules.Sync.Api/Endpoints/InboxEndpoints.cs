@@ -11,15 +11,9 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The captures waiting to reach the desktop. The routes and the request and
-/// response shapes are unchanged from when this was a dictionary in the host —
-/// the mobile client, the desktop inbox pane, and the editor extension all call
-/// them, and this slice moved the storage rather than the surface.
-/// <para>
-/// What changed underneath is that a capture is now a task document in the
-/// replica rather than a record of its own, so the desktop pulls it through the
-/// ordinary task feed and there is no second sync path for captures.
-/// </para>
+/// The captures waiting to reach the desktop, called by the mobile client, the desktop inbox pane
+/// and the editor extension. A capture is a task document in the replica, so the desktop pulls it
+/// through the ordinary task feed (local ADR 0009).
 /// </summary>
 internal static class InboxEndpoints
 {
@@ -113,19 +107,13 @@ internal static class InboxEndpoints
                 : Results.Ok(outcome.Item));
     }
 
-    /// <summary>What is wrong with a capture, or null when nothing is.
-    /// <para>
-    /// Title and source are required; the rest are optional and bounded when
-    /// present. Every failure is one code with its own message: a client cannot
-    /// do anything different about them, and the message says which field it
-    /// was.
-    /// </para>
-    /// <para>
-    /// The capture's time is measured against <paramref name="now"/>, the
-    /// service's own clock: a phone's clock is believed within a small skew
-    /// ahead and a year behind, and past either it is a clock set wrong.
-    /// </para>
+    /// <summary>
+    /// The first thing wrong with a capture, or null when nothing is. Every failure is
+    /// <see cref="SyncErrorCodes.CaptureInvalid"/> or the person rule's id, with a message
+    /// naming the field. <paramref name="now"/> is the service's own clock, never the phone's.
     /// </summary>
+    /// <remarks>Rules: .devbook/domain/sync/requirements.md#requirement-a-capture-has-a-title-and-a-source;
+    /// .devbook/domain/sync/requirements.md#requirement-a-captures-time-is-near-the-services-clock</remarks>
     internal static Error? OutOfBounds(CaptureRequest request, DateTimeOffset now) =>
         FieldsOutOfBounds(request)
         ?? CapturedAtOutOfBounds(request.CapturedAt, now)

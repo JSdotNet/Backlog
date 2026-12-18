@@ -9,37 +9,18 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
 /// What the delivery runs on this machine spent, measured — the figures <c>get_run</c>
-/// leaves out on purpose.
+/// leaves out on purpose, so a flow never quotes them in its own run's summary.
 /// <para>
-/// <b>Its own tool, not a field on <c>get_run</c>.</b> <see cref="RunPayload"/> is what a
-/// flow reads back about the run it is driving, and it carries no token figure because a
-/// figure handed to the author of a run invites it into the run's summary as if the run
-/// had claimed it. A report about many runs, written after the fact by a session that
-/// drove none of them, is the reader those figures are for. So they reach it here, by a
-/// tool whose name says what it answers, and never through the surface's own read.
+/// Every run on the machine started in the window, each placed in a repository by its
+/// own <c>repo</c>, else its session, else its linked work; null where nothing places it.
+/// A figure nothing recorded is null, never zero.
 /// </para>
 /// <para>
-/// <b>Every run on the machine, every repository.</b> A run belongs to a worktree, and the
-/// surface tools take one; a usage report asks across all of them, so this takes a window
-/// instead. Each run is placed in a repository by what it named — its own
-/// <c>repo</c>, else the session that drove it, else the work it was linked to — and a run
-/// nothing places is answered with a null repository rather than dropped.
-/// </para>
-/// <para>
-/// <b>Measured, never worked out.</b> The totals, the stages and the sub-agents are what
-/// the run file recorded from the session's own transcript. The per-model figures are
-/// what Claude Code itself reported in its <c>api_request</c> telemetry for the run's
-/// sessions while the run was open; where none arrived, the run's models are named with
-/// no figures beside them. A figure nothing recorded is null, never zero, which is the
-/// rule every other measured figure in this context follows.
-/// </para>
-/// <para>
-/// Its own group (<see cref="SessionsMcpTools.Usage"/>) behind the sessions key: what it
-/// reads is the run files and sessions the Sessions area shows, so switching that area
-/// off withdraws this as well. A class of its own so that its three ports cost nothing to
-/// the other session tools.
+/// Its own group (<see cref="SessionsMcpTools.Usage"/>) behind the sessions key, so turning
+/// the Sessions area off withdraws it too.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/features.md#what-every-run-spent-for-a-report</remarks>
 /// <param name="clock">Where "now" comes from — for a window counted back in days, and for
 /// the end of a run still under way. Optional, as on <see cref="RoadmapTools"/>.</param>
 [McpServerToolType]

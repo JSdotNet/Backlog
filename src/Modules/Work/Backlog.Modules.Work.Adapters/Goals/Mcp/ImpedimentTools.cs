@@ -11,26 +11,13 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 
 /// <summary>
-/// The impediment operations a session performs beside <c>set_blocked</c>: raise an
-/// impediment holding back tasks, pull requests and plans, move one along its states, and
-/// link or unlink what it holds back
-/// (<c>.devbook/domain/work/features.goals.md#impediments-for-agents</c>, local ADR 0035 §5).
-/// <para>
-/// <b>A class of its own rather than more methods on <see cref="TrackerTools"/>.</b>
-/// Impediments are Work's, kept beside its goals rather than on a task, so the tools are constructed from Work's
-/// impediment port in a group of their own, gated on the same always-on Tasks key
-/// (<see cref="GoalsMcpTools.Impediments"/>). A task's blocked mark is a Tasks-only mark that
-/// raises no impediment (<c>.devbook/domain/work/requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment</c>),
-/// so a session that finds something outside the backlog in the way raises the impediment itself.
-/// </para>
-/// <para>
-/// <b>An instance per call</b>, for the reason <see cref="WorkTools"/> states:
-/// <see cref="IImpediments"/> is scoped.
-/// </para>
+/// The impediment operations a session performs beside <c>set_blocked</c>
+/// (.devbook/domain/work/features.goals.md#impediments-for-agents, local ADR 0035 §5).
+/// An instance per call: <see cref="IImpediments"/> is scoped.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment</remarks>
 /// <param name="impediments">Work's impediment port. Every call here goes through it.</param>
-/// <param name="repositories">The repository registry a pull request's repository is
-/// resolved through, never registered in (see <see cref="ItemSelector"/>).</param>
+/// <param name="repositories">Resolves a pull request's repository, never registers one.</param>
 [McpServerToolType]
 public sealed class ImpedimentTools(IImpediments impediments, IRepositoryDirectory repositories)
 {

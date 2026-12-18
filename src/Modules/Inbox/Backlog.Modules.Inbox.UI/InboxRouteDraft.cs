@@ -4,18 +4,9 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Inbox.UI;
 
 /// <summary>
-/// A batch the person is deciding on in the "Before you route" panel, before
-/// it goes: the module's proposal, and the choices made on top of it — which
-/// dependencies are on, which repositories each item goes to, which duplicate
-/// groups are merged.
-/// <para>
-/// View state and its derivations, held by <see cref="InboxDesktopState"/>
-/// rather than the panel for the reason the selection is: the shell re-mounts
-/// the pane when it moves slots. Everything a render needs — the order, the
-/// loops, the count — is computed here from the same
-/// <see cref="InboxBatchOrder"/> the route checks with, so it can be asserted
-/// without a DOM and cannot disagree with the command.
-/// </para>
+/// A batch the person is deciding on in the "Before you route" panel (.devbook/domain/inbox/features.md#before-you-route):
+/// the module's proposal and the choices made on top of it. Held by <see cref="InboxDesktopState"/>, since the shell
+/// re-mounts the pane; the order, loops and count are computed from the same <see cref="InboxBatchOrder"/> the route checks with.
 /// </summary>
 public sealed class InboxRouteDraft
 {

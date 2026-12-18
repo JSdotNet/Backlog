@@ -25,40 +25,13 @@ public readonly record struct TaskReplicaMergeResult(TaskReplicaMergeOutcome Out
 /// <summary>
 /// Work's rule for a task that arrived from another device: the one place a remote copy
 /// overwrites the local task, and the only caller of <see cref="ITaskRepository.SaveAsync"/>
-/// for one (local ADR 0074 §3). The wire shape is its adapters'; which copy wins is decided
-/// here.
-/// <para>
-/// <b>A pull may never move a task backwards</b> — the rule the replica applies to a push
-/// (<c>TaskChangePrecedence</c> in the Sync module), restated in <see cref="ShouldApply"/>
-/// over the local aggregate. The copy is taken when it is strictly later by
-/// <c>UpdatedAt</c>, or is a tombstone of the very version held; an identical version is
-/// this device's own echo or a replayed page and saves nothing, which is what keeps a pull
-/// idempotent. An older copy is refused whatever the push watermark says about the local
-/// task: since the replica refuses a push that is not a later version, the feed can hand a
-/// device an older copy of a task it pushed only when something has gone wrong, and taking
-/// it un-completed a task on the very machine that completed it (.devbook/arc42/adr/0005,
-/// amendment of 2026-09-18).
-/// </para>
-/// <para>
-/// <b>Tombstones.</b> The local side is read through
-/// <see cref="ITaskRepository.GetIncludingDeletedAsync"/>, never <c>GetAsync</c>, which
-/// answers null for a task deleted here and a task never seen here alike: a merge that could
-/// not tell them apart would read an un-pushed local deletion as an absence.
-/// </para>
-/// <para>
-/// <b>A copy this build cannot read is skipped, never thrown.</b> The copy is read after the
-/// decision, so an echo costs no parsing, and a token this build has no member for throws
-/// <see cref="FormatException"/> or <see cref="ArgumentException"/>, answered as
-/// <see cref="TaskReplicaMergeOutcome.Unreadable"/>: a throw would leave the pull cursor on
-/// that page and replay it for ever.
-/// </para>
-/// <para>
-/// <b>An occurrence a remote tick finished spawns its successor</b>, exactly as the desktop's
-/// own save does (<c>.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push</c>): only
-/// the step from unticked to ticked, read against the local copy from before the write, and
-/// once by the successor's id (<see cref="OccurrenceSpawning.SuccessorId"/>).
-/// </para>
+/// for one (local ADR 0074 §3). <see cref="ShouldApply"/> takes a copy strictly later by
+/// <c>UpdatedAt</c> or a tombstone of the version held; an identical one saves nothing.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.md#change-precedence
+/// <para>The local side is read including deleted tasks, so an un-pushed deletion is no
+/// absence; an unreadable copy is skipped, not thrown, so the pull never replays its page.
+/// A remote tick spawns the successor as the desktop's save does (<see cref="OccurrenceSpawning"/>).</para></remarks>
 public sealed partial class TaskReplicaMerge(
     ITaskRepository tasks,
     ITaskChangeSignal? changes = null,

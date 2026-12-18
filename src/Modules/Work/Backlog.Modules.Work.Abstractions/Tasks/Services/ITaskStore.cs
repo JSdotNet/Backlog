@@ -1,33 +1,13 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
-/// Where the task store lives on disk.
+/// Where the task store lives on disk: the root directory and the database path beneath it;
+/// <c>ITaskRepository</c> reads and writes the tasks themselves.
 /// <para>
-/// Not to be confused with <c>ITaskRepository</c>, which reads and writes the tasks
-/// themselves. This one only answers <em>where</em> they are kept: the root
-/// directory and the database path beneath it.
-/// </para>
-/// <para>
-/// The Inbox context's folder sits under the same root and is deliberately not
-/// on this port: what it answers is where the <em>task</em> store lives, so no
-/// context owns another context's folder. The desktop settings screen takes
-/// that folder from the workspace settings adapter instead.
-/// </para>
-/// <para>
-/// The setting itself is deliberately <em>not</em> stored in the workspace folder —
-/// it is kept in a fixed per-user location, because a pointer that moves with
-/// the thing it points at is no pointer at all.
-/// </para>
-/// <para>
-/// This is narrower than the store behind it, and the narrowing is forced rather
-/// than preferred. The adapter also remembers which GitHub repository backs the
-/// storage folder; that is expressed in a
-/// <c>Backlog.Infrastructure.GitHub</c> type, and an abstractions project may not
-/// reference an infrastructure adapter
-/// (<c>ModuleBoundaryTests.A_module_never_references_infrastructure</c>). Those
-/// members have one consumer besides tests — the desktop settings screen — so
-/// they stayed on the adapter, where that screen takes them directly. Do not add
-/// them back here.
+/// The setting is kept in a fixed per-user location, not the workspace, since a pointer that
+/// moves with what it points at is no pointer. The Inbox folder is not here: no context owns
+/// another's folder. The adapter's GitHub-backed members stay off this port, as an abstractions
+/// project may not reference infrastructure; do not add them here.
 /// </para>
 /// </summary>
 public interface ITaskStore

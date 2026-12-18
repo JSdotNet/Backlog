@@ -23,10 +23,7 @@ namespace Backlog.Modules.Inbox.Services;
 /// <list type="number">
 /// <item><b>B's source link</b>, for <c>B</c> in the batch. The reason is the
 /// link as <c>A</c> wrote it.</item>
-/// <item><b>B's title</b>, for <c>B</c> in the batch — whole words, any case,
-/// and only a title of at least <see cref="MinTitleWords"/> words and
-/// <see cref="MinTitleLength"/> characters, because "Fix" or "Notes" would match
-/// half the inbox. The reason is the text that matched.</item>
+/// <item><b>B's title</b>, for <c>B</c> in the batch. The reason is the text that matched.</item>
 /// <item><b>An issue an open task was filed as</b>: <c>#123</c> when the task's
 /// repository is one of <c>A</c>'s, or the issue's GitHub URL wherever it
 /// lives. The reason is the text that matched.</item>
@@ -34,14 +31,8 @@ namespace Backlog.Modules.Inbox.Services;
 /// source link it was captured from. The reason is the link as written.</item>
 /// </list>
 /// <para>
-/// One dependency per pair; the first rule to match gives the reason. An item
-/// never waits on itself, and two items with the same title do not wait on each
-/// other for it — the same words are the same thought captured twice, not one
-/// naming the other. The same goes for any two items that are directly
-/// duplicates (<see cref="DuplicateReason"/>): the same link or nearly the same
-/// title is one capture made twice, which the panel offers to merge rather than
-/// chain. Only the pair itself: two items that are each a duplicate of a third
-/// are not, for that, duplicates of each other, and may still wait on one another.
+/// One dependency per pair; the first rule to match gives the reason. When none is proposed:
+/// .devbook/domain/inbox/requirements.md#before-you-route
 /// </para>
 /// <para>
 /// Beneath the tier-one rules sit the <see cref="Hints"/> — same list, same
@@ -51,7 +42,7 @@ namespace Backlog.Modules.Inbox.Services;
 /// </summary>
 internal static partial class DependencyProposal
 {
-    /// <summary>The fewest words a title needs before an item naming it counts.</summary>
+    /// <summary>The fewest words a title needs before an item naming it counts; a shorter one would match ordinary words.</summary>
     internal const int MinTitleWords = 2;
 
     /// <summary>The fewest characters a title needs, for the same reason.</summary>
@@ -181,23 +172,12 @@ internal static partial class DependencyProposal
     internal const string SetupFirstReason = "Reads like setup, so it may belong ahead of the rest";
 
     /// <summary>
-    /// What the Inbox notices about the order <paramref name="batch"/> could go
-    /// in, beyond what its items state — tier two, said and never written.
-    /// Nothing for a batch of fewer than two items. In this order:
-    /// <list type="number">
-    /// <item><b>Duplicates</b>: each <see cref="DuplicateGroups"/> group, the one
-    /// a merge would keep first. The only hint the panel can act on.</item>
-    /// <item><b>Setup first</b>: an item whose title reads like setup
-    /// (<see cref="IsSetupShaped"/>) that the proposed order puts behind one that
-    /// does not.</item>
-    /// <item><b>Same list</b> and <b>same repository</b>: two or more items
-    /// sharing one — but not every item, because a hint true of the whole batch
-    /// tells the person nothing about its order.</item>
-    /// <item><b>Capture order</b>: the items in the order they were captured,
-    /// only when that differs from the order proposed.</item>
-    /// </list>
-    /// <paramref name="dependencies"/> are the ones proposed, which give the
-    /// proposed order; <paramref name="listNames"/> name the lists.
+    /// What the Inbox notices about the order <paramref name="batch"/> could go in, beyond what its items state:
+    /// said and never written; nothing for fewer than two items. In order: <b>Duplicates</b> (each
+    /// <see cref="DuplicateGroups"/> group, the kept one first — the only hint the panel acts on); <b>Setup first</b>
+    /// (a setup-shaped item, <see cref="IsSetupShaped"/>, ordered behind one that is not); <b>Same list</b> and
+    /// <b>same repository</b> (shared by two or more, not every item); <b>Capture order</b> (only when it differs).
+    /// <paramref name="dependencies"/> give the proposed order; <paramref name="listNames"/> name the lists.
     /// </summary>
     public static IReadOnlyList<OrderingHint> Hints(
         IReadOnlyList<InboxItem> batch,

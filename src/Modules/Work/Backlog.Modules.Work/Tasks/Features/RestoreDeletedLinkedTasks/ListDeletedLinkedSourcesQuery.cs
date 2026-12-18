@@ -6,14 +6,9 @@ namespace Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;
 
 /// <summary>
 /// The sources with deleted linked tasks: every connector-and-target pair a
-/// tombstoned task names, with how many it names (ADR 0020, §5). What the settings
-/// page reads to offer Restore deleted tasks on a connected target's card only when
-/// there is something to restore.
+/// tombstoned task names, with how many it names (local ADR 0020 §5), connected or not.
 /// <para>
-/// A target is matched the way <see cref="ConnectedTarget.Is"/> matches one — the
-/// connector id exactly, the target without regard to case — and shown in the
-/// spelling of the task deleted last, as <c>ListDisconnectedSourcesQuery</c> shows
-/// a disconnected source. Connected or not: the page matches the pairs to its cards.
+/// Matched as <see cref="ConnectedTarget.Is"/> matches, and shown in the spelling of the task deleted last.
 /// </para>
 /// </summary>
 public sealed record ListDeletedLinkedSourcesQuery;

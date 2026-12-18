@@ -13,23 +13,12 @@ namespace Backlog.Desktop.Services;
 /// The owner desktop's Windows app notifications, through the Windows App SDK
 /// (<c>Microsoft.Windows.AppNotifications</c>): every alert or question this desktop publishes is
 /// raised as one, and taken down again once it is answered, acknowledged or closed from any
-/// channel.
-/// <para>
-/// What a notification shows and what a press means are <see cref="NotificationToast"/>'s rules,
-/// tested without Windows: set answers become action buttons, at most three; an open answer gets
-/// an inline text box and Send; an alert gets Acknowledge. A press is read back by the same class
-/// and answered through <see cref="INotificationCentre"/> — the path the shell's centre answers
-/// through — so the owner checks a toast's answer exactly as it checks one given in the app. A
-/// refused answer, and a press on the body or on "Open in Backlog", opens the centre on that
-/// notification through <see cref="NotificationCentreRequests"/>.
-/// </para>
-/// <para>
-/// Unpackaged (Debug), <see cref="AppNotificationManager.Register()"/> registers the COM server
-/// itself; the packaged build declares it in <c>Package.appxmanifest</c>. A failure to register —
-/// an elevated process, a missing runtime — leaves the app without Windows notifications and logs
-/// why; the centre in the shell works regardless.
-/// </para>
+/// channel. What a toast shows and what a press means are <see cref="NotificationToast"/>'s; a
+/// press is answered through <see cref="INotificationCentre"/>, and a refused answer or a press
+/// on the body opens the centre through <see cref="NotificationCentreRequests"/>.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/context.md#owner-screens. A failure to register
+/// the COM server is logged and leaves the centre in the shell working.</remarks>
 internal sealed partial class WindowsAppNotifications(
     INotificationCentre centre,
     NotificationCentreRequests requests,

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 /// one source's tasks in one step.
 /// <para>
 /// Disconnecting a target keeps its tasks (<see cref="IConnectedTargets.Remove"/>),
-/// so this is how a person clears them when they no longer want them. Deleting
+/// so this is how a person clears them when they do not want them. Deleting
 /// tombstones the tasks here and writes nothing back to the source.
 /// </para>
 /// </summary>

@@ -8,12 +8,9 @@ namespace Backlog.Mobile.UI.Tasks;
 /// is ordered by, and nothing the phone worked out for itself.
 /// </summary>
 /// <param name="UpdatedAt">The document's own last-write-wins stamp.</param>
-/// <param name="DeletedAt">Set on a tombstone. A deleted task keeps its row, hidden,
-/// so an older copy arriving in a later page cannot bring it back.</param>
-/// <param name="ServerTimestamp">The replica's ordering stamp, which breaks a tie
-/// between two copies with the same <paramref name="UpdatedAt"/>. Zero on a task
-/// this phone wrote itself and has not pulled back yet, so the replica's own copy
-/// of the same write always replaces it.</param>
+/// <param name="DeletedAt">Set on a tombstone; the row is kept, hidden, so an older copy cannot bring it back.</param>
+/// <param name="ServerTimestamp">The replica's stamp, breaking a tie on <paramref name="UpdatedAt"/>;
+/// zero on a task this phone wrote and has not pulled back, so the replica's copy replaces it.</param>
 public sealed record TaskViewRow(
     Guid Id,
     DateTimeOffset UpdatedAt,

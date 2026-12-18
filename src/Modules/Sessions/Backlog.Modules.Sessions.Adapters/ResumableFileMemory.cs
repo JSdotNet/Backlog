@@ -3,52 +3,14 @@ using System.Collections.Concurrent;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// What a reader of growing JSON-lines files remembers between reads, and the rules it
-/// remembers on: one copy of them for every reader that keeps such a memory.
-/// <para>
-/// <see cref="ClaudeSessionReader"/> folds a transcript into the facts the session list
-/// shows; <see cref="LocalAgentActivitySource"/> folds the same transcripts, the agents
-/// they spawned and Copilot's event streams into when an agent was producing. Both ask the
-/// same of a file — answer it without opening it when nothing moved, read only what was
-/// appended when it grew, and never remember a read the file can still prove wrong — and a
-/// fix to one set of those rules that the other did not get is how two readers of the same
-/// files start to disagree. So the rules live here. What a line means
-/// (<see cref="ILineFold{TSelf}"/>), what the fold comes to, and the disk cache behind
-/// the memory stay each reader's, and are handed in.
-/// </para>
-/// <para>
-/// A read costs what it costs once rather than on every read, three ways, in order:
-/// </para>
-/// <list type="number">
-/// <item><description><b>In memory.</b> A file read before, at the same length and write
-/// time, is answered from what that read found — nothing opened, not even the disk
-/// cache's entry. Only what a read of the settled file found: one taken while the write
-/// time was within <see cref="Settling"/> of that read is checked again, however long
-/// after it is asked for.</description></item>
-/// <item><description><b>From where the last read stopped.</b> For the files written
-/// within <see cref="ResumptionWindow"/>, the read keeps its fold and its
-/// <see cref="TranscriptMark"/>, so the file being written to right now — the one whose
-/// answer must not be stale, and which misses every other way — costs what was appended.
-/// A file that is shorter than the mark, opens with other bytes or was created again is
-/// read from the start (<see cref="TranscriptTail"/> decides).</description></item>
-/// <item><description><b>On disk</b>, which is what survives a restart. Asked only when
-/// the file is settled and there is no fold to resume — a file with one has moved since
-/// it was read, and the disk holds nothing newer than the memory. Written only for a pass
-/// over a settled file that read every line of it: one that stopped in front of half a
-/// line would be remembered one line short.</description></item>
-/// </list>
-/// <para>
-/// Safe to share between concurrent reads. Entries are immutable, a resumed read folds
-/// into a copy of the state it resumes, and every change <see cref="Prune"/> makes
-/// replaces only the entry it read — so a read that loses a race repeats work rather
-/// than spoiling it. The memory ends with the process: forgetting the disk cache does not
-/// forget it.
-/// </para>
+/// What a reader of growing JSON-lines files remembers between reads, for this process. A
+/// settled file that has not moved is answered from the last read; one written within
+/// <see cref="ResumptionWindow"/> keeps its fold, so it costs what was appended. The disk is
+/// asked only for a settled file with no fold to resume, and written only after a whole pass
+/// over one. Safe to share between concurrent reads.
 /// </summary>
-/// <typeparam name="TFold">The reader's line fold, which is the state a resumed read goes
-/// on from.</typeparam>
-/// <typeparam name="TValue">What a read of the file answers, which is what is
-/// remembered. A reference type, so "the disk has nothing" is a null.</typeparam>
+/// <typeparam name="TFold">The reader's line fold, which a resumed read goes on from.</typeparam>
+/// <typeparam name="TValue">What a read answers and is remembered; null says the disk has nothing.</typeparam>
 internal sealed class ResumableFileMemory<TFold, TValue>
     where TFold : class, ILineFold<TFold>
     where TValue : class?
@@ -111,14 +73,11 @@ internal sealed class ResumableFileMemory<TFold, TValue>
     }
 
     /// <summary>
-    /// What <paramref name="file"/> says, from memory, the disk or a pass over it — the
-    /// three ways the type's summary lists, in that order.
+    /// What <paramref name="file"/> says, from memory, the disk or a pass over it, asked
+    /// in that order.
     /// <para>
-    /// An <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> from the
-    /// open or the pass is not let out: the file is being written as it is read, or is not
-    /// ours to open, and that costs this file's answer and never the reader's. The read
-    /// answers <c>interrupted</c> and keeps nothing, so the entry the last complete read
-    /// left stays. Cancellation is let out.
+    /// An <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> answers
+    /// <c>interrupted</c> and keeps nothing; cancellation is let out.
     /// </para>
     /// </summary>
     /// <param name="file">The file as the walk found it: its length and write time are

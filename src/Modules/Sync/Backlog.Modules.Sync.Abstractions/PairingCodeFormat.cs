@@ -1,21 +1,13 @@
 namespace Backlog.Modules.Sync.Abstractions;
 
 /// <summary>
-/// The shape of a pairing code, which is a format a person reads off one screen
-/// and types into another rather than a string a machine passes along.
+/// The shape of a pairing code, which a person reads off one screen and types into another.
 /// <para>
-/// The alphabet is Crockford-style: no <c>0</c>/<c>O</c>, no <c>1</c>/<c>I</c>/
-/// <c>L</c>, no <c>U</c>. Those are the pairs somebody mistypes when copying by
-/// eye, and dropping them costs almost nothing — thirty-one symbols over eight
-/// characters is still about 8.5 x 10^11 codes, against a window of ten minutes.
-/// </para>
-/// <para>
-/// It lives in the published surface because both halves of the exchange need
-/// the same answer: the service mints a code from this alphabet, and the client
-/// that asks somebody to type one back in normalizes with the same rules. Two
-/// copies of an alphabet is two things to keep in step.
+/// Published so the service that mints a code and the client that normalizes a typed one
+/// share one alphabet rather than two copies to keep in step.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#pairing-code</remarks>
 public static class PairingCodeFormat
 {
     /// <summary>The symbols a code is drawn from.</summary>
@@ -25,14 +17,11 @@ public static class PairingCodeFormat
     public const int Length = 8;
 
     /// <summary>
-    /// What somebody typed, reduced to what the service stores: upper-cased,
-    /// with everything outside <see cref="Alphabet"/> dropped. That takes the
-    /// hyphen out of a code pasted back in its displayed form, and the spaces
-    /// out of one read aloud.
+    /// What somebody typed, reduced to what the service stores: upper-cased, with everything
+    /// outside <see cref="Alphabet"/> dropped, such as a pasted hyphen or spaces read aloud.
     /// <para>
-    /// Deliberately not a spell-corrector: a typed <c>O</c> is dropped rather
-    /// than folded to <c>0</c>, because folding would make two different codes
-    /// normalize alike and the redemption lookup is by hash.
+    /// Not a spell-corrector: a typed <c>O</c> is dropped rather than folded to <c>0</c>, because
+    /// folding would make two codes normalize alike and redemption looks up by hash.
     /// </para>
     /// </summary>
     public static string Normalize(string input)

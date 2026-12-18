@@ -7,8 +7,7 @@ namespace Backlog.UI.Components.Devbook;
 public sealed record DomainPageLink(string Text, string TestId, Func<Task> Follow);
 
 /// <summary>
-/// The Domain view's functional pages in the domain's own language (local ADR
-/// 0047 §5–6): a chapter's first sentence as its summary, with any list of
+/// The Domain view's functional pages in the domain's own language (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>): a chapter's first sentence as its summary, with any list of
 /// fields it closes on left to Model, and an enum's values read as words.
 /// </summary>
 public static partial class DomainUnits
@@ -173,15 +172,11 @@ public static partial class DomainUnits
     }
 
     /// <summary>
-    /// The Model file a domain file is built in, of <paramref name="modelPaths"/>.
-    /// By name first: for a split <c>domain.&lt;name&gt;.md</c> the
-    /// <c>model.&lt;name&gt;.md</c>, for <c>domain.md</c> the <c>model.md</c>. When
-    /// no name matches, the file's <c>related</c> decides — its title's entries,
-    /// then each chapter's at every level, depth first in file order — by the
-    /// first that names one of the Model files, as <c>BoekingsService</c> names
-    /// <c>model.domain-services.md</c>. Only then <c>model.md</c>, else the first.
-    /// <see langword="null"/> when there is no Model file.
+    /// The Model file a domain file is built in, of <paramref name="modelPaths"/>: paired
+    /// by name, else the first its <c>related</c> names (title first, then chapters depth
+    /// first), else <c>model.md</c>, else the first; <see langword="null"/> when none.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-about-links-to-how-the-aggregate-moves-and-is-built</remarks>
     /// <param name="domainPath">The domain file, as the host spells it.</param>
     /// <param name="modelPaths">The context's Model files.</param>
     /// <param name="parsed">The domain file as read, whose <c>related</c> entries

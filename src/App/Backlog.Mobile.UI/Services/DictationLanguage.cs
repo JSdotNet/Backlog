@@ -25,14 +25,11 @@ public enum DictationLanguage
 }
 
 /// <summary>
-/// What one listening turn asks a recogniser for, worked out from the Dictation setting.
-/// Each transcriber turns it into its own platform's request; neither decides the
-/// language on its own.
+/// What one listening turn asks a recogniser for, worked out from the Dictation setting;
+/// each transcriber turns it into its own platform's request.
 /// </summary>
-/// <param name="Language">The BCP 47 tag to listen for, or <c>null</c> to leave it to the
-/// recogniser's own default — the phone's language when the device names none.</param>
-/// <param name="DetectionLanguages">The languages a recogniser that can detect the spoken
-/// language chooses among; empty when it is not to detect.</param>
+/// <param name="Language">The BCP 47 tag to listen for, or <c>null</c> for the recogniser's default.</param>
+/// <param name="DetectionLanguages">The languages to detect among; empty when not detecting.</param>
 /// <param name="SwitchesLanguage">Whether the recogniser may change language part-way
 /// through a turn, among <paramref name="DetectionLanguages"/>.</param>
 public sealed record DictationRequest(string? Language, IReadOnlyList<string> DetectionLanguages, bool SwitchesLanguage)
@@ -48,17 +45,12 @@ public sealed record DictationRequest(string? Language, IReadOnlyList<string> De
     /// <summary>Whether the recogniser is asked to work out which language is spoken.</summary>
     public bool DetectsLanguage => DetectionLanguages.Count > 0;
 
-    /// <summary>
-    /// The request for <paramref name="choice"/>.
-    /// </summary>
-    /// <param name="choice">The Dictation setting. A value this build does not know reads
-    /// as the default.</param>
-    /// <param name="deviceLanguage">The device's own language tag, for
-    /// <see cref="DictationLanguage.PhoneLanguage"/>.</param>
-    /// <param name="supportsDetection">Whether the recogniser takes the language detection
-    /// extras at all — Android 14 (API 34) and later. Where it does not, Dutch and English
-    /// asks for Dutch: the language the on-device recogniser gets most wrong when it is
-    /// left to guess from the phone's language.</param>
+    /// <summary>The request for <paramref name="choice"/>.</summary>
+    /// <param name="choice">The Dictation setting; an unknown value reads as the default.</param>
+    /// <param name="deviceLanguage">The device's language tag, for <see cref="DictationLanguage.PhoneLanguage"/>.</param>
+    /// <param name="supportsDetection">Whether the recogniser takes detection extras (API 34+).
+    /// Without them Dutch and English asks for Dutch, which the recogniser gets most wrong
+    /// when left to guess.</param>
     public static DictationRequest For(DictationLanguage choice, string? deviceLanguage, bool supportsDetection) =>
         choice switch
         {

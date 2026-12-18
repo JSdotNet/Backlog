@@ -4,19 +4,15 @@ using Backlog.Modules.Notifications.DomainModels.Rules;
 namespace Backlog.Modules.Notifications.DomainModels;
 
 /// <summary>
-/// Whether a reply fits the question's <see cref="AnswerSpec"/>
-/// (<c>.devbook/domain/notifications/domain.invariants.md#invariant-a-reply-fits-the-answer-spec</c>
-/// and <c>#invariant-a-choice-that-takes-text-comes-with-text</c>): only choice ids the spec
-/// offers, within its count limits, and text only where the spec allows it — as the open answer
-/// instead of a choice, or as the words of a picked choice that
-/// <see cref="AnswerChoice.TakesText"/> — and within its length. A choice that takes text comes
-/// with non-empty text. A note only where the spec takes one, within its length and beside an
-/// answer; the note is never the choice's words. A reply that does not fit is refused with its
-/// reason, coded with the rule it breaks and published as <c>reply.invalid</c>, and the viewer
-/// can reply again. The answer-spec fit is
-/// <see cref="ReplyRules.FitsTheAnswerSpec"/>, and the words a choice takes
-/// <see cref="ReplyRules.ChoiceThatTakesTextComesWithText"/>.
+/// Whether a reply fits the question's <see cref="AnswerSpec"/>: choices, text and note within
+/// what the spec offers. A reply that does not fit is refused with its reason, coded by
+/// <see cref="ReplyRules.FitsTheAnswerSpec"/> or <see cref="ReplyRules.ChoiceThatTakesTextComesWithText"/>
+/// and published as <c>reply.invalid</c>.
 /// </summary>
+/// <remarks>
+/// Invariant: .devbook/domain/notifications/domain.invariants.md#invariant-a-reply-fits-the-answer-spec
+/// Invariant: .devbook/domain/notifications/domain.invariants.md#invariant-a-choice-that-takes-text-comes-with-text
+/// </remarks>
 internal static class ReplyValidation
 {
     public static Result Validate(AnswerSpec spec, IReadOnlyList<string>? choiceIds, string? text, string? note = null)

@@ -3,8 +3,7 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// How the Domain view reads a <c>.domain</c> file into units (local ADR 0047
-/// §4–6): which chapters the chapter bar offers, what an aggregate's About tab
+/// How the Domain view reads a <c>.domain</c> file into units (<c>.devbook/domain/devbook/features.md#domain-view-by-unit</c>): which chapters the chapter bar offers, what an aggregate's About tab
 /// lists, which events a unit raises and which requirements a domain service is
 /// held to — all from the chapters' own headings, first sentences and
 /// <c>related</c> fields.

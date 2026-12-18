@@ -5,25 +5,10 @@ namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
 /// The disk half of <see cref="IActivityListingCache"/>: one JSON file per
-/// repository per author, under the same root as
-/// <see cref="PullRequestDetailCache"/> and beside its per-repository folders.
-/// <para>
-/// One file rather than one per row, which is the opposite choice from the detail
-/// cache and for the opposite reason. A detail entry is written once and read by
-/// number; a listing is read whole and rewritten whole after every walk, because
-/// what a walk changes is the set and its coverage, not one row. Splitting it
-/// would turn "what do I know about this repository" into a directory scan.
-/// </para>
-/// <para>
-/// Its own folder under the root rather than a file inside the repository's
-/// detail folder, so that forgetting either one is a deletion of one folder —
-/// and so that the two caches' layouts can be versioned apart.
-/// </para>
-/// <para>
-/// Non-throwing on every path, exactly as its sibling: a corrupt or unreadable
-/// file is a miss that costs one full walk, and a file that could not be written
-/// costs the same walk again next time.
-/// </para>
+/// repository per author, in its own folder under the root of
+/// <see cref="PullRequestDetailCache"/>. One file, read and rewritten whole after
+/// every walk, because a walk changes the set rather than one row. Never throws:
+/// an unreadable or unwritable file costs one full walk.
 /// </summary>
 public sealed class ActivityListingCache(Func<string> cacheRoot) : IActivityListingCache
 {

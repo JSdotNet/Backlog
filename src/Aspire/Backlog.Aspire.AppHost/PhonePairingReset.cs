@@ -6,21 +6,12 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Aspire.AppHost;
 
 /// <summary>
-/// Makes <c>mobile-web-harness</c> a phone that has never been paired.
-///
-/// <para>The harness has no way to do this itself: "Forget this device" lets the
-/// credential go but keeps the outbox, which also holds the cached Inbox, the task
-/// view and the notes. So the end-to-end suite used to stop the harness, delete
-/// those files and start it again by hand. This is that routine as an AppHost
-/// resource command (org ADR 0002), so a person in the dashboard, an agent through
-/// <c>aspire resource mobile-web-harness forget-pairing</c>, and the suite all run
-/// the same steps.</para>
-///
-/// <para>Everything it removes lives in the harness's own
-/// <c>obj/local-development</c>, so unlike <see cref="LocalDataReset"/> it touches
-/// this worktree alone and no other session feels it. It still removes named
-/// files and the one staging folder rather than the whole directory, which also
-/// holds the harness's other per-worktree settings.</para>
+/// Makes <c>mobile-web-harness</c> a phone that has never been paired, as a resource
+/// command (org ADR 0002) a person, an agent and the end-to-end suite all run. "Forget this
+/// device" keeps the outbox, which holds the cached Inbox, task view and notes, so this stops
+/// the harness and removes those files.
+/// <para>It touches only this worktree's <c>obj/local-development</c>, and there only named
+/// files and the one staging folder, never the other per-worktree settings.</para>
 /// </summary>
 internal static partial class PhonePairingReset
 {

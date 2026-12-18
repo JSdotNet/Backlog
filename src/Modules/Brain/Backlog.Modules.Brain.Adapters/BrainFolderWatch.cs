@@ -7,40 +7,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Keeps the Brain's folder watch and its open panels in step with the Brain
-/// setting (local ADR 0026 §4, local ADR 0015).
-///
-/// <para>The setting is the person's, the folder source reads it on every
-/// resolve, and the refresher watches whichever folder it is handed — none of
-/// the three knows of the others. This is the one place that does: once
-/// <see cref="Start"/>ed it watches the folder the setting names
-/// (<see cref="BrainDatabaseRefresherExtensions.WatchBrain"/>); when the setting moves it
-/// stops that watch and starts one on the new folder, or none when the setting
-/// was cleared, and tells open panels through
-/// <see cref="IDevbookFolderSource.NotifyContentChanged"/>; and when the Brain's
-/// database was rebuilt it tells them again, so a pane showing what the build
-/// reads catches up.</para>
-///
-/// <para>A folder that is set but not there — a drive not mounted yet, a sync
-/// client not signed in — cannot be watched, so it is looked for again every
-/// <see cref="DefaultMissingFolderRetry"/> until it appears, and then watched
-/// and announced as if the setting had just named it.</para>
-///
-/// <para>Telling the panels is news, never a step of the work that caused it: a
-/// panel that throws on it is logged here, so it can neither fail the settings
-/// save that moved the folder nor be reported as a failed database build.</para>
-///
-/// <para>The panels read the Markdown, not the database (local ADR 0004), so
-/// nothing waits on the watch: it only keeps the database current for the
-/// readers that need one. Every event this hears arrives off the UI thread; a
-/// panel that reloads on <see cref="IDevbookFolderSource.Changed"/> marshals
-/// itself.</para>
-///
-/// <para>Each head resolves it and calls <see cref="Start"/> at startup, after
-/// the refresher, so the Brain is watched from the first minute rather than from
-/// the first time somebody opens the pane.</para>
-/// </summary>
+/// <summary>Keeps the Brain's folder watch and its open panels in step with the Brain setting (local ADR 0026 §4, local ADR 0015): once <see cref="Start"/>ed
+/// it watches the folder the setting names (<see cref="BrainDatabaseRefresherExtensions.WatchBrain"/>), moves the watch when the setting moves, and tells open
+/// panels through <see cref="IDevbookFolderSource.NotifyContentChanged"/> then and after every rebuild. A folder set but not there is looked for again every
+/// <see cref="DefaultMissingFolderRetry"/> until it appears.</summary>
+/// <remarks>The one place that knows the setting, the folder source and the refresher at once. A panel that throws on the news is logged here, so it fails
+/// neither the settings save nor the build. Events arrive off the UI thread. Each head calls <see cref="Start"/> at startup, after the refresher.</remarks>
 public sealed partial class BrainFolderWatch : IDisposable
 {
     /// <summary>How often a set but missing Brain folder is looked for.</summary>

@@ -85,19 +85,10 @@ public sealed record LimitMark(DateOnly Day, int Hour, AssistantLimitKind Kind, 
 /// refusals that fell inside it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Rows are calendar days of a calendar week, whatever the usage reset is.</b> The
-/// grid is titled by its ISO week, and it was once cut at the reset hour instead: with a
-/// reset at Monday 21:00 that drew eight rows, the reset day twice, and a reader looking
-/// on the reset day found its first hours blank because they belonged to the previous
-/// usage week. The usage weeks still cut the columns beside it; each grid names, in
-/// <see cref="UsageWeek"/>, the column whose week begins inside it, so picking a column
-/// still picks a grid.
-/// </para>
-/// <para>
-/// Every hour inside the week is present — 168 of them: an hour nobody worked is a zero
-/// and never a gap, on <see cref="AssistantSessionsInsight.ActivityByHour"/>'s rule.
-/// </para>
+/// Rows are the calendar days of an ISO week, whatever the usage reset is: a cut at the
+/// reset hour would draw the reset day twice. <see cref="UsageWeek"/> names the usage-week
+/// column that begins inside it, so picking a column picks a grid. An hour nobody worked
+/// is a zero, never a gap.
 /// </remarks>
 /// <param name="Key">The calendar week's key.</param>
 /// <param name="Label">The calendar week's label, which the week picker offers.</param>

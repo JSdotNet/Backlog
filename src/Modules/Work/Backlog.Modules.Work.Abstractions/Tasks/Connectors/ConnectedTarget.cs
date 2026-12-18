@@ -4,19 +4,9 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 
 /// <summary>
 /// One repository or product a person connected, how it behaves, and how far its
-/// sync has got.
-/// <para>
-/// Each question the design left open is a setting here, so two targets may answer
-/// it differently (ADR 0020, §9). The defaults are the record's: nothing skipped,
-/// the title following the source, a fifteen-minute interval, and nothing completed
-/// at the source.
-/// </para>
-/// <para>
-/// <b>No credentials.</b> A target names what to fetch, never how to sign in: the
-/// file it is kept in is plain text meant to be read and hand-edited, and a token
-/// belongs in the platform's credential store, which is the connector adapter's.
-/// </para>
+/// sync has got; never its credentials, which the connector adapter keeps.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#connected-target (local ADR 0020 §9)</remarks>
 /// <param name="ConnectorId">The connector this target is fetched through.</param>
 /// <param name="Target">What is fetched — a repository, a product slug — in the
 /// connector's own spelling.</param>
@@ -79,13 +69,8 @@ public sealed record ConnectedTarget(string ConnectorId, string Target, bool Ena
     /// The repository this target's tasks are filed under, as its <c>owner/name</c>,
     /// or null for the connector's default: a target that is itself a repository
     /// (<see cref="TaskConnectorCapabilities.TargetIsRepository"/>) files under
-    /// itself, and any other under none. Set, it wins for every connector — a
-    /// spec-manager product's tasks filed under the repository the product is built
-    /// in, a GitHub repository's under another one (ADR 0020, §9).
-    /// <para>
-    /// It fills a task filed under no repository and never overwrites one that is.
-    /// Blank reads as null, and the spelling is trimmed.
-    /// </para>
+    /// itself, and any other under none. Set, it wins for every connector (local ADR 0020 §9),
+    /// but only fills a task filed under no repository. Blank reads as null; the value is trimmed.
     /// </summary>
     public string? RepositoryId
     {
@@ -97,18 +82,10 @@ public sealed record ConnectedTarget(string ConnectorId, string Target, bool Ena
     /// The task status each of this target's source statuses becomes, keyed by the
     /// status's name as <see cref="SourceItem.SourceStateName"/> spells it and
     /// compared without regard to case or the spaces around it. A name the map does
-    /// not have takes the fixed map from its normalised state (ADR 0020, §4 and §9).
-    /// Empty by default, which is the fixed map for every status.
-    /// <para>
-    /// What a product whose statuses normalise badly needs: one with no status
-    /// flagged as work reads every status after the first as Active, so without a
-    /// map each of its tasks lands in In progress.
-    /// </para>
-    /// <para>
-    /// Compared by its entries, so two targets with the same map are equal and a
-    /// store can tell a save that changes nothing.
-    /// </para>
+    /// not have takes the fixed map from its normalised state; empty by default. Compared by
+    /// its entries, so a store can tell a save that changes nothing.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#source-state (local ADR 0020 §4 and §9)</remarks>
     public IReadOnlyDictionary<string, EntryStatus> StatusMap
     {
         get => _statusMap;
@@ -237,14 +214,10 @@ public interface IConnectedTargets
     /// Replaces the target named by the pair with <paramref name="change"/> applied to
     /// what the store holds at that moment, as one step under the store's own lock.
     /// Does nothing when no such target is connected — an update never adds one.
-    /// Answers a sentence when it could not be kept for next time, and null when it
-    /// was.
-    /// <para>
-    /// What the sync records its progress with. A read followed by a
-    /// <see cref="Save"/> would write back whatever it read, over a setting the
-    /// person changed between the two.
-    /// </para>
+    /// Answers a sentence when it could not be kept for next time, and null when it was.
     /// </summary>
+    /// <remarks>The sync records its progress here: a read then <see cref="Save"/> would overwrite
+    /// a setting the person changed in between.</remarks>
     string? Update(string connectorId, string target, Func<ConnectedTarget, ConnectedTarget> change);
 
     /// <summary>Removes the target named by the pair; nothing when there is none. The

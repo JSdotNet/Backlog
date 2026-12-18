@@ -37,13 +37,11 @@ public sealed record KnowledgeEventSyncSummary(int Pushed, int Pulled, int Appli
 /// <summary>
 /// One exchange with the knowledge event replica (local ADR 0050 §2): push what this device's
 /// events and series changed, pull what other desktops changed.
-/// <see cref="DevbookSubjects.DevbookSubjectSyncSession"/>'s loop over the knowledge event feed
-/// — the watermark rules, the per-page cursor save, the once-only recovery from a retired
-/// cursor, the push filter by the service's own rule, and a bare 404 read as "not yet served" —
-/// kept as a copy for the reason that one is: the feeds fail separately.
+/// <see cref="DevbookSubjects.DevbookSubjectSyncSession"/>'s loop over this feed, copied rather
+/// than shared so the feeds fail separately; a bare 404 reads as "not yet served".
 /// <para>
-/// Events and series share one watermark: both are read since it, merged into one list in stamp
-/// order, and pushed together, so a series goes out beside the edition that names it.
+/// Events and series share one watermark and are pushed together in stamp order, so a series
+/// goes out beside the edition that names it.
 /// </para>
 /// </summary>
 public sealed partial class KnowledgeEventSyncSession

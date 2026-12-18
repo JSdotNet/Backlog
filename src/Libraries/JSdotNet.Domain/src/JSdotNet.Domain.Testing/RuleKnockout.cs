@@ -5,16 +5,13 @@ using JSdotNet.Domain.Rules;
 namespace JSdotNet.Domain.Testing;
 
 /// <summary>
-/// Knocks one rule out for the length of a <c>using</c> scope, by writing the rule's private
-/// field from here (local ADR 0079 §4): a <see cref="Guard{T}"/> gets a predicate that allows
-/// everything, an <see cref="Effect"/> one that makes no change, and either counts how often
-/// the rule was reached. The original is restored when the scope is disposed, whatever the
-/// body did.
+/// Knocks one rule out for the length of a <c>using</c> scope: a <see cref="Guard{T}"/> allows
+/// everything, an <see cref="Effect"/> makes no change, and either counts how often it was
+/// reached. The original is restored when the scope is disposed.
 /// </summary>
 /// <remarks>
-/// A knockout changes the rule for the whole process. <see cref="ProofFactAttribute"/> runs
-/// every rule-off case in one collection that never runs in parallel; code that knocks a
-/// rule out by hand has to keep the same discipline.
+/// Process-wide: a rule knocked out by hand must run outside parallel tests, as the rule-off
+/// cases of <see cref="ProofFactAttribute"/> do.
 /// </remarks>
 /// <example>
 /// <code>

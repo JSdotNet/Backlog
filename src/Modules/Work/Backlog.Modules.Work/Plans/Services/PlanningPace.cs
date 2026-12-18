@@ -10,32 +10,13 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// <summary>
 /// The reader's paces: the one they typed, kept by the host, and three measured from
 /// the estimated work they finished over the last two, four and eight weeks — once
-/// globally and once for each configured repository.
-/// <para>
-/// Every pace is story points a working week, a week being the hours of the person's
-/// working week (local ADR 0019). A measured one is the finished effort over the working
-/// hours in its stretch, times the hours of a week. The hours are counted date by date,
-/// so a blocked date adds none and an unblocked one adds its weekday's; with no override
-/// in the stretch, every stretch being whole weeks, that is the effort over the weeks,
-/// whatever the pattern. Placement counts the same hours forward (<c>EffortWindow</c>),
-/// so a bar spans the days the work was measured to take.
-/// </para>
-/// <para>
-/// A repository's measured paces count only the work filed under it, and work filed
-/// under two counts in full toward both: each repository was worked on at the pace
-/// its own finished work shows. The global paces count every finished task once.
-/// The typed pace is one for every scope — the fallback a scope places by when none
-/// of its stretches measured anything — and which stretch a scope uses is chosen per
-/// repository; a repository nobody chose one for reads the global choice.
-/// </para>
-/// <para>
-/// Read on every call and kept nowhere, so a task ticked off is in the next reading.
-/// The windows the importer still owns are read at the pace in use wherever they are
-/// drawn or reported (<c>EffortWindow</c>), so a person changing the pace or the
-/// choice — or finished work moving a measured pace — redraws them without writing the
-/// plan (ADR 0013, ruling 5 as amended; local ADR 0018).
-/// </para>
+/// globally and once for each configured repository. Read on every call and kept nowhere.
 /// </summary>
+/// <remarks>
+/// A repository's paces count only work filed under it, a task under two counting in full toward
+/// both; the global paces count each task once (local ADR 0019 §2, local ADR 0013 §5).
+/// Term: .devbook/domain/work/context.md#story-points-a-week
+/// </remarks>
 internal sealed class PlanningPace(
     IPlanningVelocitySettings settings,
     IRoadmapCompletedWork completed,
@@ -139,22 +120,12 @@ internal sealed class PlanningPace(
     }
 
     /// <summary>
-    /// Effort finished in the <paramref name="weeks"/> weeks ending today, today
-    /// included, per working week: the effort over the working hours in the stretch,
-    /// times the hours of <paramref name="week"/> (local ADR 0019) — four decimals, the
-    /// finest pace the typed one can hold. <c>null</c> when nothing estimated was
-    /// finished: that stretch measured no pace, which is not the same as a pace of zero.
-    /// <c>null</c> too when every date in it was blocked: no hours, nothing to divide by.
-    /// <para>
-    /// Each date counts its own hours, its override first (local ADR 0019, §2); the
-    /// hours of a week stay the pattern's, so a blocked week in the stretch raises the
-    /// figure and an unblocked Saturday lowers it.
-    /// </para>
-    /// <para>
-    /// Multiplied before dividing, and counted in ticks, so a stretch of whole weeks
-    /// measures exactly the effort over the weeks.
-    /// </para>
+    /// Effort finished in the <paramref name="weeks"/> weeks ending today, per working week of
+    /// <paramref name="week"/>, to four decimals; <c>null</c> when nothing estimated was finished
+    /// (no pace, not zero) or every date was blocked (no hours).
     /// </summary>
+    /// <remarks>Multiplied before dividing, in ticks, so whole weeks measure exactly the effort over them.
+    /// Rule: .devbook/domain/work/requirements.plan.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch</remarks>
     internal static decimal? Measured(
         IReadOnlyList<CompletedEffortDto> finished,
         DateOnly today,

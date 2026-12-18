@@ -3,21 +3,13 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
-/// A decision record read as the parts <c>devbook-arc42.md</c> gives it, in its order:
-/// the standing choice under the title, <c>## Why</c>, <c>## Rejected</c>,
-/// <c>## Consequences</c> and an open <c>## Proposed</c> candidate. The History rows stay
-/// on <see cref="DevbookDocument.History"/>, read as they always were.
-/// <para>
-/// Every local record was written before that shape, as <c>## Status</c>,
-/// <c>## Context</c> and <c>## Decision</c>, so the legacy sections fill the same parts:
-/// <c>## Decision</c> is the choice whenever the record has one, and the text under the
-/// title is then its <see cref="Lead"/> — a summary, or a guideline's import note — not
-/// the choice; only a record with no <c>## Decision</c> takes that text as its choice.
-/// <c>## Context</c> is Why when there is no <c>## Why</c>, and an alternatives section is Rejected when
-/// there is no <c>## Rejected</c>. <c>## Status</c> feeds nothing — a record's state is
-/// the store's (local ADR 0044). A section no part claims, the losers of those
-/// fallbacks among them, stays in <see cref="OtherSections"/>, never dropped.
-/// </para>
+/// A decision record read as its parts: the standing choice under the title,
+/// <c>## Why</c>, <c>## Rejected</c>, <c>## Consequences</c> and an open
+/// <c>## Proposed</c> candidate; a legacy record's sections fill the same parts
+/// (.devbook/domain/devbook/requirements.md#requirement-a-decision-record-opens-as-its-parts).
+/// With a <c>## Decision</c>, the text under the title is the <see cref="Lead"/>, not the
+/// choice. A section no part claims stays in <see cref="OtherSections"/>; the History rows
+/// stay on <see cref="DevbookDocument.History"/>.
 /// </summary>
 public sealed record DevbookDecisionParts(
     DevbookDecisionChoice Choice,

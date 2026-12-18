@@ -3,20 +3,12 @@ using System.Diagnostics.CodeAnalysis;
 namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
-/// What a review folder may be, and the one way it is spelled (local ADR 0077 §1).
-/// <para>
-/// A review folder is a repository-relative folder outside the devbook that Backlog
-/// shows for reading and remarks. The list is a shared field on the repository's
-/// registry row, so a path has to mean the same folder on every device: relative,
-/// forward slashes, no leading or trailing slash. The rules are the requirement
-/// <c>.devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository</c>.
-/// </para>
-/// <para>
-/// In the kernel beside <see cref="DevbookPaths"/> because two sides read it without
-/// referencing each other: the GitHub technology project validates the list it stores,
-/// and Devbook decides which files a review folder holds. Pure: nothing here asks the
-/// disk.
-/// </para>
+/// What a review folder may be, and the one way it is spelled (local ADR 0077 §1):
+/// relative, forward slashes, no leading or trailing slash, so it means the same folder
+/// on every device. The rules are
+/// .devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository.
+/// In the kernel because the GitHub technology project and Devbook both read it without
+/// referencing each other. Pure: nothing here asks the disk.
 /// </summary>
 public static class ReviewFolderPath
 {
@@ -45,11 +37,8 @@ public static class ReviewFolderPath
     private const string GitFolder = ".git";
 
     /// <summary>
-    /// The path as it is saved, or the reason it is refused.
-    /// <para>
-    /// <c>defaults\guides\</c> reads as <c>defaults/guides</c>. The checks run in the
-    /// requirement's order, so a path that breaks two rules is refused for the first.
-    /// </para>
+    /// The path as it is saved (<c>defaults\guides\</c> reads as <c>defaults/guides</c>),
+    /// or the reason it is refused, checked in the requirement's order.
     /// </summary>
     /// <param name="input">The path as the person typed it.</param>
     /// <param name="existing">The review folders the repository already lists; a path

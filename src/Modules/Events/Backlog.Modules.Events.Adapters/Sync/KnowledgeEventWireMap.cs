@@ -8,12 +8,8 @@ namespace Backlog.Modules.Events.Adapters.Sync;
 /// Events' replica shapes to and from the exchange's wire copies (local ADR 0078 §1), field for
 /// field and enum member for member. Every enum is mapped by a switch with no default arm, so a
 /// member added to either side fails the build (CS8509) until it is given its wire token.
-/// <para>
-/// A document read off the wire can hold a null where a list element belongs
-/// (<c>"keyDates":[null]</c>); it is passed through as null, never dereferenced, so Events' own
-/// rule refuses the copy as unreadable and the exchange skips it and moves its cursor on.
-/// Internal: Events' tests and Sync's exchange tests see it through <c>InternalsVisibleTo</c>.
-/// </para>
+/// A null list element off the wire (<c>"keyDates":[null]</c>) passes through as null, never
+/// dereferenced, so Events' own rule refuses the copy as unreadable.
 /// </summary>
 internal static class KnowledgeEventWireMap
 {

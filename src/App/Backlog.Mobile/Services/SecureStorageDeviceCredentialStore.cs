@@ -6,36 +6,14 @@ namespace Backlog.Mobile.Services;
 
 /// <summary>
 /// <see cref="IDeviceCredentialStore"/> over MAUI's <see cref="ISecureStorage"/>
-/// — on Android, <c>EncryptedSharedPreferences</c> under a Keystore master key.
-/// The answer to "the OS credential store" ADR 0005 names, for the platform
-/// that has no DPAPI.
+/// — on Android, <c>EncryptedSharedPreferences</c> under a Keystore master key —
+/// the OS credential store local ADR 0005 names, for the platform that has no DPAPI.
+/// <see cref="Clear"/> removes the entry; uninstalling clears it too, so a fresh install
+/// starts unpaired.
 /// </summary>
-/// <remarks>
-/// <para>
-/// This class is the Android head's contribution and nothing else: the shim from
-/// <see cref="ISecureStorage"/> to <see cref="ISecureValueStore"/>, and the
-/// label a settings screen shows. Every decision worth a test — the one key, the
-/// JSON, the cache behind the synchronous <see cref="Current"/>, what an
-/// unreadable value turns into, and why a failed write surfaces as an
-/// <see cref="IOException"/> — lives in <see cref="SecureValueDeviceCredentialStore"/>,
-/// where the ordinary suite can reach it. The seam is chosen there too: one
-/// blocking read in the constructor, which is why <c>MauiProgram</c> resolves
-/// this store right after <c>Build()</c> rather than leaving the first
-/// resolution to the Inbox's render.
-/// </para>
-/// <para>
-/// <see cref="ISecureStorage"/> is injected rather than read off
-/// <see cref="SecureStorage.Default"/> so that the composition is visible in
-/// <c>MauiProgram</c> beside the other Android-only adapters.
-/// </para>
-/// <para>
-/// Uninstalling the app clears the Keystore entry along with the preferences,
-/// so a fresh install starts unpaired — which is the right answer, since the
-/// service still holds the old device's record and the pairing screen is how a
-/// new one is made. Tapping the sync status line and forgetting the device calls
-/// <see cref="Clear"/>, which removes the same entry without a reinstall.
-/// </para>
-/// </remarks>
+/// <remarks>Only the shim and the label a settings screen shows: every decision worth a test lives
+/// in <see cref="SecureValueDeviceCredentialStore"/>. Its constructor does one blocking read, so
+/// <c>MauiProgram</c> resolves this store right after <c>Build()</c>.</remarks>
 public sealed class SecureStorageDeviceCredentialStore : IDeviceCredentialStore
 {
     /// <summary>User-facing copy: where the credential is kept, for the same

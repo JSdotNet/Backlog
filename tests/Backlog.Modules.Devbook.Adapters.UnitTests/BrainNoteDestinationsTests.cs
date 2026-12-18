@@ -3,8 +3,9 @@ using Backlog.Modules.Brain.Abstractions;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// Where a new Brain note may go (local ADR 0054 §2 and §3): the PARA default
-/// set with <c>someday</c> after <c>projects</c>, the destination picker's rows
+/// Where a new Brain note may go (<c>.devbook/domain/inbox/features.md#route-to-brain</c>): the PARA default
+/// set with <c>someday</c> after <c>resources</c>
+/// (<c>.devbook/domain/brain/requirements.md#para-default-gains-someday</c>), the destination picker's rows
 /// in their order, and which folder a requested destination resolves to.
 /// </summary>
 public sealed class BrainNoteDestinationsTests
@@ -22,7 +23,7 @@ public sealed class BrainNoteDestinationsTests
     }
 
     /// <summary>A Brain declaring its own areas gets no <c>someday</c> unless it
-    /// declares one (local ADR 0054 §3).</summary>
+    /// declares one (<c>.devbook/domain/brain/requirements.md#para-default-gains-someday</c>).</summary>
     [Fact]
     public void A_brain_declaring_its_own_areas_gets_no_someday()
     {

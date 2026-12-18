@@ -39,15 +39,9 @@ public sealed class ImportedPlanSource : IImportedPlanSource
     }
 
     /// <summary>
-    /// The grouping on its own, over values already read.
-    /// <para>
-    /// A task stores its repositories as the <c>owner/name</c> ids Import resolved
-    /// them to, and a roadmap item files under the alias Settings gives the
-    /// repository — so each id is turned back into its alias. An id the registry
-    /// does not know is kept as the task wrote it: Import stores an unresolved
-    /// <c>repo:</c> name verbatim, and that name is the nearest thing to an alias
-    /// there is.
-    /// </para>
+    /// The grouping on its own, over values already read. Each task's <c>owner/name</c>
+    /// repository id is turned back into the alias a roadmap item files under; an id the
+    /// registry does not know is kept as written, the nearest thing to an alias there is.
     /// </summary>
     internal static IReadOnlyList<ImportedPlanDto> Summarise(
         IReadOnlyList<TaskItemDto> backlog,

@@ -7,19 +7,14 @@ namespace Backlog.Modules.Sessions.Abstractions;
 public sealed record DeliveryFlow(string SkillId, int Runs);
 
 /// <summary>
-/// What a phase ran under: the model family, the effort, the agent and the mode. Built
-/// from what ran rather than from what was configured, because the page compares the
-/// configurations that ran a phase.
+/// What a phase ran under: the model family, the effort, the agent and the mode, as it
+/// ran rather than as configured.
 /// </summary>
-/// <param name="Family">The model family, such as <c>opus</c>, or null where no model
-/// is known.</param>
-/// <param name="Effort">The effort, lower case, or null where none was recorded. It is
-/// never defaulted: an effort nobody recorded is not the default one.</param>
-/// <param name="Agent">The agent whose instructions ran, or null in the owner session —
-/// and null where a comparison leaves it out because every configuration of the phase
-/// shares it.</param>
-/// <param name="Mode">How it ran, or null where a comparison leaves it out because every
-/// configuration of the phase shares it.</param>
+/// <param name="Family">The model family, such as <c>opus</c>, or null where no model is known.</param>
+/// <param name="Effort">The effort, lower case, or null where none was recorded; never defaulted.</param>
+/// <param name="Agent">The agent whose instructions ran, or null in the owner session or where
+/// every configuration of the phase shares it.</param>
+/// <param name="Mode">How it ran, or null where every configuration of the phase shares it.</param>
 public sealed record DeliveryConfiguration(string? Family, string? Effort, string? Agent, DeliveryRunStageMode? Mode)
 {
     /// <summary>The family as a reader names it, "Opus", or "Session model" where no
@@ -217,16 +212,11 @@ public sealed record DeliveryPhaseSample(DeliveryRun Run, DeliveryConfiguration 
 /// </summary>
 /// <param name="Name">The stage name, as the latest run spells it.</param>
 /// <param name="Now">The configuration now: what the latest run that carries the phase
-/// configured for it, each field it left to the session filled from what ran — or null
-/// where no run carries it.</param>
-/// <param name="Median">The median of what the phase cost, over the runs that finished
-/// and priced it — estimated where any of them was — or null where none did. Never a
-/// zero nobody measured.</param>
-/// <param name="Share">The phase's part of the flow as it runs now: its median over the
-/// sum of the medians of the phases the latest run carries — 0 to 1, those shares adding
-/// up to 1 — or null where no run priced it, or where the latest run does not carry it,
-/// so a phase the flow has dropped neither shows a share nor shrinks today's. Phase medians rather than run totals, because a run with one
-/// stage unpriced has no honest total, and with recorded runs most have one.</param>
+/// configured for it, gaps filled from what ran, or null where no run carries it.</param>
+/// <param name="Median">The median phase cost over the runs that finished and priced it,
+/// estimated where any was, or null where none did.</param>
+/// <param name="Share">The phase's share of the flow, 0 to 1, or null where no run priced it
+/// or the latest run does not carry it. Rule: .devbook/domain/sessions/domain.md#delivery-economics</param>
 /// <param name="Samples">One per run that finished the phase, latest first.</param>
 public sealed record DeliveryPhase(
     string Name,
@@ -264,9 +254,7 @@ public sealed record DeliveryPhase(
     public DeliveryQuality Quality => DeliveryEconomics.QualityOf(Measure, Samples);
 }
 
-/// <summary>
-/// One configuration that ran a phase: one card of the selected phase's panel.
-/// </summary>
+/// <summary>One configuration that ran a phase: one card of the selected phase's panel.</summary>
 /// <param name="Configuration">The configuration.</param>
 /// <param name="Runs">How many runs finished the phase under it.</param>
 /// <param name="PricedRuns">How many of them priced the phase — a lesson's sample size.</param>
@@ -367,22 +355,18 @@ public sealed record DeliveryPhaseVerdict(DeliveryVerdict Kind, string Reason)
 
 /// <summary>
 /// One lesson card: two configurations of a phase compared on phase cost, whole-run cost
-/// and the phase's quality measure side by side, with how far the sample sizes let it be
-/// trusted.
+/// and the phase's quality measure, with how far the sample sizes let it be trusted.
 /// </summary>
 /// <param name="SkillId">The flow.</param>
 /// <param name="Phase">The phase, as the table names it.</param>
 /// <param name="Cheaper">The configuration with the lower median phase cost.</param>
-/// <param name="Dearer">The one it is compared with: the configuration now where it
-/// qualifies, else the other with most priced runs.</param>
+/// <param name="Dearer">The configuration now where it qualifies, else the other with most priced runs.</param>
 /// <param name="PhaseSavingUsdMicros">The dearer median phase cost less the cheaper one.</param>
-/// <param name="RunDifferenceUsdMicros">The cheaper configuration's median whole-run cost
-/// less the dearer one's, over the runs each priced in every stage they finished — below
-/// zero where its runs cost less too — or null where either side has fewer than
-/// <see cref="DeliveryRunBaselines.MinimumRuns"/> such runs: the difference is unknown.</param>
-/// <param name="KeepsNow">Whether the cheaper configuration is the configuration now and
-/// its whole runs cost no more: the card then confirms it, and copies no request, since
-/// there is nothing to change.</param>
+/// <param name="RunDifferenceUsdMicros">The cheaper median whole-run cost less the dearer one's,
+/// below zero where its runs cost less too, or null where either side has fewer than
+/// <see cref="DeliveryRunBaselines.MinimumRuns"/> fully priced runs.</param>
+/// <param name="KeepsNow">Whether the cheaper configuration is the configuration now and its
+/// whole runs cost no more; the card then copies no request.</param>
 public sealed record DeliveryLesson(
     string SkillId,
     string Phase,
@@ -525,9 +509,7 @@ public sealed record DeliveryLesson(
     private static string Amount(long usdMicros) => new CostFigure(usdMicros, CostSource.Reported).Label;
 }
 
-/// <summary>
-/// The page's figures for one flow over the runs in the window.
-/// </summary>
+/// <summary>The page's figures for one flow over the runs in the window.</summary>
 /// <param name="Runs">How many runs the figures stand on.</param>
 /// <param name="ReportedRuns">How many of them Claude Code reported every priced stage
 /// of.</param>
@@ -982,19 +964,8 @@ public static class DeliveryEconomics
     /// <summary>The share of the run under which a phase has nothing to tune: 2%.</summary>
     public const double NothingToTuneShare = 0.02;
 
-    /// <summary>
-    /// The phase table's verdict on a phase, the first rule that holds:
-    /// <list type="number">
-    /// <item><b>Nothing to tune</b> — the phase is under 2% of the run's cost (its
-    /// <see cref="DeliveryPhase.Share"/>).</item>
-    /// <item><b>Not compared</b> — one configuration only has run it.</item>
-    /// <item><b>Worth it</b> — the dearer configuration lowers the median run cost.</item>
-    /// <item><b>Try cheaper</b> — the cheaper one lowers the run cost and is within a
-    /// tenth of the dearer one on the quality measure.</item>
-    /// <item><b>No call yet</b> — otherwise: no lesson stands, the whole-run difference
-    /// is unknown or nil, or the cheaper one's quality is short or not reported.</item>
-    /// </list>
-    /// </summary>
+    /// <summary>The phase table's verdict on a phase: the first rule that holds.</summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.md#delivery-economics</remarks>
     public static DeliveryPhaseVerdict VerdictOf(DeliveryPhase phase)
     {
         ArgumentNullException.ThrowIfNull(phase);

@@ -8,26 +8,9 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// activity port.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A cross-context join, and it lives here for the reason
-/// <see cref="AgentSessionAssistantSessionSource"/> lives here: a screen renders one
-/// context and asks that context's module, so the Insights pane may not reference
-/// Sessions' published surface. Nothing in either module can see this class; each still
-/// asks only its own port.
-/// </para>
-/// <para>
-/// It is a mapping and nothing else, and everything it might have decided is deferred to
-/// the context that owns the decision. <see cref="AgentSessionGroups.Label(AgentSessionKind)"/>
-/// decides what an assistant is called; the threshold that ended a run is carried across
-/// rather than restated; the Environment→Machine rename happens here, at the seam, rather
-/// than either context giving up its own vocabulary. A second copy of any of those here
-/// would be a second definition free to drift from the first.
-/// </para>
-/// <para>
-/// No availability method, unlike its sibling, because this port has none. The folders
-/// are the same folders the session source already answers for, and a second answer to
-/// one question is a second answer free to disagree.
-/// </para>
+/// A cross-context join beside <see cref="AgentSessionAssistantSessionSource"/>, and a
+/// mapping only: <see cref="AgentSessionGroups.Label(AgentSessionKind)"/> names the
+/// assistant, the run threshold is carried across, and Environment becomes Machine here.
 /// </remarks>
 public sealed class AgentActivityAssistantActivitySource(IAgentActivitySource activity) : IAssistantActivitySource
 {

@@ -364,7 +364,7 @@
         SettingsPages.Features or SettingsPages.Storage or SettingsPages.Repositories or SettingsPages.McpServer => true,
         SettingsPages.Ai => UsageMetricsEnabled,
 
-        // An account is only ever used to authenticate a GitHub call, and the two
+        // An account serves only to authenticate a GitHub call, and the two
         // features that make one are the integration itself and the organization
         // usage reports. With neither on there is nothing for the page to say, so
         // it is not offered rather than offered empty.
@@ -567,7 +567,7 @@
     private void OnBadgeChanged() => _ = InvokeAsync(StateHasChanged);
 
     /// <summary>A feature was switched, here or anywhere else - another window, a
-    /// sync. The page on screen may no longer be offered, so the screen settles
+    /// sync. The page on screen may stop being offered, so the screen settles
     /// which page it shows before it redraws the menu's badges.</summary>
     private void OnFeaturesChanged() => _ = InvokeAsync(() =>
     {

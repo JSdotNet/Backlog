@@ -32,15 +32,10 @@ public enum TaskReadiness
 /// </summary>
 /// <param name="Id">Exactly what the task named, unchanged.</param>
 /// <param name="Title">The row that id resolved to, or null when nothing in this
-/// list carries it. Null is the answer rather than a failed lookup, and it is
-/// why the row goes on to say the id verbatim instead of a title it does not
-/// have.</param>
-/// <param name="InList">Whether the row it resolved to is one of the rows being
-/// drawn, as opposed to one the universe knows about and the list does not show.
-/// A different fact from <see cref="Known"/>, and the row needs both: a step
-/// drawn here can be reached by moving the focus to it, a step only the universe
-/// holds cannot — the only way there is for a host to open it. False whenever
-/// nothing resolved, since there is no row to be in the list.</param>
+/// list carries it; the row then says the id verbatim.</param>
+/// <param name="InList">Whether the resolved row is one of the rows being drawn, so the
+/// focus can move to it; a row only the universe holds a host must open. False when
+/// nothing resolved.</param>
 public sealed record TaskDependency(string Id, string? Title, bool InList = false)
 {
     /// <summary>Whether this list holds the row that was named.</summary>
@@ -110,10 +105,9 @@ public static class TaskChain
     /// <summary>
     /// Whether anything in this list declares a dependency at all.
     /// <para>
-    /// What the list asks before deriving anything. A list nobody chained must
-    /// render exactly the markup it rendered before chains existed — no "next"
-    /// marker, no blocked circle — and the cheapest way to guarantee that is not
-    /// to derive at all.
+    /// What the list asks before deriving anything. A list nobody chained draws
+    /// no "next" marker and no blocked circle, and the cheapest way to guarantee
+    /// that is not to derive at all.
     /// </para>
     /// </summary>
     public static bool IsChain(IReadOnlyList<TaskRow> tasks)
@@ -124,36 +118,13 @@ public static class TaskChain
     }
 
     /// <summary>
-    /// Every task's status, in the order the list was given.
-    /// <para>
-    /// One pass over the rows for the readiness and one walk of the graph for
-    /// the cycles. Two rules decide the rest, and both of them are deliberate:
-    /// </para>
-    /// <para>
-    /// A dependency naming no row in <paramref name="universe"/> leaves the task
-    /// blocked, and the id is carried through verbatim so the row can say it.
-    /// Dropping an unknown id would let a chain claim to be ready when the step
-    /// it waits on is merely missing from this view — the one failure that looks
-    /// exactly like success.
-    /// </para>
-    /// <para>
-    /// A task marked done is done. Its outstanding dependencies are not
-    /// recomputed into a contradiction, and they are not reported either: done
-    /// is something a person recorded, and a component that argued with it would
-    /// be telling the reader they are wrong about their own list.
-    /// </para>
-    /// <para>
-    /// <paramref name="universe"/> is where an id is looked up; <paramref
-    /// name="tasks"/> is what gets a status. The two are the same list for every
-    /// caller that predates this parameter, which is why it defaults to null and
-    /// falls back to <paramref name="tasks"/> the moment it is asked to resolve
-    /// anything — but they need not be. A host that only draws one repository's
-    /// rows still owes a reader the true state of a dependency filed under
-    /// another one, and the honest way to answer that is to look the id up
-    /// somewhere wider than what is on screen, not to call it unknown because
-    /// the view happens to be narrower than the data.
-    /// </para>
+    /// Every task's status, in the order the list was given; an unknown id is carried
+    /// through verbatim so the row can say it.
     /// </summary>
+    /// <param name="tasks">The rows that get a status.</param>
+    /// <param name="universe">Where an id is looked up; null means <paramref name="tasks"/>.
+    /// Wider than what is drawn, so a dependency filed under another repository reads true.</param>
+    /// <remarks>Rules: .devbook/domain/work/domain.task.md#readiness</remarks>
     public static IReadOnlyList<TaskChainStatus> Resolve(
         IReadOnlyList<TaskRow> tasks,
         IReadOnlyList<TaskRow>? universe = null)
@@ -209,21 +180,10 @@ public static class TaskChain
     }
 
     /// <summary>
-    /// Every task that can be started right now, in list order.
-    /// <para>
-    /// A different question from <see cref="NextReady"/>, and the two are only
-    /// the same answer in a linear chain. NextReady says "what should I start
-    /// first"; this says "what can I start now". A fan-out — three prompts all
-    /// waiting on one step that has just been finished — is precisely the case
-    /// where those diverge, and it is the case a reader most needs told: the
-    /// unlock is otherwise visible only negatively, by waiting lines
-    /// disappearing.
-    /// </para>
-    /// <para>
-    /// Empty rather than null when nothing is ready, because "nothing can be
-    /// started" is a list of no rows rather than a missing answer.
-    /// </para>
+    /// Every task that can be started right now, in list order; empty when nothing is
+    /// ready. Not <see cref="NextReady"/>: a fan-out can unblock several at once.
     /// </summary>
+    /// <remarks>Feature: .devbook/domain/work/features.task.md#readiness-and-chain-order</remarks>
     public static IReadOnlyList<TaskRow> Ready(IReadOnlyList<TaskRow> tasks)
     {
         var statuses = Resolve(tasks);
@@ -233,26 +193,10 @@ public static class TaskChain
 
     /// <summary>
     /// The task to pick up next: the first row, in list order, that is neither
-    /// finished nor waiting on anything.
-    /// <para>
-    /// List order rather than a ranking of its own. The order is the host's, and
-    /// a helper that sorted by chain depth or by how many rows a step unblocks
-    /// would be answering a question nobody asked while overruling the order the
-    /// reader arranged.
-    /// </para>
-    /// <para>
-    /// The first of <see cref="Ready"/> rather than its own walk of the statuses.
-    /// Two functions answering "which rows can be started" from two loops is two
-    /// places for the list-order rule to live, and the day they disagree the row
-    /// wearing the "next" marker is not the row the host was told to run.
-    /// </para>
-    /// <para>
-    /// Null when nothing is ready — which is what a cycle leaves behind, since
-    /// every member of one waits on another member that is not done. Returning a
-    /// member anyway would be picking a place to start in a chain that has no
-    /// start, and the reader would work on it and get nowhere.
-    /// </para>
+    /// finished nor waiting on anything; null when nothing is ready, as in a cycle.
     /// </summary>
+    /// <remarks>The first of <see cref="Ready"/> rather than its own walk, so the "next"
+    /// marker and the host's answer can never disagree. List order is the host's; no ranking.</remarks>
     public static TaskRow? NextReady(IReadOnlyList<TaskRow> tasks) =>
         Ready(tasks).FirstOrDefault();
 
@@ -273,19 +217,11 @@ public static class TaskChain
 
     /// <summary>
     /// Every task that can reach itself through the ids it named — Tarjan's
-    /// strongly connected components, run from an explicit stack.
-    /// <para>
-    /// Iterative rather than recursive on purpose. A cycle is exactly the shape
-    /// that turns a recursive walk into a stack overflow, and this runs over a
-    /// list a host handed us: the one input it must not fall over on is the one
-    /// it exists to detect.
-    /// </para>
-    /// <para>
-    /// An id naming no row here is not followed. It still blocks the task that
-    /// named it, but it cannot be part of a loop this list can see, and treating
-    /// a missing row as a node would invent structure out of an absence.
-    /// </para>
+    /// strongly connected components, run from an explicit stack. An id naming no
+    /// row here is not followed.
     /// </summary>
+    /// <remarks>Iterative on purpose: a deep chain would overflow a recursive walk over a
+    /// list a host handed us.</remarks>
     private static HashSet<string> CycleMembers(
         IReadOnlyList<TaskRow> tasks,
         Dictionary<string, TaskRow> byId)

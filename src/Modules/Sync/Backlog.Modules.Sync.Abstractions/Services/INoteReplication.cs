@@ -52,15 +52,13 @@ public sealed record NoteAcknowledgement(Guid Id, string Title, DateTimeOffset C
 
 /// <summary>
 /// The port the task exchange hands captures and notes to, and reads the notes and the
-/// acknowledgements it pushes from (local ADR 0078). The Inbox answers it in its adapters: a
-/// document is mapped to and from the Inbox's shapes there, and whether a capture or a note is
-/// taken, and which copy wins, is the Inbox's rule. The exchange routes by kind token, logs what
-/// moved and sends the tombstones; it never looks inside a capture or a note.
+/// acknowledgements it pushes from; the Inbox answers it in its adapters.
 /// <para>
 /// Registered on every head that replicates tasks; a head with no inbox store behind it answers
 /// <see cref="NoteIntakeOutcome.NotKept"/> and lists nothing, so the documents stay on the replica.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0078</remarks>
 public interface INoteReplication
 {
     /// <summary>Offers a capture document another device wrote.</summary>

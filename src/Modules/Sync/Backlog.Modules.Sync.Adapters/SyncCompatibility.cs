@@ -7,24 +7,11 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// Whether this app may sync with the service it is pointed at: not when the
-/// service reports a newer version than the app's own.
-/// <para>
-/// The service and the apps are released apart — the service by hand, the
-/// apps from their own tags — so a service can move its contract past an app
-/// still installed somewhere. An app that went on syncing against it is how
-/// fields get lost; this stops it and says so instead. The rule is the version
-/// alone, so the service's <c>&lt;Version&gt;</c> is raised on purpose
-/// (<c>docs/deployment/sync.md</c>).
-/// </para>
-/// <para>
-/// One verdict per process, held for <see cref="VerdictWindow"/> and then asked
-/// again, so a service rolled back to a version this app matches lets it sync
-/// again without a restart. A service that cannot be asked, or answers with no
-/// version this can read, is no reason to stop: sync goes on as it did before
-/// this check existed, and the question is asked again after
-/// <see cref="RetryAfterFailedProbe"/>.
-/// </para>
+/// service reports a newer version than the app's own. One verdict per process,
+/// held for <see cref="VerdictWindow"/>; an unreadable answer stops nothing and is
+/// asked again after <see cref="RetryAfterFailedProbe"/>.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Version compatibility</remarks>
 public sealed partial class SyncCompatibility : IDisposable
 {
     /// <summary>What a person reads wherever a sync failure is shown.</summary>

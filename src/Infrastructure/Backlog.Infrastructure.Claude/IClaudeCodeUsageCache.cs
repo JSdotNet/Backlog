@@ -17,33 +17,14 @@ public sealed record ClaudeCodeSettledDay(IReadOnlyList<ClaudeCodeModelUsage> Mo
 
 /// <summary>
 /// Keeps one actor's Claude Code spend for days that are over on disk, so a
-/// Insights read asks Anthropic only about the days that can still change.
-/// <para>
-/// The endpoint answers one day per call, and the trend window is seven months,
-/// so without this every opening of Insights is about two hundred calls per account
-/// to learn figures that were the same yesterday. A day more than a short
-/// settlement horizon behind us is read once and remembered; today and yesterday
-/// are asked for every time, because Anthropic aggregates a day over the hours
-/// after it ends.
-/// </para>
-/// <para>
-/// Keyed on the account <em>and</em> the actor rather than the account alone. The
-/// report covers the whole organization, and only the named actor's rows are
-/// kept — the other actors' spend is not this person's and does not belong on
-/// this person's disk. Changing which actor an account is narrowed to therefore
-/// starts a fresh set of days rather than answering with the previous actor's.
-/// </para>
-/// <para>
-/// Declared and implemented in this project, unlike the GitHub caches, because
-/// this project already decides where its own bytes land — <see cref="ClaudeSettingsStore"/>
-/// names its file itself — and a host hands the root over the same way it hands
-/// the settings path.
-/// </para>
-/// <para>
-/// Synchronous and non-throwing: an entry that cannot be read is fetched, and
-/// one that cannot be written is fetched again next time.
-/// </para>
+/// Insights read asks Anthropic only about the days that can still change. Keyed
+/// on the account and the actor; only that actor's rows are kept. Synchronous and
+/// non-throwing: an entry that cannot be read or written is fetched again.
 /// </summary>
+/// <remarks>
+/// The endpoint answers one day per call, so a seven-month window is ~200 calls
+/// unless settled days are remembered; today and yesterday are still being aggregated.
+/// </remarks>
 public interface IClaudeCodeUsageCache
 {
     /// <summary>What is stored for this account, actor and day, or null when

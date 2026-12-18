@@ -6,16 +6,9 @@ namespace Backlog.Modules.DevPc.Abstractions;
 /// <summary>
 /// The text the Copilot CLI, the dotnet CLI and a plugin manifest print, read
 /// back as the versions this context talks in.
-///
-/// <para>Parsing sits here rather than in the desktop adapter beside the process
-/// launching for the same reason the catalog format does: it is the language the
-/// CLIs and this context have to agree on, not one host's private detail. It is
-/// also the half that was wrong — the pane reported every configured plugin as
-/// "not installed" because a regex here expected a whitespace table the CLI has
-/// never printed — and the half worth testing directly, because a fixture is the
-/// real output and a fake process is not. Starting processes stays in the host
-/// adapter, where the machine is.</para>
 /// </summary>
+/// <remarks>Here rather than beside the process launching: it is the language the CLIs and
+/// this context agree on, and a fixture of real output tests it directly.</remarks>
 public static partial class DevToolOutput
 {
     /// <summary>What a version reads as when the tool is absent, when no lookup
@@ -215,19 +208,11 @@ public static partial class DevToolOutput
 
     /// <summary>
     /// What <c>claude plugin list --json</c> says is installed, keyed by the
-    /// <c>&lt;name&gt;@&lt;marketplace&gt;</c> id Claude addresses a plugin by.
-    ///
-    /// <para>Tolerant of three shapes the CLI has actually produced: a bare array,
-    /// an object with the array under some property, and an empty body when
-    /// nothing is installed. A version is optional — a plugin installed from a
-    /// marketplace need not declare one — so an entry without one reads as
-    /// <see cref="Installed"/> rather than as absent, which is the difference
-    /// between "here but unversioned" and "not here".</para>
-    ///
-    /// <para>Never throws. This runs inside the pane's own listing, and a CLI that
-    /// printed a warning ahead of its JSON is a row that should say so rather than
-    /// a tools tab that fell over.</para>
+    /// <c>&lt;name&gt;@&lt;marketplace&gt;</c> id Claude addresses a plugin by; an entry with no
+    /// version reads as <see cref="Installed"/>, not absent.
     /// </summary>
+    /// <remarks>Takes a bare array, an object holding the array, or an empty body. Never throws:
+    /// a CLI warning ahead of the JSON should cost a row, not the tools tab.</remarks>
     public static IReadOnlyDictionary<string, ClaudePluginState> ParseClaudePluginList(string json)
     {
         var plugins = new Dictionary<string, ClaudePluginState>(StringComparer.OrdinalIgnoreCase);
@@ -255,19 +240,10 @@ public static partial class DevToolOutput
 
     /// <summary>
     /// Every cache folder an install in the same listing points at, with how many
-    /// installs share it.
-    ///
-    /// <para>Read out of the same body as <see cref="ParseClaudePluginList" /> but
-    /// not folded into it, because the two are keyed differently on purpose. That
-    /// one keeps one entry per plugin id and the last scope to be listed wins;
-    /// this one has to see every scope, because a project-scoped install still
-    /// pointing at last year's folder is the exact thing
-    /// <see cref="DevToolCache.Describe" /> exists to keep from being deleted.</para>
-    ///
-    /// <para>Keys are spelled by <see cref="DevToolCache.NormalizePath" />, so the
-    /// desktop adapter's own walk of the cache can look a folder up without
-    /// agreeing with Claude about separators or case.</para>
+    /// installs share it, keyed by <see cref="DevToolCache.NormalizePath" />.
     /// </summary>
+    /// <remarks>Not folded into <see cref="ParseClaudePluginList" />, which keeps one scope per id:
+    /// this counts every scope, so a project-scoped install keeps its folder from deletion.</remarks>
     public static IReadOnlyDictionary<string, int> ParseClaudePluginInstallPaths(string json)
     {
         var paths = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -312,26 +288,11 @@ public static partial class DevToolOutput
     }
 
     /// <summary>
-    /// What <c>claude mcp get &lt;name&gt;</c> reports about one registration, or
-    /// <see langword="null" /> when there is no such registration.
-    ///
-    /// <para>Absence is a normal answer, not a failure: the CLI says
-    /// "No MCP server named ..." and exits non-zero, and reading that exit code as
-    /// an error would turn "this needs registering" — the case the whole feature
-    /// exists for — into a broken row.</para>
-    ///
-    /// <para>Only the scope, the transport and the target are read back. The scope
-    /// decides whether the registration is ours to touch at all; the transport and
-    /// the command or URL decide whether it still points where the catalog says it
-    /// should.</para>
-    ///
-    /// <para>The <c>Headers:</c> block is deliberately not read. Nothing compares
-    /// it, and what it carries is a bearer token — parsed, it would live in a
-    /// record that ends up in a row's status string, in the command log and in the
-    /// output the pane shows. The accepted consequence is that a rotated token
-    /// does not read as drift; the repair for that is the same Re-register press
-    /// it would have been, so nothing is lost but the detection.</para>
+    /// The scope, transport and target <c>claude mcp get &lt;name&gt;</c> reports about one
+    /// registration, or <see langword="null" /> when there is none — a normal answer, not a failure.
     /// </summary>
+    /// <remarks>The <c>Headers:</c> block is not read: it carries a bearer token that would reach the
+    /// row's status and the log. So a rotated token does not read as drift.</remarks>
     public static ClaudeMcpServerDetails? ParseClaudeMcpServer(string output)
     {
         if (string.IsNullOrWhiteSpace(output) || NoSuchMcpServerRegex().IsMatch(output))
@@ -353,26 +314,12 @@ public static partial class DevToolOutput
         };
     }
 
-    /// <summary>
-    /// What is left of a command line, or of what it printed, once the secrets in
-    /// it are masked.
-    /// </summary>
+    /// <summary>What is left of a command line, or of what it printed, once the secrets in it are masked.</summary>
     /// <param name="text">What would otherwise be logged or shown.</param>
-    /// <param name="secrets">The values known to be secret — a token this app
-    /// minted, most often.</param>
+    /// <param name="secrets">The values known to be secret — a token this app minted, most often.</param>
     /// <remarks>
-    /// <para>By value rather than by pattern, because a value is the one thing
-    /// that does not change when the CLI changes how it spells a header. A
-    /// redaction written as "mask what follows <c>--header</c>" stops working the
-    /// day the flag is renamed, and stops silently.</para>
-    ///
-    /// <para>The <c>Bearer</c> sweep is the belt to that pair of braces: it catches
-    /// the credential nobody passed in — one out of a config file, one a host
-    /// echoed back — at the cost of masking the word's ordinary uses, which do not
-    /// occur in the output this reads.</para>
-    ///
-    /// <para>A blank secret is skipped. It matches everywhere, and honouring it
-    /// would turn every line into a row of masks.</para>
+    /// By value, which survives the CLI respelling a flag; a <c>Bearer</c> sweep also catches a
+    /// credential nobody passed in. A blank secret is skipped, as it would match everywhere.
     /// </remarks>
     public static string Redact(string? text, IEnumerable<string?> secrets)
     {
@@ -401,24 +348,8 @@ public static partial class DevToolOutput
     /// <param name="text">The transcript, as the command log drew it.</param>
     /// <param name="secrets">The values known to be secret — this machine's MCP
     /// token, read without minting one.</param>
-    /// <remarks>
-    /// <para>For the record that outlives the pane, which is why it is a second
-    /// pass rather than the command log's own: the log masks what an action
-    /// seeded before it ran, and a run that seeded nothing — an update that
-    /// minted no token, a <c>claude mcp get</c> echoing a registration made by
-    /// hand — reaches here carrying whatever the CLI printed. The record lands in
-    /// <c>.tools/&lt;pc&gt;/</c>, which can sit inside a synced storage root, so
-    /// it is held to the stricter rule.</para>
-    ///
-    /// <para>Shapes rather than words. Each pattern names a credential by where it
-    /// stands — an upper-case <c>…_TOKEN=</c> assignment, an
-    /// <c>Authorization:</c> or <c>X-Api-Key:</c> header, a <c>?token=</c>
-    /// query value — or by a prefix its issuer gives every one of them
-    /// (<c>ghp_</c>, <c>github_pat_</c>, <c>sk-</c>, <c>xox…-</c>,
-    /// <c>AKIA</c>, a three-part JWT). Prose that says "token" is left alone, and
-    /// so is a <c>${…}</c> placeholder: it is the catalog's own spelling, not a
-    /// value. Text matching none of them is returned exactly as it came.</para>
-    /// </remarks>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.md#last-tool-run. A second pass beside
+    /// the command log's, which masks only what an action seeded before it ran.</remarks>
     public static string RedactTranscript(string? text, IEnumerable<string?> secrets)
     {
         var redacted = Redact(text, secrets);
@@ -484,17 +415,9 @@ public static partial class DevToolOutput
     }
 
     /// <summary>
-    /// Which hosts a <c>hosts</c> array names.
-    ///
-    /// <para>Nothing, an empty array, and an array of blanks all mean both hosts —
-    /// see <see cref="DevToolConfiguration.ParseHosts" /> for why silence has
-    /// to mean both. A name this version has not met is ignored rather than
-    /// rejected, so a catalog written for a third host still installs its Copilot
-    /// and Claude entries here.</para>
-    ///
-    /// <para><c>claude-desktop</c> is a host in its own right and is never part of
-    /// what silence means — see <see cref="DevToolHosts.Default" />. An entry reaches
-    /// the desktop app only by naming it.</para>
+    /// Which hosts a <c>hosts</c> array names. Nothing, an empty array or all blanks mean
+    /// <see cref="DevToolHosts.Default" /> (<see cref="DevToolConfiguration.ParseHosts" />), which
+    /// leaves out <c>claude-desktop</c>; an unknown name is ignored, not rejected.
     /// </summary>
     public static DevToolHosts ParseHosts(IEnumerable<string?>? values)
     {
@@ -552,20 +475,11 @@ public static partial class DevToolOutput
     }
 
     /// <summary>
-    /// What <c>winget list</c> says is on this machine, by package id.
-    ///
-    /// <para>Read by column offset rather than by splitting on whitespace,
-    /// because a real listing carries ids with spaces in them — a Steam title
-    /// registers as <c>ARP\Machine\X64\Steam App 1086940</c> — and splitting one
-    /// of those takes the last word for a version and shifts every remaining
-    /// cell of that row.</para>
-    ///
-    /// <para>Rows arrive that this context has no interest in at all: an empty
-    /// Source, a literal <c>Unknown</c> where a version should be, a synthetic
-    /// <c>MSIX\</c> or <c>ARP\</c> id. They are read and returned rather than
-    /// filtered, because which ids matter is the catalog's question and a filter
-    /// here would answer it wrongly for the next entry somebody adds.</para>
+    /// What <c>winget list</c> says is on this machine, by package id, every row returned
+    /// unfiltered, as which ids matter is the catalog's question.
     /// </summary>
+    /// <remarks>Read by column offset, not whitespace: ids carry spaces
+    /// (<c>ARP\Machine\X64\Steam App 1086940</c>).</remarks>
     public static IReadOnlyDictionary<string, WingetPackage> ParseWingetList(string output)
     {
         var packages = new Dictionary<string, WingetPackage>(StringComparer.OrdinalIgnoreCase);
@@ -602,18 +516,9 @@ public static partial class DevToolOutput
         return packages;
     }
 
-    /// <summary>What <c>winget upgrade</c> says can be upgraded, as id to the
-    /// version it would move to.
-    ///
-    /// <para>Versions come back exactly as winget printed them. Two rows of one
-    /// listing read <c>v1.0.65</c> and <c>2.55.0.3</c> — different prefixes and
-    /// different component counts — and anything that normalised them would have
-    /// to be able to turn them back into the strings the installer expects.</para>
-    ///
-    /// <para>The trailing <c>16 upgrades available.</c> is not a package. It falls
-    /// out on its own rather than being matched by text, because it is far too
-    /// short to reach the Id column — which is also what makes it survive winget
-    /// wording it differently.</para></summary>
+    /// <summary>What <c>winget upgrade</c> says can be upgraded, as id to the version it would
+    /// move to, exactly as winget printed it. The trailing count line falls out by being too
+    /// short to reach the Id column, whatever its wording.</summary>
     public static IReadOnlyDictionary<string, string> ParseWingetUpgrade(string output)
     {
         var upgrades = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -630,18 +535,9 @@ public static partial class DevToolOutput
         return upgrades;
     }
 
-    /// <summary>The version <c>winget show</c> reports for a package, or
-    /// <see langword="null" /> when it reported none.
-    ///
-    /// <para>Anchored to the start of a line, which is the whole trick: the
-    /// installer block further down describes the same version and indents every
-    /// one of its keys, so nothing below the header can be mistaken for the
-    /// headline version.</para>
-    ///
-    /// <para>Null is the ordinary answer for a package winget does not know. It
-    /// prints "No package found matching input criteria." to stdout and exits
-    /// <see cref="IsWingetNotFound" />, so there is nothing here to
-    /// throw about.</para></summary>
+    /// <summary>The version <c>winget show</c> reports for a package, or <see langword="null" />
+    /// when it reported none, the ordinary answer for an unknown package (<see cref="IsWingetNotFound" />).
+    /// Anchored to the line start, so the indented installer block cannot be mistaken for it.</summary>
     public static string? ParseWingetShowVersion(string output)
     {
         if (string.IsNullOrWhiteSpace(output))
@@ -669,18 +565,9 @@ public static partial class DevToolOutput
     /// row.</para></summary>
     public static bool IsWingetNotFound(int exitCode) => exitCode == WingetNoApplicationsFound;
 
-    /// <summary>What <c>code --list-extensions --show-versions</c> says is
-    /// installed, by extension id.
-    ///
-    /// <para>Case-insensitive because the CLI lowercases what it prints: the
-    /// marketplace, and therefore the catalog, spells it
-    /// <c>ms-vscode.PowerShell</c> and the CLI answers
-    /// <c>ms-vscode.powershell</c>. An ordinal lookup finds neither in the
-    /// other and every extension reads as missing.</para>
-    ///
-    /// <para>A line with no <c>@</c> is what the CLI prints without
-    /// <c>--show-versions</c>. The extension is there; only its version is not,
-    /// which is <see cref="Installed" /> rather than absent.</para></summary>
+    /// <summary>What <c>code --list-extensions --show-versions</c> says is installed, by extension
+    /// id, case-insensitively, as the CLI lowercases what the catalog spells
+    /// <c>ms-vscode.PowerShell</c>. A line with no <c>@</c> reads as <see cref="Installed" />.</summary>
     public static IReadOnlyDictionary<string, string> ParseVsCodeExtensionList(string output)
     {
         var extensions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -712,27 +599,11 @@ public static partial class DevToolOutput
     }
 
     /// <summary>
-    /// The latest published version of each extension in a marketplace
-    /// <c>extensionquery</c> response, by <c>publisher.name</c> id.
-    ///
-    /// <para>Keyed case-insensitively for the same reason
-    /// <see cref="ParseVsCodeExtensionList" /> is: the API answers in the
-    /// publisher's own casing and the CLI this is compared against does not.</para>
-    ///
-    /// <para>A pre-release is skipped rather than reported. The marketplace
-    /// answers with the absolute newest build, and for two of the three
-    /// extensions asked for here that is a pre-release — PowerShell's four newest
-    /// are, while the stable channel sits at 2025.4.0, which is what
-    /// <c>code --install-extension</c> installs. Reporting the pre-release would
-    /// offer an update that the install can never deliver, on every refresh,
-    /// forever. An extension with no stable version in the response is left out
-    /// entirely, so its row reads "version unknown" instead.</para>
-    ///
-    /// <para>Never throws, for the same reason
-    /// <see cref="ParseClaudePluginList" /> does not: this is one column of a
-    /// listing, and an HTTP error page in place of JSON should cost that column
-    /// rather than the pane.</para>
+    /// The latest stable version of each extension in a marketplace <c>extensionquery</c>
+    /// response, by <c>publisher.name</c> id, case-insensitively; an extension with no stable
+    /// version is left out. Never throws: an error page costs the column, not the pane.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-an-extensions-available-version-is-never-a-pre-release</remarks>
     public static IReadOnlyDictionary<string, string> ParseMarketplaceExtensionVersions(string json)
     {
         var versions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -766,29 +637,9 @@ public static partial class DevToolOutput
     }
 
     /// <summary>
-    /// The version a tool printed when asked for one, or <see langword="null" />
-    /// when it printed none.
-    ///
-    /// <para>One reader for all of them rather than one per tool. Eight probes
-    /// say it eight ways — <c>13.5.2+a22cec2…</c>, <c>PowerShell 7.6.5</c>,
-    /// <c>gh version 2.95.0 (2026-06-17)</c>, <c>Docker version 29.5.3, build
-    /// d1c06ef</c>, <c>WSL version: 2.7.10.0</c>, a bare <c>10.0.400</c> — and
-    /// every one of them is the first dotted number on the line. Eight regexes
-    /// would be eight things to keep true about tools that release without
-    /// asking.</para>
-    ///
-    /// <para>Only the first non-empty line is read, so the release URL
-    /// <c>gh --version</c> prints underneath and the commit sha and architecture
-    /// under <c>code --version</c> cannot be mistaken for the answer.</para>
-    ///
-    /// <para>What comes back is a token, not a <see cref="Version" />:
-    /// <c>git version 2.54.0.windows.1</c> has four components and a word in it
-    /// and parses as no version at all, and cutting it to three would name a build
-    /// this machine does not have.</para>
-    ///
-    /// <para>Encoding is the caller's problem, not this one's — <c>wsl.exe</c>
-    /// writes UTF-16LE with no BOM, and a UTF-8 reader hands this
-    /// <c>W\0S\0L\0</c>.</para>
+    /// The first dotted number on the first non-empty line a tool printed when asked for its
+    /// version, as a token rather than a <see cref="Version" /> (<c>2.54.0.windows.1</c> stays whole),
+    /// or <see langword="null" /> when it printed none. Decoding (UTF-16 <c>wsl.exe</c>) is the caller's.
     /// </summary>
     public static string? ParseVersionProbe(string output)
     {
@@ -803,16 +654,9 @@ public static partial class DevToolOutput
     }
 
     /// <summary>
-    /// The first non-blank line a probe printed, as printed, or
-    /// <see langword="null" /> when it printed none.
-    ///
-    /// <para>For the entry that declares its own available side
-    /// (<see cref="DevToolApplication.Available"/>). Its two commands print the
-    /// same vocabulary by construction, and it is not necessarily a version:
-    /// <c>8315afc</c> is what the sync service row prints, and
-    /// <see cref="ParseVersionProbe"/> reads that as no version, which the row
-    /// would then have to report as the word "installed" opposite a real value.
-    /// Nothing is read into the line here; equality is the whole comparison.</para>
+    /// The first non-blank line a probe printed, as printed, or <see langword="null" /> when it
+    /// printed none: for an entry declaring its own <see cref="DevToolApplication.Available"/>,
+    /// whose two sides compare by equality and need not be versions (<c>8315afc</c>).
     /// </summary>
     public static string? ParseVerbatimProbe(string output)
     {
@@ -875,23 +719,9 @@ public static partial class DevToolOutput
     }
 
     /// <summary>
-    /// The rows of whichever table winget printed, each addressable by the name of
-    /// the column above it.
-    ///
-    /// <para>Offsets come from this invocation's header and nowhere else. winget
-    /// has no JSON and sizes every column to the widest cell it is about to print,
-    /// so <c>Name</c> is four characters wide for a one-row listing and sixty-one
-    /// for the whole machine — and, worse, <c>Available</c> is printed only when
-    /// something can actually be upgraded, which moves <c>Source</c> as well.
-    /// Anything hard-coded here is right until the day the machine changes.</para>
-    ///
-    /// <para>A row has to reach the Id column with whitespace in front of it and
-    /// carry both an id and a version. That is what keeps prose out: the summary
-    /// line, and the sentence winget prints before its second table, are not
-    /// recognised by their wording — which it is free to change — but by not being
-    /// shaped like a row. A second header re-reads the offsets rather than ending
-    /// the table, because that second table is packages that need explicit
-    /// targeting and they belong in the same answer.</para>
+    /// The rows of whichever table winget printed, each addressable by the name of the column
+    /// above it. Offsets come from this invocation's header, as winget sizes each column to its
+    /// widest cell; prose is kept out by shape, and a second header re-reads the offsets.
     /// </summary>
     private static IEnumerable<WingetRow> ReadWingetTable(string output)
     {
@@ -1047,16 +877,8 @@ public static partial class DevToolOutput
         candidates.FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate))?.Trim();
 
     /// <summary>
-    /// The entries of whatever array a JSON body carries, however it is wrapped.
-    ///
-    /// <para>The Claude CLI's <c>--json</c> output has arrived both bare and inside
-    /// an object, and both are read rather than one being declared correct: this
-    /// runs against a CLI that ships on its own cadence, and a shape change should
-    /// cost a row's version rather than every Claude row on the pane.</para>
-    ///
-    /// <para>A body that is not JSON at all yields nothing. The CLI prints
-    /// warnings and login prompts to the same stream, and those are not a reason
-    /// to throw out of a listing.</para>
+    /// The entries of whatever array a JSON body carries, bare or inside an object; a body that
+    /// is not JSON at all yields nothing, as the CLI prints warnings to the same stream.
     /// </summary>
     private static IEnumerable<JsonElement> EnumerateJsonArray(string json) => ParseJsonArray(json) ?? [];
 
@@ -1064,16 +886,7 @@ public static partial class DevToolOutput
     /// <see cref="ParseClaudePluginInstallPaths" /> for a caller that is about
     /// to delete on the strength of the answer: <see langword="false" /> when the
     /// body was not a JSON listing at all, rather than an empty map that reads as
-    /// "nothing installed anywhere".
-    ///
-    /// <para>The two are opposite answers to the one question the cache delete
-    /// asks. An empty listing means every cached folder is stale and may go; a
-    /// listing that could not be read means nothing is known about any of them,
-    /// and a delete built on it would take the folders every install points at
-    /// along with the rest. An update notice printed ahead of the JSON, a CLI
-    /// that exited non-zero, a config directory the app resolved differently
-    /// from the shell — each is a body this cannot read, and each has to be a
-    /// refusal, not an all-clear.</para>
+    /// "nothing installed anywhere" and would let the delete take every folder.
     /// </summary>
     public static bool TryParseClaudePluginInstallPaths(string json, out IReadOnlyDictionary<string, int> installPaths)
     {
@@ -1219,18 +1032,9 @@ public static partial class DevToolOutput
     [GeneratedRegex(@"^Version:\s*(?<value>.+)$", RegexOptions.Multiline)]
     private static partial Regex WingetShowVersionRegex();
 
-    /// <summary>A version as a tool prints it: a number, then at least one more
-    /// dot-separated part.
-    ///
-    /// <para>Letters and hyphens are part of a component, which is what keeps
-    /// <c>2.54.0.windows.1</c> and <c>10.0.100-preview.5</c> whole. The build
-    /// metadata <c>aspire</c> appends after a <c>+</c>, the comma and build id
-    /// <c>docker</c> appends, and the release date <c>gh</c> appends all fall
-    /// outside a component and end the match on their own.</para>
-    ///
-    /// <para>A leading <c>v</c> is left out of the match rather than rejected:
-    /// tools print it inconsistently, and the version is the same version with or
-    /// without it.</para></summary>
+    /// <summary>A version as a tool prints it: a number, then at least one more dot-separated
+    /// part. Letters and hyphens belong to a component (<c>2.54.0.windows.1</c> stays whole); a
+    /// <c>+</c>, comma or space ends the match, and a leading <c>v</c> is left out.</summary>
     [GeneratedRegex(@"\d+(?:\.[0-9A-Za-z-]+)+")]
     private static partial Regex VersionTokenRegex();
 
@@ -1252,12 +1056,7 @@ public static partial class DevToolOutput
         public bool IsUserScope => Scope.Contains("user", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>The transport the registration was made with — <c>http</c>,
-        /// <c>stdio</c>, or empty from output that predates this being read.
-        ///
-        /// <para>Init-only with an empty default and not a positional parameter,
-        /// for the reason <see cref="DevToolHostState.InstalledAuthority" /> is:
-        /// every one of these built positionally keeps compiling and keeps
-        /// comparing exactly as it did.</para></summary>
+        /// <c>stdio</c>, or empty when the output named none.</summary>
         public string Type { get; init; } = string.Empty;
 
         /// <inheritdoc cref="Type" />
@@ -1279,17 +1078,9 @@ public static partial class DevToolOutput
     [GeneratedRegex(@"^\s*(?:[•\-\*]\s+)?(?<name>[^\s@]*[A-Za-z0-9][^\s@]*)(?:@\S+)?(?:\s+\(v?(?<version>[^)\s]+)\))?(?:\s+\[[^\]]*\])?\s*$")]
     private static partial Regex PluginListLineRegex();
 
-    /// <summary>One row of a winget listing.
-    ///
-    /// <para><see cref="AvailableVersion" /> is null rather than empty when winget
-    /// printed no <c>Available</c> column at all, which it does whenever nothing
-    /// can be upgraded. Null is "there is no newer version"; an empty string would
-    /// read as a lookup that came back with nothing.</para>
-    ///
-    /// <para><see cref="InstalledVersion" /> is whatever winget printed, up to and
-    /// including the literal <c>Unknown</c> it prints for a package registered
-    /// without one. Deciding what that means is the caller's, not this
-    /// one's.</para></summary>
+    /// <summary>One row of a winget listing. <see cref="AvailableVersion" /> is
+    /// <see langword="null" /> when winget printed no <c>Available</c> column, meaning no newer
+    /// version; <see cref="InstalledVersion" /> is as printed, the literal <c>Unknown</c> included.</summary>
     public sealed record WingetPackage(string Id, string Name, string InstalledVersion, string? AvailableVersion, string Source);
 
     /// <summary>One sliced row, addressed by the header above each cell. A column

@@ -10,16 +10,10 @@ namespace Backlog.Modules.Work.Abstractions.Goals;
 public sealed record GoalForecast(GoalStanding Standing, DateOnly? LandsOn, decimal DoneRate);
 
 /// <summary>
-/// Forecasts a goal from its done rate (<c>.devbook/domain/work/domain.goal.md#goal-forecast</c>):
-/// the items done in each of the four iterations ending with last, averaged. At that rate
-/// the open items need <c>n</c> more iterations, counting next as the first, and the goal
-/// lands on the last day of the <c>n</c>-th. It is At risk when that day falls after the day
-/// it is due on (<see cref="DueOn"/>: its due date, or the last day of next without one), when
-/// it has open items and no landing date, or when an open impediment holds back one of its
-/// items — whether anything is open or not; landing on that day is On track, and so is a
-/// goal with nothing open that no open impediment holds back.
-/// Pure, and in the published surface beside <see cref="Iterations"/>.
+/// Forecasts a goal from its done rate over the <see cref="HistoryLength"/> iterations ending
+/// with last. Pure, and in the published surface beside <see cref="Iterations"/>.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.goal.md#goal-forecast</remarks>
 public static class GoalForecasting
 {
     /// <summary>How many iterations, ending with last, the done rate is read over.</summary>

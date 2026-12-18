@@ -8,23 +8,10 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// <summary>
 /// The disk half of <see cref="IDevbookSnapshotCache"/>: where the copy of a
 /// branch goes, how its index and its files are kept in step with the commit
-/// they came from, and how a caller asks whether either is here.
-/// <para>
-/// It lives here rather than beside the port because the network half stays in
-/// <c>Backlog.Infrastructure.GitHub</c>, behind <see cref="IGitHubTreeClient"/>
-/// and <see cref="IGitHubBranchCatalog"/>, and that adapter may not reach for
-/// this one — the architecture tests enforce the direction. The cache root
-/// arrives as a delegate for the same reason.
-/// </para>
-/// <para>
-/// One branch on disk is four things under its folder: <c>snapshot.json</c>
-/// (which commit), <c>index.json</c> (every path in it), <c>fetched.json</c>
-/// (which files are here, at which blob id), and <c>tree/</c> (the files).
-/// The invariant every write keeps is that a file under <c>tree/</c> is the
-/// indexed commit's version of that path: a refresh that moves the commit
-/// deletes what changed before it says the new commit is here, so a reader
-/// never finds yesterday's chapter under today's index.
-/// </para>
+/// they came from, and how a caller asks whether either is here. One branch is
+/// <c>snapshot.json</c> (which commit), <c>index.json</c> (every path), <c>fetched.json</c>
+/// (which files are here, at which blob id) and <c>tree/</c>; every write keeps a file
+/// under <c>tree/</c> the indexed commit's version of that path.
 /// </summary>
 /// <param name="time">The clock a refresh is stamped from (app-defaults ADR 0005); the
 /// system's when not given.</param>
@@ -59,20 +46,10 @@ public sealed class DevbookSnapshotCache(
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _writers = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// <c>index.json</c> and <c>fetched.json</c> as last parsed, by full path,
-    /// with the write time and length they were parsed at.
-    /// <para>
-    /// One page open asks about a branch a dozen times, and the index can hold a
-    /// hundred thousand paths: parsing it per question was most of what opening a
-    /// branch's chapter cost. A copy is used only while the file on disk still
-    /// has the stamp it was parsed at, so a write from another process is read
-    /// again; this instance's own writes drop the copy outright, so its next read
-    /// never meets the previous commit in memory.
-    /// </para>
-    /// <para>
-    /// <c>snapshot.json</c> is not held: it is a few bytes, and it is the file a
-    /// refresh writes last to say the new commit is here.
-    /// </para>
+    /// <c>index.json</c> and <c>fetched.json</c> as last parsed, by full path, with the write
+    /// time and length they were parsed at: one page asks a dozen times of an index of up to
+    /// a hundred thousand paths. A copy is used only while the file keeps its stamp; this
+    /// instance's own writes drop it. <c>snapshot.json</c> is not held: it is a few bytes.
     /// </summary>
     private readonly ConcurrentDictionary<string, Parsed> _parsed = new(StringComparer.OrdinalIgnoreCase);
 
@@ -94,17 +71,10 @@ public sealed class DevbookSnapshotCache(
     }
 
     /// <summary>
-    /// The state file and the index have to name the same commit. An index is
-    /// written before the state that points at it, so between the two a reader
-    /// finds an old state beside a new index — and answering "fetched" then
-    /// would hand out a menu of one commit under the name of another. The
-    /// mismatch reads as "not fetched", which the next call settles.
-    /// <para>
-    /// The index's commit is read without its entries: from the copy already
-    /// parsed when there is one, otherwise from the head of the file, where every
-    /// index this class writes names it. Only an index that does not — an older
-    /// or hand-written one — is parsed whole to find out.
-    /// </para>
+    /// The state file and the index have to name the same commit: an index is written before
+    /// the state that points at it, so a mismatch reads as "not fetched", which the next call
+    /// settles. The index's commit comes from the parsed copy or the file's head; only an
+    /// index that does not name it there is parsed whole.
     /// </summary>
     public DevbookSnapshot? TryRead(GitHubRepositoryRef repository, string? branch) =>
         ReadState(repository, branch) is { } state
@@ -276,30 +246,13 @@ public sealed class DevbookSnapshotCache(
     }
 
     /// <summary>
-    /// Puts a new commit's listing in place of the old one.
+    /// Puts a new commit's listing in place of the current one.
     /// <para>
-    /// Order matters. Every fetched file the new commit changed or dropped is
-    /// deleted first, so the tree holds only files the new index still vouches
-    /// for; then the index is written, naming its commit; then the state, which
-    /// is what makes the branch read as fetched at that commit. Nothing is
-    /// deleted up front: the old state and the old index stay a consistent pair
-    /// until the new index lands, and from then until the new state lands the
-    /// pair disagrees and <see cref="TryRead"/> answers "not fetched" — a window
-    /// of one small file write, and never a window in which a reader is handed
-    /// a commit it was not asked for. A failure part-way leaves the old state
-    /// beside a new index, which reads the same way, and the next call treats
-    /// as "fetch the index" — the files that survived are the ones the next
-    /// index will list at the same blob id, so they are not fetched twice.
-    /// </para>
-    /// <para>
-    /// Every file under the tree that the record does not vouch for goes too,
-    /// not only the ones it does. A tree left by the archive-based snapshot this
-    /// replaced holds the whole repository at whatever commit it was taken, with
-    /// no record at all; a tree whose record was lost holds files nobody can
-    /// date. Either way a reader would find them under the new index and take
-    /// them for the new commit's, which is exactly the drift the record exists
-    /// to prevent — so the walk is the invariant, and the record is the shortcut
-    /// through it.
+    /// Order matters: first every fetched file the new commit changed or dropped is deleted,
+    /// then the index is written, then the state. Between the last two the pair disagrees and
+    /// <see cref="TryRead"/> answers "not fetched", never another commit; a failure part-way
+    /// reads the same. Every file under the tree the record does not vouch for goes too,
+    /// since nobody can date it.
     /// </para>
     /// </summary>
     private void ReplaceIndex(GitHubRepositoryRef repository, string? branch, GitHubBranchHead head, GitHubTreeListing listing)
@@ -546,7 +499,7 @@ public sealed class DevbookSnapshotCache(
         File.WriteAllText(staging, JsonSerializer.Serialize(value, JsonOptions));
 
         // Dropped on both sides of the move: before it, so a read racing the
-        // write cannot keep the old copy under a stamp it has not seen yet; after
+        // write cannot keep a stale copy under a stamp it has not seen yet; after
         // it, so one that parsed in between is not kept either.
         _parsed.TryRemove(path, out _);
         File.Move(staging, path, overwrite: true);
@@ -685,7 +638,7 @@ public sealed class DevbookSnapshotCache(
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Left behind rather than fatal: it is no longer recorded as fetched,
+            // Left behind rather than fatal: nothing records it as fetched any more,
             // so nothing vouches for it, and the next fetch of that path
             // overwrites it.
         }

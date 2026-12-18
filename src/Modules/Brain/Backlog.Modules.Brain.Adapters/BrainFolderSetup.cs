@@ -33,25 +33,10 @@ public sealed record BrainConventionsResult(
     internal static BrainConventionsResult Failed(string error) => new([], [], error);
 }
 
-/// <summary>
-/// The file-system half of setting up a Brain: reading what a chosen folder holds
-/// and scaffolding its convention.
-/// <para>
-/// <see cref="Inspect"/> reuses <see cref="SyncedFolderDetector"/>, the probe the
-/// Storage page already runs on the backlog's folder, and with the opposite
-/// reading. There a synced folder is a hazard to the database; here it is the
-/// expected home of Markdown notes (local ADR 0026), so the card says so as
-/// information. The database the Brain is searched through is built in the app's
-/// own storage either way, and nothing here writes one.
-/// </para>
-/// <para>
-/// <see cref="CreateConventions"/> never overwrites. Each file is created with
-/// <see cref="FileMode.CreateNew"/>, so a file that appears between looking and
-/// writing is still left as it is; and the area folders come from the
-/// <c>CONVENTIONS.md</c> the folder ends up with, so a person's own convention
-/// decides them rather than the shipped one.
-/// </para>
-/// </summary>
+/// <summary>The file-system half of setting up a Brain: reading what a chosen folder holds and scaffolding its convention.</summary>
+/// <remarks><see cref="Inspect"/> reuses <see cref="SyncedFolderDetector"/> with the opposite reading: a synced folder is the Brain's expected home (local ADR 0026).
+/// <see cref="CreateConventions"/> never overwrites (<see cref="FileMode.CreateNew"/>) and takes the area folders from the <c>CONVENTIONS.md</c> the folder
+/// ends up with (.devbook/domain/brain/requirements.md#requirement-create-conventions-scaffolds-without-overwriting).</remarks>
 public sealed class BrainFolderSetup
 {
     private readonly Func<string, SyncedFolderMatch?> _detectSyncedFolder;

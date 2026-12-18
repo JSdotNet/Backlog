@@ -512,7 +512,7 @@
 
     // A bar whose button the next render replaces, and which should have the focus
     // ring once it has. A bar is drawn inside its row's element, so a bar that
-    // changes row is a new button and the old one goes, focus and all, to <body>.
+    // changes row is a new button and the replaced one goes, focus and all, to <body>.
     // Asked for after the render rather than at the keypress, because before it
     // the button being named is the one about to be thrown away.
     private string? _refocusId;
@@ -597,16 +597,9 @@
     public Func<DateOnly, bool>? IsOverridden { get; set; }
 
     /// <summary>
-    /// The hours actually worked on each date that has begun (local ADR 0019, §6). A day
-    /// or week head whose column starts on or before <see cref="Today"/> shows these in
-    /// place of its planned hours — "6.2h", today counting the hours so far — and never
-    /// both. A date missing from the map counts none, so a begun worked day nobody worked
-    /// reads "0h".
-    /// <para>
-    /// Null when the host cannot state them, or could not read them: a begun head then
-    /// shows no figure at all, because a planned figure there would be read as hours
-    /// worked. Heads still to come show their planned hours either way.
-    /// </para>
+    /// The hours actually worked on each date that has begun (local ADR 0019 §6), shown on a
+    /// begun day or week head in place of its planned hours; a date missing counts none.
+    /// Null when the host cannot state them: a begun head then shows no figure at all.
     /// </summary>
     [Parameter]
     public IReadOnlyDictionary<DateOnly, double>? ActualHoursByDate { get; set; }
@@ -658,16 +651,9 @@
     public bool FillWidth { get; set; } = true;
 
     /// <summary>
-    /// How tall one row is drawn, in rem. The vertical counterpart to
-    /// <see cref="QuarterWidth"/>, and for the same reason: only the caller knows how
-    /// much of the screen this chart is allowed.
-    /// <para>
-    /// It is a parameter rather than a constant because the two places this chart is
-    /// drawn want different answers. On a page there is room to breathe. In a band
-    /// capped at a quarter of the window, every rem of row height is a row that has
-    /// to be scrolled to instead of seen, and a plan you have to scroll is a plan you
-    /// are reading a piece at a time.
-    /// </para>
+    /// How tall one row is drawn, in rem: the vertical counterpart to
+    /// <see cref="QuarterWidth"/>. A parameter because a page has room to breathe, while a
+    /// band capped at a quarter of the window wants every row seen without scrolling.
     /// </summary>
     [Parameter]
     public double RowHeight { get; set; } = 2.75;
@@ -728,25 +714,11 @@
     public EventCallback<IReadOnlyCollection<string>> OnCollapsedChanged { get; set; }
 
     /// <summary>
-    /// Something of the host's under a band's name in the sidebar — a control that
-    /// belongs to the band rather than to any one row of it. Drawn for a group whose
-    /// <see cref="RoadmapGroup.ContentRows"/> is above zero, and for no other.
-    /// <para>
-    /// The sidebar stays one column, at its own width. A band with content reads top to
-    /// bottom: its name, the content over its first
-    /// <see cref="RoadmapGroup.ContentRows"/> rows, then its named lanes. Nothing with a
-    /// name is ever under the content: empty rows are put in before the band's first
-    /// named row until it starts at <see cref="RoadmapGroup.ContentRows"/> — after the
-    /// band's unnamed lane rows, which have nothing to cover, or at the top when it has
-    /// none — in the sidebar and in the track alike, so the two stay the same height in
-    /// the same order. An empty row takes no drop of its own and the keyboard steps over
-    /// it.
-    /// </para>
-    /// <para>
-    /// The content is announced — it is the host's, and a host puts controls there —
-    /// inside a group named for its band. What stays hidden from a screen reader is
-    /// the names beside it, which every row in the track already says aloud.
-    /// </para>
+    /// Something of the host's under a band's name in the sidebar, belonging to the band
+    /// rather than a row; drawn only for a group whose <see cref="RoadmapGroup.ContentRows"/>
+    /// is above zero. Empty rows go in before the band's first named row so nothing named
+    /// is under it, in sidebar and track alike; the keyboard steps over them. The content
+    /// is announced inside a group named for its band.
     /// </summary>
     [Parameter]
     public RenderFragment<RoadmapGroup>? GroupContent { get; set; }
@@ -839,20 +811,10 @@
     public string Title { get; set; } = "Roadmap";
 
     /// <summary>
-    /// The heading, written by the caller instead of built from
-    /// <see cref="Title"/> and <see cref="HeadingLevel"/>.
-    /// <para>
-    /// It exists for a host that already has a heading for this chart and would
-    /// otherwise draw a second one underneath it. Handing the one it has to the
-    /// chart puts it on the same row as the filter controls — which is the row the
-    /// header already lays out that way — instead of stacking two headings and a
-    /// filter bar down the block axis.
-    /// </para>
-    /// <para>
-    /// A caller that supplies this owns the accessible name too: the generated
-    /// heading is what <c>aria-labelledby</c> points at, so set
-    /// <see cref="LabelledBy"/> to the id of whatever heading arrives here.
-    /// </para>
+    /// The heading, written by the caller instead of built from <see cref="Title"/> and
+    /// <see cref="HeadingLevel"/>, for a host that already has one: it sits on the filter
+    /// controls' row rather than stacking two headings. A caller that supplies it owns the
+    /// accessible name too: set <see cref="LabelledBy"/> to that heading's id.
     /// </summary>
     [Parameter]
     public RenderFragment? TitleContent { get; set; }
@@ -1106,21 +1068,15 @@
 
     private string CollapseButtonId(string groupId) => $"roadmap-group-toggle-{_instance}-{Slug(groupId)}";
 
-    /// <summary>The two-column sidebar, drawn only when some band has content — so a
-    /// chart with none renders exactly as it did before the slot existed.</summary>
+    /// <summary>The two-column sidebar, drawn only when some band has content; a chart
+    /// with none draws the plain sidebar.</summary>
     private bool Slotted => GroupContent is not null && PopulatedGroups.Any(HasContent);
 
     /// <summary>
-    /// A band's names: every placed row of the group, step rows and padding rows
-    /// included, so the sidebar and the track stay the same height in the same order.
-    /// The group is named once, across its first row; a row below it is named only
-    /// where its name changes, so a lane stacked over three rows reads as one lane.
-    /// <para>
-    /// One fragment for both sidebars, so the names column of a sidebar with band
-    /// content is the plain sidebar's column and not a second copy of it. Hidden on
-    /// its own element only in the sidebar with content, where the whole sidebar is
-    /// not hidden; the plain sidebar is hidden as a whole, as it always was.
-    /// </para>
+    /// A band's names: every placed row of the group, step and padding rows included, so
+    /// the sidebar and the track stay level. The group is named once, across its first
+    /// row; a row below is named only where its name changes. One fragment for both
+    /// sidebars; hidden on its own element only in the sidebar with content.
     /// </summary>
     private RenderFragment NamesColumn(RoadmapGroup group, bool hidden) => __builder =>
     {
@@ -1318,7 +1274,7 @@
         DropStaleTrace();
     }
 
-    /// <summary>A trace on something no longer drawn — filtered out, removed from the
+    /// <summary>A trace on something the chart stopped drawing — filtered out, removed from the
     /// plan, or moved off the chart — is let go. A pin left behind would keep winning
     /// over every hover with nothing to show for it, and nothing on the chart would
     /// be left to press to clear it. The pin is announced by the title it was pinned
@@ -1720,7 +1676,7 @@
         await OnBarChanged.InvokeAsync(change);
 
         // The row it landed on may be rebuilt around it, and a moved bar whose
-        // focus ring stayed with the old element is a bar the reader has to
+        // focus ring stayed with the replaced element is a bar the reader has to
         // find again with the Tab key. After the render the host's change
         // causes, not now: a host applying it from inside this keypress has
         // only queued that render, and focusing now would focus the node it
@@ -1775,23 +1731,11 @@
         : null;
 
     /// <summary>
-    /// Which row a move would land on, or null when it would land somewhere it
-    /// cannot go.
-    /// <para>
-    /// A milestones row holds points in time and has no duration to lend a bar,
-    /// so dropping one there is refused outright rather than allowed and then
-    /// silently undone. Null is the refusal, and the caller turns it back into
-    /// the row the bar came from — the difference between "you cannot" and
-    /// "nothing happened" is what the reader is shown, not where the bar ends
-    /// up.
-    /// </para>
-    /// <para>
-    /// Open step rows are counted differently by the two gestures. A pointer
-    /// reports how many drawn rows it travelled, step rows included, and a step
-    /// row it stops on lands the bar on the row that step belongs to. The keyboard
-    /// counts only the rows a bar can land on, so Down always means the next lane
-    /// and never "into the middle of somebody's steps".
-    /// </para>
+    /// Which row a move would land on, or null when it would land somewhere it cannot
+    /// go: a milestones row refuses a bar outright, and the caller shows the refusal
+    /// (.devbook/design/interaction-guidelines.md#timelines-and-roadmaps, Refusals).
+    /// <para>A pointer counts drawn rows, a step row landing on its step's bar row; the
+    /// keyboard counts only landable rows, so Down always means the next lane.</para>
     /// </summary>
     private string? Landing(RoadmapBar bar)
     {
@@ -1884,20 +1828,10 @@
     private bool Refused => ActiveId is { } id && Bar(id) is { } bar && Landing(bar) is null;
 
     /// <summary>
-    /// A bar was opened: clicked, or Enter pressed on it.
-    /// <para>
-    /// Except when the click is the one the browser synthesises at the end of a
-    /// pointer drag. The bar's body is a <c>button</c>, so a press, a travel and a
-    /// release is both a drag and a click as far as the DOM is concerned — and a host
-    /// that opens an editor on activation would open it every single time somebody
-    /// rescheduled something. A gesture that moved the work is not a request to open
-    /// it, so that one click is swallowed here rather than every host having to learn
-    /// to ignore it.
-    /// </para>
-    /// <para>
-    /// Only a drag that <em>changed</em> something suppresses the click. A press and
-    /// release that went nowhere is exactly what a click is, and still opens.
-    /// </para>
+    /// A bar was opened: clicked, or Enter pressed on it. Except the click the browser
+    /// synthesises after a pointer drag that changed something: the bar is a
+    /// <c>button</c>, and a host opening an editor on activation would open it on every
+    /// reschedule. A press and release that went nowhere still opens.
     /// </summary>
     private async Task Activate(string id)
     {
@@ -2274,18 +2208,9 @@
     // --- Presentation helpers ----------------------------------------------
 
     /// <summary>
-    /// The group's colour, handed to the stylesheet as a custom property.
-    /// <para>
-    /// The library declines to pick these. Its palette guide is explicit that
-    /// product code must not grow a second semantic palette, and six separable
-    /// hues is exactly that — so a group's colour arrives from the caller, the
-    /// same way the graph explorer's legend colours do. No colour is a neutral
-    /// band, which reads as "nobody said" rather than as one more category.
-    /// </para>
-    /// <para>
-    /// An archived group is drawn neutral whatever it was handed: the greyed band and
-    /// its bars are what says it is history, beside the tag in words.
-    /// </para>
+    /// The group's colour, handed to the stylesheet as a custom property; the caller's,
+    /// per <see cref="RoadmapGroup.Color"/>. An archived group is drawn neutral whatever it
+    /// was handed: the greyed band says it is history, beside the tag in words.
     /// </summary>
     private static string? GroupStyle(RoadmapGroup group) =>
         group.Archived || string.IsNullOrWhiteSpace(group.Color) ? null : $"--roadmap-group-color: {group.Color};";
@@ -2461,15 +2386,11 @@
     }
 
     /// <summary>
-    /// A weekday in two letters of the culture's own abbreviation — "Mo", "Tu"; "ma",
-    /// "di". Not <see cref="DateTimeFormatInfo.ShortestDayNames"/>: under ICU, which .NET
-    /// uses on every head, that is a single letter, and "T" and "S" each name two days.
-    /// Counted in text elements so a combined character is never split.
-    /// <para>
-    /// Where two letters do not tell the seven days apart — Vietnamese "Th 2" … "Th 7",
-    /// Hebrew and Arabic, whose abbreviations share a prefix — the whole abbreviation is
-    /// used, and <see cref="FitsCaption"/> decides whether a day has room for it.
-    /// </para>
+    /// A weekday in two letters of the culture's own abbreviation — "Mo", "Tu"; "ma", "di" —
+    /// counted in text elements. Not <see cref="DateTimeFormatInfo.ShortestDayNames"/>: under
+    /// ICU that is one letter, and "T" names two days. Where two letters do not tell the
+    /// days apart (Vietnamese, Hebrew, Arabic) the whole abbreviation is used, fitted by
+    /// <see cref="FitsCaption"/>.
     /// </summary>
     private static string ShortWeekday(DayOfWeek day)
     {
@@ -2561,19 +2482,10 @@
     }
 
     /// <summary>
-    /// The one hours figure a day or week head shows, unit and all, or null where it
-    /// shows none (local ADR 0019, §§4 and 6). A head never shows two.
-    /// <list type="bullet">
-    /// <item>a head still to come: its planned hours, "8.5h" or "42.5h", and nothing for
-    /// a day not worked;</item>
-    /// <item>a head that has begun — today and the current week included: its actual
-    /// hours so far, "6.2h", a worked day nobody worked "0h", and a day not worked only
-    /// when somebody worked it anyway, "2.0h";</item>
-    /// <item>a head that has begun while the actual hours are unread: nothing, never its
-    /// planned hours, which would read as hours worked.</item>
-    /// </list>
-    /// Nothing for a month or a quarter, with no working week given, or with the Hours
-    /// switch off.
+    /// The one hours figure a day or week head shows, unit and all, or null where it shows
+    /// none (local ADR 0019 §4, §6): planned hours on a head still to come, actual hours on
+    /// a begun one, nothing on a begun head whose actual hours are unread. Nothing for a
+    /// month or quarter, with no working week, or with the Hours switch off.
     /// </summary>
     private string? HoursText(RoadmapColumn column)
     {

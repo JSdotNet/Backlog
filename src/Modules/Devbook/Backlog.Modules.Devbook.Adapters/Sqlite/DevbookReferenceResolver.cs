@@ -12,41 +12,21 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
 /// <see cref="IDevbookReferenceResolver"/> over a repository's devbook: the
-/// generated database first, the Markdown where there is none.
-///
-/// <para><b>Why here.</b> The port is Work's and the devbook is Devbook's, and a
-/// Work screen may ask only its own module. This project already reads both the
-/// database and the folder port, and the slug a heading is addressed by
-/// (<see cref="HeadingAnchor"/>) is the generator's rule ported here —
-/// a second copy anywhere else would be a second opinion about which anchor a
-/// heading has.</para>
-///
-/// <para><b>The ladder is ADR 0004's.</b> A page the database has rows for is
-/// answered from them. A page it has none for — no database yet, a file added
-/// since the build, a file with no headings — is read from its folder through
-/// <see cref="IDevbookFolderSource.PrepareContentAsync"/>, as the MCP chapter
-/// read does, and its headings parsed with the generator's own parse. Only when
-/// nobody can look — no repository, a folder that is not readable right now —
-/// is the answer <see cref="DevbookReferenceState.Unverified"/>: that is not a
-/// broken link, and saying it was would send a person off to fix one.</para>
-///
-/// <para><b>Nothing here throws for a reference.</b> A value that is no reference
-/// at all comes back <see cref="DevbookReferenceState.UnknownPage"/> titled with
-/// itself, so a task carrying one still draws its other chips.</para>
+/// generated database first, else the page read through
+/// <see cref="IDevbookFolderSource.PrepareContentAsync"/> (local ADR 0004). Here because
+/// <see cref="HeadingAnchor"/>, the generator's slug rule, is ported here and nowhere else.
+/// <para>When nobody can look the answer is <see cref="DevbookReferenceState.Unverified"/>, not a
+/// broken link. Nothing throws: a value that is no reference comes back
+/// <see cref="DevbookReferenceState.UnknownPage"/> titled with itself.</para>
 /// </summary>
 public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDevbookReferenceResolver
 {
     private readonly IDevbookFolderSource _folders = folders ?? throw new ArgumentNullException(nameof(folders));
 
     /// <summary>
-    /// What each reference points at now, in the order given.
-    /// <para>
-    /// Run on the thread pool, not on the caller's: the task panel asks from its
-    /// render, on the UI's dispatcher, and everything up to the first file read —
-    /// the folder settings, opening the database, a query per reference — used to
-    /// run right there and hold the render while it did. The token is honoured
-    /// before the work starts and between references.
-    /// </para>
+    /// What each reference points at now, in the order given. Run on the thread
+    /// pool, since the task panel asks from its render on the UI dispatcher; the token
+    /// is honoured before the work starts and between references.
     /// </summary>
     public Task<IReadOnlyList<ResolvedDevbookReference>> ResolveAsync(
         string? repositoryAlias,
@@ -215,16 +195,12 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
     // --- Scenario parts ------------------------------------------------------
 
     /// <summary>
-    /// The answer with the scenario parts it stands for (BL in the scenario-pages
-    /// plan): a part of a journey, every part of a journey or of a whole scenarios
-    /// file, or the parts a requirement chapter's <c>Proved by:</c> lines name — each
-    /// with its state against its journey's last run.
+    /// The answer with the scenario parts it stands for: a journey's part, every part
+    /// of a journey or scenarios file, or those a requirement's <c>Proved by:</c> lines
+    /// name — each with its state against its journey's last run.
     /// <para>
-    /// Only a found page in the domain folder is read for it, because that is where
-    /// scenarios files and requirements live, and the page is read from its file even
-    /// when the database answered the headings: its journeys, their parts and their
-    /// signatures come from its text, and the database keeps none of them. Nothing here fails the reference — a page that cannot be read, a run
-    /// that does not parse, a pointer to nowhere is a reference with no parts.
+    /// Only a found page in the domain folder is read, from its file, since the
+    /// database keeps no journeys. An unreadable page, run or pointer yields no parts.
     /// </para>
     /// </summary>
     private async Task<ResolvedDevbookReference> WithScenarioPartsAsync(

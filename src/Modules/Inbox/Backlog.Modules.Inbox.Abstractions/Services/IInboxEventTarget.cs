@@ -3,15 +3,9 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// The Events context, as the Inbox is allowed to see it: a place that takes a
-/// routed item as a Spotted knowledge event and answers its id — the
-/// <c>ItemTriaged</c> events route of <c>.devbook/domain/inbox/domain.md#itemtriaged</c>,
-/// realised as a call, as <see cref="IInboxBrainTarget"/> realises the route to the
-/// Brain.
-/// <para>
-/// A port declared here and answered in <c>src/Infrastructure</c>, never a reference
-/// to Events. A host may leave it out, and then To Event is not offered.
-/// </para>
+/// The Events context, as the Inbox is allowed to see it: takes a routed item as a Spotted knowledge event and answers
+/// its id — the <c>ItemTriaged</c> events route of <c>.devbook/domain/inbox/domain.md#itemtriaged</c>, realised as a call.
+/// Answered in <c>src/Infrastructure</c>; a host may leave it out, and then To Event is not offered.
 /// </summary>
 public interface IInboxEventTarget
 {

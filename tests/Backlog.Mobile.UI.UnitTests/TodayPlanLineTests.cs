@@ -147,7 +147,7 @@ public sealed class TodayPlanLineTests
     }
 
     /// <summary>Readiness is one meaning across the phone, the stand-up and the desktop
-    /// rail (<c>.devbook/domain/tasks/domain.md#readiness</c>): a ready <c>task</c> or
+    /// rail (<c>.devbook/domain/work/domain.task.md#readiness</c>): a ready <c>task</c> or
     /// <c>test</c> still waiting on an open entry is not ready.</summary>
     [Theory]
     [InlineData("task")]

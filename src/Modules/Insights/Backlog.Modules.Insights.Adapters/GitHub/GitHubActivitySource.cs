@@ -5,31 +5,12 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.Adapters.GitHub;
 
 /// <summary>
-/// Answers <see cref="IActivitySource"/> from GitHub: the person's own merged pull
-/// requests and closed issues, with the churn detail behind them.
+/// Answers <see cref="IActivitySource"/> from GitHub: the person's own merged pull requests and
+/// closed issues, with the churn detail behind them. Whose activity is resolved here, per
+/// repository and never passed in, so the module cannot report on other people. A repository
+/// that fails is skipped and the report marked incomplete.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Whose activity is resolved here rather than passed in. The Insights view is a
-/// personal view, and a login travelling through the port would make the module
-/// able to report on other people — which is a different product.
-/// </para>
-/// <para>
-/// Resolved per repository, not once. A repository bound to an account in Settings
-/// has its calls sent as that account, and the work in it is authored by that
-/// account's login — so filtering it to the login the default account answers for
-/// authenticated correctly and then dropped every pull request it found. The
-/// author follows the same choice the transport makes: the bound login when there
-/// is one, the signed-in login otherwise.
-/// </para>
-/// <para>
-/// A repository that fails is skipped rather than failing the fetch. Five
-/// repositories where one has been renamed should show four repositories' figures
-/// and not an unavailable part, because the four are true — but the report says
-/// it is incomplete, because the fifth is missing from it and every figure on
-/// it is a floor.
-/// </para>
-/// </remarks>
+/// <remarks>Decision: local ADR 0031 §1</remarks>
 internal sealed class GitHubActivitySource(
     IGitHubActivityClient activity,
     IGitHubIdentityClient identity,
@@ -86,12 +67,12 @@ internal sealed class GitHubActivitySource(
         {
             var reference = settings.Current.Find(repository.Alias);
 
-            // A scope naming a repository that Settings no longer has narrows to
+            // A scope naming a repository that Settings does not have narrows to
             // nothing for that entry rather than widening to another one.
             if (reference is null) continue;
 
             // An archived repository is not read from GitHub (local ADR 0029). Its
-            // finished work is no longer asked about, which is no shortfall: the
+            // finished work is not asked about, which is no shortfall: the
             // report is complete for the repositories Backlog reads.
             if (reference.Archived) continue;
 

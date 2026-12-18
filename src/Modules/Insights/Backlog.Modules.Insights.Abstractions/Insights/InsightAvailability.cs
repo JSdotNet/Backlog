@@ -3,14 +3,10 @@ namespace Backlog.Modules.Insights.Abstractions.Insights;
 /// <summary>
 /// Whether a source can answer at all, and — when it cannot — why, in words fit
 /// to put on screen.
-/// <para>
-/// Unavailable is not an error. Every provider behind the Insights view answers an
-/// availability question before it answers a data question, and "no credential
-/// is configured" is the answer most of them give most of the time. Carrying the
-/// reason as data is what lets a part explain itself instead of showing a zero
-/// that reads as "you did nothing this month".
-/// </para>
+/// Unavailable is not an error: a provider is asked this before data, and the reason lets
+/// a part explain itself rather than show a zero.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-a-missing-figure-is-not-drawn-as-zero</remarks>
 public sealed record InsightAvailability(bool IsAvailable, string Reason)
 {
     public static InsightAvailability Available { get; } = new(true, string.Empty);
@@ -20,15 +16,10 @@ public sealed record InsightAvailability(bool IsAvailable, string Reason)
 
 /// <summary>
 /// An amount exactly as the provider reported it, with the currency it named.
-/// <para>
-/// Never converted and never rescaled. Anthropic reports an estimate in the
-/// currency it bills in and GitHub reports United States dollars; a dashboard
-/// that prints one symbol over the other's figure is worse than one that prints
-/// the code. The metrics library has a type of the same shape, and this one is
-/// deliberately separate — a module contract that borrowed it would drag a UI
-/// library into every consumer of this module.
-/// </para>
+/// Never converted and never rescaled. Apart from the metrics library's type of the same
+/// shape, so this contract does not drag a UI library into its consumers.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-each-providers-spend-stands-alone</remarks>
 public sealed record InsightsMoney(decimal Amount, string Currency)
 {
     public static InsightsMoney Zero(string currency) => new(0m, currency);

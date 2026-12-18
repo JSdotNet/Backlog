@@ -123,15 +123,31 @@ The shared `SaveIndicator` falls short of this vocabulary: see
 ### Undo and History
 
 ```meta
+related: [".devbook/arc42/05-building-block-view.md#content-editing", ".devbook/arc42/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md"]
 ```
 
 | Rule | Requirement |
 |---|---|
 | Undo always available | With no save gate, **undo/redo** (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z) MUST cover content edits and reorder actions. |
 | Reorder is undoable | A drag-and-drop or keyboard reorder MUST be a single undoable step that restores the previous order. |
-| History granularity | Undo history SHOULD be per-document and coalesce rapid keystrokes into sensible steps. |
+| History granularity | Undo history SHOULD be per-document and coalesce keystrokes into steps of about one word, as listed below. |
 | AI edits reversible | AI-applied changes MUST be undoable like any other edit (see `design-principles.md#ai-first-surfaces`). The person restores an agent's change set ([ADR 0071](../arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md)). |
 | Version history | Each change set's prior documents are kept 90 days ([ADR 0071](../arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md)); at minimum session-level undo MUST exist. |
+
+In the live Markdown editor, one step lasts while the person keeps doing the same thing in
+the same place. A new step MUST start:
+
+- at a word start: a space or line break typed first in the block or after a character that
+  is neither;
+- when typing turns into deleting, or back;
+- when a selection is typed over, and for what is typed after it;
+- when the person types or deletes somewhere else in the block;
+- for a paste, and for what is typed after it;
+- after the caret leaves the block, or the block takes in a neighbouring one;
+- for a ticked task, and after an undo or redo.
+
+A step MUST NOT end on a clock. A pause would split a word typed slowly and merge a sentence
+typed fast, while one undo is expected to take back about a word.
 
 ### Conflict Handling
 

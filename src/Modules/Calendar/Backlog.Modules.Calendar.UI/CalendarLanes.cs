@@ -7,15 +7,10 @@ namespace Backlog.Modules.Calendar.UI;
 internal static class CalendarLanes
 {
     /// <summary>
-    /// The pieces of <paramref name="items"/> that fall in the week starting on the
-    /// Monday <paramref name="weekStart"/>, each made by <paramref name="segment"/> from
-    /// its column, span, lane and whether it carries on from or into another week, and
-    /// how many lanes the week needs.
-    /// <para>
-    /// Earliest first, a longer bar before a shorter one starting the same day, ties in
-    /// the order given; each takes the first lane free over all its days. An item whose
-    /// end is before its start draws nothing.
-    /// </para>
+    /// The pieces of <paramref name="items"/> in the week from Monday <paramref name="weekStart"/>,
+    /// each made by <paramref name="segment"/>, and how many lanes the week needs. Earliest
+    /// first, longer before shorter, ties in the order given; each takes the first lane free
+    /// over all its days. An item ending before its start draws nothing.
     /// </summary>
     public static (IReadOnlyList<TSegment> Segments, int Lanes) Week<TItem, TSegment>(
         DateOnly weekStart,

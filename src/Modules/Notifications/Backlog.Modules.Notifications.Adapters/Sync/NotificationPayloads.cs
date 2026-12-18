@@ -44,17 +44,10 @@ public static class NotificationPayloads
     };
 
     /// <summary>The change to push for <paramref name="snapshot"/>, stamped
-    /// <paramref name="updatedAt"/>, naming its owner as <paramref name="ownerName"/> and the
-    /// repository it is about as <paramref name="repository"/> — null when not known, which
-    /// leaves it off the document — with the Android push preview on its envelope (local ADR
-    /// 0039 §4) — a private notification's without its summary, which then never leaves this
-    /// desktop in a push. The repository rides on the document only, never the preview (§6).
-    /// <para>
-    /// <paramref name="attachments"/> are the screenshots already on the attachment store (§7):
-    /// the body travels opening with one image reference each, ahead of the handoff, and the
-    /// envelope lists them so the service can check them and a viewer can fetch them. The local
-    /// paths of <see cref="NotificationSnapshot.Images"/> never travel.
-    /// </para></summary>
+    /// <paramref name="updatedAt"/>, with its owner's name, the <paramref name="repository"/> it
+    /// is about on the document only (null leaves it off), and the push preview on its envelope,
+    /// a private one without its summary (local ADR 0039 §4, §6). <paramref name="attachments"/>,
+    /// already uploaded, open the body and are listed on the envelope (§7); local paths never travel.</summary>
     public static NotificationChange ToChange(
         NotificationSnapshot snapshot,
         IReadOnlyList<NotificationReplyRejection> rejected,

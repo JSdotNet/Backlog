@@ -8,25 +8,12 @@ namespace JSdotNet.Domain.Analyzers;
 
 /// <summary>
 /// JSDOM002: a public instance method of an entity or aggregate that changes its state returns
-/// <c>Result</c> or <c>Result&lt;T&gt;</c>, not <c>void</c>. A method changes state when its body —
-/// lambdas and local functions included — assigns, increments or deconstructs into a field or
-/// property of the instance (or of a member of it), raises a domain event through
-/// <c>AggregateRoot&lt;TId&gt;.Raise</c>, applies an <c>Effect</c> to the instance, calls a
-/// mutating method (<c>Add</c>, <c>Remove</c>, <c>Clear</c> and the like) on a collection the
-/// instance holds, or calls another method of the instance that does. A method that implements
-/// an interface member keeps the signature the interface gives it and is not reported.
-/// <para>
-/// An <c>ImmutableAggregateRoot&lt;TSelf, TId&gt;</c> subtype is held to the same rule. Its state
-/// change builds a new version — a <c>with</c> on the instance, or its <c>Raise</c> — and a public
-/// method returning <c>Result&lt;TSelf&gt;</c> is the transition the rule expects; one returning
-/// <c>void</c> throws the new version away and is reported.
-/// </para>
-/// <para>
-/// Whatever a member returns, a new version it builds and discards — a <c>with</c> on the
-/// instance or a <c>Raise</c> left as a statement or assigned to <c>_</c> — is reported where it is
-/// built, since the aggregate stays as it was. A public <c>void</c> method the rule above already
-/// reports is not reported a second time.
-/// </para>
+/// <c>Result</c> or <c>Result&lt;T&gt;</c>, not <c>void</c>. Its body, lambdas and local functions
+/// included, changes state when it writes a field or property of the instance, raises an event,
+/// applies an <c>Effect</c>, mutates a collection the instance holds, or calls a method that does;
+/// an interface implementation is not reported. On an immutable aggregate a <c>with</c> or
+/// <c>Raise</c> builds a new version, and one discarded, by a <c>void</c> method or as a
+/// statement, is reported once, where it is built.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class VoidStateChangeAnalyzer : DiagnosticAnalyzer

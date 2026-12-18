@@ -4,25 +4,13 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.Modules.Devbook.Chapters;
 
 /// <summary>
-/// The <c>sync</c> state of every block in one devbook file, read once: where each
-/// block sits, what Backlog's direction map states for it, and the direction in
-/// force there, resolved nearest-wins through its page, its context and its
-/// folder overview.
-///
-/// <para>Two sources, each for what it knows. Where a block sits — its type, its
-/// heading depth, whether it is an index root — is the Markdown's, so the file is
-/// read for its headings and fences. What a block states is no longer the file's:
-/// devbook's branch-true decision moved <c>sync</c> into the tool, so every level's
-/// value comes from the <c>stated</c> lookup the caller hands over (address to
-/// direction, <see cref="DevbookSync.Address"/>), and a <c>sync</c> line a chapter
-/// still carries is read only by <see cref="DevbookSyncMarkdownImport"/>, once.</para>
-///
-/// <para>A devbook pane builds one per open document and cascades it as a
-/// <c>DevbookSyncScope</c>, which the Devbook UI project's <c>Scope</c> extension
-/// builds from <see cref="Describe"/> and <see cref="ItemPath"/>. The statements
-/// are looked up when the reading is built, off the dispatcher, so a pane rebuilds
-/// it when the map changes rather than asking the store on every render.</para>
+/// The <c>sync</c> state of every block in one devbook file, read once: where each block
+/// sits (from the Markdown), what the <c>stated</c> lookup the caller hands over says for
+/// it (<see cref="DevbookSync.Address"/>), and the direction in force, nearest wins
+/// through page, context and folder overview. Built off the dispatcher; a pane rebuilds it
+/// when the map changes.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#sync-unit</remarks>
 public sealed class DevbookSyncReading
 {
     private readonly DevbookFolder _folder;

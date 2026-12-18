@@ -11,13 +11,10 @@ namespace Backlog.Desktop.UI.Mcp;
 /// Takes a checkpoint (<see cref="AgentCheckpoints"/>) before a write tool runs — one whose
 /// <c>ReadOnly</c> annotation is not <see langword="true"/> — so an agent's mistake can be put
 /// back by hand. <see cref="AgentCheckpoints.TakeIfDue"/> keeps it to one every thirty minutes,
-/// and a checkpoint that fails is logged there and never stops the call.
-/// <para>
-/// Installed last, after the scope check and Windows Hello, so only a call that is about to run
-/// costs a copy: a refused call changes nothing and needs no checkpoint. A host that composes no
+/// and a checkpoint that fails is logged there and never stops the call. A host that composes no
 /// <see cref="AgentCheckpoints"/> passes every call through.
-/// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0071 §7. Installed last, so a refused call costs no copy.</remarks>
 public static class AgentCheckpointFilter
 {
     /// <summary>Whether a call to <paramref name="tool"/> may write: any tool not annotated

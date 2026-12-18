@@ -4,32 +4,11 @@ using System.Linq;
 
 namespace Backlog.Modules.DevPc.Abstractions;
 
-/// <summary>
-/// Which mechanism answered a version column.
-///
-/// <para>It exists because two columns of one row were routinely two different
-/// questions. A Claude plugin's Installed came out of Claude's own marketplace
-/// clone and its Available out of a live read of the source repository's default
-/// branch — two refs, so <c>claude-desktop</c> read 0.7.0 against 0.8.0 for as
-/// long as the clone stayed behind, and pressing Update could not clear it: the
-/// update installs from the clone, which is the side that said 0.7.0.</para>
-///
-/// <para>The rule this enables is one sentence: a row may only conclude something
-/// from two columns that came from the same authority, and the authority is
-/// whatever the row's own Update button installs from. It deliberately does not
-/// mean "the same command" — <c>winget list</c> and <c>winget upgrade</c> are two
-/// commands and one authority, and an extension's installed version and the
-/// gallery's published one are two mechanisms and one authority, because the
-/// gallery is what <c>--install-extension</c> pulls from.</para>
-/// </summary>
+/// <summary>The source a version column speaks for, which is not the command that read it.</summary>
+/// <remarks>Term: .devbook/domain/dev-pc-management/domain.md#version-authority</remarks>
 public enum DevToolVersionAuthority
 {
-    /// <summary>What a caller that predates attribution means: nobody said.
-    ///
-    /// <para>The default, and never a third authority that disagrees with the
-    /// other two. Every row built positionally — the harness, the unsupported
-    /// service, every fixture — lands here and keeps comparing exactly as it
-    /// always did.</para></summary>
+    /// <summary>The default: nobody named a source, so the column compares with any other.</summary>
     Unattributed = 0,
 
     /// <summary>Claude's marketplace: the clone <c>plugin marketplace update</c>

@@ -15,35 +15,23 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.PairingCodes;
 internal static class PairingCodeDocumentFactory
 {
     /// <summary>
-    /// How long past its own expiry a code document is kept before Cosmos reaps
-    /// it, in seconds. Ten minutes — the length of the window itself.
+    /// How long past its own expiry a code document is kept before Cosmos reaps it, in seconds: ten
+    /// minutes, the length of the window.
     /// <para>
-    /// The grace exists for the person, not the store. A code typed a minute
-    /// after its window closed is answered "that code has expired" for as long
-    /// as the document is there and "that code is not one this service issued"
-    /// once it is gone; the first tells them what to do and the second reads
-    /// like a typo. Reaping is lazy on top of that, so the real horizon is
-    /// somewhat longer and not exactly knowable — which is fine, because the
-    /// handler's <c>HasExpired</c> is what decides and the TTL only tidies up.
+    /// The grace is for the person: a code typed just after its window closed is answered "that code
+    /// has expired" rather than "not one this service issued", which reads like a typo. The handler's
+    /// <c>HasExpired</c> decides; the TTL only tidies up.
     /// </para>
     /// </summary>
     public const int ReapGraceSeconds = 600;
 
     /// <summary>
-    /// The document to write for one issued code, with its <c>ttl</c> computed
-    /// from <paramref name="now"/>.
+    /// The document to write for one issued code, with its <c>ttl</c> computed from
+    /// <paramref name="now"/>: seconds until the code expires, plus the grace.
     /// <para>
-    /// The TTL is relative to the write, so it has to be computed at the write:
-    /// seconds from now until the code expires, plus the grace. It is floored
-    /// at the grace alone rather than allowed to reach zero, because Cosmos
-    /// reads a non-positive <c>ttl</c> as "expire on write" and a code that
-    /// vanished the moment it was issued would report as never issued.
-    /// </para>
-    /// <para>
-    /// <strong>The emulator does not honour TTL at all</strong>: reaping is
-    /// deployed-only behaviour, so no test in this repository covers it and
-    /// none should pretend to. What the tests pin is that every code carries
-    /// the property and that the number is the right one.
+    /// Floored at the grace alone, because Cosmos reads a non-positive <c>ttl</c> as "expire on write"
+    /// and a code that vanished at issue would report as never issued. The emulator honours no TTL,
+    /// so the tests pin only the property and its number.
     /// </para>
     /// </summary>
     public static PairingCodeDocument From(PairingCode code, DateTimeOffset now)

@@ -13,63 +13,15 @@ using Polly;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// Turns the device's proof into the short-lived access token every other sync
-/// call carries, and holds on to it until just before it expires. A key-bound
-/// device proves itself with a fresh assertion its device key signs (local ADR
-/// 0058 §2). A device paired before its key sends its long-lived registration
-/// credential once more, beside the key; a device without a key store, or whose
-/// key will not sign, still sends the credential alone.
-/// <para>
-/// It calls the token endpoint through a named client of its own,
-/// <see cref="HttpClientName"/>, which deliberately has no
-/// <see cref="SyncAuthenticationHandler"/> on it. A provider reached through the
-/// same pipeline it feeds would ask itself for a token in order to ask for a
-/// token; the second client is what makes that impossible rather than merely
-/// unlikely.
-/// </para>
-/// <para>
-/// A token is renewed <see cref="RenewalWindow"/> before it expires rather than
-/// after it fails, because the alternative is a burst of calls that all 401 at
-/// the same moment. The renewal is single-flight: several screens waking up
-/// together share one request instead of racing to mint four tokens and keeping
-/// the last one.
-/// </para>
-/// <para>
-/// Failure is <c>null</c>, consistently — no credential, a 401 from the token
-/// endpoint, an unreachable service. Callers cannot usefully tell those apart:
-/// each of them means "send this request unauthenticated and let the service
-/// answer", and the service's own 401 is the answer a screen reports. A 401 here
-/// is never retried (inherited ADR 0015: an authentication failure is not a
-/// transient one) — it clears the cache and returns, so the next call starts
-/// from the credential again rather than from a token known to be rejected.
-/// </para>
-/// <para>
-/// There is one thing callers can tell apart, and it is not the token: whether
-/// the service has said this credential is no good. <see cref="CredentialRejected"/>
-/// carries that verdict out of here, because nowhere else can reach it. The
-/// token endpoint is anonymous and the only thing it authenticates is the
-/// credential in the body, so a 401 from it means precisely that - unlike a 401
-/// from a bearer endpoint, which a request sent with no token at all also earns.
-/// Every other failure leaves the verdict alone: a service that is down has said
-/// nothing about the credential, and a screen that unpaired a device over it
-/// would throw away a good pairing every time a laptop woke on a dead network.
-/// </para>
-/// <para>
-/// On a host with an <see cref="IDeviceKeyStore"/> the proof is the device's key
-/// (local ADR 0058 §2). A device bound to it — a stored credential with no secret —
-/// sends a fresh <see cref="DeviceAssertion"/> on every fetch. A device still holding
-/// a secret moves onto the key on its next fetch: it sends the secret, the public key
-/// and an assertion that key signed, and once a token comes back the secret is
-/// deleted from this machine, as it is from the service. A host with no key store
-/// goes on sending the secret.
-/// </para>
-/// <para>
-/// A device bound to its key whose key cannot be opened, or will not sign, has no
-/// proof to offer at all. That is <see cref="KeyUnavailable"/>, the second thing a
-/// screen can tell apart: not a verdict from the service, but a device that cannot
-/// sync until its key comes back or it registers again.
-/// </para>
+/// Turns the device's proof into the short-lived access token every other sync call
+/// carries, cached until <see cref="RenewalWindow"/> before expiry. Any failure is <c>null</c>;
+/// <see cref="CredentialRejected"/> and <see cref="KeyUnavailable"/> say which a screen can act on.
 /// </summary>
+/// <remarks>
+/// Calls the token endpoint through <see cref="HttpClientName"/>, a client with no
+/// <see cref="SyncAuthenticationHandler"/>, so it can never ask itself for a token.
+/// Renewal is single-flight; a 401 is never retried (inherited ADR 0015). Decision: local ADR 0058 §2
+/// </remarks>
 public sealed partial class SyncTokenProvider : IDisposable
 {
     /// <summary>The named client the token endpoint is called through.</summary>
@@ -127,22 +79,20 @@ public sealed partial class SyncTokenProvider : IDisposable
 
         // Pairing, unpairing and re-registering all replace the credential the
         // cached token was minted from, so the cache is dropped the moment the
-        // store says so rather than when the old token happens to expire.
+        // store says so rather than when that token happens to expire.
         _credentials.Changed += OnCredentialChanged;
     }
 
     /// <summary>
     /// Whether the token endpoint has told this device its credential is not one
     /// the service knows - the state a screen offers registering again from,
-    /// rather than going on showing a paired device that cannot talk.
-    /// <para>
-    /// Only the token endpoint's own 401 sets it. It is taken back by a token
-    /// that is subsequently issued, and by the credential being replaced or
-    /// forgotten; it is deliberately <em>not</em> taken back by
-    /// <see cref="Invalidate"/>, which throws a token away and says nothing
-    /// about the pairing behind it.
-    /// </para>
+    /// rather than going on showing a paired device that cannot talk. Only the
+    /// token endpoint's own 401 sets it; a later token, or the credential being
+    /// replaced or forgotten, clears it — <see cref="Invalidate"/> does not.
     /// </summary>
+    /// <remarks>The token endpoint is anonymous and authenticates only the credential
+    /// in its body, so its 401 is a verdict on the credential; every other failure
+    /// says nothing about it.</remarks>
     public bool CredentialRejected => _credentialRejected;
 
     /// <summary>Raised when <see cref="CredentialRejected"/> changes, so a screen
@@ -155,13 +105,10 @@ public sealed partial class SyncTokenProvider : IDisposable
     /// Whether this device is bound to a key it cannot use right now - the store will
     /// not open it, or it will not sign - so it has nothing to prove itself with and
     /// does not sync. A screen offers registering again from it, as from
-    /// <see cref="CredentialRejected"/>.
-    /// <para>
-    /// Set by a fetch that found no usable key and taken back by one that did, and by
-    /// the credential being replaced or forgotten. Nothing is remembered between
-    /// fetches: a TPM out of lockout is asked again on the next one.
-    /// </para>
+    /// <see cref="CredentialRejected"/>. Set by a fetch that found no usable key,
+    /// cleared by one that did or by the credential being replaced or forgotten.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-device-whose-key-will-not-open-is-not-paired</remarks>
     public bool KeyUnavailable => _keyUnavailable;
 
     /// <summary>Raised when <see cref="KeyUnavailable"/> changes, on the thread the
@@ -201,7 +148,7 @@ public sealed partial class SyncTokenProvider : IDisposable
     }
 
     /// <summary>Forgets the cached token. The next call mints a new one, and any
-    /// fetch already in flight no longer counts. It leaves
+    /// fetch already in flight is discarded. It leaves
     /// <see cref="CredentialRejected"/> where it is: the token is what is being
     /// thrown away, not the pairing.</summary>
     public void Invalidate()
@@ -239,8 +186,8 @@ public sealed partial class SyncTokenProvider : IDisposable
     }
 
     /// <summary>The credential was replaced or forgotten. The cached token was
-    /// minted from the old one, and whatever the service said about the old one
-    /// is not a verdict on the new one.</summary>
+    /// minted from the replaced one, and whatever the service said about that
+    /// one is not a verdict on its successor.</summary>
     private void OnCredentialChanged()
     {
         Invalidate();
@@ -312,15 +259,14 @@ public sealed partial class SyncTokenProvider : IDisposable
 
             if (!response.IsSuccessStatusCode)
             {
-                // 401 means the credential itself is no longer accepted, which
+                // 401 means the credential itself is refused, which
                 // sending it again cannot fix. Anything else is the service
                 // being unavailable, which the caller reports rather than
                 // hammers.
                 //
                 // The verdict is recorded only while the credential that earned
                 // it is still the one this device holds: a 401 for a credential
-                // that has since been replaced judges a device that no longer
-                // exists. Read before Invalidate, which moves the generation.
+                // that has since been replaced judges a device that is gone. Read before Invalidate, which moves the generation.
                 var rejected = response.StatusCode == HttpStatusCode.Unauthorized
                     && Volatile.Read(ref _generation) == generation
                     && _credentials.Current is { } holder
@@ -387,16 +333,11 @@ public sealed partial class SyncTokenProvider : IDisposable
     }
 
     /// <summary>
-    /// What this device offers the token endpoint, or null when it has nothing it
-    /// can offer — a device bound to a key it cannot open, or that will not sign.
-    /// <list type="bullet">
-    /// <item>No secret: an assertion its key signs.</item>
-    /// <item>A secret and a key: the secret, the public key, and an assertion that
-    /// key signs — the migration, which proves possession of the key it binds.</item>
-    /// <item>A secret and no key — no key store, or one that cannot give a key or a
-    /// signature: the secret alone, as before keys.</item>
-    /// </list>
+    /// What this device offers the token endpoint: an assertion with no secret, the
+    /// secret, public key and assertion to migrate, or the secret alone with no usable
+    /// key; null when it is bound to a key it cannot open or that will not sign.
     /// </summary>
+    /// <remarks>Decision: local ADR 0058 §2</remarks>
     private DeviceTokenRequest? Proof(DeviceCredential credential)
     {
         var key = KeyOrNull();

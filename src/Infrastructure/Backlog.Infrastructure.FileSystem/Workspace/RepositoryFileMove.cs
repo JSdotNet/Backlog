@@ -3,15 +3,10 @@ namespace Backlog.Infrastructure.FileSystem;
 /// <summary>
 /// Writes what an alias move did to a store kept as one file per repository (local
 /// ADR 0060 §3), in the order that never loses data to a failed write: every target
-/// first, then each source — rewritten while it still holds something, deleted once
-/// it holds nothing — and a source only once every target its data went to was
-/// written. A source whose target could not be written is left on disk as it was, so
-/// the next start reads the data under its old alias and the backstop moves it again.
-/// <para>
-/// A file that is both a source and a target — each side of a swap — is written as a
-/// source: its own data and what moved into it are one file, and one write holds or
-/// fails for both.
-/// </para>
+/// first, then each source — rewritten while it holds something, deleted once empty —
+/// and a source only once every target its data went to was written; a source whose
+/// target failed is left as it was for the backstop to move again. A file that is both
+/// (each side of a swap) is written as a source, so one write holds or fails for both.
 /// </summary>
 public static class RepositoryFileMove
 {

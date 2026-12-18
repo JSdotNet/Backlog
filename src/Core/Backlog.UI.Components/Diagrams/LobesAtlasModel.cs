@@ -4,40 +4,26 @@ namespace Backlog.UI.Components.Diagrams;
 /// What the lobes drawing of the atlas renderer (<c>backlogLobesAtlas.render</c>
 /// in <c>components.js</c>) takes: scopes drawn as brains, each mark sitting in
 /// one region of its scope's brain.
-///
-/// <para>Handed to <see cref="GraphAtlas"/> as its <c>Data</c>, with
-/// <c>JsFunction</c> naming the lobes renderer, and serialized by the JS interop
-/// in camel case — the property names are the renderer's contract. Every word is
-/// the host's; the renderer knows the seven regions and three scope kinds by
-/// their keys and nothing about what a Brain or a devbook is.</para>
-///
-/// <para>Nothing here is a colour or a position. The renderer reads colours off
-/// the design tokens and derives every position from a mark's id, so the same
-/// model draws the same picture twice.</para>
+/// <para>Handed to <see cref="GraphAtlas"/> as its <c>Data</c> and serialized in camel
+/// case: the property names are the renderer's contract. Nothing here is a colour or a
+/// position; the renderer derives positions from mark ids, so a model draws the same twice.</para>
 /// </summary>
-/// <param name="Layout"><see cref="AllLayout"/> for every scope at once, or the
-/// key of the one scope drawn at full size.</param>
-/// <param name="Scopes">The scopes, in the order the host lists them. In
-/// <see cref="AllLayout"/> the first <see cref="LobesAtlasScope.Brain"/> scope is
-/// centred and the rest are seated around it.</param>
-/// <param name="Marks">Every mark of every scope. Marks whose scope is not drawn
-/// in <paramref name="Layout"/> are skipped by the renderer, so a host can hand
-/// over one model and change only the layout.</param>
+/// <param name="Layout"><see cref="AllLayout"/> for every scope at once, or the key of
+/// the one scope drawn at full size.</param>
+/// <param name="Scopes">The scopes, in the host's order; in <see cref="AllLayout"/> the
+/// first <see cref="LobesAtlasScope.Brain"/> scope is centred.</param>
+/// <param name="Marks">Every mark of every scope; those of a scope not drawn are skipped.</param>
 /// <param name="Links">The edges between marks.</param>
 /// <param name="HiddenScopes">Scope keys not drawn in <see cref="AllLayout"/>.</param>
 /// <param name="HiddenLobes">Regions not drawn while their scope is the
-/// <paramref name="Layout"/>; ignored in <see cref="AllLayout"/>, which reads
-/// <paramref name="HiddenAllLobes"/> instead.</param>
-/// <param name="ShowLabels">Whether the region, hub and scope names are written
-/// on the picture.</param>
+/// <paramref name="Layout"/>; ignored in <see cref="AllLayout"/>.</param>
+/// <param name="ShowLabels">Whether the region, hub and scope names are written on the picture.</param>
 /// <param name="EmptyMessage">What the canvas says when nothing is left to draw.</param>
-/// <param name="IdleMotion">Whether the brains turn slowly on their own after a
-/// few seconds without input. Drag, its inertia and the eased zoom stay either
-/// way, and reduced motion turns it off regardless. A page whose picture should
-/// be the same on every load, such as a storybook story, sets it false.</param>
-/// <param name="HiddenAllLobes">Regions not drawn in <see cref="AllLayout"/>,
-/// whatever <paramref name="HiddenLobes"/> says for their scope's own layout — a
-/// host's own toggle for All, such as every devbook's technology. Null hides none.</param>
+/// <param name="IdleMotion">Whether the brains turn slowly on their own after a few idle
+/// seconds (.devbook/design/interaction-guidelines.md#atlas-maps); false for a picture
+/// that must match on every load.</param>
+/// <param name="HiddenAllLobes">Regions not drawn in <see cref="AllLayout"/>, whatever
+/// <paramref name="HiddenLobes"/> says; null hides none.</param>
 public sealed record LobesAtlasModel(
     string Layout,
     IReadOnlyList<LobesAtlasScope> Scopes,
@@ -60,17 +46,15 @@ public sealed record LobesAtlasModel(
 /// <summary>One brain of the atlas.</summary>
 /// <param name="Key">Unique among the scopes; what marks name as their scope.</param>
 /// <param name="Label">The scope's name, written above its brain in the All layout.</param>
-/// <param name="Kind"><see cref="Brain"/>, <see cref="Devbook"/> or
-/// <see cref="Ghost"/> — the brain drawn in the accent, a gold one, or a dashed
-/// outline.</param>
+/// <param name="Kind"><see cref="Brain"/>, <see cref="Devbook"/> or <see cref="Ghost"/> —
+/// drawn in the accent, in gold, or as a dashed outline.</param>
 /// <param name="Count">The number written beside its name; null writes none.</param>
-/// <param name="Regions">Each region's name and count, written over the region in
-/// the scope's own layout. A region left out is not named.</param>
-/// <param name="SatelliteLabel">In this scope's own layout, the words beside the
-/// Brain hub drawn next to it, whose bundles reach this scope's marks. Null draws
-/// no satellite.</param>
-/// <param name="Status">Written beside its name in the All layout where it has no
-/// <paramref name="Count"/> — a ghost's "not registered". Null writes none.</param>
+/// <param name="Regions">Each region's name and count in the scope's own layout; a
+/// region left out is not named.</param>
+/// <param name="SatelliteLabel">The words beside the Brain hub drawn next to this scope in
+/// its own layout; null draws no satellite.</param>
+/// <param name="Status">Written beside its name in the All layout without a
+/// <paramref name="Count"/> — "not registered"; null writes none.</param>
 public sealed record LobesAtlasScope(
     string Key,
     string Label,
@@ -100,10 +84,9 @@ public sealed record LobesAtlasRegionKey(string Scope, string Lobe);
 /// <param name="Lobe"><see cref="Frontal"/>, <see cref="Parietal"/>,
 /// <see cref="Temporal"/>, <see cref="Occipital"/>, <see cref="Cerebellum"/>,
 /// <see cref="Stem"/>, or <see cref="Dust"/> for the faint outline.</param>
-/// <param name="Kind"><see cref="Item"/>, <see cref="Hub"/> or
-/// <see cref="GhostItem"/>: a dot, a ringed hub, or a hollow dashed ring.</param>
-/// <param name="Dashed">A hub drawn with a dashed outer ring — one whose links
-/// cannot be followed here.</param>
+/// <param name="Kind"><see cref="Item"/>, <see cref="Hub"/> or <see cref="GhostItem"/>:
+/// a dot, a ringed hub, or a hollow dashed ring.</param>
+/// <param name="Dashed">A hub whose links cannot be followed here, drawn with a dashed ring.</param>
 public sealed record LobesAtlasMark(
     string Id,
     string Label,

@@ -5,33 +5,15 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Tasks.Features.ReconcileRepositoryIds;
 
 /// <summary>
-/// Brings every entry's <c>repo_ids</c> up to the identity the registry states.
+/// Brings every entry's <c>repo_ids</c> up to the identity the registry states, at startup
+/// and after the workspace root moves; an entry naming a renamed coordinate follows the rename.
 /// <para>
-/// The alias used to be the stored value, so a workspace that predates this
-/// change holds a mixture: aliases from the text path, <c>owner/name</c> from
-/// every pushed entry, and whatever casing somebody typed. This is the one pass
-/// that settles it, run at startup and after the workspace root moves.
-/// </para>
-/// <para>
-/// It is also how a repository rename applied on another install reaches this
-/// one. The registry remembers the coordinate a row used to have, so an entry
-/// still naming it resolves to the row it became — and this pass rewrites the
-/// entry, its issue links included, exactly as the rename itself would have.
-/// Which is why the rewrite goes through <c>TaskItem.RenameRepository</c>
-/// rather than replacing the list: an issue link is filed against a coordinate
-/// too, and a pass that moved the assignment and left the link would leave the
-/// entry half-renamed.
-/// </para>
-/// <para>
-/// No parameters, and no version column or row-rewrite machinery anywhere behind
-/// it. The pass is idempotent by construction, so there is nothing for a version
-/// to gate — and adding one would be the first in this repository and would
-/// contradict ADR 0003's deliberate absence of migration machinery. There is no
-/// markdown rewrite either: <c>content_md</c> holds only the body and the
-/// metadata line is composed from these fields, so migrating the field migrates
-/// the canonical text, the raw-markdown escape hatch and every chip in one write.
+/// Rewrites through <c>TaskItem.RenameRepository</c> so issue links move with the assignment.
+/// Idempotent, so it needs no version column (local ADR 0003); the metadata line is composed
+/// from these fields, so no markdown is rewritten.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/repositories/domain.md#rename-record</remarks>
 public sealed record ReconcileRepositoryIdsCommand();
 
 /// <summary>
@@ -118,42 +100,15 @@ public sealed class ReconcileRepositoryIdsCommandHandler(ITaskRepository entries
     }
 
     /// <summary>
-    /// One stored value, reconciled.
+    /// One stored value, reconciled: a known alias or id answers the registry's own spelling; an
+    /// unknown <c>owner/name</c> is registered as a directory-less repository; anything else, an
+    /// alias-shaped typo, a removed id or an id whose registration failed, stays as written.
     /// <para>
-    /// Rule 1 covers alias-to-id and casing in one step, because resolution
-    /// answers with the registry's own spelling either way. Rule 2 is part 3 of
-    /// the approved scope: an id the registry does not know is auto-registered as
-    /// a directory-less entry, so an assignment that arrived with a synced
-    /// <c>backlog.db</c> becomes an ordinary configured repository rather than an
-    /// unresolvable string. Rule 3 leaves everything else exactly as it is.
-    /// </para>
-    /// <para>
-    /// The shape guard on rule 2 is where ADR 0007's line now sits, and it is
-    /// deliberately narrow. A typo'd <c>repo:xyz</c> is alias-shaped, resolves to
-    /// nothing, and is never registered — the guard that keeps the ADR's sentence
-    /// true is that the ordinary text save never registers at all, so the token
-    /// itself does not introduce a repository. What is left is a hand-typed
-    /// <c>repo:foo/bar</c> naming a repository nobody has: once stored it is
-    /// indistinguishable from an assignment that arrived from another install, and
-    /// it is picked up by the next session rather than by the keystroke.
-    /// </para>
-    /// <para>
-    /// An id somebody removed is not registered, even though it is id-shaped:
-    /// the entries naming it outlive the repository, and registering it would
-    /// undo the removal on every start. It stays on the entry, unresolved.
-    /// </para>
-    /// <para>
-    /// So does an id whose registration failed. The registry could not keep it,
-    /// so a rewrite would point the entry at nothing after a restart; left as
-    /// written, the next start asks again.
-    /// </para>
-    /// <para>
-    /// This does not go through <c>RepositoryIdResolver</c>, and the difference is
-    /// the point: that shared rule either registers everything unrecognised
-    /// (Import) or nothing (the text save), and reconciliation needs a third
-    /// answer that depends on the value's shape.
+    /// Not <c>RepositoryIdResolver</c>: that registers everything unrecognised or nothing, and this
+    /// needs an answer that depends on the value's shape.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.md#removal-record (local ADR 0007)</remarks>
     private string Canonical(string value)
     {
         if (repositories.Resolve(value) is { } known) return known.Id;

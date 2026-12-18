@@ -329,24 +329,9 @@
     public EventCallback<string> OnRename { get; set; }
 
     /// <summary>What the title field currently holds, raised on every keystroke
-    /// while it is open — <c>null</c> once it is closed, committed or not.
-    /// <para>
-    /// Deliberately not <see cref="OnRename"/> again at a faster rate: that one
-    /// stays settle-only for the reasons on its own summary, Escape chief among
-    /// them. This is the same text with none of that weight — nothing here is
-    /// saved, so a host free to lose it the moment editing ends. It exists
-    /// because a task can be named somewhere other than this heading (a row in
-    /// the list this panel opened from, say), and that second place goes stale
-    /// mid-sentence if it only hears about a title once the reader has finished
-    /// typing it.
-    /// </para>
-    /// <para>
-    /// The <c>null</c> is as much the point as the text: a host holding this as
-    /// a display override needs to know when to stop, and "editing just ended"
-    /// is one event whether it ended by Enter, blur, or Escape — a host that
-    /// only heard non-null values would have no way to tell "settled, read the
-    /// real title again" from "still typing, presumably done".
-    /// </para></summary>
+    /// while it is open — <c>null</c> once it is closed, committed or not, so a host
+    /// showing it as a display override knows when to read the real title again.
+    /// Nothing here is saved; <see cref="OnRename"/> stays settle-only.</summary>
     [Parameter]
     public EventCallback<string?> OnRenamePreview { get; set; }
 
@@ -362,15 +347,9 @@
 
     /// <summary>
     /// The status as a control rather than a word, for a product where it can be
-    /// changed from here.
-    /// <para>
-    /// A slot and not a list of options, for the reason <see cref="Filing"/> is one:
-    /// which statuses exist, what they are called and which moves between them are
-    /// legal are all the host's answers. What the panel decides is only that the
-    /// status belongs on the heading line — so a reader who opened a row from a list
-    /// finds the fact where they just read it, rather than further down the panel
-    /// among the things it is filed under.
-    /// </para>
+    /// changed from here, drawn on the heading line where the row showed it. A slot,
+    /// as <see cref="Filing"/> is: which statuses exist and which moves are legal are
+    /// the host's.
     /// </summary>
     [Parameter]
     public RenderFragment? StatusContent { get; set; }
@@ -382,15 +361,8 @@
 
     /// <summary>
     /// What the host can do to the whole task from its heading line — hand it to a
-    /// tool, queue it somewhere — rendered just before the copy button.
-    /// <para>
-    /// The panel's counterpart of <see cref="TaskItem.Actions"/>, in the same
-    /// position: the row puts its host's controls immediately ahead of its copy,
-    /// and so does the heading, so a reader who opened a row finds the control
-    /// beside the copy they just saw. Named for the heading rather than plain
-    /// <c>Actions</c> because <see cref="Footer"/> already holds what acts on the
-    /// task from the bottom of the panel. Unset, nothing is drawn.
-    /// </para>
+    /// tool, queue it somewhere — rendered just before the copy button, where
+    /// <see cref="TaskItem.Actions"/> sits on a row. Unset, nothing is drawn.
     /// </summary>
     [Parameter]
     public RenderFragment? HeaderActions { get; set; }
@@ -404,34 +376,16 @@
 
     /// <summary>
     /// Why the copy is refused for now, or null while it is offered. Set, the
-    /// button stays on the heading line where it always is — the line does not
-    /// shift — but disabled, with this sentence as its tooltip and its
-    /// described-by.
-    /// <para>
-    /// One parameter rather than a flag and a reason, unlike
-    /// <see cref="AllowCopy"/>'s pairing with <see cref="CopyValue"/>: a refusal
-    /// with no reason is the state this exists to rule out, so the reason is the
-    /// switch. What it says is the host's — the panel knows nothing about why a
-    /// task may not be copied.
-    /// </para>
+    /// button stays where it is but disabled, with this host-written sentence as its
+    /// tooltip and its described-by. The reason is the switch, so a refusal always
+    /// has one.
     /// </summary>
     [Parameter]
     public string? CopyDisabledReason { get; set; }
 
     /// <summary>
-    /// What the copy button hands over, verbatim.
-    /// <para>
-    /// Required rather than derived, and that is the difference between this
-    /// component and a row. A row is given its title and its body as text, so it
-    /// can always answer for itself; the panel's body is a
-    /// <see cref="Body"/> slot, which may be a list of steps, a page of markdown
-    /// or a form, and there is no reading it back. The surface that rendered the
-    /// body is the only thing that knows what the task says.
-    /// </para>
-    /// <para>
-    /// Null or blank leaves the button off entirely, rather than offering a copy
-    /// of nothing.
-    /// </para>
+    /// What the copy button hands over, verbatim; null or blank leaves the button off.
+    /// Given rather than derived, because the <see cref="Body"/> slot cannot be read back.
     /// </summary>
     [Parameter]
     public string? CopyValue { get; set; }
@@ -461,15 +415,8 @@
 
     /// <summary>
     /// What kind of thing it is and where it is filed — the badges, selectors and
-    /// links a product puts on a task.
-    /// <para>
-    /// A slot rather than parameters, because every one of those is the host's
-    /// vocabulary: which statuses there are, whether a task belongs to a
-    /// repository, what an issue link looks like. A panel that took a status
-    /// <em>list</em> would be a panel that had answered a question this library
-    /// does not get to answer — which is why <see cref="Status"/> is one already
-    /// formatted word and not a picker.
-    /// </para>
+    /// links a product puts on a task. A slot, because all of it is the host's
+    /// vocabulary.
     /// </summary>
     [Parameter]
     public RenderFragment? Filing { get; set; }
@@ -493,35 +440,20 @@
 
     /// <summary>
     /// What acts on the whole task rather than on one field of it — close it,
-    /// delete it, show where it is stored.
-    /// <para>
-    /// Last, and that is the whole of what this slot decides. These controls have
-    /// to be somewhere, and every other place puts them between the reader and the
-    /// body: above it they push the part with no natural height further down on
-    /// every task, and beside the heading they sit next to the one control that
-    /// looks like them and does the opposite.
-    /// </para>
+    /// delete it, show where it is stored — drawn last, so it never sits between the
+    /// reader and the body.
     /// </summary>
     [Parameter]
     public RenderFragment? Footer { get; set; }
 
     /// <summary>
     /// The reader tabbed backward off the front of the panel: the way back out of
-    /// a panel a host tabbed them into.
-    /// <para>
-    /// Raised from the panel's <em>first</em> control only — the circle when there
-    /// is one, the title when there is not. Raising it from the title as well would
-    /// put the circle behind a Shift+Tab that no longer goes there, which is the
-    /// same bargain <see cref="TaskItem.OnTabBackward"/> refuses for a row.
-    /// </para>
-    /// <para>
-    /// Nothing is prevented, for the reason a row gives: Blazor resolves
-    /// <c>preventDefault</c> when the component renders rather than when the key
-    /// arrives, so suppressing Shift+Tab here would suppress Tab and Enter with it.
-    /// The browser's own move still happens, and the focus a host sets afterwards
-    /// is the one that lasts.
-    /// </para>
+    /// a panel a host tabbed them into. Raised from the <em>first</em> control only —
+    /// the circle when there is one, the title when there is not — as
+    /// <see cref="TaskItem.OnTabBackward"/> is for a row.
     /// </summary>
+    /// <remarks>Nothing is prevented: Blazor resolves <c>preventDefault</c> at render, so
+    /// suppressing Shift+Tab would suppress Tab and Enter with it; the host's focus lasts.</remarks>
     [Parameter]
     public EventCallback OnTabBackward { get; set; }
 
@@ -596,33 +528,11 @@
 
     /// <summary>
     /// Opens the title field and takes the caret, the way clicking the heading
-    /// does.
-    /// <para>
-    /// The counterpart to <see cref="FocusFirstAsync"/> for the one case where the
-    /// front of the panel is the wrong place to arrive: a task that has just been
-    /// created has no title yet, and <see cref="FirstControlId"/> is the circle
-    /// whenever there is one — so a host that opened a panel on a new task and
-    /// asked it to focus itself would put the caret on "mark this done".
-    /// </para>
-    /// <para>
-    /// A method here rather than a title input in the host, for the reason the
-    /// whole of this library exists: a second field over the same heading would be
-    /// a second thing to keep accessible, and this one already knows that Enter
-    /// settles it, Escape abandons it, leaving commits, and an unchanged title
-    /// raises nothing.
-    /// </para>
-    /// <para>
-    /// Does nothing when nobody is listening for <see cref="OnRename"/>. A title
-    /// that cannot be renamed has no field to open, and opening one anyway would be
-    /// a caret in a control whose result goes nowhere.
-    /// </para>
-    /// <para>
-    /// Asked while the field is already open, it takes the caret again and keeps
-    /// what was typed. The field can be open with the caret elsewhere — it left
-    /// without a blur reaching the panel — and doing nothing then left every later
-    /// "+ New entry" with no caret at all.
-    /// </para>
+    /// does — for a new task, where <see cref="FocusFirstAsync"/> would land on the
+    /// circle. Does nothing when nobody listens for <see cref="OnRename"/>.
     /// </summary>
+    /// <remarks>Asked while the field is open, it takes the caret again and keeps what was
+    /// typed: the caret can have left without a blur reaching the panel.</remarks>
     public Task EditTitleAsync()
     {
         if (!CanRename) return Task.CompletedTask;
@@ -678,33 +588,13 @@
     }
 
     /// <summary>
-    /// The heading's keys, and the boundary they stop at.
-    /// <para>
-    /// Escape here means "abandon this title", and it means nothing else. The
-    /// heading stops the key climbing while the field is open — the
-    /// <c>@onkeydown:stopPropagation</c> gated on <c>_editing</c> in the markup
-    /// above — for the reason <c>TaskItem</c>'s rename and <c>TaskListView</c>'s
-    /// composer do the same: a host whose own Escape closes something would
-    /// otherwise take that decision out of the same press that abandoned a title.
-    /// This field is the case that matters most, because the one real host that
-    /// draws it puts the panel inside a region whose Escape closes the pane — so
-    /// without the boundary, backing out of a retitle closed the pane on top of it.
-    /// </para>
-    /// <para>
-    /// The field closing itself does not contain the key and never did. A browser
-    /// fixes an event's path before the first handler runs, so an element removed
-    /// while the key is being handled is still on the path the key climbs; the
-    /// handlers above it are reached either way. Measured, not assumed:
-    /// <c>TaskPanelTests.Escape_in_the_headings_field_stops_at_the_heading</c>
-    /// dispatches into a host that counts keys, and it fails without the boundary.
-    /// </para>
-    /// <para>
-    /// Gated rather than permanent, because the closed heading is a button whose
-    /// keys are the host's: Escape on it is a reader asking to leave the surface
-    /// the panel is in, and Shift+Tab off it is <see cref="OnTabBackward"/>. The
-    /// same split <c>TaskItem</c> draws between a row's line and the field over it.
-    /// </para>
+    /// The heading's keys. While the field is open, the markup's
+    /// <c>@onkeydown:stopPropagation</c> gated on <c>_editing</c> stops Escape at the
+    /// heading; closed, the heading's keys are the host's.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/interaction-guidelines.md#task-rows (Escape belongs to
+    /// the innermost draft). Proved by
+    /// <c>TaskPanelTests.Escape_in_the_headings_field_stops_at_the_heading</c>.</remarks>
     private async Task OnRenameKeyAsync(KeyboardEventArgs e)
     {
         if (e.Key == "Escape")

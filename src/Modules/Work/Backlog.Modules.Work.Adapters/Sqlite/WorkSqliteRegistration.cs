@@ -18,20 +18,14 @@ public static class WorkSqliteRegistration
 
     /// <summary>
     /// Registers the task repository and the roadmap plan, each a singleton rooted at
-    /// <paramref name="rootDirectory"/>, their tables' bootstrap, and the journalled kinds
-    /// the change journal reads and restores them through.
-    /// <para>
-    /// The task repository takes the module's change signal lazily, through
-    /// <c>GetService</c>, so whether <c>AddTasksModule()</c> comes before or after this
-    /// call does not matter. The signal is what lets the sync loop push an edit seconds
-    /// after it is saved rather than on its five-minute tick.
-    /// </para>
-    /// <para>
-    /// One instance behind every port the roadmap row answers: it is both the plan the
-    /// module loads and the document that travels to the person's other devices (local
-    /// ADR 0018), so the two ports can never follow two different roots.
-    /// </para>
+    /// <paramref name="rootDirectory"/>, their tables' bootstrap, and the journalled kinds the change
+    /// journal reads and restores them through.
     /// </summary>
+    /// <remarks>
+    /// The change signal is taken lazily through <c>GetService</c>, so registration order with
+    /// <c>AddTasksModule()</c> does not matter. One plan instance answers every roadmap port, so the
+    /// plan the module loads and the replica (local ADR 0018) never follow two roots.
+    /// </remarks>
     public static IServiceCollection AddWorkSqlite(this IServiceCollection services, Func<IServiceProvider, string> rootDirectory)
     {
         ArgumentNullException.ThrowIfNull(services);

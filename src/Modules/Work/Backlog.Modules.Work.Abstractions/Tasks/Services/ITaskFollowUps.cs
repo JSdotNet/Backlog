@@ -47,18 +47,13 @@ public sealed record TaskFollowUpRequest(GatedEntry Gated, string Text, Guid Not
 public interface ITaskFollowUps
 {
     /// <summary>
-    /// Files the follow-up: a <c>ready</c> prompt <c>after:</c> the gated entry, with its
-    /// plan tag and repositories, no <c>import_plan_id</c>, titled "Follow-up: " and the
-    /// gated entry's title, the words as its body.
-    /// <para>
-    /// Idempotent on <see cref="TaskFollowUpRequest.NotificationId"/>: a second call answers
-    /// the follow-up already filed for it and files nothing. Fails with
-    /// <see cref="ErrorType.NotFound"/> when no live entry matches
-    /// <see cref="TaskFollowUpRequest.Gated"/>, and with <see cref="ErrorType.Validation"/>
-    /// for empty words or a gated entry named neither way. A store that cannot be reached
-    /// throws, so the caller's delivery is retried.
-    /// </para>
+    /// Files the follow-up <c>after:</c> the gated entry, titled "Follow-up: " and its title,
+    /// once per <see cref="TaskFollowUpRequest.NotificationId"/>: a repeat answers the one filed.
+    /// Fails with <see cref="ErrorType.NotFound"/> when no live entry matches
+    /// <see cref="TaskFollowUpRequest.Gated"/>, and with <see cref="ErrorType.Validation"/> for
+    /// empty words or a gated entry named neither way; an unreachable store throws.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-follow-up-is-filed-once-after-the-gated-entry</remarks>
     /// <returns>The follow-up's id — the existing one on a repeat.</returns>
     Task<Result<Guid>> FileAfterAsync(TaskFollowUpRequest request, CancellationToken cancellationToken = default);
 }

@@ -8,21 +8,11 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// <summary>
 /// A note a person left on one changed line of a session's diff, kept as one of Backlog's private
 /// notes (<see cref="IDevbookAnnotationStore"/>) so the session reads it with
-/// <c>list_annotations</c> rather than from a clipboard.
-/// <para>
-/// The herdr Changes mod posts it through the listener's <c>/change-notes</c> route under its
-/// Herdr mods grant (local ADR 0058 §4). A note is keyed as every other remark is — repository
-/// alias, repository-relative path, block index — with the changed file's path where a chapter's
-/// would be and the line number as the block. So <c>list_annotations</c> with that path answers
-/// it, <c>resolve_annotation</c> marks it handled, and it replicates to the person's other devices
-/// as any remark does. It is left on the branch the repository's remarks are kept under
-/// (<see cref="IDevbookFolderSource.RemarkBranch"/>), the one <c>list_annotations</c> reads.
-/// </para>
-/// <para>
-/// The line it is about is quoted above the person's words, so the session reads the code the note
-/// was left on even after the file moved on; a removed line says so, since its number is the old
-/// file's.
-/// </para>
+/// <c>list_annotations</c> rather than from a clipboard. Posted on <c>/change-notes</c> under
+/// the Herdr mods grant (local ADR 0058 §4), keyed as a remark with the changed file's path and
+/// the line number as the block, on <see cref="IDevbookFolderSource.RemarkBranch"/>. The line
+/// is quoted above the person's words, so the session reads the code even after the file
+/// changed; a removed line says so, since its number counts in the file before the change.
 /// </summary>
 public static class ChangeNotes
 {

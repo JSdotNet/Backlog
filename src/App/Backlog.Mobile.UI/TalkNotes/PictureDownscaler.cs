@@ -5,14 +5,9 @@ namespace Backlog.Mobile.UI.TalkNotes;
 /// <summary>
 /// Makes a slide photo small enough to send from a conference hall: the longest
 /// edge at most <see cref="LongestEdge"/> pixels, re-encoded as JPEG, every EXIF
-/// field dropped but the orientation.
-/// <para>
-/// A twelve-megapixel photo is four or five megabytes and says nothing more
-/// about a slide than a 1600-pixel one does; the uploads it would cost are the
-/// ones a hall's shared Wi-Fi drops. The person can keep a note's pictures as
-/// taken with its "send originals" switch, which skips this entirely.
-/// </para>
+/// field dropped but the orientation. A note's "send originals" switch skips it.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-a-picture-leaves-the-phone-small-and-without-its-location</remarks>
 public static class PictureDownscaler
 {
     /// <summary>The longest edge a downscaled picture has.</summary>

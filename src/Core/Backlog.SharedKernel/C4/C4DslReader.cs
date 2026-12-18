@@ -18,16 +18,11 @@ public enum C4IdMode
 
     /// <summary>
     /// The reading devbook's <c>c4.mjs</c> makes, whose identifiers are the
-    /// reference graph's node ids: an unnamed element is <c>~slug</c> (inside an
-    /// element, <c>parent.~slug</c>; a repeat gets <c>-2</c>, <c>-3</c>), a
-    /// deployment element under <c>!identifiers hierarchical</c> takes its
-    /// environment's identifier as its prefix, and an element declared where
-    /// <c>c4.mjs</c> does not allow it — a container outside a system, a group
-    /// inside a person — is not declared. A view's <see cref="C4View.Key"/> is the
-    /// key as written (empty when it has none) and its <see cref="C4View.Title"/>
-    /// only what a <c>title</c> statement says; an instance takes its target's name,
-    /// or its own identifier when the target does not resolve. The lexer reads
-    /// comments the way <c>c4.mjs</c> does too (<see cref="C4DslLexer"/>).
+    /// reference graph's node ids: an unnamed element is <c>~slug</c> (nested,
+    /// <c>parent.~slug</c>; a repeat gets <c>-2</c>), and an element <c>c4.mjs</c>
+    /// does not allow where it stands is not declared. A view's
+    /// <see cref="C4View.Key"/> is the key as written (empty when none) and its
+    /// <see cref="C4View.Title"/> only what a <c>title</c> statement says.
     /// </summary>
     Generator
 }
@@ -123,30 +118,11 @@ public static class C4ImageSource
 
 /// <summary>
 /// Reads the subset of Structurizr DSL that c4hero writes, and the reading
-/// devbook's <c>c4.mjs</c> makes of the same file (<see cref="C4IdMode"/>).
-/// <para>
-/// This is a second implementation of a dialect whose first implementation is
-/// c4hero's TypeScript parser, in another repository, where no test here can see
-/// it. <c>.devbook/arc42/adr/0004</c> names that shape of duplication as a drift hazard and
-/// it applies in full, so two things are true of this reader by construction.
-/// </para>
-/// <para>
-/// It is specified against c4hero's own conformance fixture rather than against
-/// the language reference — the fixture is what c4hero demonstrably round-trips,
-/// and the reference describes a superset nobody here writes.
-/// </para>
-/// <para>
-/// And it never guesses. Every construct outside the supported subset becomes a
-/// <see cref="C4Problem"/> naming the keyword and its line, and parsing continues.
-/// Refusing the file would be the safer-looking choice and the worse one: the
-/// failure that matters is not an unreadable workspace, it is a readable one that
-/// draws a picture quietly missing whatever could not be parsed.
-/// </para>
-/// <para>
-/// <c>!include</c> is expanded here, on tokens and before parsing, so every token
-/// keeps its own file and line; the caller's <see cref="C4IncludeResolver"/>
-/// decides which files may be read.
-/// </para>
+/// devbook's <c>c4.mjs</c> makes of the same file (<see cref="C4IdMode"/>). Every
+/// construct outside the subset becomes a <see cref="C4Problem"/> and parsing continues
+/// (.devbook/tech/tooling.md#c4hero). <c>!include</c> is expanded on tokens, so each
+/// keeps its own file and line; the caller's <see cref="C4IncludeResolver"/> decides
+/// which files may be read.
 /// </summary>
 public static class C4DslReader
 {

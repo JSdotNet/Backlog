@@ -13,26 +13,15 @@ using ModelContextProtocol.Server;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// Names the change set an MCP write runs under (local ADR 0071 §3): actor agent, the caller
-/// the request's principal names (<see cref="McpScopePolicies.CallerOf"/>) — a grant by its
-/// name and id, <c>unauthenticated</c>, or the host's own caller — the session its
-/// <c>sessionId</c> argument names, and the correlation id of the audit record of the call that
-/// opened it.
-/// <para>
-/// <b>Inside the audit filter</b>, so the correlation id it reads is the one that call's
-/// record carries, and last, after every check, so a call a filter refuses opens no change
-/// set. One the tool itself refuses has already opened or joined it. A
-/// read-only tool runs with none, and so does every call in a host that composes no
-/// <see cref="McpChangeSets"/>.
-/// </para>
-/// <para>
-/// <b>Grouping is <see cref="McpChangeSets"/>'</b>: a write joins the change set of the
-/// previous one from the same caller and session — or, with no session id, the same caller —
-/// when it comes within thirty minutes of it. The first write names it: its tool and its
-/// target, the entry's title when the target is an entry, e.g.
-/// <c>transition on Ship the journal</c>.
-/// </para>
+/// Names the change set an MCP write runs under: actor agent, the caller
+/// (<see cref="McpScopePolicies.CallerOf"/>), the session its <c>sessionId</c> argument names, and
+/// the correlation id of the opening call's audit record. Grouping is <see cref="McpChangeSets"/>'.
+/// A read-only tool, or a host without <see cref="McpChangeSets"/>, runs with none.
 /// </summary>
+/// <remarks>
+/// Decision: local ADR 0071 §3. Inside the audit filter for its correlation id, and last, so a
+/// call a filter refuses opens no change set.
+/// </remarks>
 public static class McpChangeSetFilter
 {
     /// <summary>The argument a write tool takes the caller's session id in.</summary>

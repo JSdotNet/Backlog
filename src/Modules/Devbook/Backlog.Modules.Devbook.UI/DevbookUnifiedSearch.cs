@@ -7,18 +7,9 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// One question asked of the Brain and every configured repository's devbook at
-/// once (<c>.devbook/domain/devbook/features.md#unified-search</c>).
-/// <para>
-/// Each source is searched in its own database through the port one devbook
-/// already answers through — <see cref="IDevbookSearch"/>, by words — so nothing
-/// here opens SQLite or learns where a database lives. What this adds is the
-/// asking of several and the putting together, which <see cref="DevbookSearchMerge"/>
-/// does.
-/// </para>
-/// <para>
-/// Words are the only tier: no question is embedded (local ADR 0004, as amended
-/// by local ADR 0083). They answer synchronously, on the keystroke that asked.
-/// </para>
+/// once (<c>.devbook/domain/devbook/features.md#unified-search</c>), each through its own
+/// <see cref="IDevbookSearch"/> and merged by <see cref="DevbookSearchMerge"/>. Words only,
+/// synchronously on the keystroke (local ADR 0083).
 /// </summary>
 public sealed class DevbookUnifiedSearch
 {
@@ -97,8 +88,7 @@ public sealed class DevbookUnifiedSearch
     /// (<paramref name="only"/> null), or the one source a chip names.
     /// Synchronous, so the panel draws it on the keystroke that asked.
     /// <paramref name="brainFilter"/> narrows the Brain's group to the notes it
-    /// keeps, by path — the life lens, while the pane shows the Brain (local ADR
-    /// 0076 §1); null keeps every note.
+    /// keeps, by path — the life lens, while the pane shows the Brain (<c>.devbook/domain/brain/features.md#life-lens</c>); null keeps every note.
     /// </summary>
     public IReadOnlyList<DevbookSearchGroup> Search(string? query, DevbookSearchSource? only, int limit, Func<string, bool>? brainFilter = null) =>
         DevbookSearchMerge.Group(Words(query, only, limit, brainFilter));

@@ -1,16 +1,11 @@
 namespace Backlog.Modules.Work.Plans.DomainModels;
 
 /// <summary>
-/// One end of a dependency, whichever kind of thing it is: an id, what it is
-/// called, the day it opens, the day it closes, and what it waits for.
-/// <para>
-/// This exists so the graph questions can be asked once instead of twice. An item
-/// opens and closes on the two ends of its window; a milestone opens and closes on
-/// the single day it falls. Every rule about waiting is the same for both after
-/// that, and a common base class on the entities themselves would have implied a
-/// shared lifecycle they do not have.
-/// </para>
+/// One end of a dependency, item or milestone: an id, what it is called, the day it
+/// opens, the day it closes, and what it waits for.
 /// </summary>
+/// <remarks>A value both kinds map to, so the graph questions are asked once; a shared
+/// base class would imply a shared lifecycle they do not have.</remarks>
 /// <param name="Opens">The first day the thing occupies.</param>
 /// <param name="Closes">The last day it occupies — the same day as
 /// <paramref name="Opens"/> for a milestone, which has no duration.</param>

@@ -12,15 +12,9 @@ namespace Backlog.Modules.Inbox.Features.Related;
 public sealed record RelatedQuery(Guid Id);
 
 /// <summary>
-/// Reads the item, every other item, and the backlog's tasks, and hands them to
-/// <see cref="RelationFinder"/>. Asked for every item, decided ones included —
-/// an archived item still has a duplicate, and a routed one its tasks.
-/// <para>
-/// The task port is optional, like the tag source is for suggestions: a host
-/// without it still gets the items that relate, and no tasks. The open tasks it
-/// reads are handed back too, as what "Link to task…" offers after the related
-/// ones.
-/// </para>
+/// Reads the item, every other item, and the backlog's tasks, and hands them to <see cref="RelationFinder"/>
+/// (.devbook/domain/inbox/features.md#related-items-and-tasks); decided items are included. The task port is
+/// optional; the open tasks it reads are handed back too, as what "Link to task…" offers after the related ones.
 /// </summary>
 public sealed class RelatedQueryHandler(
     IInboxItemRepository items,

@@ -4,8 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The life lens on the Brain mode of the Devbook pane (local ADR 0076 §1,
-/// <c>.devbook/domain/brain/features.md#life-lens</c>): All / Work / Personal at the
+/// The life lens on the Brain mode of the Devbook pane (<c>.devbook/domain/brain/features.md#life-lens</c>): All / Work / Personal at the
 /// right of the tab strip, in words, one choice; Work and Personal list only the
 /// notes of that life in every tab, a note with no life only under All, and the
 /// choice is kept through the device's port rather than in the Brain folder.

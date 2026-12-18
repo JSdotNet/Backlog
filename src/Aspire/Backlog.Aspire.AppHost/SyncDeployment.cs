@@ -5,32 +5,13 @@ namespace Backlog.Aspire.AppHost;
 /// <summary>
 /// What the sync service needs once it is deployed, modelled in the AppHost (org ADR 0002):
 /// its settings and secrets as AppHost parameters, its Application Insights component, and
-/// the alert that watches that component for exceptions.
-/// <para>
-/// Publish mode only. A Development run needs none of it: the service mints a throwaway
-/// signing key, enrols a device without the owner's sign-in, and defaults the connector's
-/// issuer to its own endpoint, which <c>Program.cs</c> sets. A run-mode parameter with no
-/// value holds its resource until someone types one into the dashboard, so declaring these
-/// in run mode would stop every unattended <c>aspire start</c> on a question nobody is there
-/// to answer.
-/// </para>
-/// <para>
-/// The values come per environment from the AppHost's configuration under
-/// <c>Parameters:&lt;name&gt;</c>, set with <c>aspire secret set --environment</c> for the
-/// secrets. The required ones have no default, so a publish without them fails rather than
-/// deploying a service that refuses to start. The two secrets kept in Key Vault — the token
-/// signing key and the GitHub OAuth client secret — are not parameters: the service reads
-/// them with its managed identity (local ADR 0058), and a managed identity beats a secret
-/// wherever the target takes one. The Notification Hubs connection strings are parameters
-/// because that service takes no managed identity (local ADR 0039 §5).
-/// </para>
-/// <para>
-/// <c>infra/sync/main.bicep</c> and <c>azd</c> still provision and deploy the service; this
-/// model is what <c>aspire publish</c> generates once the deployment moves onto it, and the
-/// two name the same settings. Each parameter's comment names the Bicep parameter or
-/// setting it stands for.
-/// </para>
+/// the alert that watches that component for exceptions. Values come per environment from
+/// <c>Parameters:&lt;name&gt;</c>, each naming the <c>infra/sync/main.bicep</c> setting it stands for;
+/// the required ones have no default, so a publish without them fails.
+/// <para>Publish mode only: a valueless run-mode parameter would hold every unattended
+/// <c>aspire start</c> on a dashboard prompt.</para>
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §5</remarks>
 internal static class SyncDeployment
 {
     /// <summary>The Bicep template of the exception alert, beside this file.</summary>

@@ -22,16 +22,10 @@ public static class SqliteSchema
 
     /// <summary>Creates the database folder and file if they are not there yet,
     /// sets WAL, and brings <paramref name="schema"/> up to date before handing
-    /// the connection back — disposing it if any of that fails.
-    /// <para>
-    /// Called on the way into every operation, but the setup itself runs only
-    /// when the file's stamp for this owner is not this build's fingerprint: one
-    /// indexed read instead of the DDL, the column probes and the seeding
-    /// <c>UPDATE</c>s on every open. The stamp lives in the file rather than in
-    /// this process, which is what keeps it right when somebody moves or deletes
-    /// the file underneath a running app — a new or replaced file has no stamp,
-    /// reads as never set up, and gets the setup again.
-    /// </para></summary>
+    /// the connection back — disposing it if any of that fails. The setup runs only
+    /// when the file's stamp for this owner is not this build's fingerprint.</summary>
+    /// <remarks>The stamp lives in the file, not the process, so a file moved, deleted
+    /// or replaced under a running app has no stamp and is set up again.</remarks>
     public static async Task<SqliteConnection> OpenAsync(
         string databasePath,
         SqliteSchemaDefinition schema,
@@ -187,13 +181,11 @@ public static class SqliteSchema
         await stamp.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Copies the rows of a table a build before a rename wrote into the table
-    /// under its new name, when the file still has the old one (local ADR 0073 §10). A row
-    /// the new table already holds is kept as it is, so the copy is idempotent. It runs only
-    /// inside a setup, and a setup runs only while the owner's stamp is missing or stale, so
-    /// the copy happens once: a row an older build writes into the old table afterwards is
-    /// not carried over and stays where it was written. The old table
-    /// stays in the file, unread: local ADR 0006 adds and never drops.</summary>
+    /// <summary>Copies the rows of a table under its prior name into the table under its
+    /// new name, when the file still has the prior one (local ADR 0073 §10). A row the new
+    /// table already holds is kept as it is, so the copy is idempotent. It runs only inside a
+    /// setup, so once: a row written to the prior table afterwards stays where it was
+    /// written, and that table stays in the file, unread (local ADR 0006).</summary>
     private static async Task CopyRenamedAsync(
         SqliteConnection connection,
         SqliteRenamedTable renamed,
@@ -294,7 +286,7 @@ public sealed class SqliteSchemaDefinition
     /// rewrites of a retired value, an index over an added column — run after them,
     /// in order. Each idempotent by construction (local ADR 0006).</param>
     /// <param name="renamedTables">Tables the DDL creates under a new name, whose rows
-    /// are copied over from the old name right after it.</param>
+    /// are copied over from the prior name right after it.</param>
     public SqliteSchemaDefinition(
         string owner,
         string ddl,

@@ -7,35 +7,11 @@ namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
 /// When the agents on this machine were actually producing, read out of the bodies of
-/// the transcripts <see cref="LocalAgentSessionSource"/> only ever stats.
-/// <para>
-/// The expensive half of the pair, and separate from it on purpose — see
-/// <see cref="IAgentActivitySource"/> for why that is two ports rather than a flag.
-/// Everything about the shape of this class is the same as its cheap sibling's: two
-/// readers asked independently, their failures collected rather than thrown, every
-/// record stamped with this machine's identity because a session found here ran here.
-/// </para>
-/// <para>
-/// <b>The clock never decides a figure.</b> The horizon arrives as a parameter, which
-/// keeps "how far back" a decision the caller states rather than one buried here, and
-/// every instant in the answer is one a file recorded. The <see cref="TimeProvider"/> is
-/// asked one thing only: whether a file's write time is far enough behind the read that
-/// the file is no longer being written — which decides what may be remembered, never
-/// what is answered.
-/// </para>
-/// <para>
-/// <b>It remembers what it read.</b> One instance serves every consumer for the app's
-/// lifetime, and it keeps what each file was found to hold, by path, so a refresh opens
-/// only the files that moved and reads only what was appended to them; see
-/// <see cref="EntryOf"/>. The memory is safe to share: a read only ever replaces an
-/// entry with the same file read again, and one that loses a race repeats work rather
-/// than spoiling it.
-/// </para>
-/// <para>
-/// The cache is optional and used through a null-conditional, on
-/// <c>GitHubActivityClient</c>'s precedent: it is an optimisation, and a host that
-/// composed none still gets the same figures, slowly.
-/// </para>
+/// the transcripts <see cref="LocalAgentSessionSource"/> only ever stats; see
+/// <see cref="IAgentActivitySource"/> for why that is two ports. The horizon is a parameter
+/// and every instant answered is one a file recorded; the <see cref="TimeProvider"/> only
+/// decides whether a file is settled enough to remember. One instance keeps what each file
+/// held, by path, for the app's lifetime (see <see cref="EntryOf"/>); the disk cache is optional.
 /// </summary>
 // Not a settings store: it reads files other tools write, so JsonFileStore<T> does not apply.
 internal sealed class LocalAgentActivitySource : IAgentActivitySource
@@ -211,29 +187,9 @@ internal sealed class LocalAgentActivitySource : IAgentActivitySource
     /// files those are, from the same place the session rule lives.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Everything expensive about this read is inherited rather than restated. The same
-    /// mtime skip keeps 1,146 extra files bounded by not opening them, the same cache
-    /// entry means a finished sidechain is parsed once ever, and the same whole-file fold
-    /// before clipping is what keeps moving the period control a derivation. A separate
-    /// path here would be a second copy of all three, free to lose any of them quietly.
-    /// </para>
-    /// <para>
-    /// <see cref="ClaudeTranscriptEvents"/> is reused unchanged, and that is
-    /// checked rather than assumed: the only line types a sidechain file holds are
-    /// <c>user</c>, <c>assistant</c> and <c>attachment</c>, which is exactly the closed
-    /// list that reader admits.
-    /// </para>
-    /// <para>
-    /// The fold's waits are dropped here, the way the grid drops the open sweep's totals.
-    /// The cache may hold them — they are an output of a shared fold — but the contract
-    /// may not, because a list of waits on a subagent would be a published claim that one
-    /// can wait, and no sidechain on any profile carries the field that would evidence it.
-    /// </para>
-    /// <para>
-    /// The human turns are dropped here too. A subagent is the agent's work, never the
-    /// person's turn, so it starts no working stretch (ADR 0019 §6).
-    /// </para>
+    /// Read through <see cref="EntryOf"/> and <see cref="ClaudeTranscriptEvents"/> unchanged.
+    /// Waits are dropped, since no sidechain evidences one; human turns are dropped, since a
+    /// subagent is never the person's turn (local ADR 0019 §6).
     /// </remarks>
     private async Task<IReadOnlyList<SubagentActivity>> ReadClaudeSubagentsAsync(
         Walk walk,
@@ -363,40 +319,10 @@ internal sealed class LocalAgentActivitySource : IAgentActivitySource
     /// <summary>
     /// One file's whole-file fold, or null when it was skipped or could not be read.
     /// <para>
-    /// The mtime test is what makes a twelve-week read bounded rather than all-time, and
-    /// it is safe because a file's last write is its last event's own upper bound: a
-    /// transcript nobody has touched since before the horizon cannot hold an event
-    /// inside it. Skipped without being opened, which is the whole saving.
-    /// </para>
-    /// <para>
-    /// The read is guarded per file, for the reason the session readers state at their
-    /// own: the agent is appending to these while this runs, and an IOException let out
-    /// of here would cost every record of that agent and report the agent as unreadable
-    /// into the bargain. One record is the proportionate answer to one locked file.
-    /// </para>
-    /// <para>
-    /// Whole-file and unclipped, which is what lets both callers share it. A session and
-    /// an agent it spawned differ in what they build out of the fold and in nothing before
-    /// it, so the mtime skip, the cache and the guard have one home rather than two free
-    /// to drift — and the second read inherits every one of them by construction.
-    /// </para>
-    /// <para>
-    /// Past the mtime skip, a file costs what it costs once rather than on every read,
-    /// three ways, in the order and on the rules
-    /// <see cref="ResumableFileMemory{TFold, TValue}"/> keeps for both readers of these
-    /// files: in memory, at the same length and write time; from where the last read
-    /// stopped, for the files written in the last day, so the transcript being written to
-    /// right now — the file whose figure must not be stale, and which misses every other
-    /// way — costs what was appended, its runs folded again over every event it holds;
-    /// and on disk, when a host composes an <see cref="IAgentActivityCache"/>, which is
-    /// what survives a restart.
-    /// </para>
-    /// <para>
-    /// The length is part of the memory's key though the disk's has none: two writes in
-    /// one tick of the file system's clock are told apart by it. It is also why only a
-    /// pass over a settled file that read every line of it is written to disk — keyed on
-    /// the write time alone, a pass that stopped in front of half a line would be
-    /// remembered as the whole file.
+    /// A file last written before the horizon is skipped unopened: its last write bounds its
+    /// last event. The read is guarded per file, so one locked file costs one record, not
+    /// the agent. Past the skip, <see cref="ResumableFileMemory{TFold, TValue}"/> and
+    /// <see cref="IAgentActivityCache"/> pay for a file once rather than on every read.
     /// </para>
     /// </summary>
     private async Task<AgentActivityEntry?> EntryOf(
@@ -418,14 +344,8 @@ internal sealed class LocalAgentActivitySource : IAgentActivitySource
 
     /// <summary>
     /// What a file's events come to: the runs and waits the fold finds in them, and the
-    /// refusals and human turns lifted off them.
-    /// <para>
-    /// Whole-file, before any horizon is applied, because the horizon moves and the file
-    /// does not: the twelve-week read and the four-week one share entries and only the
-    /// clipping differs. The hits are lifted off the events here rather than inside the
-    /// fold, which never looks at them: sorted, so the list is ascending whatever order
-    /// the file recorded them in.
-    /// </para>
+    /// refusals and human turns lifted off them, sorted ascending. Whole-file, before any
+    /// horizon, so reads over different horizons share one entry.
     /// </summary>
     private static AgentActivityEntry Folded(IReadOnlyList<ActivityEvent> events)
     {

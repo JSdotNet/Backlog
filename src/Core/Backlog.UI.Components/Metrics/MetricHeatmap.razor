@@ -167,78 +167,35 @@
 
     /// <summary>
     /// A second sentence for one cell, keyed the way the grid already matches cells:
-    /// the row's name and the column's label.
-    /// <para>
-    /// It goes to the title <em>and</em> to the visually-hidden text, on the same
-    /// reasoning the figure itself does — the shade is a bucket of four and the text is
-    /// the reading, so a caller with more to say about a cell than one number must be
-    /// able to say it to a screen reader too, not only to a pointer.
-    /// </para>
-    /// <para>
-    /// Two strings rather than the <see cref="MetricSeries"/> and the point: the caller
-    /// already knows what it put in the grid, and handing it this component's own model
-    /// back would make its lambda depend on how rows are stored here.
-    /// </para>
+    /// the row's name and the column's label. It goes to the title and to the
+    /// visually-hidden text, so a screen reader hears it too. Two strings, so the caller's
+    /// lambda does not depend on how rows are stored here.
     /// </summary>
     [Parameter]
     public Func<string, string, string?>? CellDetail { get; set; }
 
     /// <summary>
-    /// Prints each cell's figure inside the cell as well as shading it.
-    /// <para>
-    /// Off by default, and that default is the honest one for what this component was
-    /// built for: a ramp of four steps against hundreds of distinct readings, where the
-    /// numbers would be unreadable at the size a cell has to be to fit twenty-six of them
-    /// across. Turn it on for the grid that is the exception — few columns, or readings
-    /// that are small whole numbers — where the shade answers "which cells" and the digit
-    /// answers "how many" without a pointer.
-    /// </para>
-    /// <para>
-    /// Neither a zero nor a cell with no reading prints anything, for two different
-    /// reasons that land on the same answer. A missing cell has no figure to print — not
-    /// reported is not none, which <c>--missing</c> already draws. A zero has one, and it
-    /// is the track's job: this component's whole position on zero is that it is drawn
-    /// rather than shaded, and a grid where most hours are quiet would otherwise print a
-    /// hundred noughts over the dozen figures somebody turned this on to read.
-    /// </para>
-    /// <para>
-    /// Both still reach a screen reader, and both are still in the title. What is
-    /// suppressed is ink, not information.
-    /// </para>
+    /// Prints each cell's figure inside the cell as well as shading it. Off by default,
+    /// since a four-step ramp over many narrow cells is unreadable as digits; on for a
+    /// grid of few columns or small whole numbers. A zero (the track says it) and a missing
+    /// cell (<c>--missing</c> says it) print nothing; both still reach the title and a
+    /// screen reader.
     /// </summary>
     [Parameter]
     public bool ShowValues { get; set; }
 
     /// <summary>
-    /// Columns of per-row figures, drawn after the cells in the order given.
-    /// <para>
-    /// A list rather than one column, because the figures a row deserves are rarely one:
-    /// a day of a working week has a count, the part of it inside working hours and the
-    /// part outside, and those are three answers to three questions rather than one
-    /// answer with two footnotes. Each is <see cref="MetricTotal"/>'s to compute — see
-    /// there for why the grid never works one out itself.
-    /// </para>
+    /// Columns of per-row figures, drawn after the cells in the order given. Each is
+    /// <see cref="MetricTotal"/>'s to compute; the grid never works one out itself.
     /// </summary>
     [Parameter]
     public IReadOnlyList<MetricTotal> RowTotals { get; set; } = [];
 
     /// <summary>
     /// Marks a cell as belonging to some category the shade does not express — the hours
-    /// of a working day, a release window, a period under maintenance.
-    /// <para>
-    /// A second channel, and deliberately not a second ramp. The shade answers "how much"
-    /// on an ordinal scale of one hue; this answers "in or out" and nothing else, so it is
-    /// drawn as an edge rather than a fill and cannot be mistaken for a reading. Two
-    /// quantities in one cell would need two ramps, which
-    /// <c>.devbook/design/color-scheme.md</c> does not have and this component would not be the
-    /// place to invent.
-    /// </para>
-    /// <para>
-    /// Requires <see cref="MarkedLabel"/> to draw. That pairing is the point: a mark a
-    /// sighted reader can see and a screen reader cannot is a distinction the grid makes
-    /// and then refuses to say, so the label travels into the cell's text and the mark
-    /// does not appear without one.
-    /// </para>
+    /// of a working day, a release window. Drawn as an edge, a second channel and not a
+    /// second ramp (.devbook/design/color-scheme.md#chart-roles). Requires
+    /// <see cref="MarkedLabel"/>, which carries the mark into the cell's text.
     /// </summary>
     [Parameter]
     public Func<string, string, bool>? CellMarked { get; set; }

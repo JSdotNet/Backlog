@@ -13,21 +13,11 @@ namespace Backlog.UI.Components.Markdown;
 public sealed record MarkdownChapter(int Level, string Title, string Text);
 
 /// <summary>
-/// Splits a markdown file into the chapters a reader would name.
+/// Splits a markdown file into the chapters a reader would name. A chapter runs to the
+/// next heading of the same or a higher level, so it contains its own sub-chapters.
 /// <para>
-/// Not a second parser, and it must not become one. <see cref="MarkdownPreview"/>
-/// produces the blocks a view renders; this produces the *source* behind each
-/// heading, which the blocks cannot give back — they carry no offsets, so there
-/// is nothing to slice the file with once it has been parsed. The two are used
-/// side by side: the parse is what is on screen, and this is what goes on the
-/// clipboard.
-/// </para>
-/// <para>
-/// A chapter runs to the next heading of the same or a higher level, so it
-/// contains its own sub-chapters. Copying "Aggregate: Backlog Entry" and getting
-/// its heading alone, with the entities beneath it left behind, would be a
-/// surprising reading of the word — and the nesting is exactly why the fold
-/// exists in the first place.
+/// Not a second parser: <see cref="MarkdownPreview"/>'s blocks carry no offsets, so this
+/// gives back the source behind each heading, for the clipboard.
 /// </para>
 /// </summary>
 public static class MarkdownChapters

@@ -8,18 +8,11 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 /// The last run of one journey, as <c>run.json</c> in the journey's run folder records
 /// it (<see cref="ScenarioJourney.RunFolder"/>): when, under which profile, the
 /// signature of the journey text it ran, each part's outcome, and the screenshot each
-/// label captured.
-/// <para>
-/// Three shapes are read. Version 3 is devbook's run reporter (<c>report.mjs</c>) since
-/// journeys moved into scenarios files: English fields, the journey's own signature, and
-/// the journey's address. Version 2 is the same reporter from when a journey was a page
-/// of its own, and names that page instead. Version 1 is spec-manager's classic
-/// <c>.test</c> reporter, Dutch fields and one Gherkin signature per scenario: it says
-/// nothing about the journey's signature, so a version 1 run can show its outcomes and
-/// screenshots but never proves the journey current — <see cref="Signature"/> is null and
-/// <see cref="ScenarioEvidence.StateOf"/> reads it as stale.
-/// </para>
+/// label captured. Version 3 (devbook's <c>report.mjs</c>) names the journey's address,
+/// version 2 a journey page; version 1, spec-manager's Dutch <c>.test</c> reporter, carries
+/// no journey signature, so <see cref="Signature"/> is null and the run reads as stale.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-run-that-proved-another-signature-is-stale</remarks>
 public sealed record ScenarioRun(
     int Version,
     string? Signature,

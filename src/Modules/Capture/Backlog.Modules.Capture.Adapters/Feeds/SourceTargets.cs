@@ -4,16 +4,9 @@ using Backlog.Modules.Capture.Ports;
 namespace Backlog.Modules.Capture.Adapters.Feeds;
 
 /// <summary>
-/// The loop both adapters share: every target of a source in turn, what each
-/// one found gathered up, and what went wrong with one written down beside the
-/// target rather than thrown.
-/// <para>
-/// One target failing must not stop the next — a person watching three
-/// channels and one dead page is owed the three channels — so the only thing
-/// that leaves this loop as an exception is the reader's own cancellation.
-/// Everything else, a 500, a timeout, a page that is not a feed, becomes a
-/// note on the source's line.
-/// </para>
+/// The loop both adapters share: every target of a source in turn, what each found gathered up, and a
+/// target's failure written as a note on the source's line rather than thrown. Only the reader's own
+/// cancellation leaves this loop as an exception, so one dead target never hides the others.
 /// </summary>
 internal static class SourceTargets
 {

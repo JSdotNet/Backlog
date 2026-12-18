@@ -3,12 +3,11 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Sync.DomainModels;
 
 /// <summary>
-/// One registered machine. It proves itself either with a long-lived registration
-/// credential, of which the service holds only <paramref name="CredentialHash"/>, or
-/// with a non-exportable key whose public half is <paramref name="PublicKey"/> (local
-/// ADR 0058 §2). Neither is a secret here, so a copy of this record is not a copy of
-/// one. A device holds one or the other: binding a key drops the credential hash.
+/// One registered machine, proving itself by the registration credential behind
+/// <paramref name="CredentialHash"/> or the key behind <paramref name="PublicKey"/>;
+/// neither is a secret here.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#device; rule: .devbook/domain/sync/domain.invariants.md#invariant-a-device-holds-a-key-or-a-credential-never-both</remarks>
 /// <param name="Id">This device.</param>
 /// <param name="OwnerId">Whose data it may see.</param>
 /// <param name="Name">What a person calls it in a device list.</param>
@@ -17,8 +16,8 @@ namespace Backlog.Modules.Sync.DomainModels;
 /// <param name="RegisteredAt">When it first came in — first registration or
 /// pairing, the record does not distinguish.</param>
 /// <param name="PairedBy">The device that issued the pairing code this one redeemed;
-/// null for the first device of an owner, and for a device registered before the
-/// field existed. What lets the issuing desktop ask whether to keep the device.</param>
+/// null for the first device of an owner, and for a device registered without one.
+/// What lets the issuing desktop ask whether to keep the device.</param>
 /// <param name="PublicKey">The device's P-256 public key, base64url SubjectPublicKeyInfo;
 /// null for a device still on a credential.</param>
 public sealed record Device(

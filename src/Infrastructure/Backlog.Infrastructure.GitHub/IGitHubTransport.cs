@@ -20,16 +20,9 @@ public interface IGitHubTransport
     /// <see cref="GitHubException"/> for anything GitHub refused.</summary>
     /// <param name="apiVersion">
     /// The <c>X-GitHub-Api-Version</c> to send, or null for
-    /// <see cref="DefaultApiVersion"/>.
-    /// <para>
-    /// A per-request choice rather than one setting for the whole transport,
-    /// because GitHub does not move its endpoints to a new version together. The
-    /// billing usage reports only exist from <c>2026-03-10</c>, while everything
-    /// else this app calls is still documented against <c>2022-11-28</c> — so a
-    /// transport pinned to either version can reach some endpoints and not
-    /// others, and pinning it to the newer one to reach billing would silently
-    /// re-version every issue and pull request call as a side effect.
-    /// </para>
+    /// <see cref="DefaultApiVersion"/>. Per request, because GitHub does not move its
+    /// endpoints to a new version together: pinning the transport to the version billing
+    /// needs would re-version every other call.
     /// </param>
     Task<JsonElement> SendAsync(
         HttpMethod method,

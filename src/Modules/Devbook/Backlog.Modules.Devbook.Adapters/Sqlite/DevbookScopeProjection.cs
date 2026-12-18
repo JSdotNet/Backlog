@@ -4,36 +4,14 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
-/// One scope's reading of the graph: the nodes inside a devbook folder, the
-/// boundary nodes its outbound references reach, and the edges between them.
-///
-/// <para>The database stores the graph once, unprojected, because "a scope" is a
-/// filter and that is the point of ADR 0004 — twelve committed JSON artifacts
-/// existed because the previous arrangement answered "which scope?" with a file.
-/// The projection therefore moved to the reading side, and this is it.</para>
-///
-/// <para>It is a faithful restatement of <c>projectScope</c> in
-/// <c>.devbook/_tools/devbook-meta/graph.mjs</c>, which is what produced
-/// the scoped <c>graph.json</c> files the atlas and the technology panel read.
-/// Three of its rules are load-bearing and none is obvious:</para>
-///
+/// One scope's reading of the unprojected graph (local ADR 0004): the folder's nodes, the
+/// boundary nodes its outbound references reach, and the edges between them, restating
+/// <c>projectScope</c> in <c>.devbook/_tools/devbook-meta/graph.mjs</c>, pinned by tests.
 /// <list type="bullet">
-/// <item>Membership is decided by <b>path</b>, not by
-/// <see cref="DevbookNodeRow.Folder"/>. They agree for every chapter in a
-/// devbook folder and disagree for a node outside them, which has no folder at
-/// all and would silently vanish from a folder-kind filter it was supposed to
-/// appear in as a boundary.</item>
-/// <item>Only an <b>outbound</b> reference pulls a boundary node in. An unrelated
-/// document merely pointing at this scope must not drag its whole neighbourhood
-/// into the scoped graph.</item>
-/// <item>An edge survives only when both ends are present <b>and its source is
-/// in scope</b>. Without the second half, a boundary node's own references would
-/// draw edges between two things neither of which this scope describes.</item>
+/// <item>Membership is by <b>path</b>, not <see cref="DevbookNodeRow.Folder"/>.</item>
+/// <item>Only an <b>outbound</b> reference pulls a boundary node in.</item>
+/// <item>An edge needs both ends present <b>and its source in scope</b>.</item>
 /// </list>
-///
-/// <para>Two implementations of one rule is the drift hazard ADR 0004 names, so
-/// this one is pinned by tests against the generator's behaviour rather than
-/// trusted to stay in step on its own.</para>
 /// </summary>
 public sealed record DevbookScopeProjection(
     string Scope,

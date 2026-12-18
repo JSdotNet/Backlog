@@ -48,11 +48,10 @@ public enum PlanRunState
 /// <param name="State">Its run state.</param>
 /// <param name="QueuePlace">Its 1-based place in the queue, for <see cref="PlanRunState.Queued"/>.</param>
 /// <param name="ReadyCount">How many of its open entries read under Next
-/// (<see cref="PlanSections.SectionOf"/>) and are not marked blocked: ready as the run
-/// would pick them up, an entry still waiting on another one not among them.</param>
+/// (<see cref="PlanSections.SectionOf"/>) and are not marked blocked.</param>
 /// <param name="Impediment">For <see cref="PlanRunState.Blocked"/>, the title of the open
-/// impediment that holds back the plan or one of its open entries (local ADR 0035 §5), or
-/// null when none is linked.</param>
+/// impediment holding back the plan or one of its open entries (local ADR 0035 §5); null
+/// when none is linked.</param>
 public sealed record PlanRailPlan(
     string Tag,
     string Name,
@@ -93,22 +92,17 @@ public sealed record PlanRailPlan(
 /// </summary>
 public static class PlanRail
 {
-    /// <summary>
-    /// The rail's plans, in the tag strip's order: every plan chip the bar would offer,
-    /// counted as the chip counts it, with its run state.
-    /// </summary>
+    /// <summary>The rail's plans, in the tag strip's order: every plan chip the bar would
+    /// offer, counted as the chip counts it, with its run state.</summary>
     /// <param name="tagFilters">The bar's tag filter options; the plan ones are kept.</param>
     /// <param name="scopedRows">The rows the repository scope leaves in view.</param>
     /// <param name="planRequests">The plans' open session requests, by bare tag.</param>
-    /// <param name="queue">The session queue's rows in queue order: a Requested plan's
-    /// place is counted among the Requested rows.</param>
+    /// <param name="queue">The session queue's rows in queue order.</param>
     /// <param name="readsAsNext">Whether an open entry reads under Next in its plan's
-    /// sections (<see cref="PlanSections.SectionOf"/> over its plan entry state), so the
-    /// rail's <c>N ready</c> counts as the plan's own sections do — never a Ready entry
-    /// still waiting on another one.</param>
+    /// sections (<see cref="PlanSections.SectionOf"/>).</param>
     /// <param name="impedimentOf">The title of the open impediment holding back a plan, by
-    /// its bare tag and its open entries, or null; asked only for a Blocked plan. Unset, no
-    /// plan names one.</param>
+    /// its bare tag and open entries, or null; asked only for a Blocked plan. Null (the
+/// default): no plan names one.</param>
     public static IReadOnlyList<PlanRailPlan> Plans(
         IReadOnlyList<TagFilterOption> tagFilters,
         IReadOnlyList<EntryRow> scopedRows,

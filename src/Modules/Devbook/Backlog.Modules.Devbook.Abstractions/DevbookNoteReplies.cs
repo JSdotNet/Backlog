@@ -9,28 +9,12 @@ namespace Backlog.Modules.Devbook.Abstractions;
 public sealed record DevbookNoteReply(string By, string At, string Body);
 
 /// <summary>
-/// How a review note's replies live in its remark's body, written and read in one
-/// place.
-/// <para>
-/// A remark (<see cref="DevbookAnnotation"/>) has no thread of its own, so a reply
-/// is folded below the note it answers: a blank line, then one
-/// <c>— by, at: body</c> line per reply, <c>at</c> an ISO 8601 date or instant and
-/// a reply's further lines indented by two spaces. The one-time import folds an
-/// <c>annotation</c> fence's replies this way and <c>devbook_post_note</c> folds a
-/// reply this way, and <see cref="Split"/> reads both back into the note's own
-/// text and its replies — which is what <c>devbook.decision@1</c> answers. One
-/// shape with one writer and one reader, so the two cannot drift apart.
-/// </para>
-/// <para>
-/// <b>What is read as a reply.</b> Only a trailing block, after a blank line, in
-/// which every reply line names who and an ISO 8601 when before its colon — the
-/// shape <see cref="Fold"/> writes and nothing else does by accident. An
-/// attribution the author ended a note with (<c>— Kent Beck</c>) or a dash
-/// paragraph in the middle of a note is the note. A line an author typed in
-/// exactly the folded shape at the very end of a note would still read as a reply;
-/// that is the price of keeping replies in text.
-/// </para>
+/// How a review note's replies live in its remark's body, written by <see cref="Fold"/>
+/// and read by <see cref="Split"/>: a blank line, then one <c>— by, at: body</c> line per
+/// reply, <c>at</c> ISO 8601, further lines indented two spaces. Only a trailing block in
+/// exactly that shape reads as replies, so <c>— Kent Beck</c> is the note.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#review-note</remarks>
 public static partial class DevbookNoteReplies
 {
     /// <summary>What opens a folded reply line.</summary>

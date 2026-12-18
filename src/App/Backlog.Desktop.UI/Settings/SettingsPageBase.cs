@@ -8,12 +8,9 @@ namespace Backlog.Desktop.UI.Shell;
 /// What every app-wide page of the Settings screen is given by the screen: what
 /// the pages share, and whether the page is the one on screen.
 /// <para>
-/// A page is kept alive once opened, so its state survives a tab switch, and it is
-/// handed <see cref="SettingsScreenContext"/>, so it is redrawn whenever the screen
-/// is. Together those would redraw every page ever opened on every tab switch -
-/// the Repositories page alone takes the better part of a second - where the
-/// screen used to draw only the page on screen. So a page that is not on screen
-/// does not redraw; it is drawn again, from what it holds, when it is opened.
+/// A page is kept alive once opened and redrawn with the screen, so a page not on screen
+/// does not render: redrawing every page ever opened would cost the better part of a
+/// second per tab switch. It is drawn again, from what it holds, when it is opened.
 /// </para>
 /// </summary>
 public abstract class SettingsPageBase : ComponentBase

@@ -8,32 +8,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Repositories.Services;
 
 /// <summary>
-/// The one cache every reader of a pull request shares (local ADR 0042 §3): the answer
-/// by number, the open list and the recently merged list of each repository, and the
-/// reads still out for any of them.
+/// The one cache every reader of a pull request shares: the answer by number, the open list and
+/// the recently merged list of each repository, and the reads still out for any of them, on the
+/// freshness terms of local ADR 0042 §3. An open list also fills the answers by number. An
+/// archived repository is never read (local ADR 0029).
 /// <para>
-/// On these terms, whoever asks:
-/// </para>
-/// <list type="bullet">
-/// <item>a merged pull request cannot change again, so it is read once, kept for the
-/// life of the process, and remembered across a restart through the
-/// <see cref="ISettledPullRequestStore"/> — read once, lazily, at the first ask;</item>
-/// <item>a number its repository answered without is not asked about again either;</item>
-/// <item>any other answer — a closed one too, since GitHub can reopen it — is reused
-/// while it is younger than the caller's age, and so is a read of it still out that
-/// started inside that age: the caller waits for that read rather than sending a
-/// second;</item>
-/// <item>a repository that refused is kept nowhere, so the next read asks again;</item>
-/// <item>an open list writes each of its rows into the answers by number, read at the
-/// same time, so a reader asking by number after a list reads nothing;</item>
-/// <item>an archived repository is never read (local ADR 0029): its numbers answer what
-/// is kept, and its lists are skipped.</item>
-/// </list>
-/// <para>
-/// Reads run on no caller's token: another caller may come to wait on one, and one
-/// leaving must not cancel the answer the other is waiting for. An answer that lands
-/// after a newer one for the same pull request was kept is dropped, so a slow read
-/// cannot write an older state back over what a command's re-read found.
+/// Reads run on no caller's token: another caller may be waiting on the same read. An answer that
+/// lands after a newer one was kept is dropped, so a slow read cannot undo a command's re-read.
 /// </para>
 /// </summary>
 internal sealed partial class PullRequestCache(
@@ -192,22 +173,13 @@ internal sealed partial class PullRequestCache(
     }
 
     /// <summary>
-    /// After a command: the repository's open list read again and put in place of the
-    /// one kept — and of each of its rows' answers — and its merged list dropped, since
-    /// an act can have changed both. The pull request acted on is read by number as well
-    /// when the list no longer holds it: a merge takes it out of the open list, and only
-    /// that read says it merged.
+    /// After a command: the repository's open list read again and put in place of the one kept, and
+    /// its merged list dropped. The pull request acted on is also read by number when the list does
+    /// not hold it, since only that read says it merged.
     /// <para>
-    /// A second command in the same repository may begin before this re-read lands. Its
-    /// own re-read then speaks for the repository, so this one's list is not kept; but
-    /// this act's pull request is still read by number, and a merge it finds is kept and
-    /// remembered whatever came after — no act undoes a merge.
-    /// </para>
-    /// <para>
-    /// A re-read that cannot say what the act did — refused, given up on by the
-    /// transport, or left by its caller — still takes back what was kept for the pull
-    /// request before the act, so the next reader asks rather than being told the old
-    /// state.
+    /// A later command's re-read speaks for the repository instead, but this act's merge is still
+    /// kept: no act undoes a merge. A re-read that cannot say what the act did drops what was kept
+    /// for the pull request before the act, so the next reader asks.
     /// </para>
     /// </summary>
     public async Task RereadAfterActAsync(PullRequestReference pullRequest, CancellationToken cancellationToken)
@@ -270,7 +242,7 @@ internal sealed partial class PullRequestCache(
 
     /// <summary>
     /// Takes back what was kept for the pull request acted on, when it was kept before
-    /// the act began: it no longer holds, and the read after the act could not say what
+    /// the act began: it does not hold any more, and the read after the act could not say what
     /// does, so the next reader asks. A merge, which no act undoes, stays; so does an
     /// answer a later command's re-read kept, which is newer than this act. Called under
     /// the gate.

@@ -24,14 +24,12 @@ public enum C4InspectorRecordKind
 /// <param name="Path">The record, as the host opens it.</param>
 /// <param name="Number">The number its file name leads with — "0030".</param>
 /// <param name="Title">The record's title.</param>
-/// <param name="Proposed">A decision whose state is <c>proposed</c>; drawn as the
-/// "proposed" chip. Always false for debt.</param>
-/// <param name="Severity">A debt record's severity as a reader says it — "Medium" —
+/// <param name="Proposed">A decision whose state is <c>proposed</c>; always false for debt.</param>
+/// <param name="Severity">A debt record's severity as a reader says it — "Medium" — or null.</param>
+/// <param name="Lifecycle">A debt record's lifecycle as a reader says it — "in progress" —
 /// or null.</param>
-/// <param name="Lifecycle">A debt record's rung on the debt ladder as a reader says it
-/// — "identified", "in progress" — or null.</param>
-/// <param name="Touches">Named in the record's <c>c4-touches</c> rather than its
-/// <c>c4</c>: its consequences reach the element, its choice is not about it.</param>
+/// <param name="Touches">Named in the record's <c>c4-touches</c> rather than its <c>c4</c>
+/// (local ADR 0046 §2).</param>
 public sealed record C4InspectorRecord(
     string Path,
     string? Number,

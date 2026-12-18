@@ -1,16 +1,11 @@
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// The two timings the Notifications settings page shows and edits for the question
-/// relay (local ADR 0041): how long without input makes the person away, and how long a
-/// question asked at the keyboard waits before it is published.
-/// <para>
-/// The Sessions context owns what they mean (<c>.devbook/domain/sessions/domain.md#presence</c>);
-/// this port is how the page reaches them without seeing that context
-/// (<c>ModuleBoundaryTests</c>). A desktop host answers it over its workspace settings file,
-/// which is machine-local: the timings never travel, like the presence they shape.
-/// </para>
+/// The two timings the Notifications settings page edits for the question relay (local ADR
+/// 0041): how long without input makes the person away, and how long a question asked at the
+/// keyboard waits before it is published. Machine-local; never travels.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#presence</remarks>
 public interface INotificationTimingSettings
 {
     /// <summary>How long without keyboard or mouse input makes the person away.</summary>

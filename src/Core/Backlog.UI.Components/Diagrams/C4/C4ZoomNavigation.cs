@@ -12,21 +12,16 @@ public enum C4ZoomLevel
     Code = 4
 }
 
-/// <summary>
-/// One step of the zoom bar.
-/// </summary>
+/// <summary>One step of the zoom bar.</summary>
 /// <param name="Scope">The element the level is about — the system for Context and
-/// Containers, a container for Components, a component for Code — or null while it is
-/// not known yet.</param>
-/// <param name="Placeholder">What the step says in place of <paramref name="Scope"/>
-/// while it is not known: "pick a container", "pick a component".</param>
-/// <param name="Current">Whether the open view is this level. Ringed on the bar.</param>
-/// <param name="ViewKey">The view picking the step opens, or null when there is none
-/// to open — an unknown scope, or a level the workspace declares no view for. Code is
-/// never authored, so its step carries <see cref="C4ZoomNavigation.CodeKey"/> of the
-/// component instead, and only while that component has code to read.</param>
-/// <param name="SelectId">The element left selected on arriving: the one the reader
-/// zoomed out of, so they can see where they came from.</param>
+/// Containers, a container for Components, a component for Code — or null while unknown.</param>
+/// <param name="Placeholder">What the step says while <paramref name="Scope"/> is unknown:
+/// "pick a container".</param>
+/// <param name="Current">Whether the open view is this level; ringed on the bar.</param>
+/// <param name="ViewKey">The view picking the step opens, or null when there is none. The
+/// Code step carries the component's <see cref="C4ZoomNavigation.CodeKey"/>, only while it
+/// has code to read.</param>
+/// <param name="SelectId">The element left selected on arriving: the one zoomed out of.</param>
 public sealed record C4ZoomStep(
     C4ZoomLevel Level,
     string Label,
@@ -61,19 +56,12 @@ public sealed record C4ZoomBarState(IReadOnlyList<C4ZoomStep> Steps, IReadOnlyLi
 
 /// <summary>
 /// The navigation of the C4 zoom navigation: which view it opens on, what each zoom bar step
-/// is about, and where zooming in and out goes.
+/// is about, and where zooming in and out goes
+/// (.devbook/domain/devbook/requirements.md#requirement-zooming-moves-one-level-and-keeps-the-selection).
 /// <para>
-/// Pure, and derived from the workspace each time, by the same rule as
-/// <see cref="C4Exploration"/>: a second copy of where the reader is would be a second
-/// thing to be wrong. The tab holds only the open view and the selected element; every
-/// step, scope and target is read off those two.
-/// </para>
-/// <para>
-/// It walks one level at a time — System context, Containers, Components, Code — where
-/// a drill (<see cref="C4Exploration.DrillViewKey"/>) goes straight from a system to its
-/// containers. Landscape sits
-/// above level 1 and Dynamic and Deployment beside level 2, which is why they are
-/// offered under <c>Also</c> and never as a step.
+/// Pure: every step, scope and target is derived from the open view and the selected
+/// element. Landscape, Dynamic and Deployment are no level, so they are offered under
+/// <c>Also</c>, never as a step.
 /// </para>
 /// </summary>
 public static class C4ZoomNavigation
@@ -243,11 +231,8 @@ public static class C4ZoomNavigation
     /// Where zooming out of a view goes, and what it leaves selected, or null at the
     /// top.
     /// <para>
-    /// One level up, with the scope of the view being left selected on the view it
-    /// opens: out of a container's components onto the containers with that container
-    /// selected, out of the containers onto the context with the system selected, out
-    /// of the context onto the landscape. Dynamic and Deployment sit beside the
-    /// containers, so zooming out of either opens them.
+    /// One level up, with the scope of the view left selected; out of the context onto
+    /// the landscape. Out of Dynamic or Deployment opens the containers they sit beside.
     /// </para>
     /// </summary>
     public static C4ZoomTarget? ZoomOut(C4Workspace workspace, C4View view)

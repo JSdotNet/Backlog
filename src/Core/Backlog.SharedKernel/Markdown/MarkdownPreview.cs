@@ -5,37 +5,11 @@ namespace Backlog.SharedKernel.Markdown;
 /// <summary>
 /// Turns a markdown body into a small block/inline tree for the read view — what
 /// you see when an entry is not focused, and what a file looks like in FileView.
-/// <para>
-/// Hand-written and still partial, but partial on purpose rather than by
-/// accident: it covers the markdown people actually write in this product —
-/// headings, lists (nested), checklists, quotes, code, tables, footnotes,
-/// emphasis, strikethrough, links (<c>&lt;https://…&gt;</c> autolinks and bare
-/// <c>http</c>/<c>https</c> URLs too, read by <see cref="BareUrlScanner"/>), images
-/// and <c>#tags</c> — and renders anything else as plain text, so an unfinished
-/// line in a half-typed entry degrades into readable prose instead of disappearing
-/// or erroring.
-/// </para>
-/// <para>
-/// A URL inside emphasis or strikethrough — <c>**https://example.com**</c> — is
-/// not linked: <see cref="MdStrong"/>, <see cref="MdEm"/> and <see cref="MdStrike"/>
-/// hold plain text, so it reads as bold words, as a written <c>[x](url)</c> inside
-/// them already does. Nesting inlines is the fix, and it wants the same state
-/// machine as the gaps below.
-/// </para>
-/// <para>
-/// What it still does not do, deliberately: setext headings, reference-style
-/// links, raw HTML blocks, definition lists and nested block containers (a list
-/// item holding a quote or a fence). Each of those wants a real block/inline
-/// state machine, and every one of them degrades to readable prose today.
-/// </para>
-/// <para>
-/// Every block it emits carries the lines it was read from —
-/// <see cref="MdBlock.Source"/>. That is what lets a caller hand back the
-/// author's own bytes for a block instead of writing the model out again: the
-/// parse is lossy by design above, so a round trip through it reformats a table,
-/// re-indents a list and turns the markdown it does not model into prose. A span
-/// costs nothing to carry and makes the lossiness survivable.
-/// </para>
+/// Partial on purpose: it covers the markdown people write here, bare URLs through
+/// <see cref="BareUrlScanner"/>, and renders the rest (setext headings, reference links,
+/// raw HTML, nested block containers, a URL inside emphasis) as readable plain text.
+/// Every block carries the lines it was read from (<see cref="MdBlock.Source"/>), so
+/// a caller can hand back the author's own bytes instead of the lossy model.
 /// </summary>
 public static partial class MarkdownPreview
 {
@@ -104,7 +78,7 @@ public static partial class MarkdownPreview
         // footnote reference has no `(...)` after it to be confused with one.
         "|" + FootnotePattern +
         "|" + LinkPattern +
-        // `#@pc` is a context, the tag `@pc` (local ADR 0054 §5), as the entry
+        // `#@pc` is a context, the tag `@pc` (.devbook/domain/work/domain.md#context), as the entry
         // parser reads it.
         @"|(?<tag>(?<!\S)#@?[A-Za-z][\w-]*)")]
     private static partial Regex InlineRegex();
@@ -424,18 +398,9 @@ public static partial class MarkdownPreview
     }
 
     /// <summary>
-    /// Whether a line closes the fence that is open.
-    /// <para>
-    /// CommonMark's rule, and the reason this is not "starts with three
-    /// backticks": a fence is closed by a run of <em>its own</em> marker, at
-    /// least as long as the one that opened it, with nothing after it. That is
-    /// what lets a fence hold a fence — a <c>````annotation</c> block whose body
-    /// quotes a <c>```</c> code sample, which is how the devbook convention's own
-    /// notes are written. Ending such a block at the first inner <c>```</c> split
-    /// one note into a code block and a run of loose prose, and any caller cutting
-    /// the note out by line range cut out only the first half of it, leaving the
-    /// rest of somebody's private annotation in text that says it carries none.
-    /// </para>
+    /// Whether a line closes the fence that is open, by CommonMark's rule: a run of
+    /// its own marker, at least as long as the opening one, with nothing after it. So a
+    /// <c>````annotation</c> note can quote a <c>```</c> sample and stay one block.
     /// </summary>
     internal static bool ClosesFence(string line, (char Marker, int Length) fence)
     {
@@ -454,16 +419,8 @@ public static partial class MarkdownPreview
     /// walks that have to agree with <see cref="Parse"/> about where code is
     /// without building its blocks — the footnote collector and
     /// <see cref="ToggleTask"/>. True when the line is a fence's own or sits
-    /// inside one, so the caller skips it.
-    /// <para>
-    /// Both used to flip a flag on every line starting with three backticks. That
-    /// is the same wrong rule <see cref="ClosesFence"/> exists to replace, and it
-    /// disagreed with the parse exactly where a fence holds a fence: inside a
-    /// <c>````annotation</c> note quoting a code sample, the flag read the sample
-    /// as the prose between two blocks, so a <c>- [ ]</c> in it got a task index
-    /// the parse never handed out and every real checkbox after it toggled the
-    /// line above its own.
-    /// </para>
+    /// inside one, so the caller skips it. Uses <see cref="ClosesFence"/>, so a
+    /// <c>- [ ]</c> quoted in a fence inside a fence gets no task index.
     /// </summary>
     private static bool StepFence(string line, ref (char Marker, int Length)? open)
     {
@@ -665,23 +622,10 @@ public static partial class MarkdownPreview
 
     /// <summary>
     /// Flips the nth checklist item in <paramref name="source"/>, where n is the
-    /// <see cref="MdListItem.TaskIndex"/> the read view reported.
-    /// <para>
-    /// This lives beside <see cref="Parse"/> on purpose. The index only means
-    /// anything if the rewriter walks the text exactly the way the parser did —
-    /// same idea of what a task line is, and the same blindness to fenced code,
-    /// where a <c>- [ ]</c> is a code sample and never got an index. Counting
-    /// those would shift every real task by one and rewrite the wrong line.
-    /// </para>
-    /// <para>
-    /// Nesting does not change the count: the parser walks the lines in the
-    /// order they were written and so does this, so a nested task has the index
-    /// its position in the file gives it.
-    /// </para>
-    /// <para>
-    /// Returns the source untouched when the index names no task, rather than
-    /// normalizing line endings on a rewrite that did not happen.
-    /// </para>
+    /// <see cref="MdListItem.TaskIndex"/> the read view reported, counted in file order.
+    /// Beside <see cref="Parse"/> because the index means something only if this walks
+    /// the text as the parser did, blind to fenced code. Returns the source untouched
+    /// when the index names no task, so line endings are not normalized for nothing.
     /// </summary>
     public static string ToggleTask(string? source, int taskIndex)
     {
@@ -881,16 +825,10 @@ public static partial class MarkdownPreview
 
     /// <summary>
     /// The bare URL as far as the first construct inside it that GFM reads before an
-    /// extended autolink — a code span, a link, an image, an angle-bracket autolink,
-    /// or a footnote mark that has a note behind it — read again as if the line
-    /// stopped there, trailing punctuation and all. The whole URL when nothing
-    /// inside it binds; <see langword="null"/> when the cut leaves no address.
-    /// <para>
-    /// A footnote mark with no note renders as the characters typed, and GFM reads
-    /// text characters into an autolink like any others, so it stays in the URL.
-    /// Asking for its number here is safe: a mark that resolves is the next thing
-    /// the caller parses, so notes are still numbered in reading order.
-    /// </para>
+    /// extended autolink, read again as if the line stopped there; the whole URL when
+    /// nothing inside it binds, <see langword="null"/> when the cut leaves no address
+    /// (.devbook/design/content-editing.md#inline-constructs). Numbering a footnote here
+    /// is safe: a mark that resolves is the next thing the caller parses.
     /// </summary>
     private static BareUrl? CutShort(string text, BareUrl url, Footnotes? footnotes)
     {
@@ -927,24 +865,15 @@ public sealed record MarkdownMetadata(object? Value, bool Done, IReadOnlyList<st
 }
 
 /// <summary>
-/// A fence as a line opens it: the marker, how many of it, and the info string —
-/// which <see cref="MarkdownPreview"/> reads whole as the language, and so does
-/// this.
-/// <para>
-/// Public so the hand-rolled block readers in the Devbook panels can ask the
-/// question the way <see cref="MarkdownPreview"/> does instead of each keeping a
-/// "starts with three backticks" of its own. That shortcut ends a fence at the
-/// first inner <c>```</c>, and the devbook convention's <c>annotation</c> note is
-/// exactly the fence that holds one: a note quoting a code sample is opened with
-/// four backticks so the sample can sit inside it, and a reader that closed it at
-/// three turned the rest of somebody's review note into the chapter's prose.
-/// </para>
+/// A fence as a line opens it: the marker, how many of it, and the info string,
+/// read whole as the language as <see cref="MarkdownPreview"/> reads it. Public so the
+/// Devbook panels' block readers close a fence the same way, and a four-backtick
+/// <c>annotation</c> note quoting a <c>```</c> sample stays one note.
 /// </summary>
 /// <param name="Marker">The fence character, <c>`</c> or <c>~</c>.</param>
 /// <param name="Length">How many of it opened the fence; a closing run must be at
 /// least this long.</param>
-/// <param name="Language">The info string, trimmed — empty when the fence named
-/// none.</param>
+/// <param name="Language">The info string, trimmed — empty when the fence named none.</param>
 public readonly record struct MarkdownFence(char Marker, int Length, string Language)
 {
     /// <summary>The fence <paramref name="line"/> opens, or null when it opens
@@ -969,16 +898,13 @@ public readonly record struct MarkdownFence(char Marker, int Length, string Lang
 
 /// <summary>
 /// The lines of the body a block was read from: <paramref name="StartLine"/>
-/// inclusive, <paramref name="EndLineExclusive"/> exclusive, both zero-based
-/// indices into the body split on <c>\n</c> after <c>\r\n</c> has been
-/// normalized — the same split <see cref="MarkdownPreview.Parse(string?, string?, IMarkdownMetadataReader?)"/>
-/// makes, so a caller that splits the same way indexes the same lines.
+/// inclusive, <paramref name="EndLineExclusive"/> exclusive, zero-based into the body
+/// split on <c>\n</c> after <c>\r\n</c> is normalized, as
+/// <see cref="MarkdownPreview.Parse(string?, string?, IMarkdownMetadataReader?)"/> splits it.
 /// </summary>
 /// <remarks>
-/// A span covers the block's own lines and nothing else. Between two blocks
-/// there may be lines no block claims — blank lines, and the <c>[^label]:</c>
-/// definitions the parser lifts out of the flow — and those are gaps rather than
-/// content anybody dropped.
+/// A span covers the block's own lines only; blank lines and lifted <c>[^label]:</c>
+/// definitions between blocks are gaps, not dropped content.
 /// </remarks>
 public readonly record struct MdSourceSpan(int StartLine, int EndLineExclusive)
 {

@@ -10,22 +10,10 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// Keeps the one-time devbook import's marks — which repositories it finished for
 /// — as one small JSON file in <c>devbook-imports</c> under the storage folder.
 /// <para>
-/// Under the storage folder, and one of
-/// <see cref="WorkspaceSettingsStore.OwnedRootFolders"/>, for the reason the stores
-/// it records imports into are: the states and remarks move with a moved backlog,
-/// and a mark left behind would have the new place import them a second time. The
-/// stores would write nothing — the import never overwrites — but the default
-/// branch would be read for nothing.
-/// </para>
-/// <para>
-/// Not replicated, unlike those stores: each device imports for itself. A file
-/// that cannot be read counts as no marks, as every store here treats a file it
-/// cannot read; the import then runs again and writes nothing new.
-/// </para>
-/// <para>
-/// A relabelled repository's mark moves to its new alias (local ADR 0060 §3), so the
-/// import does not run again for a repository that only changed its name. Each device
-/// moves its own marks, from the registry's alias moves.
+/// Under the storage folder so the marks move with a moved backlog, as the states and remarks
+/// do; not replicated, since each device imports for itself. An unreadable file counts as no
+/// marks, and the import then runs again and writes nothing new. A relabelled repository's
+/// mark moves to its new alias (local ADR 0060 §3).
 /// </para>
 /// </summary>
 // Not on JsonFileStore<T>: its file follows the storage root, asked on every call, and that store holds one fixed path.

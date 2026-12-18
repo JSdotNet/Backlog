@@ -2,16 +2,9 @@ namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
 /// Where a journal note's lines go once the desktop has it (local ADR 0076 §7,
-/// <c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>): the phone writes
-/// one day's <c>- HH:MM</c> lines into a journal note, the note syncs as any note
-/// does, and the desktop hands it here after every pull that brings it, and once
-/// more on every start.
-/// <para>
-/// The Brain answers it, appending each line the day's file does not hold yet; the
-/// Inbox only says the note arrived, and leaves it where it is, on the phone. A host
-/// without a Brain registers none and the lines wait in the note: the next pull of
-/// it, or the next start, hands it over again, whole.
-/// </para>
+/// <c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>): handed here after every pull that brings it, and once
+/// more on every start. The Brain answers it, appending each line the day's file lacks; a host without a Brain
+/// registers none, and the lines wait in the note.
 /// </summary>
 public interface IInboxJournalSink
 {

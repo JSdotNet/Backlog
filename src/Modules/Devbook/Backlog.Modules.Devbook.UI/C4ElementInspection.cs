@@ -6,21 +6,12 @@ using Backlog.UI.Components.Markdown;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// What the knowledge folders say about one element of the C4 model, as the zoom navigation's
-/// inspector lists it (<see cref="C4ElementRecords"/>).
-/// <para>
-/// Three readings, none of them stored a second time:
-/// </para>
-/// <list type="bullet">
-/// <item>"Documented in arc42" — the chapters <c>_c4/references.json</c> maps to a view
-/// that shows the element. The views map is the one statement of which chapter
-/// documents which view, so this is that map read through the views the element is
-/// drawn on.</item>
-/// <item>"Decisions" and "Technical debt" — the records whose <c>c4</c> or
-/// <c>c4-touches</c> field names the element (<see cref="C4Catalog.RecordsOf"/>),
-/// told apart by the folder each sits in: <c>adr/</c> or <c>tdr/</c>.</item>
-/// </list>
+/// What the knowledge folders say about one element of the C4 model, as the zoom
+/// navigation's inspector lists it (<see cref="C4ElementRecords"/>): the arc42 chapters
+/// documenting a view that shows it, and the decision and debt records whose <c>c4</c> or
+/// <c>c4-touches</c> names it (<see cref="C4Catalog.RecordsOf"/>), none stored twice.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-selected-element-opens-its-inspector</remarks>
 public static partial class C4ElementInspection
 {
     /// <summary>The inspector's records for <paramref name="elementId"/> in

@@ -72,12 +72,10 @@
                 @RenderContent(block, index)
                 @if ((CanComment || CanRewrite) && !IsReviewNote(index))
                 {
-                    @* The corner, as one row. Each control used to anchor itself
-                       to it, which was fine while there was only one and put the
-                       rewrite button on top of the comment button the moment a
-                       host offered both. The row also says how wide the block's
-                       gutter has to be: what is in here is what the text is
-                       stopping short of. *@
+                    @* The corner, as one row, so no control lands on top of
+                       another when a host offers both. The row also says how wide
+                       the block's gutter has to be: what is in here is what the
+                       text is stopping short of. *@
                     <div class="md-block__affordances">
                         @if (CanComment)
                         {
@@ -190,16 +188,6 @@
 
 @code {
     /// <summary>
-    /// One block as it appears in the document, wherever it appears: annotated in
-    /// a row of its own, or plain in the flow.
-    ///
-    /// <para>It exists because the two layouts used to answer the metadata
-    /// question differently — annotated documents left a chapter's status sitting
-    /// in its own code fence — and a reader reviewing a chapter is exactly the
-    /// reader who needs to see whether it is still current. One fragment for both
-    /// means there is no second place for that answer to drift.</para>
-    /// </summary>
-    /// <summary>
     /// What the host draws under a heading — an arc42 chapter's C4 view — after the
     /// heading's row rather than inside it, so a remark or a rewrite left on the
     /// heading stays about the heading. Asked only of a heading whose chapter is
@@ -217,6 +205,10 @@
         }
     };
 
+    /// <summary>
+    /// One block as it appears in the document, wherever it appears: annotated in
+    /// a row of its own, or plain in the flow.
+    /// </summary>
     private RenderFragment RenderContent(MdBlock block, int index) => __builder =>
     {
         if (block is MdHeading heading)
@@ -257,19 +249,9 @@
 
     /// <summary>
     /// A heading, and the one thing a reader wants to do with the chapter under
-    /// it: take it away with them.
-    ///
-    /// <para>Beside the heading rather than at the end of the chapter, because
-    /// the heading is what a reader is looking at when they decide they want it,
-    /// and because a chapter's end is not a place on the screen — a long one ends
-    /// somewhere off the fold.</para>
-    ///
-    /// <para>The heading element itself is untouched: it is what heading
-    /// navigation matches on, and it is rendered from the same fragment whether
-    /// or not there is anything to copy. The type mark goes <em>into</em> that
-    /// element rather than beside it here, which is the same rule read the other
-    /// way — a mark in this div would lead the row, and what it describes is the
-    /// heading.</para>
+    /// it: take it away with them. Beside the heading, since a long chapter's end is
+    /// off the fold. The heading element itself is untouched, because heading navigation
+    /// matches on it, and the type mark goes inside it.
     /// </summary>
     private RenderFragment RenderChapterHead(MdHeading heading, int index) => __builder =>
     {
@@ -302,26 +284,11 @@
     };
 
     /// <summary>
-    /// One block, drawn by the component that owns every block's markup.
-    ///
-    /// <para>Everything this view knows that a single block cannot — the fence
-    /// paired with the heading above it, the chapter's own copy button, the
-    /// gutter beside it — is decided before the call and none of it travels
-    /// down. What does travel down is the reading: whether a <c>meta</c> fence is
-    /// a record, which folder it was read from, and the inline hook. So a block
-    /// drawn here and the same block drawn by a Devbook panel differ in the
-    /// classes they wear and in nothing else.</para>
-    ///
-    /// <para>Headings come through here too, including the one a chapter head
-    /// wraps. Heading navigation matches on that element, so a second
-    /// hand-written copy of it would silently drift out of reach — which is the
-    /// reason this was one fragment before it was one component.</para>
-    ///
-    /// <para>The mark is the one exception to the paragraph above, and it is the
-    /// exception that proves it: a heading's mark is read off the fence under the
-    /// heading, which is exactly a fact about a block's neighbour, so it is decided
-    /// here and handed down already drawn. Every other block passes null and
-    /// renders what it always rendered.</para>
+    /// One block, drawn by the component that owns every block's markup, headings
+    /// included, so heading navigation never meets a second copy.
+    /// <para>What only this view knows — the paired fence, the chapter's copy button, the
+    /// gutter — stays here; the reading travels down, and so does a heading's mark, read
+    /// off its neighbour fence and handed down drawn. Other blocks pass null.</para>
     /// </summary>
     private RenderFragment RenderBlock(MdBlock block, RenderFragment? headingMark = null) =>
         @<MarkdownBlockView Block="@block"
@@ -342,14 +309,8 @@
     /// glyph for it. Nothing when the fence states no type, when the value is one
     /// the set has never heard of, or when the folder is not the one whose
     /// vocabulary these marks are.
-    ///
-    /// <para>Named and with the tooltip declined, which is the pair the heading
-    /// depends on. <c>role="img"</c> and an <c>aria-label</c> are attributes, so a
-    /// listener hears "type: aggregate" where the strip below has stopped saying
-    /// it; a <c>title</c> is an element with text in it, and a heading whose
-    /// <c>textContent</c> grew by a word is not the heading it was. That is the
-    /// same trade the old Domain panel's chapter card made, written once more
-    /// here because this is the surface a reader actually opens.</para>
+    /// <para>Named by <c>role="img"</c> and an <c>aria-label</c>, with no tooltip: a
+    /// <c>title</c> element would add a word to the heading's <c>textContent</c>.</para>
     /// </summary>
     private RenderFragment? ChapterMark(int index) =>
         PairedMetaFence(index) is { } fence
@@ -358,15 +319,9 @@
             : null;
 
     /// <summary>
-    /// The mark itself, in a method of its own rather than inline in the branch
-    /// above — and that is not tidiness.
-    ///
-    /// <para>A Razor template takes the whitespace that follows its closing tag as
-    /// content, so a template written as the true arm of a multi-line conditional
-    /// carries the newline before the <c>: null</c> into every heading it leads.
-    /// Inside a heading that newline is a text node, and a text node in a heading is
-    /// the one thing this mark promises never to add. Ending the template on a
-    /// <c>;</c> is what leaves it with nothing to pick up.</para>
+    /// The mark itself, in a method of its own because a Razor template takes the
+    /// whitespace after its closing tag as content: as the arm of a multi-line conditional
+    /// it would carry a newline text node into every heading. Ending on a <c>;</c> avoids it.
     /// </summary>
     private static RenderFragment TypeMark(string type) =>
         @<DevbookTypeMarker Value="@type"
@@ -385,13 +340,8 @@
 
     /// <summary>Whether anything hangs off a block — an affordance to add a
     /// remark or to ask for a rewrite, or a remark or a suggestion already there.
-    ///
-    /// <para>It widened to take the AI affordances rather than gaining a second
-    /// flag beside it, so a view that asks for none of them renders exactly the
-    /// markup it rendered before any of this existed. That "nothing already
-    /// rendering changed" guarantee is the same one the devbook metadata work
-    /// made, and it is worth keeping for the same reason: a stylesheet and a
-    /// screenshot test both see the wrapper.</para></summary>
+    /// One flag for all of them, so a view that asks for none renders no wrapper a
+    /// stylesheet or a screenshot test would see.</summary>
     private bool Annotated => CanComment || CanRewrite || Comments.Count > 0 || Proposals.Count > 0;
 
     private string ViewClass =>
@@ -403,7 +353,7 @@
     /// <summary>The margin script's handle on this view, per instance: a page
     /// can hold several. Worn as <c>data-md-margin</c> by a margin view only, and
     /// found by it rather than passed as an element reference, so a view drawn
-    /// any other way renders exactly the markup it always did.</summary>
+    /// any other way renders no extra markup.</summary>
     private readonly string _marginNotesId = $"md-margin-{Guid.NewGuid():N}";
 
     private bool _marginNotesAttached;
@@ -414,18 +364,12 @@
     private bool _marginNotesUnavailable;
 
     /// <summary>
-    /// Hands the margin to <c>backlogMarginNotes</c> while it is drawn, and takes
-    /// it back when it is not.
+    /// Hands the margin to <c>backlogMarginNotes</c> while it is drawn, and withdraws
+    /// it when it is not; without it the rows stretch.
     /// <para>
-    /// The script is what keeps a row from growing to the height of its remarks:
-    /// it lifts each row's stack out of the row's height, lets it overflow into
-    /// the rows below, pushes a stack below the one before it where the two would
-    /// meet, and grows the body by whatever the last one runs past the end. A
-    /// grid cannot say "level with my block unless the cell above is still
-    /// using the space", and floats that try push the next block down instead —
-    /// so this is measured. It watches the view itself (a resize, a remark
-    /// added), so it is attached once rather than told about every render.
-    /// Without it the rows stretch, which is the layout this view always had.
+    /// A grid cannot hold a stack level with its block while the cell above still uses
+    /// the space, so the script measures, overflowing each stack into the rows below
+    /// (.devbook/domain/devbook/requirements.md#requirement-remarks-in-the-margin-never-push-the-chapter-apart).
     /// </para>
     /// </summary>
     private async Task SyncMarginNotesAsync()
@@ -468,14 +412,14 @@
 
     /// <summary>Set once the selection script has failed to attach, so it is not
     /// asked again on every render. The corner button is then the only way to
-    /// start a remark, which is how it always was.</summary>
+    /// start a remark.</summary>
     private bool _selectionCommentUnavailable;
 
     private DotNetObjectReference<MarkdownView>? _selfReference;
 
     /// <summary>
     /// Hands the view to <c>backlogSelectionComment</c> while it takes remarks,
-    /// and takes it back when it does not. The script floats a comment button
+    /// and withdraws it when it does not. The script floats a comment button
     /// beside text the reader selects in a block, and pressing it comes back
     /// through <see cref="CommentOnSelectionAsync"/>. The corner button stays:
     /// it is the keyboard's way in, and the one a host without the script has.
@@ -617,20 +561,13 @@
     }
 
     /// <summary>
-    /// The box's own keys. Enter (without Shift) and Tab keep what it holds and
-    /// close it; Shift+Enter is the newline. Escape closes it and keeps nothing —
-    /// see <see cref="RevertEditAsync"/>. Every other key is the textarea's.
+    /// The box's own keys (.devbook/design/interaction-guidelines.md#margin-remarks):
+    /// Enter (without Shift) and Tab commit, Shift+Enter is the newline, Escape reverts
+    /// (<see cref="RevertEditAsync"/>). Every other key is the textarea's.
     /// <para>
-    /// A key pressed while an IME is composing is the IME's — the Enter that
-    /// confirms a conversion arrives before the text it confirms, and Escape there
-    /// cancels the conversion, not the remark — so none of the three closes the
-    /// box then, as the mobile Inbox's composer does for Enter.
-    /// </para>
-    /// <para>
-    /// Enter's newline is cancelled before it reaches the box by components.js's
-    /// remark-box Enter guard, a page-wide keydown listener of its own: a Blazor
-    /// <c>preventDefault</c> cannot be asked per key, and Shift+Enter still has to
-    /// type one.
+    /// While an IME composes, none of the three closes the box: its Enter confirms a
+    /// conversion and its Escape cancels one. Enter's newline is cancelled by components.js's
+    /// remark-box guard, since a Blazor <c>preventDefault</c> cannot be asked per key.
     /// </para>
     /// </summary>
     private Task OnEditorKeyDownAsync(KeyboardEventArgs e, MarkdownComment comment) => e switch
@@ -642,17 +579,13 @@
     };
 
     /// <summary>
-    /// Out of the box, keeping what it holds — by Enter, by Tab, or by focus
-    /// leaving it. Changed text is raised through <see cref="OnEditComment"/>;
-    /// unchanged text raises nothing. An empty box is a remark taken back: it is
-    /// raised through <see cref="OnDeleteComment"/>, whether it is an existing
-    /// remark the reader cleared or a fresh draft nobody typed into — an empty
-    /// remark is never stored, and a fresh draft left blank would otherwise sit in
-    /// the margin as a blank note (see <see cref="BeginEditingNewDraft"/> for how
-    /// it got there).
+    /// Out of the box, keeping what it holds — by Enter, by Tab, or by focus leaving it
+    /// (.devbook/design/interaction-guidelines.md#margin-remarks). Changed text is raised
+    /// through <see cref="OnEditComment"/>, unchanged text raises nothing, and an empty box
+    /// is raised through <see cref="OnDeleteComment"/>.
     /// <para>
     /// Asked twice when a key closes the box — the textarea it removes then loses
-    /// the focus — so a close for a box no longer open does nothing.
+    /// the focus — so a close for a box not open any more does nothing.
     /// </para>
     /// </summary>
     private async Task CommitEditAsync(MarkdownComment comment)
@@ -704,9 +637,9 @@
     private IReadOnlyList<MarkdownComment> CommentsOn(int index) =>
         [.. Comments.Where(comment => AnchorOf(comment) == index)];
 
-    /// <summary>Comments whose block is no longer there. Shown — at the end
-    /// inline, near their last block in the margin — rather than dropped: a lost
-    /// comment is worse than a stray one.</summary>
+    /// <summary>Comments whose block is gone. Shown — at the end inline, near their
+    /// last block in the margin — rather than dropped
+    /// (.devbook/domain/devbook/requirements.md#requirement-a-remark-whose-passage-has-gone-is-never-dropped).</summary>
     private IReadOnlyList<MarkdownComment> Orphans =>
         [.. Comments.Where(comment => AnchorOf(comment) < 0)];
 
@@ -766,13 +699,10 @@
     }
 
     /// <summary>Whether orphaned remarks and proposals are drawn beside a block
-    /// rather than in the group at the end: in the margin layout, and only with a
-    /// block to stand beside. Not inline, where a guess drawn under a paragraph
-    /// reads as being about it with nothing to say otherwise. The margin layout
-    /// keeps that placement below its breakpoint too — a narrow side pane, where
-    /// the column stacks under its block — and what keeps the guess honest there
-    /// is the card itself: its "Passage changed" label, its hint and its dashed
-    /// rule travel with it, so it never reads as a remark on that block.</summary>
+    /// rather than in the group at the end: in the margin layout, below its
+    /// breakpoint too, and only with a block to stand beside. Never inline, where a
+    /// guess under a paragraph would read as being about it
+    /// (.devbook/domain/devbook/requirements.md#requirement-a-remark-whose-passage-has-gone-is-never-dropped).</summary>
     private bool PlacesOrphansInMargin => Layout is MarkdownCommentLayout.Margin && Blocks.Count > 0;
 
     /// <summary>The orphans the end group holds: all of them inline, none of
@@ -790,13 +720,9 @@
         stored is { } index ? Math.Clamp(index, 0, Blocks.Count - 1) : Blocks.Count - 1;
 
     /// <summary>
-    /// The orphaned proposals drawn in one row's margin cell, in margin mode.
-    /// <para>
-    /// Placed as <see cref="ApproximatesOn"/> places a remark: by the block index
-    /// the proposal carries, clamped. One that carries none — a resolution whose
-    /// remark was deleted, say — has no stored place to guess from and stands
-    /// beside the last block, which is where the end group it used to join was.
-    /// </para>
+    /// The orphaned proposals drawn in one row's margin cell, in margin mode, placed
+    /// as <see cref="ApproximatesOn"/> places a remark. One that carries no block index
+    /// stands beside the last block.
     /// </summary>
     private IReadOnlyList<AiProposal> ApproximateProposalsOn(int index)
     {
@@ -821,15 +747,10 @@
         RemarkCountOn(index) > 0 || SuggestionsOn(index).Count > 0 || ApproximateProposalsOn(index).Count > 0;
 
     /// <summary>
-    /// The orphaned remarks drawn in one row's margin cell, in margin mode.
-    /// <para>
-    /// Placed by the index the remark was stored with, clamped into the chapter:
-    /// the store keeps no quote of the passage, only its index and digest, so the
-    /// index it last named is the best guess at where it was. Presentation only
-    /// — the remark's anchor is never rewritten from here; the store has no verb
-    /// that moves one (local ADR 0011). A row that stands in for the block after
-    /// it takes that block's guesses too, as <see cref="NotesOn"/> does.
-    /// </para>
+    /// The orphaned remarks drawn in one row's margin cell, in margin mode: placed by
+    /// the index the remark was stored with, clamped into the chapter. Presentation only;
+    /// the anchor is never rewritten (local ADR 0011). A row that stands in for the block
+    /// after it takes that block's guesses too, as <see cref="NotesOn"/> does.
     /// </summary>
     private IReadOnlyList<MarkdownComment> ApproximatesOn(int index)
     {
@@ -847,13 +768,9 @@
 
     /// <summary>
     /// Which block a comment actually belongs to, or -1 when its block is gone.
-    /// <para>
-    /// Without a digest this is the index it was given, bounds-checked — the
-    /// only rule there has ever been. With one, the index is a starting guess
-    /// that is verified: the block it names is checked first, because a chapter
-    /// usually has not moved, and only when that fails is the rest of the
-    /// chapter searched.
-    /// </para>
+    /// Without a digest this is the index it was given, bounds-checked; with one, the
+    /// block at that index is checked first and the rest of the chapter searched after
+    /// (.devbook/domain/devbook/requirements.md#requirement-a-remark-follows-its-passage).
     /// </summary>
     private int AnchorOf(MarkdownComment comment)
     {
@@ -869,14 +786,9 @@
 
     /// <summary>
     /// Searches outward from where the comment thinks it is, nearest first, and
-    /// takes the first block whose digest matches.
-    /// <para>
-    /// Outward rather than left-to-right because an edit moves a block by a
-    /// little far more often than it moves it across the chapter, and the
-    /// nearest match is then the right one. Left-to-right would hand a repeated
-    /// passage — two blocks that genuinely say the same thing — to whichever
-    /// copy comes first in the file, which is only correct by luck.
-    /// </para>
+    /// takes the first block whose digest matches. Outward, because an edit moves a
+    /// block a little far more often than across the chapter, and a repeated passage
+    /// then goes to the copy nearest the remembered index.
     /// </summary>
     private int Search(string hash, int from)
     {
@@ -1503,21 +1415,9 @@
     public bool RenderDevbookMetadata { get; set; }
 
     /// <summary>Whether the document's own metadata block — the fence under the
-    /// title that opens it — is drawn here at all. On by default, so a host that
-    /// says nothing gets the record folded into its title exactly as it always
-    /// has.
-    ///
-    /// <para>Off for a host that has somewhere better to put it. A surface framing
-    /// the whole file already says which file this is, and it says it in a header
-    /// that stays put while the body scrolls — which is where the answer to "is
-    /// this still current?" belongs, rather than at the top of a document the
-    /// reader has scrolled past. The fence is then not drawn here in any form:
-    /// leaving it behind as a code block would be the same record twice, the
-    /// second time with the reading taken off.</para>
-    ///
-    /// <para>Only the document's own block. A <c>##</c> chapter's record describes
-    /// the chapter under it, that heading is in the body, and this says nothing
-    /// about it.</para></summary>
+    /// title that opens it — is drawn here at all. On by default. Off for a host that
+    /// frames the whole file and shows the record in its own header; the fence is then
+    /// not drawn here in any form. A <c>##</c> chapter's record is not affected.</summary>
     [Parameter]
     public bool RenderFileDevbookMetadata { get; set; } = true;
 
@@ -1565,21 +1465,10 @@
 
     /// <summary>
     /// The repository-relative path of the knowledge document these blocks were
-    /// read from, carrying its area folder — <c>.devbook/domain/work/features.md</c>.
-    ///
-    /// <para>Without it a relative link in the prose is unreadable, and the
-    /// devbook folders write almost every link relative: a sibling as
-    /// <c>domain.md#roadmap-item-gathering</c> and another context as
-    /// <c>../tasks/domain.md#task</c>, because those folders are read in
-    /// plain markdown viewers too. The blocks say nothing about where they came
-    /// from, so the host has to.</para>
-    ///
-    /// <para>Handing it over also says this <em>is</em> a knowledge document, which
-    /// is why it opens the inline hook on its own. The instruction files are read
-    /// in the Devbook pane and carry no <c>meta</c> fence at all, so
-    /// <see cref="RenderDevbookMetadata"/> — a question about fences — has
-    /// nothing to say about them. Both signals stay opt-in and an entry's body
-    /// gives neither, which is what keeps a path in one a path being quoted.</para>
+    /// read from, carrying its area folder, e.g. <c>.devbook/domain/work/features.task.md</c>.
+    /// <para>Without it a relative link in the prose cannot be resolved. Handing it over
+    /// also says this is a knowledge document, opening the inline hook for files with no
+    /// <c>meta</c> fence; an entry's body gives neither signal.</para>
     /// </summary>
     [Parameter]
     public string? DevbookDocumentPath { get; set; }
@@ -1665,24 +1554,12 @@
     }
 
     /// <summary>
-    /// A comment with nothing said yet is a draft, not a remark: the reader
-    /// pressed the block's affordance and has typed nothing into it. This opens
-    /// it straight into its own textarea rather than leaving it sitting on
-    /// screen as a blank note with an Edit button beside it — asking for a
-    /// remark and being handed one to react to were never the same request.
+    /// Opens a draft (term: .devbook/domain/devbook/domain.md#remark) straight into its
+    /// own textarea rather than leaving a blank note with an Edit button beside it.
     /// <para>
-    /// Checked on every parameter set rather than once on add, because this view
-    /// does not control how a host stores its comments: a Devbook panel mutates
-    /// the same list in place and a storybook page replaces it wholesale, and
-    /// both have to be noticed the same way. Cheap enough to ask every render —
-    /// the list a document carries is never long.
-    /// </para>
-    /// <para>
-    /// Only when nothing else is already open. A reader mid-edit on one remark
-    /// should not have that draft silently swapped out from under them because a
-    /// press landed on a different block — and a comment is never both an
-    /// existing draft, since no empty body is ever raised as an edit:
-    /// <see cref="CommitEditAsync"/> raises an empty box as a delete.
+    /// Checked on every parameter set, since hosts store comments differently — in place
+    /// or replaced wholesale — and only when no other box is open, so a draft never swaps
+    /// out a remark mid-edit.
     /// </para>
     /// </summary>
     private void BeginEditingNewDraft()
@@ -1698,21 +1575,12 @@
     }
 
     /// <summary>
-    /// The caret in whichever box just opened — StartEdit's or
-    /// BeginEditingNewDraft's, <see cref="_focusEditor"/> does not say which and
-    /// does not need to, since <see cref="_editingId"/> already names the one box
-    /// that can be open.
+    /// The caret in whichever box just opened — StartEdit's or BeginEditingNewDraft's;
+    /// <see cref="_editingId"/> names the one box that can be open.
     /// <para>
-    /// Here rather than where the box opens, for the reason every focus-after-
-    /// render call in this library is: the DOM does not have the element yet at
-    /// that point, only a render Blazor has queued. This is the first point
-    /// guaranteed to run after the batch that put the textarea on the page.
-    /// </para>
-    /// <para>
-    /// Consumed once per opening. A comment view re-renders for reasons that have
-    /// nothing to do with focus — another remark being typed into, most of all —
-    /// and asking again on each of those would drag the caret back to a box the
-    /// reader had already left.
+    /// Here because the DOM has no element until the batch that put the textarea on the
+    /// page has run. Consumed once per opening, so a re-render for another reason never
+    /// drags the caret back to a box the reader left.
     /// </para>
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -1751,18 +1619,9 @@
 
     /// <summary>
     /// Matches the chapters of the source to the headings on screen, by order and
-    /// by level.
-    /// <para>
-    /// Both checks, because there is no id to match on: the blocks carry no
-    /// offsets back into the text they were parsed from. Order alone would hand a
-    /// heading the wrong chapter the moment the two lists disagree — which they
-    /// do whenever the blocks did not come from this source, or came from
-    /// <see cref="MarkdownPreview.Parse"/>, where a <c>##</c> is folded into a
-    /// sub-item and never appears as a heading at all. A mismatch anywhere
-    /// abandons the whole alignment rather than trusting the prefix that happened
-    /// to line up: a copy button that quietly copies the wrong chapter is worse
-    /// than no copy button.
-    /// </para>
+    /// by level, since the blocks carry no offsets to match on. A mismatch anywhere
+    /// abandons the whole alignment: a copy button that copies the wrong chapter is
+    /// worse than none.
     /// </summary>
     private void AlignChapters()
     {
@@ -1813,20 +1672,10 @@
     /// <summary>
     /// The same record as the strip under the heading should show it: without the
     /// <c>type</c> when the heading above is already drawing that value as a mark,
-    /// and untouched otherwise.
-    ///
-    /// <para>Untouched covers both of the cases that matter. A folder these marks
-    /// are not the vocabulary of keeps every row it had; and a <c>type</c> the set
-    /// has no glyph for keeps its row too, because dropping the row <em>and</em>
-    /// drawing nothing would take the fact off the screen altogether — the
-    /// <c>.domain</c> vocabulary grows, and this library is always the last to hear
-    /// about it.</para>
-    ///
-    /// <para>Cached beside the parse and cleared with it, so the record handed to
-    /// <see cref="MetadataChapterView"/> is one object per render pass rather than a
-    /// fresh one per re-render — see <c>MetadataView</c>, which reseeds a reader's
-    /// unsaved status choice whenever the record it holds stops comparing
-    /// equal.</para>
+    /// and untouched otherwise, so a <c>type</c> with no glyph keeps its row.
+    /// <para>Cached beside the parse, so <see cref="MetadataChapterView"/> gets one object
+    /// per render pass: <c>MetadataView</c> reseeds an unsaved status choice whenever its
+    /// record stops comparing equal.</para>
     /// </summary>
     private MetadataRecord ShownMetadataOf(MdCode block)
     {
@@ -1842,19 +1691,9 @@
     }
 
     /// <summary>The <c>meta</c> fence a heading at this index owns, if it wrote
-    /// one directly underneath — which is where the convention puts it.
-    ///
-    /// <para>Never the document's own fence when a host is drawing that itself:
-    /// the title is then a plain heading again, and pairing it here would put the
-    /// record back in the body the host just took it out of.</para>
-    ///
-    /// <para>In annotated mode too. It used to be skipped there, on the grounds
-    /// that folding two blocks into one row would leave the fence's comments
-    /// pointing at a row that no longer exists — true, and answered by the row
-    /// taking both indices' notes rather than by giving up the pairing. The cost
-    /// of giving it up was that a reviewed chapter — the one document whose
-    /// currency a reader most needs to see — was the only one that showed its
-    /// status as a raw code fence.</para></summary>
+    /// one directly underneath — which is where the convention puts it. Paired in
+    /// annotated mode too, the row taking both indices' notes. Never the document's
+    /// own fence when a host is drawing that itself.</summary>
     private MdCode? PairedMetaFence(int index) =>
         RenderDevbookMetadata
         && !(index == 0 && HoistsFileMetadata)
@@ -1891,19 +1730,9 @@
         PairedMetaFence(index) is not null || (index == 0 && HoistsFileMetadata);
 
     /// <summary>
-    /// The comments a row shows: its own, and the fence's when it drew one.
-    ///
-    /// <para>Anchors are untouched by the pairing — a comment on the fence still
-    /// says the fence's index, and the host that wrote it has nothing to fix up.
-    /// Only where it is *drawn* moves, into the row of the heading the fence was
-    /// folded into, which is the row that is level with it on the screen. The
-    /// alternative was an empty row carrying notes for a block the reader can no
-    /// longer see.</para>
-    ///
-    /// <para>A hoisted fence takes the same answer, and has to: it has no row of
-    /// its own either way, and the row level with the title is still the title's.
-    /// That the record itself is now in a host's header does not make a remark
-    /// left on the file's own fence an orphan.</para>
+    /// The comments a row shows: its own, and the fence's when it drew one, or the
+    /// file's own fence when a host hoisted it. Anchors are untouched by the pairing;
+    /// only where a comment is drawn moves, into the row level with it on screen.
     /// </summary>
     private IReadOnlyList<MarkdownComment> NotesOn(int index) =>
         AbsorbsNextBlock(index)
@@ -1925,21 +1754,10 @@
     /// The hook handed to the inline renderer, and null where a host has said
     /// neither of the two things that make this a knowledge document — which is
     /// what keeps a code span in an entry's body a code span.
-    ///
-    /// <para>What the hook then does is
-    /// <see cref="DevbookInlineTargets"/>'s, and deliberately not this view's:
-    /// the arc42 read-only fallback and the design sections render their own block
-    /// trees straight through <see cref="MarkdownRender"/>, and a rule that lived
-    /// here would have had to be written a second and third time to reach
-    /// them.</para>
-    ///
-    /// <para>Two signals rather than one because they answer different questions.
-    /// <see cref="RenderDevbookMetadata"/> asks whether a <c>meta</c> fence is a
-    /// record, which the instruction files — read in the same pane, carrying
-    /// frontmatter instead — never had an opinion about;
-    /// <see cref="DevbookDocumentPath"/> says outright which knowledge document
-    /// this is. Either is a host stating that the prose here is convention-written
-    /// prose. Neither is anything an entry's body says.</para>
+    /// <para>What the hook does is <see cref="DevbookInlineTargets"/>'s, so the block trees
+    /// rendered straight through <see cref="MarkdownRender"/> share it. Either
+    /// <see cref="RenderDevbookMetadata"/> or <see cref="DevbookDocumentPath"/> says the
+    /// prose is convention-written; an entry's body says neither.</para>
     /// </summary>
     private MarkdownRender.MarkdownInlineTarget? InlineTarget =>
         (HostInlineTarget, IsDevbookDocument
@@ -1952,21 +1770,11 @@
         };
 
     /// <summary>
-    /// A remark's body as inline Markdown: links, code spans, emphasis, strong and
-    /// struck text, through <see cref="MarkdownRender.Inlines(IReadOnlyList{MdInline}, MarkdownRender.MarkdownInlineTarget?)"/>
-    /// and <see cref="InlineTarget"/>, so nothing typed into a remark can emit
-    /// markup and a link resolves exactly as the document's own does.
-    /// <para>
-    /// Inline only: a remark is a sentence or two in a margin, and promoting a
-    /// <c>-</c> to a list there would make it a second document. Each line is
-    /// parsed on its own and the line break kept as text, which the body's
-    /// <c>white-space: pre-line</c> draws as a break — so a plain body reads, and
-    /// its text is, exactly what was typed. An image shows as its alt text: a
-    /// remark never embeds a picture. A <c>#word</c> stays the text it was rather
-    /// than a tag chip — in a margin note it is a word, not a filter. A bare
-    /// <c>https://…</c> becomes a link, opening in a new tab like any other.
-    /// </para>
+    /// A remark's or reply's body as inline Markdown, resolved through <see cref="InlineTarget"/>.
+    /// Each line is parsed on its own and the break kept as text, which the body's
+    /// <c>white-space: pre-line</c> draws.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-remarks-body-is-inline-markdown-only</remarks>
     private RenderFragment RemarkBody(string body) => builder =>
     {
         var lines = body.ReplaceLineEndings("\n").Split('\n');

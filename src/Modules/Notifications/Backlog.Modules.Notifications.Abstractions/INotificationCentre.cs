@@ -3,16 +3,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// What the owner instance's screens read and answer through: the notification centre in the
-/// shell and the operating system's notifications (<c>.devbook/domain/notifications/context.md</c>).
-/// Both answer through <see cref="AnswerAsync"/>, which hands this device's reply to
-/// <see cref="INotificationReplies.AcceptReplyAsync"/> — the one path every reply takes, from
-/// whichever channel it was given.
-/// <para>
-/// Registered on an owner instance only. A viewer reads the replica instead, which is the sync
-/// exchange's work.
-/// </para>
+/// What the owner instance's screens read and answer through. Both the centre and the OS
+/// notifications answer through <see cref="AnswerAsync"/>, which hands this device's reply to
+/// <see cref="INotificationReplies.AcceptReplyAsync"/>, the one path every reply takes.
+/// Registered on an owner instance only.
 /// </summary>
+/// <remarks>Term: .devbook/domain/notifications/context.md#owner-screens</remarks>
 public interface INotificationCentre
 {
     /// <summary>The device this centre answers from, and names an answer given here by.</summary>

@@ -54,21 +54,11 @@ internal static class DevToolLastRunStore
     }
 
     /// <summary>
-    /// Replaces the last run with <paramref name="run"/>.
-    ///
-    /// <para>Through a temp file moved into place, the way the catalog is written:
-    /// a write that fails part-way must leave the previous run, not a file that is
-    /// neither and that the next read throws away.</para>
-    ///
-    /// <para>The transcript is redacted on the way in, by
-    /// <see cref="DevToolOutput.RedactTranscript"/>: every value in
-    /// <paramref name="secrets"/> and every secret shape a CLI is known to print.
-    /// Here rather than at each caller, because this is the one door the record
-    /// reaches the disk through — and the folder it lands in can be a synced
-    /// one.</para>
+    /// Replaces the last run with <paramref name="run"/>, through a temp file moved into place so a
+    /// failed write leaves the previous run. The transcript is redacted here, the one door to disk,
+    /// by <see cref="DevToolOutput.RedactTranscript"/> (.devbook/domain/dev-pc-management/domain.md#last-tool-run).
     /// </summary>
-    /// <param name="secrets">Values to mask by value — this machine's MCP token
-    /// when it has one.</param>
+    /// <param name="secrets">Values to mask by value — this machine's MCP token when it has one.</param>
     public static async Task WriteAsync(string path, DevToolLastRun run, IEnumerable<string?> secrets, CancellationToken ct = default)
     {
         var redacted = DevToolLastRunRecord.Redacted(run, secrets);

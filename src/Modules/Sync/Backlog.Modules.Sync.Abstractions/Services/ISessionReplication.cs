@@ -17,18 +17,14 @@ public sealed record OutgoingSessionRecord(string SessionId, string Title, DateT
 
 /// <summary>
 /// The port the session exchange reads this machine's sessions from and hands the pulled
-/// records to (local ADR 0078). The Sessions context answers it in its adapters: which sessions
-/// this machine may push — only the ones it gathered itself — how a session becomes a record and
-/// what of it travels, and where the pulled records are kept, are Sessions' decisions. The
-/// exchange batches, keeps the watermark and the cursor, logs what moved, and never looks inside
-/// a session.
+/// records to; the Sessions context answers it in its adapters.
 /// <para>
-/// Registered by the Sessions adapters' <c>AddSessionsSync</c> beside
-/// <c>AddSessionSyncClient</c>. Nothing behind it is optional to the exchange: a head without the
-/// replicated-record store has the port unconstructable, and the loop reads that as session sync
-/// not composed, as it read the store's absence before.
+/// Registered by the Sessions adapters' <c>AddSessionsSync</c> beside <c>AddSessionSyncClient</c>.
+/// A head without the replicated-record store has the port unconstructable, and the loop reads
+/// that as session sync not composed.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0078</remarks>
 public interface ISessionReplication
 {
     /// <summary>

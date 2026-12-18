@@ -303,7 +303,7 @@
         : Options.RepositoryChoices.FirstOrDefault(choice => string.Equals(choice.Value, Options.RepositoryId.Trim(), StringComparison.OrdinalIgnoreCase))?.Value
             ?? Options.RepositoryId.Trim();
 
-    /// <summary>The host's repositories, plus a stored one it no longer holds, so
+    /// <summary>The host's repositories, plus a stored one it does not hold, so
     /// editing another option never rewrites it.</summary>
     private IReadOnlyList<SelectorOption> RepositoryOptions =>
         RepositoryValue is { } stored && !Options.RepositoryChoices.Any(choice => string.Equals(choice.Value, stored, StringComparison.Ordinal))

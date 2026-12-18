@@ -7,15 +7,9 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Inbox.Adapters.Sqlite;
 
 /// <summary>
-/// An inbox store that follows a folder somebody can move.
-/// <para>
-/// The desktop lets you point the app at a different workspace root while it
-/// is running. Handlers should not have to know that, and the container cannot
-/// re-resolve a singleton on a settings change, so the current root is read per
-/// call and the underlying repository is rebuilt only when it actually changes —
-/// the same arrangement as <see cref="RootedSqliteTaskRepository"/>, which
-/// follows the same root to the same file.
-/// </para>
+/// An inbox store that follows a folder somebody can move while the app runs: the current root is read per call
+/// and the underlying repository rebuilt only when it changes, since the container cannot re-resolve a singleton —
+/// as <see cref="RootedSqliteTaskRepository"/> does for the same file.
 /// </summary>
 public sealed class RootedSqliteInboxRepository(Func<string> currentRootDirectory)
     : IInboxItemRepository, IInboxOrganizerRepository

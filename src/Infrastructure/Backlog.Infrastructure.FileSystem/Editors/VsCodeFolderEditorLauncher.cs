@@ -13,25 +13,11 @@ internal readonly record struct VsCodeLaunchOutcome(bool Exited, int ExitCode);
 internal delegate Task<VsCodeLaunchOutcome> VsCodeProcessLauncher(ProcessStartInfo startInfo, CancellationToken cancellationToken);
 
 /// <summary>
-/// Opens a folder in the installed VS Code.
-///
-/// <para>The adapters under <c>Editors/</c> are here for the same reason the ones
-/// under <c>Workspace/</c> are: finding the installed VS Code means reading
-/// environment variables, walking PATH and probing for files on this machine's
-/// disk, which is file-system work and nothing else. No context owns it — a
-/// devbook chapter, a repository clone and a session worktree are all just a
-/// folder by the time this class sees one — so it answers
-/// <see cref="IFolderEditorLauncher"/> from the shared kernel rather than living
-/// inside whichever module happened to want it first.</para>
-///
-/// <para>The launch target is always an absolute path, and that is not a tidiness
-/// preference — it is the whole fix for a bug that shipped. Starting the bare
-/// name "code.cmd" with UseShellExecute=false does start something: Windows finds
-/// the batch file on PATH and hands it to cmd.exe with %0 set to "code.cmd" and
-/// no directory, so the shim's own "%~dp0..\Code.exe" resolves against the app's
-/// working directory, misses, and the process exits 9009. Process.Start returned
-/// non-null and threw nothing, so the button reported success while nothing
-/// opened. Do not simplify this back to "code.cmd".</para>
+/// Opens a folder in the installed VS Code, answering <see cref="IFolderEditorLauncher"/>
+/// from the shared kernel because no context owns finding it.
+/// <para>The launch target is always an absolute path: the bare name "code.cmd" makes the
+/// shim resolve <c>Code.exe</c> against the app's working directory and exit 9009 while
+/// <c>Process.Start</c> reports success. Do not simplify it to "code.cmd".</para>
 /// </summary>
 public sealed class VsCodeFolderEditorLauncher : IFolderEditorLauncher
 {
@@ -114,7 +100,7 @@ public sealed class VsCodeFolderEditorLauncher : IFolderEditorLauncher
 
         // A process still running is a window opening, and an immediate 0 is
         // Code.exe handing the folder to an instance that was already up. An
-        // immediate non-zero is the failure this class used to report as success.
+        // immediate non-zero is a launch that failed while Process.Start succeeded.
         if (outcome.Exited && outcome.ExitCode != 0)
         {
             throw new FolderEditorLaunchException(

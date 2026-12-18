@@ -7,28 +7,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers the Insights view's <see cref="IPlanProgressSource"/> from Work's
-/// plan, its rollups and its paces.
-/// <para>
-/// The plan is narrowed to the window before its work is gathered, because gathering
-/// walks the backlog per item and the Insights view shows a quarter at most of a plan that
-/// may run for years. Both paces are read once a call: the scope's pace for the figure
-/// the section quotes, and every repository's pace in use for the per-part projection,
-/// which is how the roadmap places each bar — every part of an item at its own
-/// repository's pace, after the parts it waits on (ADR 0013, ruling 4 as amended on
-/// 2026-10-07). Each item crosses with its parts (<see cref="PlanPartProgress"/>), because
-/// the Insights view may not name the roadmap's own part (guideline ADR 0005).
-/// </para>
-/// <para>
-/// An item the import sized by its effort is reported with the window the keep-up
-/// projection gives it today (<see cref="RoadmapProjection"/>; ADR 0013, ruling 5): part
-/// by part from its gathered effort at each repository's pace in use, after what it waits
-/// on — not the window last stored, which only an opening of the roadmap or a task change
-/// brings up to date, and a pace change never does (local ADR 0018). Its stored window
-/// therefore says nothing about where it reaches, so every such item is gathered, and the
-/// whole plan is projected so each is read after its predecessors.
-/// </para>
+/// ADAPTER — answers <see cref="IPlanProgressSource"/> from Work's plan, its rollups and its
+/// paces. The plan is narrowed to the window before its work is gathered, since gathering walks
+/// the backlog per item. An item sized by its effort reports the window the keep-up projection
+/// gives it today (<see cref="RoadmapProjection"/>), not its stored one.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work</remarks>
 public sealed class RoadmapPlanProgressSource(
     IRoadmapPlanning planning,
     IRoadmapItemRollup rollups,
@@ -125,17 +109,12 @@ public sealed class RoadmapPlanProgressSource(
     /// <summary>
     /// <paramref name="item"/>'s parts as the outlook projects them: each part's open
     /// estimated work, its repository's pace in use and the parts it waits on — formed by
-    /// <see cref="RoadmapItemParts"/>, the one place parts are formed (ADR 0013, ruling 4 as
-    /// amended on 2026-10-07).
+    /// <see cref="RoadmapItemParts"/>, the one place parts are formed (local ADR 0013 §4).
     /// </summary>
     /// <remarks>
-    /// The parts are formed as the work would be laid out by its effort, whatever placed the
-    /// item. A due date or a person's hand draws the item as one window, which collapses its
-    /// hand-overs into one part per repository with nothing to wait on; but the outlook asks
-    /// where the work itself lands against that window, part after part, so it needs the
-    /// parts the work makes. Only their work, pace and waits are read, never their dates:
-    /// the outlook lays the work out again from today, counting an unestimated entry as
-    /// nothing (<c>TaskInsights</c>), where a part counts it a point.
+    /// Formed as the work would be laid out by its effort, whatever placed the item, since
+    /// the outlook asks where the work lands part after part. Only work, pace and waits are
+    /// read, never dates: the outlook lays the work out again from today (<c>TaskInsights</c>).
     /// </remarks>
     internal static IReadOnlyList<PlanPartProgress> PartsOf(
         RoadmapItemDto item,

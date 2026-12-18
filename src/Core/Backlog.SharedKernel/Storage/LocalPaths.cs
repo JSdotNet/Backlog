@@ -27,17 +27,13 @@ public static class LocalPaths
         OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     /// <summary>
-    /// Where <paramref name="path"/> really is: fully qualified, with every link on the way — a
-    /// folder or the file itself, a junction or a symbolic link, absolute or relative, one leading
-    /// to another — followed to what it leads to. Only links are followed
-    /// (<see cref="FileSystemInfo.LinkTarget"/>), so a placeholder that is no link, such as a
-    /// OneDrive file not yet downloaded, stays where it is.
+    /// Where <paramref name="path"/> really is: fully qualified, with every junction or symbolic
+    /// link on the way followed (<see cref="FileSystemInfo.LinkTarget"/>); a placeholder that is
+    /// no link, such as an undownloaded OneDrive file, stays where it is.
     /// <para>
-    /// Null when there is no answer to trust: a path that is not fully qualified, one that does
-    /// not exist, a loop or a chain past <see cref="MaxLinkHops"/>, a folder that cannot be
-    /// read, and a path on a network share or a link that leads to one — a UNC path, or a drive
-    /// Windows maps to a share. Neither is looked at, since looking would hand the share this
-    /// machine's credentials.
+    /// Null for a path not fully qualified or missing, a loop or a chain past
+    /// <see cref="MaxLinkHops"/>, an unreadable folder, or a network share reached any way —
+    /// never looked at, since looking would hand the share this machine's credentials.
     /// </para>
     /// </summary>
     public static string? RealPath(string? path)
@@ -179,11 +175,8 @@ public static class LocalPaths
     /// the opened file really is (<see cref="OpenedFile.RealPath"/>) — the one place a reader's
     /// "where did the open lead" is decided for each system. Null, and nothing opened, for a path
     /// <see cref="RealPath"/> gives no answer for: not fully qualified, missing, or on a network
-    /// share, which opening would hand this machine's credentials.
-    /// <para>
-    /// Throws what opening the file throws: a reader tells a file another program holds open
-    /// (<see cref="IOException"/>) from one that is gone.
-    /// </para>
+    /// share, which opening would hand this machine's credentials. Throws what opening throws,
+    /// so a reader tells a file held open (<see cref="IOException"/>) from one that is gone.
     /// </summary>
     /// <param name="path">The file, fully qualified.</param>
     /// <param name="useAsync">Whether the stream reads asynchronously.</param>
@@ -198,14 +191,9 @@ public static class LocalPaths
 
     /// <summary>
     /// Whether the file at <paramref name="fullPath"/>, or any folder between it and
-    /// <paramref name="rootPath"/>, is a symbolic link or a junction.
-    /// <para>
-    /// The root itself is not asked: it is the folder the person picked, and one kept behind a
-    /// link of their own making is their arrangement, not an escape. Everything below it is
-    /// reached by a path a caller sent, and a check of how that path is spelled says nothing
-    /// about where it leads. A path that cannot be inspected counts as a link — refusing a file is
-    /// cheaper than reading something that is not one.
-    /// </para>
+    /// <paramref name="rootPath"/>, is a symbolic link or a junction; one that cannot be
+    /// inspected counts as a link. The root is not asked: the person picked it, and a link
+    /// of their own making there is their arrangement, not an escape.
     /// </summary>
     public static bool PassesThroughLink(string rootPath, string fullPath)
     {

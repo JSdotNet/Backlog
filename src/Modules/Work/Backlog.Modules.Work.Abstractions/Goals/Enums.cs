@@ -70,7 +70,7 @@ public enum ImpedimentState
     /// <summary>Someone is working on removing it. Shown as "Being handled".</summary>
     BeingHandled,
 
-    /// <summary>No longer in the way. A resolved impediment moves to no other state.</summary>
+    /// <summary>Out of the way. A resolved impediment moves to no other state.</summary>
     Resolved
 }
 

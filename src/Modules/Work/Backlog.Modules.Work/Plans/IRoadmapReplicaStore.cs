@@ -5,20 +5,11 @@ namespace Backlog.Modules.Work.Plans;
 
 /// <summary>
 /// Where one replicated roadmap document is kept, read and written as stored text
-/// rather than as the aggregate (local ADR 0018).
-/// <para>
-/// Text, because a copy from another device is stored verbatim and never
-/// re-serialised: a document a newer build wrote keeps the fields this build does
-/// not know. The store is the one place that knows the document's shape, so it is
-/// also the one that says whether a copy reads as that document before anything
-/// is written.
-/// </para>
-/// <para>
-/// An internal port like <see cref="IRoadmapPlanRepository"/>, answered by the
-/// adapter that already holds the document — the plan's row, the pace's file — and
-/// registered by the host.
-/// </para>
+/// rather than as the aggregate (local ADR 0018), and which says whether a copy reads
+/// as that document before anything is written. An internal port the host registers.
 /// </summary>
+/// <remarks>Text, so a copy from another device is stored verbatim and a newer build's
+/// fields survive.</remarks>
 public interface IRoadmapReplicaStore
 {
     /// <summary>Which document this store holds.</summary>

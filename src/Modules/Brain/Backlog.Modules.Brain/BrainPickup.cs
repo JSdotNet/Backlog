@@ -8,23 +8,10 @@ using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Brain;
 
-/// <summary>
-/// Answers <see cref="IBrainPickup"/>: a Brain note made into backlog work, over
-/// Work's published <see cref="ITaskItems"/> and the Brain's own
-/// <see cref="IBrainNoteLinkWriter"/>.
-/// <para>
-/// Here, beside the Inbox's To Brain join, because only an adapter may see the
-/// Brain, Tasks and the Inbox at once (local ADR 0040 §1). The work is always made
-/// before the link is written, and a link the writer refuses never undoes the work:
-/// the task is real, so the answer says the note was not linked and why, and
-/// the person repairs the note's <c>meta</c> block (local ADR 0052 §4).
-/// </para>
-/// <para>
-/// A task is entry text through the ordinary save, born <c>!draft</c>, and gets its
-/// <c>#brain:</c> reference written beside the text, as the task pane writes one
-/// (local ADR 0053 §2).
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainPickup"/>: a Brain note made into backlog work, over Work's
+/// <see cref="ITaskItems"/> and the Brain's <see cref="IBrainNoteLinkWriter"/>.</summary>
+/// <remarks>Here because only an adapter may see the Brain, Tasks and the Inbox at once (local ADR 0040 §1);
+/// a refused link never undoes the work (<c>.devbook/domain/brain/requirements.md#requirement-a-refused-link-keeps-the-work</c>); the task's <c>#brain:</c> reference: local ADR 0053 §2.</remarks>
 public sealed class BrainPickup : IBrainPickup
 {
     /// <summary>What Create task answers while no Brain folder is set.</summary>

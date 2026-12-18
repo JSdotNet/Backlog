@@ -11,18 +11,10 @@ namespace Backlog.Desktop.UI.PullRequests;
 /// How a pull request the session list shows stands, answered the way the pull requests
 /// pane answers it: read by number through Repositories' contract and given
 /// its one verdict (<see cref="PullRequestVerdict"/>, local ADR 0042), so a pull request
-/// wears the same chip on both screens.
-/// <para>
-/// Read by number rather than from the open list, because a session's pull request may
-/// since have merged or closed, and the open list would not hold it. One pull request
-/// per call: the panel asks for the row it shows. An open one is then placed in its
-/// stack by the rule a task's row places it by (<see cref="PullRequestStacks.PlaceAmong"/>),
-/// over its repository's open list, so a stacked one names the pull request it waits on,
-/// as the pane does, and the card and the row never give one pull request two verdicts.
-/// Both reads go through the contract's one cache, so the card costs nothing the pane or a
-/// task's row read within the minute.
-/// </para>
+/// wears the same chip on both screens. An open one is placed in its stack by
+/// <see cref="PullRequestStacks.PlaceAmong"/>, so a stacked one names the pull request it waits on.
 /// </summary>
+/// <remarks>Read by number, not from the open list, since it may have merged or closed (local ADR 0042 §6).</remarks>
 internal static partial class SessionPullRequestStatuses
 {
     /// <summary>The verdict on one pull request, or null where it cannot be placed on

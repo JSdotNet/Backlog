@@ -39,30 +39,13 @@ public static class DevbookSubjects
     }
 
     /// <summary>
-    /// The subject kind a chapter path is, or null for an ordinary chapter.
-    /// <para>
-    /// A decision record is a Markdown file directly in <c>arc42/adr/</c>, a debt
-    /// record one directly in <c>arc42/tdr/</c>, in either layout — the
-    /// <c>.devbook/arc42/…</c> one and the legacy root <c>.arc42/…</c>, as
-    /// <c>Arc42DevbookCatalog.IsDecisionRecord</c> reads them. Directly, because
-    /// <c>adr/guidelines/</c> holds the team's coding guidelines, which are
-    /// numbered like records but are in force once merged rather than decided in a
-    /// pull request; and the folder's README or index is the list of records, not
-    /// one. A proposal is no chapter path at all — it is a change folder — so it
-    /// never comes back from here.
-    /// </para>
-    /// <para>
-    /// A Markdown file directly in a folder named <c>adr</c> or <c>tdr</c> anywhere
-    /// inside one of <paramref name="reviewFolders"/> is a decision or debt record too
-    /// (local ADR 0077 §3, amending ADR 0044 §1), with the same index and guidelines
-    /// exclusions. Pass the key <see cref="DevbookChapterKey.Canonical"/> gives with the
-    /// repository's section folders, so a file a section also reads classifies under
-    /// the section's key.
-    /// </para>
+    /// The subject kind a chapter path is, or null: a Markdown file directly in
+    /// <c>arc42/adr/</c> or <c>arc42/tdr/</c> in either layout, or in an <c>adr</c> or <c>tdr</c>
+    /// folder of a review folder; never <c>adr/guidelines/</c>, an index or a proposal.
     /// </summary>
-    /// <param name="chapterPath">The chapter's key.</param>
-    /// <param name="reviewFolders">The repository's review folders, as the registry
-    /// stores them. Null or empty recognises the devbook's records alone.</param>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state</remarks>
+    /// <param name="chapterPath">The chapter's key, as <see cref="DevbookChapterKey.Canonical"/> gives it with the section folders.</param>
+    /// <param name="reviewFolders">The review folders as the registry stores them; null or empty for the devbook's records alone.</param>
     public static DevbookSubjectKind? Classify(string? chapterPath, IReadOnlyCollection<string>? reviewFolders = null)
     {
         var normalized = DevbookChapterKey.Normalize(chapterPath);

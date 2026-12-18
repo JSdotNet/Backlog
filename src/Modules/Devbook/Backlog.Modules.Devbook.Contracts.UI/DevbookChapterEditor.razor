@@ -69,14 +69,8 @@
     /// <summary>
     /// The statuses the buffer was loaded carrying, which is what the writer merges
     /// against — without them, "still says draft" and "was changed to draft" are
-    /// the same string.
-    /// <para>
-    /// It is read in <see cref="ReadBaseline"/>, updated in
-    /// <see cref="AdoptWrite"/>, and handed over in <see cref="SaveAsync"/>, and
-    /// nowhere else. Deliberately so: which fields the merge needs and how many
-    /// fences a chapter turned out to have are the writer's business, and this
-    /// surface only has to carry the answer from one read to the next write.
-    /// </para>
+    /// the same string. Read in <see cref="ReadBaseline"/>, updated in
+    /// <see cref="AdoptWrite"/>, handed over in <see cref="SaveAsync"/>, and only there.
     /// </summary>
     private DevbookChapterStatus? _baseline;
 
@@ -103,78 +97,33 @@
     public string? InitialText { get; set; }
 
     /// <summary>
-    /// What to put on the document bar, when anything. Optional, and every
-    /// knowledge area now leaves it out.
-    /// <para>
-    /// Each of them sits under something that has already named the file — a file
-    /// view's header in four areas, the layer header in tech — and this bar is
-    /// directly below it, so a title here read as the same file announced a second
-    /// time. It stays a parameter because a host with nothing above it would still
-    /// need one; with no title the bar is the actions alone.
-    /// </para>
+    /// What to put on the document bar, for a host with nothing above it naming the
+    /// file; with no title the bar is the actions alone.
     /// </summary>
     [Parameter]
     public string? Title { get; set; }
 
     /// <summary>
     /// Give up the document bar: no way in and out of editing, no copy button, just
-    /// the buffer.
-    /// <para>
-    /// For a host whose own header carries those — the file view's does now — and
-    /// where this surface is only on screen because the reader already asked to
-    /// write. Keeping the bar there would put a second Edit button directly under
-    /// the first, and its read view would render the chapter a second time
-    /// underneath the one the host is already showing.
-    /// </para>
-    /// <para>
-    /// The editor's own frame goes with the bar, for the same reason: a host that
-    /// carries the controls is a host that drew the edge they sit on, and an
-    /// editor keeping its border inside that one draws two lines a pixel apart.
-    /// </para>
-    /// <para>
-    /// What this surface is actually for is untouched by it: the buffer, the 750 ms
-    /// debounce, the flush triggers, the save indicator and the status merge are the
-    /// same either way.
-    /// </para>
+    /// the buffer, and no frame of its own. For a host whose own header carries those
+    /// controls; the debounce, flushes, save indicator and status merge are unchanged.
     /// </summary>
     [Parameter]
     public bool Bare { get; set; }
 
     /// <summary>
     /// Whether the read view leaves out the file's leading YAML frontmatter,
-    /// because the panel above it is already showing it.
-    /// <para>
-    /// For the instructions area, whose files open with one: the file view's
-    /// frontmatter strip draws the description and the globs as facts, and the
-    /// read view directly under it would otherwise draw the same four lines again
-    /// as a divider and a run-together paragraph.
-    /// </para>
-    /// <para>
-    /// It changes what is rendered and nothing else. The buffer is still the whole
-    /// file — frontmatter and all — and so is what a save writes back: this
-    /// surface is written over the source, and a buffer missing the first four
-    /// lines would save the file without them.
-    /// </para>
+    /// because the panel above it is already showing it. It changes the rendering
+    /// only: the buffer, and what a save writes back, is still the whole file.
     /// </summary>
     [Parameter]
     public bool HideFrontmatter { get; set; }
 
     /// <summary>
     /// Whether this surface takes the height its host gives it rather than being
-    /// as tall as its own content.
-    /// <para>
-    /// For the panels whose file view header carries the Edit that put this on
-    /// screen: the pane there is already exactly as tall as it means to be, and
-    /// a surface sized by a textarea's row count leaves the reader a short box
-    /// with the rest of the pane empty underneath it. With this on the wrapper
-    /// gives up its content height, the save row keeps its own, and the document
-    /// takes what is left — which it passes on to the editor in turn.
-    /// </para>
-    /// <para>
-    /// Off by default, because a host with no definite height has nothing to
-    /// fill: the areas that render this under something other than a file view
-    /// still want the grid they have, and get it unchanged.
-    /// </para>
+    /// as tall as its own content: the save row keeps its height and the document
+    /// takes what is left. Off by default, since a host with no definite height has
+    /// nothing to fill.
     /// </summary>
     [Parameter]
     public bool Fill { get; set; }
@@ -212,17 +161,9 @@
     public EventCallback<string> OnSaveFailed { get; set; }
 
     /// <summary>
-    /// Writes a pending save now, and is the canonical answer to "the body goes
-    /// first".
-    /// <para>
-    /// Public because a panel's status handler has to get the body to disk before
-    /// it writes the status line. Both are read-modify-writes on one file, and the
-    /// buffer here still carries the status line as it was read — so while the
-    /// writer's merge protects the field either way, only flushing first keeps the
-    /// body from being written back out of a buffer that predates the status
-    /// change. A panel calling this needs no more explanation than a line saying
-    /// which order it is keeping and why it is this one.
-    /// </para>
+    /// Writes a pending save now. Public because a panel's status handler flushes the
+    /// body before it writes the status line: both rewrite one file, and the buffer
+    /// still carries the status as it was read.
     /// </summary>
     public Task FlushAsync() => HandlerRendering.RunAsync(FlushPendingAsync, () =>
     {
@@ -319,15 +260,8 @@
 
     /// <summary>
     /// The debounce's own save, and the only save path with no caller to hand a
-    /// failure back to.
-    /// <para>
-    /// Every other trigger — blur, Done, navigation, disposal — is awaited by
-    /// somebody. This one is started and let go, so an exception that
-    /// <see cref="SaveAsync"/> did not anticipate would be observed by nothing at
-    /// all: the indicator would sit on "Saving..." and the reason would never
-    /// reach a screen. It is caught here for that reason and for no other, and it
-    /// lands where every save failure lands.
-    /// </para>
+    /// failure back to, so an exception <see cref="SaveAsync"/> did not anticipate is
+    /// caught here and reported like every save failure.
     /// </summary>
     private async Task OnDebounceElapsedAsync()
     {
@@ -394,14 +328,8 @@
     /// <summary>
     /// Writes with every other write on this surface waiting its turn. The gate is
     /// released before <see cref="OnSaved"/> is raised, so a panel that comes back
-    /// through here while reloading finds it open.
-    /// <para>
-    /// No cancellation token is passed, and that is a decision rather than an
-    /// omission. The only lifetime this surface has to offer is its own, and the
-    /// one moment it ends is the moment the last save matters most — a token
-    /// cancelled on disposal would abandon exactly the write that closing the pane
-    /// depends on. Nothing else here has a reason to stop a write half way.
-    /// </para>
+    /// through here while reloading finds it open. No cancellation token on purpose:
+    /// one cancelled on disposal would abandon the write closing the pane depends on.
     /// </summary>
     private async Task<DevbookChapterWriteResult> WriteSerializedAsync(DevbookChapterRef chapter, string text, DevbookChapterStatus? baseline)
     {
@@ -419,16 +347,8 @@
     /// <summary>
     /// Takes the text that actually landed, which is how a status the file won
     /// comes back into the editor instead of being re-proposed, stale, by the next
-    /// keystroke.
-    /// <para>
-    /// The invariant: a completed write may only update the buffer if the buffer
-    /// is still the text that was written. A write is a file read, a merge and a
-    /// replacing move, and an author does not stop typing for it — nor does the
-    /// next debounce wait, when a panel's reload has held one save open long
-    /// enough for another to start. A write that lands on a buffer that has moved
-    /// on would put its own text back over newer typing, and the save after that
-    /// would persist the reverted body.
-    /// </para>
+    /// keystroke. Only while the buffer is still the text that was written: otherwise
+    /// the write would put its text back over newer typing.
     /// </summary>
     private void AdoptWrite(string written, DevbookChapterWriteResult result)
     {
@@ -440,13 +360,8 @@
     }
 
     /// <summary>
-    /// The one place a failed save becomes visible.
-    /// <para>
-    /// While the editor is on screen that is the indicator and the alert beside
-    /// it. Once it is not — the pane closed, or the panel swapped it out mid-write
-    /// — there is nothing here left to render into, so the host is told instead
-    /// and can put it somewhere that still exists.
-    /// </para>
+    /// The one place a failed save becomes visible: the indicator and its alert while
+    /// the editor is on screen, else the host through <see cref="OnSaveFailed"/>.
     /// </summary>
     private async Task ReportSaveFailureAsync(Exception ex)
     {
@@ -481,16 +396,8 @@
     /// <summary>
     /// Closing the pane must not be the one gesture that loses the last 750 ms of
     /// typing, so disposal is a flush trigger too — awaited, which is why this is
-    /// IAsyncDisposable rather than IDisposable.
-    /// <para>
-    /// It is also the one save nobody can be shown the failure of: the indicator
-    /// and the alert are going away with the component. So it reports through
-    /// <see cref="OnSaveFailed"/> instead, which reaches a host only when the host
-    /// outlives this editor — a chapter or layer switch, or a panel refresh that
-    /// swapped the surface out. When the whole pane is closing there is no such
-    /// host, and a write the file system refused is then lost with nothing to show
-    /// for it; what this will not do is claim it succeeded.
-    /// </para>
+    /// IAsyncDisposable rather than IDisposable. A failure reports through
+    /// <see cref="OnSaveFailed"/>, which reaches a host only when one outlives this editor.
     /// </summary>
     public async ValueTask DisposeAsync()
     {

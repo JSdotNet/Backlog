@@ -6,21 +6,10 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 
 /// <summary>
 /// The demos a chapter's page has, as a session is told about them: by path and
-/// address, never by content.
-/// <para>
-/// A demo is one self-contained HTML document, aimed at 500 KB and allowed past
-/// it. Handing that to a caller that pays per token, on every read of a page that
-/// happens to have one, would make the chapter the small part of its own answer.
-/// So a read says which demos there are and where they point; opening one is a
-/// file read the session can do in its own checkout.
-/// </para>
-/// <para>
-/// Two pairings, per <see cref="DevbookReadingConvention.DemoPage"/>: the demos
-/// beside the page whose name pairs them with it, and every place a <c>demo</c>
-/// field in one of the page's <c>meta</c> blocks names. The second is read off the
-/// parse <see cref="ChapterReading"/> already made, so a field's block index is the
-/// same one the rest of the payload numbers by.
-/// </para>
+/// address, never by content, since a demo is a whole HTML document a caller pays
+/// per token for. Paired by name and by a <c>demo</c> field, per
+/// <see cref="DevbookReadingConvention.DemoPage"/>; field block indexes are
+/// <see cref="ChapterReading"/>'s.
 /// </summary>
 internal static class ChapterDemos
 {
@@ -29,8 +18,8 @@ internal static class ChapterDemos
 
     /// <summary>
     /// The demos beside a page that pair with it by name, spelled the way the
-    /// chapter path is — <c>.devbook/domain/ordering/features.demo.html</c> for
-    /// <c>.devbook/domain/ordering/features.md</c>.
+    /// chapter path is — <c>.devbook/domain/{context}/features.demo.html</c> for
+    /// <c>.devbook/domain/{context}/features.md</c>.
     /// </summary>
     /// <param name="chapterPath">The chapter as the caller named it, normalized.</param>
     /// <param name="chapterFile">The chapter's full path on disk.</param>

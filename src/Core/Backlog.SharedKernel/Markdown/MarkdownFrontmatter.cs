@@ -3,35 +3,14 @@ using Backlog.SharedKernel.Metadata;
 namespace Backlog.SharedKernel.Markdown;
 
 /// <summary>
-/// The YAML frontmatter a markdown file may open with, and the body underneath
-/// it.
-///
-/// <para>An instruction file states what it is about and where it applies in
-/// four lines above its first heading. Read as markdown those lines are noise —
-/// the parser sees a <c>---</c> divider and a paragraph of run-together
-/// <c>key: value</c> pairs — so a reader is shown the file's plumbing before its
-/// prose. Read here they are facts a host can draw as facts.</para>
-///
-/// <para>Three keys are lifted out by name because they are drawn as more than
-/// text: <see cref="Description"/> as prose, <see cref="ApplyTo"/> and
-/// <see cref="Tools"/> as lists. Every other key the file states comes back
-/// through <see cref="Other"/>, in the order the file wrote it. Nothing is
-/// dropped, and that is a rule rather than a courtesy: a viewer that hid a key it
-/// had no field for would take a line out of the file and put it nowhere, and
-/// whoever wrote that line would have no way to tell whether the file or the
-/// viewer was wrong.</para>
-///
-/// <para>This is not a YAML parser and is not becoming one: it finds the leading
-/// <c>---</c> line and the next one, and hands what is between them to
-/// <see cref="MetadataReader.ReadFields"/> — the same reader the <c>meta</c> fence
-/// uses, because frontmatter is written in the same three shapes.</para>
-///
-/// <para>A file with no frontmatter, an unterminated block, or a block that
-/// states nothing at all comes back as <see cref="None"/> with the text exactly
-/// as it was. That is the invariant a caller leans on: the block leaves
-/// <see cref="Body"/> only when this record has something to show in its place,
-/// so <see cref="IsEmpty"/> answers "draw nothing" and "change nothing" at
-/// once.</para>
+/// The YAML frontmatter a markdown file may open with, and the body underneath it.
+/// <see cref="Description"/>, <see cref="ApplyTo"/> and <see cref="Tools"/> are lifted
+/// out; every other key comes back through <see cref="Other"/> in file order, none
+/// dropped (.devbook/arc42/05-building-block-view.md#content-editing).
+/// <para>Not a YAML parser: the lines between the leading <c>---</c> and the next go to
+/// <see cref="MetadataReader.ReadFields"/>, the <c>meta</c> fence's reader. No block, an
+/// unterminated one or an empty one is <see cref="None"/> with the text unchanged, so
+/// <see cref="IsEmpty"/> means both "draw nothing" and "change nothing".</para>
 /// </summary>
 public sealed record MarkdownFrontmatter
 {
@@ -157,20 +136,9 @@ public sealed record MarkdownFrontmatter
     ];
 
     /// <summary>
-    /// The keys with no field of their own, in the order the block wrote them.
-    ///
-    /// <para>The order is read off the block's own lines, and only the order is:
-    /// every value still comes from the one shared reader. That reader hands back
-    /// a dictionary, and a dictionary is in insertion order only until something
-    /// is removed from it — which it does do, for a field written as <c>null</c>
-    /// or <c>[]</c>. Widening its contract to promise an order would be a change
-    /// to what the <c>meta</c> fence depends on; reading the key names again here
-    /// is not.</para>
-    ///
-    /// <para>A key that stated no value is not a row. <c>mode:</c> with nothing
-    /// after it, <c>null</c> and <c>[]</c> all mean "not stated" — the same
-    /// reading the fence gives them — and a label with nothing beside it tells a
-    /// reader no more than the absence already does.</para>
+    /// The keys with no field of their own, in the order the block wrote them. The
+    /// order is read off the block's lines because the shared reader's dictionary loses
+    /// it on removal; a key that states no value (<c>mode:</c>, <c>null</c>, <c>[]</c>) is no row.
     /// </summary>
     private static IReadOnlyList<MarkdownFrontmatterField> OtherFields(
         string block,

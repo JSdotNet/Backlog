@@ -10,7 +10,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 /// A task's own page, as a person reaches it from Today: its chips, its steps
 /// ticking through the phone's task edits, its own text read-only, and Move to
 /// tomorrow and Mark done, which both go back to Today
-/// (<c>.devbook/domain/tasks/features.md#my-day</c>).
+/// (<c>.devbook/domain/work/features.task.md#my-day</c>).
 /// </summary>
 public sealed class TaskScreenTests
 {

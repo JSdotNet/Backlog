@@ -1,31 +1,14 @@
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
-/// Where Backlog keeps the workflow state of a repository's devbook subjects —
-/// its change proposals, decision records and debt records — now that the state
-/// has left the chapters' <c>meta</c> blocks (devbook's branch-true decision).
-/// <para>
-/// A port beside <see cref="IDevbookAnnotationStore"/> and shaped like it: the
-/// panels, the MCP tools and replication see one store, everything is synchronous
-/// and in memory once loaded, and the file adapter the desktop composes is one of
-/// several. Keyed by repository alias and <see cref="DevbookSubject"/>, so a state
-/// set on one device names the same subject on every other.
-/// </para>
-/// <para>
-/// Two kinds of write, stamped differently, as remarks are. The three operations
-/// (<see cref="SetState"/>, <see cref="Approve"/>, <see cref="Accept"/>) apply
-/// <see cref="DevbookSubjectRules"/> and stamp from the store's own clock, which is
-/// what puts the change in front of the push watermark; a refusal writes nothing
-/// and raises nothing. <see cref="Apply"/> writes a document exactly as it arrived
-/// from another device, stamps included, when it is later than the one held.
-/// </para>
-/// <para>
-/// Nothing here is a Markdown write, so nothing here asks whether a folder can be
-/// edited: a subject on a branch snapshot takes a state as readily as one in a
-/// clone. Whether the repository is archived is the caller's to refuse, as it is
-/// for a remark (local ADR 0029 §4).
-/// </para>
+/// Where Backlog keeps the workflow state of a repository's devbook subjects, keyed by
+/// repository alias and <see cref="DevbookSubject"/>, shaped like
+/// <see cref="IDevbookAnnotationStore"/>. <see cref="SetState"/>, <see cref="Approve"/> and
+/// <see cref="Accept"/> apply <see cref="DevbookSubjectRules"/> and stamp from the store's
+/// clock; <see cref="Apply"/> writes a replicated document as it arrived. Refusing an
+/// archived repository is the caller's (local ADR 0029 §4).
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#subject-state (local ADR 0044)</remarks>
 public interface IDevbookSubjectStateStore
 {
     /// <summary>Raised after any write, on whichever thread wrote. Never raised
@@ -62,38 +45,19 @@ public interface IDevbookSubjectStateStore
     /// <summary>
     /// Writes a document as replication hands it over, stamps and all, when it
     /// supersedes the copy held (<see cref="DevbookSubjectRules.Supersedes"/>), and
-    /// answers whether it wrote. Nothing is written or raised otherwise.
-    /// <para>
-    /// The check is the store's, made under the same lock as the write, rather
-    /// than the merge's on a copy it read first: between that read and the write
-    /// a person can set a state here, and a write that did not look again would
-    /// put the older copy over it — lost on this device and, since the store then
-    /// holds the older stamp, never pushed either.
-    /// </para>
+    /// answers whether it wrote. The check is made under the same lock as the write, so
+    /// a state set here in between is never overwritten by the older copy.
     /// </summary>
     bool Apply(DevbookSubjectState replicated);
 
     /// <summary>
     /// Writes each of <paramref name="imported"/> whose id the store holds no state
     /// for, exactly as given — who, when and the stamps included — and answers how
-    /// many it wrote.
-    /// <para>
-    /// The third kind of write: the one-time import of the state a repository's
-    /// default branch still writes into its <c>meta</c> blocks. It never
-    /// overwrites, whatever the stamps say, so a state a person set — or one that
-    /// arrived from another device — stays as it is, and running the import again
-    /// writes nothing. It applies no <see cref="DevbookSubjectRules"/> and reads no
-    /// clock: the state is the one the repository authored, with the author and
-    /// time it carries, which is the one place who and when do not come from the
-    /// host. Stamped in the past, an imported state sits behind a push watermark
-    /// the device has passed; every device imports for itself and the derived ids
-    /// make the copies one.
-    /// </para>
-    /// <para>
-    /// <see cref="Changed"/> is raised once when anything was written and not at
-    /// all when nothing was.
-    /// </para>
+    /// many it wrote: the one-time import of a default branch's <c>meta</c> states. Applies
+    /// no <see cref="DevbookSubjectRules"/> and reads no clock. <see cref="Changed"/> is
+    /// raised once when anything was written.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-an-import-never-overwrites-a-state-the-store-holds</remarks>
     int ImportIfAbsent(IReadOnlyList<DevbookSubjectState> imported);
 
     /// <summary>Every state this machine holds that changed strictly after

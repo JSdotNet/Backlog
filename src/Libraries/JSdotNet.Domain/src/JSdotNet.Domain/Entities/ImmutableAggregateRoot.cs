@@ -7,18 +7,9 @@ namespace JSdotNet.Domain.Entities;
 /// new version of itself, built with <see langword="with"/>, instead of changing in place.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Two versions of one aggregate are the same aggregate: equality is the runtime type and
-/// <see cref="Id"/>, never <see cref="Version"/>, <see cref="PendingEvents"/> or other state. A
-/// screen deciding whether to refresh compares <see cref="Version"/>, not the aggregates.
-/// </para>
-/// <para>
-/// C# writes a field-by-field <c>Equals</c> and <c>GetHashCode</c> into every record, so a
-/// subtype with state of its own declares
-/// <c>public bool Equals(TSelf? other) =&gt; base.Equals(other);</c> and
-/// <c>public override int GetHashCode() =&gt; base.GetHashCode();</c> to keep equality on the
-/// identity.
-/// </para>
+/// Equal by runtime type and <see cref="Id"/> alone; compare <see cref="Version"/> to tell versions
+/// apart. A subtype with state of its own declares <c>Equals(TSelf?)</c> and <c>GetHashCode()</c>
+/// handing on to <c>base</c>, or C# compares it field by field.
 /// </remarks>
 /// <typeparam name="TSelf">The concrete aggregate: the subtype itself.</typeparam>
 /// <typeparam name="TId">The identity's type.</typeparam>

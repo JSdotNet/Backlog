@@ -14,19 +14,12 @@ namespace Backlog.Modules.Work.Adapters.Goals.Sqlite;
 
 /// <summary>
 /// Local-first <see cref="IImpedimentRepository"/>: one row per impediment in
-/// <c>work_impediment</c>, in the same SQLite database the tasks live in, each row the
-/// whole impediment as one JSON document — <see cref="SqliteGoalRepository"/>'s pattern.
-/// <para>
-/// The row is also the travelling <c>impediment</c> document
-/// (<see cref="IImpedimentReplicaStore"/>, local ADR 0035 §9): read and written as stored
-/// text, so a copy from another device is kept verbatim at the stamp it arrived with.
-/// </para>
-/// <para>
-/// This repository creates only its own table (inherited ADR 0014), under its own schema
-/// stamp. A document that will not parse is skipped rather than rewritten, so a bad write
-/// never becomes data loss.
-/// </para>
+/// <c>work_impediment</c>, each the whole impediment as one JSON document. The row is also
+/// the travelling <c>impediment</c> document (local ADR 0035 §9), kept verbatim at the
+/// stamp it arrived with.
 /// </summary>
+/// <remarks>Creates only its own table (inherited ADR 0014). A document that will not parse
+/// is skipped rather than rewritten, so a bad write never becomes data loss.</remarks>
 public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedimentReplicaStore
 {
     private readonly string _databasePath;
@@ -249,10 +242,9 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
     /// <summary>
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped
     /// for (local ADR 0003, ADR 0006), under its own stamp. An existing <c>backlog.db</c>
-    /// gains the table and loses nothing. The table was <c>goals_impediments</c> before Goals
-    /// merged into Work (local ADR 0075 §5), and <c>progress_impediments</c> before that
-    /// (local ADR 0073 §10): a file that still has either has its rows copied over, the
-    /// newer name first so its rows win, and the old tables stay behind unread.
+    /// gains the table and loses nothing. A file holding <c>goals_impediments</c> or
+    /// <c>progress_impediments</c> has their rows copied over, <c>goals_impediments</c> first
+    /// so its rows win, and those tables stay unread (local ADR 0075 §5).
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(
         owner: "work_impediment",

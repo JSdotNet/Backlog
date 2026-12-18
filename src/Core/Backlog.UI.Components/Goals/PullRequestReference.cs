@@ -17,9 +17,8 @@ public static partial class PullRequestReference
     /// <c>…/owner/name/pull/N</c> address name that one, whether or not
     /// <paramref name="repositories"/> lists it; <c>#N</c> and <c>N</c> name one in each of
     /// <paramref name="repositories"/>, in their order — the one repository in scope when the
-    /// host hands in one. Anything else, and a number that is not a positive whole one, names
-    /// none. A repository <paramref name="repositories"/> lists is written its way, so case
-    /// typed differently still names the same pull request.
+    /// host hands in one. Anything else, or a number that is not a positive whole one, names
+    /// none. A listed repository is written its way, so case typed differently still matches.
     /// </summary>
     /// <param name="repositories">The repositories a bare number is read in, <c>owner/name</c>
     /// each; blanks and repeats, case aside, are skipped.</param>

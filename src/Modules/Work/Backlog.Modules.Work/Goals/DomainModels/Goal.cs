@@ -6,24 +6,13 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Work.Goals.DomainModels;
 
 /// <summary>
-/// Something a person is working towards, with an optional date it should be reached by
-/// (<c>.devbook/domain/work/domain.goal.md#goal</c>, local ADR 0035 §2). Without one it is
-/// due at the end of next, read afresh on every reading and never stored
-/// (<see cref="GoalForecasting.DueOn"/>). The consistency
-/// boundary for its own attachments: one item is attached once, and the counting rules
-/// see the whole set.
-/// <para>
-/// Its rules are <c>.devbook/domain/work/domain.goal.invariants.md#goal</c>, each a named rule in
-/// <see cref="GoalRules"/> proved by a <c>[ProofFact]</c> in <c>Backlog.Modules.Work.UnitTests.Goals</c>
-/// (local ADR 0079). The rule across goals — an item
-/// belongs to at most one — is <see cref="Services.GoalAssignment"/>'s, which is why
-/// <see cref="Attach"/> is internal: nothing else may attach without asking the others.
-/// </para>
-/// <para>
-/// How far it has come and whether it lands in time are not stored; they are read from
-/// the attached work on every reading (<see cref="Services.GoalCounting"/>).
-/// </para>
+/// Something a person is working towards, with an optional date it should be reached by; the
+/// consistency boundary for its own attachments. <see cref="Attach"/> is internal because an
+/// item belongs to at most one goal, which <see cref="Services.GoalAssignment"/> decides.
+/// How far it has come is never stored (<see cref="Services.GoalCounting"/>).
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.goal.md#goal
+/// Rule: .devbook/domain/work/domain.goal.invariants.md#goal</remarks>
 public sealed class Goal : AggregateRoot<Guid>
 {
     private readonly List<GoalAttachment> _attachments;
@@ -44,7 +33,8 @@ public sealed class Goal : AggregateRoot<Guid>
     /// <summary>One line saying what is true once the goal is reached, or null.</summary>
     public string? Outcome { get; private set; }
 
-    /// <summary>The day the goal should be reached by, or null for none.</summary>
+    /// <summary>The day the goal should be reached by, or null for none; the forecast then reads
+    /// the end of next (<see cref="GoalForecasting.DueOn"/>).</summary>
     public DateOnly? DueDate { get; private set; }
 
     /// <summary>The plans, tasks and pull requests whose work reaches the goal, in the

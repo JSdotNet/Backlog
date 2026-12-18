@@ -1,20 +1,9 @@
 namespace Backlog.UI.Components.Badges;
 
 /// <summary>
-/// The vocabulary <see cref="CaptureKindMarker"/> can draw, published so a
-/// consumer can decide its own fallback without keeping a second copy of the
-/// list.
-///
-/// <para>Twelve content kinds, spelled as slugs, because the library depends on no
-/// module and a module's enum is out of reach here. A consumer maps its own
-/// enum onto these strings; the two have to agree, and the tests on each side
-/// name the same values so a change to one shows up as a failure on the
-/// other.</para>
-///
-/// <para>Recognition is what the caller's fallback hangs off. A value set that
-/// grows must never make a page look broken, so an unrecognised value draws no
-/// glyph at all and the caller goes on showing the plain word — the same rule
-/// <c>DevbookTypeMarker</c> keeps, for the same reason.</para>
+/// The content kinds <see cref="CaptureKindMarker"/> can draw, as slugs because the library
+/// depends on no module; a consumer maps its own enum onto them, and tests on each side
+/// name the same values. An unrecognised value draws no glyph, so the caller shows the word.
 /// </summary>
 public static class CaptureKinds
 {

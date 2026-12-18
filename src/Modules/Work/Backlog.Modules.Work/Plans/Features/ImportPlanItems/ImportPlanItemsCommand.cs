@@ -7,31 +7,15 @@ using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 
-/// <summary>
-/// Lays the plan-level entries of an imported document out on the roadmap: one
-/// Roadmap Item per entry, found again by its tag (ADR 0013, rulings 2, 4 and 5).
-/// <para>
-/// A person pressing Import is a person changing the plan, so this is a command like
-/// every other edit — not a reaction to anything the task side published. The caller has
-/// already parsed the document and already written its tasks; it hands over the
-/// entries and the tags those tasks were written under, and nothing of the parser's
-/// crosses. The work itself is read back through the plan side's own gathering
-/// (<see cref="IRoadmapItemRollup"/>) — the one the roadmap draws from, with each task's
-/// repositories and waits — so the import lays an item out part by part exactly as
-/// the roadmap reads it (ADR 0013, ruling 3).
-/// </para>
-/// </summary>
+/// <summary>Lays an imported document's plan entries out on the roadmap: one Roadmap Item per entry,
+/// found again by its tag (local ADR 0013 §2, §4 and §5).</summary>
+/// <remarks>Work is read back through <see cref="IRoadmapItemRollup"/>, so an item is laid out exactly
+/// as the roadmap reads it (local ADR 0013 §3).</remarks>
 /// <param name="Entries">The document's plan-level entries, in document order.</param>
-/// <param name="GatheredEffort">The plan tags the import wrote tasks under. A tag here
-/// that no entry names still lays out again the item carrying it while that item is
-/// still effort-placed — a task-level re-import under an existing item (ADR 0013,
-/// ruling 5). The effort each carries is not what places the window: the gathered work
-/// is.</param>
-/// <param name="CreateIfMissing">Entries to lay out only when no item carries their
-/// tag yet — the Import dialog's "Lay out on the roadmap" for a document that wrote
-/// no <c>plan</c> entry (ruling 3). An item already there is left to the
-/// re-lengthening above: an entry the importer made up does not get to rewrite a
-/// title a person may have chosen.</param>
+/// <param name="GatheredEffort">The plan tags the import wrote tasks under; a tag no entry names
+/// still re-lays out its item while it is effort-placed (local ADR 0013 §5).</param>
+/// <param name="CreateIfMissing">Entries laid out only when no item carries their tag yet, for a
+/// document with no <c>plan</c> entry; an existing item keeps its title.</param>
 public sealed record ImportPlanItemsCommand(
     IReadOnlyList<PlanImportEntryDto> Entries,
     IReadOnlyList<PlanTagEffortDto>? GatheredEffort = null,
@@ -39,19 +23,10 @@ public sealed record ImportPlanItemsCommand(
 
 /// <summary>
 /// Upserts by tag, wires dependencies in two passes, and places every window that is
-/// still the importer's.
-/// <para>
-/// All or nothing. The plan is loaded whole, edited in memory, and saved whole only
-/// when every edit was allowed; a refusal returns before the save, so a document with
-/// one circular <c>after:</c> leaves the stored plan exactly as it was rather than
-/// half imported.
-/// </para>
-/// <para>
-/// Nothing is ever deleted. A plan the document stopped describing stays planned:
-/// the roadmap is one source of items among several, and taking work off it is a
-/// person's own gesture.
-/// </para>
+/// still the importer's. All or nothing: a refusal returns before the save, leaving the stored
+/// plan as it was. Nothing is ever deleted.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.plan.md#plan</remarks>
 public sealed class ImportPlanItemsCommandHandler(
     IRoadmapPlanRepository plans,
     IPlanningVelocity velocity,
@@ -254,26 +229,12 @@ public sealed class ImportPlanItemsCommandHandler(
     }
 
     /// <summary>
-    /// Where the import places <paramref name="item"/>'s window, and the rule that placed
-    /// it (ADR 0013, rulings 4 and 5 as amended on 2026-10-07).
-    /// <para>
-    /// The floor is the later of today and the day after the latest end among its
-    /// predecessors as they now stand — at import as in the keep-up projection. A
-    /// <paramref name="due"/> ends the window there. Otherwise the window is the envelope
-    /// of the item's parts (<see cref="RoadmapProjection.One"/>): each repository's part
-    /// counted at that repository's own pace, after the parts it waits on, from the floor.
-    /// An item whose parts place nothing — it gathers no work — takes one working week from
-    /// the floor.
-    /// </para>
-    /// <para>
-    /// A <paramref name="start"/> a person chose raises the floor to it; one before today
-    /// leaves it at today, because open work is placed from today. A chosen start also wins
-    /// over work that has already begun: the window opens on the floor it set — the chosen
-    /// day, or today for a day already past — rather than the day the work began, its open
-    /// points forecast from there. The Calendar shelf says "Drag onto a day to start its
-    /// window there".
-    /// </para>
+    /// Where the import places <paramref name="item"/>'s window, and the rule that placed it
+    /// (local ADR 0013 §4 and §5). From the later of today, the predecessors' end and a chosen
+    /// <paramref name="start"/>, the window ends on <paramref name="due"/>, else spans the item's
+    /// parts (<see cref="RoadmapProjection.One"/>), else takes one working week.
     /// </summary>
+    /// <remarks>Rules: .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time</remarks>
     private static (PlannedWindow Window, ImportPlacement Placement) Place(
         RoadmapPlan plan,
         RoadmapItem item,

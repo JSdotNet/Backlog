@@ -6,24 +6,11 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// The hours worked over the Insights view's window, per local day and per calendar week,
-/// split by office hours (local ADR 0019, §7).
+/// The hours worked per local day and per calendar week, Monday first, split by office hours:
+/// from the Monday of the week the scope's window starts in to today. The current week sets its
+/// planned hours so far beside those worked. The split itself is the adapter's.
 /// </summary>
-/// <remarks>
-/// <para>
-/// The window starts on the Monday of the week the scope's window starts in, as the
-/// weekly parts' first bucket does, so the oldest week is a whole week; it ends today,
-/// so the week today falls in counts its planned hours so far and sets them beside the
-/// hours worked so far. Weeks are calendar weeks, Monday first, on the person's local
-/// calendar — where an hour worked lands is a local question, unlike the UTC weeks a
-/// merged pull request is counted in.
-/// </para>
-/// <para>
-/// The split itself is the adapter's, which may see the working week and the stretches
-/// both. This only lays the dates out and adds them up. No cache: the source reads
-/// through the activity cache, so a second read is cheap and a refresh is current.
-/// </para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-a-week-sums-its-days</remarks>
 internal sealed class HoursWorkedInsights(IHoursWorkedSource source, TimeProvider time) : IHoursWorkedInsights
 {
     public async Task<InsightResult<HoursWorkedInsight>> GetHoursWorkedAsync(

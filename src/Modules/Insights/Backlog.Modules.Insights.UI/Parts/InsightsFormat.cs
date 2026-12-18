@@ -7,18 +7,9 @@ namespace Backlog.Modules.Insights.UI.Parts;
 /// Formatting this surface does that the metrics library does not.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Here rather than in <c>MetricFormat</c> for the reason that class gives about
-/// itself: it formats measures — a count, a share, an amount of money — and a duration
-/// a person reads is a rounding policy rather than a format. "Nineteen and a bit hours"
-/// is one thing to a reviewer waiting on a pull request and another to a library, and
-/// the choice of where to stop is the Insights view's.
-/// </para>
-/// <para>
-/// It was the throughput part's private method until the sessions part needed the same
-/// answer. Two copies of a rounding policy is how two figures on one screen come to
-/// disagree about what a day is.
-/// </para>
+/// Not in <c>MetricFormat</c>, which formats measures: where a readable duration stops
+/// rounding is the Insights view's policy, kept once so two figures cannot disagree.
+/// Every format here is invariant, so a rendering never depends on the machine's locale.
 /// </remarks>
 public static class InsightsFormat
 {
@@ -75,16 +66,9 @@ public static class InsightsFormat
             : hours.ToString("0.0", CultureInfo.InvariantCulture) + "h";
 
     /// <summary>
-    /// An instant a person reads: the day, the month and the time, in UTC.
-    /// <para>
-    /// Invariant and UTC rather than local and cultured, for the same reason every
-    /// figure on this surface is: the timestamps come off files written by two agents
-    /// and are already carried as instants, and rendering them through whatever
-    /// locale the machine has would make one assertion pass on a desk and fail in CI.
-    /// No year, because the Insights view shows at most a quarter and the year would be the
-    /// same on every row.
-    /// </para>
-    /// An em dash where there is no instant, which is a different statement from a zero.
+    /// An instant a person reads: the day, the month and the time, in UTC, invariant. No
+    /// year: the Insights view shows at most a quarter. An em dash where there is no
+    /// instant, which is a different statement from a zero.
     /// </summary>
     public static string Moment(DateTimeOffset? moment) =>
         moment is { } value
@@ -163,32 +147,14 @@ public static class InsightsFormat
 
     /// <summary>
     /// A row heading for the activity grid: the weekday and the day of the month, as
-    /// <c>Wed 02</c>.
-    /// <para>
-    /// Both halves, because neither alone is enough here. The weekday is what the
-    /// question is about — "when do I get agents running" is answered in Tuesdays, not in
-    /// dates — while the date is what stops seven rows of a fortnight-old screenshot
-    /// reading as this week. The grid is only ever seven rows, so a month never repeats
-    /// inside it and naming one would be noise.
-    /// </para>
-    /// <para>
-    /// Invariant, for the reason <see cref="Moment"/> and <see cref="Duration"/> are: a
-    /// heading that moved with the machine's language would make a screenshot
-    /// untranslatable back to the data behind it, and every assertion that spells a day
-    /// out would fail on one machine and nowhere else.
-    /// </para>
+    /// <c>Wed 02</c>. The weekday is what the grid is about, the date dates a screenshot;
+    /// the grid is seven rows, so a month never repeats and is left out.
     /// </summary>
     public static string Day(DateOnly day) => day.ToString("ddd dd", CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// A planned day, as <c>05 Oct</c>: the day and the month, no weekday.
-    /// <para>
-    /// Not <see cref="Day(DateOnly)"/>, which names a row of a seven-day grid and can
-    /// leave the month out because a week never repeats one. A roadmap item runs for
-    /// weeks and its two ends are routinely in different months, so here the month is
-    /// the half that cannot go. No year, for the reason <see cref="Moment"/> gives.
-    /// Invariant, for the reason every format here is.
-    /// </para>
+    /// A planned day, as <c>05 Oct</c>: the day and the month, no weekday. Not
+    /// <see cref="Day(DateOnly)"/>: a roadmap item's two ends are often in different months.
     /// </summary>
     public static string Date(DateOnly day) => day.ToString("dd MMM", CultureInfo.InvariantCulture);
 
@@ -208,14 +174,9 @@ public static class InsightsFormat
 
     /// <summary>
     /// A count's change against an earlier figure, as the count it moved by — or null
-    /// when there is no earlier figure, so the tile draws no comparison.
-    /// <para>
-    /// A count rather than a share for counts and points, because the numbers are small
-    /// enough to read as themselves: "up 3" against eleven merged pull requests says
-    /// more than "up 37.5%", and a share of a quiet window is a large number about very
-    /// little. Null in, null out, and never a zero for a missing figure — "unchanged"
-    /// against a window nobody counted would be a claim nobody made.
-    /// </para>
+    /// when there is no earlier figure, so the tile draws no comparison; never a zero for a
+    /// missing figure. A count rather than a share: these numbers are small enough to read
+    /// as themselves.
     /// </summary>
     public static MetricDelta? CountDelta(decimal current, decimal? previous, string comparedTo, bool higherIsBetter = true) =>
         previous is { } before
@@ -225,14 +186,9 @@ public static class InsightsFormat
     /// <summary>
     /// A measure's change against an earlier figure as a fraction of it — the shape
     /// <see cref="MetricDelta"/> takes for <see cref="MetricDeltaUnit.Percent"/>, so
-    /// 0.124 reads "up 12.4%" — or null when there is no earlier figure or it was zero.
-    /// <para>
-    /// A share rather than a difference for durations and money, because their
-    /// difference has to be formatted in the unit the tile already uses and would read
-    /// as a second figure rather than a change. Null over a zero rather than an infinite
-    /// share: "up from nothing" is not a percentage, the rule
-    /// <c>MetricSeries.Change</c> already follows.
-    /// </para>
+    /// 0.124 reads "up 12.4%" — or null when there is no earlier figure or it was zero, as
+    /// <c>MetricSeries.Change</c> does. A share, because a difference in the tile's unit
+    /// would read as a second figure.
     /// </summary>
     public static MetricDelta? ShareDelta(decimal current, decimal? previous, string comparedTo, bool higherIsBetter = true) =>
         previous is { } before && before != 0m

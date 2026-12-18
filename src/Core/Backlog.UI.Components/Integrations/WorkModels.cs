@@ -4,16 +4,10 @@ namespace Backlog.UI.Components.Integrations;
 
 /// <summary>
 /// One agent session as a work card draws it: what it is called, where it stands,
-/// and one line of what it last did.
-/// <para>
-/// The card's own record rather than an <see cref="IntegrationLinkRef"/>, because a
-/// card says more than a reference does — a title of its own and a line of detail —
-/// and asks less: it has no drift, no URL and no artifact state. The host writes
-/// <see cref="Detail"/> because the library holds no clock: "6 min ago" is the
-/// host's sentence.
-/// </para>
+/// and one line of what it last did. The host writes <see cref="Detail"/>, since the
+/// library holds no clock.
 /// </summary>
-/// <param name="Id">The host's id for the session, handed back when it is opened.</param>
+/// <param name="Id">The host's id for the session, handed back on open.</param>
 /// <param name="Title">What the session is called; the host supplies a fallback.</param>
 /// <param name="State">Where it stands. Stalled is the host's to decide — see
 /// <see cref="IntegrationSessionState.Stalled"/>.</param>
@@ -35,7 +29,7 @@ public sealed record WorkSession(
 /// what the reviewers decided, how its checks stand and how big it is.
 /// </summary>
 /// <param name="Key">The host's key for the pull request — <c>owner/name#number</c>
-/// in the desktop app — handed back when it is opened.</param>
+/// in the desktop app — handed back on open.</param>
 /// <param name="ChecksText">The checks in the host's words where it has a count to
 /// give ("Checks running 4/7"); unset, the card words <see cref="Checks"/> itself.</param>
 /// <param name="Additions">Lines added, where the host read them.</param>
@@ -53,13 +47,8 @@ public sealed record WorkPullRequest(
 {
     /// <summary>
     /// The state the host last read from the pull request itself — open, draft,
-    /// merged or closed — or null where it has read none.
-    /// <para>
-    /// Beside <see cref="State"/> rather than instead of it: <see cref="State"/> is what
-    /// the card draws, which for a linked pull request outside the open read is still
-    /// what the task list last recorded. This one is the read, for a reader that counts
-    /// what merged — not drawn by any card yet.
-    /// </para>
+    /// merged or closed — or null where it has read none. <see cref="State"/> is what the
+    /// card draws; this is the read, for a reader that counts what merged. Not drawn yet.
     /// </summary>
     public IntegrationArtifactState? ReadState { get; init; }
 
@@ -72,33 +61,24 @@ public sealed record WorkPullRequest(
     public DateTimeOffset? MergedAt { get; init; }
 
     /// <summary>
-    /// The pull request's status line — checks as <c>passed/total</c>, approvals as
-    /// <c>received/required</c> (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>)
-    /// — where the host read the counts; null where it read none, and the card words
-    /// <see cref="Checks"/> as it did before.
-    /// <para>
-    /// The host builds it, because the counts are its read: the library knows neither
-    /// GitHub nor the rules of a base branch. Drawn while the pull request is open or a
-    /// draft and the line has a mark; a merged one already says "Merged".
-    /// </para>
+    /// The pull request's status line (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>),
+    /// built by the host from its read; null where it read none, and the card words
+    /// <see cref="Checks"/>. Drawn while the pull request is open or a draft and the line has
+    /// a mark.
     /// </summary>
     public PullRequestStatusModel? Status { get; init; }
 }
 
 /// <summary>One choice a link picker offers: a task to link a session or pull
 /// request to, or a session or pull request to link to a task.</summary>
-/// <param name="Id">The host's id for the choice, handed back when it is chosen.</param>
+/// <param name="Id">The host's id for the choice, handed back once chosen.</param>
 /// <param name="Label">What the choice is called.</param>
 /// <param name="Detail">A line under it, where the host has one.</param>
 public sealed record WorkLinkOption(string Id, string Label, string? Detail = null);
 
 /// <summary>
-/// The words and the one rule the work cards share.
-/// <para>
-/// Public, unlike <c>IntegrationStates</c>, because the rule is a product rule the
-/// host and its tests read too: which session and which pull request ask for the
-/// person. Written once here so a card, a section and a test cannot disagree about it.
-/// </para>
+/// The words and the one rule the work cards share: which session and which pull request
+/// ask for the person. Public, so the host and its tests read the same rule.
 /// </summary>
 public static class WorkStates
 {
@@ -106,12 +86,7 @@ public static class WorkStates
     /// The one wording for whether a session's own app holds it — "still open" or
     /// "archived" — or null where nothing is said: a live session (liveness wins), or
     /// one with no record to say (<see cref="IntegrationSessionPresence.Unknown"/>).
-    /// <para>
-    /// Read by every surface that says it — the session badge's screen-reader copy,
-    /// the work card, and a host's own tooltip — so they cannot word it apart. "Still
-    /// open" rather than "open", so it never reads as an act beside a host's "open in
-    /// Sessions".
-    /// </para>
+    /// Every surface reads it here; "still open" never reads as an act.
     /// </summary>
     public static string? PresenceWords(IntegrationSessionState? state, IntegrationSessionPresence presence) =>
         IntegrationStates.ShownPresence(state, presence) switch

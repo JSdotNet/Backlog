@@ -1,18 +1,9 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The Brain notes that link to one repository chapter (local ADR 0027 §6): the
-/// reverse of a <see cref="BrainRepoLink"/>, read from the Brain's own database
-/// in the owner's app storage and never written anywhere — so the repository
-/// chapter can show its owner <b>From your Brain</b> while nothing reaches the
-/// repository.
-/// <para>
-/// A port of its own because the database is the Brain's, kept by the
-/// infrastructure that builds it; the Devbook pane only asks. With no Brain set,
-/// or no database built for it yet, the answer is empty — the same answer as a
-/// Brain that links to nothing, which is all a reader of the chapter needs.
-/// </para>
-/// </summary>
+/// <summary>The Brain notes that link to one repository chapter: the reverse of a <see cref="BrainRepoLink"/>, read from the Brain's own database
+/// and never written anywhere. With no Brain set, or no database built yet, the answer is empty.</summary>
+/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing, local ADR 0027 §6.
+/// A port of its own because the database is the Brain's, kept by the infrastructure that builds it; the Devbook pane only asks.</remarks>
 public interface IBrainBacklinks
 {
     /// <summary>
@@ -23,18 +14,10 @@ public interface IBrainBacklinks
     /// </summary>
     Task<IReadOnlyList<BrainBacklink>> LinksToAsync(string repositoryAlias, string chapterPath, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Every link the Brain holds into the repository <paramref name="repositoryAlias"/>,
-    /// one per note, chapter file and heading — what the Domain view reads once to
-    /// show each unit, feature and term the notes linking to it, and to count them
-    /// on a badge, rather than asking once per chapter. The path is as the note
-    /// writes it, in either devbook layout's spelling.
-    /// <para>
-    /// Implemented by default as none, so a double that answers
-    /// <see cref="LinksToAsync"/> alone still composes; the reader over the Brain's
-    /// database overrides it.
-    /// </para>
-    /// </summary>
+    /// <summary>Every link the Brain holds into the repository <paramref name="repositoryAlias"/>, one per note, chapter file and heading,
+    /// the path as the note writes it, in either devbook layout's spelling.</summary>
+    /// <remarks>Read once by the Domain view for every unit and badge, rather than once per chapter.
+    /// None by default, so a double that answers <see cref="LinksToAsync"/> alone still composes.</remarks>
     Task<IReadOnlyList<BrainChapterBacklink>> ChapterLinksAsync(string repositoryAlias, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<BrainChapterBacklink>>([]);
 }

@@ -15,7 +15,7 @@ public sealed record BrainFieldEdit(string? Text, string? Error)
 
 /// <summary>
 /// The scalar fields and the body of a note — what the Books shelf reads and writes
-/// (local ADR 0076 §6). Every edit keeps the rules <see cref="Append"/> keeps: the
+/// (<c>.devbook/domain/brain/features.md#books</c>). Every edit keeps the rules <see cref="Append"/> keeps: the
 /// top block is found and read strictly, only the field's line — or its line and the
 /// block list items under it — changes, every other line and ending is put back as
 /// it was read, and a block the app cannot read whole is refused rather than

@@ -1,22 +1,12 @@
 namespace Backlog.Mobile.UI.Outbox;
 
 /// <summary>
-/// A capture the service refused takes in the edits of it waiting behind it.
-/// <para>
-/// An edit is queued behind a capture only while the capture is being sent
-/// (<see cref="CaptureEdits"/>). When that send ends in a refusal the capture
-/// stays on the phone, set aside, and the service never had it — so the edit,
-/// sent on its own, would find nothing (404 <c>inbox.item_not_found</c>), count
-/// as delivered and tell the person the desktop had dealt with it. Folded, the
-/// last edit's title and body become the capture's, the edits leave unsent, and
-/// retrying the capture sends the new words.
-/// </para>
-/// <para>
-/// The capture stays set aside with the service's reason: the person reworded it
-/// before hearing of the refusal, so the new words are not yet their answer to it.
-/// A reword after the refusal is (<see cref="CaptureEdits.EditAsync"/> sends it again).
-/// </para>
+/// A capture the service refused takes in the edits of it waiting behind it: the last edit's
+/// title and body become the capture's, the edits leave unsent, and the capture stays set
+/// aside with the service's reason until retried.
 /// </summary>
+/// <remarks>Sent alone, an edit of a capture the service never had would 404 as
+/// <c>inbox.item_not_found</c> and wrongly tell the person the desktop dealt with it.</remarks>
 public sealed class CaptureEditFold : IOutboxFold
 {
     public OutboxFold? Fold(OutboxEntry setAside, IReadOnlyList<OutboxEntry> waiting)

@@ -4,20 +4,18 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
 /// One answer delivery as the Manager is given it (local ADR 0041 §3): the waiting
-/// question's id, the session that asked, the question as it asked it and the answer the
-/// owner accepted — nothing else it could act on. The wait route and the delivery tools
-/// both answer with it.
+/// question's id, the session that asked, the question and the accepted answer. The wait
+/// route and the delivery tools both answer with it.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-delivery-carries-only-the-stored-question-and-the-accepted-answer</remarks>
 /// <param name="Kind">Always <c>delivery</c>, so one wait answer tells a delivery from a
 /// session request.</param>
 /// <param name="Id">The waiting question's id, which <c>claim_delivery</c> and
 /// <c>mark_delivery</c> take.</param>
-/// <param name="SessionId">The session that asked, by its canonical id — the Claude Code
-/// transcript id, which a stored desktop app alias (<c>local_&lt;guid&gt;</c>) resolves to
-/// wherever the session list names one.</param>
+/// <param name="SessionId">The session that asked, by its canonical transcript id.</param>
 /// <param name="DesktopSessionId">The Claude desktop app's id for that session — the id
-/// <c>send_message</c> takes — while the desktop app holds it open; null when it holds no
-/// record of it, or archived it. Null means there is nobody to send the answer to.</param>
+/// <c>send_message</c> takes — while the desktop app holds it open; null means there is
+/// nobody to send the answer to.</param>
 /// <param name="Question">The question as the session asked it; several, numbered one per line.</param>
 /// <param name="Answer">The accepted answer; several, numbered one per line.</param>
 /// <param name="State"><c>pending</c>, <c>claimed</c> or <c>delivered</c>, as it reads now:
@@ -76,8 +74,8 @@ public sealed record DeliveryClaimPayload(bool Claimed, string? Refusal, AnswerD
 
 /// <summary>What <c>mark_delivery</c> answered.</summary>
 /// <param name="Outcome"><c>delivered</c> or <c>released</c>, as asked.</param>
-/// <param name="Marked">Whether the delivery moved. False when this dispatcher no longer
-/// holds the claim.</param>
+/// <param name="Marked">Whether the delivery moved. False when this dispatcher does not
+/// hold the claim.</param>
 /// <param name="Refusal">Why it did not move, or null.</param>
 /// <param name="Delivery">The delivery as it now stands.</param>
 public sealed record DeliveryMarkPayload(string Outcome, bool Marked, string? Refusal, AnswerDeliveryPayload Delivery);

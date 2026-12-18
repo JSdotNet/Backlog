@@ -2,17 +2,11 @@ namespace Backlog.SharedKernel.Markdown;
 
 /// <summary>
 /// The anchor a Markdown heading is addressed by: GitHub's rule as the devbook
-/// generator spells it (<c>slugify</c> in the devbook plugin's <c>metadata.mjs</c>).
-/// Lower-case, trim, drop everything but letters, digits, underscores, whitespace and
-/// hyphens, then turn each remaining whitespace character into a hyphen — without
-/// collapsing runs. <c>Screen Reader / Announcements</c> is
-/// <c>screen-reader--announcements</c>.
-/// <para>
-/// The one heading slug every reader uses, so a chapter key the database stores, a
-/// fingerprint's anchor, a scenario part and a link a panel follows are spelled the
-/// same way. Whitespace is JavaScript's (<see cref="EcmaScriptWhitespace"/>), because
-/// the generator's rows are what the builder is compared against.
-/// </para>
+/// generator spells it (<c>slugify</c> in the devbook plugin's <c>metadata.mjs</c>),
+/// runs of whitespace not collapsed — <c>Screen Reader / Announcements</c> is
+/// <c>screen-reader--announcements</c>. The one heading slug every reader uses;
+/// whitespace is JavaScript's (<see cref="EcmaScriptWhitespace"/>), because the
+/// builder is compared against the generator's rows.
 /// </summary>
 public static class HeadingAnchor
 {

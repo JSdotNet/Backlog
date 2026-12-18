@@ -24,17 +24,9 @@ internal sealed class ImpedimentReplication(IImpedimentReplicaStore? store, Impe
 
 /// <summary>
 /// One Goals document kind replicated whole, last write wins on each document's own
-/// stamp (local ADR 0018, ADR 0035 §9) — the goals' and the impediments' alike.
-/// <para>
-/// It decides by stamp and nothing else. A later copy is written through the store,
-/// verbatim; an equal one is an echo and an older one is refused, both writing nothing.
-/// Whether a copy reads as the document is the store's question.
-/// </para>
-/// <para>
-/// <b>Inside the progress gate</b>: a command loads every document of its kind, changes
-/// some and saves them while holding <see cref="GoalsGate"/>, and a copy written in
-/// between would be saved over.
-/// </para>
+/// stamp (local ADR 0018, local ADR 0035 §9) — the goals' and the impediments' alike. A
+/// later copy is written through the store verbatim; an equal or older one writes nothing.
+/// Written inside <see cref="GoalsGate"/>, so it cannot land between a command's load and save.
 /// </summary>
 /// <typeparam name="TCopy">One copy of the document as it travels.</typeparam>
 internal abstract class WholeDocumentReplication<TCopy> : IWholeDocumentReplication<TCopy>

@@ -9,17 +9,11 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// tasks it gathered, and — for an item that gathered none — the day a person completed it
 /// by hand (<see cref="RoadmapItemDto.CompletedOn"/>).
 /// <para>
-/// Tasks win. While an item gathers at least one backlog entry, the hand-set day is not
-/// read: the item is finished when every entry is done, and ends when the last was ticked
-/// off. Devbook chapters are no tasks — a chapter has no status — so an item made only
-/// of references is still one a person completes.
-/// </para>
-/// <para>
-/// One rule for every reader — the layout, the keep-up projection, the roadmap's bars and
-/// the Insights outlook — and here rather than on the rollup, because the rollup is
+/// One rule for every reader, and here rather than on the rollup, because the rollup is
 /// the task side's answer and the hand-set day is the plan's own.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-gathered-tasks-outrank-a-completion-by-hand</remarks>
 public static class RoadmapItemCompletion
 {
     /// <summary>

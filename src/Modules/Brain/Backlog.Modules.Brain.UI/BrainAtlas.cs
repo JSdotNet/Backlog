@@ -6,22 +6,10 @@ using Backlog.Modules.Devbook.Abstractions;
 
 namespace Backlog.Modules.Brain.UI;
 
-/// <summary>
-/// The Brain's atlas (local ADR 0027 §6): its notes and the links between
-/// them, read from the Brain's own database in the app's storage, with every
-/// <c>repo:</c> link drawn as an edge to a node for the repository chapter it
-/// names — labelled with the repository alias, and dashed where this machine
-/// cannot follow it (<see cref="BrainRepoLinkResolver"/>, asked of the
-/// repositories configured here through the same folder source the
-/// repository atlas reads).
-/// <para>
-/// No Brain set, no database built yet, or one that will not open all say so
-/// rather than drawing an empty map, for the reason the repository atlas does:
-/// a map of links cannot be drawn from the note on screen. Nothing is read
-/// from or written to a repository; the repository nodes are the links' own
-/// words.
-/// </para>
-/// </summary>
+/// <summary>The Brain's atlas (local ADR 0027 §6): its notes and links from the Brain's own database, each <c>repo:</c> link an edge to a repository chapter
+/// node labelled with its alias and dashed where this machine cannot follow it (<see cref="BrainRepoLinkResolver"/>). No Brain, no database, or one that
+/// will not open says so rather than drawing an empty map; nothing is read from or written to a repository.</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#atlas-edges.</remarks>
 public sealed class BrainAtlas(IDevbookFolderSource repositories)
 {
     public Task<DevbookAtlasGraph> ReadBrainAsync(IBrainFolderSource brain, CancellationToken cancellationToken = default) =>
@@ -82,23 +70,12 @@ public sealed class BrainAtlas(IDevbookFolderSource repositories)
         }
     }
 
-    /// <summary>
-    /// The Lobes atlas (<c>.devbook/domain/brain/features.md#lobes-atlas</c>):
-    /// the Brain and the devbook of every registered repository in one graph,
-    /// read from the Brain's database and each repository's devbook database and
-    /// nothing else. Each node carries its scope, its region and its kind; each
-    /// <c>repo:</c> link is resolved as the Brain atlas resolves it
-    /// (<see cref="BrainRepoLinkResolver"/>) and drawn to that repository's
-    /// chapter node, or into a ghost devbook when its alias is not registered.
-    /// <para>
-    /// No Brain folder, or no Brain index yet, says so rather than drawing a map
-    /// without the Brain. A registered repository with no index yet is still a
-    /// scope, unavailable, holding only the chapters the notes name.
-    /// </para>
-    /// </summary>
+    /// <summary>The Lobes atlas: the Brain and the devbook of every registered repository in one graph, read from their databases alone, each <c>repo:</c>
+    /// link resolved as the Brain atlas resolves it and drawn to its chapter node, or into a ghost devbook for an unregistered alias. No Brain folder or
+    /// index says so; a repository with no index is still a scope, unavailable, holding only the chapters the notes name.</summary>
+    /// <remarks>Rule: .devbook/domain/brain/features.md#lobes-atlas.</remarks>
     /// <param name="brain">The Brain, asked for its folder on every read.</param>
-    /// <param name="repositoryAliases">The registered repositories that have a
-    /// devbook, in the order their scopes are offered.</param>
+    /// <param name="repositoryAliases">The registered repositories that have a devbook, in the order their scopes are offered.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     public Task<DevbookLobesGraph> ReadLobesAsync(IBrainFolderSource brain, IReadOnlyList<string> repositoryAliases, CancellationToken cancellationToken = default)
     {

@@ -5,31 +5,11 @@ using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Resolves the Brain — the person's own notes, one folder outside every
-/// repository (local ADR 0026) — as one devbook folder keyed
-/// <see cref="BrainConventions.FolderKey"/>.
-///
-/// <para>It sits beside <c>DevbookFolderSource</c> rather than inside it
-/// because the Brain shares none of a repository's machinery: no settings row per
-/// folder, no clone or branch, no snapshot cache. It is always a local folder and
-/// always editable, so the location it answers carries
-/// <see cref="DevbookSourceKind.LocalFolder"/> and the panels offer the editor on
-/// every note. Its folder is its own root, and the areas inside it are the ones its
-/// <c>CONVENTIONS.md</c> declares, then the other top folders holding a note, minus
-/// the ignored ones (<see cref="BrainConventions"/>) — the same set the database
-/// builder reads under <see cref="BrainCorpusProfile"/>.</para>
-///
-/// <para>The Brain's folder is asked of <c>brainFolder</c> on every resolve, so a
-/// setting that changes takes effect at once; whoever owns that setting calls
-/// <see cref="NotifyContentChanged"/> when it does, and open panels reload. An
-/// unset or missing folder is an ordinary answer — unavailable, with words that
-/// say what to do — never an exception.</para>
-///
-/// <para>The Brain answers the unscoped question: no alias, or the empty alias
-/// that the shell stores for the Brain scope (local ADR 0027 §5). A repository
-/// alias is a repository's question, and this source has no folders for it.</para>
-/// </summary>
+/// <summary>Resolves the Brain, one folder outside every repository (local ADR 0026), as one devbook folder keyed <see cref="BrainConventions.FolderKey"/>:
+/// always a <see cref="DevbookSourceKind.LocalFolder"/> and editable, its areas those of <see cref="BrainConventions"/>. It answers the unscoped question,
+/// no alias or the empty alias the shell stores for the Brain scope (local ADR 0027 §5). An unset or missing folder answers unavailable, never an exception.</summary>
+/// <remarks>Beside <c>DevbookFolderSource</c>, not inside it: the Brain shares none of a repository's settings, clones or snapshots.
+/// <c>brainFolder</c> is asked on every resolve; its owner calls <see cref="NotifyContentChanged"/> when it changes.</remarks>
 public sealed class BrainFolderSource : IBrainFolderSource, IDevbookPersonalSource
 {
     /// <summary>What the location says while no Brain folder is set.</summary>

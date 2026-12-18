@@ -8,57 +8,24 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 
 /// <summary>
 /// A chapter as the two reading modes see it, and the notes that hang off it.
-/// <para>
-/// Separated from the tool class because this is the whole of the interesting
-/// behaviour and none of it needs a transport, a repository or a folder source to
-/// exercise.
-/// </para>
-/// <para>
-/// <b>Both modes answer with the file's own bytes.</b> The parse decides what a
-/// block is and where it starts and stops; it never decides how a block is
-/// spelled. An ordinary read is the file with two kinds of fence cut out of it by
-/// line range, a review read is the file with the notes spliced into it, and
-/// everything else in either answer is the author's text unchanged — the table
-/// as it was aligned, the list as it was indented, the raw HTML, the
-/// reference-style link and the setext heading the parser does not model. Writing
-/// the parse back out would have made a session's next edit a reformat of the
-/// chapter.
-/// </para>
+/// Both modes answer with the file's own bytes: the parse decides where a block
+/// starts and stops, never how it is spelled, so a session's edit is no reformat.
 /// </summary>
 internal static class ChapterReading
 {
     /// <summary>
-    /// The devbook convention's own note fence.
-    /// <para>
-    /// A constant here rather than a literal at the call site, beside
-    /// <see cref="MetadataReader.FenceLanguage"/> which the component library
-    /// already owns. It is the <em>other</em> kind of annotation — a repository
-    /// artefact written into the chapter by the devbook plugin's own tool, never
-    /// by this app (local ADR 0012 §6). This project only recognises it well
-    /// enough to leave it out of an ordinary read.
-    /// </para>
+    /// The devbook convention's own note fence, written by the devbook plugin and
+    /// never by this app (local ADR 0012 §6); recognised only to leave it out of an
+    /// ordinary read.
     /// </summary>
     internal const string AnnotationFenceLanguage = "annotation";
 
     /// <summary>
-    /// The notes on a chapter: live and typed into.
-    /// <para>
-    /// <c>List</c> already drops tombstones and keeps drafts, so the one filter
-    /// left is the draft — a remark nobody has typed into, kept by the store so
-    /// that closing the pane does not lose it, and never replicated. Neither
-    /// existing method gives live-and-not-draft on its own.
-    /// </para>
-    /// <para>
-    /// One question, in whatever spelling the caller holds: the store
-    /// canonicalizes the path it is asked with as well as the paths it files
-    /// under (<see cref="DevbookChapterKey.Canonical"/>), so every configured
-    /// spelling of a chapter names the same notes.
-    /// </para>
-    /// <para>
-    /// Only the notes left on <paramref name="branch"/> — null for the default
-    /// branch — because a note is about the chapter as that branch has it.
-    /// </para>
+    /// The notes on a chapter left on <paramref name="branch"/> (null: the default
+    /// branch): live and not drafts. Any spelling of the path works, the store
+    /// canonicalizing it (<see cref="DevbookChapterKey.Canonical"/>).
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-a-draft-stays-on-this-device</remarks>
     internal static IReadOnlyList<DevbookAnnotation> Notes(
         IDevbookAnnotationStore store,
         string? repositoryAlias,
@@ -72,20 +39,10 @@ internal static class ChapterReading
         ];
 
     /// <summary>
-    /// The chapter, in one mode or the other.
-    /// <para>
-    /// Parsed once. <paramref name="review"/> decides what is emitted and never
-    /// what is numbered: an index is assigned over the full parse in both modes,
-    /// so the fences an ordinary read leaves out do not shift the block after
-    /// them. That is what makes a note's anchor mean the same thing to a session
-    /// reading the chapter and to the panel the note was left in.
-    /// </para>
-    /// <para>
-    /// Only <c>meta</c> and <c>annotation</c> fences are left out, and only
-    /// outside review mode. A <c>mermaid</c> fence or a code listing stays: those
-    /// are the chapter, and stripping them would hand a session a document the
-    /// author would not recognise.
-    /// </para>
+    /// The chapter, in one mode or the other. <paramref name="review"/> decides what is
+    /// emitted, never what is numbered, so a note's block index means the same to a
+    /// session and to the panel. Outside review only <c>meta</c> and <c>annotation</c>
+    /// fences are left out.
     /// </summary>
     internal static ChapterPayload Build(
         string repositoryId,
@@ -183,15 +140,10 @@ internal static class ChapterReading
 
     /// <summary>
     /// The file, unmodified, with each note spliced in after the last line of the
-    /// block its <c>BlockIndex</c> names.
-    /// <para>
-    /// A note anchored past the end of the parse goes at the end rather than
-    /// being dropped, and so does one anchored to the footnote block, which is
-    /// collected from definitions scattered through the body and so names no
-    /// lines to sit after. Both travel in <c>OrphanedNotes</c> or on their
-    /// block's payload as well — a note is never only in the prose.
-    /// </para>
+    /// block its <c>BlockIndex</c> names. A note past the end of the parse, or on the
+    /// footnote block (which names no lines), goes at the end.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-remark-whose-passage-has-gone-is-never-dropped</remarks>
     private static string WithNotes(
         string text,
         IReadOnlyList<string> segments,

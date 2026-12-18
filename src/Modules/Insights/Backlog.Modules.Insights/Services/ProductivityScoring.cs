@@ -7,18 +7,10 @@ namespace Backlog.Modules.Insights.Services;
 /// What full marks is worth per week, for the two inputs counted in whole items.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Rates rather than totals, so one baseline serves both windows and the trend's
-/// single week without anybody rescaling it, and so the growth headroom is applied
-/// in exactly one place rather than once per caller.
-/// </para>
-/// <para>
-/// Every rate here is the reader's own best recent block divided by the weeks in
-/// it. A zero is the honest answer for a measure with no history behind it, and it
-/// makes the input drop out rather than score; there is deliberately no constant to
-/// fall back to, because a fallback that reads like a primary-path result is
-/// exactly what the fixed targets it replaced were.
-/// </para>
+/// Rates rather than totals, so one baseline serves every window. Each is the reader's
+/// own best recent block divided by its weeks; a zero, for no history, makes the input
+/// drop out, and there is no constant to fall back to.
+/// Rule: .devbook/domain/insights/context.md#runtime
 /// </remarks>
 internal sealed record ProductivityTargets(
     decimal MergedPerWeek,
@@ -30,39 +22,13 @@ internal sealed record ProductivityTargets(
 }
 
 /// <summary>
-/// How the two productivity scores are worked out, and what each is made of.
+/// How the two productivity scores are worked out: the mean of their inputs, weighted and
+/// normalised by the total weight.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The formula is the same weighted, weight-normalised mean the metrics library's
-/// <c>MetricScoring.Score</c> applies, and it is restated here rather than called
-/// because this module may not reference a UI library. That duplication is a real
-/// risk — two formulas that drift produce a card and a chart that disagree by a
-/// rounding step, which is exactly how a dashboard loses its reader — so a unit
-/// test asserts the two agree over the same inputs rather than trusting them to.
-/// </para>
-/// <para>
-/// Weights are normalised by their total rather than assumed to add to one, so
-/// adding an input does not mean rebalancing the others, and setting every weight
-/// to 1 gives a plain average.
-/// </para>
-/// <para>
-/// <strong>Two scores, because the inputs come in two shapes.</strong> The volume
-/// inputs — merged, closed — are counts, and a count needs something to be counted
-/// against; that something is the reader's own record rather than a number
-/// somebody picked, and it moves. The quality inputs — review promptness, freedom
-/// from churn, freedom from conflicted syncs, and the two size measures — are
-/// PROPORTIONS of an eligible set: full
-/// marks is however many pull requests could have counted, so they move with the
-/// window's own volume and can never pin dishonestly. Folding the two into one
-/// figure was what made the old score unreadable: it could fall because less shipped
-/// or because what shipped came back, and nothing on the card said which.
-/// </para>
-/// <para>
-/// Assistant sessions are scored nowhere. They count effort rather than output,
-/// and a productivity figure that rose with the hours an assistant ran was
-/// measuring the wrong thing; the sessions part is where they are read.
-/// </para>
+/// Restates the metrics library's <c>MetricScoring.Score</c>, because this module may not
+/// reference a UI library; a unit test holds the two equal.
+/// Rule: .devbook/domain/insights/context.md#runtime
 /// </remarks>
 internal static class ProductivityScoring
 {
@@ -74,12 +40,8 @@ internal static class ProductivityScoring
     /// How far above the reader's own record full marks sits.
     /// </summary>
     /// <remarks>
-    /// This is the whole reason a personal target does not pin the way the fixed one
-    /// did. At exactly your record you read 0.8, not 1.0, so there is somewhere left
-    /// to go; beat the record and the reading moves up without ever arriving at a bar
-    /// that cannot be cleared. A bar set at the record itself would be a new costume
-    /// for the same defect — everybody at their best would read full marks, and an
-    /// input everybody maxes has stopped saying anything.
+    /// At exactly your record you read 0.8, not 1.0, so there is somewhere left to go; a
+    /// bar at the record itself would read full marks for everybody at their best.
     /// </remarks>
     private const decimal GrowthHeadroom = 1.25m;
 

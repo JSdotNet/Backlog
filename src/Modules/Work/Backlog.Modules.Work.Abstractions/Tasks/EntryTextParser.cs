@@ -7,49 +7,14 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
-/// Reads and writes the plain-markdown format the quick-edit list is built on.
-/// The shape of an entry is ordinary markdown a person would write anyway:
-/// <code>
-/// # Title @bob +release-q4
-/// `task` `*high` `!in-progress` `@repos` `#deploy` `+release-q4`
-///
-/// Free prose with #tags anywhere.
-///
-/// ## A sub-item
-/// Notes for that sub-item.
-///
-/// - [ ] A checklist sub-item
-/// </code>
-/// Each kind of metadata carries its own sigil so a glance is enough to tell
-/// them apart: <c>!</c> status, <c>*</c> priority, <c>@</c> area, <c>#</c> tag,
-/// <c>+</c> plan tag — the roadmap item an entry is filed under.
-/// Type is the one bare word, because it is the noun the entry already is.
-/// Bare words are still read for every kind, so entries written before the
-/// sigils existed keep working; the canonical form written back uses sigils.
-/// <para>
-/// Tags come in three kinds and the sigil is the kind: <c>#name</c> is a general
-/// tag, stored bare; <c>@name</c> is a person, stored with its <c>@</c> and only
-/// ever read off the title, because on the metadata line <c>@</c> already means
-/// Area; <c>+name</c> is a plan tag, stored with its <c>+</c> and at home on both
-/// the title and the metadata line, where <c>+</c> was free. A context —
-/// <c>#@pc</c>, a tag whose name starts with <c>@</c> (local ADR 0054 §5) — is read
-/// anywhere a <c>#</c> tag is, and stored as <c>@pc</c>, the way the title stores
-/// a person.
-/// </para>
-/// <para>
-/// Heading level carries structure: a second <c>#</c> heading starts a whole
-/// new entry (see <see cref="SplitSegments"/>), <c>##</c> headings and
-/// <c>- [ ]</c> checklist lines both become sub-items. <c>###</c>
-/// headings become nested sub-items with the same metadata as <c>##</c> chapters.
-/// </para>
-/// <para>
-/// Deliberately independent from <see cref="EnumMap"/>, which sits beside it: the
-/// tokens here are the human-typed vocabulary shown in the UI (e.g. <c>idea</c>,
-/// <c>in-progress</c>), normalized the same way
-/// (case/space/hyphen/underscore-insensitive) so any spelling is recognized,
-/// while that one is the canonical form a store or the wire holds.
-/// </para>
+/// Reads and writes the plain-markdown entry text the quick-edit list is built on:
+/// a <c>#</c> title, a metadata line of backticked tokens, prose, and <c>##</c>/<c>###</c>
+/// headings and <c>- [ ]</c> lines as sub-items; a second <c>#</c> heading starts a new
+/// entry (see <see cref="SplitSegments"/>). Tokens are the human-typed vocabulary,
+/// matched ignoring case, spaces, hyphens and underscores, and deliberately independent
+/// of <see cref="EnumMap"/>, the canonical form a store or the wire holds.
 /// </summary>
+/// <remarks>Grammar: .devbook/design/content-editing.md#structured-metadata-sigils (local ADR 0002)</remarks>
 public static class EntryTextParser
 {
     /// <summary>
@@ -66,27 +31,15 @@ public static class EntryTextParser
     private static readonly Regex MetaLineRegex = new(@"^(\s*`[^`\n]+`\s*)+$", RegexOptions.Compiled);
     private static readonly Regex TokenRegex = new(@"`([^`]+)`", RegexOptions.Compiled);
     /// <summary>A general tag in the body's prose, or a context: <c>#@pc</c> is the
-    /// tag <c>@pc</c> (local ADR 0054 §5,
-    /// <c>.devbook/domain/work/domain.md#context</c>). The <c>@</c> stays in the
+    /// tag <c>@pc</c> (<c>.devbook/domain/work/domain.md#context</c>). The <c>@</c> stays in the
     /// captured name, so a context is stored the way a title's person tag is.</summary>
     private static readonly Regex TagRegex = new(@"(?<!\S)#(@?[A-Za-z][\w-]*)", RegexOptions.Compiled);
-    /// <summary>The entry title's own tag grammar, which is the body's plus two
-    /// more sigils: <c>#name</c> is a general tag, <c>@name</c> is a person and
-    /// <c>+name</c> is a plan tag. Deliberately a separate expression from
-    /// <see cref="TagRegex"/> rather than a widening of it — body prose learns
-    /// neither <c>@</c> nor <c>+</c>, so the two positions have to be able to
-    /// disagree.
-    /// <para>
-    /// The <c>(?&lt;!\S)</c> guard is the load-bearing part: a sigil only opens a tag
-    /// when nothing is welded to its left, which is what keeps
-    /// <c>mail bob@example.com</c> from naming a person called
-    /// <c>example</c>, and <c>c++ compiler</c> from filing anything under a plan.
-    /// </para>
-    /// <para>
-    /// <c>#@pc</c> is a context in the body's spelling (local ADR 0054 §5): the same
-    /// stored tag <c>@pc</c> an <c>@pc</c> on the title is. Its sigil group reads
-    /// <c>#@</c>, so a writer can tell the two spellings apart and still store one.
-    /// </para></summary>
+    /// <summary>The entry title's tag grammar: the body's <c>#name</c> plus <c>@name</c>, a
+    /// person, and <c>+name</c>, a plan tag; its sigil group reads <c>#@</c> for a context
+    /// (.devbook/domain/work/domain.md#context) so a writer can tell that spelling from a title <c>@pc</c>.
+    /// Kept apart from <see cref="TagRegex"/> so body prose learns neither <c>@</c> nor <c>+</c>.
+    /// <para>The <c>(?&lt;!\S)</c> guard is load-bearing: a sigil opens a tag only with nothing
+    /// welded to its left, so <c>bob@example.com</c> and <c>c++</c> name no person or plan.</para></summary>
     private static readonly Regex TitleTagRegex = new(@"(?<!\S)(#@|[@#+])([A-Za-z][\w-]*)", RegexOptions.Compiled);
     private static readonly Regex HeadingRegex = new(@"^(#{1,6})[ \t]+(.*)$", RegexOptions.Compiled);
     private static readonly Regex CheckboxPrefixRegex = new(@"^\[( |x|X)\][ \t]+", RegexOptions.Compiled);
@@ -124,45 +77,23 @@ public static class EntryTextParser
     };
 
     /// <summary>
-    /// The one bare type word that does not classify a task. It is absent from
-    /// <see cref="TypeTokens"/> deliberately: a <c>plan</c> entry describes a
-    /// roadmap item, so it maps to no <see cref="EntryType"/> and
-    /// <see cref="Parse(string)"/> reports it as <see cref="EntryKind.Plan"/>
-    /// while leaving the type unset.
-    /// <para>
-    /// It shares one mechanism with <see cref="RetiredTypeTokens"/> and nothing
-    /// else: both must be seen by <see cref="IsTypeToken"/> so a rewrite takes
-    /// the old word off the line before writing a new one. What they mean by it
-    /// is opposite. A retired word is being got rid of; this one is current
-    /// grammar and has to come back out of an ordinary save unchanged, which is
-    /// why <see cref="DefaultMetaTokens"/> writes it from the kind instead of
-    /// letting <see cref="TypeToken"/> — which only speaks
-    /// <see cref="EntryType"/> — default it to <c>`task`</c>.
-    /// </para>
+    /// The one bare type word that does not classify a task: absent from
+    /// <see cref="TypeTokens"/>, so <see cref="Parse(string)"/> reports it as
+    /// <see cref="EntryKind.Plan"/> with the type unset. <see cref="IsTypeToken"/> still
+    /// sees it so a rewrite can replace the word, and <see cref="DefaultMetaTokens"/>
+    /// writes it from the kind so a save does not turn it into <c>`task`</c>.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#entry-kind</remarks>
     private const string PlanTypeToken = "plan";
 
     /// <summary>
-    /// Type words this grammar no longer means anything by, and still has to
-    /// recognize. <c>DO NOT DELETE AS DEAD CODE</c> — the entry that made this
-    /// necessary is the one already written on somebody's disk.
-    /// <para>
-    /// A word here is deliberately absent from <see cref="TypeTokens"/>: it maps to
-    /// no <see cref="EntryType"/>, so <see cref="Parse(string)"/> leaves the type
-    /// unset and the reader falls back to the default the way it does for any word
-    /// it does not know. What the word is still needed for is
-    /// <see cref="IsTypeToken"/>, which is how <c>RewriteMetaLine</c> takes the old
-    /// type off the line before writing the new one. Stop matching it and the
-    /// rewrite prepends <c>`task`</c> and leaves the retired word behind it, so an
-    /// entry comes out of an ordinary save claiming two types.
-    /// </para>
-    /// <para>
-    /// <c>follow-up</c> was a type until the pane grew an act that makes one, at
-    /// which point what a follow-up is stopped being a classification and became a
-    /// relationship — a new entry with <c>after:</c> pointing at the one it follows.
-    /// The word retires; the entries that carry it do not.
-    /// </para>
+    /// Type words that classify nothing and are still recognized, so
+    /// <see cref="IsTypeToken"/> lets <c>RewriteMetaLine</c> take one off the line before
+    /// writing the type. <c>DO NOT DELETE AS DEAD CODE</c>: entries on disk carry them, and
+    /// without the match a save leaves such an entry claiming two types. Absent from
+    /// <see cref="TypeTokens"/>, so <see cref="Parse(string)"/> leaves the type unset.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.task.md#task-type</remarks>
     private static readonly HashSet<string> RetiredTypeTokens = ["followup"];
 
     private static readonly Dictionary<string, Priority> PriorityTokens = new()
@@ -194,17 +125,10 @@ public static class EntryTextParser
         IReadOnlyList<string>? MetadataTags = null);
 
     /// <summary>
-    /// A named token whose kind was understood but whose value was not:
-    /// <c>due:friday</c>, <c>repeat:fortnightly</c>. The field it named stays
-    /// unset — parsing is tolerant, and refusing the whole line would lose the
-    /// fields around it — but the words the reader typed are kept here so a
-    /// surface showing what the text will be saved as can say the value was
-    /// refused instead of showing nothing where a due date used to be.
-    /// <para>
-    /// Only the names this grammar knows are collected. A token whose
-    /// <em>name</em> is unknown is unrecognized rather than refused, which is a
-    /// different fact with a different rule behind it.
-    /// </para>
+    /// A named token whose name this grammar knows but whose value it could not read:
+    /// <c>due:friday</c>, <c>repeat:fortnightly</c>. The field stays unset and the rest of
+    /// the line is still read; the typed words are kept so a surface can say the value
+    /// was refused. A token whose name is unknown is unrecognized, and not collected.
     /// </summary>
     public sealed record UnreadableToken(string Name, string Value);
 
@@ -427,19 +351,13 @@ public static class EntryTextParser
 
     /// <summary>
     /// The first line after the title rewritten with every word backticked, when that
-    /// line is a metadata line written without its backticks; otherwise null.
-    /// <para>
-    /// <see cref="Parse"/> reads such a line as body prose, by design — a person's typing
-    /// stays tolerant — so the entry silently loses its type, status, plan tag and id.
-    /// This lets a caller that files text on someone's behalf refuse it instead and name
-    /// the form that works. It adds no grammar: the line is metadata only when every
-    /// word is a token <see cref="ParseMetadataLine"/> already recognizes, the line as a
-    /// whole leaves nothing unreadable, it has at least two words, and at least one of
-    /// them classifies the entry — a type word, a status or a <c>+plan</c> tag. That
-    /// last pair is what keeps a lone word and a line of <c>#tags</c> (which prose
-    /// reads anyway) out of it.
-    /// </para>
+    /// line is a metadata line written without its backticks; otherwise null. It is one
+    /// when every word is a token <see cref="ParseMetadataLine"/> recognizes, nothing is
+    /// unreadable, it has two or more words and one of them is a type word, a status or a
+    /// <c>+plan</c> tag.
     /// </summary>
+    /// <remarks><see cref="Parse"/> reads such a line as prose; this lets a caller filing
+    /// text on someone's behalf refuse it and name the form that works.</remarks>
     public static string? BareMetadataLine(string raw)
     {
         var lines = Normalize(raw).Split('\n');
@@ -1072,15 +990,10 @@ public static class EntryTextParser
 
     /// <summary>
     /// The part of an entry that is the entry itself rather than one of its
-    /// sub-items — what the entry's own editor shows.
-    /// <para>
-    /// <paramref name="subItemCount"/> is how many sub-items the entry had when
-    /// that editor was opened, and it is what keeps typing a <c>##</c> heading
-    /// into the editor from being read straight back as a sub-item: the entry
-    /// keeps its last <paramref name="subItemCount"/> chapters and everything
-    /// written above them stays in hand. Pass <c>-1</c> when there is no editor
-    /// open and the first sub-item is the honest boundary.
-    /// </para>
+    /// sub-items — what the entry's own editor shows. <paramref name="subItemCount"/>
+    /// is how many sub-items the entry had when that editor opened: the entry keeps its
+    /// last that-many chapters, so a <c>##</c> typed into the editor stays in hand rather
+    /// than becoming a sub-item. Pass <c>-1</c> with no editor open to cut at the first one.
     /// </summary>
     public static string GetParentText(string raw, int subItemCount = -1)
     {
@@ -1119,28 +1032,14 @@ public static class EntryTextParser
     public static int CountSubItems(string raw) => LocateSubItems(raw).Count;
 
     /// <summary>
-    /// Text from somewhere else, made safe to store as an entry's body: every line
-    /// that this grammar would read as structure is escaped so it reads as the prose
-    /// it was.
-    /// <para>
-    /// For a writer that cannot refuse. A caller-facing tool refuses a heading,
-    /// checklist line or fence in text it splices in (the MCP <c>comment</c> tool
-    /// does), and that is the better answer where somebody can be asked again. A
-    /// sync copying an issue's description cannot ask, and stored as it came the text
-    /// becomes the entry: <c>##</c> lines become sub-items, a <c>#</c> line starts a
-    /// second entry on the next split, a <c>- [ ]</c> line becomes a step, and one
-    /// unmatched fence turns every chapter written below it into fenced prose.
-    /// </para>
-    /// <para>
-    /// Escaped with a backslash in front of the marker, after any indentation, so
-    /// Markdown renders the line as written and none of the parser's expressions
-    /// match it. A <c>#tag</c> is untouched — a tag has no space after the hash,
-    /// which is the line <see cref="HeadingRegex"/> already draws. Fences are matched
-    /// the way the parser matches them, by toggling: a balanced code block is left
-    /// as it is, content and all, because the parser already ignores what is inside
-    /// it; only the fence left open at the end is escaped.
-    /// </para>
+    /// Text from somewhere else, made safe to store as an entry's body: every line this
+    /// grammar would read as structure — a heading, a checklist line, a fence left open
+    /// at the end — gets a backslash before its marker, after any indentation, so it
+    /// renders and reads as the prose it was. A <c>#tag</c> and a balanced code block
+    /// are left as they are.
     /// </summary>
+    /// <remarks>For a writer that cannot refuse, such as a sync copying an issue's
+    /// description; a caller-facing tool refuses such text instead.</remarks>
     public static string AsProse(string? text)
     {
         var lines = Normalize(text ?? string.Empty).Split('\n');
@@ -1186,25 +1085,14 @@ public static class EntryTextParser
     }
 
     // The detail pane edits an entry a field at a time — a title, a note, one
-    // step's name, one step's notes — where the raw editor used to hand over the
-    // whole document. Every one of these is still a text rewrite, and the text is
-    // still the entry: a field-shaped control whose write did not end up here
-    // would be a second source of truth, which is the one thing this format
-    // exists to rule out.
+    // step's name, one step's notes. Every one of these is still a text rewrite,
+    // and the text is the entry: a field-shaped control whose write did not end
+    // up here would be a second source of truth, which this format rules out.
 
     /// <summary>
-    /// Writes a new title on to the entry and leaves the rest of it alone.
-    /// <para>
-    /// Always as a <c>#</c> heading, because that is what the first line becomes
-    /// on save anyway (see <see cref="Parse"/>): writing it bare would only mean
-    /// the next save rewrote the line the reader had just typed.
-    /// </para>
-    /// <para>
-    /// An empty title is written as an empty heading rather than refused.
-    /// Refusing belongs to whatever is listening — the shared task row never
-    /// raises an empty rename — and a rewrite that silently kept the old title
-    /// would be one whose output does not match its input.
-    /// </para>
+    /// Writes a new title on to the entry as a <c>#</c> heading, the form the first
+    /// line takes on save (see <see cref="Parse"/>), and leaves the rest of it alone.
+    /// An empty title is written as an empty heading; refusing one is the caller's job.
     /// </summary>
     public static string WithTitle(string raw, string title)
     {
@@ -1241,13 +1129,8 @@ public static class EntryTextParser
     /// <summary>
     /// The text with every sub-item chapter's metadata line taken off — the line
     /// directly under a <c>##</c>/<c>###</c> heading, found the way
-    /// <see cref="RewriteSubItemMetaLines"/> finds the one it writes.
-    /// <para>
-    /// For text leaving the app. A cascading status change writes
-    /// <c>`task` `*medium` `!in-progress`</c> under every step, and read outside
-    /// the app that line is the entry's own type: a pasted prompt ending on it
-    /// looks like a task. Prose, and a backtick line inside a fence, stay.
-    /// </para>
+    /// <see cref="RewriteSubItemMetaLines"/> finds it. Prose, and a backtick line inside
+    /// a fence, stay. For text leaving the app, where a step's line reads as the entry's type.
     /// </summary>
     public static string WithoutSubItemMetaLines(string text)
     {
@@ -1417,32 +1300,11 @@ public static class EntryTextParser
 
     /// <summary>
     /// Rewrites raw entry text with the sub-item at <paramref name="subItemIndex"/>
-    /// taken out of it.
-    /// <para>
-    /// The whole chapter goes: its heading, its own metadata line, and its notes.
-    /// Those are not things the step was written above — they are the step, and a
-    /// removal that left the notes behind would leave them under whichever chapter
-    /// now precedes them, which is a re-parenting nobody asked for.
-    /// </para>
-    /// <para>
-    /// A <c>##</c> chapter takes its <c>###</c> children with it, on exactly the
-    /// terms <see cref="MoveSubItem"/> moves them: a nested step is written under
-    /// the one it belongs to, so orphaning it would either re-parent it or promote
-    /// it to the top of the list. A <c>###</c> step owns nothing below it and so
-    /// goes alone.
-    /// </para>
-    /// <para>
-    /// An index that names no chapter leaves the text exactly as it was, which is
-    /// the answer <see cref="MoveSubItem"/> and <see cref="ToggleSubItem"/> both
-    /// give: a rewrite that cannot find its subject has nothing to say about the
-    /// document.
-    /// </para>
-    /// <para>
-    /// The prose in front of the first chapter is untouched, and the chapters that
-    /// remain keep their order and their own notes, because the rebuild is the one
-    /// <see cref="MoveSubItem"/> uses — same head, same single blank line between
-    /// blocks, same trailing newline.
-    /// </para>
+    /// taken out of it: its heading, its metadata line, its notes and, for a <c>##</c>
+    /// chapter, its <c>###</c> children, on the terms <see cref="MoveSubItem"/> moves them.
+    /// An index that names no chapter returns the text unchanged. The prose before the
+    /// first chapter and the remaining chapters keep their order and notes, rebuilt the
+    /// way <see cref="MoveSubItem"/> rebuilds them.
     /// </summary>
     public static string RemoveSubItem(string raw, int subItemIndex)
     {
@@ -1546,19 +1408,11 @@ public static class EntryTextParser
     }
 
     /// <summary>
-    /// Marks the nth sub-item, as <see cref="Parse"/> numbers them, done or not
-    /// done — the explicit form of the list's step checkbox, for a caller that
-    /// knows which it means rather than wanting the state flipped.
-    /// <para>
-    /// The numbering is the parse's, so it counts the checklist lines among the
-    /// headings, which is the order the aggregate's sub-items are synced in. Each
-    /// kind is written the way the desktop writes it: a checklist line has its
-    /// marker flipped; a heading with a literal <c>[ ]</c> has its marker flipped;
-    /// any other heading — or one whose own metadata line outranks the marker —
-    /// gets <c>!done</c> or <c>!ready</c> on its metadata line. A sub-item already
-    /// in the state asked for, or an index past the last one, returns the text
-    /// unchanged.
-    /// </para>
+    /// Marks the nth sub-item, as <see cref="Parse"/> numbers them (checklist lines
+    /// among the headings), done or not done. A checklist line, or a heading with a
+    /// literal <c>[ ]</c>, has its marker flipped; any other heading, or one whose own
+    /// metadata line outranks the marker, gets <c>!done</c> or <c>!ready</c> on that line.
+    /// A sub-item already in that state, or an index past the last one, returns the text unchanged.
     /// </summary>
     public static string WithSubItemDone(string raw, int subItemIndex, bool done)
     {
@@ -1688,7 +1542,7 @@ public static class EntryTextParser
         // the text still there. The title is also where the editor *writes* a person
         // — WithPersonTags — so the two halves of that round trip meet on the same
         // line. Any other `@` tag is a context typed on this line as `#@pc` (local
-        // ADR 0054 §5) and is written back as that token: `#@pc` is a tag in this
+        // .devbook/domain/work/domain.md#context) and is written back as that token: `#@pc` is a tag in this
         // grammar, and never an Area, which is a bare `@` token.
         //
         // A plan tag is written, and written as `+slug` rather than `#+slug`: `+`
@@ -1819,24 +1673,11 @@ public static class EntryTextParser
         RewriteMetaLine(raw, area: area, updateArea: true);
 
     /// <summary>
-    /// Writes the whole tag set — general and plan tags on to the metadata line,
-    /// person tags on to the title — and takes off whichever of either kind the
-    /// set no longer names.
-    /// <para>
-    /// Two destinations because the grammar has two. <c>@</c> on the metadata line
-    /// means Area, so a person tag cannot live there; the title is where
-    /// <see cref="Parse"/> reads one from, and so the title is where this writes
-    /// one. Nothing used to: the meta-line writer skipped person tags, correctly,
-    /// and no other writer took them, so a person the picker added was lost on the
-    /// save while the chips still showed it.
-    /// </para>
-    /// <para>
-    /// The set is the full set of what the tag editor owns, which is the
-    /// metadata line's tags plus the title's people — never a body tag, which is
-    /// prose and stays prose. A caller that wants to keep the title's people has to
-    /// pass them, exactly as it already has to pass the meta-line tags it wants to
-    /// keep.
-    /// </para>
+    /// Writes the whole tag set the tag editor owns — general and plan tags on to the
+    /// metadata line, person tags on to the title, where <see cref="Parse"/> reads them
+    /// because <c>@</c> on the metadata line is an Area — and takes off whichever of
+    /// either kind the set does not name. A caller keeping a tag passes it; a body tag
+    /// is prose and is never touched.
     /// </summary>
     public static string WithTags(string raw, IEnumerable<string> tags) =>
         WithTagSet(raw, NormalizeTags(tags));
@@ -1846,7 +1687,7 @@ public static class EntryTextParser
 
     /// <summary>
     /// Writes the set on to its two lines. An <c>@</c> tag the metadata line
-    /// already carries as a <c>#@calls</c> context (local ADR 0054 §5) stays on that
+    /// already carries as a <c>#@calls</c> context (.devbook/domain/work/domain.md#context) stays on that
     /// line — <see cref="RewriteMetaLine"/> keeps it there — and every other
     /// <c>@</c> tag goes on the title, where the editor has always written a person,
     /// so no tag moves between the two lines because another tag was edited.
@@ -1866,27 +1707,13 @@ public static class EntryTextParser
         new(Parse(raw).MetadataTags.Where(IsPersonTag), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Writes the title's person tags: every <c>@name</c> in <paramref name="persons"/>
-    /// the title does not already carry is appended to it, in the order given,
-    /// and every <c>@name</c> the title carries that the set does not name comes
-    /// off. The prose between stays exactly as it was.
-    /// <para>
-    /// The title line only. The metadata line's <c>@</c> is an Area and the body's
-    /// grammar has no person tag at all — <c>Ask @carol first</c> in a note is a
-    /// sentence, not a tag, and it is not this writer's to edit. The heading marker
-    /// is left where it is: the tags go on the end of the line, after whatever
-    /// prefix the line already has, and a line that is nothing but a person tag
-    /// that just came off keeps its bare <c>#</c> so the next parse still finds a
-    /// title line rather than reading the metadata line as one.
-    /// </para>
-    /// <para>
-    /// Membership is case-insensitive and a new tag is written lower-cased, which
-    /// is how <see cref="Parse"/> stores it; an <c>@Bob</c> already typed is left
-    /// as typed. The same <see cref="TitleTagRegex"/> the parser reads with decides
-    /// what is a tag here, so <c>bob@example.com</c> is nobody to add and nobody to
-    /// remove. Writing the same set twice is the same as writing it once.
-    /// </para>
+    /// Writes the title's person tags: each <c>@name</c> in <paramref name="persons"/> the
+    /// title lacks is appended, lower-cased, in the order given; each the title carries that
+    /// the set does not name comes off, compared case-insensitively. Only the title line
+    /// changes, its prose stays as it was, and writing the same set twice is writing it once.
     /// </summary>
+    /// <remarks>A title left with nothing but its <c>#</c> keeps it so the next parse still
+    /// finds a title line; <see cref="TitleTagRegex"/> decides what is a tag, as in the parser.</remarks>
     public static string WithPersonTags(string raw, IEnumerable<string> persons)
     {
         ArgumentNullException.ThrowIfNull(persons);
@@ -2000,7 +1827,7 @@ public static class EntryTextParser
     /// <summary>Ticks the entry off on a day, or unticks it by clearing the
     /// token. Writes nothing else: in particular it leaves the status token
     /// alone, because the tick and the lifecycle are two facts
-    /// (<c>.devbook/domain/work/flow.md#task-lifecycle</c>).</summary>
+    /// (<c>.devbook/domain/work/domain.task.md#task</c>).</summary>
     public static string WithCompletedOn(string raw, DateOnly? completedOn) =>
         RewriteMetaLine(raw, completedOn: completedOn, updateCompletedOn: true);
 
@@ -2063,16 +1890,10 @@ public static class EntryTextParser
         RewriteMetaLine(raw, attachment: attachment, updateAttachment: true);
 
     /// <summary>
-    /// Replaces the whole body, keeping the title and the metadata line exactly as
-    /// written.
-    /// <para>
-    /// A note used to be written separately, scoped to the prose before the first
-    /// sub-item; this is everything after the metadata line —
-    /// prose and <c>##</c> chapters together. It exists because the markdown block
-    /// in the detail pane is a view of the body rather than of a slice of it, and a
-    /// block that could only write the prose half would silently discard the steps
-    /// somebody typed into it.
-    /// </para>
+    /// Replaces the whole body — everything after the metadata line, prose and
+    /// <c>##</c> chapters together — keeping the title and the metadata line exactly as
+    /// written. The detail pane's markdown block is a view of the whole body, so a
+    /// writer of the prose half alone would discard the steps typed into it.
     /// </summary>
     public static string WithBody(string raw, string body)
     {
@@ -2118,7 +1939,7 @@ public static class EntryTextParser
     /// stored <c>+release-q4</c>. One place composes it because two writers and the
     /// canonical line all have to agree, and <c>#+release-q4</c> is what the old
     /// <c>"#" + tag</c> would have produced. An <c>@</c> tag comes out as the
-    /// context token <c>#@calls</c> (local ADR 0054 §5), never the bare <c>@calls</c>
+    /// context token <c>#@calls</c> (.devbook/domain/work/domain.md#context), never the bare <c>@calls</c>
     /// that line reads as an Area; which <c>@</c> tags belong on the line rather than
     /// the title is the caller's to decide.</summary>
     private static string MetaTagToken(string tag)
@@ -2132,15 +1953,10 @@ public static class EntryTextParser
 
     /// <summary>
     /// Cleans up hand-typed or stored tags: trimmed, lower-cased, de-duplicated,
-    /// and dropped when they are not a tag shape at all.
-    /// <para>
-    /// Sigil-aware, because it validates against <see cref="TagRegex"/> — the
-    /// general-tag expression, which accepts neither a leading <c>@</c> nor a
-    /// leading <c>+</c>. Testing <c>"@bob"</c> against it directly fails, so a
-    /// person or plan tag would be silently dropped here and the tag editor would
-    /// lose one every time it saved. The sigil is lifted off, the name is checked,
-    /// and the sigil goes back on.
-    /// </para></summary>
+    /// and dropped when they are not a tag shape at all. An <c>@</c> or <c>+</c> sigil
+    /// is lifted off before the name is checked against <see cref="TagRegex"/>, which
+    /// accepts neither, and goes back on, so a person or plan tag is not dropped.
+    /// </summary>
     private static IReadOnlyList<string> NormalizeTags(IEnumerable<string> tags) =>
         tags.Select(NormalizeTag)
             .Where(tag => tag.Length > 0)
@@ -2159,14 +1975,8 @@ public static class EntryTextParser
     /// <summary>
     /// Writes a status on to one sub-item chapter's metadata line, or on to every
     /// one of them when <paramref name="targetIndex"/> is null — which is what a
-    /// cascading parent status change is.
-    /// <para>
-    /// Status is all it writes. It used to take a type, a priority and tags as
-    /// well, and those parameters went when the sub-item metadata editor did: the
-    /// aggregate keeps a title, a status, notes and an order for a sub-item, so
-    /// the other three were written into the text and dropped again by the next
-    /// save.
-    /// </para>
+    /// cascading parent status change is. Status is all it writes: the aggregate
+    /// keeps no other metadata for a sub-item, so the next save would drop it.
     /// </summary>
     private static string RewriteSubItemMetaLines(
         string raw,
@@ -2234,13 +2044,8 @@ public static class EntryTextParser
     /// <summary>
     /// Rewrites one field of an entry's metadata line and leaves the rest of the
     /// line exactly as written — including tokens this parser does not recognize.
-    /// <para>
-    /// The clearable fields each take two parameters rather than one, the way
-    /// <c>area</c>/<c>updateArea</c> already did. A nullable value alone cannot
-    /// tell "clear this" from "do not touch this", and both are things a caller
-    /// genuinely needs to say: deleting a due date is as ordinary an edit as
-    /// setting one.
-    /// </para>
+    /// A clearable field takes a value and an <c>update…</c> flag, because a null value
+    /// alone cannot tell "clear this" from "do not touch this".
     /// </summary>
     private static string RewriteMetaLine(
         string raw,
@@ -2331,7 +2136,7 @@ public static class EntryTextParser
             // An `@` tag the line did not carry is written on to the title instead,
             // which is where the editor writes a person — WithTags hands those to
             // WithPersonTags after this line is done, so skipping them here drops
-            // nothing. One the line carried as `#@calls` (local ADR 0054 §5) is
+            // nothing. One the line carried as `#@calls` (.devbook/domain/work/domain.md#context) is
             // written back as that token, so editing another tag never moves it.
             tokens.AddRange(tags
                 .Where(tag => !IsPersonTag(tag) || lineContexts.Contains(tag.Trim()))

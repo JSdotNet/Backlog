@@ -15,45 +15,12 @@ using Backlog.Infrastructure.Sqlite;
 namespace Backlog.Modules.Work.Adapters.Sqlite;
 
 /// <summary>
-/// Local-first <see cref="IRoadmapPlanRepository"/> that keeps the whole plan in one
-/// row of the same SQLite database the tasks live in. Fully offline; no cloud
-/// dependency.
-/// <para>
-/// The plan used to be <c>_roadmap/plan.json</c> under the storage root. It moved
-/// here for the reason local ADR 0005 gives for the tasks: a single file under a
-/// root somebody may have pointed at a synced folder is a file a sync product will
-/// happily conflict, and one database is one thing to back up and one protocol to
-/// keep correct rather than two.
-/// </para>
-/// <para>
-/// One table, one row. The plan is one consistency boundary — a dependency edge is
-/// only valid with respect to every other node — so there is no half of it worth
-/// storing on its own, and a row per item would buy indexing for a shape nothing
-/// ever queries into. That is the same argument <c>TaskPayloads</c> makes for the
-/// task's owned collections, one level up.
-/// </para>
-/// <para>
-/// The write no longer has to be made atomic by hand. The file version serialized to
-/// a temporary file and moved it over the previous one, because a torn write would
-/// have cost the whole plan rather than one entry; a single UPSERT is atomic
-/// already, and is strictly stronger than the move ever was.
-/// </para>
-/// <para>
-/// What the move costs, stated plainly: the plan is no longer a file anybody can open
-/// in an editor. The byte-order-mark rule and the hand-editability the JSON file was
-/// shaped around went with it. The stored document keeps its shape, so a plan pulled
-/// out with <c>sqlite3</c> still reads as the same JSON — but editing it is now a job
-/// for the app.
-/// </para>
-/// <para>
-/// <b>The row is also the document that travels.</b> Local ADR 0018 replicates the
-/// plan between a person's devices as one whole document, and this row already is
-/// that document: <see cref="ReadAsync"/> hands out the stored text and its stamp,
-/// and <see cref="TryWriteAsync"/> takes another device's copy verbatim at the stamp
-/// it arrived with. Verbatim rather than through the aggregate, so a field a newer
-/// build wrote survives on disk here even though this build cannot read it.
-/// </para>
+/// Local-first <see cref="IRoadmapPlanRepository"/> that keeps the whole plan in one row of the
+/// SQLite database the tasks live in. The row is also the document that travels:
+/// <see cref="ReadAsync"/> hands out the stored text and its stamp, and <see cref="TryWriteAsync"/>
+/// takes another device's copy verbatim, so a field a newer build wrote survives here.
 /// </summary>
+/// <remarks>Decision: local ADR 0018 §1</remarks>
 public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadmapReplicaStore
 {
     /// <summary>The row's identity. One workspace plans one roadmap, so the id is a
@@ -194,15 +161,9 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     }
 
     /// <summary>
-    /// Stores another device's plan verbatim, at the stamp it arrived with — not this
-    /// machine's clock, which would make the copy look newer than it is.
-    /// <para>
-    /// Refused, with nothing written, when the text is not a plan document: not JSON,
-    /// not an object, no numeric <c>version</c> — every document this repository has
-    /// ever written carries one — or a shape <see cref="LoadAsync"/> could not read.
-    /// The trade <see cref="LoadAsync"/> makes, one step earlier: a plan is never
-    /// overwritten with something unreadable.
-    /// </para>
+    /// Stores another device's plan verbatim, at the stamp it arrived with, not this machine's clock.
+    /// Refused, with nothing written, when the text is not a plan document: not a JSON object with a
+    /// numeric <c>version</c>, or a shape <see cref="LoadAsync"/> could not read.
     /// </summary>
     public async Task<bool> TryWriteAsync(RoadmapReplicaCopyDto copy, CancellationToken cancellationToken = default)
     {
@@ -274,24 +235,13 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
 
     // --- Schema -------------------------------------------------------------
 
-    /// <summary>Creates the database and this table if they are not there yet. Called
-    /// on the way into every operation; the setup itself runs only on a file not yet
-    /// stamped with this <see cref="Schema"/>, for the reasons
-    /// <see cref="SqliteSchema.OpenAsync"/> gives.
-    /// <para>
-    /// This repository creates <em>only</em> its own table, and the task repository
-    /// only creates its own. Inherited ADR 0014 puts persistence in the hands of the
-    /// module that owns the data, and one adapter running another module's DDL would
-    /// be the first crack in that — the two tables share a file, not an owner.
-    /// </para>
-    /// <para>
-    /// Note which record covers this. Local ADR 0006 names three permitted shapes and
-    /// all three are column-level — add a nullable column, seed it, rewrite a retired
-    /// value — so creating a table is not one of them. It is covered by local ADR 0003
-    /// instead, which put the schema statements behind idempotent <c>IF NOT EXISTS</c>
-    /// DDL run on any open the file is not yet stamped for. An existing <c>backlog.db</c> full of tasks gains this
-    /// table and loses nothing.
-    /// </para></summary>
+    /// <summary>Creates the database and this table if they are not there yet. Called on the way
+    /// into every operation; the setup runs only on a file not yet stamped with this
+    /// <see cref="Schema"/>, for the reasons <see cref="SqliteSchema.OpenAsync"/> gives.</summary>
+    /// <remarks>
+    /// Creates only its own table: the module that owns the data owns its persistence (inherited
+    /// ADR 0014). A new table is covered by local ADR 0003's idempotent <c>IF NOT EXISTS</c> DDL.
+    /// </remarks>
     private static Task<SqliteConnection> OpenAsync(string databasePath, CancellationToken cancellationToken) =>
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);
 
@@ -314,10 +264,9 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     // No index. The table holds one row and every read is by primary key, so
     // there is nothing an index could accelerate.
     //
-    // The table was roadmap_plan, stamped under the owner roadmap, before Tasks and
-    // Roadmap Planning merged into Work (local ADR 0073 §10). A file that still has it
-    // has its row copied over on the first open, and the old table stays behind unread:
-    // ADR 0006 adds and never drops.
+    // A file holding a roadmap_plan table, stamped under the owner roadmap (local ADR
+    // 0073 §10), has its row copied over on the first open, and that table stays behind
+    // unread: ADR 0006 adds and never drops.
     internal static readonly SqliteSchemaDefinition Schema = new(
         owner: "work_plan",
         ddl: """

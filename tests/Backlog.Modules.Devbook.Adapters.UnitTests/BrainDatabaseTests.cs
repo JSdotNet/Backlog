@@ -131,7 +131,7 @@ public class BrainDatabaseTests : IDisposable
                 "projects/plan.md tasks t-1",
                 "projects/plan.md tasks t-2",
                 "projects/plan.md#step para work",
-                // A top area named work gives its notes that life (local ADR 0076 §1).
+                // A top area named work gives its notes that life (.devbook/domain/brain/features.md#life-lens).
                 "work/standup.md life work",
                 "work/standup.md para work"
             ],

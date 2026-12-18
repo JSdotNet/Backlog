@@ -105,13 +105,8 @@ public sealed class LinkedTaskSources
     /// <summary>
     /// The statuses an item of <paramref name="target"/> can be in, as the installed
     /// connector by <paramref name="connectorId"/> lists them, for the settings
-    /// page's status map. A connector this build does not have lists none.
-    /// <para>
-    /// Never throws but for cancellation, for the reason
-    /// <see cref="ListChoicesAsync"/> gives: a connector that fails while listing is
-    /// answered as one that lists none, so the card offers no rows rather than
-    /// breaking the page.
-    /// </para>
+    /// page's status map. A connector this build does not have, or one that fails while
+    /// listing, lists none; never throws but for cancellation.
     /// </summary>
     public async Task<IReadOnlyList<SourceStatus>> ListStatusesAsync(string? connectorId, string target, CancellationToken cancellationToken)
     {

@@ -720,8 +720,8 @@ public sealed class C4DevbookPanelTests : IDisposable
         Assert.Equal([ChapterPath], Assert.Single(catalog.Views, view => view.Key == "containers-backlog").Documents);
     }
 
-    /// <summary>A <c>references.json</c> entry naming another folder's chapter — the
-    /// repository's <c>.devbook/domain/context-map.md</c> — is kept beside the embed
+    /// <summary>A <c>references.json</c> entry naming another folder's chapter — a
+    /// domain chapter — is kept beside the embed
     /// until it is retired.</summary>
     [Fact]
     public async Task A_references_entry_for_another_folder_stays_beside_the_embed()

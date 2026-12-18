@@ -6,14 +6,8 @@ namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
 /// Keeps the feature choices in a JSON file next to the app's other per-user
-/// settings.
-/// <para>
-/// The catalog is handed in rather than declared here on purpose. What features
-/// exist, what they are called and how they are described is product copy that
-/// belongs to the screen that renders it; what this class knows is how to read
-/// and write a set of keys. Handing the catalog in is also what lets a test
-/// state its own two features instead of the eleven the app ships.
-/// </para>
+/// settings. The catalog is handed in: what features exist is the screen's copy;
+/// this class only reads and writes a set of keys.
 /// </summary>
 public sealed class AppFeatureSettingsStore : IAppFeatureSettings
 {
@@ -117,7 +111,7 @@ public sealed class AppFeatureSettingsStore : IAppFeatureSettings
 
     private AppFeatureSettings Normalize(AppFeatureSettings settings)
     {
-        // A key the catalog no longer defines — a retired flag — matches neither
+        // A key the catalog does not define — a retired flag — matches neither
         // set and is dropped here, so the next save leaves it out of the file.
         var optOut = _features.Where(f => f.EnabledByDefault).Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var optIn = _features.Where(f => !f.EnabledByDefault).Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);

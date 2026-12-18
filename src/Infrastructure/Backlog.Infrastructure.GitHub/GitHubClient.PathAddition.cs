@@ -17,19 +17,10 @@ namespace Backlog.Infrastructure.GitHub;
 public sealed record GitHubPathAddition(string CommitSha, DateTimeOffset CommittedAt, int? PullRequest);
 
 /// <summary>
-/// What came of asking for a path's addition. Three outcomes, kept apart because a
-/// caller retries only one of them:
-/// <list type="bullet">
-/// <item>the addition (<see cref="Addition"/>);</item>
-/// <item>GitHub answered and the answer names none (<see cref="Addition"/> null,
-/// <see cref="IsRead"/> true) — the path has no history, or one this lookup cannot
-/// settle, which <see cref="Unanswered"/> then says. GitHub would answer the same
-/// next time;</item>
-/// <item>GitHub or the network refused (<see cref="Failure"/>) — a rate limit, a
-/// timeout, a credential. That may go another way next time.</item>
-/// </list>
-/// A result rather than an exception (guideline ADR 0004): the caller runs in the
-/// background and decides per path what each outcome means.
+/// What came of asking for a path's addition: the <see cref="Addition"/>; or none
+/// with <see cref="IsRead"/> true, a stable answer (<see cref="Unanswered"/> says why);
+/// or a refusal in <see cref="Failure"/> (rate limit, timeout, credential), the only
+/// outcome a caller retries. A result rather than an exception (guideline ADR 0004).
 /// </summary>
 public sealed record GitHubPathAdditionRead(GitHubPathAddition? Addition, string? Failure)
 {

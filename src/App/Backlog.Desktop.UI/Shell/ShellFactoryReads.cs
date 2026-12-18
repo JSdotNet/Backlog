@@ -5,16 +5,13 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What the Factory map reads beside its own records (local ADR 0081 §2), answered here where
-/// the Sessions and Repositories vocabularies meet; the map sees only the answers: the four
-/// figures, from the delivery runs placed in the repository — by the repository
-/// they named, else the registered clone their worktree lies in — the tokens moved by those
-/// updated today, those under way, and the blocked or failed ones in a row, newest first; and the open
-/// pull requests Repositories lists for it. A port this head did not compose, or a read that
-/// fails, leaves its figure unknown.
+/// What the Factory map reads beside its own records, answered here where the Sessions and
+/// Repositories vocabularies meet: the four run figures for the repository (a run placed by
+/// the repository it named, else the clone its worktree lies in) and its open pull requests.
+/// A port this head did not compose, or a read that fails, leaves its figure unknown.
 /// </summary>
-/// <param name="aliasOf">The configured alias for a repository named as <c>owner/name</c> or by
-/// its alias; null for one this workspace does not know.</param>
+/// <remarks>Decision: local ADR 0081 §2</remarks>
+/// <param name="aliasOf">The configured alias for <c>owner/name</c> or an alias; null if unknown.</param>
 /// <param name="fullNameOf">The <c>owner/name</c> of a repository named by its alias, or null.</param>
 /// <param name="runs">The delivery runs on this machine, or null.</param>
 /// <param name="worktrees">Which registered clone a run's worktree lies in, or null.</param>

@@ -12,36 +12,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Events.Services;
 
 /// <summary>
-/// The Harvest Task Policy (<c>.devbook/domain/events/domain.md#harvest-task-policy</c>): files
-/// one task <c>Harvest &lt;event title&gt;</c> under the Brain scope the day after a Going event
-/// ends, and completes it when the event is marked Harvested. On that move it also files each
-/// linked Talk note into the Brain's inbox and links it there (local ADR 0073 §8). Its rules are
-/// <c>domain.invariants.md#harvest-task-policy</c>, enforced at <see cref="FileDueAsync"/> and
-/// <see cref="OnHarvestedAsync"/>.
-/// <para>
-/// <b>Once per event is kept by the task's id.</b> The harvest task is filed under an id derived
-/// from the event (<see cref="HarvestTaskId"/>) and only when Tasks holds no task with it, live
-/// or deleted, so two desktops that both check the morning after file the same task, both their
-/// copies of the event link it, and the replicas fold the two into one. The id is a one-way hash,
-/// so nothing in Tasks names the event (local ADR 0050 §3).
-/// </para>
-/// <para>
-/// <b>A Talk note moves to the Brain on harvest.</b> Each Talk note the event links is written as
-/// a new note in the Brain's inbox through <see cref="IEventTalkNotes"/>, its link is replaced
-/// in place by a Brain link to that path, and only then is the Inbox note archived, so a fault
-/// part-way leaves the words in the Brain or the Inbox and never in neither. With no Brain set the
-/// note and its link stay as they are.
-/// </para>
-/// <para>
-/// A service and not a rule of the event, because it spans the event, a task in Tasks and the
-/// notes. It never changes an event's state, and it raises no notification: the task is the
-/// reminder. Scoped, for the task target it holds.
-/// </para>
-/// <para>
-/// Each of its rules is a named rule of this service, not of an aggregate (local ADR 0079), and
-/// none refuses a caller: each is checked or applied, so a knockout shows what it guards.
-/// </para>
+/// The Harvest Task Policy: files the harvest task the day after a Going event ends, completes it
+/// when the event is marked Harvested, and on that move files each linked Talk note into the Brain
+/// (local ADR 0073 §8). Its rules are enforced at <see cref="FileDueAsync"/> and
+/// <see cref="OnHarvestedAsync"/>; none refuses a caller (local ADR 0079). Scoped, for the task target.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/events/domain.md#harvest-task-policy
+/// Invariant: .devbook/domain/events/domain.invariants.md#harvest-task-policy
+/// </remarks>
 internal sealed partial class HarvestTaskPolicy(
     IKnowledgeEventRepository events,
     IEventTaskTarget tasks,
@@ -169,7 +148,7 @@ internal sealed partial class HarvestTaskPolicy(
     /// Writes each Talk note <paramref name="harvested"/> links as a new note in the Brain's
     /// inbox, words unchanged, replaces its link in place with a Brain link to that path, saves
     /// the event once, and then archives each Inbox note that moved (local ADR 0073 §8). A note
-    /// the Brain does not take — no Brain set, a refusal, a note the Inbox no longer holds —
+    /// the Brain does not take — no Brain set, a refusal, a note gone from the Inbox —
     /// keeps its Talk link and stays in the Inbox. Every fault is logged and none is the
     /// move's: the event is already Harvested.
     /// </summary>
@@ -268,7 +247,7 @@ internal sealed partial class HarvestTaskPolicy(
     /// already held, then links the id on the event as it stands now rather than the copy the
     /// pass listed, so a change the person made in the pane while the task filed is kept; answers
     /// whether it filed. File, then link: when the event is gone, already holds a harvest task, or
-    /// is no longer due by then, the task is left unlinked. A link whose save failed heals on the
+    /// is not due any more by then, the task is left unlinked. A link whose save failed heals on the
     /// next check, which finds the task held and links it.
     /// </summary>
     private async Task<bool> FileOneAsync(KnowledgeEvent due, DateOnly today, CancellationToken cancellationToken)

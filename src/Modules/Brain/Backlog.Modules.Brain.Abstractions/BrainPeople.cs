@@ -2,19 +2,13 @@ using System.Globalization;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// A person note as the People view shows it
-/// (<c>.devbook/domain/brain/domain.md#person-note</c>). Everything here is read
-/// from the note; nothing is kept anywhere else.
-/// </summary>
+/// <summary>A person note as the People view shows it (<c>.devbook/domain/brain/domain.md#person-note</c>), read from the note alone.</summary>
 /// <param name="Path">Its path from the Brain's root, with <c>/</c>.</param>
-/// <param name="Name">The person's name: the note's title, as the clarify queue
-/// titles a row (<see cref="BrainInboxNotes.Read"/>).</param>
+/// <param name="Name">The person's name: the note's title, as the clarify queue titles a row (<see cref="BrainInboxNotes.Read"/>).</param>
 /// <param name="Role">Its <c>role</c>, on one line; null for none.</param>
 /// <param name="Organisation">Its <c>organisation</c>, on one line; null for none.</param>
 /// <param name="Life">Its life (<see cref="BrainLife"/>); null for none.</param>
-/// <param name="Hidden">Whether it sits under a deeper folder <c>CONVENTIONS.md</c>
-/// lists under <c>Ignore</c>: shown only under <b>Show hidden</b>.</param>
+/// <param name="Hidden">Whether it sits under a deeper folder <c>CONVENTIONS.md</c> lists under <c>Ignore</c>: shown only under <b>Show hidden</b>.</param>
 public sealed record BrainPerson(string Path, string Name, string? Role, string? Organisation, string? Life, bool Hidden)
 {
     /// <summary>The person's initials (<see cref="BrainMeetings.Initials"/>).</summary>

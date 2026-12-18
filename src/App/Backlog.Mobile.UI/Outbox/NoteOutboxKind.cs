@@ -9,21 +9,11 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <summary>
 /// A note the phone created or edited, as one outbox entry: the files it newly
 /// names uploaded first, each to <c>PUT /api/sync/attachments/{id}</c>, then the
-/// whole note document pushed to <c>POST /api/sync/tasks</c>
-/// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>).
-/// <para>
-/// The same queue, order, backoff and waiting marker as every other kind. The
-/// files go first for the reason a talk note's do (local ADR 0014), and each
-/// upload that lands is checkpointed, so a retry starts at the first file still
-/// to go. The note document needs no idempotency key: the replica upserts whole
-/// documents under last-write-wins (local ADR 0005), so a retry that sends the
-/// same document under the same note id lands the same document.
-/// </para>
-/// <para>
-/// The entry's own id is not the note's. A note edited twice while the phone is
-/// offline is two entries, oldest first, and the outbox keys an entry by its id.
-/// </para>
+/// whole note document pushed to <c>POST /api/sync/tasks</c>. Each upload that lands is
+/// checkpointed, so a retry starts at the first file still to go. The entry's own id is
+/// not the note's: a note edited twice offline is two entries.
 /// </summary>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-note-sync</remarks>
 public sealed class NoteOutboxKind(CloudSyncClient sync, TalkNoteFiles files) : IStagedOutboxKind
 {
     /// <summary>A stored value — the <c>kind</c> column of every queued note.</summary>

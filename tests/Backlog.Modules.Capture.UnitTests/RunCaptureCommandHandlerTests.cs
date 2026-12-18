@@ -339,6 +339,22 @@ public sealed class RunCaptureCommandHandlerTests
     }
 
     [Fact]
+    public async Task An_import_is_taken_whole_however_many_items_it_holds()
+    {
+        var entries = Enumerable.Range(1, 30).Select(number => Entry($"{number}")).ToArray();
+        var import = new RecordingAdapter(CaptureSourceKind.Import, entries);
+        var only = new MonitoredSource(CaptureSourceKind.Import, true, ["todo.md"]);
+        var delivery = new FakeDelivery();
+
+        var result = await Handler(new FakeSettings(), delivery, import)
+            .Handle(new RunCaptureCommand(only), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+
+        Assert.Equal(entries.Select(entry => entry.Title), delivery.Delivered.Select(item => item.Title));
+        Assert.Equal("Import: 30 new items · 0 already known.", Assert.Single(reported.Sources).Message);
+    }
+
+    [Fact]
     public async Task An_item_whose_list_is_missing_counts_as_new_and_the_line_names_the_list()
     {
         var facts = new CaptureFacts(null, [], null, "Someday/Maybe");

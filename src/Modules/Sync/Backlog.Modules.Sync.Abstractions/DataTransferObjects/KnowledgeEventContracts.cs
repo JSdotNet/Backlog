@@ -3,23 +3,13 @@ using System.Text.Json;
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// One knowledge event or event series as a device pushes it or pulls it (local ADR 0050
-/// §2): the envelope the sync service reads, and the event itself as an opaque document it
-/// stores and hands back unread.
-/// <para>
-/// The service reads only <see cref="Id"/>, <see cref="Kind"/> and <see cref="UpdatedAt"/>.
-/// Everything a viewer shows — title, dates, place, link, state, key dates, what to learn,
-/// notes, note links — travels inside <see cref="Document"/>, whose shape belongs to the
-/// Events context and not to Sync (<c>.devbook/domain/events/context.md</c>: Sync stores the
-/// documents and reads none of their fields). The notification envelope's arrangement
-/// (local ADR 0039), on the devbook subject feed's terms (local ADR 0044): every desktop may
-/// write, the later <see cref="UpdatedAt"/> wins whole, and nothing is deleted.
-/// </para>
-/// <para>
-/// No owner and no device id, for the reason <see cref="TaskChange"/> gives: both come from
-/// the caller's validated token.
-/// </para>
+/// One knowledge event or event series as a device pushes it or pulls it: the envelope the
+/// sync service reads, and the event itself as an opaque document it stores and hands back
+/// unread. The service reads only <see cref="Id"/>, <see cref="Kind"/> and
+/// <see cref="UpdatedAt"/>; the later <see cref="UpdatedAt"/> wins whole, and nothing is
+/// deleted. No owner and no device id: both come from the caller's validated token.
 /// </summary>
+/// <remarks>Decision: local ADR 0050 §2; boundary: .devbook/domain/events/context.md</remarks>
 /// <param name="Id">The event's or the series' own id.</param>
 /// <param name="Kind">Which document this is — one of
 /// <see cref="KnowledgeEventKinds"/>.</param>

@@ -4,10 +4,8 @@ namespace Backlog.Mobile.UI.Services;
 /// What one listening turn produced: either words or a reason there were none.
 /// </summary>
 /// <remarks>
-/// A failed turn is a result rather than an exception because every way this
-/// fails is ordinary — a denied microphone, a quiet room, a recogniser the
-/// device does not have. The screen has to say so either way, and an exception
-/// would put that message on the wrong side of a try/catch.
+/// A failed turn is a result rather than an exception because every way this fails is
+/// ordinary — a denied microphone, a quiet room, a recogniser the device does not have.
 /// </remarks>
 /// <param name="Text">The recognised words, trimmed. Empty when <paramref name="Error"/> is set.</param>
 /// <param name="Error">A message fit to show a person, or <c>null</c> when the turn succeeded.</param>

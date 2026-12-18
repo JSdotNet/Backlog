@@ -12,7 +12,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 /// day they are, and My Day as one open list — plans first, then timed tasks by their
 /// start and the untimed after them — closed by the add field, with Done today below.
 /// Each row ticks itself off through the phone's task edits and opens the task's own
-/// page (<c>.devbook/domain/tasks/features.md#my-day</c>).
+/// page (<c>.devbook/domain/work/features.task.md#my-day</c>).
 /// </summary>
 public sealed class TodayScreenTests
 {

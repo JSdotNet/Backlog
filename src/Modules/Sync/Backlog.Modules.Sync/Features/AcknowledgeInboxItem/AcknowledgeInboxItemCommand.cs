@@ -13,32 +13,14 @@ namespace Backlog.Modules.Sync.Features.AcknowledgeInboxItem;
 public sealed record AcknowledgeInboxItemCommand(OwnerScope Scope, Guid Id);
 
 /// <summary>
-/// Tombstones the capture document.
+/// Tombstones the capture document — the same tombstone the desktop pushes when it
+/// acknowledges, so "dealt with" means one thing whichever end says it.
 /// <para>
-/// This used to clear the source inbox id instead and leave the document alive,
-/// because a capture was an ordinary task document and the desktop turned it
-/// into work <em>under the same id</em> — so a tombstone here would have deleted
-/// that work on every device. Neither half is true any more. A capture carries
-/// its own kind token and never lands in a task table; the desktop's inbox
-/// creates an item from it and routes that item to entries with ids of their
-/// own, so the capture id names nothing but the capture. The desktop's own
-/// acknowledgement is the same tombstone, pushed through the ordinary task
-/// push, and this slice writing the same thing keeps one meaning for "dealt
-/// with" whichever end says it.
-/// </para>
-/// <para>
-/// A document belonging to another owner is not found rather than forbidden.
-/// The lookup starts from the owner in the token, so there is no query here that
-/// could see it, and saying "forbidden" would confirm the id exists. A document
-/// that is not a capture is not found for the same reason: the route is about
-/// captures, and an ordinary task's id is not the caller's to tombstone here.
-/// </para>
-/// <para>
-/// Once the tombstone is stored, the capture's files are released from the
-/// attachment store (local ADR 0014), from the capture as it was held — best
-/// effort, so a store that is down never fails the acknowledgement.
+/// Another owner's document, or one that is not a capture, is not found rather than
+/// forbidden: "forbidden" would confirm the id exists.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/domain.invariants.md#invariant-acknowledging-releases-the-held-attachments</remarks>
 public sealed class AcknowledgeInboxItemCommandHandler(
     ITaskReplica replica,
     CaptureAttachmentRelease release,

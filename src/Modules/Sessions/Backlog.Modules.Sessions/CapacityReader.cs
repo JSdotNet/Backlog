@@ -7,17 +7,11 @@ namespace Backlog.Modules.Sessions;
 /// <summary>
 /// Measures a <see cref="CapacityReading"/> from this app's stores (local ADR 0051 §4): the
 /// session requests, the sessions with Waiting read in, the week's usage read the way the
-/// Sessions pane reads it, and this machine's load.
-/// <para>
-/// The sessions come with herdr's agents read in (<see cref="AgentSession.Herdr"/>), so a
-/// dispatched herdr agent counts while herdr says it is working, beside the desktop app's
-/// dispatched sessions (<see cref="CapacityReadings"/>).
-/// </para>
-/// <para>
-/// Every store but the session source is optional. A store that is missing or fails leaves
-/// only its own figure unavailable, so the reading never throws but for cancellation.
-/// </para>
+/// Sessions pane reads it, and this machine's load; herdr's agents are read in
+/// (<see cref="AgentSession.Herdr"/>, <see cref="CapacityReadings"/>). A store missing or
+/// failing leaves only its own figure unavailable; it throws only on cancellation.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#capacity-reading</remarks>
 internal sealed partial class CapacityReader(
     IAgentSessionSource sessions,
     ISessionRequestStore? requests,

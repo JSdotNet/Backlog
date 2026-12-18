@@ -8,21 +8,12 @@ namespace Backlog.Mobile.UI.Services;
 
 /// <summary>
 /// <see cref="IAttachmentPicker"/> over <c>&lt;InputFile&gt;</c>, for the mobile
-/// web harness.
-/// <para>
-/// A browser only opens its file dialog for an input element in the page, so
-/// the page renders <see cref="Components.WebAttachmentInputs"/> — three hidden
-/// inputs, one per button — and they report to this service. A pick clicks the
-/// matching input from script and waits for its change, or for the browser's
-/// <c>cancel</c> when the person backs out. Playwright skips the dialog and
-/// sets files on the input directly, which lands in the same place.
-/// </para>
-/// <para>
-/// Registered by the harness only. The Android System WebView's file input
-/// works, but the MAUI head has the platform pickers and a real camera, which a
-/// web view's <c>capture</c> attribute only approximates.
-/// </para>
+/// web harness only. A pick clicks the matching hidden input of
+/// <see cref="Components.WebAttachmentInputs"/> from script and waits for its change, or for
+/// <c>cancel</c>; Playwright sets files on the input directly.
 /// </summary>
+/// <remarks>A browser opens its file dialog only for an input in the page, hence the
+/// rendered inputs.</remarks>
 public sealed class WebAttachmentPicker(IJSRuntime js) : IAttachmentPicker, IAsyncDisposable
 {
     private const string ModulePath = "./_content/Backlog.Mobile.UI/attachments.js";

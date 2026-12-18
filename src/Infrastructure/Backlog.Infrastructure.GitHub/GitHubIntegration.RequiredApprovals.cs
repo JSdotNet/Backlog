@@ -5,20 +5,9 @@ namespace Backlog.Infrastructure.GitHub;
 /// <summary>
 /// The approvals a pull request's base branch requires, on the rows the open list and
 /// the pins read (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>).
-/// <para>
-/// Read once per base branch rather than per row, through
-/// <see cref="IGitHubClient.ReadRequiredApprovalsAsync"/>, after the list read and
-/// beside it: the list query stays as it is, and so does the slim linked read, which a
-/// task's links read in bulk. A repository's open pull requests target a handful of
-/// branches, and a branch's rules change seldom, so what was read is kept for
-/// <see cref="RequiredApprovalsFreshFor"/> and the next refresh of the list costs no
-/// second round trip.
-/// </para>
-/// <para>
-/// Something extra on rows the list already has: a branch whose rules could not be read
-/// leaves its rows' <see cref="GitHubReviewSummary.RequiredRead"/> false — an approvals
-/// count with no verdict — and never fails the list.
-/// </para>
+/// Read once per base branch through <see cref="IGitHubClient.ReadRequiredApprovalsAsync"/>
+/// and kept for <see cref="RequiredApprovalsFreshFor"/>. A branch whose rules could not be
+/// read leaves <see cref="GitHubReviewSummary.RequiredRead"/> false and never fails the list.
 /// </summary>
 public sealed partial class GitHubIntegration
 {

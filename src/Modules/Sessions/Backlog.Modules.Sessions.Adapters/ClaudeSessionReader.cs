@@ -7,35 +7,13 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The Claude sessions a machine can account for, read from what Claude Code
-/// leaves in the user profile.
+/// The Claude sessions a machine can account for, read from what Claude Code leaves in the
+/// user profile: <c>sessions/&lt;pid&gt;.json</c>, one file per running session and the only
+/// evidence one is live, and <c>projects/&lt;slug&gt;/&lt;id&gt;.jsonl</c>, the transcript of
+/// each session ever run, whose <c>cwd</c> gives the folder the slug cannot be decoded back to.
 /// <para>
-/// Two folders, because Claude keeps liveness and history in different places and
-/// only the pair of them answers "what has been going on here":
-/// </para>
-/// <list type="bullet">
-/// <item><description><c>sessions/&lt;pid&gt;.json</c> — one file per running
-/// session, holding the session id, the folder, when it started and what the
-/// session is called. A file here is the only evidence that a session is live,
-/// which is why this reader can tell Running from Stalled and the Copilot one
-/// cannot.</description></item>
-/// <item><description><c>projects/&lt;slug&gt;/&lt;id&gt;.jsonl</c> — the
-/// transcript of a session that has been. There is one per session ever run, so
-/// this is the history.</description></item>
-/// </list>
-/// <para>
-/// The folder is read out of the transcript rather than decoded from the slug. The
-/// slug is the path with every separator, colon and dot flattened to a hyphen, so
-/// <c>D--Repos-Backlog--claude-worktrees-x</c> could be reassembled several ways
-/// and only one of them is right — while the transcript states the <c>cwd</c>
-/// outright a few lines in.
-/// </para>
-/// <para>
-/// A third record is handed in rather than read here: the Claude desktop app's session
-/// store (<see cref="ClaudeDesktopSessions"/>), which says which sessions the desktop app
-/// still holds open. Every session this reader builds is stamped from it, live and past,
-/// at both reading depths, because the depth must never change which sessions are
-/// answered — and the open ones are exempt from the cap.
+/// Every session is stamped from the desktop app's store (<see cref="ClaudeDesktopSessions"/>)
+/// at both reading depths; the open ones are exempt from the cap.
 /// </para>
 /// </summary>
 internal sealed class ClaudeSessionReader
@@ -70,18 +48,10 @@ internal sealed class ClaudeSessionReader
     /// one home: <see cref="ResumableFileMemory{TFold, TValue}"/>.</summary>
     private readonly ResumableFileMemory<ClaudeFactsFold, TranscriptFacts> _remembered;
 
-    /// <summary>The environment arrives as an id and a name, not as a name alone: a
-    /// session found here ran here, and "here" is a device with an identity that
-    /// outlives whatever the machine is currently called.
-    /// <para>
-    /// The cache is optional for the reason every cache in this product is: without
-    /// one the reader opens every transcript on every read and is correct, only
-    /// slower. See <see cref="ReadTranscriptAsync"/> for what it saves.
-    /// </para>
-    /// <para>
-    /// The opener is a test's seam, so a test can count what a read opens and how much
-    /// of it; a host leaves it to <see cref="TranscriptTail.OpenShared"/>.
-    /// </para></summary>
+    /// <summary>The environment arrives as an id and a name: a device's identity outlives
+    /// what the machine is called. The cache is optional; without it every transcript is
+    /// opened on every read. The opener is a test's seam; a host leaves it to
+    /// <see cref="TranscriptTail.OpenShared"/>.</summary>
     internal ClaudeSessionReader(
         string home,
         string environmentId,
@@ -199,36 +169,12 @@ internal sealed class ClaudeSessionReader
     }
 
     /// <summary>
-    /// The live sessions, each carrying the two facts only its transcript knows: the
-    /// turn count, and the branch.
+    /// The live sessions, each with the turn count and branch only its transcript knows; a
+    /// session too new to have a transcript keeps both null.
     /// <para>
-    /// A live file states the session's id, folder, name and start, and nothing about
-    /// how much has been said in it or which branch it is on. The transcript beside it
-    /// states both, and the dedupe has already worked out which one that is — so they
-    /// are taken from it here rather than the row being left with two nulls a
-    /// transcript on this very disk could answer. A session too new to have written a
-    /// transcript keeps them, which is the honest reading of a file that does not
-    /// exist yet.
-    /// </para>
-    /// <para>
-    /// <strong>The branch matters beyond the row it renders.</strong>
-    /// <c>SessionRecordMapping.ToRecord</c> puts it on the wire, so a null here is a
-    /// null in every other machine's session log — and not one that reliably repairs
-    /// itself when the session ends, because the push selects on
-    /// <c>LastActivityAt</c> and the finished reading carries the transcript's
-    /// timestamp where the live readings that already moved the watermark carried the
-    /// live file's.
-    /// </para>
-    /// <para>
-    /// The folder is deliberately <em>not</em> taken, and that is the one element of
-    /// the three left on the floor. The live file's <c>cwd</c> is where the session is
-    /// now; the transcript's header is where it started, and a session resumed in
-    /// another worktree keeps the old one there. Taking it would move a running row
-    /// back to a folder it has left.
-    /// </para>
-    /// <para>
-    /// The extra reads are bounded by how many sessions the machine is running, not by
-    /// how many it has ever run — six on the profile this was measured against.
+    /// The branch goes on the wire, so a null here is a null on every other machine. The
+    /// folder is not taken: the live file's <c>cwd</c> is where the session runs, the
+    /// transcript's where it started.
     /// </para>
     /// </summary>
     private async Task<List<AgentSession>> WithTranscriptFactsAsync(
@@ -259,44 +205,12 @@ internal sealed class ClaudeSessionReader
     }
 
     /// <summary>
-    /// One transcript per session, keyed by the session's id. Nothing is opened here:
-    /// this is the directory walk and the dedupe, and which of them are worth reading
-    /// is decided afterwards.
-    /// <para>
-    /// One session, one row — even when two project folders hold a transcript for it.
-    /// A transcript is filed under the folder the session ran in, so a session whose
-    /// cwd changed — resumed in a worktree it did not start in — is written under a
-    /// second slug while keeping its id. That is one session filed twice rather than
-    /// two sessions, so two rows would be wrong on its own terms; it was worse than
-    /// wrong on screen, for the reason the live dedupe gives. Found on a real profile,
-    /// where one of 377 transcripts was filed under two worktrees.
-    /// </para>
-    /// <para>
-    /// The more recently written file wins, because it is the more current record of
-    /// the same session: it names the folder that session ended up in, and it is the
-    /// copy the agent went on appending to. Ties go to the path that sorts first, and
-    /// that tie-break is not decoration: two copies written in the same instant would
-    /// otherwise be separated by whichever the directory walk happened to reach first,
-    /// which nothing guarantees, and the row's folder and branch would change between
-    /// two refreshes of an unchanged profile.
-    /// </para>
+    /// One transcript per session, keyed by the session's id so a live file's id can look it
+    /// up; nothing is opened here. Which file speaks for a session filed under two project
+    /// folders or two Claude homes is <see cref="ClaudeTranscripts"/>' rule: the more recently
+    /// written, a tie going to the path that sorts first, or the earlier home.
     /// </summary>
-    /// <summary>
-    /// Keyed by session id, because this reader needs to look a session's transcript up
-    /// by the id its live file states rather than walk for it.
-    /// <para>
-    /// The dedupe rule itself is <see cref="ClaudeTranscripts"/>' rather than this
-    /// method's. The activity reader needs the identical rule — which file speaks for a
-    /// session that was filed under two project folders — and one copy of a rule found
-    /// on a real profile is the whole reason it was extracted. All this adds is the
-    /// shape: an id-keyed lookup instead of a list.
-    /// </para>
-    /// <para>
-    /// Over several Claude folders the same rule decides between them: a session filed under
-    /// two folders is one session, its more recently written transcript speaking for it and
-    /// the earlier folder winning a tie.
-    /// </para>
-    /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-appears-once</remarks>
     private static Dictionary<string, FileInfo> Transcripts(IReadOnlyList<string> homes)
     {
         var found = new Dictionary<string, FileInfo>(StringComparer.OrdinalIgnoreCase);
@@ -354,18 +268,9 @@ internal sealed class ClaudeSessionReader
             if (session is not null) sessions.Add(session);
         }
 
-        // One session, one row — even when two files claim it.
-        //
-        // The folder holds a file per process, not per session, and a session that
-        // was resumed comes back under a new process id while the old file is still
-        // sitting there. Two rows for one session is wrong on its own terms, and it
-        // was worse than wrong on screen: a list keyed by session id had two
-        // siblings with the same key, which corrupts Blazor's keyed diff and takes
-        // the circuit down with it. Found on a real profile, where one of seventeen
-        // files was a leftover.
-        //
-        // The most recently written file wins, because that is the process that is
-        // actually running.
+        // The folder holds a file per process, and a resumed session comes back under a
+        // new process id while its old file stays; the most recently written file is the
+        // process that is running.
         return [.. sessions
             .GroupBy(session => session.Id, StringComparer.OrdinalIgnoreCase)
             .Select(Latest)];
@@ -531,49 +436,12 @@ internal sealed class ClaudeSessionReader
         };
 
     /// <summary>
-    /// What a transcript says about itself: the folder and branch from the first lines
-    /// that state them, and how many turns the person took in it. Empty strings and a
-    /// null count where it states none — a transcript holding only queued prompts is a
-    /// real thing and not an error.
-    /// <para>
-    /// One pass for all three, which is the reason they are one fold
-    /// (<see cref="ClaudeTranscriptFactsParser"/>). The folder is in the first handful
-    /// of lines and a count is in no bounded prefix of the file, so answering them
-    /// separately would open every transcript twice to learn what one walk already has
-    /// in hand.
-    /// </para>
-    /// <para>
-    /// <b>Reading the whole file is a real cost change, and it was measured rather than
-    /// assumed.</b> The header scrape stopped at forty lines; a count cannot. On the
-    /// profile this was validated against — 137 Claude sessions and 705 Copilot ones,
-    /// both readers capped at <see cref="AgentSessionLimits.PerAgent"/>, so 100
-    /// transcripts and about 64 MB of them — a whole pane read went from 44-52 ms warm
-    /// and 170 ms cold to 215-379 ms across a dozen runs. Roughly 200 ms added, on pane
-    /// open and on every Refresh, for a column that could not otherwise exist. It stays
-    /// that size because of the pre-filter in the turn test and because the file is
-    /// streamed a line at a time; parsing every line, or reading 64 MB into strings to
-    /// count part of it, is the version of this that is too slow to ship.
-    /// </para>
-    /// <para>
-    /// That cost is paid once per transcript rather than once per read, three ways, in
-    /// the order and on the rules <see cref="ResumableFileMemory{TFold, TValue}"/> keeps
-    /// for both readers of these files: in memory, at the same length and write time;
-    /// from where the last read stopped, for the transcripts written in the last day, so
-    /// the one being written to right now — the file whose count must not be stale, and
-    /// which misses every other way — costs what was appended; and on disk, when a host
-    /// composes an <see cref="ITranscriptFactsCache"/>, which is what survives a restart.
-    /// </para>
-    /// <para>
-    /// The facts are remembered on disk against the file's path, length and write time,
-    /// and only for a pass over a settled file that read every line of it at that
-    /// length. An interrupted pass returns its honest null and is tried again next time
-    /// — letting the fault out of here would put Claude on the unreadable list over one
-    /// file — and one that stopped in front of half a line would remember the file one
-    /// line short. A settled file's last line with no newline is read as a line when it
-    /// is whole JSON, so a finished transcript whose writer never terminated it is still
-    /// remembered.
-    /// </para>
+    /// What a transcript says about itself: the folder and branch from the first lines that
+    /// state them, and how many human turns it holds; empty strings and a null count where it
+    /// states none. One streamed pass answers all three, and is remembered per transcript; an
+    /// interrupted pass answers null and is not remembered.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#human-turn</remarks>
     private Task<TranscriptFacts> ReadTranscriptAsync(
         FileInfo transcript,
         DateTimeOffset now,

@@ -7,23 +7,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Events;
 
 /// <summary>
-/// The phone's knowledge events (local ADR 0050 §2,
-/// <c>.devbook/domain/events/requirements.md#events-on-the-phone</c>): the owner's knowledge event
-/// feed folded into <see cref="IEventViewStore"/>, one record per id by the later stamp, and read
-/// back as <see cref="PhoneEvent"/>s. A reader only: the phone never writes an event, and the one
-/// thing it asks about one — attaching a Talk note — goes through
-/// <see cref="EventNoteAttachments"/>.
-/// <para>
-/// The phone keeps no feature switch of its own: it honours the latest <c>events</c> switch any
-/// desktop moved, which rides the same feed as an <see cref="EventsAreaReplicaDto"/> (local ADR
-/// 0050 §6). A desktop pushes events only while its area is on, so a phone paired to desktops
-/// without it holds none; <see cref="IsOffered"/> — events held, and no switch held that says
-/// off — is what shows the Events tab.
-/// </para>
-/// <para>
-/// One per device, a singleton, for the reason the notification projection is one.
-/// </para>
+/// The phone's knowledge events: the owner's knowledge event feed folded into
+/// <see cref="IEventViewStore"/>, one record per id by the later stamp, and read back as
+/// <see cref="PhoneEvent"/>s. A reader only; attaching a Talk note goes through
+/// <see cref="EventNoteAttachments"/>. <see cref="IsOffered"/> follows the latest
+/// <c>events</c> switch a desktop moved (local ADR 0050 §6). One per device, a singleton.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-the-phone-reads-events</remarks>
 public sealed class EventViewProjection : IDisposable
 {
     private readonly IEventViewStore _store;

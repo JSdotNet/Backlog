@@ -18,29 +18,13 @@ internal sealed record HourReading(int Peak, TimeSpan Total)
 }
 
 /// <summary>
-/// Intervals into hour-of-the-day cells on a given local clock: how many were running
-/// at once in each cell, and how much interval-time landed in it.
+/// Intervals into hour-of-the-day cells on the local clock of the zone passed in: how many were
+/// running at once in each cell, and how much interval-time landed in it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The zone is a parameter on every entry point and is never read from here, exactly as
-/// <see cref="WeekBuckets"/> takes instants and never reads a clock. A grid asserted
-/// against whatever zone CI happens to run in is a grid asserted against nothing, and a
-/// class that fetched <c>TimeZoneInfo.Local</c> itself would be untestable in precisely
-/// the way that matters.
-/// </para>
-/// <para>
-/// Local hours are the only local thing on this surface. Everything else the Insights view
-/// draws — the ISO week columns, the last-activity moment — is UTC. The mixture is a
-/// genuine hazard and the defence is that the surface says so; it is not defended here.
-/// </para>
-/// <para>
-/// <b>DST.</b> An interval is walked in UTC and cut at each local hour boundary, so a
-/// cut that straddles a transition mis-attributes at most that transition's own length,
-/// in one cell, twice a year. That is a stated limit rather than a hidden defect: the
-/// alternative is a calendar-aware walk whose complexity would be paid every day to fix
-/// two hours of it.
-/// </para>
+/// An interval is walked in UTC and cut at each local hour boundary, so a cut across a DST
+/// transition mis-attributes at most that transition's length, in one cell. A stated limit: a
+/// calendar-aware walk would cost every day to fix two hours a year.
 /// </remarks>
 internal static class LocalHourBuckets
 {
@@ -52,10 +36,8 @@ internal static class LocalHourBuckets
 
     /// <summary>
     /// The upper bound on how many hour-pieces one stretch may be cut into before the
-    /// loop gives up. Bounded rather than trusted to terminate, the guard
-    /// <see cref="WeekBuckets.Buckets"/> already carries and for its reason: a caller
-    /// handing over an absurd window should get a short answer, not a hang. Set well
-    /// past a year so no window this surface can ask for ever reaches it.
+    /// loop gives up, so an absurd window gets a short answer, not a hang. Set well past
+    /// a year so no window this surface can ask for reaches it.
     /// </summary>
     private const int MaxPieces = HoursInADay * 400;
 
@@ -64,29 +46,10 @@ internal static class LocalHourBuckets
     /// the seven local dates ending on the one <paramref name="to"/> falls in.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>The literal last seven dated days, not seven days of the week folded across
-    /// the window.</b> The fold was the other candidate and it is the more elegant one —
-    /// it would make the grid a profile of habit, and it would let the grid follow the
-    /// period control like every other figure in the part. It was rejected because the
-    /// question is what actually happened, and a Tuesday that is really eleven Tuesdays
-    /// added together answers a different one. A row here is one dated day and a cell is
-    /// an hour that happened once, so there is no aggregation to disambiguate and no
-    /// copy on screen explaining which of two aggregations produced which number.
-    /// </para>
-    /// <para>
-    /// <b>Seven, whatever the period control says.</b> This is the asymmetry the caller
-    /// has to state on screen: the tiles above the grid widen from four weeks to twelve
-    /// and the grid does not move. Eighty-four dated rows is not a grid, and folding
-    /// them back into seven is the option already rejected above — so the honest answer
-    /// is a fixed seven days with the refusal said out loud, on the same rule the part
-    /// already refuses the repository dimension under.
-    /// </para>
-    /// <para>
-    /// Always all 168, so a cell with nothing in it is a zero and never a gap. That
-    /// distinction is one a heatmap draws with its own step, and handing it a missing
-    /// point where a zero belongs would say "not reported" about an hour nobody worked.
-    /// </para>
+    /// Seven dated days whatever the period control says, never weekdays folded across the
+    /// window: a cell is an hour that happened once. Always all 168, so an empty cell is a
+    /// zero, never a gap the heatmap would read as "not reported".
+    /// Term: .devbook/domain/insights/context.md#weekly-usage-reset
     /// </remarks>
     internal static IReadOnlyList<HourCell> Cells(DateTimeOffset to, TimeZoneInfo zone)
     {
@@ -108,22 +71,9 @@ internal static class LocalHourBuckets
     /// intervals summed rather than merged.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// One sweep for both, because the total <em>is</em> the integral of the concurrency
-    /// the peak reads off. Two passes would be two definitions of what "at once" means
-    /// and they would drift, which is how a tile and the grid under it come to disagree
-    /// about the same week.
-    /// </para>
-    /// <para>
-    /// Sparse on purpose: only cells something landed in are present. A caller drawing a
-    /// grid supplies <see cref="HourReading.Nothing"/> for the rest, so this method never
-    /// has to be told which cells the caller means.
-    /// </para>
-    /// <para>
-    /// Intervals are clipped to the window rather than dropped, so a stretch that began
-    /// before it contributes the part inside — otherwise two readings of the same
-    /// quarter would disagree depending on what came before it.
-    /// </para>
+    /// One sweep for both, so the total and the peak share one meaning of "at once".
+    /// Sparse: a caller supplies <see cref="HourReading.Nothing"/> for absent cells.
+    /// Intervals are clipped to the window, not dropped.
     /// </remarks>
     internal static IReadOnlyDictionary<HourCell, HourReading> Sweep(
         IEnumerable<(DateTimeOffset From, DateTimeOffset To)> intervals,

@@ -13,18 +13,9 @@ namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
 /// The <c>delivery.surface.lifecycle@1</c> capability over the run files under this
-/// machine's profile.
-/// <para>
-/// Reading and writing are deliberately asymmetric here. Writing goes through
-/// <see cref="DeliveryRunStore"/>, which touches one folder; reading —
-/// <c>list_runs</c> and <c>get_run</c> — goes back through
-/// <see cref="DeliveryRunReader"/>, the same reader the pane uses, and filters its
-/// answer to the worktree asked about. It would be cheaper to project the node
-/// documents this class just wrote, and that is exactly the reason not to: a caller
-/// asking what a run looks like is asking what the pane shows, and a second projection
-/// would be a second opinion about that, free to drift from the first without anything
-/// failing.
-/// </para>
+/// machine's profile. Writes go through <see cref="DeliveryRunStore"/>; <c>list_runs</c>
+/// and <c>get_run</c> read back through <see cref="DeliveryRunReader"/>, the pane's reader,
+/// rather than projecting what was just written, so the two answers cannot drift.
 /// </summary>
 internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
 {
@@ -107,18 +98,10 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
     private readonly TimeProvider _clock;
     private readonly IDeliveryRunChangeSignal? _changes;
 
-    /// <summary>What a host composes: the dashboards' folders under the signed-in
-    /// profile, this device's identity, whatever is showing the application — which
-    /// may be nothing, on a host that composed the port without a window — and where
-    /// chapter verdicts are kept, which may also be nothing: the run keeps its own
-    /// verdicts either way. And Notifications, told when a run finishes so a question
-    /// about it closes — nothing, on a host that composed no notifications. And which
-    /// registered clone a worktree lies in, for the run's question when the run sent no
-    /// repository — nothing, on a head without a repository list. And what state a pull
-    /// request is in, so a run whose pull request already ended asks no question — nothing,
-    /// on a host that reads no GitHub. And the clock that budget is kept by: the system's,
-    /// unless a test passes its own. And the signal an open Sessions pane re-reads its runs
-    /// on, raised after every write — nothing, on a host that composed no pane to tell.</summary>
+    /// <summary>What a host composes: the dashboards' folders, this device's identity, and
+    /// each optional collaborator — the window, the chapter verdict store, Notifications,
+    /// the clone resolver, pull request states and the Sessions pane's change signal — null
+    /// where the host composed none. The clock is the system's unless a test passes one.</summary>
     internal LocalDeliverySurfaceLifecycle(
         IDeviceIdentitySource identity,
         ISessionsSurfaceActivator? shell = null,
@@ -413,7 +396,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
                 decided["decidedAt"] = Now();
 
                 // A decision taken here is no notification's answer: what an earlier
-                // answer chose, and the follow-up it filed, no longer describe it.
+                // answer chose, and the follow-up it filed, do not describe it.
                 decided.Remove("choice");
                 decided.Remove("followUpEntryId");
             }
@@ -459,7 +442,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
             // One level deep, as the collector merges it: a key the call names is
             // replaced whole, never merged into. The phase map arrives resolved, and
             // a stale phase left over from an earlier map would describe a binding
-            // the run no longer has. Cloned because a node belongs to one parent, and
+            // the run does not have. Cloned because a node belongs to one parent, and
             // the caller's object is still the caller's.
             foreach (var (key, value) in runContext)
             {
@@ -910,16 +893,9 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
     }
 
     /// <summary>
-    /// What this session could usefully be called, or null.
-    /// <para>
-    /// Null is the honest answer for now, and the contract says what a caller does
-    /// with it: nothing, leaving the host's own title alone. The name the engine wants
-    /// here is derived from what a run has actually written to disk, which is the
-    /// collector's observation rather than anything this product can see — and the
-    /// contract is explicit that a caller must not compose one itself, because a
-    /// second grammar in the session list is worse than no prefix at all. The same
-    /// reasoning applies to the surface that would be hand-assembling it.
-    /// </para>
+    /// The session title the run's <c>destinations</c> name, or null, which leaves the
+    /// host's own title alone. Never composed here: a second title grammar in the session
+    /// list is worse than none.
     /// </summary>
     private static string? SessionTitle(JsonObject run) =>
         run["destinations"] is JsonObject destinations ? Text(destinations, "sessionTitle") : null;

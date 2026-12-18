@@ -4,11 +4,8 @@ using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 
 /// <summary>
-/// What <c>read_iterations</c> answers: the last and next iteration windows, each goal read
-/// over them, what was finished in last and is planned for next, grouped by goal, the planned
-/// effort against the capacity, and the open impediments
-/// (<c>.devbook/domain/work/domain.impediment.md#stand-up-reading</c>). Every enum reaches the wire
-/// as a kebab-case token, as <see cref="ImpedimentTools.ToWire"/> writes the states.
+/// What <c>read_iterations</c> answers (.devbook/domain/work/domain.impediment.md#stand-up-reading);
+/// every enum reaches the wire as a kebab-case token.
 /// </summary>
 /// <param name="Last">The window before next, that Finished and each goal's done-in-window read.</param>
 /// <param name="Next">The window holding today, or the first after it, that Planned reads.</param>

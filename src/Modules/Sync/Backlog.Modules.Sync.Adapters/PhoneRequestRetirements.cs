@@ -5,24 +5,15 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The phone's requests on the task feed — impediment edits (local ADR 0035 §8) and
-/// attachment requests (local ADR 0050 §3) — that a pull could not answer yet, and the
-/// tombstones of those it answered that the replica has not yet been told about. The merge
-/// defers a request and adds each answered one's tombstone; the push that follows sends them.
-/// <para>
-/// <b>An attachment request is held durably</b>, in <see cref="IHeldAttachmentRequestStore"/>
-/// when the host composed one: the task cursor has moved past it, and a desktop closed while
-/// the <c>events</c> area was off, or before the event arrived, must still apply it once it
-/// can (<c>.devbook/domain/events/requirements.md</c>, "Held while the area is off"). It is
-/// released once Events has answered it.
-/// </para>
-/// <para>
-/// <b>Everything else lives for the process.</b> An impediment edit whose tombstone is lost to
-/// a closed app changes nothing when a desktop meets it again: its field already says what it
-/// asked for, or no longer says what the phone saw (Work's <c>ImpedimentEditDto</c>). A lost
-/// attachment tombstone is the same: the event already links the note.
-/// </para>
+/// The phone's requests on the task feed, impediment edits and attachment requests, that a pull
+/// could not answer yet, and the tombstones of answered ones that the next push sends.
 /// </summary>
+/// <remarks>
+/// Attachment requests are held in <see cref="IHeldAttachmentRequestStore"/>, when composed, because
+/// the task cursor has moved past them. The rest lives for the process: a tombstone lost to a closed
+/// app changes nothing when a desktop meets its request again.
+/// </remarks>
+/// <remarks>Rule: .devbook/domain/events/requirements.md#scenario-held-while-the-area-is-off</remarks>
 public sealed class PhoneRequestRetirements
 {
     private readonly Lock _gate = new();

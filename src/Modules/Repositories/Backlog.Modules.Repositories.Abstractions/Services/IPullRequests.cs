@@ -3,24 +3,12 @@ using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Repositories.Abstractions.Services;
 
 /// <summary>
-/// Repositories' one contract for pull-request state (local ADR 0042 §2–§3):
-/// every reader — the pull requests pane, the session card, a task's row, a task's side
-/// panel, Goals — reads pull requests through it, and every act on one goes through
-/// it, so one pull request is read once and answers the same everywhere.
-/// <para>
-/// Behind it is one cache, on the terms ADR 0042 §3 sets: a merged pull request is read
-/// once, kept, and remembered across a restart; a number GitHub answered without is not
-/// asked about again; any other answer is reused while younger than the reader's
-/// <see cref="PullRequestReadOptions.MaxAge"/>, and a read of it still out is waited on;
-/// a closed one is asked about again once it is stale, because GitHub can reopen it; a
-/// refused read is kept nowhere. An archived repository is never read (local ADR 0029).
-/// </para>
-/// <para>
-/// Nothing here throws for GitHub's sake: a repository that refused is a
-/// <see cref="RepositoryReadFailure"/> beside the others' answers, and a refused act is
-/// a failed <see cref="Result"/> whose message is already worded for a person.
-/// Cancellation still throws.
-/// </para>
+/// Repositories' one contract for pull-request state: every reader reads pull requests through
+/// it and every act goes through it, so one pull request is read once and answers the same
+/// everywhere. Behind it is one cache on the terms of local ADR 0042 §3; an archived repository
+/// is never read (local ADR 0029). Nothing here throws for GitHub's sake: a refused repository is
+/// a <see cref="RepositoryReadFailure"/> beside the others' answers, and a refused act a failed
+/// <see cref="Result"/> worded for a person. Cancellation still throws.
 /// </summary>
 public interface IPullRequests
 {

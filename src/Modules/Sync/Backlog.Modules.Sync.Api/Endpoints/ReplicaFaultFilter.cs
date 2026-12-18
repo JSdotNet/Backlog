@@ -5,24 +5,10 @@ using Backlog.Modules.Sync.Ports;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// Turns the two failures the replica raises as exceptions into the same
-/// problem body every other failure gets.
-/// <para>
-/// They arrive as exceptions rather than results because they are not answers
-/// to the question a handler asked: "the store is still starting" and "that
-/// continuation is older than the feed still reaches" say nothing about the
-/// owner's documents, and threading a failure union through the port to carry
-/// them would put noise in four signatures for a condition no handler can act
-/// on. Caught once here so the endpoints stay about their own use cases, and
-/// caught here rather than by <c>UseExceptionHandler</c> because these are
-/// expected conditions with codes a client branches on, not the unhandled 500
-/// that middleware is for.
-/// </para>
-/// <para>
-/// The attachment store raises its one expected failure — unreachable — the
-/// same way, so the attachment endpoints sit behind this filter too and
-/// Azurite still starting reads exactly like a Cosmos emulator still starting.
-/// </para>
+/// Turns the failures the replica and the attachment store raise as exceptions — a store starting
+/// or unreachable, a continuation older than the feed still reaches — into the problem body every
+/// other failure gets. Caught here rather than by <c>UseExceptionHandler</c> because they are
+/// expected, coded conditions a client branches on, not unhandled 500s.
 /// </summary>
 internal sealed class ReplicaFaultFilter : IEndpointFilter
 {

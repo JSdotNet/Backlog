@@ -29,8 +29,8 @@ public enum ImpedimentEditOutcome
     /// <summary>The impediment already says what the edit asks for. Nothing was written.</summary>
     Unchanged,
 
-    /// <summary>The field no longer says what the phone saw — it was changed elsewhere since —
-    /// so the newer change stands and the edit was dropped.</summary>
+    /// <summary>The field was changed elsewhere since the phone read it, so the newer
+    /// change stands and the edit was dropped.</summary>
     Stale,
 
     /// <summary>The impediment refused the change — a move its states do not allow, such as

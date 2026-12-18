@@ -18,8 +18,8 @@ type: requirements
 related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers]
 ```
 
-> The order of the dashboard's tabs, the one the pane opens on, and how a tab
-> stands when its source fails.
+> The order of the dashboard's tabs, the one the pane opens on, how a tab stands
+> when its source fails, the size buckets, and what the hour grid counts.
 
 ### Requirement: The tabs come in a fixed order
 
@@ -138,6 +138,96 @@ The system SHALL show the figures of every dashboard part whose source answered 
 - **When** the weekly brief is shown
 - **Then** the Cost block is one line carrying the reason
 
+### Requirement: Merged pull requests are cut into five sizes
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.ProductivityInsightsTests.A_sized_merge_lands_in_the_one_bucket_its_changed_lines_fall_in, seam:dotnet:Backlog.Modules.Insights.UnitTests.ProductivityInsightsTests.The_five_size_buckets_come_out_in_order_with_the_empty_ones_kept, seam:dotnet:Backlog.Modules.Insights.UnitTests.ProductivityInsightsTests.A_merge_with_no_size_read_is_in_no_bucket_and_is_counted_as_left_out, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsProductivityTabTests.Size_and_rework_charts_merged_by_size_and_tiles_each_buckets_share]
+```
+
+The system SHALL put each merged pull request whose size was read in one bucket by its changed lines: XS under 10, S under 50, M under 200, L under 400, and XL from 400 up.
+
+#### Scenario: A sized merge lands in the one bucket its changed lines fall in
+
+- **Given** a pull request changing exactly 400 lines merged in the window
+- **When** the Productivity tab cuts the merged pull requests by size
+- **Then** it is in XL, not L
+
+#### Scenario: The five size buckets come out in order with the empty ones kept
+
+- **Given** no pull request between 10 and 49 changed lines merged in the window
+- **When** the Productivity tab cuts the merged pull requests by size
+- **Then** S is still shown, with none merged
+
+#### Scenario: A merge with no size read is in no bucket and is counted as left out
+
+- **Given** the changed lines of one merged pull request could not be read
+- **When** the Productivity tab cuts the merged pull requests by size
+- **Then** it is in no bucket and counted as left out
+
+### Requirement: The hour grid draws one calendar week
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.Changing_the_period_moves_the_tiles_and_leaves_the_grid_alone, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsSessionsTabTests.The_grid_runs_from_six_to_midnight_titled_with_its_week_and_an_office_hours_key]
+```
+
+The system SHALL draw the Sessions tab's hour grid as the seven dated days of one calendar week, Monday to Sunday on this machine's clock, whatever the usage reset, with the window deciding only which weeks can be picked.
+
+#### Scenario: A grid is a calendar week and names the usage week beginning in it
+
+- **Given** the weekly usage reset is Monday at 14:00
+- **When** the hour grid shows week 41
+- **Then** its rows run from Monday 5 to Sunday 11 October, beside the column that begins on the 5th
+
+#### Scenario: Changing the period moves the tiles and leaves the grid alone
+
+- **Given** the hour grid shows the current week under a 4-week window
+- **When** the person picks the 12-week window
+- **Then** the grid still shows the current week, not a sum over twelve
+
+### Requirement: A session across the edge of the working day counts on both sides
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_session_across_the_edge_of_the_working_day_counts_on_both_sides_of_it, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.An_hour_only_partly_inside_the_working_day_still_counts_as_inside_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_grid_carries_a_day_column_counting_the_sessions_that_ran]
+```
+
+The system SHALL count a session in hours when it produced in any clock hour the working hours touch, and outside when it produced in any other, so one session can count in both.
+
+#### Scenario: A session across the edge of the working day counts on both sides of it
+
+- **Given** the day's only session produced from 16:00 to 20:00 on Monday 5 October
+- **When** the hour grid counts that day's sessions
+- **Then** it shows 1 session, with 1 in hours and 1 outside
+
+#### Scenario: An hour only partly inside the working day still counts as inside it
+
+- **Given** the working day ends at 17:30 and the day's only session produced from 17:35 to 17:55
+- **When** the hour grid counts that day's sessions
+- **Then** it shows 1 in hours and none outside
+
+### Requirement: A session that went quiet is not on the go
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_session_that_went_quiet_and_never_resumed_is_not_open_through_the_silence, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_session_waiting_on_a_prompt_is_open_and_is_not_producing, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_on_the_go_count_says_it_excludes_a_session_that_never_resumed]
+```
+
+The system SHALL count a session as on the go only while it is producing or in a [wait](../sessions/domain.md#wait), because nothing records when a session ended.
+
+#### Scenario: A session that went quiet and never resumed is not open through the silence
+
+- **Given** a session produced from 09:00 to 09:05 and nothing happened in it afterwards
+- **When** the hour grid counts the sessions on the go at 13:00
+- **Then** that session is not counted
+
+#### Scenario: A session waiting on a prompt is open and is not producing
+
+- **Given** a session stopped at 10:00 and was prompted again at 12:00
+- **When** the hour grid counts the sessions on the go at 11:00
+- **Then** that session is counted
+
 ## The header and its controls
 
 ```meta
@@ -145,7 +235,8 @@ type: requirements
 related: [.devbook/domain/insights/features.md#the-header-and-its-controls]
 ```
 
-> How the header's sentence is written and where its controls apply.
+> How the header's sentence is written, where its controls apply, and what the
+> repository chips let through.
 
 ### Requirement: Headlines and brief sentences come from templates
 
@@ -230,6 +321,75 @@ The system SHALL disable the Window toggle and the Machine select while the Devb
 - **Given** today is 12 October 2026
 - **When** the person opens the Cost tab
 - **Then** the header names October with both controls disabled
+
+### Requirement: A task counts when a repository it names is in scope
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests.A_task_counts_when_any_of_its_repositories_is_in_scope, seam:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests.The_brain_counts_the_tasks_that_name_no_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_tasks_section_draws_completed_and_effort_per_week_and_follows_the_repository_scope]
+```
+
+The system SHALL count a completed task when any repository it names is in scope, and a task that names none only when no chip is selected or [the Brain is](../brain/requirements.md#requirement-brain-alone-narrows-to-the-tasks-with-no-repository).
+
+#### Scenario: A task counts when any of its repositories is in scope
+
+- **Given** a completed task names the app and site repositories
+- **When** the person selects only the site chip
+- **Then** the Tasks tab counts the task
+
+#### Scenario: A task that names no repository
+
+- **Given** a completed task names no repository
+- **When** the person selects only the site chip
+- **Then** the Tasks tab does not count the task
+
+#### Scenario: No chip selected
+
+- **Given** a completed task names no repository
+- **When** no repository chip is selected
+- **Then** the Tasks tab counts the task
+
+#### Scenario: The brain counts the tasks that name no repository
+
+- **Given** one completed task names the site repository and another names none
+- **When** the person selects the Brain and site chips
+- **Then** the Tasks tab counts both tasks
+
+### Requirement: A plan that names no repository shows under every scope
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests.An_item_naming_a_repository_out_of_scope_is_dropped_and_a_plan_wide_one_is_kept, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.The_roadmap_part_follows_the_repository_scope_and_not_the_machine]
+```
+
+The system SHALL show a plan in the window that names no repository whichever repositories are in scope, and any other plan only when a repository it names is.
+
+#### Scenario: A plan that names no repository
+
+- **Given** a plan in the window names no repository
+- **When** the person selects only the site chip
+- **Then** the Tasks tab shows the plan
+
+#### Scenario: A plan in another repository
+
+- **Given** a plan in the window names only the app repository
+- **When** the person selects only the site chip
+- **Then** the Tasks tab does not show the plan
+
+### Requirement: On the Sessions tab the chips narrow only the cut by repository
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_repository_rows_follow_the_scope_and_the_totals_do_not, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_series_ignores_the_repository_filter, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.Tokens_by_repository_follow_the_bands_and_the_repository_scope, seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_brain_keeps_the_rows_of_no_configured_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Focusing_a_repository_reaches_the_sessions_part_and_the_caption_says_what_is_out]
+```
+
+The system SHALL apply the repository chips on the Sessions tab only to the figures cut by repository, and leave every other figure unchanged by them.
+
+#### Scenario: The repository rows follow the scope and the totals do not
+
+- **Given** four sessions ran in the window, one of them in the site repository
+- **When** the person selects only the site chip
+- **Then** the chart by repository shows only site while the sessions figure still counts four
 
 ## Deltas against the previous window
 
@@ -439,8 +599,8 @@ type: requirements
 related: [.devbook/domain/insights/features.md#spend-against-a-monthly-budget]
 ```
 
-> How the month-end projection is worked out, shown in August 2026, a month of 31
-> days.
+> How the month-end projection is worked out and what Copilot's spend holds, shown
+> in August 2026, a month of 31 days.
 
 ### Requirement: The month-end projection runs on the last seven days
 
@@ -502,6 +662,48 @@ The system SHALL show each spend provider's spend on its own wherever the dashbo
 - **When** the Cost tab draws spend over time
 - **Then** the chart says it cannot add them and draws nothing
 
+### Requirement: Copilot spend is what GitHub charged
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubBillingClientTests.Net_figures_are_read_rather_than_gross_ones
+```
+
+The system SHALL show as Copilot spend the net amount GitHub reports, after the plan's included allowance, rather than the gross amount.
+
+#### Scenario: Net figures are read rather than gross ones
+
+- **Given** GitHub reports 12 gross and 4 net for August
+- **When** the dashboard shows Copilot's spend
+- **Then** it shows 4
+
+### Requirement: Copilot spend adds up every GitHub account on the machine
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubBillingClientTests.Every_configured_account_is_read_once_and_the_bills_are_added_up, seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubBillingClientTests.A_configured_account_is_read_even_when_nobody_is_signed_in, seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubBillingClientTests.An_account_github_refuses_leaves_the_others_figures_standing]
+```
+
+The system SHALL show as Copilot spend the sum over the signed-in GitHub account and every configured one GitHub answers for, each account once.
+
+#### Scenario: Every configured account is read once and the bills are added up
+
+- **Given** GitHub reports 4 for the signed-in account and 2.50 for a second configured one
+- **When** the dashboard shows Copilot's spend
+- **Then** it shows 6.50
+
+#### Scenario: The signed-in account is also configured
+
+- **Given** the only configured account is the signed-in one, for which GitHub reports 4
+- **When** the dashboard shows Copilot's spend
+- **Then** it shows 4
+
+#### Scenario: An account GitHub refuses leaves the others figures standing
+
+- **Given** GitHub reports 4 for one account and refuses the other
+- **When** the dashboard shows Copilot's spend
+- **Then** it shows 4
+
 ## The weekly brief
 
 ```meta
@@ -509,7 +711,8 @@ type: requirements
 related: [.devbook/domain/insights/features.md#the-weekly-brief]
 ```
 
-> Which week the brief reports and what a week paged back to shows.
+> Which week the brief reports, what its title names, and what a week paged back to
+> shows.
 
 ### Requirement: The brief opens on the last completed week
 
@@ -531,6 +734,39 @@ The system SHALL open the weekly brief on the last completed Monday-to-Sunday we
 - **Given** the dashboard shows the Overview
 - **When** the person presses "Read as brief"
 - **Then** the brief shows in place of the tabs
+
+### Requirement: The brief's title names the best or quietest shipping week
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyBriefSentencesTests.The_title_names_the_best_shipping_week_of_the_quarter, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyBriefSentencesTests.The_title_names_the_quietest_shipping_week_of_the_quarter, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyBriefSentencesTests.Otherwise_the_title_is_the_weeks_counts, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsWeeklyBriefTests.Each_block_fills_its_template_from_the_reported_week_and_draws_eight_weeks]
+```
+
+The system SHALL title the brief by how the reported week's merges rank among the weeks read up to it: best for the most, quietest for the fewest, and the week's counts in between or when all are equal.
+
+#### Scenario: The title names the best shipping week of the quarter
+
+- **Given** the reported week merged 23 pull requests and no earlier week read merged as many
+- **When** the weekly brief is shown
+- **Then** its title is "Your best shipping week this quarter."
+
+#### Scenario: The title names the quietest shipping week of the quarter
+
+- **Given** the reported week merged 9 pull requests and every earlier week read merged more
+- **When** the weekly brief is shown
+- **Then** its title is "Your quietest shipping week this quarter."
+
+#### Scenario: Otherwise the title is the weeks counts
+
+- **Given** the reported week merged 18 pull requests and 14 story points were done, between a busier and a quieter week
+- **When** the weekly brief is shown
+- **Then** its title is "18 pull requests merged, 14 story points done."
+
+#### Scenario: Every week merged the same number
+
+- **Given** every week read merged 1 pull request, the reported week with 1 story point done
+- **When** the weekly brief is shown
+- **Then** its title is "1 pull request merged, 1 story point done."
 
 ### Requirement: Only the opening week's title counts the cost
 

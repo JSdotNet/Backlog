@@ -9,17 +9,10 @@ namespace Backlog.Modules.Insights.UI.Parts;
 /// before it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// An ISO week on the UTC calendar, because every weekly series the tabs read is cut
-/// that way and the brief reads those series rather than cutting its own. The week
-/// today falls in is still running, so it is never the one reported.
-/// </para>
-/// <para>
-/// The brief reads the twelve-week series, which reach back to the thirteenth week
-/// counting this one. Eight bars for the reported week and one more for its comparison
-/// fit <see cref="MaxWeeksBack"/> weeks back and no further, which is where the link to
-/// the week before stops.
-/// </para>
+/// An ISO week on the UTC calendar, as every weekly series the brief reads is cut. The
+/// twelve-week series hold eight bars and a comparison only <see cref="MaxWeeksBack"/>
+/// weeks back, where the link to the week before stops.
+/// Rule: .devbook/domain/insights/requirements.md#requirement-the-brief-opens-on-the-last-completed-week
 /// </remarks>
 /// <param name="WeeksBack">How many weeks before the last completed one: zero for it.</param>
 /// <param name="Monday">The week's first day.</param>

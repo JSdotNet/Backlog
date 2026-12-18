@@ -6,24 +6,12 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <summary>
 /// The Inbox tab's two changes to one of the phone's captures until the desktop
 /// decides it: rewording it, and deleting it. The one service the tab's sheet
-/// calls; it decides where each change goes and keeps no state of its own.
-/// <para>
-/// <b>Still waiting in the outbox</b> — a capture or talk note not yet sent and
-/// not being sent — the change is made where it waits: the payload rewritten, or
-/// the entry taken out, so the service only ever hears the last word, and a
-/// capture deleted before it left never reaches it. <b>Already left, or leaving
-/// right now,</b> the change is queued behind it as an entry of its own
-/// (<see cref="CaptureEditOutboxKind"/>, <see cref="CaptureWithdrawOutboxKind"/>),
-/// so it arrives after the capture and survives having no signal. Queuing behind
-/// a capture still waiting would let a set-aside capture be overtaken by its own
-/// edit; changing it in place is what avoids that.
-/// </para>
-/// <para>
-/// The list shows a change at once: <see cref="Overlay"/> lays every change still
-/// in the outbox over what the service last said, and
-/// <see cref="IsChangeWaiting"/> says the row is still waiting for it.
-/// </para>
+/// calls; it decides where each change goes and keeps no state of its own. A capture still
+/// waiting, not being sent, is changed in its entry; any other gets a
+/// <see cref="CaptureEditOutboxKind"/> or <see cref="CaptureWithdrawOutboxKind"/> entry.
+/// <see cref="Overlay"/> lays every change still in the outbox over what the service last said.
 /// </summary>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync</remarks>
 public sealed class CaptureEdits(DeviceOutbox outbox, TalkNoteFiles files)
 {
     /// <summary>

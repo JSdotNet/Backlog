@@ -4,7 +4,7 @@ namespace Backlog.UI.Components.Devbook;
 /// in several cards at once — under each stage and sub-stage it works in, and in
 /// each layer beneath — and is lit in all of them when picked.</summary>
 /// <param name="Id">What identifies the usage across every card it sits in; the
-/// board hands it back when the reader opens the usage.</param>
+/// board returns it when the reader opens the usage.</param>
 /// <param name="Name">The usage's own name, as its chapter heading spells it.</param>
 /// <param name="Status">Its rung on the <c>.tech</c> ladder, drawn as the
 /// <c>ai/</c> folder's status badge; null draws none.</param>
@@ -26,14 +26,12 @@ public sealed record DeliveryPathCard(string? Name, IReadOnlyList<DeliveryPathUs
 /// <summary>One stage of the delivery path, in path order.</summary>
 /// <param name="Key">The stage's word, used for its test id.</param>
 /// <param name="Name">Its display name.</param>
-/// <param name="Where">Where the stage's work happens — the label beside its
-/// number.</param>
-/// <param name="BeforePullRequest">Whether the stage sits before the pull request.
-/// The first stage that does not carries the pull-request marker.</param>
-/// <param name="Cards">Its cards, at least one: the sub-stages, or one unnamed
-/// card.</param>
-/// <param name="Status">The stage's own shade — the highest rung among the usages
-/// at it, drawn as a badge on its head — or null for an empty stage.</param>
+/// <param name="Where">Where the stage's work happens — the label beside its number.</param>
+/// <param name="BeforePullRequest">Whether the stage sits before the pull request; the
+/// first that does not carries the pull-request marker.</param>
+/// <param name="Cards">Its cards, at least one: the sub-stages, or one unnamed card.</param>
+/// <param name="Status">The highest rung among its usages, drawn on its head; null for an
+/// empty stage.</param>
 public sealed record DeliveryPathStage(
     string Key,
     string Name,

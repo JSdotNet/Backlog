@@ -2,21 +2,11 @@
 
 /// <summary>
 /// One input to the productivity score, and how much of the score it is allowed
-/// to be worth.
-/// <para>
-/// <see cref="Max"/> is what counts as full marks for this input over the whole
-/// window, so the score normalises to 0..1 before the weight applies. Without it
-/// the score would be dominated by whichever input happens to be counted in the
-/// largest units — lines changed would bury pull requests every time.
-/// </para>
-/// <para>
-/// The shape matches the metrics library's score component on purpose. A score is
-/// a claim rather than a measurement, and the only thing that makes it arguable is
-/// showing what it is made of; the library's component renders exactly these three
-/// numbers, so the module hands them over rather than handing over a bare figure
-/// nobody can check.
-/// </para>
+/// to be worth. <see cref="Max"/> is full marks for this input over the whole window,
+/// so each input normalises to 0..1 before the weight applies. Shaped like the metrics
+/// library's score component, which renders these numbers so a score can be checked.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/context.md#runtime</remarks>
 public sealed record ProductivityScoreInput(string Label, decimal Value, decimal Max, decimal Weight = 1m)
 {
     /// <summary>This input as 0..1, clamped: an input past full marks does not
@@ -44,29 +34,18 @@ public sealed record ProductivityHeadline(
     IReadOnlyList<InsightPoint> ReworkRatePerWeek)
 {
     /// <summary>
-    /// Whether the window behind these figures was read whole.
-    /// <para>
-    /// False when a repository's pull request listing stopped before it ran out of
-    /// pull requests, which makes every count, rate and median here a floor rather
-    /// than a total. Carried on each insight rather than left on the report it came
-    /// from, because the part that has to say so on screen is handed this and not
-    /// that. Beside the primary constructor rather than in it, so the fixtures that
-    /// build one positionally keep meaning what they meant.
-    /// </para>
+    /// Whether the window behind these figures was read whole. False when a
+    /// repository's pull request listing stopped early, which makes every count, rate
+    /// and median here a floor. Carried here because the part that says so is handed
+    /// this insight, not the report.
     /// </summary>
     public bool Complete { get; init; } = true;
 
     /// <summary>
     /// How many commits a merged pull request carried, at the median — or null when no
-    /// pull request's detail could be read.
-    /// <para>
-    /// The median rather than the mean, on <see cref="MedianReviewTurnaround"/>'s
-    /// reasoning: one long-lived branch squashed late would drag a mean past anything
-    /// the other pull requests look like. Over <see cref="PullRequestsWithCommitCount"/>
-    /// rather than over every merge, because the count comes off the same detail call
-    /// as the size and a pull request whose detail was not read has no commit count
-    /// rather than a count of zero.
-    /// </para>
+    /// pull request's detail could be read. Taken over
+    /// <see cref="PullRequestsWithCommitCount"/>: a pull request whose detail was not
+    /// read has no commit count rather than zero.
     /// </summary>
     public int? MedianCommitsPerPullRequest { get; init; }
 
@@ -76,30 +55,16 @@ public sealed record ProductivityHeadline(
     /// <summary>
     /// How many merged pull requests had a review - the population <see cref="ReworkRate"/>
     /// is a share of - or null where the producer did not say.
-    /// <para>
-    /// Carried because a rate of zero over none reviewed is not a figure: a surface prints
-    /// "—" for it, where "0% came back" would claim clean work nobody looked at. Null
-    /// rather than zero by default, so a fixture built positionally keeps reading its rate.
-    /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-a-missing-figure-is-not-drawn-as-zero</remarks>
     public int? PullRequestsReviewed { get; init; }
 
     /// <summary>
     /// How many pull requests were merged in the window of the same length just before
-    /// this one — or null when that could not be counted.
-    /// <para>
-    /// Counted by the baseline source rather than by the activity read, because it is a
-    /// count and nothing else: the tile compares two numbers, and walking a second
-    /// window's pull requests one by one to produce the second number would spend the
-    /// churn budget on detail nobody looks at.
-    /// </para>
-    /// <para>
-    /// Null rather than zero when the baseline refused or failed, and that difference
-    /// is the whole reason it is nullable. A zero would draw "up 41 against nothing" on
-    /// the tile, which is a claim that the earlier window was empty; null draws no
-    /// comparison, which is the honest answer to a question that went unanswered.
-    /// </para>
+    /// this one, or null when that could not be counted. Counted by the baseline source,
+    /// so the churn budget is not spent on a second window's detail.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-no-delta-without-the-whole-previous-window</remarks>
     public int? PreviousPullRequestsMerged { get; init; }
 
     /// <summary>
@@ -236,22 +201,16 @@ public sealed record ReworkSize(
     int PullRequestsWithChurn)
 {
     /// <summary>The share of the reviewed pull requests that came back, or null when
-    /// none was reviewed. Null rather than <see cref="ReworkInsight.Rate"/>'s zero,
-    /// because a bucket shows "—" for no share and "0%" would claim clean work nobody
-    /// looked at.</summary>
+    /// none was reviewed
+    /// (.devbook/domain/insights/requirements.md#requirement-a-missing-figure-is-not-drawn-as-zero).</summary>
     public decimal? Rate => PullRequestsReviewed == 0 ? null : (decimal)PullRequestsWithChurn / PullRequestsReviewed;
 }
 
 /// <summary>
-/// Where full marks came from: the reader's own busiest block of recent history.
-/// <para>
-/// It exists so the target can be named on screen. A target nobody can see is
-/// exactly as unarguable as the constant it replaced — "441 of 6" was indefensible
-/// because 6 came from nowhere a reader could reach, and "441 of 551" would be no
-/// better if 551 came from nowhere either. So the block that set the bar travels
-/// with the score: how much was merged in it, and when it was.
-/// </para>
+/// Where full marks came from: the reader's own busiest block of recent history,
+/// carried so the target can be named on screen.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/context.md#runtime</remarks>
 /// <param name="From">When the best block opened.</param>
 /// <param name="To">When it closed.</param>
 /// <param name="MergedPullRequests">How many pull requests were merged in it — the
@@ -271,19 +230,11 @@ public sealed record ProductivityScore(decimal Value, IReadOnlyList<Productivity
 }
 
 /// <summary>
-/// The two scores, kept apart all the way to the screen.
-/// <para>
-/// Two rather than one, and that is the decision this record carries. The volume
-/// inputs are counts read against the reader's own record — a bar that moves with
-/// them, so a quiet fortnight reads low and a record month reads high. The quality
-/// inputs are proportions of the pull requests that could have counted — a bar that
-/// never moves. One number over both could fall because less shipped or because
-/// what shipped came back from review, and a reader could not tell which; that was
-/// the whole of what made the single figure unreadable. Assistant sessions are in
-/// neither: they count effort rather than output, and a score that rose with the
-/// hours an assistant ran was measuring the wrong thing.
-/// </para>
+/// The two scores, kept apart all the way to the screen: one number over both could
+/// not say whether less shipped or more came back. Assistant sessions are in neither,
+/// since they count effort, not output.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/context.md#runtime</remarks>
 /// <param name="Volume">Merged pull requests and closed issues against the reader's
 /// own best block. Its inputs are absent when there is no history to set a bar from.</param>
 /// <param name="Quality">Review promptness, freedom from churn and the two size

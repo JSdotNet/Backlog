@@ -7,26 +7,11 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 /// <summary>
 /// The <c>tests</c> entries the generator derives rather than reads: one
 /// <c>e2e:playwright:&lt;spec&gt;#&lt;part&gt;</c>, or <c>e2e:dotnet:&lt;class&gt;</c>
-/// for an xUnit journey class, per <c>#### Scenario:</c> case of a
-/// <c>requirement</c> chapter whose <c>Proved by:</c> line names a part of a
-/// journey that a spec in the repository implements, so nobody writes that
-/// entry by hand.
-///
-/// <para>A port of the <c>Proved by:</c> half of <c>scenarioProblems</c>, with
-/// <c>journeysOf</c>, <c>resolveFile</c> and <c>specIndex</c>, in the devbook
-/// plugin's <c>scenario.mjs</c>, and of <c>provedByCases</c> and
-/// <c>isScenariosFile</c> in its <c>metadata.mjs</c>. Only the derivation is
-/// ported: the problems the same pass reports, and the register
-/// <c>scenarios.json</c> is written from, reach no column the app writes
-/// (local ADR 0015).</para>
-///
-/// <para>A journey is a <c>##</c> chapter typed <c>scenario</c> in a scenarios
-/// file, addressed <c>&lt;path&gt;#&lt;slug&gt;</c>; its <c>###</c> headings are
-/// its parts. A spec implements a journey by naming it in a
-/// <c>// scenario: &lt;journey&gt;</c> line among its first ten, or a C# class by a
-/// <c>[Journey("&lt;journey&gt;", "&lt;signature&gt;")]</c> attribute. The repository is
-/// walked for specs only once a pointer resolves to a part, as there, so a
-/// corpus with no journeys pays nothing.</para>
+/// for an xUnit journey class, per <c>#### Scenario:</c> case whose <c>Proved by:</c>
+/// line names a journey part a spec implements.
+/// <para>A port of the derivation in <c>scenario.mjs</c> and <c>metadata.mjs</c>; problems are
+/// the checker's (local ADR 0015). A spec names its journey in a <c>// scenario:</c> line in
+/// its first ten, a class by <c>[Journey]</c>; specs are walked only once a pointer resolves.</para>
 /// </summary>
 internal static partial class DevbookScenarioTestEntries
 {

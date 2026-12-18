@@ -4,28 +4,15 @@ namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
 /// Which branches a repository has, and where one of them currently points.
-/// <para>
-/// Separate from <see cref="IGitHubClient"/> rather than folded into it, because
-/// that interface is deliberately narrow — "the operations the app actually
-/// performs against GitHub", meaning the issue flow. Reading a repository's
-/// branch list is not part of putting an entry on the board; it is what the
-/// knowledge source needs to know which snapshot to fetch, and it has a
-/// different lifetime and a different caller.
-/// </para>
+/// Apart from <see cref="IGitHubClient"/>, which stays narrow to the issue flow: this
+/// serves the knowledge source's choice of snapshot, with another caller and lifetime.
 /// </summary>
 public interface IGitHubBranchCatalog
 {
     /// <summary>
-    /// The repository's branches, in the order GitHub lists them.
-    /// <para>
-    /// Every page, up to <see cref="GitHubBranchCatalog.BranchListLimit"/>
-    /// branches. The list is what the source picker searches, so a branch left
-    /// off it could neither be found nor typed — one page of a hundred hid
-    /// seventy-four of this repository's own. The ceiling keeps a repository
-    /// with thousands of branches from turning one click into dozens of calls;
-    /// a list that reaches it may be missing some, and the picker asks GitHub
-    /// for a typed name it does not hold before saying there is no such branch.
-    /// </para>
+    /// The repository's branches, in the order GitHub lists them: every page, up to
+    /// <see cref="GitHubBranchCatalog.BranchListLimit"/> branches. A list that reaches
+    /// the ceiling may be missing some; the picker asks GitHub for a typed name it lacks.
     /// </summary>
     Task<IReadOnlyList<string>> ListBranchesAsync(
         GitHubRepositoryRef repository,
@@ -47,14 +34,9 @@ public interface IGitHubBranchCatalog
 
     /// <summary>
     /// Where a branch currently points, resolving a null or blank
-    /// <paramref name="branch"/> to the repository's own default branch.
-    /// <para>
-    /// The commit id is the whole point: it is what makes "is the snapshot I
-    /// hold still the latest?" answerable in one cheap call, without downloading
-    /// anything. Returns null when the branch does not exist, which is an
-    /// ordinary thing for a stored setting to say after somebody deletes a
-    /// branch on GitHub.
-    /// </para>
+    /// <paramref name="branch"/> to the repository's own default branch; the commit id
+    /// says in one call whether a held snapshot is still the latest. Null when the
+    /// branch does not exist, an ordinary answer after somebody deletes it on GitHub.
     /// </summary>
     Task<GitHubBranchHead?> ResolveHeadAsync(
         GitHubRepositoryRef repository,

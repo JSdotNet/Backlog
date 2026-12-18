@@ -6,21 +6,12 @@ using Backlog.Modules.Factory.Sequencing;
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// Backlog's merge queue (local ADR 0081 §7). No agent merges, at any level: at Dark, and at
-/// Factory once the person switches auto-merge on (<see cref="AutonomyLevels.QueueMerges"/>), the
-/// queue merges a watched run's pull request once <c>pr-merge-ready</c> scored its head ready, that
-/// head is the one the stand-in and every merge check cleared, its checks are green and nothing
-/// blocks it — one at a time per target branch, at most the repository's merges a day, through
-/// Repositories' merge command and so the repository's own merge method.
-/// <para>
-/// After each merge it watches the target branch's checks for <see cref="WatchFor"/>. When they
-/// turn red it opens a pull request reverting that merge, merges it once its own checks pass, and
-/// pauses the repository: nothing merges there and no run starts until the target reads green
-/// again. The spot-check share of its merges is set aside for the person as a question with
-/// Looks right and Revert. A repository its runs paused for failures in a row merges nothing
-/// either, until the person resumes it.
-/// </para>
+/// Backlog's merge queue: at Dark, and at Factory with auto-merge on
+/// (<see cref="AutonomyLevels.QueueMerges"/>), it merges a watched run's pull request whose cleared
+/// head <c>pr-merge-ready</c> scored ready, one at a time per target branch, then watches the
+/// target's checks for <see cref="WatchFor"/> and reverts a merge that turns them red.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §7</remarks>
 public sealed class MergeQueue(
     ISequencerRunStore runs,
     IShipWatchStore watches,

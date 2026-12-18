@@ -1,18 +1,11 @@
 namespace Backlog.Modules.Capture.Abstractions.Services;
 
 /// <summary>
-/// What the run chose not to deliver, per monitored target: the entries that
-/// were already in a feed the first time the run looked at it, and the ones
-/// beyond what one run takes from a target.
-/// <para>
-/// The run's one memory, and deliberately a narrow one. What the Inbox already
-/// holds is still decided by id at delivery; this answers only "has the run
-/// looked at this target before", and which entries it passed over there, so a
-/// site whose feed lists every page it has is not news on the day it is added.
-/// A port for the reason <see cref="ICaptureRunLog"/> is: where it is kept is
-/// the host's business.
-/// </para>
+/// What the run remembers per monitored target: that it has had its first look, and the capture ids
+/// of the entries passed over there. It does not hold what was delivered; delivery decides by id
+/// what is already known.
 /// </summary>
+/// <remarks>Term: .devbook/domain/capture/context.md#capture-sources</remarks>
 public interface ICaptureTargetLedger
 {
     /// <summary>The capture ids passed over at this target, or null when the

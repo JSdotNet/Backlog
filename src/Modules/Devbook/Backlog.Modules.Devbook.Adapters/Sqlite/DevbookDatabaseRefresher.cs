@@ -8,34 +8,12 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
 /// Keeps each repository's devbook database current, in the background, when
-/// the repository is read — the "on open" refresh of local ADR 0015.
-///
-/// <para><see cref="StartForApp"/> configures <see cref="DevbookDatabaseLocation"/>
-/// with the app's devbook cache folder and makes the refresher the observer every
-/// database ask reports to. An ask schedules a check for that repository and returns at once;
-/// the read that triggered it carries on down ADR 0004's ladder with whatever
-/// exists now, so nothing ever waits on a build. A check is one directory walk
-/// and one <c>stat</c> per input (<see cref="DevbookDatabaseBuilder.IsCurrent"/>),
-/// and a rebuild happens only when the database is absent, in another schema
-/// version, or any input changed.</para>
-///
-/// <para>One check per repository at a time, and none again within
-/// <see cref="QuietInterval"/> of the last, so a panel asking a dozen times while
-/// it draws costs one walk. Nothing runs at startup: a repository nobody opens is
-/// never checked. Disposing cancels a build in flight; the half-built temporary
-/// file is removed and the old database, if any, stays.</para>
-///
-/// <para>A folder outside every repository, such as the Brain, can also be
-/// watched (<see cref="Watch"/>): its files change from outside the app — the
-/// folder's own sync brings another machine's edits — so a change in the folder
-/// is itself an ask. Changes inside the quiet interval collapse into one check at
-/// its end rather than being dropped, so the last edit of a burst is always
-/// built. A folder registered under a corpus profile
-/// (<see cref="DevbookDatabaseLocation.RegisterCorpus"/>) is built under that
-/// profile.</para>
-///
-/// <para>No chapter is embedded: the database answers by words alone (local
-/// ADR 0004, as amended by local ADR 0083).</para>
+/// the repository is read — the "on open" refresh of local ADR 0015. An ask schedules
+/// a check and returns at once, so nothing waits on a build; a rebuild happens only
+/// when <see cref="DevbookDatabaseBuilder.IsCurrent"/> says no.
+/// <para>One check per repository at a time, none within <see cref="QuietInterval"/> of the
+/// last, nothing at startup. A <see cref="Watch"/>ed folder (the Brain) asks on every change,
+/// a burst collapsing into one check. Disposing cancels a build; the current database stays.</para>
 /// </summary>
 public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher, IDisposable
 {
@@ -273,7 +251,7 @@ public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // Stopping. The old database, if any, stays.
+            // Stopping. The current database, if any, stays.
         }
         catch (Exception exception)
         {

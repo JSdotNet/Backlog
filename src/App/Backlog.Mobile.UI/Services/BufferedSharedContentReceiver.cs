@@ -6,19 +6,9 @@ namespace Backlog.Mobile.UI.Services;
 /// arrives before anyone is.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Both hosts need exactly this behaviour and neither can borrow it from the
-/// other's implementation, so it lives once, here, and each host's receiver only
-/// has to know how to notice a share and call <see cref="Publish"/>. That also
-/// means the buffering the screens depend on is covered by tests against this
-/// class rather than only through an Android intent nobody can raise in a unit
-/// test.
-/// </para>
-/// <para>
-/// A published payload is either delivered or kept, never both: keeping one that
-/// has already been captured would capture it a second time the next time
-/// anything subscribed.
-/// </para>
+/// Each host's receiver only notices a share and calls <see cref="Publish"/>. A published
+/// payload is either delivered or kept, never both: keeping a delivered one would capture
+/// it again on the next subscription.
 /// </remarks>
 public abstract class BufferedSharedContentReceiver : ISharedContentReceiver
 {

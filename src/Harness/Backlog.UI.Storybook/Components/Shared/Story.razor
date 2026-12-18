@@ -105,20 +105,10 @@
     public string? Description { get; set; }
 
     /// <summary>The usage shown under the example — the call that produced what is
-    /// on screen.
-    ///
-    /// <para>Required of a story that renders a component from the library, which
-    /// is the rule in
-    /// <c>.agents/rules/storybook.md</c>. It reads as
-    /// optional here only because the parameter is also how a <em>reference
-    /// section</em> declines it: a story whose body is a token table, a field
-    /// grid or a paragraph of prose renders no component, so there is no call to
-    /// show and a snippet of the storybook's own scaffolding would tell a reviewer
-    /// nothing. Those pass neither this nor <see cref="Source"/> and get no
-    /// disclosure at all.</para>
-    ///
-    /// <para>Nothing enforces the split yet. Rendering a component and passing no
-    /// <c>Code</c> is a review finding, not a build failure.</para></summary>
+    /// on screen. Null for a reference section — a token table, a field grid or prose —
+    /// which renders no component and, passing neither this nor <see cref="Source"/>,
+    /// gets no disclosure; a story that renders a component must pass it
+    /// (<c>.agents/rules/storybook.md</c>), checked in review, not by the build.</summary>
     [Parameter]
     public string? Code { get; set; }
 
@@ -176,7 +166,7 @@
     private string GridClass => HasCode && HasSource ? "sb-story__text sb-story__text--pair" : "sb-story__text";
 
     /// <summary>The description split on blank lines. A description with no blank
-    /// line in it is one paragraph, which is what every story used to be.</summary>
+    /// line in it is one paragraph.</summary>
     private IReadOnlyList<string> Paragraphs =>
         string.IsNullOrWhiteSpace(Description)
             ? []

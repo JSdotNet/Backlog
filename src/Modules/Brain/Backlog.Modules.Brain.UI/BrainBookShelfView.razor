@@ -5,14 +5,13 @@
 @using Microsoft.Extensions.Logging
 
 @*
-    The Books collection as a shelf (local ADR 0076 §6,
-    .devbook/domain/brain/features.md#books; the design canvas's artboards
+    The Books collection as a shelf (.devbook/domain/brain/features.md#books; the design canvas's artboards
     "Books — shelf" and "Books — one book"): Up next, Read and Wishlist with their
     counts, a search, Author and Series chips, Up next's three sections, Read and
     Wishlist as covers or the table, the selected book beside it with its cover and
     series progress, and Add book. The life lens narrows all of it — the lists,
     every Up next section, their counts and the chips — to the books of the chosen
-    life (local ADR 0076 §1, Verification 4). Up next is worked out over every book
+    life (.devbook/domain/brain/features.md#life-lens). Up next is worked out over every book
     on the shelf, then narrowed, so a lens or a search never moves a book from one
     section to another. What a render draws - the rows, the three sections, the
     chips, the counts and the selected book - is worked out once per change of

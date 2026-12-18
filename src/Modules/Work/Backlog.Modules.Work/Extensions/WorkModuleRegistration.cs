@@ -12,17 +12,9 @@ namespace Backlog.Modules.Work.Extensions;
 /// chip's queue (<see cref="IPlanTagSessionRequests"/>), the shelf of imported plans
 /// (<see cref="IImportedPlanSource"/>), the finished work a measured pace counts
 /// (<see cref="IRoadmapCompletedWork"/>), and the task writes the plan hears
-/// (<see cref="IRoadmapWorkChanges"/>).
-/// <para>
-/// These were adapters in <c>Backlog.Infrastructure.FileSystem</c> while the task and
-/// the plan sat in separate modules; both ends are Work now, so the module composes
-/// them. Call after <c>AddTasksModule</c> and
-/// <c>AddRoadmapModule</c>, which supply the scoped ports these capture
-/// (<see cref="IRoadmapPlanning"/> and <see cref="ITaskItems"/>), so each is
-/// <c>Scoped</c> too: a singleton over a scoped dependency is a captive dependency that
-/// a validating root provider refuses to build.
-/// </para>
+/// (<see cref="IRoadmapWorkChanges"/>). Call after <c>AddTasksModule</c> and <c>AddRoadmapModule</c>.
 /// </summary>
+/// <remarks>Scoped: each captures the scoped <see cref="IRoadmapPlanning"/> or <see cref="ITaskItems"/>.</remarks>
 public static class WorkModuleRegistration
 {
     public static IServiceCollection AddWorkJoins(this IServiceCollection services)

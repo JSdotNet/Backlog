@@ -15,17 +15,13 @@ namespace Backlog.Modules.Sync.Features.PushFactoryConfigurations;
 public sealed record PushFactoryConfigurationsCommand(OwnerScope Scope, IReadOnlyList<FactoryConfigurationChange> Changes);
 
 /// <summary>
-/// Writes the batch and says how much of it was taken, on
-/// <c>PushDevbookSubjectsCommandHandler</c>'s terms: no per-change outcome, no look inside a
-/// payload, and a count short of the batch by every change the replica already held a later
-/// version of (<see cref="FactoryConfigurationChangePrecedence"/>).
-/// <para>
-/// A change of the retired <see cref="FactoryRecordKinds.Configuration"/> kind is refused here,
-/// never written and never counted: a repository's lanes live in its own
-/// <c>.devbook/factory.json</c> now. The rest of the batch is still written, so a desktop that
-/// predates the move keeps replicating its autonomy record.
-/// </para>
+/// Writes the batch and answers how much of it was taken: the count is short by every change the
+/// replica already held the same or a later version of
+/// (<see cref="FactoryConfigurationChangePrecedence"/>). A change of the retired
+/// <see cref="FactoryRecordKinds.Configuration"/> kind is never written and never counted, while
+/// the rest of the batch is still written.
 /// </summary>
+/// <remarks>Decision: local ADR 0081 §1</remarks>
 public sealed class PushFactoryConfigurationsCommandHandler(IFactoryConfigurationReplica replica)
     : ICommandHandler<PushFactoryConfigurationsCommand, Result<PushFactoryConfigurationsResponse>>
 {

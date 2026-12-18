@@ -34,18 +34,11 @@ public sealed record ClaudeSettings
 
 /// <summary>
 /// Reads and writes <see cref="ClaudeSettings"/> in the per-user application
-/// folder. The admin keys deliberately live outside the backlog folder so synced
-/// or committed content never carries credentials.
-/// <para>
-/// An admin key reads an organization's usage and cost from anywhere, so it is not
-/// written in the clear either (local ADR 0030): each account's
-/// <c>adminApiKey</c> holds a DPAPI envelope sealed under the signed-in Windows
-/// user, and every other field stays legible. A key an earlier release wrote in
-/// plaintext is read as it is and sealed straight away; one this user cannot open
-/// reads as no key, which the Settings card shows as an empty key field to fill in
-/// again.
-/// </para>
+/// folder, outside the backlog folder so synced or committed content never carries
+/// credentials. Each account's <c>adminApiKey</c> holds a DPAPI envelope; every
+/// other field stays legible.
 /// </summary>
+/// <remarks>Decision: local ADR 0030 §1, §3 and §4</remarks>
 // Not on JsonFileStore<T> or AppDataPaths: this project has no direct Backlog.SharedKernel reference, and the keys are sealed with DPAPI.
 public sealed class ClaudeSettingsStore
 {

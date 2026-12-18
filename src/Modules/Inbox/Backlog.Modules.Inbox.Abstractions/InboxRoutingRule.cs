@@ -14,21 +14,8 @@ public enum InboxRoutingRuleTarget
 }
 
 /// <summary>
-/// One line of the reader's routing rules: items that match
-/// <see cref="Pattern"/> are suggested for <see cref="Repository"/>.
-/// <para>
-/// The pattern says what it is read against by its first character, the same
-/// sigils a chip draws: <c>#design</c> is a tag, <c>@alice</c> the person who
-/// shared the item, and anything else — <c>youtube</c>,
-/// <c>*github.com/JSdotNet/*</c> — the channel or the source link. <c>*</c>
-/// stands for any run of characters, and the match ignores case, so a rule is
-/// written the way the reader would say it rather than the way a regex would.
-/// </para>
-/// <para>
-/// A rule only ever suggests. The reader accepts the repository with one key or
-/// turns it down, which is why a rule that matches too much costs a rejected
-/// chip rather than a mis-filed entry.
-/// </para>
+/// One line of the reader's routing rules (.devbook/domain/inbox/context.md#inbox-routing-rules): items that match
+/// <see cref="Pattern"/> are suggested for <see cref="Repository"/>, never filed by it.
 /// </summary>
 public sealed record InboxRoutingRule(string Pattern, string Repository)
 {

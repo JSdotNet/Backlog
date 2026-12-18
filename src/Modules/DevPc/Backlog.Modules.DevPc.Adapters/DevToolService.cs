@@ -62,18 +62,9 @@ public sealed partial class DevToolService : IDevToolService
     private const string ClaudeDesktopMissing = "The Claude desktop app was not found on this machine.";
 
     /// <summary>
-    /// How long a listing waits for one command before giving up on it.
-    ///
-    /// <para>There was no timeout at all, and the pane calls the listing with no
-    /// token — survivable while everything it ran was <c>claude plugin list</c>,
-    /// which answers instantly or not at all. <c>winget list</c> against a cold
-    /// source is minutes of nothing, and a source that is unreachable is forever:
-    /// one of those hung the tools tab with no way back.</para>
-    ///
-    /// <para>Two minutes rather than a few seconds because the slow case here is
-    /// legitimate — winget really does take that long the first time after a
-    /// reboot — and a probe killed early reports "not installed" about a machine
-    /// that has it.</para>
+    /// How long a listing waits for one command before giving up on it, as the pane lists with no
+    /// token and an unreachable source never answers. Two minutes, since a cold <c>winget</c> really
+    /// takes that long and a probe killed early reports "not installed".
     /// </summary>
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromMinutes(2);
 
@@ -125,19 +116,8 @@ public sealed partial class DevToolService : IDevToolService
     private readonly IMcpEndpointSource? _mcp;
 
     /// <summary>
-    /// How many processes one listing may have running at once.
-    ///
-    /// <para>Every probe a listing makes used to wait for the one before it, and
-    /// most of them do not depend on each other at all: the Copilot listing, the
-    /// Claude listing, the winget inventory and each row's own lookups are
-    /// independent questions to independent CLIs. Run one after another, that was
-    /// tens of seconds every time the pane opened.</para>
-    ///
-    /// <para>Five rather than "as many as there are rows" because each of these is
-    /// a whole process — a node runtime for the Claude CLI, a git with its own
-    /// network round trip — and a catalog of thirty rows launching thirty of them
-    /// at once would trade a slow pane for a machine that stutters while it
-    /// opens.</para>
+    /// How many processes one listing may have running at once. Five, not one per row: each is a
+    /// whole process (a node runtime, a git round trip), and thirty at once stutter the machine.
     /// </summary>
     internal const int DefaultConcurrency = 5;
 
@@ -167,14 +147,9 @@ public sealed partial class DevToolService : IDevToolService
     /// The composition the desktop head uses: a store, and the endpoint a row
     /// reached over HTTP is written from.
     /// </summary>
-    /// <param name="mcp">This machine's MCP server, or <see langword="null"/> for
-    /// a host that has none — see <see cref="_mcp"/>.</param>
-    /// <remarks><paramref name="mcp"/> is required rather than optional, unlike
-    /// the logger beside it. Defaulted, a one-argument <c>new DevToolService(store)</c>
-    /// would be applicable to this overload and to the one above it with nothing
-    /// to choose between them, which is a CS0121 waiting for whoever writes that
-    /// line next. Required, every arity resolves to exactly one of the
-    /// three.</remarks>
+    /// <param name="mcp">This machine's MCP server, or <see langword="null"/> for a host that has none — see <see cref="_mcp"/>.</param>
+    /// <remarks><paramref name="mcp"/> is required, unlike the logger: defaulted, a one-argument
+    /// <c>new DevToolService(store)</c> would be ambiguous with the overload above (CS0121).</remarks>
     public DevToolService(ITaskStore store, IMcpEndpointSource? mcp, ILogger<DevToolService>? logger = null)
         : this(store, mcp, logger, null)
     {
@@ -257,18 +232,8 @@ public sealed partial class DevToolService : IDevToolService
     private readonly IDevToolService? _catalogOnly;
 
     /// <summary>
-    /// Forwarded from <see cref="IMcpEndpointSource.Changed"/>, and raised by
-    /// nothing else.
-    ///
-    /// <para>Everything else a listing reads is a file this pane's own buttons
-    /// write, and the pane already re-lists after each of them. The MCP endpoint
-    /// is the one input that moves without anybody pressing anything here: the
-    /// port is edited on the Settings screen and the listener binds, fails and
-    /// stops on its own.</para>
-    ///
-    /// <para>Subscribed through, not stored and replayed: with no source there is
-    /// nothing to subscribe to and the accessors are the empty pair that
-    /// <c>UnsupportedDevToolService</c> uses, so a subscriber holds nothing.</para>
+    /// Forwarded from <see cref="IMcpEndpointSource.Changed"/>, the one input that moves without a
+    /// press here, and raised by nothing else. Subscribed through; with no source the accessors are empty.
     /// </summary>
     public event Action? Changed
     {
@@ -362,16 +327,9 @@ public sealed partial class DevToolService : IDevToolService
         using var claudeLane = new SemaphoreSlim(1, 1);
         var log = new CommandLog(_runner, throttle, claudeLane, _probeTimeout);
 
-        // Every unit below starts as soon as what it reads is known, rather than
-        // after whatever happened to be written above it: the Copilot listing,
-        // the Claude listing, the .NET tool inventory, the desktop app's config
-        // and the application inventory ask five different things and none of
-        // them waits on another. Each writes to a child log of its own, the bound
-        // on processes in flight lives in the log (see RunAsync), and the children
-        // are merged back below in the order the units are declared here — the
-        // order they used to run in, one after another. So the transcript, the
-        // status line and every row read exactly as they did; only the wait is
-        // shorter.
+        // Every unit below starts as soon as what it reads is known: the five
+        // listings are independent. Each writes to a child log of its own, merged
+        // back in the order declared here, so the transcript reads in sequence.
         //
         // Both CLIs are resolved before anything is asked of either, and neither
         // being there is an ordinary answer rather than a failure. This machine may
@@ -617,16 +575,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// Every plugin row, once both CLIs' listings are in.
-    ///
-    /// <para>Not before: a Claude row may only read its Available column from a
-    /// marketplace this listing pulled, so the pulled set has to be complete
-    /// before the first row reads it.</para>
-    ///
-    /// <para>Started one after another and awaited together. The order they start
-    /// in is the order rows sharing a mirror reach its fetch, so the row that
-    /// runs the fetch — and carries it in its log — is the first of them in the
-    /// catalog, as it was when the rows ran one after another.</para>
+    /// Every plugin row, once both CLIs' listings are in, as a Claude row reads its Available column
+    /// only from a marketplace this listing pulled. Started in catalog order and awaited together,
+    /// so the first row sharing a mirror runs its fetch and carries it in its log.
     /// </summary>
     private static async Task<(DevToolInfo[] Rows, CommandLog[] Logs)> DescribePluginsAsync(
         JsonNode[] plugins,
@@ -686,19 +637,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// One unit per item, side by side, each into a child log of its own.
-    ///
-    /// <para>Started one after another in the order given and awaited together,
-    /// with the results and the logs both returned in that order. The caller
-    /// appends the logs where its place in the transcript says, so the merged
-    /// transcript reads as it did when the items ran one after another.</para>
-    ///
-    /// <para>The start order matters beyond the transcript. Each item runs
-    /// synchronously up to its first real wait before the next is started, so
-    /// where two items share one single-flight step — plugin rows sharing a
-    /// mirror's fetch — the first of them in the catalog is the one that runs it
-    /// and carries it in its log, as it was when the rows ran one after
-    /// another.</para>
+    /// One unit per item, side by side, each into a child log of its own, started in the order given
+    /// and awaited together; results and logs come back in that order, so the transcript reads in
+    /// sequence and the first item reaches a shared single-flight step first.
     /// </summary>
     private static async Task<(TResult[] Results, CommandLog[] Logs)> FanOutAsync<TItem, TResult>(
         IReadOnlyList<TItem> items,
@@ -718,17 +659,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// One catalog plugin as one row, with an answer per host it targets.
-    ///
-    /// <para>One row and not two, because the catalog entry is one entry: two rows
-    /// would mean two Remove buttons for something the catalog can only lose
-    /// once. The per-host detail lives in <see cref="DevToolInfo.HostStates" />
-    /// instead, and the row's own columns summarise it.</para>
-    ///
-    /// <para>A host that cannot be inspected contributes no state at all rather
-    /// than a state that guesses. "The Claude CLI is not on this machine" and "this
-    /// plugin is not installed in Claude" look identical once flattened to a
-    /// boolean, and only one of them is worth offering an Install for.</para>
+    /// One catalog plugin as one row — one entry, one Remove — with an answer per host it targets
+    /// in <see cref="DevToolInfo.HostStates" />. A host that cannot be inspected contributes no state
+    /// rather than a guess, so a missing CLI is not offered an Install.
     /// </summary>
     private static async Task<DevToolInfo> DescribePluginAsync(
         JsonNode plugin,
@@ -956,39 +889,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// One catalog MCP server as one row.
-    ///
-    /// <para>The <c>packageId</c> install is a global .NET tool and both hosts run
-    /// the same copy of it, so it is one state attributed to whichever hosts the
-    /// entry targets rather than one per host. What Claude adds on top is a
-    /// user-scope registration pointing at that tool, and that is the second
-    /// state.</para>
-    ///
-    /// <para>The version columns stay the .NET tool's, because that is what a
-    /// version means for an MCP server. The registration's own answer — absent,
-    /// pointing somewhere else, or owned by another scope — travels in its host
-    /// state, where it decides what the row offers without displacing the number
-    /// the columns are for.</para>
-    ///
-    /// <para>All of which is about a server that ships as a .NET tool, and the
-    /// array holds one other kind: a server registered by the command it declares,
-    /// which has no package, no published version and no install. That row reports
-    /// its command line where a version would go — the way
-    /// <see cref="DescribeClaudeRegistration" /> already lets a command stand in
-    /// for a registration's version — and keeps the no-version dash in the
-    /// available column, because there is nothing published to be behind. Nothing
-    /// is looked up for it and nothing is invented: a number here would be a claim
-    /// about a search nobody ran.</para>
-    ///
-    /// <para>And a row with no .NET tool and no command either — an entry that
-    /// declares itself <c>manual</c>, or a <c>packageId</c> entry whose mechanism
-    /// this build has never heard of — gets the no-version dash in both columns.
-    /// The dash is the marker the pane's own <c>ReportsDetection</c> and
-    /// <see cref="DevToolInfo.AvailableVersionKnown" /> already read as "there is
-    /// deliberately nothing here"; the empty string that used to arrive instead is
-    /// read by nothing, and drew a blank Installed cell opposite a dashed Available
-    /// one, which reads as a column that failed rather than one with nothing to
-    /// say.</para>
+    /// One catalog MCP server as one row. A .NET tool is one state for every targeted host, its
+    /// version columns the tool's; Claude's user-scope registration is a second state. A command
+    /// server shows its command line opposite the no-version dash; one with neither, a dash on both sides.
     /// </summary>
     private static async Task<DevToolInfo> DescribeMcpServerAsync(
         JsonNode server,
@@ -1180,9 +1083,8 @@ public sealed partial class DevToolService : IDevToolService
     private static string MechanismStatus(DevToolMcpServer server) => server.Mechanism switch
     {
         DevToolMcpMechanism.Command => "Registered by the command it declares",
-        // Not "nothing installs this", which is the arm it used to fall into and
-        // which is false about it: there is nothing to install, and there is very
-        // much something to register.
+        // Not "nothing installs this": there is nothing to install, but there is
+        // something to register.
         DevToolMcpMechanism.Http => "Registered by the URL it declares",
         _ => "Nothing here installs or registers this server"
     };
@@ -1227,34 +1129,17 @@ public sealed partial class DevToolService : IDevToolService
     private static string DeclaredTransport(JsonNode section) => GetString(section, "type").Trim();
 
     /// <summary>
-    /// One host state's available column, blanked for a row that has no published
-    /// version to be behind.
-    ///
-    /// <para>Both registration describers put the catalog's own command in that
-    /// column, and for a .NET-tool server that is the right answer: a registration
-    /// pointing at a renamed executable is fixed by a re-add, and the two columns
-    /// differing is how the row offers it. A command-registered server has no
-    /// second thing to compare against — the command <em>is</em> the entry — so
-    /// repeating it there would make <see cref="DevToolInfo.AvailableVersionKnown"/>
-    /// true about a lookup nobody performed, and the row would read as up to date
-    /// on the strength of its own command line.</para>
+    /// One host state's available column, blanked for a command-registered server, whose command
+    /// <em>is</em> the entry: repeating it there would make <see cref="DevToolInfo.AvailableVersionKnown"/>
+    /// true about a lookup nobody performed.
     /// </summary>
     private static DevToolHostState WithoutAnInventedVersion(DevToolHostState state, DevToolMcpServer server) =>
         server.Installable ? state : state with { AvailableVersion = DevToolOutput.NoVersion };
 
     /// <summary>
-    /// What one Claude MCP registration is, said in the terms the row acts on.
-    ///
-    /// <para>The command stands in for the version, because for a registration it
-    /// is the thing that can be out of date: a tool renamed in the catalog leaves a
-    /// registration pointing at an executable that no longer exists, and the fix is
-    /// a remove and a re-add rather than an upgrade.</para>
-    ///
-    /// <para>A registration in any scope but <c>user</c> is reported and left
-    /// exactly alone — it belongs to a project or to a deliberate local override,
-    /// and reaching into either from here would undo somebody's decision on a
-    /// machine-wide sweep. Saying so with matching versions is what stops the row
-    /// offering to "fix" it.</para>
+    /// What one Claude MCP registration is, in the terms the row acts on: its command stands in for
+    /// the version, as a re-add fixes a stale one. A registration at any scope but <c>user</c> is
+    /// reported with matching versions and left alone (local ADR 0012 §3).
     /// </summary>
     private static DevToolHostState DescribeClaudeRegistration(
         string serverName,
@@ -1367,17 +1252,7 @@ public sealed partial class DevToolService : IDevToolService
         _catalogOnly?.DisableAsync(key, ct) ?? ApplyAsync(key, false, ct);
 
     /// <summary>
-    /// Ticks — or unticks — the box on a row nothing can check.
-    ///
-    /// <para>Per machine, in the per-PC file, because "this laptop is signed in"
-    /// is not a fact to sync to the next one.</para>
-    ///
-    /// <para>Its own port method rather than a meaning hidden inside
-    /// <see cref="UpdateAsync"/>, which is where it lived first and could not
-    /// stay: Update is what a row offers while there is something left to do, so
-    /// ticking the box removed the only control the row had and the tick became
-    /// permanent. The state is passed in rather than toggled here for the same
-    /// reason — the checkbox already knows which way it went.</para>
+    /// Ticks — or unticks — the box on a row nothing can check, per machine in the per-PC file.
     /// </summary>
     public async Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default)
     {
@@ -1812,18 +1687,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// One row's Update, applied to every host the entry targets.
-    ///
-    /// <para>Copilot first and Claude second, matching the order the PowerShell
-    /// script this mirrors uses, so an operator watching the command log sees the
-    /// same sequence in both places. Both outcomes are reported: a plugin that
-    /// updated in Copilot and failed in Claude has to say both, because "failed" on
-    /// its own would send somebody looking for a Copilot problem that is not
-    /// there.</para>
-    ///
-    /// <para>A host the entry does not target contributes nothing at all — not a
-    /// skipped line, not a caveat. The catalog said which hosts it is for, and
-    /// narrating the ones it is not would bury the ones it is.</para>
+    /// One row's Update, applied to every host the entry targets, Copilot first as the PowerShell
+    /// script it mirrors does, with both outcomes reported. A host the entry does not target
+    /// contributes nothing, not even a skipped line.
     /// </summary>
     private async Task<DevToolActionResult> ApplyPluginAsync(JsonNode plugin, string? defaultMarketplace, CommandLog log, CancellationToken ct)
     {
@@ -2012,21 +1878,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// One MCP server row's action: the shared .NET tool, and then Claude's
-    /// registration of it.
-    ///
-    /// <para>Both halves, in that order, because the registration points at the
-    /// tool: registering before installing would name an executable that is not
-    /// there yet, and disabling in the other order would leave Claude holding a
-    /// registration for something that has just been uninstalled.</para>
-    ///
-    /// <para>Which halves run at all is the entry's mechanism. A server registered
-    /// by the command it declares has no .NET tool half: there is no package to
-    /// install, none to uninstall on a disable, and a <c>dotnet tool</c> launch
-    /// with a blank id behind it would be reported as this row's failure. So that
-    /// half is omitted rather than attempted, and a mechanism this build does not
-    /// recognise omits both — the safe reading of a mechanism nobody here knows is
-    /// the one that runs nothing.</para>
+    /// One MCP server row's action: the shared .NET tool, then Claude's registration of it, which
+    /// points at the tool. A command server has no .NET tool half, and an unrecognised mechanism
+    /// runs neither half.
     /// </summary>
     private async Task<DevToolActionResult> ApplyMcpServerAsync(JsonNode server, CommandLog log, CancellationToken ct)
     {
@@ -2103,15 +1957,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// The shared .NET tool half of one MCP server row: installed when it is
-    /// wanted and absent, updated when it is wanted and there, and uninstalled
-    /// when the machine has said it does not want it.
-    ///
-    /// <para>Its own method so that the one thing it must never do is structural
-    /// rather than remembered: it takes a <see cref="DevToolMcpServer" /> and
-    /// refuses anything but a <see cref="DevToolMcpMechanism.DotNetTool" />, so
-    /// there is no path from a command-registered entry to a <c>dotnet tool</c>
-    /// launch with a blank package id.</para>
+    /// The shared .NET tool half of one MCP server row: installed when wanted and absent, updated
+    /// when wanted and there, uninstalled when not wanted. Refuses anything but a
+    /// <see cref="DevToolMcpMechanism.DotNetTool" />, so no blank package id reaches <c>dotnet tool</c>.
     /// </summary>
     private async Task<DevToolActionResult> ApplyDotNetToolAsync(DevToolMcpServer server, bool enabled, CommandLog log, CancellationToken ct)
     {
@@ -2155,17 +2003,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// The user-scope <c>claude mcp</c> registration for one server entry.
-    ///
-    /// <para>A registration in another scope is reported and left exactly as it is,
-    /// in both directions. Somebody put a project- or local-scope server there
-    /// deliberately, and a machine-wide "make this match the catalog" quietly
-    /// replacing it would be the kind of change that is only noticed later, in a
-    /// project that has stopped working.</para>
-    ///
-    /// <para>A registration whose command no longer matches is removed and re-added
-    /// rather than edited, because the CLI offers no edit — and a stale command is
-    /// how a renamed tool leaves Claude pointing at an executable that is gone.</para>
+    /// The user-scope <c>claude mcp</c> registration for one server entry. A registration in another
+    /// scope is reported and left alone; one whose command drifted is removed and re-added, as the
+    /// CLI has no edit (local ADR 0012 §3).
     /// </summary>
     private async Task<DevToolActionResult> ApplyClaudeMcpRegistrationAsync(JsonNode server, JsonNode claude, bool enabled, CommandLog log, CancellationToken ct)
     {
@@ -2298,38 +2138,11 @@ public sealed partial class DevToolService : IDevToolService
     /// before the apply runs anything at all.
     /// </summary>
     /// <remarks>
-    /// <para><b>Every header value, not only Backlog's own token.</b> The Add-a-
-    /// tool form takes free-text headers, so <c>X-Api-Key: sk-live-…</c> is a
-    /// shape a person can put into the catalog — and it reaches the pane twice
-    /// over, joined verbatim into the paste-ready <c>--header</c> line and echoed
-    /// back in the <c>Headers:</c> block <c>claude mcp get</c> prints. A header
-    /// value is a credential by default here: this code cannot tell an API key
-    /// from a client tag, and of the two ways to be wrong, masking a tag costs a
-    /// word of legibility and showing a key costs a rotation. The URL's query
-    /// string goes in for the same reason — <c>?token=…</c> is the other place
-    /// people put one.</para>
-    ///
-    /// <para><b>And before the first recorded command, which is the half that was
-    /// wrong.</b> <see cref="CommandLog.Redact"/> takes effect from the moment it
-    /// is called, because the log masks as it records rather than when it is
-    /// read — so a value handed over after <c>claude mcp get</c> has run is a
-    /// value already written into a line the pane will render. The mint used to
-    /// happen inside <see cref="RegisterableEndpoint"/>, two commands later,
-    /// under a remark claiming it came first.</para>
-    ///
-    /// <para>A declared value still carrying <c>${</c> is not yet a secret and is
-    /// not masked as one; it is a placeholder, and masking it would blank the
-    /// very text a person needs to see to understand what their catalog says. Its
-    /// expansion is the secret, and that is seeded here when it is Backlog's own
-    /// token — which is known without expanding anything — and again in
-    /// <see cref="RegisterableEndpoint"/> for anything else the expansion
-    /// produces.</para>
+    /// Every header value and the URL's query string count as credentials, as this cannot tell a key
+    /// from a tag. Before the first command, since <see cref="CommandLog.Redact"/> masks at record time.
+    /// A <c>${…}</c> placeholder is not masked; its expansion is (here, or in <see cref="RegisterableEndpoint"/>).
     /// </remarks>
-    /// <param name="mayMint">Whether this apply is one that is allowed to create
-    /// a token: an HTTP registration somebody asked to be made. Unregistering
-    /// mints nothing, and neither does a stdio row — writing a secret to a
-    /// machine to take a registration <em>away</em> would be the plainest version
-    /// of the thing every guard in this file is about.</param>
+    /// <param name="mayMint">Whether this apply may create a token: only an HTTP registration somebody asked to be made, never an unregister or a stdio row.</param>
     private void RedactRegistrationSecrets(JsonNode claude, bool mayMint, CommandLog log)
     {
         var declaredUrl = GetString(claude, "url");
@@ -2383,22 +2196,9 @@ public sealed partial class DevToolService : IDevToolService
     /// this machine — or the sentence that says why it cannot be.
     /// </summary>
     /// <remarks>
-    /// <para>This is the one call site in the class that expands a token, and it
-    /// refuses outright for a host with no endpoint: registering there would
-    /// write a secret to a machine for a server this host does not run.</para>
-    ///
-    /// <para>The mint itself is not here. It happens in
-    /// <see cref="RedactRegistrationSecrets"/>, at the top of the apply, because
-    /// the log masks at record time and by the time this runs two commands have
-    /// already gone into it. What this adds is the other direction: whatever the
-    /// expansion <em>produced</em> is handed to the log too, so a header whose
-    /// value came out of a placeholder this file does not special-case is masked
-    /// on the <c>claude mcp add</c> line that carries it.</para>
-    ///
-    /// <para>An unresolved placeholder fails the row rather than being registered
-    /// around it. A URL still carrying <c>${</c> is not a URL, and the add would
-    /// succeed: what fails is every later call, on a machine, with nothing
-    /// pointing at why.</para>
+    /// The one place a token is expanded; refused for a host with no endpoint. Whatever the expansion
+    /// produced is handed to the log to mask (the mint is in <see cref="RedactRegistrationSecrets"/>).
+    /// An unresolved placeholder fails the row rather than registering a URL still carrying <c>${</c>.
     /// </remarks>
     private (DevToolActionResult? Failure, string Url, IReadOnlyList<KeyValuePair<string, string>> Headers, string? HeadersHelper) RegisterableEndpoint(
         string name,
@@ -2475,17 +2275,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// Everything the automated providers know about this machine, read once per
-    /// listing.
-    ///
-    /// <para>Two winget calls and one <c>code</c> call answer for every row of
-    /// their provider, which is the whole reason this exists as a batch: a
-    /// <c>--id</c> per row would be one process launch per row, and thirty
-    /// launches is a refresh people stop pressing.</para>
-    ///
-    /// <para>Absent is a normal value throughout. A machine with no winget, no VS
-    /// Code, or no network for the marketplace still lists every row it can and
-    /// says on the status line what it could not check.</para>
+    /// Everything the automated providers know about this machine, read once per listing: two winget
+    /// calls and one <c>code</c> call answer every row of their provider. Absent is a normal value; the
+    /// status line says what could not be checked.
     /// </summary>
     private sealed record ApplicationInventory(
         bool WingetPresent,
@@ -2641,11 +2433,8 @@ public sealed partial class DevToolService : IDevToolService
             return new WingetInventory(false, wingetPackages, wingetUpgrades, wingetManifests, [WingetCliMissing]);
         }
 
-        // The local source index, before either listing reads it. Both of
-        // them answer out of that index and nothing was refreshing it, so
-        // a machine whose index predated a package's new manifest reported
-        // the old version in the Available column and dropped the package
-        // out of the upgrade listing entirely.
+        // The local source index, before either listing reads it: both answer
+        // out of it, and a stale index reads a behind package as current.
         //
         // These three stay one after another: the two listings read the index
         // the update writes, and nothing says winget is safe against a reader
@@ -2854,19 +2643,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// What one declared command says about this machine.
-    ///
-    /// <para>A non-zero exit is not a failure here, it is the answer "no".
-    /// <c>git config --global pull.rebase</c> for a key nobody has set exits 1
-    /// with an empty stdout, and surfacing that as a broken row would put an error
-    /// on the screen for a setting that is simply not configured — which is
-    /// exactly what the row exists to report.</para>
-    ///
-    /// <para>An <c>expect</c> answers from the text instead, because the probes
-    /// that need it print prose rather than a version. Both version columns stay
-    /// the no-version sentinel: there is no number, and inventing one would make
-    /// the row equal to itself and read as up to date whether or not the machine
-    /// had done the thing.</para>
+    /// What one declared command says about this machine. A non-zero exit is the answer "no", not a
+    /// failure (an unset <c>git config</c> key exits 1). An <c>expect</c> answers from the text, both
+    /// version columns staying the no-version sentinel.
     /// </summary>
     private static async Task<CommandProbe> ProbeCommandAsync(
         DevToolCommandSpec spec,
@@ -2905,16 +2684,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// The row that answers its own Available column
-    /// (<see cref="DevToolApplication.Available"/>).
-    ///
-    /// <para>Both sides are read as printed rather than through the version
-    /// reader, and the available command runs even when detect failed: a service
-    /// that is not reachable is "not installed" opposite the build it should be
-    /// running, which is exactly the row that earns an Install. An available
-    /// command that fails or prints nothing leaves the column "unknown", which
-    /// the pane renders as a lookup that did not happen rather than as a row
-    /// that is current.</para>
+    /// The row that answers its own Available column (<see cref="DevToolApplication.Available"/>),
+    /// both sides read as printed. The available command runs even when detect failed; one that fails
+    /// or prints nothing leaves the column unknown.
     /// </summary>
     private static async Task<CommandProbe> ProbeDeclaredAvailableAsync(
         CommandResult detect,
@@ -3312,18 +3084,10 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// A failed install, said in a form somebody can act on.
-    ///
-    /// <para>An elevation failure gets the command spelled out beside it. There is
-    /// no <c>runas</c> path here and there will not be:
-    /// <see cref="System.Diagnostics.ProcessStartInfo.UseShellExecute"/> is false, which forbids a
-    /// verb, and an elevated second process would lose the captured stdout that is
-    /// the entire reason the pane shows a command log. So the honest answer is the
-    /// exact line to paste into an admin shell.</para>
+    /// A failed install, said in a form somebody can act on; an elevation failure gets the exact line
+    /// to paste into an admin shell, as no <c>runas</c> path keeps the captured stdout.
     /// </summary>
-    /// <param name="log">The action's own log, because the sentence is built out
-    /// of what the process printed and only the log knows what may not be
-    /// repeated out of it.</param>
+    /// <param name="log">The action's own log, which knows what may not be repeated out of what the process printed.</param>
     private static string DescribeInstallFailure(string name, DevToolCommandSpec spec, CommandResult result, CommandLog log)
     {
         var failure = log.Failure(name, result);
@@ -3352,16 +3116,10 @@ public sealed partial class DevToolService : IDevToolService
     /// <summary>
     /// What this machine's Claude desktop app is and where its config lives.
     /// </summary>
-    /// <param name="Installed">Whether the app is here at all. A config file being
-    /// present proves it; when there is none the MSIX package is asked directly,
-    /// because the classic uninstall registry returns nothing for a packaged
-    /// app.</param>
-    /// <param name="ConfigPath">The file to read and write — the one that exists,
-    /// or the one that would be created.</param>
-    /// <param name="Config">The document as it is on disk, or nothing when there
-    /// is no file. Nothing is also what an unreadable file gives, and
-    /// <paramref name="Error"/> is how the two are told apart: a write over a file
-    /// that could not be parsed would discard settings this app never owned.</param>
+    /// <param name="Installed">Whether the app is here at all: a config file proves it, else the MSIX package is asked.</param>
+    /// <param name="ConfigPath">The file to read and write — the one that exists, or the one that would be created.</param>
+    /// <param name="Config">The document as it is on disk, or <see langword="null"/> when there is none or it is
+    /// unreadable; <paramref name="Error"/> tells the two apart, so an unparsed file is never written over.</param>
     private sealed record ClaudeDesktopState(bool Installed, string ConfigPath, JsonObject? Config, string? Error);
 
     /// <inheritdoc cref="ClaudeDesktopState" />
@@ -3475,16 +3233,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// The Claude desktop app's half of one MCP server row, which is a file edit
-    /// and not a command.
-    ///
-    /// <para>The MSIX package declares no execution alias, so there is no CLI to
-    /// call, and the app's own update channel can only change a server that is
-    /// already registered. Editing the config is the entire mechanism — which
-    /// makes this the one action here whose failure mode is destroying something,
-    /// because the same file holds the person's preferences, shortcut and feature
-    /// switches. The document is read, one property is put back, and the whole of
-    /// it is written through a temp file.</para>
+    /// The Claude desktop app's half of one MCP server row, which is a file edit and not a command
+    /// (<see cref="DevToolClaudeDesktopConfig"/>): the document is read, one property put back, and the
+    /// whole written through a temp file, as it also holds the person's own settings.
     /// </summary>
     private static async Task<DevToolActionResult> ApplyClaudeDesktopRegistrationAsync(JsonNode server, bool enabled, CommandLog log, CancellationToken ct)
     {
@@ -3550,12 +3301,8 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// Writes the whole config through a temp file and moves it into place, the
-    /// way the catalog writer does — and for a sharper version of the same reason.
-    /// This file is not ours: the app may be reading it, and a serialise straight
-    /// into it truncates first, so a failure part-way through leaves a document
-    /// that is neither the old settings nor the new ones and that the app cannot
-    /// parse at startup.
+    /// Writes the whole config through a temp file and moves it into place, as the catalog writer
+    /// does: the file is not ours, and a failure part-way must not leave one the app cannot parse.
     /// </summary>
     private static async Task WriteClaudeDesktopConfigAsync(string path, JsonObject root, string name, string verb, CommandLog log, CancellationToken ct)
     {
@@ -3664,26 +3411,9 @@ public sealed partial class DevToolService : IDevToolService
     /// A <c>claude mcp</c> call, asked from the user's profile folder.
     /// </summary>
     /// <remarks>
-    /// <para>The working directory is the whole of this method. <c>claude mcp get</c>
-    /// has no scope flag: it answers about whichever scope holds the name, and
-    /// project scope is found by walking up from the current directory. This
-    /// repository's own committed <c>.mcp.json</c> declares <c>backlog</c>, so
-    /// asked from inside a worktree the CLI answers <c>Scope: Project config</c> —
-    /// and the apply, correctly, leaves a non-user-scope registration alone. The
-    /// row could then never be managed at all, on the one machine it is being
-    /// developed on.</para>
-    ///
-    /// <para>The leave-alone rule is not what changes, and must not: local ADR
-    /// 0012 §3 depends on a project's own registration being somebody's decision
-    /// rather than ours to sweep. What changes is only where the question is
-    /// asked from, so that the answer is about user scope. Every <c>claude mcp</c>
-    /// launch goes through here — <c>get</c>, <c>add</c> and <c>remove</c> — so
-    /// the read and the write cannot disagree about which scope they are talking
-    /// about.</para>
-    ///
-    /// <para>The existing <c>aspire</c> row is affected in exactly the same way,
-    /// and that is intended rather than collateral: it was reading a project-scope
-    /// answer for the same reason.</para>
+    /// <c>claude mcp get</c> has no scope flag and finds project scope by walking up from the current
+    /// directory, so asked from a worktree it would answer this repository's <c>.mcp.json</c>, which
+    /// is left alone (local ADR 0012 §3). Every <c>get</c>, <c>add</c> and <c>remove</c> goes through here.
     /// </remarks>
     private static Task<CommandResult> RunClaudeMcpAsync(string cli, IReadOnlyList<string> arguments, CommandLog log, CancellationToken ct) =>
         RunAsync(cli, arguments, log, ct, workingDirectory: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
@@ -3699,18 +3429,9 @@ public sealed partial class DevToolService : IDevToolService
         return new Dictionary<string, string>(DevToolOutput.ParseDotNetToolList(result.Output), StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>What nuget.org publishes for one MCP server package.
-    ///
-    /// <para>Searched without <c>--exact-match</c>, because the installed SDK has
-    /// no such flag: every lookup exited non-zero on an unrecognised argument and
-    /// every available version came back unknown. The exactness the flag was
-    /// there for now happens in the parser, over the whole result.</para>
-    ///
-    /// <para>A server that is not a .NET tool is answered with the no-version dash
-    /// and nothing is run. This is the one place a package id reaches
-    /// <c>dotnet tool search</c>, so it is the place that has to refuse a blank
-    /// one: searching for nothing returns the whole feed, and whatever the parser
-    /// found in it would be a version this row invented for itself.</para></summary>
+    /// <summary>What nuget.org publishes for one MCP server package. Searched without
+    /// <c>--exact-match</c>, which the installed SDK lacks; the parser matches exactly. A server that is
+    /// not a .NET tool gets the no-version dash and runs nothing, as a blank search returns the whole feed.</summary>
     private static async Task<string> GetDotNetToolAvailableVersionAsync(DevToolMcpServer server, CommandLog log, CancellationToken ct)
     {
         if (server.Mechanism is not DevToolMcpMechanism.DotNetTool)
@@ -3726,17 +3447,9 @@ public sealed partial class DevToolService : IDevToolService
             : DevToolOutput.Unknown;
     }
 
-    /// <summary>What the plugin's source publishes today, read from the plugin's
-    /// manifest through the GitHub API.
-    ///
-    /// <para>The manifest and not a release: the repository these plugins ship
-    /// from cuts no releases, so the release lookup this replaces answered
-    /// "release not found" for all of them.</para>
-    ///
-    /// <para>Repository-backed entries never reach here. They are versioned by
-    /// commit in a mirror this host manages, and a sha compared against a semver
-    /// reported an update on every check forever — see
-    /// <see cref="DescribeRepositoryStateAsync" />.</para></summary>
+    /// <summary>What the plugin's source publishes today, read from the plugin's manifest through the
+    /// GitHub API, as the source repository cuts no releases. Repository-backed entries are versioned by
+    /// commit instead (<see cref="DescribeRepositoryStateAsync" />).</summary>
     private static async Task<string> GetPluginAvailableVersionAsync(JsonNode plugin, CommandLog log, CancellationToken ct)
     {
         if (DevToolOutput.ParsePluginSource(GetString(plugin, "source")) is not { } source)
@@ -3765,20 +3478,9 @@ public sealed partial class DevToolService : IDevToolService
             : DevToolOutput.NotInstalled;
 
     /// <summary>
-    /// One repository-backed row, both of whose versions are commits in the local
-    /// mirror.
-    ///
-    /// <para>Fetched first, then read twice: the local tip and the tip that fetch
-    /// just wrote. Neither was happening. The listing asked git for the remote
-    /// HEAD without fetching and for the clone's HEAD beside it, unscoped, so the
-    /// row moved every time anything at all changed in a repository carrying
-    /// twenty plugins — which is the reported <c>copilot-app-canvases</c>
-    /// case.</para>
-    ///
-    /// <para>The scope comes from the entry's own <c>extensionsPath</c> or
-    /// <c>skillsPath</c>, the two catalog fields nothing used to read. Each names
-    /// the folder this row's artifacts are copied out of, which is exactly the
-    /// scope its version question has.</para>
+    /// One repository-backed row, both of whose versions are commits in the local mirror: fetched
+    /// first, then the local tip and the fetched tip, each scoped to the folder the entry's
+    /// <c>extensionsPath</c> or <c>skillsPath</c> names (<see cref="DevToolRefresh.Repository"/>).
     /// </summary>
     private static async Task<(DevToolHostState State, IReadOnlyList<string> Notes)> DescribeRepositoryStateAsync(
         JsonNode plugin,
@@ -3840,18 +3542,9 @@ public sealed partial class DevToolService : IDevToolService
             notes);
     }
 
-    /// <summary>One mirror fetched once per listing, whatever the outcome.
-    ///
-    /// <para>Several catalog entries share one <c>repoPath</c> — the guidelines
-    /// repository carries two of them — and fetching per row would be the same
-    /// network round trip twice, with the second one able to answer about a
-    /// different tip than the first.</para>
-    ///
-    /// <para>Once rather than at most once per row that gets there first: rows run
-    /// side by side, and a check-then-fetch would let two of them see no entry
-    /// and both start a <c>git fetch</c> against one repository's lock. The first
-    /// row to ask stores the fetch itself and every later one awaits that same
-    /// task, so the command runs once and lands in the first row's log.</para></summary>
+    /// <summary>One mirror fetched once per listing, whatever the outcome, as several entries share a
+    /// <c>repoPath</c>. The first row to ask stores the fetch task and later ones await it, so rows
+    /// running side by side never race two fetches on one repository's lock.</summary>
     private static Task<bool> FetchRepositoryAsync(string repoPath, RefreshState refreshed, CommandLog log, CancellationToken ct) =>
         refreshed.Repositories
             .GetOrAdd(repoPath, path => new Lazy<Task<bool>>(() => FetchOnceAsync(path, log, ct)))
@@ -3952,9 +3645,7 @@ public sealed partial class DevToolService : IDevToolService
         // Resolved through the abstraction's reader rather than against a
         // packageId, because that is where the rule about which property
         // identifies an entry lives: a command-registered server is addressed by
-        // its name, and a lookup that knew only about package ids told the
-        // operator its row was "no longer in the config" while the entry sat right
-        // there in the file.
+        // its name.
         if (key.StartsWith("mcp:", StringComparison.OrdinalIgnoreCase))
         {
             var id = key["mcp:".Length..];
@@ -4057,18 +3748,9 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// Which Claude CLI this machine has, or nothing when it has none.
-    ///
-    /// <para>PATH first, in the order <c>claude.cmd</c>, <c>claude.exe</c>,
-    /// <c>claude</c> — the shim before the executable before the bare name, because
-    /// that is the order a shell would resolve them in and running a different one
-    /// than the operator does would be a difference nobody could see.</para>
-    ///
-    /// <para>Then the copy the Claude desktop app ships, which it installs under
-    /// <c>%APPDATA%\Claude\claude-code\&lt;version&gt;</c> and never puts on PATH.
-    /// The newest version folder wins, and a folder whose name is not a version
-    /// sorts below every one that is rather than being skipped: it is still a
-    /// candidate, just the last one.</para>
+    /// Which Claude CLI this machine has, or <see langword="null"/>: PATH first, as a shell resolves it
+    /// (<c>claude.cmd</c>, <c>claude.exe</c>, <c>claude</c>), then the Claude desktop app's copy under
+    /// <c>%APPDATA%\Claude\claude-code\&lt;version&gt;</c>, newest first, a non-version folder last.
     /// </summary>
     private static async Task<string?> ResolveClaudeCliAsync(CommandLog log, CancellationToken ct)
     {
@@ -4105,17 +3787,10 @@ public sealed partial class DevToolService : IDevToolService
     /// One child process, its output, and every way that can fail turned into a
     /// <see cref="CommandResult"/> rather than an exception.
     /// </summary>
-    /// <param name="timeout">How long to wait once the launch holds its slot,
-    /// defaulting to the log's <see cref="CommandLog.Timeout"/> —
-    /// <see cref="ProbeTimeout"/> everywhere but a test. An install passes
-    /// <see cref="InstallTimeout"/>.</param>
-    /// <param name="encoding">How to read the redirected streams, defaulting to
-    /// UTF-8 — which is what winget writes to a pipe whatever the console code
-    /// page is, and is not what <c>wsl.exe</c> writes.</param>
-    /// <param name="workingDirectory">Where to ask from, or nothing to inherit
-    /// this process's own — which is what every launch but the <c>claude mcp</c>
-    /// ones does. See <see cref="RunClaudeMcpAsync"/> for the one question whose
-    /// answer depends on where it was asked.</param>
+    /// <param name="timeout">How long to wait once the launch holds its slot; defaults to the log's
+    /// <see cref="CommandLog.Timeout"/>, and an install passes <see cref="InstallTimeout"/>.</param>
+    /// <param name="encoding">How to read the redirected streams; defaults to UTF-8, which winget writes and <c>wsl.exe</c> does not.</param>
+    /// <param name="workingDirectory">Where to ask from, or <see langword="null"/> to inherit; see <see cref="RunClaudeMcpAsync"/>.</param>
     private static async Task<CommandResult> RunAsync(
         string fileName,
         IReadOnlyList<string> arguments,
@@ -4224,27 +3899,11 @@ public sealed partial class DevToolService : IDevToolService
     private sealed record CommandResult(int ExitCode, string Output, string Error);
 
     /// <summary>
-    /// What one call to <see cref="ListAsync" /> or one action ran, collected so
-    /// the pane can show it.
-    ///
-    /// <para>Passed from method to method by hand rather than parked in a field
-    /// or an <c>AsyncLocal</c>. Nearly everything in this class is static and
-    /// several of the callers run concurrently with each other, so an ambient
-    /// collector would be a shared mutable that no call site mentions — the
-    /// parameter is the point: a method that runs a process says so in its
-    /// signature.</para>
-    ///
-    /// <para><b>And the one exit.</b> Everything that turns what a process
-    /// printed into text a person sees is a method on this type — the recorded
-    /// output, the paste-ready command line, a synthesised step's description,
-    /// and <see cref="Failure"/>, which is the sentence a failed action reports.
-    /// That is structural rather than tidy: <see cref="Failure"/> used to be a
-    /// static beside them and returned <c>result.Error</c> verbatim into the
-    /// message the pane renders above the log, so a registration that failed
-    /// showed the token in the message and masked it in the transcript
-    /// underneath. A secret can only be kept out of all of them by one type
-    /// knowing all of them, and this is the type that owns the secrets.</para>
+    /// What one call to <see cref="ListAsync" /> or one action ran, collected so the pane can show it,
+    /// and passed by hand, so a method that runs a process says so in its signature.
     /// </summary>
+    /// <remarks>The one exit: everything that turns process output into text a person sees, the
+    /// <see cref="Failure"/> sentence included, is on this type, which owns the secrets it masks.</remarks>
     private sealed class CommandLog
     {
         /// <summary>How much of one command's output survives. A <c>git clone</c>
@@ -4297,9 +3956,8 @@ public sealed partial class DevToolService : IDevToolService
         ///
         /// <para>The Claude CLI rewrites its own state file as it starts and as it
         /// pulls a marketplace, and nothing says two of it are safe against each
-        /// other. A listing used to run one at a time and so never found out; it
-        /// still runs one <c>claude</c> at a time, while the other CLIs run beside
-        /// it under <see cref="Throttle"/>.</para>
+        /// other, so one <c>claude</c> runs at a time while the other CLIs run
+        /// beside it under <see cref="Throttle"/>.</para>
         /// </summary>
         public SemaphoreSlim? ClaudeLane { get; }
 
@@ -4307,15 +3965,9 @@ public sealed partial class DevToolService : IDevToolService
         public TimeSpan Timeout { get; }
 
         /// <summary>
-        /// A log for one unit of a listing that runs beside the others.
-        ///
-        /// <para>Its own list, so that two units recording at once neither race on
-        /// one <see cref="List{T}"/> nor interleave their commands; the listing
-        /// merges the children back with <see cref="Append"/> in the order the
-        /// units are declared, so the transcript reads exactly as it did when they
-        /// ran one after another. Everything else is shared — the runner, the
-        /// bound, and the redaction set by reference, so a value masked anywhere
-        /// is masked everywhere.</para>
+        /// A log for one unit of a listing that runs beside the others: its own list, merged back with
+        /// <see cref="Append"/> in declared order. The runner, the bound and the redaction set are shared,
+        /// so a value masked anywhere is masked everywhere.
         /// </summary>
         public CommandLog Child() => new(Runner, Throttle, ClaudeLane, Timeout, _secrets);
 
@@ -4332,17 +3984,9 @@ public sealed partial class DevToolService : IDevToolService
             }
         }
 
-        /// <summary>The values nothing this log produces may carry — a token this
-        /// app minted for the action being logged, and every header value the
-        /// entry being applied declares.
-        ///
-        /// <para>Seeded before the first command of an action is recorded, which
-        /// is the only moment that works: <see cref="Captured"/> masks at record
-        /// time, so a value told to this log afterwards is a value that was
-        /// already written down. A <see cref="HashSet{T}"/> rather than a list
-        /// because the same secret is offered from more than one place — the
-        /// declared header and its expansion — and masking it twice would only
-        /// cost passes over every line.</para></summary>
+        /// <summary>The values nothing this log produces may carry — a token this app minted for the
+        /// action, and every header value the entry declares. Seeded before the first command is
+        /// recorded, as <see cref="Captured"/> masks at record time.</summary>
         private readonly HashSet<string> _secrets;
 
         public IReadOnlyList<DevToolCommand> Commands => _commands;
@@ -4367,19 +4011,9 @@ public sealed partial class DevToolService : IDevToolService
         public void Record(string fileName, IReadOnlyList<string> arguments, CommandResult result) =>
             _commands.Add(new DevToolCommand(Describe(fileName, arguments), result.ExitCode, Captured(result)));
 
-        /// <summary>Something that happened without a process behind it: an HTTP
-        /// call, a config file rewritten in place.
-        ///
-        /// <para>Synthesised rather than left out. The pane's command log is the
-        /// only account of what a refresh or an action did, and the two steps that
-        /// are not commands — the marketplace lookup and the Claude Desktop config
-        /// merge — are precisely the two whose failure is otherwise invisible: a
-        /// column that reads "unknown" and a file that did not change.</para>
-        ///
-        /// <para>The description is masked as well as the output. It is composed
-        /// by its caller out of a path and a name, and "composed by its caller"
-        /// is exactly the property that stops being true one refactor from
-        /// now.</para></summary>
+        /// <summary>Something that happened without a process behind it — an HTTP call, a config file
+        /// rewritten in place — recorded so its failure is visible in the log. The description is
+        /// masked as well as the output.</summary>
         public void RecordStep(string description, int exitCode, string output) =>
             _commands.Add(new DevToolCommand(
                 DevToolOutput.Redact(description, _secrets),
@@ -4390,19 +4024,8 @@ public sealed partial class DevToolService : IDevToolService
         /// Why an action failed, in the words the process used, and safe to show.
         /// </summary>
         /// <remarks>
-        /// <para>On this type and not beside the other statics, because what it
-        /// returns is process output and process output is where a credential
-        /// comes back. This became a <c>DevToolActionResult.Message</c>, which
-        /// the pane renders in the status line directly above the command
-        /// log — so a failing <c>claude mcp add … --header "Authorization: Bearer
-        /// …"</c> printed the redacted line in the transcript and the unredacted
-        /// one in the sentence over it.</para>
-        ///
-        /// <para>Standard error where there is any, and standard output where
-        /// there is not: a CLI that failed quietly on stdout is still a CLI that
-        /// said why. An exit code alone is the last resort and names the thing
-        /// that failed, because "exit code 1" on its own is not a sentence
-        /// anybody can act on.</para>
+        /// On this type because process output is where a credential comes back. Standard error where
+        /// there is any, else standard output; an exit code alone is the last resort, naming what failed.
         /// </remarks>
         public string Failure(string name, CommandResult result)
         {

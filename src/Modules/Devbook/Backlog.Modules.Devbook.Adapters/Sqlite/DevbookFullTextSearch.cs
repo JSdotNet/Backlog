@@ -6,23 +6,15 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
-/// <see cref="IDevbookSearch"/> over <c>chapter_fts</c>.
-///
-/// <para><b>This is the one place local ADR 0004's ladder speaks to a user.</b>
-/// Every other consumer degrades quietly to Markdown, because browsing touches
-/// the handful of files on screen. Search cannot: reading 639 chapters per
-/// keystroke is not a slower answer, it is a hang. So a repository with no
-/// generated database gets <see cref="DevbookSearchAnswer.Unavailable"/> —
-/// carrying a sentence that names both what is missing and the command that
-/// writes it — rather than an empty list, which claims something different and
-/// untrue. <c>DevbookAtlasService</c> already refuses to fall back for the same
-/// reason, and its message is the model this one follows.</para>
-///
-/// <para>Open, ask, dispose, once per query. The generator renames a freshly
-/// built file over this one, and on Windows that fails against a handle somebody
-/// is holding, so a search box that kept a connection alive between keystrokes
-/// would block the writer rather than merely lag it.</para>
+/// <see cref="IDevbookSearch"/> over <c>chapter_fts</c>. With no database it answers
+/// <see cref="DevbookSearchAnswer.Unavailable"/> in words, never an empty list: search
+/// cannot degrade to reading the Markdown per keystroke.
+/// <para>
+/// Open, ask, dispose, once per query: on Windows a held handle would block the
+/// builder's rename of a fresh database over this one.
+/// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-source-with-no-database-is-named</remarks>
 public sealed class DevbookFullTextSearch(IDevbookFolderSource folders) : IDevbookSearch
 {
     /// <summary>The word the unavailable message is about, so the sentence reads
@@ -57,16 +49,8 @@ public sealed class DevbookFullTextSearch(IDevbookFolderSource folders) : IDevbo
     }
 
     /// <summary>
-    /// The snippet as one line.
-    ///
-    /// <para>FTS5 hands back the chapter's own bytes, which are Markdown: line
-    /// breaks, table pipes, list bullets and fence markers included. Rendering
-    /// them would be a second Markdown surface inside a result row, and leaving
-    /// them raw makes a two-line excerpt eight lines tall. Collapsing every run of
-    /// whitespace to one space is the smallest change that makes the excerpt
-    /// legible while leaving every character the author wrote in it — which
-    /// matters, because the excerpt's whole job is to show why this chapter
-    /// matched.</para>
+    /// The snippet as one line: every run of whitespace collapsed to one space, so a
+    /// Markdown excerpt stays short and keeps every character the author wrote.
     /// </summary>
     internal static string Excerpt(string? snippet)
     {

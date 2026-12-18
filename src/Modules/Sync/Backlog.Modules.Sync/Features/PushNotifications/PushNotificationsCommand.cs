@@ -17,31 +17,15 @@ namespace Backlog.Modules.Sync.Features.PushNotifications;
 public sealed record PushNotificationsCommand(OwnerScope Scope, IReadOnlyList<NotificationChange> Changes);
 
 /// <summary>
-/// Writes the batch and answers what it took. A notification held under another owner instance
-/// is not written (one writer per notification, ADR 0039 §1) and comes back in
-/// <see cref="PushNotificationsResponse.NotOwned"/> rather than refusing the batch, so one
-/// colliding id never holds the owner's other notifications back.
-/// <para>
-/// A notification that names screenshots (ADR 0039 §7) is written only once every one of them
-/// is in the attachment store under the token's owner with the size and digest it claims — the
-/// rule a capture is held to (ADR 0014). One that is not comes back in
-/// <see cref="PushNotificationsResponse.AttachmentsMissing"/> and the rest of the batch is
-/// written, so the replica never hands a viewer an image reference it cannot fetch.
-/// </para>
-/// <para>
-/// A batch that wrote anything nudges the owner's desktops (ADR 0039 §4) — after the write, so
-/// a desktop that pulls on the nudge finds what caused it. The nudge names the kind of change
-/// and nothing of it.
-/// </para>
-/// <para>
-/// Then each notification the replica reports as published now or moved state is pushed to the
-/// owner's phones (ADR 0039 §4), and nothing else is: the owner's ten-minute presence refresh
-/// re-pushes every open notification in the state already held. Best effort and bounded — a
-/// failure is logged and counted and never fails the push, once the hub has failed the rest of
-/// the batch is not sent, and the whole batch's sends share <see cref="SendBudget"/>, so a hub
-/// that is slow without failing cannot hold the owner's request past it.
-/// </para>
+/// Writes the batch and answers what it took. A change held under another owner instance comes
+/// back in <see cref="PushNotificationsResponse.NotOwned"/>, and one naming a screenshot not stored
+/// as claimed in <see cref="PushNotificationsResponse.AttachmentsMissing"/>; the rest is written.
+/// Nudging desktops and pushing to phones come after the write and are best effort: a failure is
+/// logged and counted and never fails the push, the batch stops sending once the hub has failed,
+/// and all sends share <see cref="SendBudget"/>.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
+/// <remarks>Decision: local ADR 0039 §7</remarks>
 public sealed partial class PushNotificationsCommandHandler(
     INotificationReplica replica,
     IAttachmentStore attachments,

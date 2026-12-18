@@ -11,17 +11,11 @@ namespace Backlog.Mobile.UI.Tasks;
 /// <summary>
 /// The phone's view of the owner's tasks: the task feed folded into
 /// <see cref="ITaskViewStore"/>, and the writes the phone makes through the outbox —
-/// a task added for today, and a whole task re-sent after one of its edits.
-/// <para>
-/// A projection plus a push, and never a second task store: the phone keeps no
-/// domain rules and decides nothing about a task it pulled. Whatever the replica
-/// says last is what the row says.
-/// </para>
-/// <para>
-/// One per device, a singleton, because there is one file under it and two pulls
-/// folding into it at once would each write what the other had not seen.
-/// </para>
+/// a task added for today, and a whole task re-sent after one of its edits. Never a second
+/// task store: whatever the replica says last is what the row says.
 /// </summary>
+/// <remarks>One per device, a singleton: two pulls folding into the one file at once would
+/// each write what the other had not seen.</remarks>
 public sealed class TaskViewProjection : IDisposable
 {
     private readonly ITaskViewStore _store;
@@ -148,15 +142,9 @@ public sealed class TaskViewProjection : IDisposable
     /// <summary>
     /// Pulls the feed from the saved cursor until the service says it is drained,
     /// keeping each page and the cursor after it as one write — so a pull cut short
-    /// resumes after the last page it kept.
-    /// <para>
-    /// A cursor the service will not take — not one it minted
-    /// (<c>sync.cursor_malformed</c>), or one it no longer resumes from
-    /// (<c>sync.cursor_expired</c>) — is dropped and the pull starts again from the
-    /// beginning, once. That is a phone that has been away a while, not an error
-    /// for the person: the full pull folds over the rows already kept to the same
-    /// result. Any other failure is thrown for the screen to put in words.
-    /// </para>
+    /// resumes after the last page it kept. A cursor the service will not take
+    /// (<c>sync.cursor_malformed</c>, <c>sync.cursor_expired</c>) is dropped and the pull
+    /// restarts from the beginning, once; any other failure is thrown for the screen.
     /// </summary>
     public async Task PullAsync(CancellationToken cancellationToken = default)
     {
@@ -264,31 +252,15 @@ public sealed class TaskViewProjection : IDisposable
     }
 
     /// <summary>
-    /// Edits a task already in the view and pushes the whole of it.
-    /// <para>
-    /// The replica keeps one document per task and the later <c>UpdatedAt</c>
-    /// wins whole (.devbook/arc42/adr/0005), so the phone cannot send the one
-    /// field it changed: <paramref name="edit"/> is handed the task as the view
-    /// holds it, and the document it answers with is stamped and queued entire,
-    /// as outbox kind <c>task</c> under a new entry id of its own and the
-    /// task's own id inside it. The same row is then written into the view at
-    /// once, with server stamp 0, so the screen shows the edit before any network
-    /// answers, and the replica's copy of the same write replaces it on the pull
-    /// that follows delivery.
-    /// </para>
-    /// <para>
-    /// The stamp is now, or one millisecond past the row's own when the phone's
-    /// clock is behind the device that wrote it — an edit stamped earlier than the
-    /// copy it was made from would lose to it on the replica and in this fold.
-    /// </para>
-    /// <para>
-    /// Held under the pull's gate, as an add is, so a pull cannot fold an older
-    /// copy over the edit between the queueing and the row.
-    /// </para>
+    /// Edits a task already in the view and pushes the whole of it, since the later document
+    /// wins whole (local ADR 0005): <paramref name="edit"/>'s answer is stamped, queued as
+    /// outbox kind <c>task</c> and written into the view at once with server stamp 0. Held
+    /// under the pull's gate, so a pull cannot fold an older copy over it.
     /// </summary>
-    /// <returns>The task's row as it now stands — unchanged when the edit
-    /// changed nothing and nothing was queued — or null when the view holds no
-    /// live task by that id.</returns>
+    /// <remarks>The stamp is now, or a millisecond past the row's own when the phone's clock is
+    /// behind, because an edit stamped before its source copy would lose to it.</remarks>
+    /// <returns>The task's row as it now stands (unchanged when nothing was queued), or null
+    /// when the view holds no live task by that id.</returns>
     public async Task<TaskViewRow?> EditAsync(Guid id, Func<TaskPayload, TaskPayload?> edit, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(edit);
@@ -376,12 +348,8 @@ public sealed class TaskViewProjection : IDisposable
     /// The rank a task the phone adds gets: one past the last live task the view
     /// holds, so it lands at the end of My Day — the capture sheet's "Lands in
     /// Anytime today" — on the phone and on the desktop alike, which ranks by the
-    /// same number. The first task on an empty phone is ranked 0.
-    /// <para>
-    /// The end of what the phone has pulled: a task the desktop ranked last since
-    /// that pull can share the rank, and the newer of the two then sorts first on
-    /// both sides — the same order everywhere, one place off from the end.
-    /// </para>
+    /// same number. The first task on an empty phone is ranked 0. A task the desktop ranked
+    /// last since the pull may share the rank; both sides then sort the newer first.
     /// </summary>
     private int NextOrder()
     {

@@ -3,13 +3,8 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 /// <summary>
 /// The Brain's projects and archive areas, as a finished plan reaches them (local ADR
 /// 0052 §5): whether a note a plan gathers is a project note this device's Brain can
-/// archive, and the move that archives it.
-/// <para>
-/// A port Roadmap owns and the Brain's adapter answers, as <see cref="IRoadmapBrainNotes"/>
-/// is: this context never references the Brain's. The move itself is the Brain's link
-/// writer's, which moves the file without changing a byte of it. A host with no Brain
-/// composes none, and no plan is ever offered the move.
-/// </para>
+/// archive, and the move that archives it. A port Roadmap owns and the Brain's adapter
+/// answers, so this context never references the Brain's; a host with no Brain composes none.
 /// </summary>
 public interface IRoadmapProjectNotes
 {

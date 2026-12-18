@@ -3,20 +3,12 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Chapters;
 
 /// <summary>
-/// The <c>sync</c> values a devbook folder's Markdown still states, as direction
-/// map entries — what the one-time import copies into Backlog's map
-/// (<c>IDevbookSyncDirectionStore.Import</c>) before nothing reads the field from
-/// a chapter again.
-/// <para>
-/// Only a value the rule would have honoured is taken: one of
-/// <see cref="DevbookSync.Directions"/>, on a block <see cref="DevbookSync.Place"/>
-/// allows. A misplaced one — a chapter a unit owns, a page holding only such
-/// chapters — or a misspelt one was never in force, and copying it in would put
-/// into the map what the checker failed in the file. The blocks are read the way
-/// <see cref="DevbookSyncReading"/> reads them, so a block is placed by the same
-/// type, depth and index flag either way.
-/// </para>
+/// The <c>sync</c> values a devbook folder's Markdown still states, as direction map
+/// entries for the one-time import (<c>IDevbookSyncDirectionStore.Import</c>). Only one
+/// of <see cref="DevbookSync.Directions"/> on a block <see cref="DevbookSync.Place"/> allows
+/// is taken, placed as <see cref="DevbookSyncReading"/> places it.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#sync-unit</remarks>
 public static class DevbookSyncMarkdownImport
 {
     /// <summary>Every allowed statement in the folder, by address, in file and

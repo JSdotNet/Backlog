@@ -6,21 +6,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What a feature's maturity looks like, wherever it is drawn.
+/// What a feature's maturity looks like, wherever it is drawn: the one place that turns
+/// <see cref="AppFeatureStatus"/> into what the badge renders, so the settings screen and
+/// the app chrome cannot drift.
 /// <para>
-/// A status is shown in two places — the settings screen, where it qualifies the
-/// switch, and the app chrome, where it qualifies the feature you are about to
-/// use — and they are the same fact about the same feature. This is the one
-/// place that turns <see cref="AppFeatureStatus"/> into what the badge renders,
-/// so the two cannot drift the way the knowledge status pill and its select once
-/// did before <c>DevbookStatusBadge</c> was written for the same reason.
-/// </para>
-/// <para>
-/// It lives here rather than in the component library because the library is
-/// kept renderable in the storybook with no application behind it, and an
-/// <c>AppFeatureStatus</c> parameter would put the shared kernel behind every
-/// badge. <c>FeatureStatusBadge</c> therefore takes a slug, and this is where the
-/// slug comes from.
+/// Not in the component library: the storybook renders it with no application behind it,
+/// so <c>FeatureStatusBadge</c> takes a slug and this is where the slug comes from.
 /// </para>
 /// </summary>
 public static class AppFeatureStatusBadge
@@ -53,20 +44,12 @@ public static class AppFeatureStatusBadge
     };
 
     /// <summary>The slug for a feature the app is about to draw an entry point
-    /// for — empty unless the feature is both switched on and unfinished.
+    /// for — empty unless the feature is both switched on and unfinished, since a feature
+    /// that is off has no entry point to qualify.
     ///
-    /// <para>The enabled half of that is the point of the whole indicator: the
-    /// settings screen shows a status whether or not the switch is on, because
-    /// it is describing the switch. Everywhere else is describing something you
-    /// can actually reach, and a feature that is off is not reachable. Asked
-    /// here rather than at each of the seven entry points, because seven copies
-    /// of an <c>&amp;&amp;</c> is seven chances to leave one out.</para>
-    ///
-    /// <para>An unknown key returns empty rather than throwing. The catalog and
-    /// the call sites are the same assembly and a typo is a compile-time
-    /// constant away from impossible, but a missing badge is the right failure
-    /// for a decoration: <see cref="IAppFeatureSettings.IsEnabled"/> already
-    /// throws for an unknown key, and it is the one that matters.</para></summary>
+    /// <para>An unknown key returns empty rather than throwing: a missing badge is the right
+    /// failure for a decoration, and <see cref="IAppFeatureSettings.IsEnabled"/> already
+    /// throws for one.</para></summary>
     public static string SlugFor(
         IReadOnlyList<AppFeatureDefinition> catalog,
         IAppFeatureSettings settings,

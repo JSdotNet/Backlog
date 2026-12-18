@@ -16,9 +16,8 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <param name="Workspace">The authored workspace the view is read from.</param>
 /// <param name="ModelView">The view in that workspace's model.</param>
 /// <param name="SectionIndex">The heading it is drawn under, by its position among
-/// the chapter's headings in <see cref="MarkdownChapters.Split"/> order — the position
-/// the read view hands its per-heading hook, which is how the embed finds its place,
-/// and what keeps two headings of one title apart.</param>
+/// the chapter's headings in <see cref="MarkdownChapters.Split"/> order, which keeps
+/// two headings of one title apart.</param>
 /// <param name="SectionTitle">That heading's text, as <see cref="MarkdownChapters"/>
 /// spells it.</param>
 /// <param name="SectionLevel">That heading's level.</param>
@@ -49,20 +48,11 @@ public sealed record C4ChapterEmbed(
 
 /// <summary>
 /// Which C4 views an arc42 chapter documents, where in the chapter each one belongs,
-/// and how each differs from the C4 fence the chapter draws there.
-/// <para>
-/// Read off the same two authored statements everything else reads:
-/// <c>_c4/references.json</c> says which chapter and section a view documents, and
-/// the chapter's own text says what its fence draws. Nothing is stored. The chapter
-/// stays canonical — this only says where the model and the chapter part ways, by
-/// element name, and never edits either.
-/// </para>
-/// <para>
-/// A model drawn from the chapters' own fences is left out. Its views <em>are</em>
-/// those fences, so embedding one would draw the fence twice and compare it with
-/// itself.
-/// </para>
+/// and how each differs, by element name, from the C4 fence the chapter draws there.
+/// Read from <c>_c4/references.json</c> and the chapter text; nothing is stored or edited.
+/// A model drawn from the chapters' own fences is left out: it would compare a fence with itself.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-records-and-chapters-show-where-they-land-in-the-model</remarks>
 public static class C4ChapterViews
 {
     /// <summary>

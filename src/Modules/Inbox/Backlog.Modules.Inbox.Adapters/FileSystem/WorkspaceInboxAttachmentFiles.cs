@@ -7,19 +7,9 @@ namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
 /// Answers the Inbox's <see cref="IInboxAttachmentFiles"/> port on disk:
-/// <c>&lt;workspace&gt;/_inbox/attachments/&lt;item id&gt;/&lt;file name&gt;</c>.
-/// <para>
-/// Under the workspace's inbox folder because that folder is one the app owns
-/// (<c>WorkspaceSettingsStore.OwnedRootFolders</c>): moving the workspace carries
-/// the files with it, and a backup of the root holds them. The inbox folder is
-/// read per call, for the reason <c>RootedSqliteInboxRepository</c> reads its root
-/// per call — the workspace can move while the app runs.
-/// </para>
-/// <para>
-/// Every path this adapter is handed back is one it made, so the checks here are
-/// against a bug rather than a person: a file name with a directory in it, or a
-/// path outside the attachments folder, is refused rather than followed.
-/// </para>
+/// <c>&lt;workspace&gt;/_inbox/attachments/&lt;item id&gt;/&lt;file name&gt;</c>, a folder the app owns
+/// (<c>WorkspaceSettingsStore.OwnedRootFolders</c>), read per call since the workspace can move while the app runs.
+/// A file name with a directory in it, or a path outside the attachments folder, is refused as a bug.
 /// </summary>
 public sealed class WorkspaceInboxAttachmentFiles(Func<string> inboxDirectory) : IInboxAttachmentFiles
 {
@@ -53,7 +43,7 @@ public sealed class WorkspaceInboxAttachmentFiles(Func<string> inboxDirectory) :
 
         // Written beside the target and moved over it, so a reader — the pane
         // drawing a thumbnail, the person opening the folder — never sees half a
-        // file, and a crash mid-write leaves the old one or none.
+        // file, and a crash mid-write leaves the earlier one or none.
         var partial = path + ".partial";
 
         try

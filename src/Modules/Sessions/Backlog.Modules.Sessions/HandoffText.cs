@@ -3,26 +3,15 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// The gate's handoff laid out for a phone: a line that opens a paragraph, or a line of it,
-/// with a label the flow-runner writes — <c>Acceptance criteria:</c>, <c>Criteria:</c>,
-/// <c>What to check:</c>, <c>Evidence:</c> or <c>Open:</c> — starts a block that becomes the
-/// label in bold and a list of its <c>;</c>-separated clauses, one a line
-/// (<c>.devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</c>).
-/// <para>
-/// The criteria and what to check are a checklist the reviewer reads against; the evidence
-/// and its open points are plain bullets, because an empty box would read as "not done". An
-/// <c>Open:</c> inside the evidence, after a sentence's end, is lifted out into its own list.
-/// Each clause loses one closing full stop, so the items of a list end alike.
-/// </para>
-/// <para>
-/// The labels are written ad hoc, so it changes only what it recognises: a <c>;</c> inside
-/// parentheses, brackets, emphasis, a code span, an autolink or a bare address does not
-/// split; a paragraph without a labelled line, one already written as a list, and anything
-/// in a fenced block are left byte for byte as they were — so a handoff it already laid out
-/// is unchanged. It is a presentation of the text only: the run file keeps the handoff as the
-/// gate passed it.
-/// </para>
+/// The gate's handoff laid out for a phone; the run file keeps it as passed. One of
+/// <see cref="Labels"/> opening a paragraph, or a line of it, starts a block that becomes the
+/// label in bold and a list of its <c>;</c>-separated clauses, one a line.
+/// Criteria and what to check become a checklist; evidence and open points plain bullets,
+/// since an empty box would read as "not done". An <c>Open:</c> inside the evidence is
+/// lifted into its own list, and each clause loses one closing full stop. A <c>;</c> inside
+/// brackets, emphasis, code or an address does not split.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</remarks>
 internal static class HandoffText
 {
     private const string OpenLabel = "Open";

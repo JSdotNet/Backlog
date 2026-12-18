@@ -8,30 +8,15 @@ using Windows.ApplicationModel.Activation;
 namespace Backlog.Desktop.Services;
 
 /// <summary>
-/// Where a <c>backlog://</c> activation of the desktop head goes (local ADR 0043 §7).
-/// The packaged build registers the protocol in <c>Package.appxmanifest</c>; Windows
-/// then starts a new process for every link opened. That process asks, before the app
-/// is built, whether an instance is already running: when one is, the activation is
-/// redirected to it and this process ends; when none is, this instance is the one later
-/// links are redirected to, and its own link waits for the main window.
-/// <list type="bullet">
-/// <item>A plain launch is redirected too (local ADR 0043 §5): closing the main window
-/// keeps the app running in the tray, so a launch from Start brings that hidden window
-/// back rather than starting a second app that competes for the MCP port.</item>
-/// <item>A start by the sign-in startup task opens with the main window hidden
-/// (<see cref="StartedAtSignIn"/>), and one that finds the app already running ends
-/// quietly.</item>
-/// <item>Any other activation — a notification press that starts the process — is
-/// left as it was.</item>
-/// <item>An unpackaged (Debug) build registers no protocol, but reads a
-/// <c>backlog://window/…</c> argument on its command line the same way, so a worktree's
-/// build can be tried without installing a package. Its instance key carries the
-/// folder it runs from, so a link never lands in another worktree's app.</item>
-/// </list>
-/// Static, because it runs in the head's <c>Program.Main</c>, ahead of the container:
-/// it holds what arrives until <see cref="Attach"/> hands it to
-/// <see cref="BacklogLinkActivation"/>.
+/// Where a <c>backlog://</c> activation of the desktop head goes: to the instance already
+/// running when there is one, this process then ending; otherwise this instance becomes the
+/// one later links go to, and its own link waits for the main window. A plain launch is
+/// redirected too, a sign-in start opens hidden (<see cref="StartedAtSignIn"/>), and any
+/// other activation is left as it was.
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §5 and §7. Static: it runs in <c>Program.Main</c> ahead of
+/// the container, until <see cref="Attach"/> hands over to <see cref="BacklogLinkActivation"/>.
+/// An unpackaged build reads the link off its command line, keyed by its folder per worktree.</remarks>
 internal static class BacklogLinkInstance
 {
     private static readonly TimeSpan RedirectTimeout = TimeSpan.FromSeconds(10);

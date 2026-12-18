@@ -10,16 +10,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// The Brain card on Settings › Storage (local ADR 0026,
-/// <c>.devbook/domain/brain/features.md#brain-folder-setup</c>): the folder,
-/// what it holds, and <b>Create conventions</b>.
+/// The Brain card on Settings › Storage: the folder, what it holds, and
+/// <b>Create conventions</b>.
 /// <para>
-/// A partial of its own because the card's state is self-contained and the
-/// page's file is long enough already. The three collaborators are read off the
-/// service provider rather than injected, the way the backup worker is: a host
+/// The three collaborators are read off the service provider rather than injected: a host
 /// that composes no Brain setting still renders the page, and draws no card.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#brain-folder-setup; local ADR 0026</remarks>
 public partial class StorageSettingsPage
 {
     private IBrainSettings? _brainSettings;

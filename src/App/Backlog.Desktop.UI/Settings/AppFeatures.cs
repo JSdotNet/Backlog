@@ -18,36 +18,15 @@ using Backlog.SharedKernel;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What features the app has, what they are called, and how they are described.
-/// <para>
-/// This is product copy rendered by one screen, so it lives with that screen
-/// rather than in the shared kernel: nothing else in the solution needs to read
-/// a feature's display name, and a catalog in the kernel would make every module
-/// recompile for a wording change. What the modules do need — the keys — sits
-/// with whatever owns each feature, and is only gathered here.
-/// </para>
-/// <para>
-/// The keys declared on this class are the ones the Shell alone gates on. A key
-/// any context also reads is that context's, and is referenced from there.
-/// </para>
-/// <para>
-/// The catalog is also where a feature's <see cref="AppFeatureStatus"/> is
-/// authored. Deliberately here and nowhere else: the status is a claim about how
-/// finished something is, which is a judgement rather than something the code
-/// can work out about itself, and keeping every such judgement on one screen of
-/// one file is what makes it possible for a script to later write them from the
-/// matching <c>.domain</c> chapters. A feature that says nothing is
-/// <see cref="AppFeatureStatus.Released"/>, so the list stays quiet about the
-/// ordinary case.
-/// </para>
-/// <para>
-/// A key moves with the context that owns it and keeps its string: the pull
-/// requests key moved from <c>SessionFeatures</c> to
-/// <see cref="RepositoriesFeatures"/> when Repositories took over
-/// pull-request state (local ADR 0042), its string <c>"pull-requests"</c> unchanged,
-/// so nobody's settings file forgot what they had switched off.
-/// </para>
+/// What features the app has, what they are called, how they are described, and each one's
+/// <see cref="AppFeatureStatus"/> (none means <see cref="AppFeatureStatus.Released"/>). The keys
+/// declared here are the ones the Shell alone gates on; a key a context reads is that context's,
+/// gathered here.
 /// </summary>
+/// <remarks>
+/// Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement. Product copy for one
+/// screen, so it lives here, not in the shared kernel, where a wording change would recompile every module.
+/// </remarks>
 public static class AppFeatures
 {
     /// <summary>The AI usage report on the settings screen.</summary>

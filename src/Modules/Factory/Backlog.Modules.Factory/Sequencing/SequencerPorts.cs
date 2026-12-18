@@ -101,10 +101,8 @@ public sealed record StandInRequest(
     string? TargetBranch,
     IReadOnlyCollection<string> ChangedPaths);
 
-/// <summary>
-/// The stand-in reviewer's answer (local ADR 0081 §5): a reviewer on another provider than the
-/// builder's, and the draft pull request's checks.
-/// </summary>
+/// <summary>The stand-in reviewer's answer: a reviewer on another provider than the builder's,
+/// and the draft pull request's checks (local ADR 0081 §5).</summary>
 /// <param name="Approved">Whether the reviewer approves the change against the entry, its spec
 /// and its chapters.</param>
 /// <param name="Provider">The reviewer's provider.</param>

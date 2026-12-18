@@ -18,78 +18,14 @@ namespace Backlog.Modules.Inbox.Features.ReceiveCapture;
 public sealed record ReceiveCaptureCommand(InboxCaptureDto Capture);
 
 /// <summary>
-/// Decides what an arriving capture means to this machine, by id and by
-/// status. Written for the replica's captures; a feed's take the same path
-/// with the same answers, and the replica-only cases simply never arise for
-/// them because a feed sends no tombstones.
-/// <para>
-/// Four of the outcomes are the four combinations of "known here" and "withdrawn
-/// there"; the fifth, <see cref="InboxIntakeOutcome.Updated"/>, is a known one
-/// that changed. An unknown live capture becomes an item with the capture's own id.
-/// A known one arriving live again is a replay or an echo and changes nothing
-/// — unless it is the phone's later rewording of an item still open here, whose
-/// title and body the item takes (<see cref="InboxItem.ApplyCaptureEdit"/>).
-/// A tombstone for an item still open here — unprocessed or deferred — is the
-/// phone saying it dismissed the thought, or another desktop saying it dealt
-/// with it, and the item is archived to match; <em>without</em> the outbox
-/// flag, because the replica already holds the tombstone this desktop would
-/// otherwise push. A tombstone for an item this desktop already routed or
-/// archived is its own acknowledgement coming back round, and a tombstone for
-/// an id it has never seen is nothing to act on.
-/// </para>
-/// <para>
-/// One exception to the tombstone that archives an open item: the item is open
-/// because the reader undid the decision whose acknowledgement this is. The
-/// replica keeps that tombstone and a later pull delivers it again, so a
-/// tombstone stamped at or before <see cref="InboxItem.RestoredAt"/> changes
-/// nothing; one stamped after it still archives
-/// (<see cref="InboxItem.IsRestoredSince"/>).
-/// </para>
-/// <para>
-/// Never a failed <see cref="Result"/>, and never a throw. The caller is the
-/// sync client, and an error here would be an error it cannot correct; every
-/// case has a right answer, so every case answers. That includes a live
-/// capture with no title — the push endpoint validates nothing — which is
-/// ignored rather than handed to the aggregate to refuse.
-/// </para>
-/// <para>
-/// A new item takes the capture's person as its <see cref="InboxSource.Person"/>,
-/// stored with its <c>@</c>, and the capture's tags through
-/// <see cref="InboxItem.SetTags"/> — bare and de-duplicated. A tag that reads as
-/// a person (<c>@bob</c>, <c>#@bob</c>) is refused as a tag, the way the aggregate
-/// refuses it everywhere; here that means dropped rather than thrown, so the
-/// capture still lands, and the person arrives through its own field or not at
-/// all.
-/// </para>
-/// <para>
-/// <b>Files.</b> A capture that names attachments (local ADR 0014) becomes an
-/// item that carries them. The metadata is recorded and the item saved
-/// <em>before</em> any byte is fetched, so the item is in the inbox whatever
-/// the fetches do; each file is then fetched into the item's folder and the
-/// item saved again with what happened. A file that could not be fetched is
-/// recorded on the item with its reason — see
-/// <see cref="InboxAttachmentDownloads"/> — and the outcome is still
-/// <see cref="InboxIntakeOutcome.Received"/>: the capture landed, and a page
-/// pull that failed over one file would stall every capture behind it.
-/// </para>
-/// <para>
-/// A known item arriving again records any file it did not have yet and
-/// fetches only the files never tried. A file that failed waits for a person to
-/// press Retry rather than being fetched on every replay: the likeliest reason
-/// it failed is that the blob is gone, and asking again each cycle would only
-/// repeat the answer. A replay therefore downloads nothing twice.
-/// </para>
-/// <para>
-/// Both attachment ports are optional. A head composed without them records
-/// the files by name and fetches nothing, which is the honest answer on a
-/// machine with nowhere to fetch from. The logger a failed fetch is reported
-/// to is optional too; without one the failure is only on the row.
-/// </para>
-/// <para>
-/// A capture that states its content kind keeps it rather than being read by
-/// <see cref="ContentKindDetector"/>, and one that names a list is filed there.
-/// Both are an import manifest's facts (local ADR 0017).
-/// </para>
+/// Decides what an arriving capture means to this machine, by id and by status
+/// (.devbook/domain/inbox/features.md#incoming-queue); a feed's captures take the same path. A tombstone for an
+/// item reopened at or after its stamp changes nothing (<see cref="InboxItem.IsRestoredSince"/>).
+/// Never a failed <see cref="Result"/> and never a throw: the sync client could not correct it, so a live capture
+/// with no title is ignored. Person and tags land through <see cref="InboxItem.SetTags"/>, a person among the tags dropped
+/// (.devbook/domain/inbox/domain.invariants.md#invariant-a-person-among-capture-tags-is-refused). Files: the item is saved
+/// before any byte is fetched, and a failed file waits for Retry (.devbook/domain/inbox/requirements.md#capture-attachments).
+/// Both attachment ports and the logger are optional. A stated content kind and list are an import manifest's facts (local ADR 0017).
 /// </summary>
 public sealed class ReceiveCaptureCommandHandler(
     IInboxItemRepository items,

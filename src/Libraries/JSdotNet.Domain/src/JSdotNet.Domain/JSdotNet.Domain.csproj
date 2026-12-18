@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The domain building blocks (local ADR 0079): the entity and aggregate bases,
+    The domain building blocks: the entity and aggregate bases,
     and the named rules. It depends on JSdotNet.Results alone, whose Result a rule
     answers with, so any application can take it. Packable, but not published yet:
     moving this folder to JSdotNet/app-defaults and publishing it is a later plan.

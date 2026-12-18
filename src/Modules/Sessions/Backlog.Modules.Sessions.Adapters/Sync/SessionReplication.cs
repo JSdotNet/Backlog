@@ -10,19 +10,9 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 /// The Sessions context's half of the session exchange (local ADR 0078): which of this
 /// machine's sessions go, the record each goes as, and where the pulled records are kept.
 /// Sync's exchange batches what this answers, keeps the watermark and the cursor, and logs
-/// what moved.
-/// <para>
-/// <strong>Only local records are pushed, and that is a rule about who may write rather than
-/// a tidiness.</strong> .devbook/arc42/adr/0005 §Session records makes session records
-/// single-writer: a session ran on one machine, only that machine holds the evidence, and the
-/// service accepts a record only from the machine it names. This device reads its sessions
-/// through the same merged port every screen does, so the filter on
-/// <see cref="AgentSessionOrigin.Local"/> is what stops it re-publishing another machine's
-/// records under its own id — which would attach somebody else's work to this box and,
-/// because the watermark would then advance on the replicated stamps, do it again on every
-/// cycle for ever.
-/// </para>
+/// what moved. Only this machine's own records are pushed.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-only-the-gathering-environment-writes-a-session-record</remarks>
 public sealed class SessionReplication : ISessionReplication
 {
     /// <summary>
@@ -51,16 +41,8 @@ public sealed class SessionReplication : ISessionReplication
     /// <param name="replica">Where the pulled records are kept.</param>
     /// <param name="agentActivity">
     /// Where the runs and waits a record carries come from, or null on a head that
-    /// composed no activity source — which then pushes null in both lists, the
-    /// record every push carried before the two fields existed.
-    /// <para>
-    /// This is the merged port every screen reads, not the local reader alone, and
-    /// that is acceptable only because the push filters what it answers on
-    /// <see cref="AgentSessionActivity.Origin"/>: the merged port includes what
-    /// other machines reported, and a record that arrived over the wire must not
-    /// go back out under this machine's id. The filter is the same rule the
-    /// session filter enforces, applied to the second list.
-    /// </para>
+    /// composed no activity source, which then pushes null in both lists. The merged
+    /// port, so the push filters it on <see cref="AgentSessionActivity.Origin"/>.
     /// </param>
     public SessionReplication(
         IAgentSessionSource sessions,
@@ -80,22 +62,10 @@ public sealed class SessionReplication : ISessionReplication
 
     /// <summary>
     /// This machine's own sessions that moved after the watermark, as records, oldest activity
-    /// first.
-    /// <para>
-    /// The catalog is read <see cref="AgentSessionQuery.Since"/> the watermark rather
-    /// than in the inventory's newest-per-agent shape. That shape is a cap, and a
-    /// push selecting from a capped list ships at most a hundred sessions per agent
-    /// however many moved — the hundred-and-first this machine ran since the last
-    /// cycle would never leave it, and no other machine's count would be right. The
-    /// horizon reading is everything past the watermark, and the strict filter below
-    /// still decides the edge; the source's inclusive one is a superset of it.
-    /// </para>
-    /// <para>
-    /// The activity read happens once per push, when something is pending, from a
-    /// horizon that never clips a pending session — see <see cref="ActivityFor"/>
-    /// for why the horizon has to be that early and what each cycle then costs.
-    /// </para>
+    /// first. Read <see cref="AgentSessionQuery.Since"/> the watermark, which is never
+    /// capped, so every session that moved goes; the strict filter below decides the edge.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-reading-since-a-horizon-is-never-capped-by-the-session-limit</remarks>
     public async Task<IReadOnlyList<OutgoingSessionRecord>> ListChangedSinceAsync(
         DateTimeOffset watermark,
         CancellationToken cancellationToken = default)
@@ -147,45 +117,12 @@ public sealed class SessionReplication : ISessionReplication
         OnlyTheGatheringEnvironmentWritesASessionRecord.Check(origin);
 
     /// <summary>
-    /// This machine's own activity for the sessions about to go, keyed the way a
-    /// session is identified — the agent and the id together, never the id alone
-    /// (<c>.devbook/domain/sessions/domain.session-log.md#session-identity</c>). Empty on a head with
-    /// no activity source.
-    /// <para>
-    /// <strong>Only local records, and this is where that is enforced for the
-    /// second list.</strong> The port is the merged one, so it answers with what
-    /// other machines reported as well; a replicated record matched to a local
-    /// session by id would go out again under this machine's token, attributed to
-    /// this box. The session filter above stops that for rows; this stops it for
-    /// the intervals on them.
-    /// </para>
-    /// <para>
-    /// <strong>The horizon must never clip a pending session, because a record
-    /// carries the session's whole activity every time it goes.</strong> The
-    /// replica keeps one record per session — a later push replaces the earlier
-    /// one whole — and the reading device clips to its own window on arrival, so
-    /// a record that went out with less than everything would overwrite one that
-    /// had more. The failure is the quiet kind: a session with no recorded start
-    /// pending alone in a cycle, measured from its own last activity, has every
-    /// run ending before that instant clipped away and its transcript skipped on
-    /// mtime, so it goes out with null in both lists and downgrades a record that
-    /// carried intervals to "no record". So the horizon is the earliest recorded
-    /// start among the pending sessions, and the beginning of time where any of
-    /// them recorded none — the sources compare against the horizon and never do
-    /// arithmetic on it, so <see cref="DateTimeOffset.MinValue"/> is a safe
-    /// floor rather than an overflow waiting to happen.
-    /// </para>
-    /// <para>
-    /// What that costs, honestly: a long-lived or start-less session pins the
-    /// horizon far back for every cycle it stays pending, and the local source
-    /// then probes every transcript whose mtime is inside that window — a
-    /// <c>File.Exists</c> and a JSON read of the cache entry per unchanged file,
-    /// a parse only for one that moved. That is the same cost Insights already
-    /// pays per refresh over its twenty-six-week horizon, and the alternative — a
-    /// horizon that occasionally sends less than the whole record — is a wrong
-    /// number on another machine's screen rather than a slower cycle on this one.
-    /// </para>
+    /// This machine's own activity for the sessions about to go, keyed by agent and id together;
+    /// empty on a head with no activity source. The horizon is the earliest recorded start among
+    /// the pending sessions, or <see cref="DateTimeOffset.MinValue"/> where one has none: a later
+    /// push replaces the record whole, so a clipped one would overwrite intervals with "no record".
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#session-identity</remarks>
     private async Task<Dictionary<(AgentSessionKind Kind, string Id), AgentSessionActivity>> ActivityFor(
         IReadOnlyList<AgentSession> pending,
         CancellationToken cancellationToken)

@@ -5,19 +5,12 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Plans.Services;
 
 /// <summary>
-/// Where an import places an item's window (ADR 0013, ruling 4, as amended by local ADR
-/// 0019). Plain arithmetic over the dates the plan already holds, the effort the tasks
-/// registered, the pace the reader set and the week they work — nothing is estimated
-/// here.
-/// <para>
-/// The start is never read from the document: it is the day after the latest end
-/// among the item's predecessors, or today — moved to the next worked day when it is
-/// not one. The end is the entry's <c>due:</c> when it wrote one; otherwise it is the day
-/// the hours the gathered effort needs at the velocity run out, counted through the
-/// working week (<see cref="EffortWindow"/>), and one working week of hours when nothing
-/// estimated was gathered.
-/// </para>
+/// Where an import places an item's window: plain arithmetic over the dates the plan
+/// holds, the effort the tasks registered, the reader's pace and working week — nothing
+/// is estimated here. The end is the <c>due:</c>, else where the effort runs out
+/// (<see cref="EffortWindow"/>).
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time</remarks>
 public static class ImportedPlanPlacement
 {
     /// <summary>The day after the latest of <paramref name="predecessorEnds"/>, or
@@ -29,14 +22,9 @@ public static class ImportedPlanPlacement
         RoadmapProjection.StartAfter(predecessorEnds, today);
 
     /// <summary>
-    /// The window from <paramref name="start"/>, and the rule that placed it.
-    /// <para>
-    /// The window starts on the first worked day on or after <paramref name="start"/>
-    /// (local ADR 0019, §1). A <paramref name="due"/> before that makes a one-day window
-    /// on the due date: the person's date is kept, and the plan reports the
-    /// contradiction with the predecessor the way it reports any other. Reported, never
-    /// corrected.
-    /// </para>
+    /// The window from the first worked day on or after <paramref name="start"/>
+    /// (local ADR 0019 §1), and the rule that placed it. A <paramref name="due"/> before that
+    /// gives a one-day window on the due date; the plan reports the contradiction, never corrects it.
     /// </summary>
     /// <param name="gatheredEffort">The story points the plan's tasks registered;
     /// zero when nothing estimated was gathered.</param>

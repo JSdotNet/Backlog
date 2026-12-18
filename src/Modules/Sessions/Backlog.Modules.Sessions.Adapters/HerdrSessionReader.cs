@@ -139,33 +139,13 @@ internal sealed class HcProcess : IHcCommand
 }
 
 /// <summary>
-/// The Claude Code sessions herdr runs on this machine, and what herdr says each is doing.
-/// <para>
-/// herdr's agents come from <c>hc ls --json</c>: a live terminal whose program reported
-/// itself as <c>claude-code</c> and a status word. <c>working</c> reads
-/// <see cref="HerdrAgentState.Working"/>, <c>blocked</c>
-/// <see cref="HerdrAgentState.Waiting"/>, and <c>idle</c> or <c>done</c>
-/// <see cref="HerdrAgentState.Idle"/>; any other word — <c>error</c>, or none yet — is no
-/// state, and the terminal is left out.
-/// </para>
-/// <para>
-/// <b>Keyed by transcript id, which herdr does not know.</b> No row of <c>hc ls</c> names
-/// the Claude session (<c>plugins/backlog-herdr/docs/rehearsal.md</c>, "Terminal to
-/// transcript"). <c>hc get</c> names the program in the terminal's foreground and its
-/// process id, and Claude Code's live marker for that process,
-/// <c>~/.claude/sessions/&lt;pid&gt;.json</c>, names its session — or the same marker under the
-/// config folder of the Claude account herdr started it under (<see cref="HerdrClaudeFolders"/>),
-/// each folder a reading is given asked in turn. That process id is
-/// remembered per terminal while the process runs and its marker is still there, so a
-/// steady reading costs one <c>hc ls</c>; a terminal whose Claude restarted has a new
-/// process and is asked again. One reading spends at most five seconds on <c>hc get</c>.
-/// </para>
-/// <para>
-/// A machine without herdr — no <c>hc</c>, or no herdr-core server — answers no agents and
-/// no error. Only output that is not the JSON herdr writes is let out, for the source to
-/// name the reader unreadable.
-/// </para>
+/// The Claude Code sessions herdr runs on this machine, keyed by transcript id, and what herdr
+/// says each is doing. A terminal whose status word names no <see cref="HerdrAgentState"/> is
+/// left out. A machine without herdr answers no agents and no error; output that is not herdr's
+/// JSON throws, for the source to name the reader unreadable. The process id is remembered per
+/// terminal while its marker stands, so a steady reading costs one <c>hc ls</c>.
 /// </summary>
+/// <remarks>Adapter: .devbook/arc42/05-building-block-view.md#sessions-adapters</remarks>
 internal sealed class HerdrSessionReader
 {
     private const string ClaudeCode = "claude-code";

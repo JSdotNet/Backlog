@@ -1,11 +1,8 @@
 
 namespace Backlog.Modules.Notifications.Abstractions;
 
-/// <summary>
-/// Where one notification stands, as a publisher that polls reads it: who raised it, what it is
-/// about, its state, the reason it was closed with, and its accepted answer. Never its content —
-/// a publisher already holds what it wrote.
-/// </summary>
+/// <summary>Where one notification stands, as a publisher that polls reads it; never its content,
+/// which the publisher already holds.</summary>
 /// <param name="Id">The notification's id.</param>
 /// <param name="Source">Who raised it.</param>
 /// <param name="Subject">What it is about, or null for an alert about nothing in particular.</param>

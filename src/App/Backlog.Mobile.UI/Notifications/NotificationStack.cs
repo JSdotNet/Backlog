@@ -87,7 +87,7 @@ public sealed class NotificationStack
     /// </summary>
     public void BeginAnswer(Guid id) => _answering = id;
 
-    /// <summary>The phone could not keep the answer: the card is no longer held, and stays in
+    /// <summary>The phone could not keep the answer: the card stops being held, and stays in
     /// the stack while it still waits.</summary>
     public void CancelAnswer() => _answering = null;
 

@@ -45,7 +45,7 @@ public static class RoadmapPlanRules
     /// <summary>A change to an item's dates clears its import provenance: the window is the person's from then on.</summary>
     public static readonly Effect AHandMoveHandsTheWindowToThePerson = Rule.Effect("work.plan.a-hand-move-hands-the-window-to-the-person");
 
-    /// <summary>An import places again only a window it placed itself; a window a person placed is refused to it.</summary>
+    /// <summary>An import places again only a window it placed itself, never one a person placed.</summary>
     public static readonly Guard<(ImportPlacement? PlacedByImport, string Title)> TheImporterNeverMovesAWindowAPersonPlaced =
         Rule.Guard<(ImportPlacement? PlacedByImport, string Title)>(
             "work.plan.the-importer-never-moves-a-window-a-person-placed",

@@ -9,18 +9,12 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <summary>
 /// Puts the Work module's two task views in the shell as view-group
 /// <see cref="ShellSurface"/>s (local ADR 0043 §1): Tasks and Board, the one task list
-/// read two ways. On the precedent of <c>AddDevbookSurface</c>. The Calendar is its own
-/// module's surface and draws its own grid (local ADR 0056); it reads the tasks through
-/// its own port, which an adapter answers over Work's published <c>ITaskItems</c>, so
-/// this registers nothing for it.
+/// read two ways. The Calendar is its own module's surface (local ADR 0056).
 /// </summary>
 /// <remarks>
-/// Always offered: Tasks is always on. Safe to call twice — a second call adds
-/// nothing — so a host composing the views beside the shared composition does not
-/// trip the catalog's duplicate-id refusal. Adds the window's
-/// <see cref="TasksViewWiring"/> too, one per window as the view state is, and the
-/// window's <see cref="PlanImpedimentReader"/>, which the plan rail names a Blocked plan's
-/// impediment by in process (local ADR 0075 §3).
+/// Safe to call twice, so a second composition does not trip the catalog's duplicate-id
+/// refusal. Also adds the per-window <see cref="TasksViewWiring"/> and
+/// <see cref="PlanImpedimentReader"/> (local ADR 0075 §3).
 /// </remarks>
 public static class TasksSurfaceRegistration
 {

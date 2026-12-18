@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Roslyn rules over JSdotNet.Domain (local ADR 0079): rule ids, and how
+    The Roslyn rules over JSdotNet.Domain: rule ids, and how
     entities and aggregates change state and fail. Not a package of its own: the
     JSdotNet.Domain package carries it under analyzers/dotnet/cs, so taking the
     package switches the rules on.

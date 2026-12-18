@@ -11,26 +11,17 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
-/// The Sessions context's <see cref="IWaitingQuestionStore"/> (local ADR 0041): one row per
-/// waiting question in the <c>waiting_questions</c> table of the same <c>backlog.db</c> the
-/// <c>session_requests</c> live in. The questions are this machine's — presence is read
-/// here — and nothing replicates them.
-/// <para>
-/// The table is this context's, created by idempotent <c>IF NOT EXISTS</c> DDL on any open
-/// the file is not yet stamped for (local ADR 0003). The questions, the notification ids
-/// and the answers are JSON text: they are read and written whole, never queried.
-/// </para>
-/// <para>
-/// <b>Every write is one immediate transaction</b> that reads the rows it decides on,
-/// applies the pure transition from <see cref="WaitingQuestions"/> and writes the result,
-/// so two hooks registering one dialog are serialized and the second gets the first's
-/// question back. Instants are round-trip text in UTC.
-/// </para>
+/// The <see cref="IWaitingQuestionStore"/>: one row per waiting question in the
+/// <c>waiting_questions</c> table of <c>backlog.db</c>, this machine's and never replicated.
+/// Every write is one immediate transaction, so two hooks registering one dialog are serialized
+/// and the second gets the first's question back. Instants are round-trip text in UTC; the list
+/// columns are JSON text, read and written whole.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-one-waiting-question-per-tool-use</remarks>
 public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
 {
-    // The table keeps its hook_polled_at column, unread and unwritten, so no migration is
-    // needed: no hook holds a dialog any more (local ADR 0041, amended 2026-12-07).
+    // The table's hook_polled_at column is left out on purpose: it is neither read nor written,
+    // because no hook holds a dialog (local ADR 0041 §1), and keeping it needs no migration.
     private const string Columns =
         "id, session_id, tool_use_id, kind, route, state, questions, notification_ids, answers, " +
         "asked_at, escalate_at, delivery, close_reason, ended_at, delivery_claimed_by, delivery_lease_ends_at";

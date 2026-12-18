@@ -8,15 +8,13 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The two directions of annotation replication: a device pushes the remarks it
-/// changed on its Devbook chapters, and pulls what its other devices changed.
+/// The two directions of annotation replication (local ADR 0011): a device pushes the remarks it
+/// changed on its Devbook chapters, and pulls what its other devices changed. Neither route
+/// interprets a remark.
 /// <para>
-/// Shaped like <see cref="TaskSyncEndpoints"/> deliberately, down to the filter
-/// order and the page clamp, and validated at the edge like
-/// <see cref="SessionSyncEndpoints"/>: the transport question is the same one
-/// and a second answer would be a second place for the owner scope, the replica
-/// faults and the cursor handling to drift. Neither route interprets a remark —
-/// what goes in comes back out unread.
+/// Shaped like <see cref="TaskSyncEndpoints"/>, down to the filter order and the page clamp, and
+/// validated at the edge like <see cref="SessionSyncEndpoints"/>, so the owner scope, the replica
+/// faults and the cursor handling keep one shape rather than two that drift.
 /// </para>
 /// </summary>
 internal static class AnnotationSyncEndpoints

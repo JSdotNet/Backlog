@@ -8,15 +8,8 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
 /// <summary>
 /// What a repository adopted from the delivery stack, as the stamps under
 /// <c>components</c> in its <c>.devbook/config.json</c> record it — the whole
-/// source the AI section's Devbook tab draws from. Read here, beside the folder
-/// readers, because a module's screen opens no file itself.
-/// <para>
-/// Only the stamps: no installed or newest version is asked of anything, because
-/// the tab says what this repository took up, and the stamp is where each
-/// component's own init and update write that down. A component with no stamp is
-/// not adopted — <see langword="null"/> here — which is a state of the repository,
-/// never an error.
-/// </para>
+/// source the AI section's Devbook tab draws from. Only the stamps: no installed or
+/// newest version is asked. A component with no stamp is not adopted — <see langword="null"/>.
 /// </summary>
 /// <param name="Delivery">The delivery engine's stamp, <c>components.delivery</c>.</param>
 /// <param name="Devbook">The devbook plugin's stamp, <c>components.devbook</c>.</param>
@@ -105,7 +98,7 @@ public sealed record DevbookStackStamps(
             foreach (var entry in materialized.EnumerateObject())
             {
                 // Only an entry that says it is managed counts as managed: one with no
-                // flag is a file the plugin wrote once and no longer keeps.
+                // flag is a file the plugin wrote once and does not keep.
                 var isManaged = entry.Value.ValueKind == JsonValueKind.Object
                     && entry.Value.TryGetProperty("managed", out var flag)
                     && flag.ValueKind == JsonValueKind.True;

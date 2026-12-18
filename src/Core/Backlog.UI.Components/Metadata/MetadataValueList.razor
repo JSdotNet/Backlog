@@ -8,10 +8,9 @@
     distinction this component exists to hold: it takes no href and no navigation
     callback, so there is nothing here for a host to make followable.
 
-    `aliases` used to be drawn through here and is not any more. The difference is
-    that the term an alias names *is* modelled somewhere, so unlike a rejected
-    technology it is a word a host can be asked to place — see MetadataAliasList,
-    which is the same list with that one capability and a treatment to match.
+    `aliases` are drawn by MetadataAliasList instead: the term an alias names *is*
+    modelled somewhere, so unlike a rejected technology it is a word a host can be
+    asked to place, and that list has that one capability and a treatment to match.
 
     Each value is a MetadataScalar, so one string looks the same whether it
     arrived alone under `version` or as the third entry under `alternatives`. The

@@ -15,27 +15,12 @@ public sealed record DevbookChangeDelta(string Target, string Markdown);
 /// <summary>
 /// <c>devbook.chapter.fingerprint@1</c>: the content fingerprint of a devbook
 /// block and of a change proposal, the value a proposal's approval and acceptance
-/// are recorded at under <c>devbook.decision@1</c>.
-/// <para>
-/// A port of devbook's <c>chapterFingerprint</c> and <c>changeHash</c>
-/// (<c>tools/devbook-meta/metadata.mjs</c>), held to the contract's shared vector
-/// by <c>ChapterFingerprintVectorTests</c>. It is a port rather than a reuse of the
-/// readers elsewhere in this assembly on purpose: the value has to agree byte for
-/// byte with devbook's and spec-manager's, so heading, fence and slug are read
-/// exactly as <c>metadata.mjs</c> reads them — including its JavaScript regex
-/// semantics, spelled out where .NET's differ — and not as the panels read a
-/// chapter. Nothing here is part of the devbook database or its builder.
-/// </para>
-/// <para>
-/// What is hashed is what a reader would say they read. <c>meta</c> and
-/// <c>annotation</c> fences are dropped — the decision is recorded beside the
-/// content, and a review note is not content — and whitespace is collapsed, so a
-/// reflowed paragraph keeps its approval. Heading text is in and its <c>#</c>
-/// markers out, so renaming a chapter lapses an approval and promoting one does
-/// not. Each demo a block belongs to is folded in, without its template-managed
-/// region, so editing a demo moves the value and a template refresh does not.
-/// </para>
+/// are recorded at under <c>devbook.decision@1</c>. A port of devbook's
+/// <c>chapterFingerprint</c> and <c>changeHash</c> (<c>tools/devbook-meta/metadata.mjs</c>),
+/// held to the shared vector by <c>ChapterFingerprintVectorTests</c>: it must agree byte for
+/// byte, so it reads as <c>metadata.mjs</c> does, not as the panels read a chapter.
 /// </summary>
+/// <remarks>Decision: local ADR 0044 §3</remarks>
 public static partial class DevbookFingerprint
 {
     /// <summary>The value of a canonical text: <c>sha256:</c> and the first eight
@@ -52,19 +37,14 @@ public static partial class DevbookFingerprint
     public static string? Block(string path, string markdown, string? slug = null, Func<string, string?>? demoText = null) =>
         BlockText(path, markdown, slug, demoText) is { } text ? Of(text) : null;
 
-    /// <summary>
-    /// The canonical text of one block of a file, with every demo it belongs to
-    /// folded in.
-    /// </summary>
+    /// <summary>The canonical text of one block of a file, with every demo it belongs to folded in.</summary>
     /// <param name="path">The file's repository path, which places its page demo
     /// (<c>&lt;page&gt;.demo.html</c>, or <c>demo.html</c> for <c>context.md</c>).</param>
     /// <param name="markdown">The file's text.</param>
-    /// <param name="slug">The chapter's anchor; null for the file block, the
-    /// file's first <c>#</c> heading.</param>
-    /// <param name="demoText">A demo's text by repository path, or null when it
-    /// does not exist. Null folds in no demo at all.</param>
-    /// <returns>The text, or null when <paramref name="slug"/> names no
-    /// chapter.</returns>
+    /// <param name="slug">The chapter's anchor; null for the file block, the file's first <c>#</c> heading.</param>
+    /// <param name="demoText">A demo's text by repository path, or null when it does not
+    /// exist. Null folds in no demo at all.</param>
+    /// <returns>The text, or null when <paramref name="slug"/> names no chapter.</returns>
     public static string? BlockText(string path, string markdown, string? slug = null, Func<string, string?>? demoText = null)
     {
         ArgumentNullException.ThrowIfNull(path);

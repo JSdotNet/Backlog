@@ -10,27 +10,11 @@ namespace Backlog.Infrastructure.GitHub;
 /// <summary>
 /// Talks to GitHub through the <c>gh</c> CLI the person is already signed in to,
 /// one <c>gh api</c> process per call. <c>gh</c> keeps the credential, refreshes it,
-/// and revokes it.
-/// <para>
-/// Narrowed to the <b>default path only</b>. <c>gh api</c> has no per-call account
-/// selector, so this can speak as one identity — whoever <c>gh</c> is currently
-/// switched to — and that is exactly right for a repository nobody has bound to an
-/// account, which is today's behaviour and the great majority of calls. A bound
-/// repository goes over HTTP instead, through <see cref="TokenTransport"/>, because
-/// there is no way to ask this to be somebody else for one call and asking the
-/// machine to switch would change state the app does not own.
-/// </para>
-/// <para>
-/// No longer the default path's first route. A process per call costs 100 to 300 ms
-/// on Windows, so <see cref="ResolvingGitHubTransport"/> now borrows the token
-/// <c>gh</c> holds on github.com for its signed-in login — in memory only, for
-/// <see cref="GhCliAccountSource.TokenLifetime"/>, forgotten on a 401 or on "Check
-/// the connection" — and sends over HTTP. This stays as the fallback: when no
-/// github.com token can be had, and when <c>gh</c> or the install is pointed at a
-/// host other than github.com. A 401 on a borrowed token is not resent through
-/// here; it surfaces, and the next call re-probes this CLI.
-/// </para>
+/// and revokes it. The default path's fallback only, speaking as whoever <c>gh</c> is
+/// switched to: a bound repository goes through <see cref="TokenTransport"/>, and
+/// <see cref="ResolvingGitHubTransport"/> tries the borrowed github.com token first.
 /// </summary>
+/// <remarks>Decision: local ADR 0031 §3</remarks>
 public sealed partial class GhCliTransport : IGitHubTransport
 {
     private readonly string _executable;
@@ -64,7 +48,7 @@ public sealed partial class GhCliTransport : IGitHubTransport
         {
             // `gh api user` proves both halves at once: the CLI exists, and its
             // stored credential is actually good. `gh auth status` can pass with
-            // a token that no longer works.
+            // a token that has stopped working.
             var result = await RunAsync(["api", "user"], input: null, cancellationToken).ConfigureAwait(false);
             if (result.ExitCode != 0)
             {

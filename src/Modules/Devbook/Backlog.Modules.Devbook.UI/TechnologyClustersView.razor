@@ -372,7 +372,7 @@
     private string? _movingTo;
 
     /// <summary>The selection, or the one on its way. A move opens the new layer
-    /// before the panel's selection arrives; reading the old selection against the
+    /// before the panel's selection arrives; reading the outgoing selection against the
     /// new layer would drop the focus — and the inspector with it, and with the
     /// inspector the reader's keyboard focus — for one render.</summary>
     private TechnologyGraphNode? Moving => _movingTo is { } id ? NodeById(id) : Selected;

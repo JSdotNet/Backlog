@@ -6,23 +6,8 @@ namespace Backlog.Modules.Sessions.Adapters.FileSystem;
 
 /// <summary>
 /// The disk half of <see cref="IAgentActivityCache"/>: one small JSON file per parsed
-/// transcript, under one flat folder.
-/// <para>
-/// It lives here rather than beside the port for the reason
-/// <see cref="PullRequestDetailCache"/> does: the half phrased in the Sessions
-/// context's own types stays in that module's abstractions and may not reach for this
-/// one, while the half that decides where bytes land belongs with the workspace that
-/// knows the root. The root arrives as a delegate for the same reason too — it is a
-/// workspace location, and one read once at construction would not follow somebody who
-/// moved it.
-/// </para>
-/// <para>
-/// A file per transcript rather than one file for everything, so that writing one
-/// entry can never lose another, and so that forgetting is a directory delete rather
-/// than a rewrite. There is no per-agent folder: an entry is keyed on a full path, and
-/// a directory level that only ever held "claude" and "copilot" would be structure
-/// nothing reads.
-/// </para>
+/// transcript, under one flat folder, so writing one entry can never lose another.
+/// The root is a delegate, so a moved workspace is followed.
 /// </summary>
 public sealed class AgentActivityCache(Func<string> cacheRoot) : IAgentActivityCache
 {
@@ -32,35 +17,9 @@ public sealed class AgentActivityCache(Func<string> cacheRoot) : IAgentActivityC
     /// The shape stored on disk. Bumped whenever a field is added, removed, or changes
     /// meaning — <b>and whenever the parse that produces one changes</b>.
     /// <para>
-    /// Version rather than tolerant deserialization, for the reason
-    /// <see cref="PullRequestDetailCache"/> states: the honest default for a field that
-    /// was not there is not the type's default. An entry written before waits existed
-    /// would deserialize to an empty wait list and read as "this session never waited
-    /// on anybody", which is a claim about a transcript that nothing ever established.
-    /// Reading it as a miss costs one parse and states nothing untrue.
-    /// </para>
-    /// <para>
-    /// The second clause is the one that is easy to miss, and it is why this is at 2. The
-    /// key is the file, the moment it was written, and the threshold — so a change to the
-    /// <em>rules</em> invalidates nothing at all: the transcript has not moved and neither
-    /// has the threshold, and every stale entry keeps being served as though it were
-    /// right. Version 1 was written by a parse that admitted bookkeeping lines as
-    /// activity, which deleted every wait it saw. Bumping is the whole of the remedy, and
-    /// a parse changed without bumping is a wrong figure with nothing on screen to say so.
-    /// </para>
-    /// <para>
-    /// Version 3 added the limit hits. Every version-2 entry describes a transcript
-    /// whose refusals were never read, and served as-is it would say the session was
-    /// never refused — the same shape of false claim the waits paragraph describes.
-    /// </para>
-    /// <para>
-    /// Version 4 added the overage half of each hit. A version-3 entry would read as
-    /// "the refusal said nothing about overage", which the transcript may well have.
-    /// </para>
-    /// <para>
-    /// Version 5 added the human turns (ADR 0019 §6). A version-4 entry would read as a
-    /// session the person never prompted, and its working stretches would vanish from
-    /// the roadmap's actual hours.
+    /// The key is the file, its write time and the threshold, so a changed parse
+    /// invalidates nothing without a bump. An older entry is read as a miss: defaulting a
+    /// missing field would claim, say, that a session never waited.
     /// </para>
     /// </summary>
     private const int Version = 5;
@@ -187,15 +146,9 @@ public sealed class AgentActivityCache(Func<string> cacheRoot) : IAgentActivityC
         public int Version { get; init; }
 
         /// <summary>
-        /// The transcript's last write, and the threshold it was folded at, both as
-        /// ticks.
-        /// <para>
-        /// Ticks rather than an instant and a duration because these two are compared
-        /// for exact equality and nothing else. A serializer's choice of how to spell a
-        /// moment or a span is a round trip this class would then depend on being exact,
-        /// and the failure would be silent: every entry a miss, every read slow, nothing
-        /// on screen wrong.
-        /// </para>
+        /// The transcript's last write, and the threshold it was folded at, both as ticks:
+        /// they are compared for exact equality only, so no serializer spelling of an
+        /// instant or a span gets a say.
         /// </summary>
         public long WrittenAtTicks { get; init; }
 

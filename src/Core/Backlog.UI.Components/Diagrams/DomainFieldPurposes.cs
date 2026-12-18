@@ -24,17 +24,11 @@ public sealed record DomainFieldPurpose(string Title, string? Question, IReadOnl
 public sealed record DomainFieldChapter(string? Root, IReadOnlyList<DomainFieldPurpose> Purposes);
 
 /// <summary>
-/// Reads the purpose groups a model file writes for its aggregate root's fields —
-/// the convention the Model page's Fields tab reads (local ADR 0047 §5: the
-/// wording is the chapters'). The chapter is optional: a model file without one
-/// is listed by what the types say instead.
+/// Reads the purpose groups a model file writes for its aggregate root's fields;
+/// optional (.devbook/domain/devbook/requirements.md#requirement-fields-groups-each-classs-attributes-by-kind).
 /// <code>
 /// ## Fields
-///
 /// ### Work state
-///
-/// Where is the work?
-///
 /// - `status` — The recorded lifecycle state. Rules: [follows the lifecycle](domain.invariants.md#invariant-status-changes-follow-the-lifecycle).
 /// - `title` · `content_md` — The entry text.
 /// </code>

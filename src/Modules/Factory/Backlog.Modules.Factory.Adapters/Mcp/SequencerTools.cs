@@ -24,18 +24,12 @@ public sealed class SequencerRepositories(Func<string, (string Alias, string Ful
 }
 
 /// <summary>
-/// Five of devbook's <c>delivery.sequencer@1</c> operations (local ADR 0081 §4), behind the
-/// <c>factory</c> flag and the <c>factory:sequence</c> scope of the Backlog delivery grant. The
-/// sixth, <c>start_run</c>, is the delivery surface's own tool with the optional
-/// <c>configuration</c>, <c>version</c> and <c>entryId</c>. A thin door onto <see cref="FactorySequencing"/>:
-/// a refusal there reaches the caller with its code.
-/// <para>
-/// None of these writes an autonomy level: <c>get_configuration</c> reads the record, and a
-/// run's level can only fall (§3). While a run's repository is paused, <c>next_step</c> answers
-/// the <c>pause</c> gate, which <c>wait_gate</c> answers cleared once it resumes and
-/// <c>decide_gate</c> approve resumes.
-/// </para>
+/// Five of devbook's <c>delivery.sequencer@1</c> operations, behind the <c>factory</c> flag and
+/// the <c>factory:sequence</c> scope; the sixth, <c>start_run</c>, is the delivery surface's own.
+/// A thin door onto <see cref="FactorySequencing"/>: a refusal there reaches the caller with its
+/// code. None writes an autonomy level.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §4 and §5</remarks>
 [McpServerToolType]
 public sealed class SequencerTools(FactorySequencing sequencing, SequencerRepositories repositories, ShipFlow shipping)
 {

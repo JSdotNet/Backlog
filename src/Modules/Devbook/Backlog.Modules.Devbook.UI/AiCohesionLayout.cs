@@ -4,23 +4,9 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The Cohesion graph laid out: the <see cref="AiModel"/> turned into node boxes
-/// and orthogonal edge polylines, the way the design's Cohesion board places
-/// them. Pure geometry — no UI reads it but the view that draws it.
-/// <para>
-/// The seven stages are columns, the pull request sits in the gutter between
-/// Verify and Integrate, and the three layers are bands below the path. A node
-/// sits where the adoption view puts its card (<c>devbook-ai.md</c>, "The loop
-/// picture"): at the first stage its <c>stage</c> lists, else in the band of its
-/// first <c>layer</c> — there in the column nearest the usages it is linked to. Usages are ordered within a column to
-/// shorten their edges.
-/// </para>
-/// <para>
-/// Every node sits on one grid, so the gutters between columns and between rows
-/// are free of nodes: an edge leaves a node's side, runs through those gutters
-/// and enters the other node's side. Parallel runs in one gutter get distinct
-/// offsets, and no segment crosses a node's box. Each label the board draws sits
-/// on its edge, clear of every box and of the labels lit beside it.
-/// </para>
+/// and orthogonal edge polylines. Pure geometry; a node sits where the adoption view
+/// puts its card (<c>devbook-ai.md</c>, "The loop picture").
+/// Every node sits on one grid, so edges run only through the gutters and never cross a box.
 /// </summary>
 /// <param name="Width">The whole graph's width.</param>
 /// <param name="Height">The whole graph's height, the last band included.</param>
@@ -674,19 +660,10 @@ public sealed record AiCohesionLayout(
     }
 
     /// <summary>
-    /// Puts each drawn label where it covers no box and no other label lit with
-    /// it. A label sits on its own edge: on the longest horizontal run wide
-    /// enough to hold it, else on its segments longest first, nudged along the
-    /// run — and across it, never off the line — until its box is
-    /// clear, and inside the board's width. The label with the fewest clear
-    /// places goes first; each clears the ones placed before it, and a few
-    /// rounds then move any label still overlapping to its least crowded place.
-    /// <para>
-    /// Clear is judged in tiers: of every box first, then of the labels lit in
-    /// the same view — Forward or What feeds back — then of every other label,
-    /// which a picked usage may light beside it. Where no place clears all
-    /// three the one that overlaps least, tier by tier, wins.
-    /// </para>
+    /// Puts each drawn label on its own edge where it covers no box and no other
+    /// label lit with it, inside the board's width. The label with the fewest clear
+    /// places goes first; where no place clears everything, the least overlap wins,
+    /// judged first against boxes, then labels of the same view, then any other.
     /// </summary>
     private static class LabelPlacer
     {
@@ -781,10 +758,9 @@ public sealed record AiCohesionLayout(
             return new AiCohesionBox(box.X - LabelClearance, box.Y - LabelClearance, box.Width + 2 * LabelClearance, box.Height + 2 * LabelClearance);
         }
 
-        /// <summary>The board's two focused views, read the way it reads them: a
-        /// hand-off is Forward when both ends are on the path and it moves to a
-        /// later stage, and feeds back when it leaves a layer or returns to an
-        /// earlier stage.</summary>
+        /// <summary>The board's two focused views: a hand-off is Forward when both
+        /// ends are on the path and it moves to a later stage, and feeds back if it
+        /// leaves a layer or moves back along the path.</summary>
         private static LabelView ViewOf(AiCohesionNode from, AiCohesionNode to)
         {
             if (from.Layer is null && to.Layer is null && to.Column > from.Column) return LabelView.Forward;

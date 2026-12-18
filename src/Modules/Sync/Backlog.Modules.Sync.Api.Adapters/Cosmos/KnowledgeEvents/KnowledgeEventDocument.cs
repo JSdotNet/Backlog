@@ -8,15 +8,12 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.KnowledgeEvents;
 
 /// <summary>
 /// One knowledge event or event series as it sits in the <c>knowledgeEvents</c> container
-/// (local ADR 0050 §2): the envelope the service reads, the device that wrote it, and the
-/// event itself stored whole — <see cref="Notifications.NotificationDocument"/>'s opaque
-/// document on <see cref="DevbookSubjects.DevbookSubjectDocument"/>'s terms, without a
-/// tombstone or a TTL, because an event is never deleted on the feed.
+/// (local ADR 0050 §2): the envelope the service reads, the device that wrote it, and the event
+/// stored whole — <see cref="Notifications.NotificationDocument"/>'s opaque document on
+/// <see cref="DevbookSubjects.DevbookSubjectDocument"/>'s terms, with no tombstone or TTL.
 /// <para>
-/// <see cref="OwnerId"/> is the partition key; the container is created on <c>/ownerId</c>
-/// in both the AppHost and <c>infra/sync/main.bicep</c>. The Cosmos-reserved names carry an
-/// explicit <see cref="JsonPropertyNameAttribute"/> so a naming-policy change cannot silently
-/// unpartition the container.
+/// <see cref="OwnerId"/> is the partition key. The Cosmos-reserved names carry an explicit
+/// <see cref="JsonPropertyNameAttribute"/> so a naming-policy change cannot unpartition the container.
 /// </para>
 /// </summary>
 internal sealed class KnowledgeEventDocument

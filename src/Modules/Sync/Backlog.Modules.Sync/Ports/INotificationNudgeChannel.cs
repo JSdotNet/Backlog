@@ -3,18 +3,12 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// The realtime channel that tells an owner's desktops to pull the notification exchange now
-/// (local ADR 0039 §4). Declared here and implemented outside — Azure Web PubSub, deployed —
-/// beside <see cref="INotificationReplica"/>, so the module says what it needs without naming
-/// the service.
+/// The realtime channel that tells an owner's desktops to pull the notification exchange now,
+/// carrying the kind of change and nothing of it (local ADR 0039 §4). Implemented outside,
+/// beside <see cref="INotificationReplica"/>, so the module names no service.
 /// <para>
-/// It only nudges. The replica is the truth, and a nudge carries the kind of change and nothing
-/// of it, so a missed one costs time and never data: the desktop's two-minute poll is the
-/// fallback while its socket is down.
-/// </para>
-/// <para>
-/// One group per owner. The owner comes from the caller's validated token, as it does for every
-/// replica call, so a device can only ever be handed a connection to its own owner's group.
+/// One group per owner, the owner from the caller's validated token, so a device is only
+/// ever handed a connection to its own owner's group.
 /// </para>
 /// </summary>
 public interface INotificationNudgeChannel

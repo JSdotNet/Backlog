@@ -1,15 +1,9 @@
 @*
     One block of a document, drawn as whatever that block record says it is.
 
-    This switch used to live inside MarkdownView as a private fragment, which
-    made it unreachable from anywhere else — and the Devbook panels draw the
-    same blocks. Both had grown a copy of it wearing `knowledge-*` classes, and
-    the copies had already drifted apart from each other and from this one: a
-    paragraph was identical in all three, a diagram was not, and a list item was
-    three slightly different `li`s. The per-part class parameters are what make
-    one implementation serve all three — each replaces the class on one element,
-    and null drops that element's class attribute entirely, which is how a host
-    whose elements carry no class adopts this without gaining one.
+    Shared by MarkdownView and the Devbook panels, which draw the same blocks. The
+    per-part class parameters let one implementation serve every host: each replaces
+    the class on one element, and null drops that element's class attribute entirely.
 
     What is deliberately not here: the pairing of a heading with the `meta` fence
     under it, the chapter head's copy button, and the comment and proposal
@@ -147,18 +141,9 @@
     /// <summary>
     /// A mark drawn inside a heading, in front of its text. Nothing for every
     /// other kind of block, and nothing at all by default.
-    ///
-    /// <para>Inside the element rather than beside it, which is the whole reason
-    /// this is a parameter here and not something a host wraps the component in: a
-    /// mark that leads a heading has to be in the heading, or it is a mark that
-    /// leads the row the heading happens to be in. <c>MarkdownView</c> is where it
-    /// is decided — what a heading's mark says comes from the <c>meta</c> fence
-    /// under it, and a component handed one block cannot see that block's
-    /// neighbours.</para>
-    ///
-    /// <para>A fragment and not a value, so nothing here has to know what a mark
-    /// means. The library's markdown is read in five devbook folders and in an
-    /// entry's body, and only one of those has a vocabulary of marks at all.</para>
+    /// <para>A parameter rather than a wrapper, because a mark that leads a heading has to
+    /// be inside it; <c>MarkdownView</c> decides it from the <c>meta</c> fence below, which
+    /// one block cannot see. A fragment, so nothing here knows what a mark means.</para>
     /// </summary>
     [Parameter]
     public RenderFragment? HeadingMark { get; set; }
@@ -201,15 +186,10 @@
 
     /// <summary>
     /// Whether a fenced <c>annotation</c> block is drawn as the review note it is
-    /// — <see cref="DevbookAnnotationNote"/> — rather than as a code listing.
-    ///
-    /// <para>A switch of its own rather than riding on
-    /// <see cref="RenderDevbookMetadata"/>, because the Devbook panels' older
-    /// block renderers never read a <c>meta</c> fence through here at all — their
-    /// parsers took it off the heading first — and still have notes to draw.
-    /// <c>MarkdownView</c> turns it on wherever it knows it is reading a knowledge
-    /// document. Off by default for the same reason the metadata switch is: in an
-    /// entry's body an <c>annotation</c> fence is only a fenced block.</para>
+    /// — <see cref="DevbookAnnotationNote"/> — rather than as a code listing. Off by
+    /// default: in an entry's body an <c>annotation</c> fence is only a fenced block.
+    /// <para>Apart from <see cref="RenderDevbookMetadata"/> because the Devbook panels'
+    /// own renderers take the <c>meta</c> fence off the heading first and still have notes.</para>
     /// </summary>
     [Parameter]
     public bool RenderDevbookAnnotations { get; set; }
@@ -249,15 +229,9 @@
     /// <summary>
     /// Whether a fence's language means "this is a diagram". The library's own
     /// vocabulary by default.
-    ///
-    /// <para>A hook because a host may have decided already. The arc42 parser
-    /// reads every <c>c4*</c> fence as a diagram and the library draws none of
-    /// them, so a block that panel had already classified as a diagram would
-    /// arrive here and come back out as a code listing — the one place where
-    /// mapping a host's own block record onto <see cref="MdCode"/> loses
-    /// something. Answering the question is the host's; drawing it is still
-    /// DiagramView's, which is why a language it cannot render is still labelled
-    /// as the source it shows.</para>
+    /// <para>A hook because a host may have decided already: the arc42 parser reads every
+    /// <c>c4*</c> fence as a diagram, which the library would draw as a code listing.
+    /// Drawing stays DiagramView's, which labels a language it cannot render.</para>
     /// </summary>
     [Parameter]
     public Func<string?, bool>? IsDiagram { get; set; }

@@ -4,26 +4,12 @@ namespace Backlog.UI.Components.Markdown;
 
 /// <summary>
 /// The editing state of a live markdown editor: every block rendered but the one
-/// holding the caret, which shows its own source in a textarea.
+/// holding the caret, which shows its own source in a textarea. The source is always
+/// the untouched segments around what was typed (<see cref="MarkdownSourceBlocks.Replace"/>),
+/// so clicking in and out changes no byte (.devbook/design/content-editing.md#round-trip-fidelity).
 /// <para>
-/// The text stays the truth. The whole source is always the untouched segments
-/// before the active region, what was typed into it, and the untouched segments
-/// after — <see cref="MarkdownSourceBlocks.Replace"/> on the document as it was
-/// last cut — so a block nobody touched is never written out of the parser's
-/// lossy model, and clicking into a block and out again changes no byte.
-/// </para>
-/// <para>
-/// The document holds still while the caret is in a block. Typing does not cut
-/// it again: a half-typed opening fence would otherwise swallow every block
-/// after it mid-word, and the textarea under the caret would be rebuilt on every
-/// keystroke. It is cut again when the caret leaves — <see cref="Commit"/>, and
-/// every move that implies one — and from then on a block is found by the lines
-/// it sits on rather than by its index, because the edit may have turned one
-/// block into two or two into one.
-/// </para>
-/// <para>
-/// Plain C#, no Blazor, so its rules are tested without a renderer; the
-/// component draws <see cref="Document"/> and forwards the keys.
+/// Typing does not cut the document again — a half-typed fence would swallow the blocks
+/// after it — only leaving the block does (<see cref="Commit"/>); a block is then found by its lines.
 /// </para>
 /// </summary>
 public sealed class MarkdownLiveState
@@ -130,13 +116,8 @@ public sealed class MarkdownLiveState
 
     /// <summary>
     /// Puts the caret in segment <paramref name="index"/> of <see cref="Document"/>
-    /// as it is drawn — what a click or an Enter on a rendered block does.
-    /// <para>
-    /// When another block was being edited, the caret leaves it first and the
-    /// document is cut again; the index named the block as it was drawn, so it
-    /// is found again by its first line, shifted by the lines the edit added
-    /// above it.
-    /// </para>
+    /// as it is drawn — what a click or an Enter on a rendered block does. A block being
+    /// edited is committed first, and the target found again by its first line.
     /// </summary>
     /// <returns>False when the segment cannot hold the caret: it does not exist,
     /// or it is blank lines between blocks.</returns>
@@ -161,22 +142,11 @@ public sealed class MarkdownLiveState
     }
 
     /// <summary>
-    /// What typing does: <paramref name="text"/> is the active textarea's whole
-    /// value, and the return is the whole source it makes — the value to raise
-    /// to the host.
-    /// <para>
-    /// Every change is also a step of the document's history, or part of one.
-    /// A step runs for as long as the reader keeps doing the same thing in the
-    /// same block, and one rule says when it ends: a new step starts when a word
-    /// starts — a space or a line break typed after something that is not one —
-    /// when typing turns into deleting or back, when a selection is typed over,
-    /// and whenever the caret leaves the block or the block grows
-    /// (<see cref="Commit"/>, <see cref="Step"/>, <see cref="Join"/>, a new
-    /// <see cref="Activate"/>), at every tick, and at every undo and redo. A word
-    /// is then what one undo takes back, which is what a reader expects of it;
-    /// a clock would split a word typed slowly and merge a sentence typed fast.
-    /// </para>
+    /// Types into the open block: <paramref name="text"/> is the active textarea's whole value,
+    /// and the return is the whole source it makes, the value to raise to the host. The change
+    /// joins the newest history step or starts one.
     /// </summary>
+    /// <remarks>Where a step ends: .devbook/design/interaction-guidelines.md#undo-and-history</remarks>
     /// <exception cref="InvalidOperationException">No block holds the caret.</exception>
     public string Type(string text)
     {
@@ -241,14 +211,8 @@ public sealed class MarkdownLiveState
 
     /// <summary>
     /// Takes back the newest step: the whole source as it was before it, and the
-    /// block it was made in open again — wherever the caret has gone since — with
-    /// the caret where the step began.
-    /// <para>
-    /// Whole sources, not deltas, because the source is the truth: a step
-    /// restores the bytes as they were, every <c>\r\n</c> included, and the
-    /// document is cut again from them, so nothing a later edit did to the
-    /// blocks can leave an undo pointing at lines that moved.
-    /// </para>
+    /// block it was made in open again with the caret where the step began.
+    /// Whole sources rather than deltas, so an undo never points at lines that moved.
     /// </summary>
     /// <returns>The source to raise and where the caret goes; null when there is
     /// nothing to undo. A step made on a rendered block — a tick — reopens
@@ -282,15 +246,9 @@ public sealed class MarkdownLiveState
     /// <summary>
     /// An arrow key pressed on the active block's first line (up,
     /// <paramref name="direction"/> negative) or last line (down, positive): the
-    /// caret moves to the nearest block in that direction, skipping blank lines
-    /// — at the end of it going up, at the start going down, as an arrow key
-    /// moves through a single textarea.
-    /// <para>
-    /// The neighbour is found after the document is cut again, by line: the
-    /// last block that starts above the edited region going up, the first that
-    /// reaches below it going down. When the edit merged into that block, the
-    /// caret lands on the line next to the edit inside it.
-    /// </para>
+    /// caret moves to the nearest block in that direction, skipping blank lines,
+    /// as an arrow key moves through a single textarea. The neighbour is found by
+    /// line after the document is cut again.
     /// </summary>
     /// <returns>Where the caret lands, or null at the first or last block —
     /// where nothing moves, nothing is committed, and the block stays
@@ -386,14 +344,9 @@ public sealed class MarkdownLiveState
 
     /// <summary>
     /// The host set <see cref="Source"/>'s parameter to <paramref name="value"/>.
-    /// <para>
-    /// Usually that is the editor's own text coming back: the host stored what
-    /// was raised and renders with it. A host that stores the body through a
-    /// parser hands it back with its leading and trailing newlines trimmed —
-    /// the rule <c>MarkdownEditor</c> reads the same echo by — and starting
-    /// over on that would close the block being typed in and lose the blank
-    /// line just typed. Anything else is a new document.
-    /// </para>
+    /// The editor's own text echoed back with its edge newlines trimmed — the rule
+    /// <c>MarkdownEditor</c> reads the same echo by — keeps the block being typed in;
+    /// anything else is a new document.
     /// </summary>
     /// <returns>True when the state started over on the new value; false when it
     /// was the echo, or the source already.</returns>
@@ -412,7 +365,7 @@ public sealed class MarkdownLiveState
         _emitted = null;
 
         // A new document, so a new history: undoing into the one before it would
-        // write the old document over whatever the host just set.
+        // write that document over whatever the host just set.
         _undo.Clear();
         _redo.Clear();
         _burst = EditKind.None;
@@ -422,30 +375,12 @@ public sealed class MarkdownLiveState
     /// <summary>
     /// A checkbox ticked in a rendered list: that task's line rewritten with its
     /// marker flipped, the source cut again, and no block active.
-    /// <para>
-    /// <paramref name="taskIndex"/> is the one the checkbox was drawn with, from
-    /// <see cref="Document"/>, and the task is found by the line it was drawn
-    /// from rather than by its number. An edit in the active block can renumber
-    /// every task after it — a task typed or deleted there, or a fence opened
-    /// that turns the list below into code, or that pairs with a later fence and
-    /// turns a code sample into a task — so no count can say which line was
-    /// clicked. The line, shifted by the lines the edit added above it, can.
-    /// When that line of the source is no task any more, the tick rewrites
-    /// nothing: the checkbox stood for a line that is code now.
-    /// </para>
-    /// <para>
-    /// Only the one line is written, through <see cref="MarkdownSourceBlocks.Replace"/>,
-    /// so every other byte stays the author's. <see cref="MarkdownPreview.ToggleTask"/>
-    /// still decides what counts as a task and how its marker flips — it is
-    /// asked, on a <c>\n</c> copy, so the walk is the parser's — but its result
-    /// is not the new source, because it writes the whole body back with
-    /// <c>\n</c> and a <c>\r\n</c> file would come out with every line end
-    /// changed.
-    /// </para>
+    /// <para>The task is found by the line it was drawn from, shifted by the active edit,
+    /// which can renumber every task after it. Only that line is written, so every other
+    /// byte stays the author's (<see cref="MarkdownSourceBlocks.Replace"/>).</para>
     /// </summary>
-    /// <returns>The whole source, to raise to the host — unchanged, with the
-    /// state as it was, when the index names no task or the task's line is no
-    /// task now.</returns>
+    /// <returns>The whole source, to raise to the host — unchanged, with the state as
+    /// it was, when the index names no task or the task's line is no task now.</returns>
     public string ToggleTask(int taskIndex)
     {
         TickedTask = null;
@@ -558,14 +493,9 @@ public sealed class MarkdownLiveState
     /// What one change of the box's text did: what was taken out and what was put
     /// in, where, and where the caret stood on either side of it.
     /// <para>
-    /// Where is not always one place. A character typed beside one it repeats —
-    /// a space before a space, an "e" before an "e" — makes the same text on
-    /// either side of it, so a pure insert or delete inside a run of equal
-    /// characters could have landed anywhere along the run. Every such place is
-    /// kept, and the one that takes up from <paramref name="previous"/> — where
-    /// the last keystroke of the step may have left the caret — is the one taken.
-    /// Taking the first place the texts differ instead put the edit one character
-    /// off the caret it followed, and split one word into several steps.
+    /// An edit inside a run of equal characters could have landed anywhere along it;
+    /// every such place is kept and the one that takes up from <paramref name="previous"/>
+    /// is taken, so a word stays one step and the edit stays at the caret.
     /// </para>
     /// </summary>
     private static Edit Diff(string old, string now, (int Low, int High)? previous)
@@ -755,15 +685,8 @@ public sealed class MarkdownLiveState
     /// <summary>
     /// The line task <paramref name="taskIndex"/> of <paramref name="body"/> is
     /// written on, and that line with its marker flipped; null when the index
-    /// names no task.
-    /// <para>
-    /// Found by asking <see cref="MarkdownPreview.ToggleTask"/> and seeing which
-    /// line it changed, on a <c>\n</c> copy so the lines line up one for one.
-    /// Its walk is the one the parser numbers tasks by — the same idea of a task
-    /// line, the same blindness to fenced code — and a second walk written here
-    /// would be one more place for the two to disagree about which line a
-    /// number means.
-    /// </para>
+    /// names no task. Found by asking <see cref="MarkdownPreview.ToggleTask"/> on a
+    /// <c>\n</c> copy, so the parser's walk alone decides which line a number means.
     /// </summary>
     private static (int Line, string Ticked)? TaskLine(string body, int taskIndex)
     {

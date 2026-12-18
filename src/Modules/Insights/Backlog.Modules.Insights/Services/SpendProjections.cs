@@ -6,20 +6,7 @@ namespace Backlog.Modules.Insights.Services;
 /// <summary>
 /// Where one provider's spend is heading by the end of the calendar month.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Month-to-date spend plus the average daily spend over the last seven days times
-/// the days left in the month. The days left are the ones after today: today is
-/// already under way and counted in the month-to-date figure.
-/// </para>
-/// <para>
-/// The seven days never reach back into the previous month. The window the spend is
-/// read for is this month's, and a month that began on a quiet holiday week should not
-/// be projected from last month's crunch. When fewer than seven days of the month have
-/// passed, the average is over the days there are — today included — so the first of
-/// the month projects from the first day alone.
-/// </para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-month-end-projection-runs-on-the-last-seven-days</remarks>
 public static class SpendProjections
 {
     /// <summary>How many days the average daily spend is taken over.</summary>

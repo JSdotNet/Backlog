@@ -50,18 +50,9 @@ else
     /// <see cref="ValueChanged"/> — or null when nothing has been typed since
     /// the host last set the text.
     /// <para>
-    /// This is the one place the bargain above needs help. The textarea is the
-    /// truth, but Blazor cannot see it: its diff compares this render to the
-    /// last one, never to the DOM. A host that stores the body through a parser
-    /// — the Tasks pane's entry body — hands back the typed
-    /// text with its edges trimmed, and the diff, finding "Hello" where it wrote
-    /// "Hello" last time, leaves the textarea alone with the "Hello\n" the
-    /// reader just typed. The highlight layer and the auto-grow replica are
-    /// drawn from the parameter, though, so both lose the blank line the box
-    /// still shows: every colour lands a line away from its word, and the box
-    /// stops a line short and scrolls. <see cref="OnParametersSet"/> reads the
-    /// trimmed echo as the typed text coming back and keeps drawing what the
-    /// textarea holds.
+    /// Blazor's diff never reads the DOM, so a host that echoes the text trimmed leaves
+    /// the textarea as typed while the highlight and auto-grow replica lose the edge;
+    /// <see cref="OnParametersSet"/> keeps drawing what the textarea holds.
     /// </para>
     /// </summary>
     private string? _typed;
@@ -119,15 +110,9 @@ else
 
     /// <summary>
     /// A visible name over the editor, the way <c>TextArea</c> shows one over its
-    /// box: the editor takes the box's place inside the same <c>field</c> layout,
-    /// and the label is wired to the textarea, so it is what a screen reader says
-    /// and what <see cref="AriaLabel"/> would otherwise have said.
-    /// <para>
-    /// For an editor standing in a form beside other labelled fields — a dialog
-    /// asking for a title and some notes. An editor that is the whole surface (a
-    /// file view, a task body opened in place) has no neighbours to line up with
-    /// and keeps <see cref="AriaLabel"/> instead.
-    /// </para>
+    /// box, wired to the textarea so a screen reader says it instead of
+    /// <see cref="AriaLabel"/>. For an editor in a form beside other labelled fields;
+    /// one that is the whole surface keeps <see cref="AriaLabel"/>.
     /// </summary>
     [Parameter]
     public string? Label { get; set; }
@@ -152,42 +137,18 @@ else
 
     /// <summary>
     /// Take the height the host gives this rather than the one
-    /// <see cref="Rows"/> asks for, and scroll the text inside it.
-    /// <para>
-    /// For an editor that lives in a pane which already knows how tall it is — a
-    /// file view whose header carried the Edit that put this on screen. There the
-    /// row count is a guess about somebody else's layout, and the reader sees it
-    /// as a short box with the rest of the pane empty underneath. With this on
-    /// the toolbar keeps its own size, the text takes everything left, and the
-    /// drag handle goes: a control offering to make the box taller inside a box
-    /// that is already exactly as tall as it may be would be offering to fight
-    /// the layout.
-    /// </para>
-    /// <para>
-    /// Off by default, and <see cref="Rows"/> still sizes every editor that does
-    /// not ask. A host with no definite height of its own has nothing to fill,
-    /// and would get a one-line editor for its trouble.
-    /// </para>
+    /// <see cref="Rows"/> asks for, and scroll the text inside it; the drag handle goes.
+    /// For a pane that already knows how tall it is. Off by default: a host with no
+    /// definite height would get a one-line editor.
     /// </summary>
     [Parameter]
     public bool Fill { get; set; }
 
     /// <summary>
     /// Give up the frame: no edge of its own, no rounded corner, nothing between
-    /// the toolbar and the wall of whatever this was put inside.
-    /// <para>
-    /// The same bargain <c>CodeView.Bare</c> and <c>MarkdownCompareView.Bare</c>
-    /// already take, and for the same reason. A host that draws a frame and then
-    /// fills it with a component carrying its own draws two lines a pixel apart,
-    /// and a reader who sees two edges looks for the two things they separate.
-    /// The focus ring survives it — the border was carrying the focus state, so
-    /// without one this takes an inset outline instead, which is what the file
-    /// view's own scroll region already does.
-    /// </para>
-    /// <para>
-    /// Off by default: an editor sitting on a page rather than inside something
-    /// is its own object, and needs to look like one.
-    /// </para>
+    /// the toolbar and the wall of whatever this was put inside, for a host that draws
+    /// its own, as <c>CodeView.Bare</c> does. Focus then shows as an inset outline.
+    /// Off by default: an editor on a page is its own object.
     /// </summary>
     [Parameter]
     public bool Bare { get; set; }
@@ -206,8 +167,7 @@ else
 
     /// <summary>The root's classes: the block, the height it was asked to take,
     /// the frame it was asked to give up, and whatever the host was already
-    /// putting there — beside them rather than instead of them, which is what the
-    /// class attribute used to concatenate by hand.</summary>
+    /// putting there, beside them rather than instead of them.</summary>
     private string ClassValue => string.Join(' ', new[]
     {
         "markdown-editor",
@@ -283,15 +243,9 @@ else
 
     /// <summary>
     /// Keeps the textarea's text on screen when the host echoes it back with the
-    /// edges trimmed; sees the text of a host that changed it. See
-    /// <see cref="_typed"/> for why the diff cannot do this on its own.
-    /// <para>
-    /// Only the edges: a blank line typed inside the body survives every store
-    /// this product has, so a value that differs anywhere else is a host that
-    /// has something new to say, and the parameter wins. That keeps the guard
-    /// from shadowing a reload — and from turning every host into one that
-    /// cannot correct the text at all.
-    /// </para>
+    /// edges trimmed; sees the text of a host that changed it (see <see cref="_typed"/>).
+    /// Only the edges: a value that differs anywhere else is the host's, and the
+    /// parameter wins, so a reload or a correction still lands.
     /// </summary>
     protected override void OnParametersSet()
     {

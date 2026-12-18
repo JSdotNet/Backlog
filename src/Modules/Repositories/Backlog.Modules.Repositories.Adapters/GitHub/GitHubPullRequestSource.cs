@@ -6,27 +6,13 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Modules.Repositories.Adapters.GitHub;
 
 /// <summary>
-/// Repositories' pull-request source, answered by GitHub through
-/// <see cref="GitHubIntegration"/> (local ADR 0042): the open list, the read by number,
-/// the recently merged list and the acts, one repository per call, each record mapped
-/// to the module's status by <see cref="GitHubPullRequestStatuses"/>.
-/// <para>
-/// The read by number is the pinned read, because only it carries what the verdict
-/// and the acts need — the node id, the head, the merge state, auto-merge. It is asked
-/// at most <see cref="ReadBatchSize"/> numbers a query, since the query names each one.
-/// It names the repository's default branch for every pull request it answers, which a
-/// task's auto-Done tells a merge into a stacked parent's branch by, and which places an
-/// open pull request based on it. Only a merged answer that came back without it — a
-/// server that left it out — is read once more over REST for it. A server that refuses
-/// the pinned query — an older GitHub Enterprise —
-/// has each number read over REST instead: its state and branches, with no verdict
-/// facts.
-/// </para>
-/// <para>
-/// Nothing here throws for GitHub's sake: a refused read is the read's failure, and a
-/// refused act a failed result in the words <see cref="GitHubIntegration"/> chose.
-/// Cancellation still throws.
-/// </para>
+/// Repositories' pull-request source, answered by GitHub through <see cref="GitHubIntegration"/>
+/// (local ADR 0042): the open list, the read by number, the recently merged list and the acts,
+/// one repository per call, mapped by <see cref="GitHubPullRequestStatuses"/>. Only the read by
+/// number, the pinned read, carries what the verdict and the acts need; it names at most
+/// <see cref="ReadBatchSize"/> numbers a query, and the default branch for each answer. A server
+/// that refuses it — an older GitHub Enterprise — has each number read over REST, with no verdict
+/// facts. Nothing throws for GitHub's sake; cancellation still throws.
 /// </summary>
 public sealed class GitHubPullRequestSource(GitHubIntegration gitHub) : IPullRequestSource
 {

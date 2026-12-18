@@ -34,28 +34,19 @@ public interface IProductivityInsights
 /// <summary>
 /// What the sessions part of the Insights view asks for.
 /// <para>
-/// One method, because there is one part. The scope reaches it in full and is honoured
-/// in half: the window and the machine narrow the answer, the repository cannot,
-/// because Claude records no repository against a session and filtering on one would
-/// silently drop every Claude session from a part whose whole point is showing both
-/// assistants. The parameter is still a <see cref="InsightsScope"/> rather than a
-/// narrower pair — the part is one of a surface's parts and takes the surface's scope —
-/// and the constraint is stated on the part instead of being hidden in a signature.
+/// The window and the machine narrow the whole answer; the repository scope narrows only
+/// the figures cut by repository.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-on-the-sessions-tab-the-chips-narrow-only-the-cut-by-repository</remarks>
 public interface ISessionInsights
 {
     Task<InsightResult<AssistantSessionsInsight>> GetSessionsAsync(
         InsightsScope scope,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Drops what was read, so the next call goes back to the source.
-    /// <para>
-    /// No scope, unlike <see cref="IProductivityInsights.Invalidate"/> and for the same
-    /// reason <see cref="ICostInsights.Invalidate"/> takes none: one read serves every
-    /// scope here, because the scoping is a derivation over the whole report rather
-    /// than a narrowing of the call. There is nothing per-scope to drop.
-    /// </para></summary>
+    /// <summary>Drops what was read, so the next call goes back to the source. No scope:
+    /// one read serves every scope, which is a derivation over the whole report.</summary>
     void Invalidate();
 }
 
@@ -84,17 +75,10 @@ public interface ITaskInsights
 
 /// <summary>
 /// What the Hours worked part of the Insights view asks for (local ADR 0019, §7).
-/// <para>
-/// The window narrows the answer; the repository and the machine cannot. A working
-/// stretch is the person's, merged over every session on every paired machine so time
-/// two sessions shared counts once, and cutting it by machine or by repository would
-/// count a person's hour twice or not at all. The part says so.
-/// </para>
-/// <para>
-/// No invalidation: the source reads through the activity cache on every call, so a
-/// refresh is a second call.
-/// </para>
+/// The window narrows the answer; the repository and the machine cannot. No
+/// invalidation: the source reads through the activity cache on every call.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/context.md#runtime</remarks>
 public interface IHoursWorkedInsights
 {
     /// <summary>The hours worked per day and per calendar week over the scope's window.
@@ -109,17 +93,12 @@ public interface IHoursWorkedInsights
 /// What the Drift at a glance part of the Insights view asks for: the devbook sync units by
 /// direction, each with its last verdict, and the drift issues still open.
 /// <para>
-/// The repository scope narrows the answer; the window and the machine cannot. A verdict
-/// is the latest a sweep left, however long ago, and an open issue is open now — neither
-/// is a count over a period, and a unit verified five weeks ago has not stopped drifting
-/// because the window is four. The part says so.
-/// </para>
-/// <para>
-/// The verdicts are read from their file on every call; the issues are read from GitHub
-/// once per repository focus and kept until <see cref="Invalidate"/>, because every part
-/// that shows drift asks as the pane opens and GitHub limits how often it may be asked.
+/// The repository scope narrows the answer; the window and the machine cannot. Verdicts
+/// are read on every call; issues once per repository focus, kept until
+/// <see cref="Invalidate"/>, since GitHub limits how often it may be asked.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-window-and-machine-do-not-apply-to-devbook-or-cost</remarks>
 public interface IDriftInsights
 {
     Task<InsightResult<DriftInsight>> GetDriftAsync(
@@ -135,14 +114,11 @@ public interface IDriftInsights
 /// <summary>
 /// What the cost half of the Insights view asks for.
 /// <para>
-/// No <see cref="InsightsScope"/> anywhere, on purpose. Neither provider reports
-/// spend per repository — Anthropic groups its Claude Code report by actor and
-/// model, GitHub groups AI credits by product, SKU and model — so a method that
-/// took a scope would accept a narrowing it cannot honour. Leaving it out of the
-/// signature is how the constraint reaches the screen instead of being lost in a
-/// parameter that gets quietly ignored.
+/// No <see cref="InsightsScope"/> anywhere: no provider reports spend per repository,
+/// so a scope parameter would accept a narrowing it cannot honour.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-window-and-machine-do-not-apply-to-devbook-or-cost</remarks>
 public interface ICostInsights
 {
     Task<InsightResult<SpendThisMonthInsight>> GetThisMonthAsync(CancellationToken cancellationToken = default);

@@ -7,10 +7,8 @@ namespace Backlog.Modules.Sync.Adapters.Notifications;
 /// How far this owner instance has got in carrying its notifications, and what it decided about
 /// the replies it rejected.
 /// <para>
-/// No watermark: the exchange finds what to push by comparing the open notifications with
-/// <see cref="Tracked"/>. A notification it has not pushed is new; one it pushed open that is no
-/// longer open has settled here and is pushed again. The owner, the device and the reply poll's
-/// last run sit beside it, for the reasons <c>AnnotationSyncState</c> keeps the first two.
+/// No watermark: the exchange compares the open notifications with <see cref="Tracked"/>, so one
+/// not yet pushed is new and one pushed open that is closed now has settled and goes again.
 /// </para>
 /// </summary>
 /// <param name="Tracked">Every notification this instance has pushed or still has to.</param>
@@ -33,16 +31,13 @@ public sealed record NotificationSyncState(
 /// <param name="RejectedReplies">The replies the owner rejected, carried on every push.</param>
 /// <param name="SettledAt">When it left Open, once a push has said so — what lets a settled
 /// entry be forgotten after the replica has expired it.</param>
-/// <param name="PushedAt">The stamp the last push carried. The next one is always later, so a
-/// clock that stepped back cannot make the replica drop a change as stale; and an open
-/// notification is pushed again before its replica copy's backstop expiry.</param>
-/// <param name="Withheld">Whether the last push left it out — the service would refuse it, or
-/// holds its id under another owner instance — so the presence refresh does not offer it, and
-/// warn about it, every few minutes.</param>
-/// <param name="Attachments">The screenshots on the attachment store, as the pushes name them
-/// (local ADR 0039 §7), once every image has been uploaded or left out; null while that is still
-/// to do. Kept so a refresh push names them without reading or sending a byte, and cleared when
-/// the service answers that one is missing, so the next cycle uploads again under the same ids.</param>
+/// <param name="PushedAt">The stamp the last push carried; the next is always later, so a clock
+/// that stepped back cannot make the replica drop a change as stale.</param>
+/// <param name="Withheld">Whether the last push left it out (refused, or its id held under
+/// another owner instance), so the presence refresh does not offer it again.</param>
+/// <param name="Attachments">The screenshots on the attachment store as the pushes name them,
+/// once every image is uploaded or left out; null while that is still to do, and cleared when the
+/// service answers one is missing (local ADR 0039 §7).</param>
 public sealed record TrackedNotification(
     string? PushedState,
     bool Dirty,

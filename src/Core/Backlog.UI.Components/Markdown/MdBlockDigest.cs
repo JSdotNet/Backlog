@@ -5,32 +5,14 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.UI.Components.Markdown;
 
 /// <summary>
-/// A short digest of what one block says — the second half of a comment's
-/// anchor, beside its block index.
+/// A short digest of what one block says — the second half of a comment's anchor,
+/// beside its block index (local ADR 0011).
 /// <para>
-/// An index alone is only true of the chapter it was taken from. Insert a
-/// paragraph above a remark and every index below it is off by one, silently:
-/// the remark still points at a block, just not the one it was about. The
-/// digest is what makes that detectable — the index says where to look first,
-/// the digest says whether the block found there is the right one.
+/// Taken from the block's text through <see cref="MarkdownRender.PlainText"/>, not its
+/// source lines, so rewrapping or re-marking a paragraph keeps the digest and only a
+/// change of wording breaks it.
 /// </para>
-/// <para>
-/// It is taken from the block's <em>text</em>, not from the source lines it was
-/// parsed from, and the difference is deliberate. Rewrapping a paragraph,
-/// re-indenting a list or changing emphasis markers all rewrite the source
-/// without changing a word the person was remarking on, and an anchor that
-/// breaks on those is an anchor that breaks on formatting. Flattening through
-/// <see cref="MarkdownRender.PlainText"/> first makes the digest survive them.
-/// A block whose wording actually changes gets a new digest, which is correct:
-/// the remark was about the old wording, and the search that follows will say
-/// so rather than pretending otherwise.
-/// </para>
-/// <para>
-/// Eight hex characters of SHA-256, which is the short-digest length this
-/// repository already uses for cache path folding. It names a block within one
-/// chapter, so the collision that matters is against the handful of other
-/// blocks in that chapter, not against the world.
-/// </para>
+/// <para>Eight hex characters of SHA-256: it only has to tell apart the blocks of one chapter.</para>
 /// </summary>
 public static class MdBlockDigest
 {

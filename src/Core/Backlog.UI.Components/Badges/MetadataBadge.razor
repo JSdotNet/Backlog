@@ -3,18 +3,9 @@
     files it relates to. Empty in, nothing out — the strip should not leave a gap
     where a document has no metadata.
 
-    Two branches, deliberately kept apart. Given nothing but a status and a list
-    of strings it renders exactly the markup it always has, down to the attribute
-    order; given a parsed block, a folder, a way to follow a reference or a way
-    to hear that the status changed, it renders the typed view instead. Layering
-    the new behaviour onto the old markup would have risked shifting the very
-    thing every existing caller depends on staying still.
-
-    That split is why the legacy branch's status is still a bare span and never
-    the select the typed record's headline now draws for a folder with a
-    vocabulary. A two-parameter caller passes a loose string and has no way to
-    hear about a change, so a control there would be an affordance that leads
-    nowhere — and it would replace markup those callers were written against.
+    Two branches, kept apart: a status and a list of strings render the plain
+    markup, its status a bare span, since such a caller cannot hear a change;
+    a parsed block, folder or callback renders the typed view instead.
 *@
 
 @if (Typed)

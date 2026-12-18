@@ -13,14 +13,10 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <summary>
 /// The Board layout of the Tasks pane: the filtered rows grouped into columns,
 /// one <see cref="TaskCard"/> each.
-/// <para>
-/// The grouping is here and not in <see cref="TaskBoard"/>, because every
-/// grouping is a reading of an entry — its status, its plan tags, its
-/// repository, its priority — and the board is a shared component that knows
-/// none of them. What a drop means is here for the same reason: the lifecycle
-/// graph is <see cref="EntryStatusFlow"/>, and the board only asks.
-/// </para>
 /// </summary>
+/// <remarks>Feature: .devbook/domain/work/features.task.md#board-view. Grouping and drop
+/// meaning live here because <see cref="TaskBoard"/> is a shared component that knows
+/// no entry; the lifecycle graph is <see cref="EntryStatusFlow"/>.</remarks>
 public partial class TasksPane
 {
     /// <summary>The Board's columns in the order they are drawn, while they are by
@@ -90,20 +86,11 @@ public partial class TasksPane
     }
 
     /// <summary>
-    /// The filtered rows, as the board's columns under the current grouping.
-    /// <para>
-    /// Status and priority draw every column whatever is in it — the vocabulary is
-    /// fixed, and an empty Done column is a fact. Plans and repositories draw a
-    /// column per value the rows in view carry, in their own order, with the rows
-    /// that carry none last; an entry under two plans is a card in both, the way
-    /// the tag chips count it twice.
-    /// </para>
-    /// <para>
-    /// By plan the board shows only what is still to do. A ticked-off or archived
-    /// entry is no card there, so a plan with nothing left draws no column, the
-    /// way its chip leaves the ticked-off entries out of its count.
-    /// </para>
+    /// The filtered rows, as the board's columns under the current grouping. Status and
+    /// priority draw every column; plans and repositories draw one per value in view,
+    /// rows carrying none last, and an entry under two plans is a card in both.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-columns-by-plan-leave-out-finished-work</remarks>
     private IReadOnlyList<TaskBoardColumn> BoardColumns()
     {
         var rows = State.FilteredRows;
@@ -178,7 +165,7 @@ public partial class TasksPane
             .ToDictionary(group => group.Key, group => group.Select(pair => pair.Card).ToList(), StringComparer.OrdinalIgnoreCase);
 
         // In the order the repositories are configured, the order every repository
-        // control in the product lists them in; one the settings no longer name
+        // control in the product lists them in; one the settings do not name
         // still gets its column, after them.
         var configured = State.Repositories.Select(repository => repository.Alias).ToList();
         var aliases = configured
@@ -263,15 +250,9 @@ public partial class TasksPane
 
     /// <summary>The rule on its own, for the status a card is in and the column
     /// it is held over. Internal so the wording can be held to the graph edge by
-    /// edge.
-    /// <para>
-    /// <paramref name="started"/> is whether the entry already carries a
-    /// <c>started:</c> stamp. Any move into progress writes one when there is
-    /// none — a reopen too, for a Done entry that never had one — and the slot
-    /// says so on its second line; an entry that was started before keeps the day
-    /// it has, so for it the slot does not promise a stamp the drop will not
-    /// write.
-    /// </para></summary>
+    /// edge.</summary>
+    /// <param name="started">Whether the entry already carries a <c>started:</c> stamp;
+    /// a move into progress writes one only when there is none, and the slot says so.</param>
     internal static TaskBoardDropRule DropRule(EntryStatus from, EntryStatus to, bool started = false)
     {
         if (EntryStatusFlow.IsAllowed(from, to))

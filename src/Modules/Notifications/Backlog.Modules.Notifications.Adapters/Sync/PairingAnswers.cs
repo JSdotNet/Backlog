@@ -6,30 +6,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Modules.Notifications.Adapters.Sync;
 
-/// <summary>
-/// The <see cref="INotificationAnswerHandler"/> for the <c>sync</c> source: the answer to
-/// "Pair &lt;device name&gt;?" (<see cref="PairingQuestion"/>). Refuse revokes the device
-/// that redeemed the code; Allow keeps it. Either way the pairing then ends
-/// (<see cref="IPairings.SettledAsync"/>). Sync keeps the pairings and revokes; this handler,
-/// the Notifications context's, reads the answer and says what to do (local ADR 0078, Q2).
-/// <para>
-/// Idempotent, as the contract asks: the pairing and the device are read from the answer's
-/// source key, not from memory, so an answer replayed after a restart revokes the same
-/// device, and a device already gone counts as revoked.
-/// </para>
-/// <para>
-/// Refusing asks for Windows Hello where the host composed it, as revoking does
-/// (<see cref="IPairings.RefuseDeviceAsync"/>, local ADR 0058 §6), and that prompt expires
-/// unanswered. A refusal replayed at the next start can raise it before anyone is at the
-/// desktop, and answers are handed over one at a time, so the expiry keeps an unattended
-/// desktop from holding every other answer back for long. A
-/// refusal the person cancelled, could not confirm, or left to expire is consumed, not
-/// replayed — a replay would ask again on every start: the device stays paired, the pairing
-/// ends, and an alert (<see cref="IPairings.NotRefusedAsync"/>) asks the person to refuse
-/// it again from Settings → Devices. A revocation that fails for any other reason throws, so
-/// the answer stays undelivered and is replayed on the next start.
-/// </para>
-/// </summary>
+/// <summary>The <see cref="INotificationAnswerHandler"/> for the <c>sync</c> source: the answer to
+/// "Pair &lt;device name&gt;?" (<see cref="PairingQuestion"/>). Refuse revokes the device after
+/// Windows Hello (<see cref="IPairings.RefuseDeviceAsync"/>), Allow keeps it, and either way the
+/// pairing ends; a refusal not confirmed is consumed and raises <see cref="IPairings.NotRefusedAsync"/>.
+/// Idempotent: the pairing and device come from the answer's source key.</summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-redeemed-pairing-code-is-confirmed-on-the-desktop-that-showed-it
+/// An unconfirmed refusal is not replayed: a replay would raise the prompt again on every start.</remarks>
 public sealed partial class PairingAnswers : INotificationAnswerHandler
 {
     private readonly IPairings _pairings;

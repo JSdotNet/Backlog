@@ -5,7 +5,7 @@ namespace Backlog.UI.Components.Tasks;
 /// the rename is saved, and where, is the host's — the same bargain
 /// <see cref="TaskMove"/> makes about order.
 /// </summary>
-/// <param name="Id">The row that was renamed.</param>
+/// <param name="Id">The row given the new title.</param>
 /// <param name="Title">What it is called now, trimmed. Never empty and never the
 /// title it already had: neither is a rename, and raising one would put a no-op
 /// into whatever the host does with these.</param>

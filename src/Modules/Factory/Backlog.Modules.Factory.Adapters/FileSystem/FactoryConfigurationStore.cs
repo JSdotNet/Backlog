@@ -5,20 +5,15 @@ using Backlog.Modules.Factory.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.FileSystem;
 
 /// <summary>
-/// Keeps what this device holds beside each repository's <c>.devbook/factory.json</c> (local ADR
-/// 0081 as amended) — the draft, the pending pull request, the export and the last file read — as
-/// one JSON file per repository in <c>factory-configurations/state</c> under the storage folder.
-/// The files directly in <c>factory-configurations</c> are the versioned store Backlog kept before
-/// the configuration moved into the repository: read for their live version, for the one-time
-/// export, and never written or deleted.
+/// Keeps what this device holds beside each repository's <c>.devbook/factory.json</c> as one JSON
+/// file per repository in <c>factory-configurations/state</c>. The files directly in
+/// <c>factory-configurations</c> are read only, for the one-time export.
 /// <para>
-/// The state is held in memory once read, under one lock, and every write rewrites the one file
-/// it touched. A file that cannot be read counts as absent rather than fatal: a damaged file must
-/// never stop the Factory page from opening. The folder is one of
-/// <c>WorkspaceSettingsStore.OwnedRootFolders</c>, so a moved backlog takes it along, the state
-/// with it.
+/// A file that cannot be read counts as absent: a damaged file must never stop the Factory page
+/// from opening.
 /// </para>
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1</remarks>
 public sealed class FactoryConfigurationStore : IFactoryLocalStore
 {
     /// <summary>The folder under the storage root the files go in.</summary>

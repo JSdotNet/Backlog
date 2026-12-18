@@ -1,14 +1,9 @@
 @*
     The design section's blocks, drawn as the shared library draws every block.
 
-    This file used to hold a switch of its own — a paragraph, a list, a quote, a
-    code fence, a diagram and a rule, each hand-written in `knowledge-*` clothes
-    beside an identical one in MarkdownView and a third in DevbookMarkdownView.
-    They had already drifted: the three paragraphs matched and the three diagrams
-    did not. Now each of those records is mapped onto the shared block record it
-    is a subset of and handed to MarkdownBlockView, which wears this section's
-    class names through its per-part hooks. No stylesheet rule moved and no class
-    changed; the markup is the markup this section has always rendered.
+    Each record is mapped onto the shared block record it is a subset of and
+    handed to MarkdownBlockView, which wears this section's class names through
+    its per-part hooks.
 
     Two arms stay here, because neither is an MdTable or an MdHeading with other
     class names. A subheading is a real `h5` carrying plain text rather than the
@@ -81,26 +76,16 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<DocumentDevbookBlock> Blocks { get; set; } = [];
 
-    /// <summary>The name a diagram in this section is captioned with.
-    ///
-    /// <para>Read by nothing, and deliberately still here. It has never reached
-    /// <c>DiagramView</c> — the old switch drew a diagram with no title at all, so
-    /// every design diagram is captioned "Diagram" — and forwarding it now would
-    /// rename every one of them. Renaming them may well be right; it is a visible
-    /// change and not part of moving markup into the library.</para></summary>
+    /// <summary>The name a diagram in this section is captioned with. Read by
+    /// nothing: <c>DiagramView</c> is not handed it, so every design diagram stays
+    /// captioned "Diagram"; forwarding it would rename them all.</summary>
     [Parameter]
     public string DiagramTitle { get; set; } = "Diagram";
 
     /// <summary>How a reference written in this prose is drawn, built by the panel
-    /// through <c>DevbookInlineTargets</c>.
-    ///
-    /// <para>Passing nothing was the whole bug in the design section: these blocks
-    /// went straight to the inline renderer with no hook at all, so every link in
-    /// them became an anchor with <c>target="_blank"</c> on a repository path — a
-    /// browser window asking the app's own origin for <c>.devbook/design/color-scheme.md</c>.
-    /// The hook is the panel's rather than this component's because only the panel
-    /// knows which file the blocks were parsed out of and what following a
-    /// reference should do.</para></summary>
+    /// through <c>DevbookInlineTargets</c>; without it a link opens a browser window
+    /// on a repository path. The panel's, because only the panel knows which file the
+    /// blocks came from and what following a reference does.</summary>
     [Parameter]
     public MarkdownRender.MarkdownInlineTarget? InlineTarget { get; set; }
 

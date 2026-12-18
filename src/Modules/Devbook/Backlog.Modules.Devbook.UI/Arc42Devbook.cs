@@ -69,30 +69,13 @@ public sealed class Arc42DevbookStore : IDisposable
     }
 
     /// <summary>
-    /// Set a decision or debt record's state, which is the subject store's and
-    /// not the chapter's: under devbook's branch-true decision a record's workflow
-    /// state is kept by the tool, so no file is written and no status writer is
-    /// asked.
-    /// <para>
-    /// That is also why a branch snapshot takes it. A file written there would be
-    /// gone at the next fetch, and the folder refuses it; a state in the store is
-    /// not in the snapshot to be discarded, as a remark is not. An archived
-    /// repository refuses it all the same (local ADR 0029 §4) — before the store is
-    /// asked, so nothing is kept to replicate.
-    /// </para>
-    /// <para>
-    /// The store is handed in rather than held, so the panel's own resolution —
-    /// the host's store, or a session one where the host composed none — is the one
-    /// written to. Who set it is this host; the caller never says.
-    /// </para>
-    /// <para>
-    /// Every no is an outcome, never a throw (guideline ADR 0004): the contract's
-    /// refusals as <see cref="DevbookSubjectOutcome.Refused"/>, and an archived
-    /// repository as <see cref="DevbookSubjectOutcome.Archived"/> — the host's own
-    /// refusal, outside the contract's closed set. Either makes
-    /// <see cref="DevbookSubjectOutcome.IsRefused"/> true, so a caller that branches
-    /// on that alone reports it.
-    /// </para>
+    /// Set a decision or debt record's state in the subject store, never the chapter
+    /// (local ADR 0044 §4), so a branch snapshot takes it too; an archived repository
+    /// refuses it before the store is asked (local ADR 0029 §4). The store is handed in
+    /// so the panel's own resolution is the one written to.
+    /// Every no is an outcome, never a throw (guideline ADR 0004):
+    /// <see cref="DevbookSubjectOutcome.Refused"/> or <see cref="DevbookSubjectOutcome.Archived"/>,
+    /// either making <see cref="DevbookSubjectOutcome.IsRefused"/> true.
     /// </summary>
     public DevbookSubjectOutcome SetSubjectState(IDevbookSubjectStateStore subjects, string? repositoryAlias, DevbookSubject subject, string state)
     {
@@ -150,18 +133,9 @@ public static class Arc42DevbookReader
         Task.FromResult(LoadFolder(arc42Directory, repositoryRoot, cache: null));
 
     /// <summary>
-    /// The same read, synchronous and remembering.
-    /// <para>
-    /// <paramref name="cache"/> is the store's: a chapter whose file has not
-    /// changed since it was last parsed is handed back as the same record, which
-    /// is also what lets the panel's reference-identity guard skip re-reading a
-    /// chapter that a reload brought back unchanged. Null parses everything, which
-    /// is what the tests and the standalone page want.
-    /// </para>
-    /// <para>
-    /// Synchronous on purpose: the caller decides which thread pays, and the
-    /// store puts it on the pool.
-    /// </para>
+    /// The same read, synchronous and remembering: with <paramref name="cache"/> an
+    /// unchanged file comes back as the same record, which the panel's reference-identity
+    /// guard relies on; null parses everything. Synchronous so the caller picks the thread.
     /// </summary>
     internal static Arc42DevbookCatalog LoadFolder(string arc42Directory, string? repositoryRoot, DevbookFileCache<DevbookDocument>? cache)
     {
@@ -190,15 +164,9 @@ public static class Arc42DevbookReader
     }
 
     /// <summary>
-    /// The directory every path in this catalog is spelled relative to.
-    /// <para>
-    /// The offered root is believed only while the folder is actually inside it.
-    /// A configured folder may name somewhere off the clone entirely, and
-    /// spelling its documents relative to a repository that does not contain them
-    /// would produce a path climbing out of the root the writer later checks
-    /// against — so that case falls back to the folder's own parent, and the
-    /// documents keep the last-segment spelling the resolver already reads.
-    /// </para>
+    /// The directory every path in this catalog is spelled relative to: the offered root
+    /// while the folder is inside it, else the folder's own parent, so a folder off the
+    /// clone never yields a path climbing out of the root the writer checks against.
     /// </summary>
     internal static string ResolveRoot(string arc42Directory, string? repositoryRoot)
     {
@@ -220,21 +188,9 @@ public static class Arc42DevbookReader
 
     /// <summary>
     /// The chapters this folder holds, in reading order, or <see langword="null"/>
-    /// when nothing has indexed it and the caller should scan the directory.
-    ///
-    /// <para>This used to parse <c>_meta/index.json</c> here, with its own pair of
-    /// DTOs and — the part that mattered — no <c>schemaVersion</c> check at all, so
-    /// a file written by a generator this app had never heard of was read as though
-    /// it were the shape it expected. <see cref="DevbookIndexDocument"/> is the
-    /// reader that already knows how to refuse that, and asking it means arc42
-    /// reads the generated database like every other area rather than being the one
-    /// that still opens a JSON file of its own.</para>
-    ///
-    /// <para>What it does not buy, and is worth saying plainly: the documents are
-    /// still parsed from Markdown afterwards. A catalog carries rendered blocks, not
-    /// just titles, so the saving here is the index read rather than the corpus
-    /// read. Deferring the parse per chapter is what <c>LazyDevbookList</c> does
-    /// for <c>.domain</c>, and arc42 has not been moved onto it.</para>
+    /// when nothing has indexed it and the caller should scan the directory. Read through
+    /// <see cref="DevbookIndexDocument"/>, which refuses an index of an unknown schema.
+    /// The documents are still parsed from Markdown afterwards.
     /// </summary>
     private static List<string>? IndexedPaths(string arc42Directory, string rootDirectory)
     {
@@ -253,48 +209,20 @@ public static class Arc42DevbookReader
     }
 
     /// <summary>
-    /// The chapters on disk, for a folder nothing has indexed.
-    ///
-    /// <para>Recursive, because the folder is. <c>adr/</c> and <c>tdr/</c> are where
-    /// this repository keeps its decision records, and <c>adr/guidelines/</c> is a
-    /// level below that again. The menu walks the whole folder whether or not an
-    /// index exists, so a scan that stopped at the top left the menu offering
-    /// chapters this catalog then had no document for — and an unmatched selection
-    /// keeps the chapter already on screen, so the tree row went active while the
-    /// prose beside it stayed put. That reads as a click that did nothing rather
-    /// than as something that failed, which is why it went unnoticed for as long as
-    /// it did.</para>
-    ///
-    /// <para>ADR 0004 is where the requirement comes from: an index is an
-    /// optimisation, and a repository nobody has indexed still browses. It has to
-    /// browse the whole folder to be the same repository.</para>
-    ///
-    /// <para>Underscored segments are left out on the rule the menu already leaves
-    /// them out on, so the two agree on what the folder holds rather than agreeing
-    /// by coincidence: <c>_meta</c> is the index itself, <c>_c4</c> is read by the
-    /// surface that owns it rather than as chapters, and <c>_archify</c> is another
-    /// repository's leftover renders, never shown (local ADR 0057 §4).</para>
+    /// The chapters on disk, for a folder nothing has indexed: recursive, so <c>adr/</c>,
+    /// <c>tdr/</c> and <c>adr/guidelines/</c> are found as the menu finds them, and
+    /// underscored segments left out on the menu's rule (<c>_archify</c>: local ADR 0057 §4).
     /// </summary>
+    /// <remarks>Rule: .devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md#how-a-reader-degrades</remarks>
     private static List<string> ScannedPaths(string arc42Directory, string rootDirectory) =>
         [.. Directory.EnumerateFiles(arc42Directory, "*.md", Recursive)
             .Where(path => !IsUnderscored(Path.GetRelativePath(arc42Directory, path)))
             .Select(path => Path.GetRelativePath(rootDirectory, path))
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)];
 
-    /// <summary>Walking the folder rather than its top, and skipping what it is not
-    /// allowed to read. <see cref="SearchOption.AllDirectories"/> would do the first
-    /// and not the second — it throws on the first unreadable subdirectory, which
-    /// over a whole tree means one protected folder costs the reader every chapter
-    /// in the area rather than the ones inside it. The menu already degrades that
-    /// way round, and nothing above this call catches.
-    ///
-    /// <para>The other two are spelled out because <see cref="EnumerationOptions"/>
-    /// does not default to what the <see cref="SearchOption"/> overload did, and the
-    /// difference here is meant to be recursion and tolerance and nothing else. A
-    /// dot-prefixed file counts as hidden on Unix, and these folders are named
-    /// <c>.arc42</c>, so leaving the default in place would drop chapters on one
-    /// platform and keep them on another.</para>
-    ///
+    /// <summary>Recursive and tolerant: <see cref="SearchOption.AllDirectories"/> throws on
+    /// the first unreadable subdirectory, losing every chapter in the area. Hidden files are
+    /// kept (<c>AttributesToSkip = 0</c>) because a dot-prefixed <c>.arc42</c> is hidden on Unix.
     /// <para><see cref="C4DevbookInputs"/> stamps the C4 model's inputs with a copy
     /// of this walk; change the two together.</para></summary>
     internal static readonly EnumerationOptions Recursive = new()
@@ -382,17 +310,9 @@ public sealed record Arc42DevbookCatalog(string RootDirectory, bool Exists, IRea
     /// A document path as the classifiers above read it: a path already under
     /// <c>.arc42/</c> or <c>.devbook/arc42/</c> unchanged, and one under a folder the
     /// repository points arc42 at — <c>defaults/arc42/adr/0001-x.md</c> — in the
-    /// conventional spelling, <c>.arc42/adr/0001-x.md</c>.
-    /// <para>
-    /// The catalog spells its documents from the repository down, because that is
-    /// where the editor, the sync reading and the remark digests find the file; but
-    /// whether a document is a record, a building block or a chapter, and which
-    /// section a link to it opens, is a question about its place inside the arc42
-    /// folder. <see cref="DevbookChapterKey.Canonical"/> already answers that for the
-    /// remark keys, so the same mapping answers it here rather than each classifier
-    /// learning the configured folder. A path no arc42 folder claims comes back as it
-    /// was, so another section's path is never pulled into this one.
-    /// </para>
+    /// conventional spelling, <c>.arc42/adr/0001-x.md</c>. A path no arc42 folder claims
+    /// comes back as it was. The mapping is <see cref="DevbookChapterKey.Canonical"/>'s,
+    /// so no classifier learns the configured folder.
     /// </summary>
     /// <param name="folders">The repository's configured devbook folders.</param>
     public static string ConventionalPath(string path, IReadOnlyList<DevbookFolderSetting>? folders)

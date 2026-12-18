@@ -13,14 +13,9 @@ namespace Backlog.Modules.Sync.Adapters.Annotations;
 /// <see cref="AnnotationSyncSession.SyncAsync"/> on its own, so a remark left on
 /// one desktop reaches the others without anybody opening Settings.
 /// <para>
-/// A third sibling of <see cref="TaskSyncWorker"/> and
-/// <see cref="Sessions.SessionSyncWorker"/> rather than a third exchange inside
-/// either, for the whole of the reasoning the session worker records: one loop
-/// per feed makes "one exchange failing does not stop the other" true by
-/// construction, at the cost of one timer callback every five minutes. The
-/// mechanism — the two gates, the overlap guard, the resolve-per-cycle, the
-/// catch that keeps a tick from ending the process — is that worker's, copied
-/// rather than shared, and the comments on it are there rather than here.
+/// A sibling of <see cref="TaskSyncWorker"/> and <see cref="Sessions.SessionSyncWorker"/>
+/// rather than an exchange inside either, so one feed failing does not stop another; the
+/// mechanism is the session worker's, copied, and explained there.
 /// </para>
 /// </summary>
 public sealed partial class AnnotationSyncWorker : IDisposable

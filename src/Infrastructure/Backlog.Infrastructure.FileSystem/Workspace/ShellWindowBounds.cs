@@ -18,15 +18,10 @@ public sealed record ShellWindowBounds(int X, int Y, int Width, int Height, bool
     /// <summary>
     /// These bounds moved onto a monitor that is connected now. Monitors are given by
     /// their work areas, the primary one first.
-    /// <list type="bullet">
-    /// <item>The window goes to the monitor it overlaps most, or — when it overlaps
-    /// none, because the monitor it was on is gone — to the primary one.</item>
-    /// <item>It shrinks to fit that monitor's work area, no smaller than
-    /// <see cref="MinimumSize"/> where the work area allows, and moves inside it.</item>
-    /// <item>Maximised stays as it was: the window maximises on the monitor it lands on.</item>
-    /// </list>
-    /// Null when no monitor with a work area is given, or when the bounds have no size: the window then
-    /// opens wherever the system puts a new one.
+    /// The window goes to the monitor it overlaps most, else the primary one, shrinks to
+    /// fit its work area (no smaller than <see cref="MinimumSize"/> where it allows) and
+    /// moves inside it; Maximised stays as it was. Null when no monitor with a work area
+    /// is given or the bounds have no size: the system then places the window.
     /// </summary>
     public ShellWindowBounds? ClampTo(IReadOnlyList<ScreenArea> workAreas)
     {

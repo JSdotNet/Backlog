@@ -94,19 +94,10 @@
     /// <summary>
     /// The chip reads its own kind off the text it was handed: a leading <c>@</c>
     /// means a person, a leading <c>+</c> means a plan tag, anything else is a
-    /// general tag.
-    /// <para>
-    /// Derived rather than a parameter on purpose. The sigil is already in the
-    /// stored value — that is what makes an unsigilled tag still mean "general"
-    /// with no migration — so a separate flag would be a second copy of a fact the
-    /// text already carries, and the two would eventually disagree. It also means
-    /// every existing caller gets the variant for free rather than having to be
-    /// found and updated.
-    /// </para>
-    /// <para>
-    /// Colour is never the only carrier: the sigil is drawn, so the distinction
-    /// survives a reader who cannot see the surface behind it.
-    /// </para></summary>
+    /// general tag. Derived, not a parameter: the sigil is already in the stored value, and
+    /// it is drawn so colour is never the only carrier.
+    /// Rule: .devbook/design/content-editing.md#structured-metadata-sigils
+    /// </summary>
     private string ClassValue
     {
         get

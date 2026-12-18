@@ -3,8 +3,7 @@ using Bunit;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Books collection tab as the shelf (local ADR 0076 §6,
-/// <c>.devbook/domain/brain/features.md#books</c>, the canvas's "Books — shelf"):
+/// The Books collection tab as the shelf (<c>.devbook/domain/brain/features.md#books</c>, the canvas's "Books — shelf"):
 /// Up next, Read and Wishlist with their counts, Up next's three sections, Read and
 /// Wishlist as covers or the table, the search and the Author and Series chips,
 /// the selected book with its cover, series progress, stars, note and Mark as

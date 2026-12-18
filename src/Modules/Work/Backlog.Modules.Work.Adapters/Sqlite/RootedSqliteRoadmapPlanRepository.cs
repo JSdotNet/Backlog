@@ -9,16 +9,13 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Work.Adapters.Sqlite;
 
 /// <summary>
-/// A <see cref="IRoadmapPlanRepository"/> that follows a folder somebody can move.
-/// <para>
-/// The desktop lets you point the app at a different workspace root while it is
-/// running. Handlers should not have to know that, and the container cannot
-/// re-resolve a singleton on a settings change, so the current root is read per call
-/// and the underlying repository is rebuilt only when it actually changes — the same
-/// arrangement as <see cref="RootedSqliteTaskRepository"/>, which now follows the
-/// same root to the same file.
-/// </para>
+/// A <see cref="IRoadmapPlanRepository"/> that follows a workspace root somebody can move while
+/// the app runs, as <see cref="RootedSqliteTaskRepository"/> does.
 /// </summary>
+/// <remarks>
+/// The container cannot re-resolve a singleton on a settings change, so the root is read per call
+/// and the underlying repository is rebuilt only when it changes.
+/// </remarks>
 public sealed class RootedSqliteRoadmapPlanRepository(Func<string> currentRootDirectory, TimeProvider? clock = null)
     : IRoadmapPlanRepository, IRoadmapReplicaStore
 {

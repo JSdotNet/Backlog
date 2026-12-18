@@ -1,15 +1,9 @@
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The open requests the Devbook surface has followed in one window.
-/// <para>
-/// A request is a press and is followed once (see
-/// <see cref="DevbookPane.OnOpenReferenceFollowed"/>). The surface is mounted
-/// afresh every time it comes on screen, and the query it is handed still carries
-/// the last press, so what has been followed has to outlive the surface: scoped to
-/// the window, as the window's view state is, so hiding the Devbook and showing it
-/// again does not jump back to the task's chapter.
-/// </para>
+/// The open requests the Devbook surface has followed in one window
+/// (<see cref="DevbookPane.OnOpenReferenceFollowed"/>). Window-scoped because the surface
+/// is mounted afresh each time and its query still carries the last press.
 /// </summary>
 public sealed class DevbookSurfaceRequests
 {

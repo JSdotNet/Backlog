@@ -9,21 +9,14 @@ using Windows.Storage.Pickers;
 namespace Backlog.Desktop.Services;
 
 /// <summary>
-/// The Windows folder picker behind the Brain card's <b>Browse</b>.
-/// <para>
-/// The picker is a WinRT object that has to be told which window owns it — an
-/// unpackaged desktop process has no core window for it to find on its own — and
-/// it has to be opened on the UI thread, which a Blazor event handler in the
-/// WebView is not guaranteed to be on. Both are why this is the head's own type
-/// rather than anything a shared project could hold.
-/// </para>
-/// <para>
-/// One per window (local ADR 0043 §5): it stands over the window whose Settings asked
-/// for it — named by the window's <see cref="CurrentShellWindow"/> — rather than over
-/// whichever window the app lists first, which with surfaces popped out beside the main
-/// window is not always the one the person is looking at.
-/// </para>
+/// The Windows folder picker behind the Brain card's <b>Browse</b>, opened over the window
+/// whose Settings asked for it (<see cref="CurrentShellWindow"/>), not whichever window the
+/// app lists first.
 /// </summary>
+/// <remarks>
+/// The head's own type because the WinRT picker must be told its owner window and opened on
+/// the UI thread. One per window: local ADR 0043 §5.
+/// </remarks>
 public sealed class WindowsBrainFolderPicker(ShellWindows windows, CurrentShellWindow current) : IBrainFolderPicker
 {
     public async Task<string?> PickFolderAsync(string? startFolder, CancellationToken cancellationToken = default)

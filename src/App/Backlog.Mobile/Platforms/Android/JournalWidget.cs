@@ -8,21 +8,12 @@ namespace Backlog.Mobile;
 /// <summary>
 /// The <b>Journal</b> widget on the home screen (.devbook/domain/inbox/features.md#journal-widget):
 /// a tap anywhere on it opens the app on the Inbox with today's journal field focused,
-/// through <see cref="MainActivity"/>.
+/// through <see cref="MainActivity"/>. One fixed layout that reads nothing, so it needs no
+/// update period, service or network.
 /// </summary>
 /// <remarks>
-/// <para>
-/// It draws one fixed layout and reads nothing — no count, no last line — so it needs no
-/// update period, no service and no network: it works with no signal, as the composer does.
-/// Android asks it to draw when it is placed and after a restart or an app update, and each
-/// time it gets the same layout and the same tap.
-/// </para>
-/// <para>
-/// The tap is an explicit intent with <see cref="Action"/> on MainActivity, the way the Capture
-/// shortcut's is (<see cref="CaptureShortcut"/>). MainActivity is SingleTask, so a running app is
-/// brought forward with the tap through <c>OnNewIntent</c>, keeping a line typed but not sent,
-/// rather than restarted.
-/// </para>
+/// The tap is an explicit intent with <see cref="Action"/>, as <see cref="CaptureShortcut"/>'s is:
+/// MainActivity is SingleTask, so a running app comes forward through <c>OnNewIntent</c>.
 /// </remarks>
 [BroadcastReceiver(Label = "Journal", Exported = true)]
 [IntentFilter(new[] { "android.appwidget.action.APPWIDGET_UPDATE" })]

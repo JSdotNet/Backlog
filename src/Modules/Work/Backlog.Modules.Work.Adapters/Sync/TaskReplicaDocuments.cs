@@ -117,19 +117,11 @@ public static class TaskReplicaDocuments
                 WriteBackRefusal = payload.WriteBackRefusal,
             };
 
-    /// <summary>
-    /// The aggregate a change describes.
-    /// <para>
-    /// Built the way <c>SqliteTaskRepository.Read</c> builds one, and for the
-    /// same reason: there is no load-only path onto the aggregate, so every
-    /// setter below is an ordinary command-side mutator that restamps
-    /// <c>UpdatedAt</c> to now. <see cref="TaskItem.LoadStamps"/> is therefore
-    /// called <b>last</b>, and moving it — or adding a setter after it — would
-    /// give every arriving task this machine's clock instead of the stamp the
-    /// exchange is ordered by, which quietly destroys last-write-wins in both
-    /// directions.
-    /// </para>
-    /// </summary>
+    /// <summary>The aggregate a change describes, carrying the change's own stamps.</summary>
+    /// <remarks>
+    /// Every setter restamps <c>UpdatedAt</c> to now, so <see cref="TaskItem.LoadStamps"/> is called
+    /// last; a setter after it would replace the exchange's stamp and break last-write-wins.
+    /// </remarks>
     public static TaskItem ToTaskItem(TaskChange change)
     {
         ArgumentNullException.ThrowIfNull(change);

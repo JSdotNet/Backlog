@@ -11,36 +11,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 
 /// <summary>
-/// The schedule knowledge event replication needs: a timer that runs
-/// <see cref="KnowledgeEventSyncSession.SyncAsync"/> on its own, so an event saved on one
-/// desktop reaches the others and the phone without anybody opening Settings.
-/// <para>
-/// A sibling of <see cref="DevbookSubjects.DevbookSubjectSyncWorker"/>, one loop per feed so
-/// one exchange failing never stops another. The mechanism — the gates, the overlap guard, the
-/// resolve-per-cycle, the catch that keeps a tick from ending the process — is that worker's,
-/// copied rather than shared. One gate more, as the notification loop has its own: the
-/// <c>events</c> area (local ADR 0050 §6). Off, this desktop sends nothing and takes nothing,
-/// and the loop starts as soon as it is turned on.
-/// </para>
-/// <para>
-/// The one thing an area turned off still sends is the move itself: the worker records every
-/// move of the switch, and while one turned off is unsent, with sync on and the device paired, a
-/// cycle sends that switch alone, so the phone withdraws its Events screen. A move turned on goes
-/// with the next full exchange.
-/// </para>
-/// <para>
-/// A cycle against a service that predates the feed ends as a success that says
-/// <see cref="KnowledgeEventSyncSummary.NotYetServed"/>, so <see cref="LastError"/> stays empty
-/// while the deployed service catches up.
-/// </para>
-/// <para>
-/// A local write runs a cycle <see cref="ChangeSettleDelay"/> after the last one, as a task
-/// write does (<see cref="TaskSyncWorker"/>): Events announces every save through
-/// <see cref="IEventReplication.Changed"/>, a desktop's answer to a phone's attachment
-/// request included, so neither waits for the tick. The footer's Sync asks through
-/// <see cref="RequestSync"/>.
-/// </para>
+/// A timer that runs <see cref="KnowledgeEventSyncSession.SyncAsync"/> on its own while sync is on and
+/// the device is paired, and sooner after a local save or a <see cref="RequestSync"/>. While the
+/// <c>events</c> area is off it sends only an unsent off switch. A cycle that ends <see cref="KnowledgeEventSyncSummary.NotYetServed"/> is a
+/// success, so <see cref="LastError"/> stays empty.
 /// </summary>
+/// <remarks>A loop of its own, so one feed failing never stops another; the mechanism is
+/// <see cref="DevbookSubjects.DevbookSubjectSyncWorker"/>'s, copied.</remarks>
+/// <remarks>Decision: local ADR 0050 §6</remarks>
 public sealed partial class KnowledgeEventSyncWorker : IDisposable
 {
     /// <summary>How long after the loop starts the first cycle runs — staggered behind every

@@ -30,18 +30,10 @@ public interface IApkInstaller
 /// source, and the platform installer applies the update.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A build without an update channel — every build <c>release-all.yml</c> did not
-/// publish — reports <see cref="IsSupported"/> false and answers every request with
-/// <see cref="ApkUpdateChannel.DevelopmentBuildMessage"/>, as the desktop answers an
-/// unpackaged run. It asks GitHub for nothing.
-/// </para>
-/// <para>
-/// Installing checks again rather than reusing the last answer: the download URL is
-/// then the one GitHub returned moments ago, and a release withdrawn since the check
-/// is not installed. Nothing here installs on its own; only
-/// <see cref="StartUpdateAsync"/> does, and only the update window calls it.
-/// </para>
+/// A build without an update channel reports <see cref="IsSupported"/> false and answers
+/// with <see cref="ApkUpdateChannel.DevelopmentBuildMessage"/>. Installing checks again
+/// rather than reusing the last answer, so a release withdrawn since is not installed.
+/// Decision: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public sealed partial class ApkAppUpdateService(
     ApkUpdateChannel channel,

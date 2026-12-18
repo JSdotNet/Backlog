@@ -17,25 +17,13 @@ namespace Backlog.Modules.Sync.Features.PullSessions;
 public sealed record PullSessionsQuery(OwnerScope Scope, string? Since, int MaxItems);
 
 /// <summary>
-/// Verifies the cursor, reads one page, and mints the next cursor.
-/// <para>
-/// The order matters and is the point of the slice: the cursor is checked
-/// against the caller's own owner <em>before</em> the replica is touched. A
-/// store continuation carries its own feed range, so handing an unverified one
-/// to the replica would read whichever partition it was minted for — the store
-/// will not object, because the service reaches it under one identity that can
-/// see every partition (.devbook/arc42/adr/0005 §Identity). §Consequences asks for that
-/// boundary to be tested as a negative rather than only as a positive, and this
-/// is the line those tests are about.
-/// </para>
-/// <para>
-/// A fresh cursor comes back even when the page is empty. The feed's position
-/// advances whether or not anything was there, and a client that kept its old
-/// cursor would rescan from that point on every poll forever — which for the
-/// session feed is the ordinary case, because a fleet that is not being worked
-/// on writes nothing for hours at a time.
-/// </para>
+/// Verifies the cursor, reads one page, and mints the next cursor. The cursor is checked
+/// <em>before</em> the replica is touched, since the store would read whichever partition an
+/// unverified one names. A fresh cursor comes back even when the page is empty, because the
+/// feed's position advances anyway.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-cursor-carries-its-owner</remarks>
+/// <remarks>Term: .devbook/domain/sync/domain.md#replica-cursor</remarks>
 public sealed class PullSessionsQueryHandler(ISessionReplica replica, ISyncCursorCodec cursors)
     : IQueryHandler<PullSessionsQuery, Result<PullSessionsResponse>>
 {

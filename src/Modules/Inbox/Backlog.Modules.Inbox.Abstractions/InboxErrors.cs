@@ -227,7 +227,7 @@ public static class InboxErrors
         "inbox.duplicate.circular",
         "That item is already archived as a duplicate of this one, so archiving this one too would keep neither.");
 
-    /// <summary>"Link to task…" named a task the backlog no longer has, or has
+    /// <summary>"Link to task…" named a task the backlog does not have, or has
     /// archived. The item is left as it was.</summary>
     public static readonly Error TaskNotFound = Error.NotFound(
         "inbox.link.task_not_found",
@@ -272,7 +272,7 @@ public static class InboxErrors
     public const string UndoTaskStartedCode = "inbox.undo.task_started";
 
     /// <summary>Undoing "Move to backlog" would delete the entries it made, and
-    /// one of them has been started — it is no longer a draft or ready. Work
+    /// one of them has been started — it is past draft or ready. Work
     /// someone began is not the undo's to throw away, so nothing was deleted and
     /// the item stays routed.</summary>
     public static Error UndoTaskStarted(string taskTitle) => Error.Validation(

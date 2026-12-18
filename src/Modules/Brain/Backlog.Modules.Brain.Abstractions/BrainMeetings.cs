@@ -32,26 +32,17 @@ public enum BrainMeetingActionTag
 /// <param name="Tag">What the row is.</param>
 public sealed record BrainMeetingAction(string Text, BrainMeetingActionTag Tag);
 
-/// <summary>
-/// A meeting note as the Meetings view shows it
-/// (<c>.devbook/domain/brain/features.md#meetings</c>). Everything here is read from
-/// the note; nothing is kept anywhere else.
-/// </summary>
+/// <summary>A meeting note as the Meetings view shows it (<c>.devbook/domain/brain/features.md#meetings</c>), read from the note alone.</summary>
 /// <param name="Path">Its path from the Brain's root, with <c>/</c>.</param>
-/// <param name="Title">Its title, as the clarify queue titles a row
-/// (<see cref="BrainInboxNotes.Read"/>).</param>
-/// <param name="Date">Its <c>date</c> field read as <c>YYYY-MM-DD</c>; null when it
-/// has none that reads.</param>
+/// <param name="Title">Its title, as the clarify queue titles a row (<see cref="BrainInboxNotes.Read"/>).</param>
+/// <param name="Date">Its <c>date</c> field read as <c>YYYY-MM-DD</c>; null when it has none that reads.</param>
 /// <param name="Customer">Its <c>customer</c>, on one line; null for none.</param>
 /// <param name="Attendees">Its <c>attendees</c>, in the order written.</param>
 /// <param name="Tasks">Its <c>tasks</c>: the ids of the tasks made from it.</param>
 /// <param name="Life">Its life (<see cref="BrainLife"/>); null for none.</param>
 /// <param name="State">To process or Processed.</param>
-/// <param name="Hidden">Whether it sits under a deeper folder <c>CONVENTIONS.md</c>
-/// lists under <c>Ignore</c>, such as <c>archive/processed</c>: shown only under
-/// <b>Show hidden</b>.</param>
-/// <param name="OpenLines">Its action lines, as the clarify queue finds them
-/// (<see cref="BrainInboxNotes.ActionLines"/>).</param>
+/// <param name="Hidden">Whether it sits under a deeper ignored folder, such as <c>archive/processed</c>: shown only under <b>Show hidden</b>.</param>
+/// <param name="OpenLines">Its action lines, as the clarify queue finds them (<see cref="BrainInboxNotes.ActionLines"/>).</param>
 /// <param name="DoneLines">Its ticked items (<see cref="BrainInboxNotes.TickedLines"/>).</param>
 public sealed record BrainMeeting(
     string Path,

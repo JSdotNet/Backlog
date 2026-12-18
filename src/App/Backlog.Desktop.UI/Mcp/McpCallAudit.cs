@@ -14,26 +14,13 @@ namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// The call-tool filter that writes one <see cref="McpAuditRecord"/> per
-/// <c>tools/call</c> (local ADR 0058, Phase 0), installed by
-/// <c>BacklogMcpServerRegistration</c> in both hosts.
-/// <para>
-/// <b>Outermost.</b> It is registered before the feature gates and the argument check, so
-/// a call those refuse is recorded too. A refusal is an <see cref="McpException"/>, the
-/// SDK's way of handing a reason to the client; the gates, the argument check and the
-/// tools' own refusals (<c>RepositoryScope.Failure</c>) all throw one. So an
-/// <see cref="McpException"/> is <see cref="McpCallOutcome.Refused"/>, and this filter turns
-/// it into the <c>isError</c> answer itself, logged at Information, rather than let the SDK
-/// log an expected refusal at Error as an unhandled exception. Anything else
-/// the call ends in — an answer already marked <c>isError</c>, which is how the SDK answers
-/// any other exception a tool throws, or such an exception itself — is
-/// <see cref="McpCallOutcome.Failed"/>.
-/// </para>
-/// <para>
-/// <b>A write that fails never fails the call.</b> The log is written after the answer is
-/// known and before it is returned, and a refused write goes to the host's log instead:
-/// an audit file that is locked or full is not a reason to stop every session's tools.
-/// </para>
+/// <c>tools/call</c>, installed outermost by <c>BacklogMcpServerRegistration</c> in both hosts so
+/// a call the gates refuse is recorded too. An <see cref="McpException"/> is
+/// <see cref="McpCallOutcome.Refused"/> and turned into the <c>isError</c> answer here, logged at
+/// Information; any other error is <see cref="McpCallOutcome.Failed"/>. A failed audit write goes
+/// to the host's log and never fails the call.
 /// </summary>
+/// <remarks>Decision: local ADR 0012 §1.</remarks>
 public static partial class McpCallAudit
 {
     /// <summary>The longest target id a record keeps; anything longer is cut, so an

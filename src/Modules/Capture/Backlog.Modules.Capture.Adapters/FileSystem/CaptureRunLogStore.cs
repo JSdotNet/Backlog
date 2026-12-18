@@ -8,23 +8,11 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Modules.Capture.Adapters.FileSystem;
 
 /// <summary>
-/// Keeps what past capture runs said, per source, in a JSON file next to the
-/// capture sources it ran over.
-/// <para>
-/// A window rather than an archive: the last <see cref="MaxEntriesPerSource"/>
-/// runs per source, newest first, so the file stays a few kilobytes however
-/// often the button is pressed. Its own file rather than a section of
-/// <c>capture-sources.json</c>, because that one is the reader's choices and
-/// this one is what happened — a hand-edit of the first should never be a
-/// merge with the second.
-/// </para>
-/// <para>
-/// Recording never throws. The in-memory log is updated first, so a panel on
-/// the same run shows the line even when the disk refused it; what is lost in
-/// that case is the line surviving a restart, and a run is not a failed run
-/// for that.
-/// </para>
+/// Keeps the last <see cref="MaxEntriesPerSource"/> runs per source, newest first, in
+/// <c>capture-runs.json</c>. Recording never throws: the in-memory log is updated first, so a refused
+/// write loses only the line surviving a restart.
 /// </summary>
+/// <remarks>Term: .devbook/domain/capture/context.md#capture-sources</remarks>
 public sealed class CaptureRunLogStore : ICaptureRunLog
 {
     /// <summary>How many runs a source keeps. Fifty is a few weeks of pressing

@@ -7,14 +7,8 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
 /// Reads the nodes out of the generated <c>_meta/graph.json</c>.
-/// <para>
-/// The graph is the one source that already carries every folder's chapters with
-/// their parsed <c>roadmap</c> and <c>effort</c> together, so a rollup reads it
-/// rather than re-scanning the markdown. Parsing is a pure function of the text so
-/// it can be asserted without a file behind it; missing or malformed input reads as
-/// no nodes rather than throwing, because a graph that has not been generated yet is
-/// an ordinary state.
-/// </para>
+/// Missing or malformed input reads as no nodes rather than throwing: a graph not yet
+/// generated is an ordinary state.
 /// </summary>
 public static class KnowledgeGraph
 {

@@ -149,24 +149,14 @@
     }
 
     /// <summary>
-    /// Commits one end of one day, on change, with no save button - the rule the
-    /// rest of the settings screen follows.
-    /// <para>
-    /// The typed value is read off the change event rather than through
-    /// <c>ValueChanged</c>, which is what <c>TextField</c> asks of a
-    /// <c>Type="time"</c> host: a half-typed time raises input events that read
-    /// as empty, and a draft moved by those would be cleared mid-keystroke.
-    /// </para>
-    /// <para>
-    /// A refused time therefore stays in the field beside the reason it was
-    /// refused, rather than snapping back to what is in force the way the
-    /// shell's interval field does. The snap-back works there because an input
-    /// event had already moved the draft, so putting it back is a change the
-    /// renderer can see; here the draft only ever moves at commit, and restoring
-    /// it would leave the browser showing a value the page no longer has any way
-    /// to explain.
-    /// </para>
+    /// Commits one end of one day, on change, with no save button; a refused time stays in
+    /// the field beside its reason.
     /// </summary>
+    /// <remarks>
+    /// Read off the change event, not <c>ValueChanged</c>: a half-typed <c>Type="time"</c> raises
+    /// input events that read as empty and would clear the draft mid-keystroke. The draft moves
+    /// only at commit, so a snap-back would show a value the renderer never saw change.
+    /// </remarks>
     private void ApplyWorkingTime(DayOfWeek day, bool start, ChangeEventArgs e)
     {
         var typed = e.Value?.ToString() ?? string.Empty;

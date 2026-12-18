@@ -67,41 +67,19 @@ public sealed record ChapterNotePayload(
     string? Quote = null);
 
 /// <summary>
-/// One block of a chapter, at the index its notes are anchored to.
-/// <para>
-/// The index is assigned over the full parse in both modes, so <c>review:false</c>
-/// omitting a block never renumbers the one after it. That is the property that
-/// stops the two modes disagreeing about what block 7 is.
-/// </para>
+/// One block of a chapter, at the index its notes are anchored to: assigned over
+/// the full parse in both modes, so <c>review:false</c> never renumbers a block.
+/// Its text is absent, since <c>Markdown</c> already carries the chapter.
 /// </summary>
 /// <param name="Kind">The block's shape — <c>heading</c>, <c>paragraph</c>,
 /// <c>code</c>, and so on.</param>
 /// <param name="StartLine">The block's first line, zero-based, in <b>the file</b>
-/// — not in <c>Markdown</c>. The two differ: outside review mode the private
-/// fences have been cut out, and inside it the spliced notes have been added. File
-/// coordinates are what an index means everywhere else here, since a note's
-/// <c>BlockIndex</c> is an index into the parse of the file — so a session asking
-/// to edit block 7 is told where block 7 lives in the thing it would edit.
-/// <para>
-/// <b>Null when the block names no lines</b>, which today is the footnote block
-/// and only it: its definitions are collected from wherever in the body they were
-/// written, so it sits at no line range at all. Null rather than a pair of zeroes
-/// — the earlier spelling, <c>0</c> to <c>0</c>, was indistinguishable from a real
-/// empty block at the top of the file, and a caller slicing the chapter by it
-/// would cut the wrong thing and never know.</para></param>
+/// — not in <c>Markdown</c>, which has fences cut or notes spliced. Null when the
+/// block names no lines (the footnote block), not <c>0</c>, which a real block has.</param>
 /// <param name="EndLineExclusive">One past the block's last line, on the same
-/// coordinates, and null exactly when <paramref name="StartLine"/> is. The two are
-/// null together or neither: a half-known span is not something the parse
-/// produces.</param>
-/// <param name="Language">A code fence's language, and null for everything
-/// else.</param>
-/// <param name="Notes">The private notes anchored here. Always empty outside
-/// review mode.</param>
-/// <remarks>
-/// The block's own text is deliberately absent. <c>Markdown</c> already carries the
-/// chapter, so repeating each block's bytes here would return the whole document
-/// twice — a cost paid on every read, by a caller that pays per token.
-/// </remarks>
+/// coordinates; null exactly when <paramref name="StartLine"/> is.</param>
+/// <param name="Language">A code fence's language; null for everything else.</param>
+/// <param name="Notes">The private notes anchored here; empty outside review mode.</param>
 public sealed record ChapterBlockPayload(
     int Index,
     string Kind,
@@ -115,22 +93,15 @@ public sealed record ChapterBlockPayload(
 /// </summary>
 /// <param name="ContextKey">The devbook folder the chapter was found in.</param>
 /// <param name="Markdown">
-/// The chapter itself. Outside review mode it is the file with the lines of its
-/// <c>meta</c> and <c>annotation</c> fences cut out and every other byte
-/// untouched; in review mode it is the file unmodified with each private note
-/// spliced in after the block it is anchored to, delimited by
-/// <c>&lt;!-- backlog:private-note … --&gt;</c> comment markers so a session can
-/// tell a note from the author's prose.
-/// <para>
-/// This is what a session should read and edit against. <see cref="Blocks"/> is
-/// the index beside it: which block is number seven, and what is said about it.
-/// </para>
+/// The chapter itself, to read and edit against: outside review mode the file with
+/// its <c>meta</c> and <c>annotation</c> fences cut out; in review mode the file with
+/// each private note spliced in after its block between
+/// <c>&lt;!-- backlog:private-note … --&gt;</c> markers.
 /// </param>
 /// <param name="BlockCount">Blocks in the full parse, which is what a block index
 /// runs over — not the number of blocks emitted.</param>
 /// <param name="OrphanedNotes">Notes whose block index has gone out of range,
-/// mirroring what the read view does with them: shown at the end rather than
-/// dropped, because a lost note is worse than a stray one.</param>
+/// shown at the end rather than dropped.</param>
 /// <param name="Demos">The click demos the page has, by path — never their HTML.</param>
 public sealed record ChapterPayload(
     string Repository,
@@ -144,17 +115,13 @@ public sealed record ChapterPayload(
     IReadOnlyList<ChapterNotePayload> OrphanedNotes,
     IReadOnlyList<ChapterDemoPayload> Demos);
 
-/// <summary>
-/// One click demo a chapter's page has.
-/// </summary>
+/// <summary>One click demo a chapter's page has.</summary>
 /// <param name="Path">The <c>*.demo.html</c>, repository-relative.</param>
 /// <param name="Address">What follows the <c>#</c> of the address a <c>demo</c>
 /// field wrote — a screen, <c>screen/anchor?role=…</c>, or
 /// <c>walkthrough/&lt;id&gt;</c> — and null for the demo as a whole.</param>
-/// <param name="PairedBy"><c>name</c> for a demo beside the page whose name pairs
-/// it with the page (<c>features.demo.html</c> with <c>features.md</c>,
-/// <c>demo.html</c> with <c>context.md</c>); <c>field</c> for a place a
-/// <c>demo</c> field names.</param>
+/// <param name="PairedBy"><c>name</c> for a demo whose name pairs it with the page
+/// (<c>features.demo.html</c>); <c>field</c> for a place a <c>demo</c> field names.</param>
 /// <param name="Block">The <c>meta</c> block whose field names it, by the index the
 /// blocks run over; null for a pairing by name.</param>
 /// <param name="Exists">Whether the demo file is there; null when that cannot be

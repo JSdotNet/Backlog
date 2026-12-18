@@ -16,17 +16,10 @@ public sealed record CaptureEdit(Guid CaptureId, string Title, string? BodyMd);
 /// <c>PUT /api/sync/inbox/{id}</c>. A capture still waiting in the outbox is
 /// rewritten there instead (<c>CaptureEdits</c>), so an entry of this kind
 /// only exists for one the service already holds — or is being sent right now.
-/// <para>
-/// The entry's id is its own; the capture's travels in the payload, as a note
-/// edit's does, so two edits of one capture are two entries in the order they
-/// were made. The service stamps each on its own clock, and the later one wins.
-/// </para>
-/// <para>
-/// <see cref="Token"/> is a stored value: entries written under it are read by
-/// every later build, so it is never renamed. An older build that does not know
-/// it sets such an entry aside as refused and moves on.
-/// </para>
+/// The capture's id travels in the payload, so two edits are two entries in order.
 /// </summary>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync
+/// (<see cref="Token"/> is a stored value and never changes).</remarks>
 public sealed class CaptureEditOutboxKind(CloudSyncClient sync, CaptureDealtWithNotices notices) : IOutboxKind
 {
     public const string Token = "capture-edit";
@@ -67,19 +60,12 @@ public sealed class CaptureEditOutboxKind(CloudSyncClient sync, CaptureDealtWith
     internal static OutboxDelivery NoEditRoute { get; } = OutboxDelivery.Refused("The cloud service cannot change a capture yet.");
 
     /// <summary>
-    /// One attempt at a change to a capture, counted the way both capture kinds
-    /// count it:
-    /// <list type="bullet">
-    /// <item>a 2xx is delivered;</item>
-    /// <item>a 404 carrying <c>inbox.item_not_found</c> is delivered too — the
-    /// desktop decided the capture first, so there is nothing left to change — and
-    /// recorded in <paramref name="notices"/> so the person hears of it;</item>
-    /// <item>a 404 or 405 with no problem code is not the capture's answer, and is
-    /// counted as <paramref name="bareRefusal"/> — never as delivered;</item>
-    /// <item>anything else as every other kind counts it
-    /// (<see cref="OutboxDelivery.FromAnswer"/>).</item>
-    /// </list>
+    /// One attempt at a change to a capture, counted the way both capture kinds count it:
+    /// a 2xx is delivered; 404 <c>inbox.item_not_found</c> is delivered and recorded in
+    /// <paramref name="notices"/>; a bare 404 or 405 is <paramref name="bareRefusal"/>, never
+    /// delivered; anything else as <see cref="OutboxDelivery.FromAnswer"/> counts it.
     /// </summary>
+    /// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync</remarks>
     internal static async Task<OutboxDelivery> AttemptAsync(
         Guid captureId,
         CaptureDealtWithNotices notices,

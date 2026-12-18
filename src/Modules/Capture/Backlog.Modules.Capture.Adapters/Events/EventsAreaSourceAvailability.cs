@@ -9,18 +9,9 @@ namespace Backlog.Modules.Capture.Adapters.Events;
 /// Answers <see cref="ICaptureSourceAvailability"/> from the Events area's
 /// flag: the event page source is offered while <see cref="EventsFeatures.Events"/>
 /// is on, and every other kind always.
-/// <para>
-/// Here rather than in the module because the key is Events' and Capture may
-/// not see Events; an adapter may see both. With no feature settings to ask —
-/// a host that composed Capture without them — the event page stays withdrawn,
-/// the module default's fail-closed answer, since the flag starts off.
-/// </para>
-/// <para>
-/// The flag's <c>Changed</c> is passed straight through: it is raised for any
-/// feature, which is more often than this answer changes, and a panel redraw
-/// costs less than a second copy of the flag kept here to compare against.
-/// </para>
+/// With no feature settings to ask, the event page stays withdrawn.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-no-event-page-source-while-the-area-is-off</remarks>
 internal sealed class EventsAreaSourceAvailability(IAppFeatureSettings? features = null) : ICaptureSourceAvailability
 {
     public event Action? Changed

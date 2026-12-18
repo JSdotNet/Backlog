@@ -3,19 +3,9 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Inbox.Features.ResurfaceDueItems;
 
 /// <summary>
-/// The resurface sweep: every deferred item whose review date is today or
-/// earlier returns to the queue as unprocessed. Answers how many moved.
-/// <para>
-/// A sweep and not a scheduler. The pane runs it each time it opens, which is
-/// every moment a single person on one desktop could see the difference — an
-/// item due while the pane is closed is back before anyone looks. A background
-/// job would add a timer to wake a queue nobody is reading.
-/// </para>
-/// <para>
-/// "Today" is the local date of the injected clock: a review date is a day on
-/// the reader's calendar, not a UTC instant, so an item deferred until Friday
-/// comes back on Friday morning wherever the desktop is.
-/// </para>
+/// The resurface sweep (.devbook/domain/inbox/domain.md#resurface-sweep): every deferred item whose review
+/// date is today or earlier returns to the queue as unprocessed. Answers how many moved. "Today" is the
+/// local date of the injected clock, since a review date is a day on the reader's calendar.
 /// </summary>
 public sealed record ResurfaceDueItemsCommand;
 

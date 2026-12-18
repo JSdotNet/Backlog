@@ -5,15 +5,10 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// How the two roadmap documents are written on the task feed (local ADR 0018):
-/// the kind token each carries, the one id each is stored under, and the title the
-/// activity log shows — Work's mapping half (local ADR 0078); the exchange routes both
-/// tokens to <c>TaskFeedDocument.Plan</c> and <c>Pace</c>. What a document says, and which copy
-/// wins, is Work's, behind <see cref="IRoadmapReplication"/>.
-/// <para>
-/// The kind tokens and ids are <see cref="TaskFeedKinds"/>'; the phone's
-/// <c>TaskFold</c> skips the same two tokens as literals of its own.
-/// </para>
+/// How the two roadmap documents are written on the task feed (local ADR 0018): the kind token
+/// each carries, the one id each is stored under, and the title the activity log shows. Work's
+/// mapping half (local ADR 0078): the exchange routes both tokens; what a document says, and which
+/// copy wins, is Work's, behind <see cref="IRoadmapReplication"/>.
 /// </summary>
 public static class RoadmapReplicaDocuments
 {
@@ -31,12 +26,8 @@ public static class RoadmapReplicaDocuments
     public const string LegacyPlanType = TaskFeedKinds.LegacyPlan;
 
     /// <summary>
-    /// The token a push writes, <see cref="PlanType"/>. The rename landed in two steps,
-    /// because a build before it knows no <see cref="PlanType"/> — its phone would list the
-    /// plan as a task: v0.1.154 read both tokens and wrote <see cref="LegacyPlanType"/>, and
-    /// this build, once every paired device ran v0.1.154 or later, writes the new one. The
-    /// push mark is keyed by the written token, so a device that last sent the plan under
-    /// the old token sends it once more under the new one.
+    /// The token a push writes, <see cref="PlanType"/>. The push mark is keyed by the written token,
+    /// so a plan last sent under <see cref="LegacyPlanType"/> is sent once more under this one.
     /// </summary>
     public const string WrittenPlanType = PlanType;
 

@@ -2,16 +2,11 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
 /// Where a session request for an entry stands while it is still waiting to be
-/// answered, in the words the Sessions context uses for it
-/// (<c>.devbook/domain/sessions/domain.md#session-request-queue</c>, local ADR 0038 §3).
-/// <para>
-/// Work's own copy of the three open states rather than a reference to Sessions, for
-/// the reason <see cref="LinkedSessionState"/> is one: a screen asks its own module,
-/// and the adapter that sees both contexts translates. Linked and Cancelled have no
-/// member — a request in either is no longer waiting, so the port answers nothing
-/// for it and the entry shows what it showed before it was asked.
-/// </para>
+/// answered. Work's own copy of the three open states, for the reason
+/// <see cref="LinkedSessionState"/> is one; a Linked or Cancelled request is not waiting,
+/// so the port answers nothing for it.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#session-request-queue (local ADR 0038 §3)</remarks>
 public enum EntrySessionRequestState
 {
     /// <summary>Waiting for a dispatcher; the person may still cancel it. A claim
@@ -33,7 +28,7 @@ public enum EntrySessionRequestState
 /// <param name="RequestedAt">When the person asked.</param>
 /// <param name="QueuePosition">Where a Requested request stands in the one queue of
 /// entry and plan requests, 0 for the one a dispatcher is handed next; null while
-/// Claimed or Started, when its place no longer means anything.</param>
+/// Claimed or Started, when it has no place.</param>
 public sealed record EntrySessionRequest(
     Guid Id,
     EntrySessionRequestState State,
@@ -94,12 +89,8 @@ public sealed record DispatcherContactReading(DateTimeOffset? LastHeardAt, bool 
 /// The Start session action's port (local ADR 0038 §1): queue a session request for
 /// one prompt entry, read which entries have one waiting, and cancel one.
 /// <para>
-/// Answered by an adapter over the Sessions context's request queue, so this module
-/// never references Sessions. The request names the entry, the repository and its
-/// clone folder and nothing the entry says: the brief is fixed by the dispatcher.
-/// </para>
-/// <para>
-/// A host that composes no queue registers nothing, and the pane offers no action.
+/// Answered by an adapter over the Sessions context's request queue, so this module never
+/// references Sessions. A host that composes no queue registers nothing, and the pane offers no action.
 /// </para>
 /// </summary>
 public interface IEntrySessionRequests

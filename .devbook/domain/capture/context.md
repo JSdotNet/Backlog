@@ -111,7 +111,7 @@ type: setting
 key: capture-sources.json
 scope: user
 default: every source off, with no targets
-related: [.devbook/domain/capture/features.md#run-capture-now, .devbook/domain/capture/features.md#youtube-monitor, .devbook/domain/capture/features.md#website-monitor, .devbook/domain/capture/features.md#event-page-monitor, .devbook/domain/capture/features.md#news-email-ingestion, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/features.md#add-by-hand]
+related: [.devbook/domain/capture/features.md#run-capture-now, .devbook/domain/capture/requirements.md#run-capture-now, .devbook/domain/capture/features.md#youtube-monitor, .devbook/domain/capture/features.md#website-monitor, .devbook/domain/capture/features.md#event-page-monitor, .devbook/domain/capture/features.md#news-email-ingestion, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/features.md#add-by-hand]
 tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.FileSystem.CaptureSourcesSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests]
 ```
 
@@ -143,8 +143,9 @@ workspace. Two other files sit beside it:
 
 - the **capture run log**, `capture-runs.json`, keeps what the last runs found,
   per source, for the reader;
-- the **target ledger**, `capture-targets.json`, remembers per target the entries
-  a run has already passed over, so a run delivers each entry once.
+- the **target ledger**, `capture-targets.json`, remembers per target that it has
+  had its first look and which entries were passed over, so a run can keep
+  [its limits](requirements.md#run-capture-now).
 
 The file is read tolerantly, so a hand-edit never stops the app from opening.
 Targets are trimmed, blank ones are dropped, and duplicates are folded.
@@ -153,11 +154,11 @@ source missing from the file comes back switched off. A corrupt file
 falls back to nothing watched. A save that cannot be written keeps the
 change for the session and says so.
 
-A run answers per source with the number of new captures, or that no
-[Source Adapter](domain.md#source-adapter) exists for the source yet; a source
-that cannot be watched says so rather than finding nothing. With no source on,
+What a run answers per source is in [Run capture now](requirements.md#run-capture-now).
+A site with no feed says so rather than finding nothing. With no source on,
 the run points at the panel. A [composed monitor](features.md#composable-monitors),
-if it comes, is built in-product or run behind the Source Adapter layer.
+if it comes, is built in-product or run behind the
+[Source Adapter](domain.md#source-adapter) layer.
 
 ## Over MCP
 

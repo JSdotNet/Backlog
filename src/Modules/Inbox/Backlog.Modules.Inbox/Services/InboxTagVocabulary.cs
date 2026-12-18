@@ -3,15 +3,9 @@ using System.Text.RegularExpressions;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// The backlog's tags as <see cref="InboxClassifier"/> matches them: each one
-/// trimmed of spaces and a leading <c>#</c>, kept only when it opens with a
-/// letter and is longer than one character, listed once whatever its casing,
-/// and in the order the backlog gave them.
-/// <para>
-/// Prepared once for a batch of items rather than once per item, because the
-/// pattern each tag is matched with depends on the tag alone: a list of fifty
-/// rows against thirty tags is thirty patterns built, not fifteen hundred.
-/// </para>
+/// The backlog's tags as <see cref="InboxClassifier"/> matches them: trimmed of spaces and a leading <c>#</c>,
+/// kept only when it opens with a letter and is longer than one character, listed once whatever its casing,
+/// in the backlog's order. Prepared once per batch, since each tag's pattern depends on the tag alone.
 /// </summary>
 internal sealed class InboxTagVocabulary
 {

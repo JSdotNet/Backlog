@@ -9,13 +9,9 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// Reads an arc42 chapter into the panel's model: the blocks, every heading with the
 /// <c>meta</c> fence under it, the diagrams, and a decision record's history.
-/// <para>
-/// The Markdown is read by <see cref="MarkdownPreview.ParseDocument"/>, the shared
-/// block parser, and mapped onto <see cref="DevbookBlock"/>; a <c>meta</c> fence by
-/// <see cref="MetadataReader"/>. Fences follow CommonMark, so a devbook
-/// <c>annotation</c> note quoting a code sample is one block, and a heading inside a
-/// fence is the fence's.
-/// </para>
+/// Blocks come from <see cref="MarkdownPreview.ParseDocument"/> mapped onto
+/// <see cref="DevbookBlock"/>, a <c>meta</c> fence from <see cref="MetadataReader"/>;
+/// fences follow CommonMark, so a heading inside one is the fence's.
 /// </summary>
 public static partial class DevbookMarkdownParser
 {

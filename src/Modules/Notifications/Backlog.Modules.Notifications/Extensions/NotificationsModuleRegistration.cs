@@ -19,19 +19,12 @@ public enum NotificationsRole
 }
 
 /// <summary>
-/// The module's composition root. A host calls <see cref="AddNotificationsModule"/> once and gets
-/// <see cref="INotifications"/>, <see cref="INotificationReplies"/> and
-/// <see cref="INotificationStatuses"/> — and, as an owner,
-/// <see cref="INotificationCentre"/> for its screens; each context that asks
-/// questions adds its handler with <see cref="AddNotificationAnswerHandler{THandler}"/>, and each
-/// context that owns subjects its probe with <see cref="AddNotificationSubjectProbe{TProbe}"/>.
-/// <para>
-/// As an <see cref="NotificationsRole.Owner"/>, the module needs the host's
-/// <see cref="INotificationRepository"/> — the <c>notifications</c> table in <c>backlog.db</c> —
-/// and <see cref="IDeviceIdentitySource"/>, and the host starts <see cref="NotificationsStartup"/>
-/// once the container is built. As a <see cref="NotificationsRole.Viewer"/> it needs neither, and
-/// every call is refused with <c>notifications.viewer_only</c>.
-/// </para>
+/// The module's composition root: <see cref="INotifications"/>, <see cref="INotificationReplies"/>,
+/// <see cref="INotificationStatuses"/> and, as an owner, <see cref="INotificationCentre"/>; each
+/// context adds its handler with <see cref="AddNotificationAnswerHandler{THandler}"/> and its probe
+/// with <see cref="AddNotificationSubjectProbe{TProbe}"/>. An owner needs <see cref="INotificationRepository"/>
+/// and <see cref="IDeviceIdentitySource"/> and starts <see cref="NotificationsStartup"/> once built;
+/// as a viewer every call is refused with <c>notifications.viewer_only</c>.
 /// </summary>
 public static class NotificationsModuleRegistration
 {

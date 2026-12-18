@@ -5,16 +5,12 @@ using Backlog.Modules.Events.Abstractions;
 namespace Backlog.Desktop.WebHarness;
 
 /// <summary>
-/// The Events map's tiles from this harness's own origin: a stand-in tile for every z/x/y, so
-/// the map draws, pans and zooms with no Azure Maps key and no network (local ADR 0061). The
-/// harness registers it beside <see cref="HarnessAddressGeocoder"/>, under the same switch, and
-/// serves <see cref="RoutePattern"/>.
-/// <para>
-/// A grid labelled with its own z/x/y, not a map, so nobody mistakes it for one. The pins still
-/// sit where their stored points are, so their places relative to each other read true, and a
-/// pan shows the labels move.
-/// </para>
+/// The Events map's tiles from this harness's own origin, served on <see cref="RoutePattern"/>
+/// beside <see cref="HarnessAddressGeocoder"/> under the same switch: a stand-in tile for every
+/// z/x/y, so the map draws, pans and zooms with no Azure Maps key and no network. A grid labelled
+/// with its own z/x/y, not a map, so nobody mistakes it for one.
 /// </summary>
+/// <remarks>Decision: local ADR 0061</remarks>
 public sealed class HarnessEventMapTiles : IEventMapTiles
 {
     /// <summary>The route the tiles are served on.</summary>

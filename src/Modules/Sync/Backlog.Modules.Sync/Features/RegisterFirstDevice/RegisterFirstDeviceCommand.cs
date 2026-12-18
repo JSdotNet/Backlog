@@ -20,29 +20,14 @@ namespace Backlog.Modules.Sync.Features.RegisterFirstDevice;
 public sealed record RegisterFirstDeviceCommand(string DeviceName, string? EnrolmentCode = null, string? CodeVerifier = null, string? PublicKey = null);
 
 /// <summary>
-/// Redeems the enrolment code, then mints the device and its credential, storing only
-/// the credential's hash. The plaintext goes back in the response and is never
-/// recoverable from here afterwards. A device that brought a public key gets no
-/// credential: the key is stored instead, checked before the code is burned so a
-/// malformed key does not cost the owner a sign-in.
-/// <para>
-/// The verifier is checked before the code is burned, so somebody who saw a code but
-/// not the verifier cannot spend it and lock the owner out of that sign-in.
-/// </para>
-/// <para>
-/// With an owner configured, the device joins that owner. When the owner already has
-/// devices this is recovery: every other device is revoked, so a lost or stolen one
-/// mints no further token. A token one of them already holds runs out within its
-/// lifetime — minutes, per inherited ADR 0012. With no owner configured, a
-/// Development service only, every enrolment mints an owner of its own.
-/// </para>
-/// <para>
-/// A deployed service with no pinned owner derives one from the GitHub user, which is
-/// a new owner wherever devices were enrolled before. While any device of another owner
-/// is on record, such an enrolment is refused before anything is added or revoked, so
-/// the existing owner is never silently orphaned.
-/// </para>
+/// Redeems the enrolment code, then registers the device: under its public key when it brought one,
+/// else with a credential whose plaintext is in this answer only. The key and the verifier are
+/// checked before the code is burned, so neither a malformed key nor a wrong verifier spends it.
+/// Under a configured owner, every other device that owner has is revoked; with none configured, a
+/// Development service only, each enrolment mints an owner of its own.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §1</remarks>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners</remarks>
 public sealed partial class RegisterFirstDeviceCommandHandler(
     IDeviceRegistry devices,
     IEnrolmentTicketStore tickets,

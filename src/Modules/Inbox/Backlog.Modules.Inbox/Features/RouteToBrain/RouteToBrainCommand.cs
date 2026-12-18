@@ -15,16 +15,10 @@ namespace Backlog.Modules.Inbox.Features.RouteToBrain;
 public sealed record RouteToBrainCommand(Guid Id, string? Folder = null);
 
 /// <summary>
-/// The order of Route to Tasks, for its reason: the Brain is asked first and the
-/// item is only marked routed once the note is written, so a Brain that is not
-/// set up, or a folder that cannot be written, leaves the item exactly as it was
-/// — open, in the queue, free to be routed once the Brain is there. The
-/// aggregate's refusals are checked before the Brain is asked, so a second
-/// routing writes no second note.
-/// <para>
-/// The target is optional: a host composed without a Brain answers
-/// <see cref="InboxErrors.BrainUnavailableCode"/> rather than failing to build.
-/// </para>
+/// The Brain is asked first and the item marked routed only once the note is written
+/// (.devbook/domain/inbox/features.md#routing); the aggregate's refusals are checked before, so a second
+/// routing writes no second note. The target is optional: without a Brain it answers
+/// <see cref="InboxErrors.BrainUnavailableCode"/>.
 /// </summary>
 public sealed class RouteToBrainCommandHandler(
     IInboxItemRepository items,

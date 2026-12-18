@@ -11,25 +11,11 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Inbox.Adapters.Mcp;
 
 /// <summary>
-/// The Inbox's captures — from the phone, the website, a YouTube share — for an agent that
-/// files them elsewhere: list them, read one with its attachments' files, and archive it once
-/// it is filed. And the one of the four that writes a capture: an action the assistant
-/// heard, so it reaches clarify (local ADR 0054).
-/// <para>
-/// <b>Through <see cref="IInboxItems"/>, never the database.</b> The archive is the module's
-/// own <c>ArchiveAsync</c>, so it meets the same transition rule and the same save — and with
-/// it the same replica outbox — as the pane's Archive. The capture is the module's own
-/// <c>CaptureAsync</c>, Add by hand's path, so it meets the same guard on the text. Nothing
-/// here deletes.
-/// </para>
-/// <para>
-/// Each write is announced on <see cref="IInboxChangeSignal"/> once it lands, so an open
-/// Inbox pane reloads and shows it without the person reopening the pane. The signal is
-/// optional only so a host composing none still serves the tools.
-/// </para>
-/// <para>
-/// Its own group, which no flag gates: the tools are always listed.
-/// </para>
+/// The Inbox's captures for an agent that files them elsewhere: list them, read one with its files, archive it once
+/// filed, and capture an action the assistant heard so it reaches clarify (local ADR 0054;
+/// .devbook/domain/inbox/features.md#work-the-queue-over-mcp). Through <see cref="IInboxItems"/>, never the database, so
+/// each write meets the pane's rules, save and replica outbox; nothing here deletes. Each write is announced on the
+/// optional <see cref="IInboxChangeSignal"/>. Its own group, which no flag gates.
 /// </summary>
 [McpServerToolType]
 public sealed class InboxTools(IInboxItems inbox, IInboxChangeSignal? changes = null)

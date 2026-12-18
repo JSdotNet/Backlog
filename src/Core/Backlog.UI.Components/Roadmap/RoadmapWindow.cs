@@ -3,27 +3,15 @@ using System.Globalization;
 namespace Backlog.UI.Components.Roadmap;
 
 /// <summary>
-/// The stretch of time the timeline draws, and the arithmetic that turns a date
-/// into a position along it.
-/// <para>
-/// The window always begins on a quarter boundary and ends on the last day of a
-/// quarter, because the axis above it is ruled in quarters and a window that
-/// started mid-February would put the first tick somewhere with no meaning.
-/// <see cref="Covering"/> is what does the widening.
-/// </para>
-/// <para>
-/// Positions are day-proportional rather than one equal column per quarter. Q1
-/// is ninety days and Q3 ninety-two, so equal columns would make identical work
-/// draw two percent wider in the summer — and the width of a bar is the one
-/// thing on this chart a reader measures by eye.
-/// </para>
+/// The stretch of time the timeline draws, and the arithmetic that turns a date into a
+/// position along it. A plain window runs from a quarter boundary to a quarter's last day
+/// (<see cref="Covering"/> widens it). Positions are day-proportional, not a column per
+/// quarter, so the same work never draws wider in a 92-day quarter than a 90-day one.
 /// </summary>
 public sealed record RoadmapWindow
 {
-    /// <summary>A quarter's nominal length, used to turn "how wide is a quarter
-    /// on screen" into "how wide is a day". Quarters are 90 to 92 days long, so
-    /// any single number is a rounding; this one is the average, which keeps a
-    /// year exactly four column-widths wide.</summary>
+    /// <summary>A quarter's nominal length, which turns "how wide is a quarter on screen"
+    /// into "how wide is a day": the average, so a year is exactly four column-widths.</summary>
     public const double NominalQuarterDays = 365.25 / 4;
 
     public RoadmapWindow(DateOnly start, DateOnly end)
@@ -111,39 +99,14 @@ public sealed record RoadmapWindow
     public const int GraduatedWeeks = 3;
 
     /// <summary>
-    /// A window ruled coarser the further it reaches from today, the same way in
-    /// both directions: a column per day for this week and the
-    /// <see cref="GraduatedDayWeeks"/> either side of it, a column per week for the
-    /// <see cref="GraduatedWeeks"/> beyond those, a column per month for roughly a
-    /// quarter beyond that, and a column per quarter beyond.
-    /// <para>
-    /// The near term is what gets planned in detail and rescheduled by the week, so
-    /// that is where the ruler is fine enough to read a week off — and the days
-    /// around today finer still, because that is where the work in flight sits, and
-    /// a single week column stacked every bar that started in it on the same few
-    /// pixels. A day ruler from the start of last week to the end of next means
-    /// today always has at least a full week of days on both sides. Next quarter is
-    /// a month-level commitment, and anything further out is an intention, which a
-    /// weekly ruler would only make look more certain than it is.
-    /// </para>
-    /// <para>
-    /// The weeks are whole, so they rarely meet a month boundary: the month nearest
-    /// them on either side is a column clipped to the days it has left, and every
-    /// month beyond is whole. The months run to a quarter boundary, so every
-    /// quarter is whole too.
-    /// </para>
-    /// <para>
-    /// Before this week is history, reached by scrolling back — finished plans are
-    /// drawn where their work actually happened. Its days and weeks are always
-    /// there, so a reader can look back at the last month whatever is drawn; its
-    /// months and quarters reach only as far back as the earliest date given.
-    /// </para>
-    /// <para>
-    /// After it, the window always reaches at least to the end of the monthly tier,
-    /// so the horizon's shape is visible even for a plan that stops next month, and
-    /// further when the plan does.
-    /// </para>
+    /// A window ruled coarser the further it reaches from today, both ways: days for this
+    /// week and the <see cref="GraduatedDayWeeks"/> either side, weeks for the
+    /// <see cref="GraduatedWeeks"/> beyond, months for about a quarter, then quarters.
+    /// The months nearest the weeks are clipped columns; the rest are whole. Before this
+    /// week, months and quarters reach only as far back as the earliest date given; after
+    /// it, the window reaches at least to the end of the monthly tier.
     /// </summary>
+    /// <remarks>Rules: .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely</remarks>
     public static RoadmapWindow Graduated(IEnumerable<DateOnly> dates, DateOnly today, DayOfWeek weekStart)
     {
         var days = dates as ICollection<DateOnly> ?? [.. dates];
@@ -303,20 +266,9 @@ public sealed record RoadmapWindow
     public static int QuarterOf(DateOnly date) => (date.Month - 1) / 3 + 1;
 
     /// <summary>
-    /// The week boundary a date belongs to once a drag has let go of it —
-    /// nearest, not floor.
-    /// <para>
-    /// Nearest is the difference between a bar that follows the pointer and one
-    /// that always lags behind it. Flooring would mean a bar dragged five days
-    /// forward moves nothing at all, and the reader would conclude the drag was
-    /// broken rather than that it had been rounded down.
-    /// </para>
-    /// <para>
-    /// A week has an even number of days either side only if you count one of
-    /// them twice, so the split is three days back and four forward: land on
-    /// the first four days of a week and it snaps to that week, land on the
-    /// last three and it snaps to the next.
-    /// </para>
+    /// The week boundary a date belongs to once a drag has let go of it — nearest, not
+    /// floor, so a bar follows the pointer rather than lagging it: the first four days of
+    /// a week snap to that week, the last three to the next.
     /// </summary>
     public static DateOnly SnapToWeek(DateOnly date, DayOfWeek weekStart)
     {

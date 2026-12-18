@@ -16,40 +16,12 @@ public sealed record AgentCheckpoint(DateTimeOffset TakenAt, long SizeBytes, str
 /// The safety net taken before an agent's first write: a folder
 /// <c>checkpoints/&lt;UTC timestamp&gt;/</c> beside <c>backlog.db</c> holding a consistent copy
 /// of the database, of the devbook subject-state and annotation stores, and of the settings
-/// files the change journal does not cover (local ADR 0071 §7 and §8), so a run that went wrong
-/// can be put back by hand.
-/// <para>
-/// <b>The settings files.</b> The repository registry sits under the root and is copied at the
-/// same relative path. The rest sit in the per-user app-data folder, off the root: the GitHub
-/// accounts, the pace, My Day, the iteration settings and the MCP grants. Their paths are asked
-/// of the host on every checkpoint and each is copied by name into <see cref="SettingsFolderName"/>.
-/// A file that is not there yet is skipped. Every secret in them is a DPAPI envelope sealed under
-/// the Windows user (local ADRs 0030 and 0058 §3), so a copy opens to no one the live file does
-/// not.
-/// </para>
-/// <para>
-/// <b>At most one every <see cref="MinimumInterval"/>.</b> An agent run is many tool calls; a
-/// checkpoint per call would copy the database dozens of times a minute for nothing. The newest
-/// folder on disk is what the interval is measured from, so a restart does not owe a new one.
-/// </para>
-/// <para>
-/// <b>The database through <see cref="SqliteDatabaseFile.CopyTo"/>, never by reading the
-/// file</b>, for the reason local ADR 0010 gives for a backup: in WAL mode the file on disk is
-/// behind what the journal holds.
-/// </para>
-/// <para>
-/// <b>Never in the way of the write.</b> A checkpoint that fails is logged, its half-written
-/// folder removed, and the call goes on. A failure does not start the interval, so the next
-/// write tries again.
-/// </para>
-/// <para>
-/// <b>Only the newest <see cref="Keep"/> are kept.</b> Older ones are deleted after each new
-/// one. There is no restore: putting a checkpoint back is a file copy a person makes, as it is
-/// for a backup (local ADR 0010). The backup worker commits <c>backlog.db</c> alone and never
-/// this folder, and a move of the backlog leaves it behind, because it is not one of
-/// <see cref="WorkspaceSettingsStore.OwnedRootFolders"/>.
-/// </para>
+/// files the change journal does not cover (under <see cref="SettingsFolderName"/>). At most
+/// one every <see cref="MinimumInterval"/>, measured from the newest folder on disk; only the
+/// newest <see cref="Keep"/> are kept. A failed checkpoint is logged, its folder removed, and
+/// the write goes on. Putting one back is a file copy a person makes.
 /// </summary>
+/// <remarks>Decision: local ADR 0071 §7 and §8. Rule: .devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write</remarks>
 public sealed partial class AgentCheckpoints
 {
     /// <summary>The folder beside <c>backlog.db</c> the checkpoints go in.</summary>

@@ -2,27 +2,17 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>What <see cref="EntryTextMerge.Merge"/> made of two edits to one
 /// entry. <paramref name="Overlapped"/> is true when both edits changed the same
-/// lines differently, so the text holds both versions — or, on the title and
-/// metadata lines, only the reader's — and somebody has to look.</summary>
+/// lines differently, so the text holds both versions — or, where that line is the
+/// title or the metadata line, only the reader's — and somebody has to look.</summary>
 public sealed record EntryTextMergeResult(string Text, bool Overlapped);
 
 /// <summary>
-/// Carries a write somebody else made to an entry onto the reader's own edit of
-/// it: a line-wise three-way merge of the entry text.
-/// <para>
-/// An entry is saved whole — the text is the entry — so an edit built on the text
-/// as it stood before another writer's change would put that older text back and
-/// erase the change. Given the text both edits started from, the change each one
-/// made is known, and the two can be applied together. Where they touched
-/// different lines, both land. Where one only added lines around what the other
-/// rewrote — an agent's dated comment appended to the paragraph the reader is
-/// still typing at the end of — the addition is carried onto the rewrite. Where
-/// both rewrote the same lines differently nothing can be chosen for the reader,
-/// so both versions are kept, the reader's first, and the result says so; except
-/// on the title and metadata lines, which are one line each by grammar and would
-/// turn into body text if doubled, where the reader's version stands.
-/// </para>
+/// Carries a write somebody else made to an entry onto the reader's own edit of it: a line-wise
+/// three-way merge of the entry text. An entry is saved whole, so an edit built on the older text
+/// would otherwise erase the other writer's change. Lines one side only added around what the
+/// other rewrote are carried onto the rewrite.
 /// </summary>
+/// <remarks>Rules: .devbook/domain/work/requirements.task.md#saving-one-task-from-two-places</remarks>
 public static class EntryTextMerge
 {
     /// <summary>The title line and the metadata line under it.</summary>
@@ -41,11 +31,26 @@ public static class EntryTextMerge
         if (o.SequenceEqual(b)) return new(theirs, false);
         if (t.SequenceEqual(b) || t.SequenceEqual(o)) return new(ours, false);
 
+        var merged = new List<string>();
+        var overlapped = false;
+
+        // The title and metadata lines touch, so the anchors below would take a change
+        // to each for one overlap. Their place says which is which: settle them by it.
+        var (fromB, fromO, fromT) = (FromTitle(b), FromTitle(o), FromTitle(t));
+        var head = HeadLinesInPlace(fromB, fromO, fromT);
+        if (head > 0)
+        {
+            for (var line = 0; line < head; line++)
+            {
+                overlapped |= Resolve([fromB[line]], [fromO[line]], [fromT[line]], atHead: true, merged);
+            }
+
+            (b, o, t) = (fromB[head..], fromO[head..], fromT[head..]);
+        }
+
         var oursAt = Match(b, o);
         var theirsAt = Match(b, t);
 
-        var merged = new List<string>();
-        var overlapped = false;
         int i = 0, x = 0, y = 0;
 
         while (true)
@@ -58,7 +63,7 @@ public static class EntryTextMerge
             var xEnd = j < b.Length ? oursAt[j] : o.Length;
             var yEnd = j < b.Length ? theirsAt[j] : t.Length;
 
-            overlapped |= Resolve(b[i..j], o[x..xEnd], t[y..yEnd], atHead: i < HeadLineCount, merged);
+            overlapped |= Resolve(b[i..j], o[x..xEnd], t[y..yEnd], atHead: i + head < HeadLineCount, merged);
 
             if (j >= b.Length) break;
 
@@ -69,6 +74,33 @@ public static class EntryTextMerge
         }
 
         return new(string.Join('\n', merged), overlapped);
+    }
+
+    /// <summary>How many of the title and metadata lines, from the top, stand in the same place
+    /// in all three texts. A line that moved, down under an added one or up over deleted ones, is
+    /// not in place, and neither is a metadata line that is not right under the title.</summary>
+    private static int HeadLinesInPlace(string[] b, string[] o, string[] t)
+    {
+        var lines = HeadLineCount;
+        foreach (var text in new[] { b, o, t })
+        {
+            if (string.IsNullOrWhiteSpace(text[0])) return 0;
+
+            var at = Match(b, text);
+            if (Moved(at, 0)) return 0;
+
+            if (text.Length < HeadLineCount || !EntryTextParser.IsMetadataLine(text[1]) || Moved(at, 1)) lines = 1;
+        }
+
+        return lines;
+
+        // Whether the base line kept at this place came from another one, or this base
+        // line was kept somewhere else.
+        static bool Moved(int[] at, int line)
+        {
+            var from = Array.IndexOf(at, line);
+            return (from >= 0 && from != line) || (line < at.Length && at[line] >= 0 && at[line] != line);
+        }
     }
 
     /// <summary>Appends one chunk's resolution and answers whether the two sides
@@ -168,6 +200,14 @@ public static class EntryTextMerge
         }
 
         return at;
+    }
+
+    /// <summary><paramref name="lines"/> without the blank ones above the title, which the
+    /// grammar skips; a text of nothing but blank lines as it is.</summary>
+    private static string[] FromTitle(string[] lines)
+    {
+        var title = Array.FindIndex(lines, line => !string.IsNullOrWhiteSpace(line));
+        return title > 0 ? lines[title..] : lines;
     }
 
     private static string[] Lines(string text) =>

@@ -5,17 +5,12 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The Sessions context telling Notifications that one of its subjects ended
-/// (<c>.devbook/domain/notifications/domain.md#subject</c>): a session archived or deleted,
-/// a delivery run finished or abandoned. Notifications reads none of this context's data;
-/// the end is pushed from here, where it is noticed, and the startup probe
-/// (<see cref="SessionSubjectProbe"/>) catches what was missed while the app was closed.
-/// <para>
-/// A close never fails the reading or the write that noticed the end. Notifications being
-/// absent, a viewer instance refusing, the store throwing, or the caller cancelling once
-/// the write has landed is logged and dropped: the next start's probe asks again.
-/// </para>
+/// Tells Notifications that a session or a delivery run ended, from where this context
+/// notices it; <see cref="SessionSubjectProbe"/> catches what was missed while the app was
+/// closed. A close never fails the reading or the write that noticed the end: any failure is
+/// logged and dropped, and the next start's probe asks again.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 internal static partial class SessionSubjectEnds
 {
     internal static NotificationSubject Session(string id) =>

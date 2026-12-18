@@ -6,30 +6,15 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Factory.Autonomy;
 
 /// <summary>
-/// A repository's autonomy record and its level change (local ADR 0081 §1 and §3).
-/// <list type="bullet">
-/// <item>A repository with no saved record reads <see cref="AutonomyRecord.Default"/>:
-/// Assisted, the default limits, every switch on.</item>
-/// <item>Raising goes one level at a time. It is refused, before anything is asked, while a
-/// precondition of the next level is missing — the committed ceiling for every level, and a
-/// daily budget, required pull request checks, branch protection and protected paths for
-/// Factory and Dark. Then Windows Hello is asked every time
-/// (<see cref="IUserConsent.VerifyEveryTimeAsync"/>, as ADR 0058 §6 asks for allowing an agent),
-/// and only a confirmation writes.</item>
-/// <item>Lowering goes to any lower level at once, with no confirmation.</item>
-/// </list>
-/// Who changed the record is the caller's label; when is this class's clock. A raise and a lower
-/// stamp <see cref="AutonomyRecord.LevelSetAt"/> as well, which a replica's lower is weighed
-/// against (<see cref="AutonomyReplicas"/>); a protected paths save does not.
-/// <para>
-/// The policy — limits, switches, reviewer and auto-merge — is the repository's committed
-/// <c>.devbook/factory.json</c> once one was read (devbook ADR 0099 as amended): every record this
-/// class answers carries the policy of the last file read, so a raise goes by what the repository
-/// commits. A policy edit is never written to the record: it is proposed in the file through
-/// <see cref="IFactoryConfigurations"/>, the same pull request path as an edit on the map. The
-/// level and the protected paths are always the record's own, and never enter the file.
-/// </para>
+/// A repository's autonomy record and its level change. No saved record reads
+/// <see cref="AutonomyRecord.Default"/>. A raise goes one level at a time, is refused while a
+/// precondition of the next level is missing, and writes only once
+/// <see cref="IUserConsent.VerifyEveryTimeAsync"/> confirms; a lower writes at once. Both stamp
+/// <see cref="AutonomyRecord.LevelSetAt"/>. Who changed the record is the caller's label; when is
+/// this class's clock. Every record answered carries the policy of the last
+/// <c>.devbook/factory.json</c> read; a policy edit goes through <see cref="IFactoryConfigurations"/>.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1 and §3</remarks>
 public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
 {
     /// <summary>The longest budget text a record keeps.</summary>
@@ -307,7 +292,7 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
             }
 
             // A lower travels to the other devices and applies there, being set after their
-            // levels, so a higher level shown as another device's no longer stands.
+            // levels, so a higher level shown as another device's stops standing.
             var stamp = Stamp(current);
             var elsewhere = current.OtherDeviceLevelSetAt < stamp
                 ? (Level: (AutonomyLevel?)null, SetAt: (DateTimeOffset?)null)

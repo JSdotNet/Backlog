@@ -4,18 +4,11 @@ namespace Backlog.Modules.Insights.Abstractions.Services;
 
 /// <summary>
 /// What the Overview's Needs-you list asks for: the things across the Insights view's tabs
-/// that need the person, for the scope in view.
-/// <para>
-/// A derivation over the other insights and never a source of its own. Each rule reads
-/// its tab's existing insight — drift, the roadmap, the month-end projection, rework — so
-/// the list cannot disagree with the tab it links to, and a source those insights cannot
-/// read is skipped rather than failing the list.
-/// </para>
-/// <para>
-/// No invalidation: every insight it reads keeps its own cache, and a refresh of one of
-/// them is what moves this.
-/// </para>
+/// that need the person, for the scope in view. A derivation over each tab's own insight,
+/// so the list cannot disagree with the tab; a source those cannot read is skipped. No
+/// cache of its own.
 /// </summary>
+/// <remarks>Feature: .devbook/domain/insights/features.md#what-needs-you</remarks>
 public interface IAttentionInsights
 {
     /// <summary>The Needs-you items for <paramref name="scope"/>, in rule order: drift,

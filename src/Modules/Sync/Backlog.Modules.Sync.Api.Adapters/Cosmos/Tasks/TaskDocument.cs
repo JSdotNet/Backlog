@@ -5,26 +5,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Tasks;
 
 /// <summary>
-/// One task as it sits in the <c>tasks</c> container: the wire payload, plus the
-/// four things the service adds and the two Cosmos maintains.
-/// <para>
-/// <see cref="OwnerId"/> is the partition key. The container is created on
-/// <c>/ownerId</c> in both the AppHost and <c>infra/sync/main.bicep</c>, and the
-/// camelCase naming policy in <see cref="ReplicaDocumentSerialization"/> is what
-/// makes this property serialise to exactly that name. The four Cosmos-reserved
-/// names below carry an explicit <see cref="JsonPropertyNameAttribute"/> instead
-/// of relying on that policy, because they are not camelCase in the first place
-/// and because a policy change should not be able to silently unpartition the
-/// container or stop the TTL working.
-/// </para>
-/// <para>
-/// The payload is stored whole and never indexed into. The service reads
-/// <see cref="Id"/>, <see cref="UpdatedAt"/>, <see cref="DeletedAt"/>, and — for
-/// the inbox alone — the payload's title, source and creation time. Nothing else
-/// here is interpreted, which is what keeps .devbook/arc42/adr/0005's "no domain logic
-/// runs against the replica" true.
-/// </para>
+/// One task as it sits in the <c>tasks</c> container: the wire payload, stored whole and never
+/// indexed, plus what the service adds and Cosmos maintains. <see cref="OwnerId"/> is the
+/// partition key. The Cosmos-reserved names carry an explicit
+/// <see cref="JsonPropertyNameAttribute"/>, so a change to the camelCase policy in
+/// <see cref="ReplicaDocumentSerialization"/> cannot rename them or stop the TTL.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Storage</remarks>
 internal sealed class TaskDocument
 {
     /// <summary>The task's own id, as <c>Guid.ToString("D")</c> — the same text

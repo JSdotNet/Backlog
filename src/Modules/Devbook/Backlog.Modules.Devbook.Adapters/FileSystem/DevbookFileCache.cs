@@ -3,32 +3,12 @@ using System.Collections.Concurrent;
 namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 
 /// <summary>
-/// A parse remembered for as long as the file it came from stays the same.
+/// A parse remembered for as long as the file it came from keeps the same size and
+/// modification time, so a tab switch costs no parse and a save costs one file's.
 /// <para>
-/// Every knowledge store parses a folder into a read model, and every one of
-/// them used to do it again on each load — which, because a section panel is
-/// disposed whenever its tab is left, meant every return to Architecture parsed
-/// thirty-nine chapters to show the one already open, and every save debounce
-/// parsed them again to redraw the list beside it. The Markdown had not changed;
-/// only the component holding the result had gone.
-/// </para>
-/// <para>
-/// So the result is kept here, by the store, and handed back while the file
-/// still answers to the same size and modification time — the same two facts
-/// <c>DevbookFileState</c> trusts before it spends a hash, and the same trade: a
-/// touched file is re-read whether or not a byte moved. A save therefore costs
-/// one file's parse rather than the folder's, and a tab switch costs none.
-/// </para>
-/// <para>
-/// <see cref="Clear"/> is wired to the folder source's <c>Changed</c>, because a
-/// folder that moved or was replaced underneath the app is a different set of
-/// files under the same names, and a stamp is about a name. Values must be
-/// immutable: the same instance is handed to every caller until the file moves.
-/// </para>
-/// <para>
-/// Public, and here beside <see cref="DevbookIndexDocument"/> rather than in the
-/// Devbook UI project, because both sides use it: the index reader remembers its
-/// outline in one, and the area stores in the UI project their parsed chapters.
+/// <see cref="Clear"/> is wired to the folder source's <c>Changed</c>: a replaced folder is
+/// different files under the same names. Values must be immutable: the same instance is
+/// handed to every caller until the file moves.
 /// </para>
 /// </summary>
 public sealed class DevbookFileCache<T> where T : class
@@ -38,18 +18,9 @@ public sealed class DevbookFileCache<T> where T : class
     /// <summary>
     /// The value for <paramref name="key"/>, produced by <paramref name="produce"/>
     /// when nothing is remembered or when <paramref name="stampedFile"/> has
-    /// changed since it was.
-    /// <para>
-    /// The stamp is taken <em>before</em> the value is produced. A write landing
-    /// between the two leaves the remembered stamp older than the file, which is
-    /// a re-parse on the next ask rather than a stale answer served forever — the
-    /// harmless side of the race.
-    /// </para>
-    /// <para>
-    /// A file that cannot be stamped — gone, or unreadable — is produced and not
-    /// remembered, so a caller sees exactly the exception or fallback it always
-    /// did.
-    /// </para>
+    /// changed since it was. The stamp is taken before producing, so a racing write costs
+    /// a re-parse, never a stale answer. A file that cannot be stamped is produced and not
+    /// remembered.
     /// </summary>
     public T GetOrAdd(string key, string stampedFile, Func<T> produce)
     {

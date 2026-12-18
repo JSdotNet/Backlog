@@ -3,21 +3,11 @@ using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
-/// The notes in this device's Brain, as a roadmap item may gather them (local ADR 0053
-/// §3 and §5): a Knowledge Ref written <c>#brain:&lt;path&gt;</c> resolves against
-/// them, and gathering by tag reaches every note whose <c>roadmap</c> list names the
-/// item's tag.
-/// <para>
-/// A port Roadmap owns and an adapter answers, as the Inbox's To Brain target is: this
-/// context never references the Brain's. Only the Brain's owner — whoever has a Brain
-/// folder set on this device — gets notes back. Every other reader, a host with no
-/// Brain, or a Brain whose index will not answer, gets null, and the item's Brain refs
-/// read as unresolved for want of a Brain rather than as missing from one.
-/// </para>
-/// <para>
-/// Read-only, and read once per gathering: a plan-wide gather asks once, not once per
-/// item.
-/// </para>
+/// The notes in this device's Brain, as a roadmap item may gather them
+/// (local ADR 0053 §3 and §5): a Knowledge Ref written <c>#brain:&lt;path&gt;</c> resolves
+/// against them, and gathering by tag reaches every note whose <c>roadmap</c> list names
+/// the item's tag. Only the Brain's owner gets notes back; any other reader gets null, so
+/// the item's Brain refs read as unresolved for want of a Brain. Read once per gathering.
 /// </summary>
 public interface IRoadmapBrainNotes
 {

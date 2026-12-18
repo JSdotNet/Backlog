@@ -5,20 +5,8 @@ namespace Backlog.SharedKernel;
 /// <summary>
 /// A note in its owner's Brain, as a plan or a task names it (local ADR 0053 §1):
 /// <c>#brain:&lt;path&gt;</c>, optionally followed by <c>#&lt;slug&gt;</c>, the path
-/// relative to the Brain folder.
-/// <para>
-/// The <c>#brain</c> in front is the Brain's name on the wire
-/// (<c>.devbook/domain/brain/features.md#mcp-brain-scope</c>). No repository reference
-/// can begin with it — a devbook path starts with a folder or a file name, never a
-/// <c>#</c> — so a reader tells the two apart by the prefix alone, before it looks
-/// anything up. Kept beside <see cref="BrainScope"/> so Roadmap, Tasks, Import and the
-/// MCP tools share one spelling.
-/// </para>
-/// <para>
-/// A reference is stored as it was written; this type reads it. The prefix is
-/// forgiven its case, as the MCP scope is, and <see cref="Value"/> writes it in the
-/// one spelling a reader compares on.
-/// </para>
+/// relative to the Brain folder. A reference is stored as written; the prefix is read
+/// case-insensitively, and <see cref="Value"/> writes the one spelling a reader compares on.
 /// </summary>
 public sealed record BrainNoteAddress
 {

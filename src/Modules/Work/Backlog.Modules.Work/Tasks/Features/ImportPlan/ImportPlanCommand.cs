@@ -9,55 +9,22 @@ using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks.Features.ImportPlan;
 
-/// <summary>
-/// Brings in a plan and turns it into backlog entries in one step.
-/// <para>
-/// Per ADR 0007 a plan is not a file format of its own — it is ordinary entry
-/// text with more than one top-level heading. This handler does exactly what a
-/// hand-typed multi-entry paste does (<see cref="EntryTextParser.SplitSegments"/>,
-/// <see cref="EntryTextParser.Parse"/>) and adds only what a single paste cannot
-/// already offer: resolving <c>after:</c> against a same-document <c>id:</c>
-/// before any entry the document describes has a real id
-/// (`.devbook/design/content-editing.md#scheduling-and-dependency-tokens`), and
-/// replacing the previous version of the plan rather than adding to it: every
-/// entry of this <c>import_plan_id</c> that nobody has started yet is cleared
-/// before the new ones are written, so a plan brought in twice cannot leave two
-/// copies of a prompt behind. Work already picked up, finished or archived is
-/// matched by <c>(import_plan_id, import_item_id)</c> and kept.
-/// </para>
-/// </summary>
-/// <param name="RawText">The plan's raw text, pasted or read from an uploaded
-/// file.</param>
-/// <param name="DefaultRepo">The Import dialog's optional "Target repository"
-/// field. Applied as an entry's <c>repo:</c> value only when that entry's own
-/// text names none — the per-entry token stays the power-user override this
-/// never touches. See ADR 0007's `repo:` resolution.</param>
-/// <param name="RepoMatches">What the reader said in the Import dialog about the
-/// repository names the plan actually mentions: the name as the plan wrote it,
-/// mapped to the alias of the known repository they meant. Only the names they
-/// matched appear here — anything they left alone is resolved, and if need be
-/// registered, the ordinary way. A person having looked at a name is the
-/// strongest signal there is about what it means, which is why this is consulted
-/// before the registry rather than after it.</param>
-/// <param name="SourceInboxId">The inbox item this plan was drafted from, or
-/// null for a plan pasted or uploaded by hand. Stamped on the entries this run
-/// <em>creates</em> and on nothing else: an entry already under way keeps the
-/// provenance it was born with, because the aggregate holds the field as
-/// constructor-only and a re-import is not a second birth. The entries it is
-/// stamped on are born Draft whatever their text says — see
-/// <c>CreateEntry</c> for why a model's plan about captured content gets no
-/// Ready without a person's look.</param>
-/// <param name="LayOutOnRoadmap">The Import dialog's "Lay out on the roadmap", off by
-/// default: for a document with task entries and no <c>plan</c> entry, lay out one
-/// roadmap item per plan tag its tasks carry where none exists yet (ADR 0013,
-/// ruling 3). Off, a plan re-imported for its tasks grows no item nobody asked
-/// for.</param>
-/// <param name="SourceInboxIds">Per-entry provenance, for a document made of
-/// several inbox items routed together as a batch: an entry's <c>id:</c> mapped to
-/// the inbox item it came from. A created entry whose <c>id:</c> is a key here is
-/// stamped with that item — and so born Draft, by the same rule — and any other
-/// takes <paramref name="SourceInboxId"/> as before. One source for the whole
-/// document cannot say which of five items an entry was made from.</param>
+/// <summary>Brings in a plan as backlog entries in one step, the way a multi-entry paste does,
+/// adding only same-document <c>after:</c> resolution and replacing the plan's previous version.</summary>
+/// <remarks>Decision: local ADR 0007. Rule: .devbook/domain/work/features.task.md#re-importing-an-updated-plan</remarks>
+/// <param name="RawText">The plan's raw text, pasted or read from an uploaded file.</param>
+/// <param name="DefaultRepo">The Import dialog's optional "Target repository", applied as
+/// <c>repo:</c> only to an entry whose own text names none; null for none.</param>
+/// <param name="RepoMatches">Each repository name as the plan wrote it, mapped to the alias the
+/// reader matched it to in the Import dialog; consulted before the registry, as a person's look
+/// is the strongest signal. A name left alone is absent and resolved the ordinary way.</param>
+/// <param name="SourceInboxId">The inbox item this plan was drafted from, or null for a plan
+/// pasted or uploaded by hand; stamped only on the entries this run creates.</param>
+/// <param name="LayOutOnRoadmap">The Import dialog's "Lay out on the roadmap", off by default:
+/// lay out one roadmap item per plan tag a task-only document carries (local ADR 0013 §3).</param>
+/// <param name="SourceInboxIds">Per-entry provenance for a batch of inbox items: an entry's
+/// <c>id:</c> mapped to its inbox item. A created entry whose <c>id:</c> is no key takes
+/// <paramref name="SourceInboxId"/>.</param>
 public sealed record ImportPlanCommand(
     string RawText,
     string? DefaultRepo = null,
@@ -403,16 +370,13 @@ public sealed class ImportPlanCommandHandler(
     }
 
     /// <summary>
-    /// The roadmap half (ADR 0013, ruling 3): the document's <c>plan</c> entries, or —
-    /// with "Lay out on the roadmap" on and none written — one made-up entry per plan
-    /// tag its tasks carry, handed across with the effort now gathered under every tag
-    /// either kind names. A task-only import with plan tags crosses too, with no
-    /// entries, so an item still placed by effort is re-lengthened (ruling 5).
-    /// <para>
-    /// Null when nothing crossed and there is nothing to say, so an ordinary task
-    /// import reports exactly what it always did.
-    /// </para>
+    /// The roadmap half: the document's <c>plan</c> entries, or — with "Lay out on the
+    /// roadmap" on and none written — one made-up entry per plan tag its tasks carry, handed
+    /// across with the effort gathered under every tag either kind names. A task-only import
+    /// with plan tags crosses too, with no entries. Null when nothing crossed and there is
+    /// nothing to say.
     /// </summary>
+    /// <remarks>Decision: local ADR 0013 §3</remarks>
     private async Task<RoadmapIntakeResultDto?> LayOutOnRoadmapAsync(
         List<EntryTextParser.ParsedEntry> planEntries,
         List<EntryTextParser.ParsedEntry> taskEntries,
@@ -667,31 +631,14 @@ public sealed class ImportPlanCommandHandler(
 
     /// <summary>
     /// Clears the previous version of this plan: every stored entry carrying the
-    /// plan's id that is still waiting to be picked up — <see cref="EntryStatus.Draft"/>
-    /// or <see cref="EntryStatus.Ready"/> — is tombstoned before the version
-    /// being brought in is written.
+    /// plan's <c>import_plan_id</c> that is still <see cref="EntryStatus.Draft"/> or
+    /// <see cref="EntryStatus.Ready"/> is tombstoned before the new version is written. A plan
+    /// with no shared tag (see <see cref="SharedTag"/>) clears nothing.
     /// <para>
-    /// The alternative was matching each stored entry to a parsed one and
-    /// editing it in place, which is what this handler used to do. It cannot
-    /// hold: an entry is only recognizable by its <c>id:</c>, a plan is free not
-    /// to write one, and an entry with no id matches nothing and so arrives
-    /// again on every import. Clearing first makes a duplicate impossible
-    /// whatever the plan wrote, and says what a re-import means — this is the
-    /// plan now, and the work nobody has started is whatever the latest version
-    /// says it is.
-    /// </para>
-    /// <para>
-    /// Bounded by <c>import_plan_id</c>, which only Import ever writes, so a
-    /// hand-typed entry that happens to carry the plan's tag is not in scope. A
-    /// plan with no shared tag has no identity to have a previous version of
-    /// (see <see cref="SharedTag"/>) and clears nothing.
-    /// </para>
-    /// <para>
-    /// Tombstoning rather than deleting the row, because that is what deletion
-    /// is in this module — see <c>ITaskRepository</c> and ADR 0005: a row simply
-    /// dropped here would come back on the next sync from another device.
-    /// </para>
-    /// </summary>
+    /// Clearing first, not matching each entry in place, because an entry without an <c>id:</c>
+    /// matches nothing. Tombstoned, not deleted, so another device's sync cannot bring it back.
+    /// </para></summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-re-import-replaces-the-plans-unstarted-tasks</remarks>
     private async Task<IReadOnlyList<TaskItem>> ClearNotStartedAsync(
         string? planId,
         IReadOnlyList<TaskItem> existing,
@@ -718,29 +665,15 @@ public sealed class ImportPlanCommandHandler(
     }
 
     /// <summary>Constructs a new entry from a parsed segment the way every
-    /// text-save does, then applies the one default that is Import's own: an
-    /// entry whose metadata line says nothing about its readiness arrives at
-    /// <see cref="EntryStatus.Ready"/>.
+    /// text-save does, then sets Import's default status: Draft for an entry drafted
+    /// from an inbox item whatever its text says, else Ready when its text states none.
     /// <para>
-    /// A hand-typed entry is born at Draft because it is being shaped as it is
-    /// typed. A plan is the opposite case — a sequence of work already agreed
-    /// and written down to be picked up — so leaving every entry at Draft only
-    /// hands somebody a promotion per entry to click through before "What's
-    /// next" shows any of it. An explicit <c>!draft</c> still means what it says;
-    /// this fills a gap, it never overrides. Kept here rather than in
-    /// <see cref="TaskEntryFields.CreateFrom"/> because that helper is shared
-    /// with the hand-typed path, whose default stays Draft.
-    /// </para>
-    /// <para>
-    /// <b>Except for a plan drafted from an inbox item</b>, which is born
-    /// Draft whatever its text says. Nobody agreed that plan: a model wrote it
-    /// about captured content — an article, a forwarded mail, a page somebody
-    /// else made — and an entry born Ready is a prompt an agent may pick up
-    /// without a person having read it. The provenance is the signal, so the
-    /// rule keys on <paramref name="sourceInboxId"/> and on nothing the text
-    /// can say; the drafter is asked for <c>!draft</c> too, so the two agree,
-    /// but the prompt is a request and this is the guarantee.
+    /// Kept here rather than in <see cref="TaskEntryFields.CreateFrom"/> because that helper is
+    /// shared with the hand-typed path, whose default stays Draft. The inbox rule keys on
+    /// <paramref name="sourceInboxId"/>, never on the text, so a model's plan cannot lift it.
     /// </para></summary>
+    /// <remarks>Rules: .devbook/domain/work/requirements.task.md#requirement-an-entry-stating-no-status-arrives-ready,
+    /// .devbook/domain/work/requirements.task.md#requirement-an-entry-drafted-from-an-inbox-item-arrives-as-a-draft</remarks>
     private TaskItem CreateEntry(EntryTextParser.ParsedEntry parsed, int order, string? sourceInboxId)
     {
         var entry = TaskEntryFields.CreateFrom(parsed, order, _clock, sourceInboxId);
@@ -784,15 +717,12 @@ public sealed class ImportPlanCommandHandler(
     /// <summary>
     /// The first <c>devbook:</c> value a <c>plan</c> entry that will be laid out wrote
     /// that names neither a page nor a note in the Brain, or null when every one does.
-    /// A plan entry may name a Brain note, since a Knowledge Ref may hold one (local
-    /// ADR 0053 §2); so may a task entry, whose Devbook references read a
-    /// <c>#brain:</c> address through <see cref="TaskDevbookReference"/>.
     /// <para>
     /// Only the entries with exactly one plan tag are asked: the others are skipped and
-    /// reported, and their tokens are never stored, so one of them cannot refuse a
-    /// document whose tasks would otherwise go down.
+    /// reported, so one of them cannot refuse a document whose tasks would otherwise go down.
     /// </para>
     /// </summary>
+    /// <remarks>Decision: local ADR 0053 §2</remarks>
     private static string? FirstInvalidKnowledgeReference(IReadOnlyList<EntryTextParser.ParsedEntry> planEntries) =>
         planEntries
             .Where(parsed => PlanTags(parsed.Tags).Count == 1)
@@ -866,26 +796,15 @@ public sealed class ImportPlanCommandHandler(
     }
 
     /// <summary>
-    /// Turns the repository names an entry wrote into the ids the workspace
-    /// actually stores, registering any the registry does not know.
+    /// Turns the repository names an entry wrote into the ids the workspace stores,
+    /// registering any the registry does not know; an entry naming none is left untouched.
+    /// A failure when a name had to be registered and the registry could not keep it.
     /// <para>
-    /// Runs over every entry, not only the ones the dialog flagged. A name that
-    /// already matches a configured repository costs one lookup and changes
-    /// nothing, which is what keeps the ordinary single-repository import exactly
-    /// as fast as it was; the interesting cases are only ever the leftovers.
-    /// </para>
-    /// <para>
-    /// The rule itself lives in <see cref="RepositoryIdResolver"/>, shared with
-    /// the ordinary text-save path so the two cannot disagree about what a
-    /// <c>repo:</c> value means. What is left here is only Import's own concern:
-    /// which entries to run it over, and that an entry naming none is left
-    /// untouched rather than given an empty list.
-    /// </para>
-    /// <para>
-    /// A failure when a name had to be registered and the registry could not
-    /// keep it.
-    /// </para>
-    /// </summary>
+    /// Runs over every entry, not only the ones the dialog flagged: a name that already matches
+    /// costs one lookup. The rule lives in <see cref="RepositoryIdResolver"/>, shared with the
+    /// text-save path so the two cannot disagree about what a <c>repo:</c> value means.
+    /// </para></summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-unknown-repository-is-registered-before-its-task</remarks>
     private static Result<EntryTextParser.ParsedEntry> ResolveRepos(
         EntryTextParser.ParsedEntry parsed,
         RepositoryIdResolver resolver,

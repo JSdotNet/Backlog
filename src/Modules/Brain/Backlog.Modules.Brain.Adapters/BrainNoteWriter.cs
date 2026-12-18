@@ -4,30 +4,11 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers <see cref="IBrainNoteWriter"/> over the Brain folder the person picked
-/// (local ADR 0026): a new Markdown file in the inbox area its conventions name —
-/// or in the area or project folder the draft names, which must be one of the
-/// Brain's areas or a folder below one (<see cref="BrainNoteDestinations.Resolve"/>)
-/// — with the text <see cref="BrainNoteText.Compose"/> makes.
-/// <para>
-/// The folder is resolved through <see cref="BrainFolderSource"/> on every write,
-/// so a Brain setting changed a moment ago is the one written to, and a Brain that
-/// is unset or missing is refused in that source's own words. The Brain folder is
-/// never created here — a missing one is a setting to fix, not a folder to guess —
-/// but the folder a note lands in is, the first time one does.
-/// </para>
-/// <para>
-/// The file is created new, never opened over an existing one: a name already
-/// taken gets <c>-2</c>, <c>-3</c> and on — except by a note routed from the
-/// Inbox that finds one already holding exactly the text it would write: that is
-/// the note an earlier route of the same item wrote, untouched since, so the route
-/// answers it rather than writing a copy beside it
-/// (<c>.devbook/domain/inbox/features.md#route-to-brain</c>). After a write the source is told its
-/// content changed, so an open Devbook pane lists the note at once rather than
-/// when the folder watch next rebuilds the database.
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainNoteWriter"/> over the Brain folder the person picked (local ADR 0026): a new Markdown file with the text
+/// <see cref="BrainNoteText.Compose"/> makes, in the inbox area or the destination the draft names (<see cref="BrainNoteDestinations.Resolve"/>).
+/// An unset or missing Brain is refused in <see cref="BrainFolderSource"/>'s words.</summary>
+/// <remarks>The Brain folder is never created here, being a setting to fix; the destination folder is. A taken name gets the next free one, except where a routed
+/// Inbox item finds its own earlier note untouched, which it answers (.devbook/domain/inbox/features.md#route-to-brain). The source is told after a write.</remarks>
 public sealed class BrainNoteWriter : IBrainNoteWriter
 {
     /// <summary>What a write without a title answers.</summary>
@@ -138,7 +119,7 @@ public sealed class BrainNoteWriter : IBrainNoteWriter
         var areas = _brain.Areas();
         var inbox = BrainNoteText.InboxArea(areas, BrainConventions.ReadIgnored(root));
 
-        // The picker offers the area tabs the pane draws (local ADR 0076 §2, §3): a
+        // The picker offers the area tabs the pane draws (.devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections): a
         // lens folder gives a note its life and a collection gathers it by its type,
         // wherever it is filed, so neither is a place a note is filed into. A write
         // asked for one by name still lands there (Resolve takes every area).

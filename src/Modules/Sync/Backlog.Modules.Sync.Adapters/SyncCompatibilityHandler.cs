@@ -8,23 +8,14 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// Sends nothing to a sync service newer than this app, and answers in its
-/// place.
-/// <para>
-/// The answer is a 426 ProblemDetails with <see cref="SyncErrorCodes.ClientOutdated"/>
-/// and <see cref="SyncCompatibility.UpdateRequiredMessage"/>, the shape the
-/// service gives every failure. So each caller reads it the way it already
-/// reads one: <c>SyncHttp</c> turns it into the error a worker shows as its
-/// <c>LastError</c>, the phone's client throws or returns it, and the token
-/// provider ends up with no token, which leaves the next request to this
-/// handler as well. No caller needs a branch of its own to stop syncing.
-/// </para>
-/// <para>
-/// It sits after <see cref="SyncAuthenticationHandler"/> in each pipeline, so
-/// the question it asks — <c>GET /</c> through the rest of the pipeline — carries
-/// no token and never passes through itself. On the token client it is the only
-/// handler; the provider's own request is held the same way.
-/// </para>
+/// place with a 426 ProblemDetails carrying <see cref="SyncErrorCodes.ClientOutdated"/>
+/// and <see cref="SyncCompatibility.UpdateRequiredMessage"/>.
 /// </summary>
+/// <remarks>
+/// It sits after <see cref="SyncAuthenticationHandler"/> in each pipeline, so its
+/// <c>GET /</c> probe carries no token and never passes through itself.
+/// Decision: local ADR 0005 §Version compatibility
+/// </remarks>
 public sealed class SyncCompatibilityHandler(SyncCompatibility compatibility) : DelegatingHandler
 {
     private const int UpgradeRequired = 426;

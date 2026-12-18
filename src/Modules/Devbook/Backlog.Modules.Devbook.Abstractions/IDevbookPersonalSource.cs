@@ -2,18 +2,10 @@ namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
 /// One devbook beside the repositories': unscoped, always editable, kept in one
-/// local folder outside every repository. Another context answers it (local ADR
-/// 0040 §2); Devbook only reads it, through this port, and shows its top folders
-/// as tabs.
-///
-/// <para>Registered on its own — never as a second <see cref="IDevbookFolderSource"/>,
-/// which would replace the repository source every search, reference and
-/// annotation reader resolves. The pane asks this one for the personal devbook
-/// and the other for a repository.</para>
-///
-/// <para><see cref="IDevbookFolderSource.Changed"/> is raised when the folder
-/// setting moves and after the devbook's database was rebuilt, so an open pane
-/// reloads without a restart.</para>
+/// local folder outside every repository and answered by another context (local ADR
+/// 0040 §2). Registered on its own, never as a second <see cref="IDevbookFolderSource"/>,
+/// which would replace the repository source. <see cref="IDevbookFolderSource.Changed"/>
+/// is raised when the folder moves and after its database was rebuilt.
 /// </summary>
 public interface IDevbookPersonalSource : IDevbookFolderSource
 {

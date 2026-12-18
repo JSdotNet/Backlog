@@ -11,21 +11,12 @@ namespace Backlog.Modules.Work.Plans;
 /// Turns what a roadmap item reaches — its direct links and everything carrying its
 /// tag — into the de-duplicated lists a rollup shows: backlog entries, repository
 /// devbook chapters, and the owner's Brain notes.
-/// <para>
-/// A pure function of the item, the backlog and the knowledge nodes, deliberately
-/// apart from the adapter that reads those. Everything worth asserting about a
-/// rollup — that a thing linked and tagged is counted once, that a direct link and
-/// a tag match merge, that <c>null</c> effort is left out of the sum but kept in the
-/// count — is decided here, where it can be checked without a store or a file.
-/// </para>
-/// <para>
-/// It is also the one place the two vocabularies meet. Roadmap may not reference
-/// Tasks, so a backlog entry's <see cref="EntryStatus"/> becomes a
-/// <see cref="RoadmapProgress"/> here and its <c>after:</c> ids become gathered
-/// keys here, and nothing downstream ever sees the Tasks-side shapes. Both are
-/// Work's (local ADR 0073 §1), so the rule is the module's (local ADR 0074 §3).
-/// </para>
 /// </summary>
+/// <remarks>
+/// Pure, apart from the adapter that reads its inputs, so the gathering rules are checked without a
+/// store. The one place an <see cref="EntryStatus"/> and an <c>after:</c> id become Roadmap shapes.
+/// Rules: .devbook/domain/work/domain.invariants.md#roadmap-item-gathering
+/// </remarks>
 public static class RoadmapItemRollupBuilder
 {
     /// <summary>
@@ -59,14 +50,11 @@ public static class RoadmapItemRollupBuilder
     /// <param name="item">The roadmap item to gather for.</param>
     /// <param name="backlog">Every backlog entry.</param>
     /// <param name="knowledge">Every knowledge node.</param>
-    /// <param name="sessions">The AI sessions an entry may be linked to, by session
-    /// id — read only to date an entry that carries no date of its own. Null, or a
-    /// linked session missing from it, leaves the entry's dates as Tasks recorded
-    /// them.</param>
-    /// <param name="brainNotes">This device's Brain notes (local ADR 0053), or null
-    /// where no Brain is readable: every <c>#brain:</c> ref then reads as unresolved
-    /// for want of a Brain, and no note is gathered by tag. An empty list is a Brain
-    /// that holds nothing, so its refs read as not in it.</param>
+    /// <param name="sessions">The AI sessions by id, read only to date an undated entry. Null, or a
+    /// linked session missing from it, leaves the entry's dates as Tasks recorded them.</param>
+    /// <param name="brainNotes">This device's Brain notes (local ADR 0053), or null where no Brain is
+    /// readable: every <c>#brain:</c> ref then reads unresolved and no note is gathered by tag.
+    /// An empty list is a Brain that holds nothing.</param>
     public static RoadmapItemRollupDto Build(
         RoadmapItemDto item,
         IReadOnlyList<TaskItemDto> backlog,
@@ -81,22 +69,13 @@ public static class RoadmapItemRollupBuilder
         return Build(item, backlog, knowledge, DependencyCandidates(backlog), sessions ?? NoSessions, BrainIndex.Of(brainNotes));
     }
 
-    /// <summary>
-    /// One rollup per item of a plan, off one read of each source.
-    /// <para>
-    /// Not a loop over <see cref="Build(RoadmapItemDto, IReadOnlyList{TaskItemDto},
-    /// IReadOnlyList{KnowledgeGraphNode}, IReadOnlyDictionary{string, RoadmapSessionActivity})"/> for one reason worth stating: the
-    /// dependency candidates are derived from the whole backlog, not from one item's
-    /// share of it, so deriving them once here is both cheaper and the only way the
-    /// answer stays the same for every item.
-    /// </para>
-    /// <para>
-    /// Two items of one plan may gather the same entry — a tag is not exclusive —
-    /// and each gets its own rollup naming it. De-duplication is within an item, not
-    /// across a plan: an entry reached by two items is two bars' worth of drawing,
-    /// and deciding which bar may claim it is a question for whoever draws them.
-    /// </para>
-    /// </summary>
+    /// <summary>One rollup per item of a plan, off one read of each source; de-duplicated within an
+    /// item, not across the plan.</summary>
+    /// <remarks>
+    /// Not a loop over <c>Build</c>: the dependency candidates come from the whole backlog, so
+    /// deriving them once is cheaper and keeps the answer the same for every item.
+    /// Rule: .devbook/domain/work/domain.invariants.md#invariant-a-whole-plan-is-gathered-the-way-each-item-is
+    /// </remarks>
     public static IReadOnlyDictionary<Guid, RoadmapItemRollupDto> BuildPlan(
         RoadmapPlanDto plan,
         IReadOnlyList<TaskItemDto> backlog,
@@ -219,21 +198,15 @@ public static class RoadmapItemRollupBuilder
     }
 
     /// <summary>
-    /// When an entry's work ran: the dates Tasks recorded, and where one is missing,
-    /// the sessions linked to the entry.
-    /// <para>
-    /// A session-derived start is the earliest instant any linked session is known to
-    /// have been working. It comes ahead of the created-on fallback a reader applies
-    /// later, because a session is the work itself and the day an entry was filed is
-    /// not. A session-derived completion is the last activity of the latest linked
-    /// session, and only for work that is over: a session ending says nothing about
-    /// open work being finished.
-    /// </para>
-    /// <para>
-    /// The entry's own dates always win, and nothing is written back — this is read
-    /// off the gathering each time, like the rest of the rollup.
-    /// </para>
+    /// When an entry's work ran: the dates Tasks recorded, and where one is missing, the linked
+    /// sessions' earliest activity as a start and the latest session's last activity as a
+    /// completion. Nothing is written back.
     /// </summary>
+    /// <remarks>
+    /// A session start comes ahead of a reader's created-on fallback: a session is the work itself.
+    /// Rules: .devbook/domain/work/domain.invariants.md#invariant-an-entrys-own-dates-win-over-its-sessions,
+    /// .devbook/domain/work/domain.invariants.md#invariant-a-session-never-ends-open-work
+    /// </remarks>
     private static (DateOnly? StartedOn, DateOnly? CompletedOn) Dates(
         TaskItemDto entry,
         IReadOnlyDictionary<string, RoadmapSessionActivity> sessions)
@@ -267,25 +240,13 @@ public static class RoadmapItemRollupBuilder
 
     private static bool IsOver(EntryStatus status) => Progress(status) == RoadmapProgress.Done;
 
-    /// <summary>
-    /// The gathered keys one entry waits on.
-    /// <para>
-    /// Resolved before it is filtered, and that order matters. A stored
-    /// <c>after:</c> is whatever was written — a real id for an entry Import
-    /// resolved, a plan-local slug for one it could not — and a slug compared
-    /// against a list of ids matches nothing. A plan imported over two sittings
-    /// would silently lose every edge between the two halves, which is the one
-    /// reading this exists to give. <see cref="DependencyResolution"/> is the rule
-    /// Import and the tasks pane already share, so the chain the roadmap draws is
-    /// the chain those two agree on.
-    /// </para>
-    /// <para>
-    /// What survives the filter is only what this item also gathered. An id naming
-    /// work outside the item still blocks that entry and is still shown as a
-    /// dependency where dependencies are shown — it is simply not an edge between
-    /// two things drawn in one bar.
-    /// </para>
-    /// </summary>
+    /// <summary>The gathered keys one entry waits on.</summary>
+    /// <remarks>
+    /// Resolved before filtered: a stored <c>after:</c> may be a plan-local slug that matches no id, so
+    /// filtering first would drop every edge of a plan imported over two sittings.
+    /// <see cref="DependencyResolution"/> is the rule Import and the tasks pane share.
+    /// Rule: .devbook/domain/work/domain.invariants.md#invariant-a-wait-on-work-the-item-did-not-gather-is-dropped
+    /// </remarks>
     private static IReadOnlyList<string> GatheredDependencies(
         TaskItemDto entry,
         HashSet<string> keys,
@@ -342,16 +303,11 @@ public static class RoadmapItemRollupBuilder
     /// <summary>
     /// The owner's Brain notes the item reaches: its <c>#brain:</c> refs, in the
     /// person's order, then every note whose <c>roadmap</c> list names its tag
-    /// (local ADR 0053 §5).
-    /// <para>
-    /// A ref that names no note this Brain holds — or any ref at all where no Brain
-    /// is readable — is still listed, titled by the address as written, with no
-    /// effort, and marked unresolved with the reason: no Brain here, not in this
-    /// Brain, or no Brain address at all. The reader is not the owner, or the note has
-    /// gone, and either is an ordinary reading rather than a broken plan. Keys are the
-    /// address in its one spelling, so a ref and a tag match of the same note meet.
-    /// </para>
+    /// (local ADR 0053 §5). A ref naming no note here is still listed, titled by its address,
+    /// with no effort, and marked unresolved with the reason. Keys are the address in its one
+    /// spelling, so a ref and a tag match of the same note meet.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.plan.md#knowledge-ref</remarks>
     private static IEnumerable<RoadmapGatheredLink> BrainCandidates(RoadmapItemDto item, BrainIndex brain)
     {
         foreach (var reference in item.Knowledge)
@@ -433,41 +389,24 @@ public static class RoadmapItemRollupBuilder
             _byAddress.TryGetValue(address.Value, out var note) ? note : null;
     }
 
-    /// <summary>
-    /// Whether a backlog entry's stored tag names the roadmap item's slug.
-    /// <para>
-    /// A plan tag is stored as <c>+slug</c>, and an entry filed before the sigil
-    /// existed carries the bare <c>slug</c>; both roll up, or every entry already
-    /// on disk would drop off its item the day the sigil arrived. What must not roll
-    /// up is a person: <c>@release-q4</c> names somebody, and only the <c>+</c> is
-    /// lifted before the compare so it stays a mismatch.
-    /// </para>
-    /// <para>
-    /// The rule itself is <see cref="PlanTagMatch.Carries"/>, which the Tasks list's
-    /// "Open in Tasks" asks too, so the list under a bar cannot miss work this rollup
-    /// counted. Kept here by name because the gathering invariant is enforced at it.
-    /// </para>
-    /// </summary>
+    /// <summary>Whether a backlog entry's stored tag names the roadmap item's slug, with or without
+    /// its <c>+</c>.</summary>
+    /// <remarks>
+    /// Delegates to <see cref="PlanTagMatch.Carries"/>, which "Open in Tasks" asks too, so the list
+    /// under a bar cannot miss work this rollup counted.
+    /// Rule: .devbook/domain/work/domain.invariants.md#invariant-a-plan-tag-matches-with-or-without-its-sigil
+    /// </remarks>
     private static bool CarriesPlanTag(string candidate, string slug) => PlanTagMatch.Carries(candidate, slug);
 
     private static RollupOrigin Origin(bool direct, bool tagged) =>
         direct && tagged ? RollupOrigin.Both : direct ? RollupOrigin.Direct : RollupOrigin.Tag;
 
-    /// <summary>
-    /// A backlog status read in the roadmap's four words.
-    /// <para>
-    /// <see cref="EntryStatus.Archived"/> is <see cref="RoadmapProgress.Done"/>, and
-    /// that is a reading rather than a rounding: the aggregate's own words are that
-    /// "Done and Archived say the work is over", and the roadmap draws whether the
-    /// work is over. Filing a finished entry away is not progress running backwards.
-    /// </para>
-    /// <para>
-    /// <c>CompletedOn</c> is deliberately not consulted. It says the person has
-    /// ticked the entry off their list, which is a different fact from the work
-    /// being over — the two were split apart on purpose — and it is the second one a
-    /// plan's progress fill is about.
-    /// </para>
-    /// </summary>
+    /// <summary>A backlog status read in the roadmap's four words; <see cref="EntryStatus.Archived"/>
+    /// reads <see cref="RoadmapProgress.Done"/>, and <c>CompletedOn</c> is not consulted.</summary>
+    /// <remarks>
+    /// The roadmap draws whether the work is over, which the status says and the tick does not.
+    /// Term: .devbook/domain/work/domain.md#completed
+    /// </remarks>
     private static RoadmapProgress Progress(EntryStatus status) => status switch
     {
         EntryStatus.Draft => RoadmapProgress.Planned,

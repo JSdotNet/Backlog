@@ -46,36 +46,16 @@ public enum C4ViewKind
 /// as the resolver labelled it, and its text when the resolver read it.</summary>
 public sealed record C4ViewSource(string File, string? Text);
 
-/// <summary>
-/// One element of the model.
-/// <para>
-/// <c>Id</c> is the identifier the DSL declared, spelled the way a relationship
-/// would name it — dotted under <c>!identifiers hierarchical</c> and bare under
-/// <c>flat</c>. It is kept as authored rather than normalised, because it is the
-/// only thing that ties a relationship statement to an element, and a
-/// normalisation applied on one side and not the other loses edges silently.
-/// </para>
-/// </summary>
+/// <summary>One element of the model. <c>Id</c> is the identifier as the DSL declared it,
+/// never normalised, since a relationship finds its element by exactly that spelling.</summary>
 /// <param name="ParentId">The element this one is declared inside, or null at the
-/// top of the model. What makes a container view able to draw a system as a
-/// boundary, and what a view walks up when it has to roll an edge endpoint up to
-/// something it is actually drawing.</param>
-/// <param name="Group">The <c>group</c> block the declaration sat in, if any.
-/// Carried because it is part of what the author said. The layout draws it as a
-/// labelled band (the component library's <c>C4LayoutEngine</c>); mermaid C4 has no grouping construct
-/// to draw it with.</param>
-/// <param name="InstanceOfId">For a deployment instance, the static element it is
-/// an instance of. A deployment view draws the instance with the name and
-/// technology of the thing it instantiates, so the reference has to survive
-/// parsing.</param>
+/// top of the model; what a view walks up to roll an edge endpoint up.</param>
+/// <param name="Group">The <c>group</c> block the declaration sat in, if any.</param>
+/// <param name="InstanceOfId">For a deployment instance, the static element it instantiates.</param>
 /// <param name="Environment">The <c>deploymentEnvironment</c> this element was
-/// declared in. Its own field rather than a value folded into
-/// <paramref name="Group"/>, because a <c>group</c> inside an environment would
-/// overwrite it and a deployment view selects on exactly this.</param>
-/// <param name="Properties">The element's own <c>properties</c> block. Read because
-/// it is where c4hero keeps what Structurizr has no field for — the owning team, a
-/// lifecycle status — and the inspector shows both. Keys are matched
-/// case-insensitively.</param>
+/// declared in; apart from <paramref name="Group"/>, which a nested group would overwrite.</param>
+/// <param name="Properties">The element's own <c>properties</c> block (owning team,
+/// lifecycle status); keys are matched case-insensitively.</param>
 public sealed record C4Element(
     string Id,
     C4ElementKind Kind,
@@ -157,22 +137,14 @@ public sealed record C4DynamicStep(
     string DestinationId,
     string? Description);
 
-/// <summary>
-/// One view: which kind of picture, of what, and which elements the author asked
-/// to see in it.
-/// </summary>
-/// <param name="Key">The view's own identifier. This is what a chapter reference
-/// addresses — <c>.devbook/arc42/workspace.dsl#container-backlog</c> names the view with
-/// key <c>container-backlog</c> — so a view the DSL left unkeyed is given a
-/// synthesised one rather than being left unaddressable.</param>
-/// <param name="ScopeId">The element the view is of: the software system of a
-/// context or container view, the container of a component view. Null for a system
-/// landscape, which is of the whole model.</param>
-/// <param name="IncludesAll">Whether the view said <c>include *</c>. Held apart
-/// from <c>Includes</c> because it means "whatever the default rule for this kind
-/// of view says", not "every element in the model".</param>
-/// <param name="Environment">The deployment environment name, for a deployment
-/// view only.</param>
+/// <summary>One view: which kind of picture, of what, and which elements the author asked to see.</summary>
+/// <param name="Key">The view's own identifier, which a chapter reference addresses
+/// (<c>workspace.dsl#container-backlog</c>); an unkeyed view is given one.</param>
+/// <param name="ScopeId">The element the view is of: the software system of a context or
+/// container view, the container of a component view; null for a system landscape.</param>
+/// <param name="IncludesAll">Whether the view said <c>include *</c>: the default rule
+/// for this kind of view, not every element in the model.</param>
+/// <param name="Environment">The deployment environment name, for a deployment view only.</param>
 public sealed record C4View(
     string Key,
     C4ViewKind Kind,
@@ -200,16 +172,9 @@ public sealed record C4View(
 }
 
 /// <summary>
-/// Something in the file the reader did not understand.
-/// <para>
-/// A problem is reported and the rest of the file is still read. That is the
-/// deliberate choice: this reader is a second implementation of a dialect whose
-/// first implementation lives in another repository, in another language, where no
-/// test here can see it. The failure it has to avoid is not refusing a file — it
-/// is accepting one and drawing a picture that quietly omits what it could not
-/// parse. So every construct outside the supported subset arrives here, with the
-/// line it was on, and the panel shows the list.
-/// </para>
+/// Something in the file the reader did not understand. It is reported, the rest of
+/// the file is still read, and the panel shows the list
+/// (.devbook/design/component-libraries.md#c4-workspaces).
 /// </summary>
 /// <param name="Line">One-based line number in the <c>.dsl</c> file.</param>
 /// <param name="Construct">The keyword or token that was not understood, as
@@ -269,16 +234,9 @@ public sealed record C4Workspace(
     }
 
     /// <summary>
-    /// The view with this key, or null. The lookup a chapter reference's anchor
-    /// resolves through.
-    /// <para>
-    /// The slugged form of the key is accepted as well as the authored one, because
-    /// a Structurizr view key may be a quoted string with spaces in it and the
-    /// thing doing the asking is an anchor out of a <c>related:</c> entry. A
-    /// reference is allowed to spell <c>Container Backlog</c> as
-    /// <c>container-backlog</c> rather than being the one place in the repository
-    /// where a reference carries a space.
-    /// </para>
+    /// The view with this key, or null; the lookup a chapter reference's anchor
+    /// resolves through. The slugged key is accepted too, so a reference may spell a
+    /// quoted key <c>Container Backlog</c> as <c>container-backlog</c>.
     /// </summary>
     public C4View? View(string? key)
     {

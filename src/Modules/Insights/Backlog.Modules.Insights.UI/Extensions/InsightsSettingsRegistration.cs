@@ -9,16 +9,8 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 /// (<c>RoadmapSettingsRegistration</c>, local ADR 0073 §1).
 /// </summary>
 /// <remarks>
-/// <para>
-/// On the precedent of <c>InboxSettingsRegistration</c>: the shell knows the page
-/// only as the <see cref="SettingsSection"/> this adds. Called from
-/// <see cref="InsightsUiRegistration.AddInsightsUi"/>, so every host that
-/// composes the pane carries its page without a line of its own.
-/// </para>
-/// <para>
-/// The page is offered with no switch: the Insights view that reads the usage reset is
-/// always on.
-/// </para>
+/// The shell knows the page only as the <see cref="SettingsSection"/> this adds, from
+/// <see cref="InsightsUiRegistration.AddInsightsUi"/>; it has no switch.
 /// </remarks>
 public static class InsightsSettingsRegistration
 {

@@ -6,56 +6,13 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The Copilot CLI sessions a machine can account for, read from what Copilot
-/// leaves in the user profile.
-/// <para>
-/// One folder per session under <c>session-state/&lt;id&gt;/</c>, and one file in
-/// it worth reading: <c>workspace.yaml</c>, which states the id, the folder, the
-/// git root, the repository in <c>owner/name</c> form, the branch, and when the
-/// session was created and last updated. Copilot records more about where a
-/// session was than Claude does, which is why this reader fills the repository
-/// column and the Claude one leaves it empty rather than guessing.
-/// </para>
-/// <para>
-/// The descriptor format itself is Copilot's and is read by
-/// <see cref="CopilotWorkspaces"/>; this reader maps what it states onto a session row.
-/// </para>
-/// <para>
-/// <b>Copilot records no turn count either, and this was checked rather than
-/// assumed.</b> <c>workspace.yaml</c> holds an id, the two folders, the repository,
-/// the branch, a client name, an optional session name, the two timestamps and two
-/// counters that count neither turns nor messages — <c>summary_count</c> and
-/// <c>fork_count</c> — so <see cref="AgentSession.TurnCount"/> is null on every row
-/// this reader produces. Copilot's silence, not this reader's laziness: the same
-/// shape as the liveness marker below, and the same answer.
-/// </para>
-/// <para>
-/// Nothing else in the folder is read for it, and the temptation is real enough to
-/// name so a later reader does not take the null for an oversight. A sibling
-/// <c>events.jsonl</c> exists in some session folders — 223 of the 691 on the
-/// profile this was checked against, and 40 of the hundred most recent — and it does
-/// log <c>user.message</c> events that could be counted. Counting them was declined
-/// here, not overlooked: it would make the column mean "turns" for the third of
-/// sessions that have the file and "nothing recorded" for the rest, at the price of a
-/// second whole-file pass per row, and a column meaning two things is worse than one
-/// that is honestly empty. Filling it from that file is a decision worth taking on
-/// its own evidence rather than as a side effect of the field arriving.
-/// </para>
-/// <para>
-/// Nothing weaker than a recorded event is a turn count at all. A folder's size, its
-/// timestamps, how many checkpoints it holds — each of those correlates with how much
-/// happened and none of them is how many times a person spoke, and reading one out of
-/// them would be inventing the number rather than finding it.
-/// </para>
-/// <para>
-/// <b>Copilot has no liveness marker.</b> The folder stays exactly as it is after a
-/// session ends, so there is nothing on disk that distinguishes "running and quiet"
-/// from "over". This reader therefore calls a recently-updated session Running and
-/// everything else Finished, and never Stalled — a state that means "still
-/// registered as live" and cannot be evidenced here. Claude's live-session file is
-/// what makes the difference, not a difference in care.
-/// </para>
+/// The Copilot CLI sessions in the user profile: one folder per session under
+/// <c>session-state/&lt;id&gt;/</c>, its <c>workspace.yaml</c> read by
+/// <see cref="CopilotWorkspaces"/>. <see cref="AgentSession.TurnCount"/> is null on every
+/// row, as the descriptor records no turns. Copilot has no liveness marker, so a recently
+/// updated session is Running and everything else Finished, never Stalled.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-live-states-need-evidence-of-life</remarks>
 internal sealed class CopilotSessionReader
 {
     private readonly string _home;

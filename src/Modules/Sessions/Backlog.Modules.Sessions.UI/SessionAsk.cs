@@ -33,7 +33,7 @@ public sealed record SessionAsk(string Question, int More, Guid? NotificationId)
         return asks;
     }
 
-    /// <summary>The ask <paramref name="question"/> makes, or null when it is no longer
+    /// <summary>The ask <paramref name="question"/> makes, or null when it is not
     /// open or every one of its questions has an answer.</summary>
     public static SessionAsk? Of(WaitingQuestion question)
     {

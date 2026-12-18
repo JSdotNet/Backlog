@@ -8,35 +8,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// Runs the one-time devbook import: for each registered repository this device has
-/// not imported yet, brings the default branch's snapshot to the branch's head,
-/// reads it, plans it
-/// (<see cref="DevbookMarkdownImport"/>) and writes the plan into the subject and
-/// remark stores through their import write alone.
-/// <para>
-/// Once per repository. A repository is marked in the
-/// <see cref="IDevbookImportLedger"/> only when its import ran to the end; when the
-/// default branch cannot be read, or GitHub refused a lookup the plan needed, nothing
-/// is marked and the next run tries again — writing only what is still absent, since
-/// <see cref="IDevbookSubjectStateStore.ImportIfAbsent"/> and
-/// <see cref="IDevbookAnnotationStore.ImportIfAbsent"/> never overwrite. A decision
-/// record no pull request added is passed over and reported, and does not hold the
-/// mark back: GitHub would answer the same next time.
-/// </para>
-/// <para>
-/// Archived repositories are skipped (local ADR 0029 §4: nothing is read from GitHub
-/// for one), and so is the Brain, which is no registered repository. Nothing is
-/// written into any repository, and no remark notification is raised — the import
-/// write is not replication's <c>Apply</c>.
-/// </para>
-/// <para>
-/// A singleton the heads resolve once after building, like the sync workers: it runs
-/// once a short delay after start, and again whenever
-/// <see cref="IDevbookFolderSource.Changed"/> says something moved — a repository
-/// added, a snapshot landed. A run already in flight
-/// takes the request as one more pass rather than starting a second beside it.
-/// </para>
+/// Runs the one-time devbook import (local ADR 0044 §8): for each registered repository
+/// this device has not imported yet, plans the default branch's snapshot
+/// (<see cref="DevbookMarkdownImport"/>) and writes it through the stores' import write.
+/// A repository is marked in the <see cref="IDevbookImportLedger"/> only when its import
+/// ran to the end, so a failed run is retried; a run in flight takes a request as one more pass.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-the-default-branchs-states-are-imported-once</remarks>
 public sealed partial class DevbookImportWorker : IDisposable
 {
     /// <summary>How long after start the first run waits, so the import does not

@@ -5,33 +5,12 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// Brings the app's per-user state out of the folder a packaged install used
-/// to be redirected into, the first time the app starts writing where it says
-/// it writes.
-/// <para>
-/// A packaged Windows app has its <c>%LocalAppData%</c> writes redirected into
-/// <c>Packages\&lt;family&gt;\LocalCache\Local</c> unless its manifest says
-/// otherwise. Ours did not say otherwise, so every install before the manifest
-/// changed kept the backlog in a folder no screen ever named, while the
-/// Storage page pointed at one that did not exist. The manifest now opts out,
-/// which makes the named folder the real one — and empty, on a machine that
-/// has been using the app. This is what fills it: the database, the folders
-/// the app keeps beside it, and the per-device settings files, copied from
-/// the redirected folder into the real one before anything reads either.
-/// </para>
-/// <para>
-/// Copied, never moved, and never over something already there. The redirected
-/// folder is left intact for the same reason a moved root is: the copy that
-/// rescues somebody's data must not be the step that could lose it. And only
-/// the app's own files come — what the person kept beside them in the days of
-/// one markdown file per entry is theirs, and stays.
-/// </para>
-/// <para>
-/// The settings file is copied last and is what makes the next start say
-/// "already in place". Copying it first would let a database copy that failed
-/// halfway leave the app pointed at an empty folder it believed was adopted;
-/// copying it last means a failure is retried on the next start instead.
-/// </para>
+/// Copies the app's per-user state out of the folder a packaged install's
+/// <c>%LocalAppData%</c> writes are redirected into
+/// (<c>Packages\&lt;family&gt;\LocalCache\Local</c>) into the real one, before anything
+/// reads either: the database, the folders the app keeps beside it, and the per-device
+/// settings files — copied, never moved, never over something already there. The settings
+/// file goes last and marks the copy done, so a copy that failed halfway is retried.
 /// </summary>
 public static class PackagedAppData
 {

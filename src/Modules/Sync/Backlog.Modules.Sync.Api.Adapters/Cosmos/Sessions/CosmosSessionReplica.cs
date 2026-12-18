@@ -13,24 +13,13 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Sessions;
 
 /// <summary>
-/// The session replica, in Cosmos DB (.devbook/arc42/adr/0005 §Session records).
+/// The session replica, in Cosmos DB (local ADR 0005 §Session records): one container,
+/// partitioned on <c>/ownerId</c>, whole records in and out, and no query at all — the reading
+/// device answers its fleet view from its own session log.
 /// <para>
-/// One container, partitioned on <c>/ownerId</c>, whole records in and whole
-/// records out. There is no query at all here — not even the one exception
-/// <see cref="Tasks.CosmosTaskReplica"/> makes for the inbox — because nothing
-/// asks the replica a question about session records: the reading device answers
-/// its fleet view from its own session log, and the replica only carries the
-/// evidence there.
-/// </para>
-/// <para>
-/// The container is resolved lazily, for the reasons the task replica beside it
-/// spells out at length: the AppHost deliberately does not wait on the emulator,
-/// so the sync service starts long before Cosmos answers and a client that asks
-/// too early gets 503 <c>sync.replica_unavailable</c> rather than a hang or a
-/// 500. Nothing is created here either — the database and both containers come
-/// from the AppHost locally and from <c>infra/sync/main.bicep</c> deployed, and
-/// this container in particular must not be created by a service that does not
-/// know its indexing policy or its twelve-month <c>defaultTtl</c>.
+/// The container is resolved lazily, as in <see cref="Tasks.CosmosTaskReplica"/>, and never created
+/// here: the AppHost and <c>infra/sync/main.bicep</c> create it with its indexing policy and
+/// twelve-month <c>defaultTtl</c>.
 /// </para>
 /// </summary>
 internal sealed partial class CosmosSessionReplica :ISessionReplica
@@ -220,12 +209,8 @@ internal sealed partial class CosmosSessionReplica :ISessionReplica
     /// <summary>
     /// Builds the page, including the cursor a drained feed still gets.
     /// <para>
-    /// <paramref name="drained"/> is the sole authority for <c>HasMore</c>, and
-    /// the page size deliberately says nothing. <c>PageSizeHint</c> is a hint:
-    /// Cosmos returns fewer items as a response nears its size limit, so a short
-    /// page and a caught-up feed cannot be told apart by counting — and a device
-    /// catching up on a fleet's session history would stop at the first short one
-    /// and report a finished sync while it was nowhere near caught up.
+    /// <paramref name="drained"/> alone decides <c>HasMore</c>: Cosmos returns short pages near its
+    /// response size limit, so counting would end a catch-up at the first short page.
     /// </para>
     /// </summary>
     internal static SessionReplicaPage Page(
@@ -246,36 +231,24 @@ internal sealed partial class CosmosSessionReplica :ISessionReplica
     }
 
     /// <summary>
-    /// The page handed back when a feed range answered with somebody else's
-    /// documents: nothing, and <b>no continuation</b>.
+    /// The page returned when a feed range answered with somebody else's documents: nothing, and
+    /// <b>no continuation</b>.
     /// <para>
-    /// The token belongs to the range those documents came from, so signing it
-    /// for this caller would pin them to a range they can never read — silently,
-    /// and for as long as they keep sending it back. An empty continuation means
-    /// the next pull starts from the beginning, which is the safe direction to
-    /// fail in.
+    /// That range's token, signed for this caller, would pin them to a range they can never read; an
+    /// empty continuation restarts the next pull from the beginning, the safe direction to fail in.
     /// </para>
     /// </summary>
     internal static SessionReplicaPage Discarded(OwnerId owner) =>
         Page([], owner, continuation: null, drained: true);
 
     /// <summary>
-    /// What a Cosmos failure becomes on the way out: a coded problem a client can
-    /// branch on, never an unclassified 500.
+    /// What a Cosmos failure becomes on the way out: a coded problem a client can branch on, never an
+    /// unclassified 500 — a record the store will not take (no retry helps), throttling that outlived
+    /// the SDK's own retries (worth coming back for), or the store not reachable.
     /// <para>
-    /// Three answers, because they ask three different things of the caller. A
-    /// record the store will not take is the caller's to fix and no retry helps;
-    /// throttling that outlived the SDK's own retries is worth coming back for;
-    /// everything else is the store not being reachable, which is the ordinary
-    /// state of the first minutes of a local run.
-    /// </para>
-    /// <para>
-    /// The first of those should be unreachable — every field of a record is
-    /// bounded in <c>SyncRequestLimits</c> well below Cosmos's two-megabyte
-    /// ceiling, and the batch cap bounds the count. It is answered precisely
-    /// anyway rather than folded into the third, because folding it would tell a
-    /// caller to come back and retry a record that will be refused identically
-    /// every time until somebody notices.
+    /// The first should be unreachable, since <c>SyncRequestLimits</c> bounds every field well below
+    /// Cosmos's two-megabyte ceiling; it is still answered apart so a caller never retries a record
+    /// that will be refused every time.
     /// </para>
     /// </summary>
     internal static SyncReplicaException Fault(CosmosException failure)

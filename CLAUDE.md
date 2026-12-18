@@ -236,6 +236,8 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   story, and the rules every page and story keeps.
 - `.agents/rules/testing.md` — what a test proves and at which level, Backlog's test stack,
   and which practices are expected, allowed, or not decided.
+- `.agents/rules/code-comments.md` — what a comment in `src/` and `tests/` says: the
+  member's contract and a local reason; a domain term, rule or decision linked, never retold.
 - `.agents/rules/mcp-usage.md` — guidance authority order and which MCP servers remain in use.
 - `.claude/skills/run-backlog/SKILL.md` — the `run` procedure; `.agents/skills/` holds the
   `capture`, `diagnose` and `estimate` procedures.

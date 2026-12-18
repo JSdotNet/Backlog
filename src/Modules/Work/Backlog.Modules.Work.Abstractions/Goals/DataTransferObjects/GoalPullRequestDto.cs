@@ -2,34 +2,16 @@ using System.Text.Json.Serialization;
 
 namespace Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 
-/// <summary>
-/// What a pull request a goal counts, or a task it holds links, says about itself: its
-/// state, the day it merged, how its checks stand and how its approvals stand against
-/// what its base branch requires (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>).
-/// <see cref="LinkedPullRequestState.Unknown"/>, no checks and no approvals until
-/// something reads it.
-/// </summary>
+/// <summary>What a pull request a goal counts, or a task it holds links, says about itself (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>);
+/// <see cref="LinkedPullRequestState.Unknown"/>, no checks and no approvals until something reads it.</summary>
 /// <param name="Repository">The repository as the caller asked for it, by <c>owner/name</c>.</param>
 /// <param name="Number">The number as the caller asked for it.</param>
 /// <param name="MergedOn">The day it merged, in local time; null unless merged.</param>
-/// <param name="Checks">How the head commit's checks stand; null where it has none or
-/// they were not read.</param>
-/// <param name="Approvals">How many approvals it has and how many its base branch
-/// requires; null only for a pull request nothing read
-/// (<see cref="LinkedPullRequestState.Unknown"/>).</param>
-/// <param name="InArchivedRepository">Whether its repository is archived, so the answer is
-/// whatever was last kept rather than read now (local ADR 0029). A held-back pull request
-/// there is never settled; the goals' counting ignores it. Defaulted.</param>
-/// <param name="ReviewRequested">An open or draft pull request asks for the viewer's review —
-/// the person the repository is read as, named directly — as GitHub last said.
-/// False for one nothing read, one merged or closed, one in an archived repository (never
-/// read again, so the request could never clear), and one written before the flag existed.
-/// Defaulted.</param>
-/// <param name="Title">Its title as the status read answered it, so a goal can name a pull
-/// request the Goals view's candidates do not hold; null for one nothing read. In-process
-/// only: never written to the <c>stand-up-context</c> document, so a title does not reach the
-/// sync feed, and always null on a <see cref="StandUpContextDto"/> read back from one. Last
-/// and defaulted.</param>
+/// <param name="Checks">How the head commit's checks stand; null where it has none or they were not read.</param>
+/// <param name="Approvals">The approvals it has and its base branch requires; null only for one nothing read.</param>
+/// <param name="InArchivedRepository">Its repository is archived, so the answer is the last kept (local ADR 0029); a held-back one there is never settled. Defaulted.</param>
+/// <param name="ReviewRequested">An open or draft pull request asks for the viewer's review, as GitHub last said; false when unread, merged, closed or archived. Defaulted.</param>
+/// <param name="Title">Its title as the status read answered it; null for one nothing read. In-process only, never written to the <c>stand-up-context</c> document. Last and defaulted.</param>
 public sealed record GoalPullRequestDto(
     string Repository,
     string Number,

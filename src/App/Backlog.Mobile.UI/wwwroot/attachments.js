@@ -1,4 +1,4 @@
-// Opens one of the talk note's hidden file inputs and reports back when the
+// Opens one of the talk note's hidden file inputs and reports back once the
 // dialog closes with nothing chosen. A choice arrives through the input's own
 // change event, which Blazor's InputFile already listens to.
 export function open(input, picker) {

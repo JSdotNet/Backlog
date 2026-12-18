@@ -64,11 +64,10 @@ public sealed record StageCostAgainstUsual(CostFigure Cost, double? Share, CostA
 /// <param name="StageUsual">That stage's comparison.</param>
 /// <param name="StageDifferenceUsdMicros">That stage's cost less its median.</param>
 /// <param name="ReEntries">How many times the stage was entered again after it first
-/// finished — the implement–review loop and every revise round — from its done count.</param>
-/// <param name="ReviewRounds">The review rounds behind that stage, where it is
-/// Implement or Review and the run reported them
-/// (<see cref="DeliveryEconomics.ReviewRoundsOf"/>); null for every other stage and
-/// where nothing was reported.</param>
+/// finished, from its done count.</param>
+/// <param name="ReviewRounds">The review rounds behind that stage
+/// (<see cref="DeliveryEconomics.ReviewRoundsOf"/>), where it is Implement or Review and
+/// the run reported them; null otherwise.</param>
 public sealed record DeliveryRunCostInsight(
     string SkillId,
     CostAgainstUsual Usual,
@@ -149,23 +148,8 @@ public sealed record PricedDeliveryRun(DeliveryRun Run, IReadOnlyList<DeliveryRu
 /// Reads a run's cost against its usual: each stage against the median of that stage
 /// over the last <see cref="Window"/> finished runs of the same flow, and the run against
 /// the median of those runs' totals.
-/// <list type="bullet">
-/// <item><b>Earlier runs.</b> Runs of the same skill id that finished — done — and started
-/// before this one, latest first, at most <see cref="Window"/>.</item>
-/// <item><b>Per stage.</b> A stage is matched by name. A stage that has not finished,
-/// or one fewer than <see cref="MinimumRuns"/> of those runs finished and priced, is
-/// compared with nothing.</item>
-/// <item><b>Bands.</b> 0.8× or below is <see cref="CostBand.Lower"/>; within 5% of the
-/// median <see cref="CostBand.Typical"/>; 1.5× and up <see cref="CostBand.Higher"/>;
-/// the rest <see cref="CostBand.Plain"/>.</item>
-/// <item><b>Insight.</b> Once the run has finished: its total against the
-/// median total of the earlier runs that finished and priced every stage this run
-/// priced, over those same stages — like for like — and the stage whose cost less its own median is largest in the
-/// direction the run moved — above when the run cost more, below when it cost less.</item>
-/// </list>
-/// The median rather than the mean, because one runaway run would otherwise move the
-/// baseline for the next thirty.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.md#cost-baseline</remarks>
 public static class DeliveryRunBaselines
 {
     /// <summary>

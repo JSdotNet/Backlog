@@ -4,11 +4,10 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sync.DomainModels;
 
 /// <summary>
-/// One refresh token of the remote connector (local ADR 0058 §8), stored by hash. It
-/// rotates on use: the token that answers a refresh replaces the one presented, which then
-/// stops working. Every token of one authorization shares a <see cref="FamilyId"/>, so a
-/// rotated token presented again — a replay — revokes the whole family.
+/// One refresh token of the remote connector (local ADR 0058 §8), stored by hash; it
+/// rotates on use.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#connector-refresh-token</remarks>
 /// <param name="TokenHash">SHA-256 of the token, hex. The lookup key.</param>
 /// <param name="FamilyId">The authorization the token descends from.</param>
 /// <param name="ClientGeneration">The client generation it was issued under; a later

@@ -6,25 +6,10 @@ namespace Backlog.UI.Storybook.Components.Shared;
 /// Twelve weeks of a productivity score across five repositories.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Generated from a shape rather than typed out. Sixty readings written by hand
-/// would be sixty chances to fat-finger a digit, and the shape is what the stories
-/// are about: each repository needs a recognisable trajectory — one climbing, one
-/// falling, one flat, one erratic, one that started late — so a reviewer can check
-/// that the chart is showing the trajectory the data has.
-/// </para>
-/// <para>
-/// Deterministic on purpose. No <c>Random</c> without a seed and no clock: the same
-/// figures render on every machine and every run, so a screenshot taken today can
-/// be compared with one taken next month.
-/// </para>
-/// <para>
-/// Self-consistent on purpose too. The score card, the last trellis panel value,
-/// the last heatmap cell and the spotlight legend are all one number, because the
-/// series takes its final reading from the score its own inputs produce rather than
-/// from the shape. Figures that nearly agree are how a dashboard quietly loses its
-/// reader — and a fixture that does not add up hides exactly that bug.
-/// </para>
+/// Generated from a shape — one climbing, one falling, one flat, one erratic, one late —
+/// with no unseeded <c>Random</c> and no clock, so screenshots compare across runs. Each
+/// series takes its last reading from its own inputs' score, so the score card, trellis,
+/// heatmap and legend show one number.
 /// </remarks>
 internal static class ProductivityFixtures
 {
@@ -56,9 +41,7 @@ internal static class ProductivityFixtures
     /// pull requests every time.
     /// </summary>
     /// <remarks>
-    /// These weights are a starting position and nothing more. The point of putting
-    /// them on screen is that they are arguable, and the first useful conversation a
-    /// score like this starts is someone saying the throughput weight is too high.
+    /// The weights are a starting position, put on screen to be argued with.
     /// </remarks>
     private static readonly (string Label, decimal Max, decimal Weight)[] Inputs =
     [
@@ -82,16 +65,10 @@ internal static class ProductivityFixtures
     ];
 
     /// <summary>
-    /// The score per repository per week. The wobble is a fixed sine rather than a
-    /// random walk so the series is reproducible, and it is deliberately large for
-    /// one repository — an erratic series is what catches a chart that draws every
-    /// panel to its own scale.
+    /// The score per repository per week. The wobble is a fixed sine, so the series
+    /// is reproducible, and large for one repository to catch a chart that scales each
+    /// panel on its own. The final reading is the inputs' own score, never the shape's.
     /// </summary>
-    /// <remarks>
-    /// The final reading is the score the repository's inputs actually produce rather
-    /// than the shape's own value, so nothing on the page contradicts the score card
-    /// by a rounding step.
-    /// </remarks>
     public static IReadOnlyList<MetricSeries> ByRepository { get; } =
     [
         .. Shapes.Select(shape =>
@@ -166,17 +143,9 @@ internal static class ProductivityFixtures
     /// percentages.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Raw hours on purpose: <c>MetricStackedArea</c> normalises, so the fixture holds
-    /// what a source would actually report and the chart does the dividing. A fixture
-    /// of pre-computed percentages would also hide the bug worth catching here, which
-    /// is a week that does not add to 100.
-    /// </para>
-    /// <para>
-    /// W32 is deliberately empty — a week nobody logged anything, which is not the
-    /// same as a week split evenly. The chart has to show a gap there rather than
-    /// bridging across it, and the newest repository has no hours before W29 at all.
-    /// </para>
+    /// Raw hours because <c>MetricStackedArea</c> normalises. W32 is empty on purpose —
+    /// the chart shows a gap rather than bridging it — and the newest repository has no
+    /// hours before W29.
     /// </remarks>
     private static readonly (string Name, decimal[] Hours)[] Timesheet =
     [
@@ -315,12 +284,9 @@ internal static class ProductivityFixtures
     /// The inputs that produce roughly <paramref name="target"/> out of 100.
     /// </summary>
     /// <remarks>
-    /// Readings are whole numbers because the things being counted are whole things:
-    /// there is no such thing as 13.4 merged pull requests. Rounding lands the score
-    /// a fraction either side of the target, which is why the series takes its final
-    /// reading from this function rather than the other way round — the number on the
-    /// score card and the number at the end of the chart have to be the same number,
-    /// and the only way to guarantee that is to derive one from the other.
+    /// Readings are whole numbers, so the score lands a fraction either side of the
+    /// target; the series takes its final reading from here so the score card and the
+    /// chart's end agree.
     /// </remarks>
     private static IReadOnlyList<MetricScoreComponent> InputsFor(decimal target)
     {

@@ -21,23 +21,15 @@ using Backlog.Modules.Work.Adapters.FileSystem;
 namespace Backlog.Desktop.Composition;
 
 /// <summary>
-/// What the two desktop heads do differently, and nothing they do alike.
-/// <para>
-/// <see cref="DesktopCompositionRegistration.AddDesktopComposition"/> registers the
-/// same modules and adapters for both. What it cannot decide for them is here: where
-/// each head keeps a machine's files — the installed app under the per-user app-data
-/// folder, the harness under its own content root so a session there never rewrites
-/// the real ones — which adapter answers a port the harness may not exercise for
-/// real, and how long one window's state lives. Every member is required, so a head
-/// that forgot one does not compile rather than silently taking the other head's
-/// answer.
-/// </para>
-/// <para>
-/// Ports rather than configuration, so this is not an <c>IOptions&lt;T&gt;</c>
-/// section: nothing here is read from a settings source, and most of it is a factory
-/// over the provider because the store it builds reads other registrations.
-/// </para>
+/// What the two desktop heads do differently, and nothing they do alike: where each keeps
+/// a machine's files, which adapter answers a port the harness may not exercise for real,
+/// and how long one window's state lives. Every member is required, so a head that forgot
+/// one does not compile.
 /// </summary>
+/// <remarks>
+/// Ports rather than configuration, so not an <c>IOptions&lt;T&gt;</c> section: most members
+/// are factories over the provider because the store they build reads other registrations.
+/// </remarks>
 public sealed class DesktopCompositionOptions
 {
     /// <summary>Which machine this installation is. An instance rather than a
@@ -209,18 +201,11 @@ public sealed class DesktopCompositionOptions
     /// The lifetime of the state one window holds: the Tasks and Inbox panes'
     /// state, the save-state band that reads the first, the toast channel, the
     /// Report issue channel, the update window's requests, and the Devbook's domain
-    /// store.
-    /// <para>
-    /// <see cref="ServiceLifetime.Scoped"/> in both heads today. The MAUI head opens a
-    /// scope per window's BlazorWebView and may open several windows (local ADR 0043,
-    /// §5); the harness has one Blazor Server circuit per visitor. A singleton would
-    /// show one window's toasts in every other, and a singleton over the modules'
-    /// scoped services is a captive dependency scope validation refuses. Data and
-    /// change signals stay singletons, so a write in one window reaches the others
-    /// through <c>ITaskChangeSignal</c>; anything resolved from the root that needs a
-    /// window reaches it through a process-wide seam each window attaches to, the way
-    /// <c>SessionsSurfaceActivator</c> does.
-    /// </para>
+    /// store. <see cref="ServiceLifetime.Scoped"/> in both heads.
     /// </summary>
+    /// <remarks>
+    /// One scope per window (local ADR 0043 §5) or per circuit: a singleton would show one
+    /// window's toasts in every other. Data and change signals stay singletons.
+    /// </remarks>
     public required ServiceLifetime WindowStateLifetime { get; init; }
 }

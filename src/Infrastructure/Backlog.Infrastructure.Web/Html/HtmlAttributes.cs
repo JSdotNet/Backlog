@@ -3,15 +3,9 @@ using System.Text.RegularExpressions;
 namespace Backlog.Infrastructure.Web.Html;
 
 /// <summary>
-/// A tag's attributes read as a bag — the one way a tag a page wrote is read,
-/// by this project and the adapters that read pages over it.
-/// <para>
-/// A bag rather than a pattern for the whole tag, because attribute order is
-/// whatever the template wrote and quoting is whatever the author liked. The
-/// values come back as written: a caller that needs the text an entity stands
-/// for decodes it, since a <c>href</c> and an <c>alt</c> want different things
-/// done with an <c>&amp;amp;</c>.
-/// </para>
+/// A tag's attributes read as a bag — the one way a tag a page wrote is read, by this
+/// project and the adapters that read pages over it — since attribute order and quoting
+/// are the author's. Values come back as written; a caller that needs the text decodes it.
 /// </summary>
 public static partial class HtmlAttributes
 {

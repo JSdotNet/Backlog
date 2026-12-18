@@ -4,25 +4,11 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
-/// How many story points the reader gets through in a week — the figure placing
-/// an imported plan divides by.
-/// <para>
-/// It is a <em>reading preference the person owns, not an estimate the plan
-/// registers</em> (ADR 0013, ruling 4). Placing an imported plan that states no due
-/// date counts the effort its tasks registered at this pace through the person's
-/// working week, in hours (local ADR 0019; <see cref="EffortWindow"/>). Which pace
-/// that is — typed, or measured over the last two, four or eight weeks — is the
-/// reader's choice on the roadmap (<see cref="IPlanningPace"/>).
-/// </para>
-/// <para>
-/// Kept per repository, because productivity differs from one project to the next
-/// (ADR 0013, ruling 4 as amended on 2026-09-26). A plan filed under one configured
-/// repository is placed at that repository's pace; one filed under several is laid out
-/// one part per repository, each part at its own repository's pace (ruling 4 as amended
-/// on 2026-10-07; <see cref="RoadmapItemParts"/>); one filed under none, or under a
-/// repository nobody configured, at the global pace.
-/// </para>
+/// How many story points the reader gets through in a week, per repository or
+/// globally: the figure placing an imported plan divides by (<see cref="EffortWindow"/>).
+/// Which pace is in use is the reader's choice on the roadmap (<see cref="IPlanningPace"/>).
 /// </summary>
+/// <remarks>Setting: .devbook/domain/work/context.md#story-points-a-week</remarks>
 public interface IPlanningVelocity
 {
     /// <summary>
@@ -43,16 +29,11 @@ public interface IPlanningVelocity
 }
 
 /// <summary>
-/// The paces the roadmap offers, and the reader's choice among them — globally, or
-/// for one repository. The roadmap view's side of <see cref="IPlanningVelocity"/>.
-/// <para>
-/// A <c>repository</c> of <c>null</c> means the global pace, the one every plan filed
-/// under no configured repository is placed at. The typed pace is one for every
-/// scope, the fallback a scope places by when none of its stretches measured
-/// anything. Which stretch a scope uses is chosen per repository; a repository nobody
-/// chose one for reads the global choice, measured over its own finished work.
-/// </para>
+/// The paces the roadmap offers, and the reader's choice among them, globally or for
+/// one repository: the roadmap view's side of <see cref="IPlanningVelocity"/>. A
+/// <c>repository</c> of <c>null</c> means the global pace.
 /// </summary>
+/// <remarks>Setting: .devbook/domain/work/context.md#story-points-a-week</remarks>
 public interface IPlanningPace
 {
     /// <summary>Raised when a typed pace or a choice changed, on whatever thread

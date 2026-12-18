@@ -33,15 +33,10 @@ public sealed record PlanPace(decimal PointsPerWeek, PlanPaceBasis Basis);
 /// One repository's part of a roadmap item — or one phase of it, where the work hands
 /// over between repositories and back — reduced to what the outlook projects: the
 /// estimated work it has left, the pace its repository places work at, and the parts it
-/// has to wait for.
-/// <para>
-/// A mirror of the roadmap's own part rather than that type, for the reason
-/// <see cref="PlanPaceBasis"/> is: nothing in this module may name a Roadmap type, yet the
-/// outlook has to lay the work out the way the roadmap draws it — each part at its own
-/// repository's pace, after the parts it waits on (ADR 0013, ruling 4 as amended on
-/// 2026-10-07).
-/// </para>
+/// has to wait for. A mirror of the roadmap's part, since this module may name no Roadmap
+/// type.
 /// </summary>
+/// <remarks>Feature: .devbook/domain/work/features.plan.md#placing-a-plan-in-time</remarks>
 /// <param name="Alias">The configured repository alias it is drawn under, or <c>null</c>
 /// for work filed under no configured repository.</param>
 /// <param name="RemainingEffort">The story points of its open work that carries an
@@ -74,10 +69,9 @@ public sealed record PlanPartProgress(
 /// <param name="LastCompletedOn">The day its last entry was ticked off, when one says — or,
 /// for an item completed by hand, the day it was completed: where a finished item actually
 /// ended.</param>
-/// <param name="Parts">Its parts, one per repository its work is filed in — one phase of
-/// one, where the work hands over and back — every part after the parts it waits on.
-/// Per part, not the item's nor the reading's, because the roadmap places each part at its
-/// own repository's pace and the outlook has to agree with the bars.</param>
+/// <param name="Parts">Its parts, one per repository its work is filed in, or one phase
+/// of one where the work hands over and back; every part after the parts it waits
+/// on.</param>
 /// <param name="PlacedByEffort">Whether its window is still the importer's, sized from
 /// effort. Such a window moves with the pace by itself, so there is nothing to be
 /// behind.</param>
@@ -117,13 +111,9 @@ public sealed record PlanReading(bool RoadmapEnabled, PlanPace Pace, IReadOnlyLi
 /// <summary>
 /// PORT — the roadmap's items and their progress, for the Insights view's tasks section.
 /// <para>
-/// A window in the signature, unlike <see cref="ICompletedTaskSource"/>'s horizon: what
-/// an item gathered is worked out per item and costs a backlog walk each, so the items
-/// are narrowed to the window before their work is gathered rather than after. The
-/// repository aliases only choose the pace to quote; narrowing the items by repository
-/// stays a derivation in this module, as it is for the completed tasks. Nothing in this
-/// contract names a Roadmap type; the adapter that answers it may see both contexts,
-/// nothing in this module may.
+/// Takes a window because gathering an item's work costs a backlog walk, so items are
+/// narrowed first. The repository aliases only choose the pace; narrowing by repository
+/// stays in this module.
 /// </para>
 /// </summary>
 public interface IPlanProgressSource

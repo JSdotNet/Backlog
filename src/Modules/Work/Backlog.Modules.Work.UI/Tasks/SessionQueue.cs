@@ -10,10 +10,8 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <param name="Request">The request itself: its state, repository and when it was made.</param>
 /// <param name="EntryId">The entry it was made for, or null for a plan's.</param>
 /// <param name="PlanTag">The plan's tag without its sigil, or null for an entry's.</param>
-/// <param name="Name">The entry's title or the plan's <c>+tag</c>; for an entry the
-/// loaded rows do not hold, <see cref="SessionQueue.NotInView"/>.</param>
-/// <param name="InView">Whether the row can be jumped to: the entry is among the loaded
-/// rows, or the plan has a chip on the bar.</param>
+/// <param name="Name">The entry's title or the plan's <c>+tag</c>; <see cref="SessionQueue.NotInView"/> for an unloaded entry.</param>
+/// <param name="InView">Whether the row can be jumped to: entry loaded, or plan chip on the bar.</param>
 public sealed record SessionQueueRow(
     EntrySessionRequest Request,
     Guid? EntryId,
@@ -76,12 +74,10 @@ public static class SessionQueue
     /// <summary>The name of a loaded entry with no title yet.</summary>
     public const string Untitled = "Untitled entry";
 
-    /// <summary>The queue's rows: the Claimed and Started ones first, oldest first, since
-    /// a dispatcher already has them; then the Requested ones in queue order — by
-    /// <paramref name="pendingOrder"/> while a move is on its way, else by each one's
-    /// <see cref="EntrySessionRequest.QueuePosition"/>, and oldest first where none is
-    /// known. Ties keep entries before plans and then the name, so a redraw never
-    /// reorders two requests made in the same instant.</summary>
+    /// <summary>The queue's rows: Claimed and Started first, oldest first; then Requested
+    /// by <paramref name="pendingOrder"/> while a move is on its way, else by
+    /// <see cref="EntrySessionRequest.QueuePosition"/>, oldest first where none is known.
+    /// Ties put entries before plans, then the name, so a redraw never reorders.</summary>
     /// <param name="entries">Open entry requests, by entry id.</param>
     /// <param name="plans">Open plan requests, by bare tag.</param>
     /// <param name="titleOf">The loaded entry's title, or null when no loaded row has the id.</param>

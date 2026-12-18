@@ -10,16 +10,10 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
 /// <c>record_digest</c> and <c>list_digest</c>, the project managers' digest (local ADR 0080 §2
-/// step 9): a project manager records what its tick did that no Backlog call carries — a steer
-/// sent to its session's terminal, a review verdict with the merge order then, a gate it passed
-/// to the person, a follow-up — and reads its digest back; the orchestrator reads the last merge
-/// order from it for its mend (local ADR 0038 §6). An answer and a delegated gate decision are
-/// never written here: the app reads them from the <c>answer_question</c> and <c>decide_gate</c>
-/// call that gave them, so no line claims a decision no call made.
-/// <para>
-/// A project manager's grant reaches both for its own repository alone, held to it by the call
-/// filter as every tool on its list is.
-/// </para>
+/// step 9): what a tick did that no Backlog call carries, read back by the project manager and,
+/// for the last merge order, by the orchestrator (local ADR 0038 §6). Answers and gate
+/// decisions are never written here; the app reads them from the calls that gave them. A
+/// project manager's grant reaches both for its own repository alone.
 /// </summary>
 /// <param name="digest">The digest; null where the host composed none, and then both refuse.</param>
 /// <param name="clock">What "now" is; optional so a test can pin it.</param>

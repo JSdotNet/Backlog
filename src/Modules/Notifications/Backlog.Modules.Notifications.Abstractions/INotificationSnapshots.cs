@@ -20,10 +20,7 @@ public interface INotificationSnapshots
     Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default);
 }
 
-/// <summary>
-/// One notification as the owner holds it, whole: what a viewer needs to show it and to answer
-/// it, and where it stands (<c>.devbook/domain/notifications/domain.md#notification</c>).
-/// </summary>
+/// <summary>One notification as the owner holds it, whole: what a viewer shows, answers and reads the state of.</summary>
 /// <param name="Id">The notification's id.</param>
 /// <param name="OwnerInstanceId">The installation that published it.</param>
 /// <param name="Source">Who asked.</param>
@@ -41,14 +38,11 @@ public interface INotificationSnapshots
 /// <param name="SettledAt">When it left Open, or null.</param>
 /// <param name="CloseReason">Why it was closed, or null.</param>
 /// <param name="Answer">The accepted answer, or null.</param>
-/// <param name="Origin">Where it came from, in words, or null — absent from an owner that
-/// predates it, and then the viewer draws it by its source as before.</param>
+/// <param name="Origin">Where it came from, in words, or null; the viewer then draws it by its source.</param>
 /// <param name="Images">The screenshots it opens with, as files on this desktop; null or empty
-/// for none. The exchange uploads them and names them in the body it pushes; the paths never
-/// travel.</param>
-/// <param name="AcknowledgedFromDeviceId">The device an acknowledged alert was acknowledged on —
-/// the owner's instance or a paired viewer's device — or null; absent from an owner that predates
-/// it, which a viewer then reads as acknowledged elsewhere.</param>
+/// for none. The paths never travel.</param>
+/// <param name="AcknowledgedFromDeviceId">The device an acknowledged alert was acknowledged on,
+/// or null, which a viewer reads as acknowledged elsewhere.</param>
 public sealed record NotificationSnapshot(
     Guid Id,
     Guid OwnerInstanceId,

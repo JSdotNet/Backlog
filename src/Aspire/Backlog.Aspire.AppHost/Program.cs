@@ -211,10 +211,8 @@ builder.AddExecutable(
 // Mobile channel — .NET MAUI Blazor Hybrid (Android), deployed and launched on an
 // already-running emulator or attached device through the MSBuild Run target.
 //
-// The target framework and the device used to be pinned in the argument list, so
-// running the head anywhere else meant editing this file. Aspire 13.5 resource
-// commands take arguments, so both are chosen in the dashboard instead and read
-// on the next start of the resource.
+// The target framework and the device are chosen in the dashboard through resource
+// command arguments and read on the next start of the resource.
 var mobileTargetFramework = "net11.0-android";
 var mobileDevice = "";
 

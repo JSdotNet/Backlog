@@ -11,65 +11,16 @@ using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Notifications.Adapters.Mcp;
 
-/// <summary>
-/// The tools a session tells the person something, or asks them something, through
-/// (<c>.devbook/domain/notifications/features.md#publishing-a-notification</c>, local ADR 0039):
-/// <c>notify</c> publishes an alert, <c>ask</c> a question, <c>get_answer</c> polls a question,
-/// and <c>close</c> withdraws what the session published.
-/// <para>
-/// <b>The source is <c>mcp</c>, keyed by the call.</b> Every <c>notify</c> and <c>ask</c> is its
-/// own source key, a fresh id, so no two calls share an answer. The subject is the calling Claude
-/// session — <c>sessions</c> / <c>session</c> / the id — when the caller names one, so the context
-/// that owns sessions can close them when the session ends; otherwise a question is about itself,
-/// <c>mcp</c> / <c>ask</c> / the call's key, and an alert is about nothing in particular.
-/// </para>
-/// <para>
-/// <b>The origin is the calling client.</b> What a person reads as where it came from is the MCP
-/// client's own name — "Claude Code" for <c>claude-code</c> — via "MCP ask" for <c>ask</c> and
-/// "MCP notify" for <c>notify</c> (<c>.devbook/domain/notifications/domain.md#origin</c>). <see cref="Origin"/> says what it
-/// falls back on where the stateless endpoint cannot name the client.
-/// </para>
-/// <para>
-/// <b><c>ask</c> never blocks.</b> It answers the notification's id as soon as the question is
-/// stored; the session polls <c>get_answer</c>. A question has no deadline and no default answer,
-/// so a tool call waiting on a person would hold the session for as long as the person is away.
-/// </para>
-/// <para>
-/// <b>Only what this server published.</b> <c>get_answer</c> and <c>close</c> answer
-/// <c>notification.not_found</c> for a notification another context raised, as for one that does
-/// not exist: a session reads and withdraws its own questions, never the pairing question Sync
-/// asked. One published about a session answers only a caller that names that same session; for
-/// one published without a session, its id is the only key, and whoever holds it may poll or
-/// withdraw it.
-/// </para>
-/// <para>
-/// <b>An instance per call</b>, for the reason <see cref="WorkTools"/> states.
-/// </para>
-/// <para>
-/// <b>A session's question goes through the Sessions relay</b> (local ADR 0041, amending ADR
-/// 0039's tools). An <c>ask</c> that passes <c>toolUseId</c>, <c>questions</c> or <c>kind</c> —
-/// the hooks' call — registers a waiting question through <see cref="IQuestionRelay"/>, which
-/// picks the route from the person's presence, and answers the route and the waiting question's
-/// id. The question shows in the session as well; an answer given in Backlog reaches it as a
-/// delivery, never through the hook (local ADR 0041 §3, amended 2026-12-07). <c>get_answer</c>
-/// and <c>close</c> take that id too: <c>get_answer</c> may hold up to
-/// <see cref="MaxWaitSeconds"/> on the completion source the relay completes when the question
-/// is answered or closed, and <c>close</c> takes the relay's three reasons. A call that passes
-/// none of the new arguments, about a notification id, behaves as before.
-/// </para>
-/// <para>
-/// <b>Images are named by path and checked before anything is published</b> (local ADR 0039 §8,
-/// <see cref="AgentImages"/>). The draft only names the files: the owner's exchange uploads them
-/// later, so a call never waits on an upload. The images need <c>runs:write</c> beside
-/// <c>notify:ask</c>, which the scope gate asks (<see cref="McpToolCatalog.ArgumentScopeOf"/>).
-/// </para>
-/// </summary>
+/// <summary>The tools a session tells or asks the person through (local ADR 0039): <c>notify</c>,
+/// <c>ask</c>, <c>get_answer</c> and <c>close</c>, under the <c>mcp</c> source with a fresh key per
+/// call, each seeing only what this server published. A relay <c>ask</c> goes through
+/// <see cref="IQuestionRelay"/> (local ADR 0041 §1, §3); images are checked by
+/// <see cref="AgentImages"/> first (local ADR 0039 §8).</summary>
+/// <remarks><c>ask</c> never blocks: a question has no deadline, so the session polls instead.</remarks>
 /// <param name="notifications">The Notifications port every publish and close goes through.</param>
 /// <param name="statuses">Where a notification stands, for <c>get_answer</c> and <c>close</c>.</param>
-/// <param name="relay">The Sessions question relay, or null when the host composed none; a
-/// relay argument is then refused as notifications not available.</param>
-/// <param name="clones">The registered clones an image may be attached from (local ADR 0039 §8), or
-/// null when the host composed none; every image is then refused.</param>
+/// <param name="relay">The Sessions question relay, or null: a relay argument is refused.</param>
+/// <param name="clones">The registered clones an image may come from, or null: every image is refused.</param>
 [McpServerToolType]
 public sealed class NotificationTools(
     INotifications notifications,
@@ -347,17 +298,11 @@ public sealed class NotificationTools(
     }
 
     /// <summary>
-    /// Where a <c>notify</c> or <c>ask</c> came from: the calling MCP client as it names itself —
-    /// its title, else its name, with Claude Code's <c>claude-code</c> in words — via
-    /// <paramref name="via"/>: "MCP ask" for <c>ask</c>, "MCP notify" for <c>notify</c>.
-    /// <para>
-    /// The endpoint is stateless, so a client on a revision with the <c>initialize</c> handshake
-    /// is not named on a later <c>tools/call</c>: only the 2026-07-28 revision carries the
-    /// client per request. Then a call that names a Claude session — the <c>sessionId</c> every
-    /// one of these tools asks a Claude session for — reads as Claude Code, and any other as
-    /// <see cref="UnnamedClient"/>.
-    /// </para>
+    /// Where a <c>notify</c> or <c>ask</c> came from: the calling MCP client's title, else its
+    /// name, via <paramref name="via"/>. Unnamed, a call naming a Claude session reads as Claude
+    /// Code and any other as <see cref="UnnamedClient"/>.
     /// </summary>
+    /// <remarks>The endpoint is stateless: only the 2026-07-28 protocol revision names the client per request.</remarks>
     internal static NotificationOrigin? Origin(Implementation? client, string? sessionId = null, string via = NotificationOrigins.McpAsk)
     {
         var system = ClientName(client)
@@ -695,14 +640,9 @@ public sealed record AskOption(string Label, string? Description = null);
 /// <param name="Choices">The chosen choice ids — the labels <c>ask</c> was given — when answered; otherwise empty.</param>
 /// <param name="Text">The open answer's text, or null.</param>
 /// <param name="AnsweredAt">When the answer was accepted, or null.</param>
-/// <param name="Reason">The reason a closed notification was closed with, or null. For a waiting
-/// question: answered-in-session, timed-out or session-ended.</param>
-/// <param name="Answers">For an answered waiting question: the answers keyed by question text, several
-/// picked labels comma-joined. Absent otherwise.</param>
-/// <param name="Selections">For an answered waiting question with a multi-select answered with
-/// labels: the picked labels as an array, keyed by question text, so a label holding a comma
-/// survives; additive beside <paramref name="Answers"/>, which keeps its comma-joined meaning.
-/// Absent otherwise.</param>
+/// <param name="Reason">Why it was closed, or null; a waiting question's is answered-in-session, timed-out or session-ended.</param>
+/// <param name="Answers">A waiting question's answers by question text, several labels comma-joined; else absent.</param>
+/// <param name="Selections">A waiting question's multi-select labels as arrays by question text, commas kept; else absent.</param>
 /// <param name="Note">The note the person wrote beside the answer, or null.</param>
 public sealed record NotificationAnswerPayload(
     Guid Id,

@@ -11,21 +11,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
-/// The fact gates' facts (local ADR 0081 §5), read through the published surfaces of the contexts
-/// that keep them, never their stores:
-/// <list type="bullet">
-/// <item><c>dependencies</c>: every <c>after:</c> of the run's entry, resolved as the Tasks pane
-/// resolves it, is done or archived.</item>
-/// <item><c>no-impediment</c>: no open impediment holds back the entry or a plan it belongs to.</item>
-/// <item><c>pr-checks</c>: the open pull request whose head is the worktree's branch has passing
-/// checks — none at all is no pass — and, where the gate asks, an approving review (ADR 0042 §2).</item>
-/// <item><c>in-iteration</c>: the goal that holds the entry, or a plan it belongs to, is due by
-/// the last day of the current iteration; an entry no goal holds is never held back.</item>
-/// </list>
-/// Work's services are scoped to a window, so each reading resolves them in a scope of its own. A
-/// service the host did not compose, or a read that fails, holds the gate — never clears it.
+/// The fact gates' facts — <c>dependencies</c>, <c>no-impediment</c>, <c>pr-checks</c> and
+/// <c>in-iteration</c> — read through the published surfaces of the contexts that keep them.
+/// A service the host did not compose, or a read that fails, holds the gate, never clears it.
 /// </summary>
-/// <param name="scopes">Where Work's scoped services are resolved.</param>
+/// <remarks>Rule: local ADR 0081 §5</remarks>
+/// <param name="scopes">Where Work's scoped services are resolved, one scope per reading.</param>
 /// <param name="pullRequests">Repository Management's pull-request contract, or null in a host without it.</param>
 /// <param name="headBranch">The branch a worktree has checked out, or null.</param>
 public sealed class BacklogGateFacts(

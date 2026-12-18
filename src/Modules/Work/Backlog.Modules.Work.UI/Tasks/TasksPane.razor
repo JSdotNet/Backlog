@@ -13,22 +13,20 @@
 
     The list is TaskListView. Which row is open is the pane's to say and not the
     row's, so it arrives as SelectedId; completing, renaming and re-ranking are
-    the list's three callbacks and the writes behind them are unchanged.
+    the list's three callbacks.
 
-    The detail pane is where every control over one entry now lives: its title
+    The detail pane is where every control over one entry lives: its title
     row, its body, the five scheduling and dependency rows, the selectors, and —
     behind Ctrl+Shift+M — the canonical markdown itself. That last one
     is the escape hatch `.devbook/design/content-editing.md#raw-markdown-escape-hatch`
-    asks for, and it is deliberately no longer the primary mode: `#editing-model`
-    says edit-in-place, "not a split write-raw/preview as the primary mode", and
-    this pane had that inverted.
+    asks for, deliberately not the primary mode
+    (`.devbook/design/content-editing.md#editing-model`).
 
     The body is one MarkdownEditor over the whole text. A step is a `##` chapter
     written in it — `EntryTextParser` reads it as one — so there is no second
     reading to switch to.
 
-    The panel is the fixed half of the split and the list flexes, which is the
-    opposite of how it started. See the comment on the SplitPane below.
+    The panel is the fixed half of the split and the list flexes.
 
     The shell decides whether the pane is on screen and nothing more.
 
@@ -36,8 +34,8 @@
     takes it off again: a focusout that lands outside the detail half — or its
     own separator, which sits between the two rather than inside either — is the
     reader having moved on. The listener still sits on the section wrapping both
-    halves, because that is where every focusout from either side bubbles to;
-    what changed is what "outside" means to the check itself. The check is a
+    halves, because that is where every focusout from either side bubbles to.
+    The check is a
     question asked of the document rather than of the event, because Blazor's
     FocusEventArgs carries no relatedTarget — see `backlogFocusOutside`.
 
@@ -150,17 +148,16 @@
                        its own: each narrows whatever the repository scope, the tags
                        and the status have already left in view instead of replacing
                        any of them. That is what makes them ToggleButtons with
-                       aria-pressed beside one radiogroup — the statuses', now the only
-                       group on the bar that is still one of a set. The difference is
+                       aria-pressed beside one radiogroup — the statuses', the only
+                       group on the bar that is one of a set. The difference is
                        in the semantics, not just in the shape.
 
                        They are not exclusive with each other either. "In today's My
                        Day and ready in a plan" is a real question, and it is the one
                        both chips pressed asks.
 
-                       Each wears a glyph in place of its word, so the group costs
-                       a third of the bar it used to. The word is still the chip's
-                       name — in an sr-only span, so a screen reader hears "My Day
+                       Each wears a glyph in place of its word, to save bar width.
+                       The word is still the chip's name — in an sr-only span, so a screen reader hears "My Day
                        3" and the glyph stays aria-hidden — and the Title says what
                        pressing it does for a reader who does not know the glyph
                        yet. *@
@@ -427,17 +424,11 @@
                                        TagFilterProgressPercent. *@
                                     @if (State.SelectedPlan is { } plan && string.Equals(tag.Value, plan, StringComparison.OrdinalIgnoreCase))
                                     {
-                                        @* The plan in view, one press from the clipboard — a
-                                           reader filters to a plan and then pastes its name
-                                           somewhere else. The tag verbatim, + and all,
-                                           because that is how a plan is written everywhere
-                                           it is typed.
+                                        @* The plan in view, one press from the clipboard
+                                           (.devbook/domain/work/requirements.task.md#requirement-a-pressed-plan-leads-the-tag-strip-with-its-copy).
 
-                                           Fused to the pressed chip rather than left at the
-                                           end of the bar, so the copy reads as the plan's
-                                           own and not as one more filter: one border round
-                                           both, a hairline between them, on the TagChip
-                                           precedent of a label and its remove. Two sibling
+                                           Fused with the pressed chip, so the copy reads as the
+                                           plan's own and not as one more filter. Two sibling
                                            buttons in a layout wrapper, never one nested in
                                            the other. The wrapper is one flex item, so the
                                            strip's clipping takes or keeps the pair whole,
@@ -550,13 +541,9 @@
                     @RenderPlanRail()
                 }
 
-                @* Everything below the filter bar scrolls, and the bar does not. The
-                   list half used to be the scroll container, so the bar went up with
-                   the rows and the scrollbar ran beside it — the filters were gone
-                   the moment the reader scrolled to what they had filtered. This is
-                   the scroller now, so the bar stays at the top of the column and
-                   the scrollbar starts under it; the bulk bar and the add-entry row
-                   stick to this rather than to the half. *@
+                @* Everything below the filter bar scrolls, and the bar does not: this
+                   is the scroller, so the filters stay in view; the bulk bar and the
+                   add-entry row stick to this rather than to the half. *@
                 <div class="backlog-list__scroll"
                      data-testid="backlog-list-scroll"
                      aria-busy="@(State.IsLoading ? "true" : null)">
@@ -727,23 +714,10 @@
                     else
                     {
                         @* Copying is on, and what it hands over is this pane's answer
-                           rather than the row's. An entry row carries no Body on purpose —
-                           see EntryTasks — so a copy left to the shared row's default would
-                           be a bare title, which is not a brief anyone can paste.
-
-                           The taste argument this used to refuse on — a clipboard button on
-                           every row being the loudest thing in a column whose job is
-                           scanning — is answered where it belongs, in the row's own CSS: the
-                           button sits in the disabled-text colour and only reaches full
-                           contrast once the row is hovered or the button focused. Quiet, but
-                           present, because an affordance that appears on hover cannot be
-                           found by touch or by keyboard. *@
-                        @* SelectionEnabled is the mode below and not a standing yes.
-                           TaskListView's own parameter is off by default for exactly
-                           this reason — a gutter on every list in the product would
-                           spend a tab stop and a column of chrome per row — and this
-                           pane used to hand it a literal `true`, which put a checkbox
-                           within reach of every row a reader hovered while scanning. *@
+                           rather than the row's: an entry row carries no Body (see
+                           EntryTasks), so the shared default would be a bare title. *@
+                        @* SelectionEnabled is the mode, not a standing yes: a gutter on
+                           every row would spend a tab stop and a column per row. *@
                         <TaskListView @ref="_list"
                                       Tasks="@EntryTasks()"
                                       Universe="@DependencyUniverse()"
@@ -855,13 +829,9 @@
         </End>
     </SplitPane>
 
-    @* What the last import produced and what the last bulk change did used to be
-       two Alerts pinned to the bottom of this section. They are toasts now, raised
-       on the channel the shell's tray renders: both are results about a gesture
-       rather than facts about the list, and a line that stayed under the entries
-       until something replaced it was a band the reader had to dismiss to get the
-       room back. See OnImportAsync and ApplyBulkAsync — the publish happens where
-       the result arrives, never from markup. *@
+    @* What the last import produced and what the last bulk change did are toasts on
+       the shell's channel, published where the result arrives (OnImportAsync,
+       ApplyBulkAsync), never from markup. *@
 </section>
 
 <ImportPlanDialog @ref="_importDialog"
@@ -957,40 +927,10 @@
 
     /// <summary>
     /// How wide the open entry's panel is, in rem. The list takes the rest.
-    /// <para>
-    /// 36rem, which is the width the panel needs rather than the least it will
-    /// survive. It opened at 24rem — the floor <c>BACKLOG_PANE_MIN_REM</c> and
-    /// <c>SplitPane.MinRem</c> agree on — on the theory that a reader only ever
-    /// drags a panel wider. What that actually did was open every entry in the one
-    /// shape the detail pane is worst in: 24rem leaves about 22rem of content,
-    /// under the pane's 16rem column width doubled, so the groups came out in a
-    /// single stack and the classification strip wrapped into stranded lines. The
-    /// pane's own storybook reviews it at 44rem for the same reason.
-    /// </para>
-    /// <para>
-    /// 40rem, and the number is arithmetic rather than taste. The detail pane's
-    /// columns are <c>16rem</c> wide with a <c>--spacing-md</c> gutter, so two of
-    /// them need 33rem of content; the panel spends <c>--spacing-lg</c> of padding
-    /// on each side and a border. 36rem was tried first and came out 2px short of
-    /// the second column — a single stack on every entry, which is exactly the
-    /// shape the width was raised to avoid. 40rem clears it by about 60px, which is
-    /// the margin that keeps it two columns rather than two columns on this
-    /// machine.
-    /// </para>
-    /// <para>
-    /// On a 1400px window that leaves the list about 47rem, still wider than the
-    /// 480px column it had when the list was the fixed half. The floor stays 24rem,
-    /// so the old width is still reachable — it is just no longer the one a reader
-    /// is given.
-    /// </para>
-    /// <para>
-    /// Held here rather than handed over as a literal, because the split keeps the
-    /// width the separator gave it in a parameter: a literal is re-supplied on every
-    /// render, and this pane renders on every state change and now on every focus
-    /// move as well. A keyboard resize would have lasted until the next one of
-    /// those.
-    /// </para>
     /// </summary>
+    /// <remarks>40rem fits the detail pane's two 16rem columns, gutter and padding with
+    /// margin; 36rem fell 2px short. A field, not a literal, so a separator resize survives
+    /// the next render.</remarks>
     private double _detailWidthRem = 40;
 
     /// <summary>The list, held so the focus can be put back on the open row from
@@ -1010,7 +950,7 @@
     /// typed. Read by <see cref="ToTaskRows"/> so the list shows the same
     /// characters the panel does while the panel's own rename is still just a
     /// draft, and by <see cref="HandleStateChanged"/> to drop the override the
-    /// moment it no longer belongs to whatever is now selected.</summary>
+    /// moment it stops belonging to whatever is now selected.</summary>
     private EntryRow? _renamePreviewRow;
 
     private string? _renamePreviewText;
@@ -1020,17 +960,9 @@
     private const string DetailElementId = "backlog-pane-detail";
 
     /// <summary>The regions a focusout is not a departure from: the detail pane
-    /// itself, the split's own separator, and every row's copy button. The
-    /// separator is named by its stable data-testid rather than a second id since
-    /// nothing else needs to address it directly. Selectors rather than plain ids
-    /// because neither the separator nor a copy button has an id of its own to
-    /// match — see <see cref="OnPaneFocusOutAsync"/>.
-    /// <para>
-    /// The copy buttons are here because pressing one focuses it, and a focus
-    /// landing in the list reads as the reader having moved on. Copying a row
-    /// lifts its text and changes nothing about what is open — the row already
-    /// stops the click for that reason, and the focus has to be told the same.
-    /// </para></summary>
+    /// itself, the split's own separator (by data-testid), and every row's copy button,
+    /// as selectors since neither has an id — see <see cref="OnPaneFocusOutAsync"/>.
+    /// Pressing a copy button focuses it, and copying changes nothing about what is open.</summary>
     private static readonly string[] DetailBoundarySelectors =
     [
         $"#{DetailElementId}",
@@ -1142,28 +1074,9 @@
 
     /// <summary>
     /// Puts the caret wherever the last state change said it was owed, the render
-    /// after the control that takes it exists.
-    /// <para>
-    /// Two destinations, and they arrive as two values rather than one flag with a
-    /// condition on it. The hatch wants it because otherwise Ctrl+Shift+M reveals a
-    /// textarea and leaves the focus on the pane, so the shortcut's whole point —
-    /// reaching the source without hunting for a control — costs a click anyway. A
-    /// brand-new entry wants it in its title, which is the field it cannot be saved
-    /// without and the one the panel would never land on by itself: the panel's
-    /// first control is its done circle.
-    /// </para>
-    /// <para>
-    /// The hatch is named by id, because the element does not exist until this
-    /// render and there is nothing to hold an ElementReference to when the toggle is
-    /// pressed. The title is not named at all — the panel is asked to open its own
-    /// field, so which element that is stays the panel's answer, exactly as it is
-    /// for the Tab hand-off above.
-    /// </para>
-    /// <para>
-    /// The intent is only cleared once it has been acted on. An intent whose
-    /// element is not on screen yet is still owed, and consuming it here would drop
-    /// the caret on the floor.
-    /// </para>
+    /// after the control that takes it exists: the raw hatch, by id, or a new entry's
+    /// title, by asking the panel. An intent is cleared only once acted on, so one whose
+    /// element is not on screen yet is still owed.
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -1243,16 +1156,9 @@
     private bool _focusRevealedRow;
 
     /// <summary>
-    /// True while this pane is itself moving the focus onto the open row.
-    /// <para>
-    /// That move raises a focusout like any other, and it lands outside the detail
-    /// half, so <see cref="OnPaneFocusOutAsync"/> would read it as the reader
-    /// leaving the entry that was just opened for them and close it. The guard
-    /// there cannot tell the two apart by where the focus went — a row is a row —
-    /// so it is told here that this one is the pane's own doing. Held only for the
-    /// duration of the move: the focusout reaches the pane before the move reports
-    /// back, which is the order the browser raises them in.
-    /// </para>
+    /// True while this pane is itself moving the focus onto the open row, so
+    /// <see cref="OnPaneFocusOutAsync"/> does not read that focusout as the reader leaving.
+    /// Held only for the move: the browser raises the focusout before the move reports back.
     /// </summary>
     private bool _focusingSelectedRow;
 
@@ -1310,22 +1216,11 @@
 
     /// <summary>
     /// Puts the open picker away when the panel stops being about the entry it was
-    /// opened on — closed, switched, or replaced by a new entry.
-    /// <para>
-    /// The picker is one per pane rather than one per entry, so leaving it open is
-    /// leaving it open on whatever the panel shows next. Switching rows already put
-    /// it away, in <see cref="OnEntrySelectedAsync"/>; closing the panel with ✕ or
-    /// Escape and then starting a new entry did not, and the new entry opened with
-    /// the last one's picker — the press meant to open it closed it instead. So
-    /// this asks on every state change rather than on each gesture that can move
-    /// the selection, which is the list nobody could keep complete.
-    /// </para>
-    /// <para>
-    /// The same entry is not a move. A draft's first save gives it an id, which
-    /// changes its <see cref="EntryRow.TaskId"/> but not the row; a reload builds a
-    /// new row for the same id. Neither is the reader going anywhere.
-    /// </para>
+    /// opened on — closed, switched, or replaced by a new entry. A draft's first save or
+    /// a reload of the same id is not a move.
     /// </summary>
+    /// <remarks>Asked on every state change: the picker is one per pane, and a list of the
+    /// gestures that move the selection could not be kept complete.</remarks>
     private void ClosePickerIfTheEntryMoved()
     {
         var now = State.SelectedRow;
@@ -1406,16 +1301,10 @@
     /// <summary>
     /// The open entry's queue icon for <paramref name="row"/>, or null when queueing
     /// offers nothing there — see <see cref="SessionQueueOfferFor"/>; while a request
-    /// is open the waiting chip stands in its place. The list row draws its own, in
-    /// the quiet look — see <see cref="RenderRowQueue"/>.
-    /// <para>
-    /// Disabled rather than absent when there is no clone folder or no repository,
-    /// with the reason to the pointer through the tooltip and to assistive technology
-    /// through an sr-only span the button's <c>aria-describedby</c> names. That span's
-    /// id carries the entry and the place: the row draws its own beside this one, so a
-    /// fixed id would repeat.
-    /// </para>
+    /// is open the waiting chip stands in its place. The row's is <see cref="RenderRowQueue"/>.
     /// </summary>
+    /// <remarks>The disabled reason's sr-only span id carries the entry and the place, since
+    /// the row draws its own beside this one.</remarks>
     private RenderFragment? QueueSessionFor(EntryRow row)
     {
         if (row.Id is not { } id || SessionQueueOfferFor(row) is not { } offer) return null;
@@ -1454,13 +1343,8 @@
     /// <summary>
     /// The quiet row's queue button for <paramref name="row"/>, in the look its queue
     /// state calls for, or null when queueing offers nothing on it (local ADR 0072).
-    /// <para>
-    /// Idle when nothing is queued: a press queues a session, as the open entry's icon
-    /// does. Queued once a request is open: amber, and a press takes the request back —
-    /// refused, with the request's state as the reason, once a dispatcher has picked it
-    /// up, on the open entry's terms for its Cancel. A plan entry's is refused and dim,
-    /// labelled to queue the plan as a whole (local ADR 0072 §4).
-    /// </para>
+    /// Idle queues a session; Queued takes the request back, refused once a dispatcher
+    /// has it; a plan entry's is refused and dim, to queue the plan whole (local ADR 0072 §4).
     /// </summary>
     private RenderFragment? RenderRowQueue(EntryRow row, string title)
     {
@@ -1516,17 +1400,10 @@
         $"Queued with the {plan} plan — its entries run with it";
 
     /// <summary>
-    /// A plan entry's plan state for its list row (local ADR 0072 §4; the boards "Row
-    /// states — entry ↔ queue" and "Tasks — flat list, queue docked"), or null when the
+    /// A plan entry's plan state for its list row (local ADR 0072 §4), or null when the
     /// row is in no plan or the state says nothing its own status and blocked mark do not.
-    /// <para>
-    /// In plan session and Landed hold whether or not the plan is queued; Queued with
-    /// plan, Held for you and Left for you are run states, so they show only while the
-    /// plan has a request open (the requirement "A queued plan gives each entry its run
-    /// state"). Ready, Waiting and Done only repeat the status badge and the blocked
-    /// line, so the row leaves them off. The Plans view's own rows draw every state.
-    /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-queued-plan-gives-each-entry-its-run-state</remarks>
     internal PlanEntryState? RowPlanState(EntryRow row)
     {
         if (PlanEntryState.PlanTagOf(row) is not { } tag) return null;
@@ -1599,7 +1476,7 @@
             : $"Queue a session for the +{offer.Tag} plan";
 
     /// <summary>
-    /// The pressed plan's queue icon, fused to its copy as a third segment, or the
+    /// The pressed plan's queue icon, joined to its copy as a third segment, or the
     /// waiting chip — with Cancel while no dispatcher has picked the request up — once
     /// a request is open; nothing while the action is not offered. The roadmap item
     /// dialog's plan icon on the same terms: disabled with the reason in the tooltip and
@@ -2367,7 +2244,7 @@
     /// <summary>
     /// The control the focus moves to once a Cancel has run. The row's own Cancel
     /// went with its row, which would drop the focus on the body and out of the
-    /// panel — where Escape no longer closes it. So: the same row's control when the
+    /// panel — where Escape cannot close it. So: the same row's control when the
     /// cancel was refused and the row stayed; else the row now in its place, then the
     /// rows below it, then the ones above it; and the trigger when no row has a
     /// control left to hold it.
@@ -2591,33 +2468,11 @@
     }
 
     /// <summary>
-    /// The state the last GitHub check read goes in the tooltip; the ink is
-    /// <see cref="WorkLinkClass"/>'s. One never read says nothing rather than a
-    /// guessed state.
-    /// <para>
-    /// An open pull request also carries what the same read found about its checks
-    /// and its auto-merge request: as marks after the number, and as words after the
-    /// state in the tooltip, so the ink is never the only carrier. Only while it is
-    /// open or a draft — a merged or closed pull request's checks no longer gate
-    /// anything — and only behind the same gate as everything else GitHub draws, so
-    /// switching the integration off takes the marks with it.
-    /// </para>
-    /// <para>
-    /// Its review state rides along on the same terms: a mark beside the checks for a
-    /// verdict — approved, or changes requested — and the words in the tooltip for
-    /// every state GitHub decided, review required included. The tooltip is the
-    /// badge's accessible name too, so a reader who cannot see the inks hears the
-    /// same sentence.
-    /// </para>
-    /// <para>
-    /// The sentence leads with the verdict Repositories gives the pull request
-    /// — the label the Pull requests pane and the session card draw for it, such as
-    /// "1 failing" or "Ready to merge" (local ADR 0042) — and the badge wears its tone
-    /// (<see cref="WorkLinkClass"/>), so one pull request reads the same wherever it is
-    /// drawn. The verdict stands in for the state word, and the checks or review words it
-    /// is about are not said again; the marks stay. A status that was not read has no
-    /// verdict and says its state as before.
-    /// </para>
+    /// The state the last GitHub check read goes in the tooltip, which is also the
+    /// accessible name; the ink is <see cref="WorkLinkClass"/>'s. One never read says nothing.
+    /// An open or draft one, behind the GitHub gate, adds marks and words for its checks,
+    /// auto-merge and review, led by Repositories' verdict label (local ADR 0042), which
+    /// replaces the state word and the words it already covers.
     /// </summary>
     private IntegrationLinkRef Link(EntryRow row, EntryPullRequestLink pr) =>
         Link(pr, row.PullRequestStates.TryGetValue(pr, out var state) ? state : null, OpenStatusOf(row, pr));
@@ -2684,19 +2539,10 @@
     }
 
     /// <summary>
-    /// A recorded pull request's state as the colour of its mark and number rather
-    /// than a chip: the entry already says Done, and this only has to say whether
-    /// the work landed. Merged takes the success ink — "finished, and correct" in
-    /// <c>.devbook/design/color-scheme.md</c> — and closed the disabled ink; open and
-    /// draft keep the ordinary link colour. The word is in the tooltip, so colour
-    /// is never the only carrier.
-    /// <para>
-    /// An open or draft one that has a verdict also wears the verdict's tone — quiet,
-    /// live, alert, fault or settled — the same tone the Pull requests pane gives it, as
-    /// a modifier on the same badge (local ADR 0042). The verdict's words lead the
-    /// tooltip (<see cref="Link(EntryRow, EntryPullRequestLink)"/>), so the tone is never
-    /// the only carrier either.
-    /// </para>
+    /// A recorded pull request's state as the colour of its mark and number: merged the
+    /// success ink (<c>.devbook/design/color-scheme.md</c>), closed the disabled ink, open
+    /// and draft the link colour plus their verdict's tone (local ADR 0042). The words
+    /// are in the tooltip, so colour is never the only carrier.
     /// </summary>
     private string WorkLinkClass(EntryRow row, EntryPullRequestLink pr)
     {
@@ -2721,23 +2567,11 @@
     /// <summary>
     /// The short id alone, beside the Claude mark; the words are in the tooltip,
     /// where the whole id is too, and the tooltip is the badge's accessible name.
-    /// <para>
-    /// The mark is coloured by the session's state as the Sessions record last
-    /// answered it (<see cref="TasksDesktopState.SessionStates"/>): stalled is the
-    /// state that needs the person, highlighted and worded as what it is — quiet for
-    /// half an hour — rather than as a verdict; running keeps the neutral ink and
-    /// finished is muted. A session the record does not hold, or that has not been
-    /// read yet, has no state and draws as it always did.
-    /// </para>
-    /// <para>
-    /// A finished session also says whether the Claude desktop app still holds it
-    /// open — the muted ink — or has archived it — the quiet ink — in the library's
-    /// one wording (<see cref="WorkStates.PresenceWords"/>). Live first: a running or
-    /// stalled session is worded and inked as live whatever the app holds. A session
-    /// with no desktop record (CLI-only, another machine) says neither, because
-    /// unknown is not open.
-    /// </para>
+    /// The mark is inked by <see cref="TasksDesktopState.SessionStates"/>; a finished one
+    /// adds the desktop app's presence (<see cref="WorkStates.PresenceWords"/>), and a
+    /// session not read has no state.
     /// </summary>
+    /// <remarks>Badge words: .devbook/domain/sessions/dependencies.md</remarks>
     private IntegrationLinkRef Link(EntrySessionLink session)
     {
         var known = State.SessionOf(session.SessionId);
@@ -2863,64 +2697,29 @@
     // --- The list ----------------------------------------------------------
 
     /// <summary>
-    /// What a row is called in the list's own vocabulary.
-    /// <para>
-    /// The persisted id when there is one, because that is what an
-    /// <c>after:</c> token names and the list resolves dependencies by id. A row
-    /// the store has never seen falls back to its client-side key: nothing can
-    /// wait on it, so nothing will ever look it up.
-    /// </para>
+    /// What a row is called in the list's own vocabulary: the persisted id, which an
+    /// <c>after:</c> token names, else the client-side key of a row nothing can wait on.
     /// </summary>
-    /// <summary>The row's own answer now, not the pane's. It moved onto
-    /// <c>EntryRow</c> when the picked set started keying off it: the list's rows,
-    /// the detail pane's selection and the bulk selection all name a row this way,
-    /// and two spellings of it would be two sets that never intersect.</summary>
+    /// <remarks>The row's own <c>TaskId</c>, so the list, the selection and the bulk
+    /// selection name a row one way.</remarks>
     private static string EntryTaskId(EntryRow row) => row.TaskId;
 
     private string? SelectedTaskId => State.SelectedRow is { } row ? EntryTaskId(row) : null;
 
     /// <summary>
     /// The filtered entries, as the shared list needs them.
-    /// <para>
-    /// Two fields are deliberately absent. <c>Important</c> — the star — has no
-    /// field on a backlog entry, and setting it from something else would be
-    /// inventing domain state the product has not decided on. <c>Body</c> is left
-    /// off too: a body would give every row in the column a disclosure, and the
-    /// note belongs in the pane beside the list rather than folded into the list
-    /// twice. The note glyph still appears, because <c>Note</c> says there is more
-    /// here than the title.
-    /// </para>
-    /// <para>
-    /// <c>Status</c> is absent too, and that is a move rather than a loss: the row
-    /// carries a status <em>picker</em> now, at the end of it, and the read-only
-    /// badge said the same word two elements to the left of a control that says it
-    /// and can change it. Of the two, the one a reader's eye lands on first should
-    /// not be the one they cannot act on.
-    /// </para>
     /// </summary>
+    /// <remarks><c>Important</c> is unset (no such entry field), <c>Body</c> is left off so
+    /// rows grow no disclosure, and <c>Status</c> is the row's picker, not a badge.</remarks>
     private IReadOnlyList<TaskRow> EntryTasks() => ToTaskRows(State.FilteredRows);
 
     /// <summary>
     /// Every entry the store holds, in the same shape <see cref="EntryTasks"/>
-    /// hands the list — passed to <c>TaskListView</c> as <c>Universe</c> rather
-    /// than <c>Tasks</c>, so it is where a dependency id is looked up without
-    /// being where a row is drawn from.
-    /// <para>
-    /// The repository filter narrows <em>which entries this pane shows</em>; it
-    /// was never meant to narrow <em>what a shown entry's dependency resolves
-    /// against</em>, and <c>TaskChain</c> could not tell the two apart when both
-    /// arrived as the one list <see cref="EntryTasks"/> builds. An entry in repo
-    /// X naming one in repo Y wants the true answer to whether Y is done, and
-    /// <see cref="State"/>'s unfiltered <c>Rows</c> is exactly that answer: every
-    /// repository, every area, every status, all at once, because a wait does
-    /// not stop being real just because the reader scoped the list away from it.
-    /// </para>
-    /// <para>
-    /// Done here is <see cref="EntryRow.IsPreviewFinished"/> rather than the tick: a
-    /// step whose status is Done or Archived without a completion date has landed,
-    /// so the entries after it read ready, as the Tasks state's own chain reads them.
-    /// </para>
+    /// hands the list — passed as <c>Universe</c>, so a dependency resolves against
+    /// every row whatever the filters show. Done is <see cref="EntryRow.IsPreviewFinished"/>,
+    /// not the tick, as the Tasks state's own chain reads it.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#task-dependency</remarks>
     private IReadOnlyList<TaskRow> DependencyUniverse() =>
         [.. State.Rows.Zip(ToTaskRows(State.Rows), (row, task) => task with { Done = row.IsPreviewFinished })];
 
@@ -2951,9 +2750,7 @@
             DependsOn: State.ResolvedDependsOn(row),
             // The row's mark for what the entry was filed as, with the same word
             // the panel's type badge shows behind it, so a row and the entry it
-            // opens into never disagree. It used to be absent from the row
-            // altogether, which left "is this a prompt or a task" a question only
-            // the panel could answer.
+            // opens into never disagree.
             Kind: KindOf(row.PreviewType),
             // The hand-set block, read off the text like the tick. Handed to the
             // row as a fact and never folded into DependsOn: the chain the list
@@ -2973,17 +2770,10 @@
         })];
 
     /// <summary>
-    /// What the row shows for its area: the area, whatever it says.
-    /// <para>
-    /// It used to be dropped whenever it named a configured repository, because the
-    /// repository picker two controls to the right was showing the same word. That
-    /// suppression went with the conflation behind it: the picker reads the entry's
-    /// <c>`repo:`</c> targets and the area is the person's own pile
-    /// (<c>.devbook/domain/work/domain.md#area</c>), so they are two facts and an entry
-    /// filed under a pile that happens to be spelled like a repository is saying
-    /// something the picker is not.
-    /// </para>
+    /// What the row shows for its area: the area, whatever it says, even when spelled
+    /// like a repository.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#area</remarks>
     private string? EntryGroup(EntryRow row) => row.PreviewArea;
 
     private EntryRow? EntryFor(string id) =>
@@ -2991,51 +2781,11 @@
 
     /// <summary>
     /// What a row in the entry list copies, and what the panel it opens into
-    /// copies with it: the command that runs the entry, then on the next line the
-    /// entry's title, a blank line, and everything written under it.
-    /// <para>
-    /// The pane's answer rather than the row's, for the same reason
-    /// <c>RepositoryMark</c> is: a <c>TaskRow</c> is a task and has no markdown on
-    /// it. It has no <c>Body</c> either — <c>EntryTasks</c> leaves that off so the
-    /// column does not grow a disclosure per row — so without this the copy would
-    /// be a title on its own, which is a label rather than the brief somebody came
-    /// to paste.
-    /// </para>
-    /// <para>
-    /// <c>ParsedEntry.Body</c> and not <c>GetNote</c>: the body runs to the end of
-    /// the document and so brings every step with it. That is the point. A task
-    /// whose steps were left behind is half a task, and the reader who copied it
-    /// would find that out in the tool they pasted into.
-    /// </para>
-    /// <para>
-    /// The metadata line does not come along, because the parser has already read
-    /// it off. `task` `*high` `!ready` is this app writing down what it knows about
-    /// the entry, not text a person wrote, and it means nothing anywhere else.
-    /// Nor do the steps' own metadata lines, for the same reason and one worse: a
-    /// cascading status writes `task` `*medium` `!in-progress` under every step,
-    /// and a paste ending on it reads as the entry's type — a prompt that looks
-    /// like a task to the skill deciding whether to run it.
-    /// </para>
-    /// <para>
-    /// The first line (<see cref="EntryRunMarker"/>) is what makes the paste a
-    /// runnable prompt: the skill invocation with the entry's stored id, which is
-    /// the one fact a session needs to find the entry again and report back, and
-    /// the one the copy above threw away with the metadata line. The title sits
-    /// directly under it rather than after a blank line, so the command and its
-    /// content read as one paste. A <c>task</c> entry gets it too; the skill it
-    /// invokes is what declines to run one, and it can only decline what it is
-    /// handed.
-    /// </para>
-    /// <para>
-    /// A row that has not been saved yet copies without the command — it has no
-    /// id, and a command naming one nothing outside this session knows would be a
-    /// lie — and, with nothing under its title, copies null rather than the title
-    /// with two newlines welded on. The row reads null as "use the shared
-    /// default", which is the title; the panel has no default to fall back to,
-    /// so it is handed the title outright. Either way both surfaces copy the
-    /// same thing.
-    /// </para>
+    /// copies with it: the <see cref="EntryRunMarker"/> line, then the title, a blank
+    /// line and the body with every step, without the metadata lines. An unsaved row
+    /// copies no command, and null when it has no body (the row then copies its title).
     /// </summary>
+    /// <remarks>Feature: .devbook/domain/work/features.task.md#copy-as-a-runnable-paste</remarks>
     private string? EntryCopyText(TaskRow task) =>
         EntryFor(task.Id) is { } entry ? EntryCopyText(entry) : null;
 
@@ -3055,32 +2805,11 @@
 
     /// <summary>
     /// The two pickers at the end of a list row: what the entry is filed against,
-    /// and where it has got to.
-    /// <para>
-    /// In the row's action slot rather than beside the title, and that is settled by
-    /// the markup rather than by taste: the status badge these replace was drawn
-    /// <em>inside</em> <c>task-item__body</c>, which is a <c>button</c>, and a
-    /// <c>select</c> cannot legally nest in one. The slot is where a host's own
-    /// controls go — a fixed track at the end of the row, so the title is still the
-    /// only thing that gives up width.
-    /// </para>
-    /// <para>
-    /// The slot already stops <c>click</c> and <c>mousedown</c>, so operating either
-    /// picker neither opens the row nor starts a rename. Keys are covered by where
-    /// the handlers are rather than by a third guard: the row's own key handling
-    /// sits on the body button and the list's on its add field, and both are
-    /// siblings of this span rather than ancestors of it. Drag needs no guard here
-    /// either: reordering is a pointer gesture the shared library runs from the
-    /// document, and it declines any press that lands in <c>.task-item__actions</c>
-    /// — the slot this span is rendered into. This used to carry a
-    /// <c>draggable="false"</c> and a <c>dragstart</c> stopPropagation, which were
-    /// about the row being natively draggable; it no longer is.
-    /// </para>
-    /// <para>
-    /// The label on each names the entry, the way the row's own pencil does, because
-    /// a column of these is otherwise one control announced twenty times.
-    /// </para>
+    /// and where it has got to; each label names the entry.
     /// </summary>
+    /// <remarks>In the row's action slot, not beside the title: a <c>select</c> cannot nest
+    /// in the <c>task-item__body</c> button. The slot already stops click, mousedown and
+    /// the library's pointer-drag, so no guard is needed here.</remarks>
     private RenderFragment RenderRowWork(EntryRow row) =>
         @<span class="entry-row__work" data-testid="row-work-links">
             @RenderWorkLinks(row, "row-", latestOnly: true)
@@ -3110,117 +2839,14 @@
 
     /// <summary>
     /// The nine fields a reader can change across a whole selection, and the one
-    /// thing they can do to it that is not a change, as one band across the width
-    /// of the bar: five acts and a delete.
-    /// <para>
-    /// Every one of them is a control the library already ships and the pane
-    /// already uses elsewhere — nothing here is a second implementation of a
-    /// selector (`.github/instructions/ui-components.instructions.md`).
-    /// </para>
-    /// <para>
-    /// The shape has been wrong twice, in opposite directions, and both are worth
-    /// writing down because the second one looked like the fix for the first.
-    /// </para>
-    /// <para>
-    /// It began as fourteen unlabelled controls abreast on one line inside the
-    /// bar, against the visible budget of four in
-    /// `.devbook/design/interaction-guidelines.md#action-density-and-overflow` — which
-    /// also says the budgets are deliberately smaller than the act set, because "a
-    /// busy surface's resting state is a short row and a menu". Nothing said what
-    /// any control was for until you opened it.
-    /// </para>
-    /// <para>
-    /// Adopting the open entry's <c>TaskActionPane</c> named them, and cost three
-    /// hundred and eighty pixels of the list to do it. That pane is built for a
-    /// panel docked beside a column: a row reserves a full line, groups balance
-    /// into sixteen-rem columns, and the lead and trailing slots are bands of
-    /// their own. In a bar every one of those is a line of the list underneath,
-    /// and the columns spread <em>groups</em> sideways rather than the rows in one
-    /// — so nine rows became nine lines with the right half of the bar empty.
-    /// </para>
-    /// <para>
-    /// What is here now is the same pane in <c>Band</c>, which flows the groups
-    /// across the width, plus one act per group rather than one act per field. The
-    /// resting bar is five triggers and a delete on a single line — My Day,
-    /// Repository, Classification, Scheduling, Tags, Delete — which is the "short
-    /// row" the density rule asks for and near enough its budget of four to argue
-    /// about. Pressing
-    /// one opens that group's controls beside its trigger, wrapping the band to a
-    /// second line; pressing another puts the first away. Nine controls in a row
-    /// would have used the width just as well and would have been the first
-    /// mistake again with labels on it.
-    /// </para>
-    /// <para>
-    /// One group open at a time, for the reason <see cref="SchedulePicker"/> gives
-    /// on the other half of the split: two open pickers is a question about which
-    /// of them the keyboard belongs to that nobody asked. A trigger is
-    /// <c>Togglable</c> and <c>Set</c> while its group is open, so the state is
-    /// <c>aria-pressed</c> and a colour rather than only the controls appearing
-    /// somewhere to the right of it. My Day is neither: it is set unconditionally
-    /// because it has no state of its own to report over a mixed selection, so a
-    /// pressed reading there would be a claim rather than a fact.
-    /// </para>
-    /// <para>
-    /// A group opens all of its own controls rather than one more level of rows.
-    /// Two presses reach any value that way; a trigger per field inside a trigger
-    /// per group would have been three, which is a worse bargain than the one this
-    /// bar started with. It is also what lets the wide controls be wide only while
-    /// they are open — the tag picker's chips need most of the bar and reserve
-    /// none of it closed, which is the thing <c>Trailing</c> got wrong by keeping
-    /// Tags on screen in a band of its own below everything else.
-    /// </para>
-    /// <para>
-    /// My Day is first and prominent and is the one act with no controls behind
-    /// it: it is a decision somebody makes again every morning where the rest are
-    /// facts about the entries, so it applies on the press. Two directions on the
-    /// one row rather than a toggle, because a toggle has to read as pressed or
-    /// not and half a selection being in My Day is neither — <c>Set</c> is simply
-    /// true and the ✕ is the way back off.
-    /// </para>
-    /// <para>
-    /// Status is a <c>StatusSelector</c> and the two beside it are
-    /// <c>SelectField</c>, which is not an inconsistency: a status is a badge
-    /// everywhere in this product — the list row draws one, the open entry draws
-    /// one — and a bulk bar drawing it as a bare list would say the status changed
-    /// here is a different kind of thing. Priority and type have no badge to
-    /// match, and the detail pane reaches for <c>SelectField</c> for both. All
-    /// three open on the field's own name rather than on a value, because a
-    /// selection of twenty rows has twenty statuses and a control claiming one of
-    /// them would also make that one unpickable — <c>IncludeEmptyOption</c> is the
-    /// hook <c>StatusSelector</c> grew for it.
-    /// </para>
-    /// <para>
-    /// Clearing is offered on exactly the four fields that have an absent state:
-    /// due date, reminder, My Day and the hand-set block — the last as a pair of buttons under
-    /// Classification. Status, priority and type are set-only,
-    /// because there is no "no status" for an entry to be in — the same argument
-    /// that leaves the detail pane's priority row without a ✕.
-    /// </para>
-    /// <para>
-    /// Repository is set-only too, and it <em>replaces</em> every target rather
-    /// than editing one. See <c>TasksDesktopState.BulkChangeRepositoryAsync</c>.
-    /// </para>
-    /// <para>
-    /// Tags are the one field with two acts, because they are the one field that
-    /// is a set: adding to twenty rows and taking one name off twenty rows are
-    /// different questions, and neither is "replace what is there". The removal
-    /// options are scoped to what the selection actually wears — an option that
-    /// could not remove anything is an option that does nothing.
-    /// </para>
-    /// <para>
-    /// Delete is last, and is the library's <c>DeleteButton</c> rather than a
-    /// <c>TaskAction</c>: the one destructive act on the bar is the one that
-    /// should not look like the five beside it, and the red slab is how every
-    /// other delete in this product looks. It applies on the press, like My Day
-    /// and like the single-row bin — it began as a disclosure whose second press
-    /// was the confirmation, and that was taken out on review: two presses for
-    /// what one row does in one is a bar that trusts the reader less than the row
-    /// does, and the count on the button already says what the press will take.
-    /// Last rather than first, because the row footer's argument for leading with
-    /// the bin — keep it away from the button that commits — points the other way
-    /// on a bar whose only other end is the count.
-    /// </para>
+    /// thing they can do to it that is not a change: five group triggers and a delete,
+    /// one group open at a time, in <c>TaskActionPane</c>'s <c>Band</c> shape.
+    /// Status, priority and type open on the field's name and are set-only; due date,
+    /// reminder, My Day and the hand-set block can be cleared.
     /// </summary>
+    /// <remarks>Feature: .devbook/domain/work/features.task.md#bulk-editing.
+    /// Visible budget: .devbook/design/interaction-guidelines.md#action-density-and-overflow.
+    /// My Day has no pressed state: half a selection in My Day is neither.</remarks>
     private RenderFragment RenderBulkActions() =>
         @<TaskActionPane Band="true" TestId="bulk-actions">
             <Groups>
@@ -3535,25 +3161,9 @@
     }
 
     /// <summary>
-    /// Escape on a row's line: out of the mode, the way the chip is.
-    /// <para>
-    /// The list says so rather than this pane reading the key off the rows — the
-    /// two fields in a row contain their own Escape and the line does not, so
-    /// <c>TaskListView.OnDismiss</c> is already the press this mode may take and
-    /// nothing else. Backing out of a rename is not a decision about the picked
-    /// set, and it was the reason a row could not answer at all.
-    /// </para>
-    /// <para>
-    /// One press rather than the bar's two, and for the chip's reason: from a row
-    /// an open group may be scrolled out of view behind the rows, so a first press
-    /// that closed something invisible would read as a key that had not worked.
-    /// </para>
-    /// <para>
-    /// With no mode on there is nothing to leave, and Escape on a row is
-    /// deliberately not a way to close the pane beside the list. That press is the
-    /// pane's own — <see cref="OnDetailKeyDownAsync"/> — and a row that also closed
-    /// it would take the reading away from a reader who was scanning the list.
-    /// </para>
+    /// Escape on a row's line (<c>TaskListView.OnDismiss</c>): out of the mode in one press,
+    /// since an open group may be scrolled out of view. With no mode on it does nothing;
+    /// closing the pane is <see cref="OnDetailKeyDownAsync"/>'s.
     /// </summary>
     private void OnRowDismiss()
     {
@@ -3561,42 +3171,11 @@
     }
 
     /// <summary>
-    /// Escape on the bar: the open group, and then the mode.
-    /// <para>
-    /// Three levels rather than two, and the innermost one is not decided here. A
-    /// control keeps its own Escape — the tag picker closes its suggestion popup,
-    /// a select closes the list the browser opened — and that keystroke is about
-    /// the control, not about the group holding it. So a group's controls sit
-    /// inside an element that stops the key climbing (the same element
-    /// <c>aria-controls</c> names), and this handler only ever hears an Escape
-    /// pressed on the bar's own chrome or on a group's trigger.
-    /// </para>
-    /// <para>
-    /// Without that boundary this method took the whole group down from under a
-    /// reader who had asked for nothing but their popup back:
-    /// <c>TagMultiSelect</c> prevents the default on Escape and does not stop it
-    /// propagating, so dismissing the suggestions also threw away the picker, the
-    /// chips already accumulated in it and the two acts beside it. Which is
-    /// exactly the "two decisions out of one keystroke" the next paragraph
-    /// refuses.
-    /// </para>
-    /// <para>
-    /// The order is the one <see cref="OnDetailKeyDownAsync"/> already argues for
-    /// on the other half of the split: closing the whole thing from under a reader
-    /// who asked to leave one control would take two decisions out of one
-    /// keystroke.
-    /// </para>
-    /// <para>
-    /// On the chip and on the bar — and, since the library's two task fields
-    /// contain their own Escape, on a row's line as well: see
-    /// <see cref="OnRowDismiss"/>. It could not be offered before that. A handler
-    /// covering the list would have heard the key the rename in a row answers, and
-    /// the add-entry field with it, so every abandoned title would also have thrown
-    /// away the reader's whole picked set. What changed is where the key stops
-    /// rather than what this mode wants: three surfaces answer now, and all three
-    /// are only ever about the selection.
-    /// </para>
+    /// Escape on the bar: the open group, and then the mode — one decision per keystroke.
     /// </summary>
+    /// <remarks>A control's own Escape (the tag picker's popup) is stopped by the element
+    /// <c>aria-controls</c> names, so this hears only the bar's chrome or a group's trigger;
+    /// <c>TagMultiSelect</c> does not stop propagation itself. Rows: <see cref="OnRowDismiss"/>.</remarks>
     private void OnSelectionBarKeyDown(KeyboardEventArgs e)
     {
         if (e.Key is not "Escape") return;
@@ -3611,18 +3190,8 @@
         if (State.SelectionMode) OnClearSelection();
     }
 
-    /// <summary>Leaving the selection puts the draft tags away with it.
-    /// <para>
-    /// It leaves the mode as well, which is what <c>ClearSelection</c> now means:
-    /// the bar's "clear selection" used to empty the set and leave a column of
-    /// boxes behind it, so the bar went and every gutter stayed.
-    /// </para>
-    /// <para>
-    /// What it no longer has to put away is the bar's own sentence. That used to be
-    /// pinned under the list until something replaced it, so leaving the selection
-    /// had to clear it or leave a result about rows nobody was looking at any more;
-    /// it is a toast on the shell's channel now and dismisses on its own timer.
-    /// </para></summary>
+    /// <summary>Leaving the selection puts the draft tags away with it and leaves the
+    /// selection mode.</summary>
     private void OnClearSelection()
     {
         State.ClearSelection();
@@ -3899,17 +3468,8 @@
 
     /// <summary>
     /// A row asked to be opened — clicked, or named on another row's "waiting for"
-    /// line and followed.
-    /// <para>
-    /// A clicked row is in view by definition. A followed one need not be: the
-    /// repository picker, a status chip, a tag or My Day may be hiding the very
-    /// entry the blocked row is waiting on, and opening it while the list went on
-    /// not showing it read as the pane having opened something unrelated. So the
-    /// scopes that hide it are widened first — only those, see
-    /// <see cref="TasksDesktopState.Reveal"/> — and once the row is drawn the
-    /// focus is put on it after the render, which is what the list would have done
-    /// itself had the row been there to focus when the name was pressed.
-    /// </para>
+    /// line and followed. A followed row may be filtered out, so the scopes hiding it are
+    /// widened first (<see cref="TasksDesktopState.Reveal"/>) and focus lands after the render.
     /// </summary>
     private async Task OnEntrySelectedAsync(string id)
     {
@@ -3944,22 +3504,10 @@
 
     /// <summary>
     /// A tag on a row is the way into the tag selection, and — pressed again — the
-    /// way back out of it.
-    /// <para>
-    /// The same gesture the chip in the bar makes, which is what lets both go
-    /// straight to one setter: a tag is a state of its own, so pressing it adds it
-    /// and pressing it again takes it back out, wherever it was pressed.
-    /// </para>
-    /// <para>
-    /// The row is a stateless surface, though: the chip carries no pressed state and
-    /// its accessible name reads "Filter by #x" whichever way the press goes. What
-    /// the selection currently holds is said in one place, the bar — which is why
-    /// the bar's tag group now survives the narrow column whenever anything is
-    /// picked, rather than leaving this the only tag control on screen. A row wears
-    /// its own tags and never "Untagged", so it could not have been the way back out
-    /// of every selection anyway. See the 38rem step in app.css.
-    /// </para>
+    /// way back out of it, through the same setter as the bar's chip.
     /// </summary>
+    /// <remarks>The row chip carries no pressed state; the bar alone says what the selection
+    /// holds, which is why its tag group survives the narrow column (38rem step in app.css).</remarks>
     private void OnRowTagSelected(string tag) => State.ToggleTagFilter(tag);
 
     private async Task OnEntryReorderedAsync(TaskMove move)
@@ -3994,26 +3542,11 @@
     /// <summary>
     /// What a right-click on an entry offers, in the order Microsoft To Do settled
     /// on: the three marks a reader puts on a task, then when it is due, then where
-    /// it sits, then the one act that ends the row.
-    /// <para>
-    /// Every item is an act the detail pane already has — the same writes, reached
-    /// without opening the entry. The labels read the row's state so each one names
-    /// the change it would make rather than the field it would touch: a row already
-    /// in My Day is offered the way out, a finished row the way back. "Remove due
-    /// date" is offered disabled rather than hidden when there is nothing to
-    /// remove, on the terms
-    /// <c>.devbook/design/interaction-guidelines.md#action-density-and-overflow</c> sets: an
-    /// item that vanishes reads as a thing the product cannot do.
-    /// </para>
-    /// <para>
-    /// Move to top, Move up and Move down are the explicit commands
-    /// <c>.devbook/design/interaction-guidelines.md#keyboard-accessible-reordering</c> asks
-    /// a context menu to carry. They move along the order on screen — the same
-    /// neighbour Alt+Arrow would swap with, the same first row the reader sees —
-    /// so a finished row, folded into Completed, has nowhere to go and all three
-    /// are disabled.
-    /// </para>
+    /// it sits, then the one act that ends the row. Each label names the change it would
+    /// make; a move along the on-screen order is disabled for a finished row.
     /// </summary>
+    /// <remarks>Disabled, not hidden: <c>.devbook/design/interaction-guidelines.md#action-density-and-overflow</c>;
+    /// move commands: <c>.devbook/design/interaction-guidelines.md#keyboard-accessible-reordering</c>.</remarks>
     private IReadOnlyList<MenuItem> RowMenuItems()
     {
         if (_rowMenuRow is not { } row) return [];
@@ -4196,23 +3729,10 @@
     /// <summary>
     /// One entry dragged by its link handle onto another entry, written down as an
     /// <c>after:</c> token on the entry that now waits.
-    /// <para>
-    /// Appended and never substituted. <c>ChangeDependsOnAsync</c> hands the whole
-    /// set to the parser, which rewrites every <c>after:</c> token in the text —
-    /// so the ids already there have to be carried through or a second drag would
-    /// silently drop the first one. <c>PreviewDependsOn</c> is read for them
-    /// because it is the same list the picker below the columns writes from, which
-    /// is what makes the two writers agree by construction rather than by
-    /// coincidence.
-    /// </para>
-    /// <para>
-    /// The duplicate guard is insurance against a stale render rather than
-    /// policy: the list refuses a row it already waits for, and the row wears that
-    /// refusal for the whole drag. Nothing is announced from here for the same
-    /// reason — the component owns what the reader is told, and a second sentence
-    /// from the pane would be the same fact said twice.
-    /// </para>
     /// </summary>
+    /// <remarks>Appended, never substituted: <c>ChangeDependsOnAsync</c> rewrites every
+    /// <c>after:</c> token, so the existing ids are carried through. The duplicate guard
+    /// only covers a stale render; the list component refuses and announces.</remarks>
     private async Task OnEntryLinkedAsync(TaskLink link)
     {
         if (EntryFor(link.Id) is not { } row || EntryFor(link.DependsOnId) is null) return;
@@ -4224,14 +3744,8 @@
 
     /// <summary>
     /// Creating an entry is the same gesture as writing in one, so the control sits
-    /// where the next entry will actually appear rather than up in the chrome.
-    /// <para>
-    /// Which is above the Completed section, and it took a slot on the list to get
-    /// there: the list owns that section, so a button rendered after the whole
-    /// component landed underneath a fold of finished work — the one place in the
-    /// column where nothing new is ever going to show up. It is a fragment because
-    /// it is drawn twice, once inside the list and once instead of it.
-    /// </para>
+    /// where the next entry will actually appear: above the Completed section, through
+    /// a slot on the list. A fragment because it is drawn inside the list or instead of it.
     /// </summary>
     private RenderFragment RenderAddEntry() =>
         @<div class="entry-add-row">
@@ -4343,8 +3857,8 @@
     /// <summary>How many open entries are in today's My Day, counted off the rows the
     /// repository scope leaves in view — the same pool the Ready in a plan chip counts,
     /// so neither number changes meaning when a tag or a status is picked. Open, as on a
-    /// tag chip's face: a ticked-off entry stays in My Day and stays listed, but it is
-    /// no longer something to do. Derived here because this is where the clock is.
+    /// tag chip's face: a ticked-off entry stays in My Day and stays listed, but does
+    /// not count as something to do. Derived here because this is where the clock is.
     /// The plans in today's My Day count beside the tasks (local ADR 0072 §8): the list
     /// the scope opens shows both.</summary>
     private int MyDayCount => State.ScopedRows.Count(row => !row.IsPreviewCompleted && IsInMyDay(row)) + PlansInMyDayCount;
@@ -4390,20 +3904,12 @@
     private const string OpenWorkSummaryId = "open-work-summary";
 
     /// <summary>
-    /// The total the chips never gave: how much is open in the repository scope,
-    /// before any status, tag or scope narrows it — the pool the chip counts are
-    /// taken over, so pressing a filter changes the list and never this. Not a
-    /// filter, so its own group rather than a chip in one; an AppButton because
-    /// pressing it opens the report behind the number.
-    /// <para>
-    /// Last on the bar, where it gives way rather than the bar: the detail half goes
-    /// first at a narrow column and then the noun, leaving the number — see app.css
-    /// — and the accessible name keeps the whole sentence either way. In the list on
-    /// a narrow column it moves beside New entry instead (SummaryBesideNewEntry),
-    /// where the bar has no row left to spare; one copy is drawn either way, so the
-    /// report dialog's focus restore always finds its id.
-    /// </para>
+    /// How much is open in the repository scope before any status, tag or scope narrows
+    /// it; pressing it opens the report behind the number.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-open-work-total-ignores-the-lists-filters.
+    /// One copy is drawn, on the bar or beside New entry (<c>SummaryBesideNewEntry</c>), so
+    /// the report dialog's focus restore always finds its id.</remarks>
     private RenderFragment RenderOpenWorkSummary() =>
         @<AppButton BaseClass="chip chip--filter"
                     Variant="ButtonVariant.None"
@@ -4477,28 +3983,10 @@
     /// <summary>
     /// One entry, as the shared side panel: the heading line, what it is filed
     /// under, the rows you set things on, its body, and — last — what acts on the
-    /// whole entry.
-    /// <para>
-    /// The order is <c>TaskPanel</c>'s and not this pane's, which is the point of
-    /// adopting it. What was here before was the same four regions in a slightly
-    /// different order, drawn out of a <c>ul</c> of one row and a stack of divs;
-    /// the panel says identity, classification, settings, content, and every
-    /// screen that opens a task now says it the same way.
-    /// </para>
-    /// <para>
-    /// Each slot is filled with what the backlog specifically has, because that is
-    /// the line the library draws: the panel says where a metadata strip goes and
-    /// nothing about statuses, repositories or GitHub. <c>Status</c> is left unset
-    /// for the same reason in reverse — the panel's is a word, and this entry's
-    /// status is a picker, so it belongs in the strip with the other pickers.
-    /// </para>
-    /// <para>
-    /// The panel is also the pane's way in and out of the keyboard: it is asked to
-    /// focus itself when the reader tabs off the selected row, and it reports the
-    /// Shift+Tab that sends them back. Which control either of those lands on is
-    /// the panel's business, which is why neither is named here.
-    /// </para>
+    /// whole entry, in <c>TaskPanel</c>'s order.
     /// </summary>
+    /// <remarks><c>Status</c> is left unset: the panel's is a word, and this status is a
+    /// picker in the strip. The panel owns focus in and out of the keyboard.</remarks>
     private RenderFragment RenderDetail(EntryRow row) =>
         @<div id="@DetailElementId" class="entry-detail" data-testid="entry-detail" @onkeydown="@WithoutRedraw((KeyboardEventArgs e) => OnDetailKeyDownAsync(row, e))">
             <TaskPanel @ref="_panel"
@@ -4583,27 +4071,9 @@
                     @RenderBody(row)
                 </Body>
                 <Footer>
-                    @* The escape hatch. Reached from Ctrl+Shift+M on the pane, and
-                       showing the exact canonical markdown that will be stored, in
-                       mono, two-way, and auto-saving under the same rules as
-                       everything else here.
-
-                       There is no button for it any more. The row that used to open
-                       it sat under the body reading "</> Markdown" while the body
-                       above was already the markdown — two controls, one word, and
-                       only one of them the source. The body is the one a reader
-                       means nine times in ten, so the other one went rather than
-                       being renamed into a distinction nobody was looking for.
-
-                       In the footer because it acts on the whole entry rather than
-                       on one field of it, which is the same sentence that puts close
-                       and delete beside it.
-
-                       A brand-new entry does not get it either, and that is the one
-                       fact this condition already carries: RawHatchOpen is the
-                       selected row being the row with an editor open, and creating
-                       an entry no longer opens one. A second condition here saying
-                       "unless it is new" would be the same fact arriving twice. *@
+                    @* The escape hatch (.devbook/design/content-editing.md#raw-markdown-escape-hatch),
+                       reached only from Ctrl+Shift+M; in the footer because it acts on
+                       the whole entry. RawHatchOpen already excludes a brand-new entry. *@
                     @if (State.RawHatchOpen)
                     {
                         <div class="entry-detail__raw">
@@ -4704,7 +4174,7 @@
     /// <summary>
     /// The entry's body: one <c>MarkdownEditor</c> over the whole text, prose and
     /// <c>##</c> chapters together, with no label above it. A step is a chapter
-    /// written here; a <c>view:</c> token on the line is kept but no longer read.
+    /// written here; a <c>view:</c> token on the line is kept but not read.
     /// </summary>
     private RenderFragment RenderBody(EntryRow row) =>
         @<CascadingValue TValue="IDevbookImageSource"
@@ -4787,12 +4257,8 @@
 
     // --- Metadata ----------------------------------------------------------
 
-    @* No stopPropagation here, and that is the point rather than an oversight. The
-       badges used to sit inside a read view that opened the raw editor on click and
-       on Enter, so every one of them had to keep both to itself or changing a status
-       swapped the entry for a textarea mid-edit. There is no click-to-edit surface
-       left: the pane is opened by selecting a row in the list, and the source is a
-       toggle of its own. *@
+    @* No stopPropagation here, deliberately: there is no click-to-edit surface around
+       the badges, so a click or Enter has nothing to swap the entry for. *@
     private RenderFragment RenderEntryMetadata(EntryRow row) =>
         @<div class="entry-doc__meta">
             <span class="entry-doc__meta-start">
@@ -4899,12 +4365,8 @@
                            title="Waiting on someone">@WaitingForBadgeText(waiting, IsFollowUpOverdue(row, waiting))</Badge>
                 }
 
-                @* Grouped and named after the entry, out loud. Both of these act on
-                   the whole task — one files it as an issue, the other hands the
-                   entry to a tool — and a step used to carry buttons that looked
-                   identical, one of which quietly acted on the parent anyway. A
-                   group whose label says which thing is being handed over is the
-                   difference between an icon you press and an icon you trust. *@
+                @* Grouped and named after the entry, out loud: both act on the whole
+                   task, and the label says which thing is being handed over. *@
                 <span class="entry-doc__actions"
                       role="group"
                       aria-label="@($"Hand over the whole entry: {(string.IsNullOrWhiteSpace(row.PreviewTitle) ? "Untitled" : row.PreviewTitle)}")">
@@ -4977,33 +4439,9 @@
     /// whether it is in today's My Day, and what it waits on — the five facts
     /// <c>.devbook/domain/work/features.task.md#scheduling-and-recurrence</c>,
     /// <c>#feature-my-day</c> and <c>#feature-entry-dependencies</c> add.
-    ///
-    /// <para>All five are still written by rewriting the metadata line, so typing
-    /// <c>due:2026-08-21</c> into the raw hatch and pressing one of these are the
-    /// same edit arriving by two routes. Nothing here is a second source of
-    /// truth.</para>
-    ///
-    /// <para>Every row is a TaskAction because all five are the same shape: a row
-    /// that is set says what it is set to and offers an ✕, and a row that is not
-    /// says what it would do. My Day is the one that toggles — pressing it again
-    /// is how it comes off — so it deliberately has no ✕.</para>
-    ///
-    /// <para>In the detail pane rather than under the entry in the list, which is
-    /// where they were and where a one-line entry could never reach them: which
-    /// row is open no longer depends on how much it has been written in.</para>
-    ///
-    /// <para>The rows are laid out by <c>TaskActionPane</c> rather than stacked
-    /// here, which is what changed when the pane adopted the shared panel. Two
-    /// things follow from that and both are improvements rather than side effects.
-    /// My Day is the lead row, across the top and carrying weight, because it is
-    /// the one row here that is a decision somebody makes again every morning
-    /// where the rest are facts about the entry that were settled once. And the
-    /// facts are grouped and captioned instead of running down one column: a due
-    /// date standing next to a dependency reads as related whether or not it is,
-    /// and the reader picks the subject before the row.</para>
-    ///
-    /// <para>Each picker is rendered inside the group of the row that opens it, so
-    /// a date field appears under "Due date" and not at the bottom of the pane.</para>
+    /// All five are written by rewriting the metadata line, so nothing here is a second
+    /// source of truth. My Day toggles, so it has no ✕; each picker renders inside its
+    /// row's group.
     /// </summary>
     private RenderFragment RenderEntrySchedule(EntryRow row) =>
         @<TaskActionPane CssClass="entry-doc__schedule" TestId="entry-schedule">
@@ -5435,34 +4873,11 @@
         </TaskActionPane>;
     /// <summary>
     /// The entry's tags, as chips you can drop and a field you can type a new one
-    /// into.
-    /// <para>
-    /// <c>TagMultiSelect</c> rather than the line of space-separated text this used
-    /// to be, and the reason is the panel it now sits in: <c>TaskPanel</c> draws
-    /// tags as <c>TagChip</c>s because that is what a tag looks like everywhere in
-    /// the product, and a strip of chips beside a field spelling the same tags out
-    /// again would be the same fact said twice in two shapes. This is the one
-    /// control that is both — the chips are the reading and the removing, the field
-    /// is the adding, and the popup offers every tag already in use.
-    /// </para>
-    /// <para>
-    /// <c>AllowCreate</c>, because a tag is whatever somebody typed. The options are
-    /// suggestions and never the whole vocabulary, which is exactly what the
-    /// datalist behind the old field was.
-    /// </para>
-    /// <para>
-    /// The panel's own <c>Tags</c> parameter is deliberately left unset. Its strip
-    /// reads tags; this entry's are edited, and a control is not something a
-    /// read-only strip can stand in for.
-    /// </para>
-    /// <para>
-    /// The chips are <c>PreviewEditableTags</c> — the metadata line's tags and the
-    /// title's people — and not the metadata line alone, because the set the
-    /// picker hands back is the set the writer keeps. A picker that could not see
-    /// <c>@bob</c> on the title would hand back a set without him on its next
-    /// change, and he would be gone.
-    /// </para>
+    /// into; <c>AllowCreate</c>, since the options are suggestions, not the vocabulary.
     /// </summary>
+    /// <remarks>The panel's own <c>Tags</c> is left unset: these are edited, not read. The
+    /// chips are <c>PreviewEditableTags</c>, title people included, because the set the
+    /// picker hands back is the set the writer keeps.</remarks>
     private RenderFragment RenderTagEditor(EntryRow row) =>
         @<TagMultiSelect Options="@TagSelectorOptions(row)"
                          SelectedValues="@row.PreviewEditableTags"
@@ -5479,20 +4894,10 @@
     /// <summary>
     /// The Devbook pages and chapters the entry points at: one chip each, a row that
     /// opens the picker, and the refusal when the last write was not accepted.
-    /// <para>
-    /// The chips are <c>DevbookReferenceChip</c>s rather than the picker's own tag
-    /// chips. A reference has more to say than a tag — whether the chapter is still
-    /// current, whether it is still there at all — and it has somewhere to go, so
-    /// the picker is told to draw no chips (<c>ShowSelected</c>) and the selection
-    /// is these. One set of chips, not the same list twice in two shapes.
-    /// </para>
-    /// <para>
-    /// No ✕ on the row. "Waiting for" has one because it clears a list of entries
-    /// that are all in view; here it would drop every reference at once from a
-    /// control a reader presses to <em>add</em> one, and each chip already carries
-    /// its own remove.
-    /// </para>
     /// </summary>
+    /// <remarks>The picker draws no chips (<c>ShowSelected</c>): <c>DevbookReferenceChip</c>s
+    /// carry a reference's state and destination. No clear-all ✕: each chip has its own
+    /// remove.</remarks>
     private RenderFragment RenderDevbookReferences(EntryRow row) =>
         __builder =>
         {
@@ -5812,17 +5217,12 @@
     // --- Keyboard ----------------------------------------------------------
 
     /// <summary>
-    /// The shortcut `#raw-markdown-escape-hatch` asks for: Ctrl+Shift+M shows or
-    /// hides the canonical markdown. On the pane rather than on the toggle, because
-    /// a shortcut that only worked while its own button had focus would be a
-    /// shortcut for people who had already found the button.
-    /// <para>
-    /// Every key typed in the entry walks up to here, so the handler is
-    /// <see cref="WithoutRedraw{T}"/>'s and the pane draws only after a key it
-    /// acted on: a redraw of the whole pane per character typed in the body is
-    /// what made the characters arrive late.
-    /// </para>
+    /// Ctrl+Shift+M shows or hides the canonical markdown, on the pane so it works
+    /// without focus on the toggle.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/content-editing.md#raw-markdown-escape-hatch.
+    /// Every key typed walks up here, so the handler is <see cref="WithoutRedraw{T}"/>'s:
+    /// a redraw per character made typing lag.</remarks>
     private async Task OnDetailKeyDownAsync(EntryRow row, KeyboardEventArgs e)
     {
         if (!await ActOnDetailKeyAsync(e)) return;
@@ -5897,8 +5297,7 @@
 
     /// <summary>Escape: back to the row, then closed. In that order, because the
     /// list is asked to focus the row it still has selected — clearing first would
-    /// leave nothing to aim at and the focus on a pane that is no longer
-    /// there.</summary>
+    /// leave nothing to aim at and the focus on a pane that has gone.</summary>
     private async Task CloseToListAsync()
     {
         await MoveFocusToListAsync();
@@ -5906,29 +5305,12 @@
     }
 
     /// <summary>
-    /// The focus left both halves, so nothing is open any more.
-    /// <para>
-    /// Which is the same thing as the pane going away, and the reason it is
-    /// focusout on the region containing both rather than a blur on either: moving
-    /// from the row into the pane is a move <em>within</em> the region and must not
-    /// clear anything, and neither is picking a status chip or dragging the
-    /// separator.
-    /// </para>
-    /// <para>
-    /// Where the focus went is asked of the document afterwards rather than read
-    /// off the event, because Blazor's <c>FocusEventArgs</c> has no
-    /// <c>relatedTarget</c>: it carries the event type and nothing else. The
-    /// question is also asked the strict way round — did the focus land on
-    /// something else — so that a focus which landed nowhere, as it does when a
-    /// closing date picker takes the focused element with it, is not read as the
-    /// reader having moved on.
-    /// </para>
-    /// <para>
-    /// A failed question leaves the selection alone. An unanswerable "did they
-    /// leave?" is not a yes, and closing the pane somebody is using is the more
-    /// expensive way to be wrong.
-    /// </para>
+    /// The focus left both halves, so nothing is open any more; a failed check leaves
+    /// the selection alone.
     /// </summary>
+    /// <remarks>Focusout on the region, not blur, so row-to-pane moves clear nothing. Blazor's
+    /// <c>FocusEventArgs</c> has no <c>relatedTarget</c>, so the document is asked whether focus
+    /// landed elsewhere; focus landing nowhere (a closing date picker) is not leaving.</remarks>
     private async Task OnPaneFocusOutAsync()
     {
         if (State.SelectedRow is not { } openedRow) return;
@@ -6332,42 +5714,10 @@
         new("yearly", "Yearly")
     ];
 
-    /// <summary>Every other entry in view, by id and title. Its own row is left
-    /// out: an entry that waits on itself is a cycle of one, and while the model
-    /// names cycles rather than breaking them there is no reason to make this one
-    /// a click away.
-    /// <para>
-    /// Repository-authored rows are left out too, for the same reason no picker is
-    /// offered on one: with no id there is nothing an <c>after:</c> token could
-    /// name them by.
-    /// </para>
-    /// <para>
-    /// Done rows are left out too. A finished predecessor cannot block, so
-    /// offering one would let a reader write down a wait that TaskChain silently
-    /// drops the moment it resolves the chain — the picker would look like it
-    /// worked and the list row would look like it did not.
-    /// </para>
-    /// <para>
-    /// What is <em>not</em> left out is anything the list's own filters are
-    /// hiding: the candidates come from every row, not from the filtered ones. A
-    /// chain is a fact about the work, not about what the reader happens to be
-    /// looking at, and the repository, status, area and My Day filters are all
-    /// about the second. Reading one repository and finding that the entry it
-    /// waits on has become unnameable would make a true chain unwritable for no
-    /// reason the reader could see.
-    /// </para>
-    /// <para>
-    /// Which puts every entry in the product in one list, so the list is
-    /// sectioned by where each one is filed — its repository, falling back to the
-    /// bare area for an entry targeting nothing configured. The reader's own
-    /// repository leads, because the entry being edited is almost always waiting
-    /// on something beside it; then the rest of the
-    /// configured repositories in the order they were configured, so the
-    /// sections read in the same order as the repository switcher; then the plain
-    /// areas nobody configured; then the entries filed nowhere. A repository with
-    /// no candidate draws no heading at all — the sections come out of walking
-    /// the options, so an empty one never exists to be drawn.
-    /// </para></summary>
+    /// <summary>The entries <paramref name="row"/> can be made to wait for, as id and title under the
+    /// section each is filed in. Read from every row rather than the filtered ones. A row with no id is
+    /// left out, since no <c>after:</c> token could name it.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-dependency-picker-offers-every-other-open-entry</remarks>
     private IReadOnlyList<SelectorOption> DependencyOptions(EntryRow row)
     {
         var candidates = State.Rows
@@ -6392,25 +5742,18 @@
     /// <summary>What the dependency picker calls an entry's section. An entry
     /// filed nowhere is not left unsectioned: it would sit above the first heading
     /// with nothing saying what it was, so it gets the same word the area filter
-    /// uses for the same rows.
-    /// <para>
-    /// The repository is asked first and the area only stands in for it, because
-    /// the two are unrelated facts: the repository is the entry's <c>`repo:`</c>
-    /// targets and the area is the pile somebody filed it in, so an area spelled
-    /// like a configured repository is not that repository's work
-    /// (<c>TasksRepositoryScopeTests</c>). Reading the area as the repository
-    /// would put an imported entry under a heading it does not belong to, and
-    /// leave the entries that really do target that repository under another.
-    /// </para></summary>
+    /// uses for the same rows. The repository is asked first and the area only stands in
+    /// for it: an area spelled like a repository is not that repository's work.</summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#area</remarks>
     private const string UnfiledSection = "Unfiled";
 
     private string SectionOf(EntryRow row) =>
         State.RepositoryFor(row)?.Alias
         ?? (string.IsNullOrWhiteSpace(row.PreviewArea) ? UnfiledSection : row.PreviewArea!);
 
-    /// <summary>The section order, as the XML doc on <c>DependencyOptions</c>
-    /// spells it out. Only sections that actually have a candidate survive, and
-    /// "Unfiled" is last whether or not anything else came before it.</summary>
+    /// <summary>The sections <paramref name="candidates"/> fall in, in the order they are drawn.
+    /// Only a section with a candidate is named.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-dependency-picker-groups-entries-by-where-they-are-filed</remarks>
     private IReadOnlyList<string> DependencySections(IReadOnlyList<EntryRow> candidates)
     {
         var present = candidates.Select(SectionOf).ToHashSet(StringComparer.Ordinal);
@@ -6456,19 +5799,10 @@
     private string FormatDependencies(EntryRow row) =>
         string.Join(", ", State.ResolvedDependsOn(row).Select(DependencyLabel));
 
-    /// <summary>Why this entry cannot be followed up yet, or null when it can.
-    /// <para>
-    /// One method rather than a <c>Disabled</c> expression beside a
-    /// <c>DisabledReason</c> one, because the two would then be free to disagree —
-    /// a row disabled for a reason it does not give, or giving one while pressable.
-    /// The reason's presence <em>is</em> the refusal.
-    /// </para>
-    /// <para>
-    /// Both sentences are about the <c>after:</c> token the new entry would carry.
-    /// An unsaved entry has no id to be named by, and a finished one is a wait that
-    /// is already over — the follow-up would arrive unblocked, which is not what
-    /// the reader asked for by pressing this.
-    /// </para></summary>
+    /// <summary>Why this entry cannot be followed up yet, or null when it can: an unsaved
+    /// entry has no id for <c>after:</c> to name, and a finished one is no wait.</summary>
+    /// <remarks>The reason's presence is the refusal, so a separate <c>Disabled</c>
+    /// expression cannot disagree with it.</remarks>
     private static string? FollowUpReason(EntryRow row) =>
         !row.IsPersisted ? "Save this entry first — nothing can wait on an entry that is not there yet."
         : row.IsPreviewCompleted ? "This entry is completed, so there is nothing left to wait for."
@@ -6711,19 +6045,12 @@
     // --- Source and Type, and the narrow column's Filter menu -----------------
 
     /// <summary>
-    /// Where a task came from, and whose it is there. Nothing at all until two
-    /// sources have open work or one is pressed — see
-    /// <c>TasksDesktopState.SourceFilters</c> — so a backlog that never connected
-    /// anything keeps the bar it had. Every chip is drawn from a connector's
-    /// descriptor (ADR 0020 §3): a connector added later appears here with no change.
-    /// <para>
-    /// Pressable chips rather than a radiogroup, for the scopes' reason: each narrows
-    /// what the bar left in view, and pressing the pressed one widens again — so with
-    /// nothing pressed the list is already every source and there is no "All" chip.
-    /// Pressing another source lets go of the first, because a task comes from
-    /// exactly one. Drawn on the bar, or inside the Filter menu on a narrow column.
-    /// </para>
+    /// Where a task came from, and whose it is there; nothing until two sources have
+    /// open work or one is pressed (<c>TasksDesktopState.SourceFilters</c>). Each chip comes
+    /// from a connector's descriptor (local ADR 0020 §3). Pressing another source lets go of
+    /// the first; pressing the pressed one widens again, so there is no "All" chip.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-source-and-type-filters-offer-only-open-work</remarks>
     private RenderFragment? RenderSourceGroup()
     {
         if (State.SourceFilters.Count == 0) return null;
@@ -7813,15 +7140,9 @@
     /// <summary>
     /// Whether the bar takes the narrow column's shape: the column is narrow, or the
     /// Filter menu is open on it.
-    /// <para>
-    /// The second half is what keeps the menu under the reader. The column is mostly
-    /// narrow because an entry is open beside it, and a chip pressed in the menu can
-    /// filter that entry out of the list: the selection goes, the split closes, the
-    /// column widens past the step — and drawing the wide bar then would take the
-    /// open panel, and the chip with the focus in it, out of the DOM. So a wide
-    /// report waits while the menu is open, and lands when it closes.
-    /// </para>
     /// </summary>
+    /// <remarks>A chip pressed in the menu can close the split and widen the column; holding
+    /// the narrow shape while the menu is open keeps the focused chip in the DOM.</remarks>
     private bool ListNarrow => _listReportedNarrow || (_filterMenuOpen && FilterMenuOffered);
 
     /// <summary>The Filter menu has something to hold: at least one of Source and

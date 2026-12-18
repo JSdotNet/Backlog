@@ -153,6 +153,101 @@ The phone SHALL send a picture on a note as a JPEG at most 1600 pixels on its lo
 - **Then** the picture sent is a JPEG 1600 pixels on its longest side
 - **And** it names no location
 
+## Run capture now
+
+```meta
+type: requirements
+related: [.devbook/domain/capture/features.md#run-capture-now, .devbook/domain/capture/context.md#capture-sources]
+```
+
+> How much one run takes from each [target](context.md#capture-sources), and what
+> happens when a source fails. A site's feed can list every page it has, so
+> without a limit one press could fill the Inbox. A target's first look is the
+> first run that finds entries there and gets through them.
+
+### Requirement: The first look at a target delivers only its newest five entries
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.The_first_look_at_a_target_delivers_its_newest_entries_and_passes_over_the_rest, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_later_run_delivers_only_what_the_target_added_since, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Each_target_gets_its_own_first_look, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_target_that_gave_no_entries_has_not_had_its_first_look]
+```
+
+The first look at a target SHALL deliver at most its five newest entries, taken in the source's own order where it gives no dates, and pass the rest over for good.
+
+#### Scenario: The first look at a target delivers its newest entries and passes over the rest
+
+- **Given** a newly added website whose feed lists 8 entries
+- **When** the person presses Run capture now
+- **Then** the Inbox gets the 5 newest
+- **And** the website's line says it was a first look
+
+#### Scenario: A later run delivers only what the target added since
+
+- **Given** a first look passed over 3 of a website's 8 entries
+- **And** the feed has since added one entry
+- **When** the person presses Run capture now
+- **Then** the Inbox gets only the added entry
+
+#### Scenario: Each target gets its own first look
+
+- **Given** two newly added websites whose feeds list 8 entries each
+- **When** the person presses Run capture now
+- **Then** the Inbox gets 5 entries from each
+
+#### Scenario: A target that gave no entries has not had its first look
+
+- **Given** an earlier run found no feed on a website
+- **And** the website now has a feed of 8 entries
+- **When** the person presses Run capture now
+- **Then** the Inbox gets the 5 newest
+
+### Requirement: A later run takes at most twenty new entries from one target
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_run_takes_at_most_twenty_new_entries_from_one_target]
+```
+
+After a target's first look, a run SHALL deliver at most twenty of its new entries, newest first or in the source's own order where it gives no dates, and pass the rest over for good.
+
+#### Scenario: A run takes at most twenty new entries from one target
+
+- **Given** a website that had its first look and now lists 30 new entries
+- **When** the person presses Run capture now twice
+- **Then** the first run delivers the 20 newest
+- **And** its line says older ones were passed over
+- **And** the second delivers nothing
+
+### Requirement: A failing source does not stop the run
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_adapter_that_throws_does_not_fail_the_run, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_delivery_that_throws_is_that_sources_line_and_keeps_the_count_delivered_before_it, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_enabled_source_with_no_adapter_reports_zero_new_items_and_says_so]
+```
+
+A run SHALL go on past a source that fails or has no Source Adapter yet, say so on that source's own line, and still count what that source had delivered.
+
+#### Scenario: An adapter that throws does not fail the run
+
+- **Given** YouTube and website are on and the YouTube feed times out
+- **When** the person presses Run capture now
+- **Then** the YouTube line says the feed timed out
+- **And** the website still gets its own line
+
+#### Scenario: A delivery that throws is that sources line and keeps the count delivered before it
+
+- **Given** YouTube has 3 new videos and the second cannot be delivered
+- **When** the person presses Run capture now
+- **Then** the YouTube line reads 1 new item and the reason
+- **And** the next source is still run
+
+#### Scenario: An enabled source with no adapter reports zero new items and says so
+
+- **Given** a source is on that has no Source Adapter yet
+- **When** the person presses Run capture now
+- **Then** its line says no adapter is available yet
+- **And** it counts no new items
+
 ## Event page monitor
 
 ```meta
@@ -355,6 +450,22 @@ An import SHALL add only the manifest items whose tool and external id, or else 
 - **Given** a Microsoft To Do manifest of 30 items was imported
 - **When** the person imports a manifest holding those 30 items and 12 more
 - **Then** the line reads "Import (microsoft-todo): 12 new items · 30 already known."
+
+### Requirement: An import is taken whole
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_import_is_taken_whole_however_many_items_it_holds]
+```
+
+One import SHALL add every readable manifest item that no earlier import brought in, however many there are.
+
+#### Scenario: An import is taken whole however many items it holds
+
+- **Given** a manifest of 30 readable items, none imported before
+- **When** the person imports it
+- **Then** the Inbox gets all 30
+- **And** the line says "30 new items · 0 already known"
 
 ### Requirement: An unreadable item is skipped and named
 

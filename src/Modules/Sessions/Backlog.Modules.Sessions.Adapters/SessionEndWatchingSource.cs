@@ -7,26 +7,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// The session list as every consumer reads it, watched for a session that ends, which
-/// closes its notifications with <see cref="SessionNotificationSubjects.SessionEndedReason"/>.
-/// A session ends here when the last reading had it open in the Claude desktop app
-/// (<see cref="AgentSession.Archived"/> false) and this one finds it:
-/// <list type="bullet">
-/// <item><b>archived</b> — <see cref="AgentSession.Archived"/> true; or</item>
-/// <item><b>deleted</b> — read off this machine with no desktop record at all, in two
-/// readings in a row that could read every folder. One reading is not enough: a desktop
-/// record being rewritten reads as no record for a moment, and closing a question for
-/// good over that would be closing it on a running session.</item>
-/// </list>
-/// <para>
-/// A session is never called ended for being missing from a reading: a capped or horizon
-/// reading leaves sessions out on purpose. And only a session this process saw open can
-/// end here; one archived while the app was closed, or before anything read it, is the
-/// startup probe's to catch. The desktop app's archive flag is local to this machine and
-/// never syncs, so the owner instance — the desktop that published — is the one that
-/// reads it.
-/// </para>
+/// The session list as every consumer reads it, closing a session's notifications when it
+/// ends: the last reading had it open in the Claude desktop app and this one finds it
+/// archived, or it has no desktop record in two full readings in a row, since a record
+/// being rewritten reads as none for a moment. Missing from a reading is no end: capped
+/// readings leave sessions out. The startup probe catches one archived before this process
+/// saw it open.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 internal sealed partial class SessionEndWatchingSource(
     IAgentSessionSource inner,
     Func<INotifications?> notifications,

@@ -5,24 +5,10 @@ namespace Backlog.Mobile.UI.AppUpdate;
 /// it was published to, as <c>owner/repository</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The repository is compiled in, the way the sync address is: release-all.yml
-/// passes <c>-p:BacklogUpdateRepository=</c> to the head's publish, and the head turns
-/// it into a constant. Every other build leaves it empty — <c>build/Install-AndroidApp.ps1</c>
-/// and a debug deploy alike — and an empty channel is the one and only sign of a build
-/// that cannot update itself. Never the version number: a developer can build any.
-/// </para>
-/// <para>
-/// That is not caution for its own sake. Those builds are signed with the developer
-/// keystore, and Android refuses an update signed with a different key than the
-/// installed app, so a release APK could never replace one.
-/// </para>
-/// <para>
-/// The value is not validated here. The <c>GenerateUpdateChannelBuildDefaults</c> target
-/// in <c>Backlog.Mobile.csproj</c> fails the build on anything that is not
-/// <c>owner/repository</c>, which is the only way a value reaches this type in the app;
-/// one check in one place, where a bad value costs a build rather than a launch.
-/// </para>
+/// <c>null</c> or empty is the one sign of a build that cannot update itself; never the
+/// version number. The value is not validated here: the build target in
+/// <c>Backlog.Mobile.csproj</c> already fails on anything that is not <c>owner/repository</c>.
+/// Decision: .devbook/arc42/07-deployment-view.md#installation-and-updates-mobile
 /// </remarks>
 public sealed class ApkUpdateChannel(string? repository)
 {

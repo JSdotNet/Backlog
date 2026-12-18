@@ -2,15 +2,9 @@
 namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// What one act run across several items did: the items it changed, and the
-/// ones it could not, each with the reason.
-/// <para>
-/// Two lists rather than a <see cref="Result"/>, because a batch has no single
-/// answer. Each item is its own command and its own save, so a refusal on the
-/// third item neither stops the fourth nor undoes the first two — there is no
-/// transaction over N saves, and pretending otherwise would be worse than
-/// reporting the truth (guideline 0004).
-/// </para>
+/// What one act run across several items did: the items it changed, and the ones it could not, each with the
+/// reason. Two lists rather than a <see cref="Result"/>: each item is its own command and save, with no
+/// transaction over them (guideline 0004; .devbook/domain/inbox/requirements.md#requirement-each-item-is-decided-by-its-own-act).
 /// </summary>
 /// <param name="Changed">The items the command accepted, in the order asked.</param>
 /// <param name="Failed">The items it refused, in the order asked.</param>
@@ -41,35 +35,25 @@ public sealed record InboxBatchRouteRequestDto(
     string PlanTag);
 
 /// <summary>
-/// What Work's side made of a batch, item by item. The items the adapter could
-/// not put into the batch's document — notes that would split it, a repository
-/// the workspace does not know — are left out and named in
-/// <paramref name="Refused"/> with the reason; the rest were imported together.
+/// What Work's side made of a batch, item by item; items the adapter could not put into the document are left
+/// out and named in <paramref name="Refused"/>, the rest imported together.
 /// </summary>
-/// <param name="Routed">The items imported, in the order of the request, each
-/// with only its own task ids in the order of its repositories.</param>
-/// <param name="Refused">The items left out of the document, or whose entries
-/// did not all come back, each with its reason, in the order of the request.</param>
-/// <param name="DocumentRefused">Work's own refusal of the document, when it
-/// gave one. Tasks takes a document whole or not at all, so
-/// <paramref name="Routed"/> is then empty and nothing sent was written. Null
-/// when the import went through, or when no item was left to send.</param>
+/// <param name="Routed">The items imported, in the order of the request, each with only its own task ids in the order of its repositories.</param>
+/// <param name="Refused">The items left out of the document, or whose entries did not all come back, each with its reason, in the order of the request.</param>
+/// <param name="DocumentRefused">Work's own refusal of the whole document, when it gave one (<paramref name="Routed"/> is then empty);
+/// null when the import went through, or when no item was left to send.</param>
 public sealed record InboxBatchTargetResultDto(
     IReadOnlyList<InboxRoutedDto> Routed,
     IReadOnlyList<InboxBatchFailureDto> Refused,
     Error? DocumentRefused = null);
 
 /// <summary>
-/// What routing a batch did. Unlike the other acts across a selection it is one
-/// import rather than one command per item, so it has a whole-batch outcome:
-/// every routable item went, each with only its own entries, or none did and
-/// each is named in <paramref name="Failed"/> with the reason the batch was
-/// refused. Items refused before the import — gone, already routed, archived —
-/// are named there either way.
+/// What routing a batch did: one import, so every routable item went or none did
+/// (.devbook/domain/inbox/requirements.md#requirement-a-refused-batch-routes-nothing). Items refused before
+/// the import — gone, already routed, archived — are named in <paramref name="Failed"/> either way.
 /// </summary>
 /// <param name="PlanTag">The tag the batch's entries share, sigil included.</param>
-/// <param name="Routed">The items routed, in the order asked, each with its own
-/// task ids.</param>
+/// <param name="Routed">The items routed, in the order asked, each with its own task ids.</param>
 /// <param name="Failed">The items not routed, in the order asked.</param>
 public sealed record InboxBatchRoutedDto(
     string PlanTag,

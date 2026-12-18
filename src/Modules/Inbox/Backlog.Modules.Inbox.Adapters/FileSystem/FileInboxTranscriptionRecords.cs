@@ -4,17 +4,10 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// The recordings this desktop transcribed (local ADR 0049 §1, §6), as one JSON file beside
-/// the inbox's files: <c>transcriptions.json</c> in the workspace's inbox folder, read per
-/// call so a moved workspace takes it along with the notes it describes. The failed
-/// attempts sit beside it in <c>transcription-failures.json</c>, a file of their own so a
-/// failure record that cannot be read never stands in the way of the done records.
-/// <para>
-/// Small by design — one entry per recording, a few kilobytes of text each — so the whole
-/// file is read and rewritten on each save, under a lock, through a temporary file so a
-/// crash mid-write cannot leave half a file. A file that cannot be read is treated as empty
-/// for a lookup, and a save then refuses rather than overwrite records it could not read.
-/// </para>
+/// The recordings this desktop transcribed (local ADR 0049 §1, §6), as <c>transcriptions.json</c> in the workspace's
+/// inbox folder, read per call so a moved workspace takes it along; failed attempts in <c>transcription-failures.json</c>,
+/// so an unreadable failure record never blocks the done records. Read and rewritten whole on each save, under a lock,
+/// through a temporary file; an unreadable file is empty for a lookup, and a save then refuses rather than overwrite it.
 /// </summary>
 // Not on JsonFileStore<T>: asynchronous, under a folder that can move, and written through a temporary file and a move.
 public sealed class FileInboxTranscriptionRecords(Func<string> inboxDirectory) : IInboxTranscriptionRecords

@@ -46,16 +46,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Inbox.Extensions;
 
 /// <summary>
-/// The module's composition root. A host calls this once and gets every use
-/// case the Inbox context offers; it never registers a handler itself, and
-/// never sees the aggregate.
-/// <para>
-/// Three things are deliberately not registered here. The two repository ports
-/// (<see cref="IInboxItemRepository"/>, <see cref="IInboxOrganizerRepository"/>)
-/// are internal ports whose adapter is the host's decision, as Work's is. The
-/// outward <see cref="IInboxBacklogTarget"/> is answered by an adapter that sees
-/// another context, which only a host may compose.
-/// </para>
+/// The module's composition root: a host calls this once and gets every Inbox use case. The repository ports
+/// (<see cref="IInboxItemRepository"/>, <see cref="IInboxOrganizerRepository"/>) and the outward
+/// <see cref="IInboxBacklogTarget"/> are not registered here: their adapters are the host's to compose.
 /// </summary>
 public static class InboxModuleRegistration
 {

@@ -4,28 +4,13 @@ using Backlog.Modules.Devbook.Adapters.FileSystem;
 namespace Backlog.Modules.Devbook.Adapters.Roslyn;
 
 /// <summary>
-/// Reads the Code level of a C4 component from its C# source, on demand (local
-/// ADR 0046 §3).
+/// Reads the Code level of a C4 component from its C# source, on demand, from
+/// syntax trees only (local ADR 0046 §3); <see cref="CSharpSyntaxModelBuilder"/>
+/// says what that answers. <c>bin/</c> and <c>obj/</c> are skipped at any depth.
 /// <para>
-/// Every <c>*.cs</c> under the folder is parsed with
-/// <c>CSharpSyntaxTree.ParseText</c> and nothing more: no compilation, no
-/// project file, no restore, so a branch snapshot or a repository the app never
-/// builds reads the same as the clone it does. What only a semantic model could
-/// answer — a member's resolved type, which overload a call binds to — is not
-/// in the result; <see cref="CSharpSyntaxModelBuilder"/> says what is.
-/// </para>
-/// <para>
-/// <c>bin/</c> and <c>obj/</c> are skipped at any depth: what a build generates
-/// there is not the component's code, and walking them would cost more than the
-/// source does.
-/// </para>
-/// <para>
-/// A read is remembered per folder while every file in it keeps its path, size
-/// and modification time — the stamp <see cref="DevbookFileCache{T}"/> trusts
-/// for one file, taken over the folder. Re-opening the Code view of an unchanged
-/// component costs one directory walk; a file added, edited or removed is a new
-/// parse of the folder. The stamp is taken before the parse, so a write landing
-/// during one is a re-parse on the next ask rather than a stale answer.
+/// A read is remembered per folder while every file keeps its path, size and
+/// modification time (<see cref="DevbookFileCache{T}"/>'s stamp, over the folder). The
+/// stamp is taken before the parse, so a write during one re-parses on the next ask.
 /// </para>
 /// </summary>
 public sealed class CSharpCodeReader

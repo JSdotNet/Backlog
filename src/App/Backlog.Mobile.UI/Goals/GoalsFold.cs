@@ -3,18 +3,15 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Goals;
 
 /// <summary>
-/// One Goals document as the phone last heard of it — a goal, an impediment or the
-/// stand-up context — kept whole as the desktop wrote it, with the stamps it is ordered by.
-/// The phone reads these and owns none of them (local ADR 0035 §8).
+/// One Goals document as the phone last heard of it, kept whole as the desktop wrote it, with
+/// the stamps it is ordered by. Read-only on the phone (local ADR 0035 §8).
 /// </summary>
 /// <param name="Kind">The document's kind token: <see cref="GoalsFold.GoalType"/>,
 /// <see cref="GoalsFold.ImpedimentType"/>, <see cref="GoalsFold.StandUpContextType"/>
 /// or <see cref="GoalsFold.ImpedimentEditType"/>.</param>
 /// <param name="UpdatedAt">The document's own last-write-wins stamp.</param>
-/// <param name="DeletedAt">Set on a tombstone, which is kept hidden so an older copy
-/// arriving later cannot bring the document back.</param>
-/// <param name="ServerTimestamp">The replica's ordering stamp, which breaks a tie between
-/// two copies with the same <paramref name="UpdatedAt"/>.</param>
+/// <param name="DeletedAt">Set on a tombstone, kept hidden so an older copy cannot bring it back.</param>
+/// <param name="ServerTimestamp">The replica's stamp, breaking a tie on <paramref name="UpdatedAt"/>.</param>
 /// <param name="Content">The document's text, verbatim.</param>
 public sealed record GoalsViewRow(
     Guid Id,

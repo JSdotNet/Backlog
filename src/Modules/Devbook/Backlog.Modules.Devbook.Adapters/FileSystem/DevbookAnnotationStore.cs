@@ -12,41 +12,12 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// Keeps a person's remarks on Devbook chapters as one JSON file per
 /// repository, in <c>devbook-annotations</c> under the storage folder.
 /// <para>
-/// Under the storage folder rather than beside the per-user settings because a
-/// remark is the person's data on the same terms as their backlog: it belongs
-/// to the workspace, moves with it (the folder is one of
-/// <see cref="WorkspaceSettingsStore.OwnedRootFolders"/>), and is what a second
-/// device wants a copy of. It is deliberately not a table in <c>backlog.db</c>:
-/// that file has three owners already and a remark on a repository's chapter is
-/// Devbook's, not Work's. And it is deliberately not the devbook database, which
-/// local ADRs 0004 and 0015 make a generated build output rebuilt whole from the
-/// Markdown — a remark kept there would be lost on the next build and could
-/// never leave the machine.
-/// </para>
-/// <para>
-/// One file per repository rather than one for everything, so that the file a
-/// person opens to see what they wrote about one repository is that
-/// repository's and nobody else's; the name is the alias made safe for a path
-/// with a digest beside it, the same folding the caches use. The file is meant
-/// to be read: camelCase, indented, tombstones kept until replication has
-/// carried them and then kept anyway, because the store has no way to know
-/// when every device has seen one and the file is small.
-/// </para>
-/// <para>
-/// Everything is held in memory once read, under one lock, and every write
-/// rewrites the one repository file it touched. A file that cannot be read is
-/// treated as empty rather than fatal: a corrupt remark file must never stop a
-/// chapter from opening, and the fallback matches what every other settings
-/// store here does.
-/// </para>
-/// <para>
-/// A relabelled repository takes its remarks along (local ADR 0060 §3;
-/// <see cref="IRepositoryAliasKeyedStore"/>): each keeps its id, takes the new alias
-/// and a fresh stamp, so the push carries it and the merge by id and stamp (ADR 0011)
-/// replaces the old copy everywhere else. A remark is held under one alias only, so a
-/// copy that arrives under another moves between the files rather than doubling.
+/// Readable on purpose: camelCase, indented, tombstones kept, since the store cannot know
+/// when every device has seen one. Held in memory under one lock; each write rewrites the
+/// one file it touched, and an unreadable file reads as empty so a chapter still opens.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0011</remarks>
 // Not on JsonFileStore<T>: one file per repository under a root that can move, not one document at one path.
 public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositoryAliasKeyedStore, IJournalledDocumentStore
 {
@@ -80,17 +51,11 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
     private Dictionary<string, RepositoryFile> _files = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <param name="rootDirectory">Where the storage folder is right now — asked
-    /// on every call rather than fixed, so a backlog moved from Settings takes
-    /// its remarks along the way the inbox repository follows the same
-    /// pointer.</param>
-    /// <param name="time">Stamps the writes a panel makes. Replication's writes
-    /// carry their own stamps and never touch it.</param>
-    /// <param name="folders">Where this machine has each devbook folder
-    /// pointed, so a chapter path can be canonicalized — see
-    /// <see cref="Canonical"/>. Optional, and absent it degrades to the
-    /// conventional folders rather than failing: a harness or a test with no
-    /// repository registry still files its remarks under a stable name.</param>
+    /// <param name="rootDirectory">Where the storage folder is right now — asked on every
+    /// call, so a backlog moved from Settings takes its remarks along.</param>
+    /// <param name="time">Stamps the writes a panel makes; replication's writes carry their own.</param>
+    /// <param name="folders">Where this machine points each devbook folder, so a chapter path
+    /// can be canonicalized (<see cref="Canonical"/>); absent, the conventional folders.</param>
     /// <param name="journal">Where each remark's prior document is recorded before its
     /// file is written (local ADR 0071 §2). None composed, nothing is journalled.</param>
     public DevbookAnnotationStore(
@@ -219,16 +184,8 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// <summary>
     /// The stamp a local change lands with: now, unless the copy being changed
     /// already carries a later one — then one tick past it.
-    /// <para>
-    /// The replica keeps whichever copy is stamped later, and stamps come from
-    /// each device's own clock. A copy that arrived from a machine whose clock
-    /// runs ahead is stamped in this machine's future; an edit of it stamped
-    /// "now" here would compare older than the copy it edits, be refused as
-    /// stale, and be lost with nothing said. A change made here is by
-    /// definition later than the copy it was made to, so its stamp says so
-    /// whatever the clocks think.
-    /// </para>
     /// </summary>
+    /// <remarks>Invariant: .devbook/domain/devbook/domain.invariants.md#invariant-each-change-stamps-the-remark-later-than-the-copy-it-changed</remarks>
     private DateTimeOffset Stamp(DevbookAnnotation annotation)
     {
         return DevbookAnnotationRules.ChangeStampsLater.Apply(_time.GetUtcNow(), annotation.UpdatedAt, static (now, held) =>
@@ -261,15 +218,8 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
     /// <summary>
     /// Writes a document as replication hands it over — with its chapter path put
-    /// into canonical form on the way in.
-    /// <para>
-    /// This is what makes the key self-healing, and why nothing has to be pushed
-    /// to fix a device that once wrote the old spelling. A remark filed under a
-    /// relocated folder's path on some other machine arrives here, is filed under
-    /// the name every device knows the chapter by, and is found by the panel that
-    /// asks for it — without a stamp being touched anywhere, so the merge rules
-    /// see exactly what they would have seen.
-    /// </para>
+    /// into canonical form on the way in, so a remark filed under another machine's
+    /// relocated folder is found here without a stamp being touched.
     /// </summary>
     public void Apply(DevbookAnnotation replicated)
     {
@@ -376,17 +326,12 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
     /// <summary>
     /// Moves each named repository's remarks to its new alias, the whole mapping at
-    /// once: every source's remarks are taken out before any is placed, so a swap never
-    /// runs one move into the other. Tombstones move too, so no device keeps a live
-    /// copy under the old alias.
-    /// <para>
-    /// Ids are unique across repositories, so another file holds the same remark only
-    /// when a copy already arrived under another alias. An
-    /// <see cref="AliasMoveOrigin.Edit"/> stamps the moved remark now and leaves such a
-    /// copy in place; a <see cref="AliasMoveOrigin.Backstop"/> keeps the moved remark's
-    /// stamp and keeps whichever copy is later, as the replica merge would.
-    /// </para>
+    /// once, so a swap never runs one move into the other; tombstones move too.
+    /// An <see cref="AliasMoveOrigin.Edit"/> stamps the moved remark now and leaves a copy
+    /// already under another alias in place; a <see cref="AliasMoveOrigin.Backstop"/> keeps
+    /// the stamp and keeps the later copy, as the replica merge would.
     /// </summary>
+    /// <remarks>Decision: local ADR 0060 §3</remarks>
     Task<bool> IRepositoryAliasKeyedStore.MoveAliasesAsync(
         IReadOnlyDictionary<string, string> oldToNew,
         AliasMoveOrigin origin,
@@ -740,16 +685,8 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// The one name a chapter has on every device, for the repository this remark
     /// belongs to.
     /// <para>
-    /// <see cref="DevbookChapterKey.Canonical"/> itself is total — a chapter path
-    /// it cannot place still comes back a chapter path rather than an exception,
-    /// because refusing to file the remark would be the worse answer, and with no
-    /// folder source composed it degrades to the conventional folders. What is
-    /// <em>not</em> promised here is the folder source: asking it for the
-    /// repository's folders is a call through a port, and an adapter that throws
-    /// throws through this. The composed adapter reads settings already in memory
-    /// and does not, so this is a note about the boundary rather than a swallowed
-    /// failure — catching here would hide a broken adapter behind silently
-    /// mis-keyed remarks.
+    /// <see cref="DevbookChapterKey.Canonical"/> never throws; the folder source port may, and
+    /// is not caught, so a broken adapter shows rather than silently mis-keying remarks.
     /// </para>
     /// </summary>
     private string Canonical(string alias, string? chapterPath)
@@ -796,24 +733,9 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// <summary>Reads every repository file under the current root, once, and
     /// again whenever the root has moved since. Must be called under the lock.
     /// <para>
-    /// This is also where remarks written before the chapter key was pinned get
-    /// their canonical name, and reading is all that happens: nothing is written
-    /// back from here. Rewriting every repository file at startup would be the
-    /// destructive automatic migration
-    /// <c>.devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md</c>
-    /// rules out, and it would buy nothing, because the in-memory form is the one
-    /// every reader sees from the moment this returns.
-    /// </para>
-    /// <para>
-    /// The canonical names do reach the disk, and it is worth being plain about
-    /// when: <see cref="Save"/> serializes a repository's whole file, so the first
-    /// ordinary write to that repository — any remark added, edited, resolved or
-    /// deleted — persists every canonicalized path in it, not just the row that
-    /// was written. That is intended. It is the same rewrite this store has always
-    /// done on every write, carrying names that were already settled in memory,
-    /// rather than a migration pass dressed up as a save. No stamp is touched
-    /// either way, so nothing crosses the push watermark and no device is handed a
-    /// migration to merge.
+    /// Chapter paths are canonicalized in memory only and reach disk with the next ordinary
+    /// <see cref="Save"/> of that file, no stamp touched: a startup rewrite would be the
+    /// automatic migration .devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md rules out.
     /// </para></summary>
     private void Load()
     {

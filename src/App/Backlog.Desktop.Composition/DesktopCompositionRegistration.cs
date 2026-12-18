@@ -99,30 +99,15 @@ using Backlog.Modules.Work.Adapters.GitHub;
 namespace Backlog.Desktop.Composition;
 
 /// <summary>
-/// The one copy of what the MAUI desktop head and the desktop web harness
-/// compose.
-/// <para>
-/// Each head calls <see cref="AddDesktopComposition"/> once, with
-/// <see cref="DesktopCompositionOptions"/> for what it does differently, and
-/// registers only what is its own beside the call: the MAUI head its WebView, MCP
-/// listener, update service and debug tooling; the harness its Razor components,
-/// MCP HTTP transport and local-development stand-ins. The web harness is started
-/// by a test and the MAUI head cannot be, so sharing this is what puts the MAUI
-/// head's registrations in front of provider validation at all.
-/// </para>
-/// <para>
-/// The Devbook is here too since issue #738: the adapters behind its ports — the
-/// snapshot cache, the database refresher, the folder source, both retrieval tiers
-/// and the annotation store — and then <c>AddDevbookModule</c> for the module's own
-/// stores and screens, with the Copilot launcher and the window's lifetime the heads
-/// already hand in.
-/// </para>
-/// <para>
-/// Nothing in here asks which head it is running in. Whatever differs arrives
-/// through the options, so a branch on the environment would be a second
-/// composition that only one head's test ever starts.
-/// </para>
+/// The one copy of what the MAUI desktop head and the desktop web harness compose,
+/// Devbook adapters and module included. Each head calls <see cref="AddDesktopComposition"/>
+/// once, with <see cref="DesktopCompositionOptions"/> for what it does differently, and
+/// registers only what is its own beside the call.
 /// </summary>
+/// <remarks>
+/// Shared so a test starting the web harness puts the MAUI head's registrations in front of
+/// provider validation; nothing asks which head it runs in. Decision: local ADR 0067.
+/// </remarks>
 public static partial class DesktopCompositionRegistration
 {
     public static IServiceCollection AddDesktopComposition(this IServiceCollection services, DesktopCompositionOptions options)
@@ -333,7 +318,7 @@ public static partial class DesktopCompositionRegistration
 
         // Half of a repository's configuration is workspace data and follows the
         // backlog folder: the root is read per call, and moving the workspace
-        // re-reads the registry instead of leaving the old one's repositories on
+        // re-reads the registry instead of leaving the previous one's repositories on
         // screen.
         services.AddSingleton(sp =>
         {
@@ -954,16 +939,12 @@ public static partial class DesktopCompositionRegistration
     }
 
     /// <summary>
-    /// Starts the repository alias follower on the thread pool and returns at once: a
-    /// head calls it beside the notifications startup pass. The follower logs and passes
-    /// over a store that fails; anything else that ends the start is logged here, since
-    /// nobody awaits it.
-    /// <para>
-    /// <paramref name="stopping"/> is the host's stopping token where the head has one, so a
-    /// start still running at shutdown stops rather than reading a disposed container. The
-    /// returned task never faults; it is returned so a test can wait for the start.
-    /// </para>
+    /// Starts the repository alias follower on the thread pool and returns at once, beside
+    /// the notifications startup pass. A failure that ends the start is logged here, since
+    /// nobody awaits it; the returned task never faults and is returned so a test can wait.
     /// </summary>
+    /// <param name="stopping">The host's stopping token where the head has one, so a start
+    /// still running at shutdown stops rather than reading a disposed container.</param>
     public static Task StartRepositoryAliasFollower(this IServiceProvider services, CancellationToken stopping = default)
     {
         ArgumentNullException.ThrowIfNull(services);

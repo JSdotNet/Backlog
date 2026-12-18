@@ -14,17 +14,11 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// tick what it is doing and its limits, and the answer carries the pause, resume or stop
 /// the person last set on it and the work waiting for it.
 /// <para>
-/// A dispatcher's answer also carries the room the app measured against its limits (ADR
-/// 0051 §4 and its Amends of ADR 0038 §4): the Manager reads its room from the answer rather
-/// than measuring it. The reading and the requests waiting are kept with the check-in, so
-/// the loop's row reads Holding from what the app measured.
-/// </para>
-/// <para>
-/// Its own group (<see cref="SessionsMcpTools.Loops"/>) behind <c>sessions</c>, as the ADR's
-/// §6 puts every part of it. The tool never stops a session: it says what the person asked,
-/// and the loop obeys.
+/// A dispatcher's answer also carries the room the app measured (local ADR 0051 §4). The
+/// tool never stops a session: it says what the person asked, and the loop obeys.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#loop-check-in</remarks>
 /// <param name="register">This machine's Loop Register.</param>
 /// <param name="clock">What "now" is; optional so a test can pin it.</param>
 /// <param name="requests">The session request queue, counted for a dispatcher's waiting
@@ -33,9 +27,9 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// dispatcher's waiting work; null where the host composed no relay.</param>
 /// <param name="capacity">Measures a dispatcher's room; null where the host measures none,
 /// and then the answer carries no capacity and the loop's own word decides Holding.</param>
-/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6):
-/// a dispatcher's answer carries them, a request they hold is no waiting work, and the kill
-/// switch answers <c>stop</c>; null where the host reads none, and then nothing is held.</param>
+/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6),
+/// carried on a dispatcher's answer; null where the host reads none, and then nothing is
+/// held.</param>
 [McpServerToolType]
 public sealed class LoopTools(
     ILoopRegister register,
@@ -276,8 +270,8 @@ public sealed class LoopTools(
 /// <param name="Capacity">The room the app measured for a dispatcher against its limits
 /// (local ADR 0051 §4); null for the Brain tender and where the host measures none.</param>
 /// <param name="Limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6), for
-/// a dispatcher and a project manager — a project manager's paused repositories holding its own
-/// alone; null for the Brain tender and where the host reads none.</param>
+/// a dispatcher and a project manager; null for the Brain tender and where the host reads
+/// none.</param>
 /// <param name="Repository">The repository a project manager checked in for; null for the other kinds.</param>
 public sealed record LoopCheckInPayload(
     string SessionId,

@@ -20,33 +20,15 @@ public sealed record SequencerWaitOptions(TimeSpan MaxWait, TimeSpan Poll, TimeS
 }
 
 /// <summary>
-/// Backlog's answer to devbook's <c>delivery.sequencer@1</c> (local ADR 0081): it answers each
-/// repository's configuration, pins what a run starts with, takes every edge, and holds every
-/// gate. The MCP tools are a thin door onto it.
-/// <para>
-/// Nothing here writes an autonomy level: the record is read, and a run's level can only fall.
-/// </para>
-/// <para>
-/// The gates (§5): Personal Validation and <c>approval</c> take the person's answer on the run's
-/// record; a notification <c>inform</c> is sent as the run passes it; an <c>ask</c> becomes a
-/// waiting question; a fact gate holds until its fact clears, and at its <c>timeout</c> parks the
-/// run and asks the person whether to continue anyway. A parked run whose fact clears — or whose
-/// person says continue — is resumed by a queued session request (§6).
-/// </para>
-/// <para>
-/// A project manager first (local ADR 0080 §3): while one is checked in for the run's repository,
-/// a decision gate the run reaches is held for one of its ticks — no <c>ask</c> question goes out
-/// and no stand-in is asked — and the project manager may decide it through <c>decide_gate</c>,
-/// delegated, only when the run carries the person's queue approval. The person's own answer
-/// still wins whenever it comes.
-/// </para>
-/// <para>
-/// The limits that stop a repository's factory (§7), at an effective Factory or Dark only — below
-/// it the person drives every run: <c>start_run</c> refuses while the repository's open pull
-/// requests are at their limit, and a run that reports <c>blocked</c> pauses the repository once
-/// its runs have failed as many times in a row as the limit, until the person resumes it.
-/// </para>
+/// Backlog's answer to devbook's <c>delivery.sequencer@1</c>: it answers each repository's
+/// configuration, pins what a run starts with, takes every edge, and holds every gate. The MCP
+/// tools are a thin door onto it. Nothing here writes an autonomy level: a run's level can only
+/// fall.
 /// </summary>
+/// <remarks>
+/// Rule: local ADR 0081 §4 to §7 for the gates, the resumes and the limits; local ADR 0080 §3
+/// for the project manager's hold on a decision gate.
+/// </remarks>
 public sealed class FactorySequencing(
     IFactoryConfigurations configurations,
     IFactoryAutonomy autonomy,
@@ -116,12 +98,8 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// <c>get_configuration</c>: the repository's committed <c>.devbook/factory.json</c> at
-    /// <paramref name="commit"/> — or at the tip Backlog reads when none is named — as the file
-    /// holds it, with <c>configuration</c> its path, <c>version</c> the commit, and the person's
-    /// autonomy level merged into the file's <c>autonomy</c>. <c>{ none: true }</c> where that
-    /// commit holds no file, and where Backlog cannot read the commit at all — devbook's
-    /// sequencer reads both as none — on which the run follows the built-in order. Read-only: no
-    /// level changes here.
+    /// <paramref name="commit"/>, with the person's level merged into its <c>autonomy</c>;
+    /// <c>{ none: true }</c> where that commit holds no file or cannot be read. Read-only (local ADR 0081 §4).
     /// </summary>
     /// <param name="repositoryAlias">The repository's registry alias.</param>
     /// <param name="commit">The commit to read the file at, or null for the tip.</param>
@@ -226,28 +204,22 @@ public sealed class FactorySequencing(
     private sealed record PinnableFile(string Text, string Commit);
 
     /// <summary>
-    /// <c>start_run</c>'s sequencing half: pins the configuration file's text at
-    /// <paramref name="version"/>, the commit, the target branch, the entry and the effective
-    /// level — the lower of the repository's level and the ceiling the worktree commits — and
-    /// answers the pinned facts with the first step. A run already pinned answers what it pinned,
-    /// so a resumed session reattaches. The limits a start checks are the ones the file commits.
+    /// <c>start_run</c>'s sequencing half: pins the file's text at <paramref name="version"/>, the
+    /// target branch, the entry and the effective level (local ADR 0081 §1 and §3), and answers the
+    /// pinned facts with the first step. A run already pinned answers what it pinned.
     /// </summary>
     /// <param name="worktree">The worktree the run works in.</param>
     /// <param name="runId">The run id the surface's <c>start_run</c> answered.</param>
     /// <param name="repository">The repository, as <c>owner/name</c>.</param>
     /// <param name="repositoryAlias">The repository's registry alias.</param>
-    /// <param name="flow">The run's flow, <c>flow-code</c> or <c>flow-spec</c>, which with
-    /// Scope's kind picks the lane; anything else leaves the kind alone to pick it.</param>
-    /// <param name="configuration">The <c>configuration</c> <c>get_configuration</c> answered:
-    /// the file's path.</param>
-    /// <param name="version">The <c>version</c> <c>get_configuration</c> answered: the commit
-    /// to pin; null pins the tip Backlog reads now.</param>
+    /// <param name="flow"><c>flow-code</c> or <c>flow-spec</c>, which with Scope's kind picks the lane; any other leaves it to the kind.</param>
+    /// <param name="configuration">The file's path, as <c>get_configuration</c> answered.</param>
+    /// <param name="version">The commit to pin, as <c>get_configuration</c> answered; null pins the tip.</param>
     /// <param name="entryId">The Backlog entry the run works, or null.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <exception cref="SequencerRefusal"><paramref name="configuration"/> is not the file's
-    /// path; that commit holds no file Backlog can read, or one the checker refuses; the
-    /// repository is paused; or at an effective Factory or Dark its open pull requests are at the
-    /// file's limit or could not be counted.</exception>
+    /// <exception cref="SequencerRefusal">The path is not the file's; the commit holds no file Backlog
+    /// can read, or one the checker refuses; the repository is paused; or the open pull requests limit
+    /// holds (local ADR 0081 §7).</exception>
     public async Task<JsonObject> StartAsync(
         string worktree,
         string runId,
@@ -525,7 +497,7 @@ public sealed class FactorySequencing(
     /// desktop, or — at an effective Factory or Dark — the stand-in's. Answers
     /// <c>{ decision, note, choice, followUpEntryId, by }</c>, or <c>{ pending: true }</c> when
     /// nothing answered yet, on which the runner calls again. The <c>pause</c> gate answers
-    /// <c>{ cleared: true }</c> once the repository is no longer paused.
+    /// <c>{ cleared: true }</c> once the repository is not paused any more.
     /// </summary>
     public async Task<JsonObject> WaitGateAsync(string runId, string gate, CancellationToken cancellationToken = default)
     {
@@ -1326,7 +1298,7 @@ public sealed class FactorySequencing(
     /// <c>decide_gate</c> on the <c>pause</c> gate: <c>approve</c> lifts a failures in a row
     /// pause, as the person's Resume on the Factory map does, and tells them so; a red target's
     /// pause lifts only once the target is green, so it — and any other decision — answers
-    /// <c>held</c> with the reason. A repository no longer paused answers <c>cleared</c>.
+    /// <c>held</c> with the reason. A repository not paused any more answers <c>cleared</c>.
     /// </summary>
     private async Task<JsonObject> DecidePauseAsync(string runId, string decision, string? note, CancellationToken cancellationToken)
     {

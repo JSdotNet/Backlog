@@ -20,20 +20,13 @@ public sealed class SequencerRefusal(string code, string message) : InvalidOpera
 }
 
 /// <summary>
-/// Walks a run through its pinned configuration (devbook's engine contract, <b>The
-/// Sequencer</b>), giving the answers devbook's local sequencer
-/// (<c>plugins/delivery/tools/factory/sequencer.mjs</c>, delivery 1.46.0) gives over the same
-/// file: the shared start, the lane Scope's flow and kind pick, each step's edge for the outcome
-/// the runner reports, a step's <c>when</c>, the budgets a hand-back spends, the pairs a
-/// <c>withPrevious</c> opens, and the gates a condition passes over. The walk vectors under
-/// <c>tests/Fixtures/factory-walks/</c> are what it is held to.
-/// <para>
-/// One difference is Backlog's own: an <c>inform</c> notification whose condition holds is sent
-/// by Backlog as the run passes it, so the run never stands at it.
-/// </para>
-/// Pure: it reads and changes the <see cref="SequencerRun"/> it is handed and nothing else, so
-/// the store and the clock stay its caller's.
+/// Walks a run through its pinned configuration, giving the answers devbook's local sequencer
+/// (<c>plugins/delivery/tools/factory/sequencer.mjs</c>) gives over the same file, held to the
+/// walk vectors under <c>tests/Fixtures/factory-walks/</c>. One difference is Backlog's own: an
+/// <c>inform</c> whose condition holds is sent as the run passes it, so the run never stands at it.
+/// Pure: it changes only the <see cref="SequencerRun"/> it is handed.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §4 and §5</remarks>
 public static class LaneWalker
 {
     /// <summary>The fields of a <c>phases</c> entry a phase step may carry, handed to the

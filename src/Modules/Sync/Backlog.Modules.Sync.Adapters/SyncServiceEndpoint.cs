@@ -28,23 +28,14 @@ public enum SyncServiceAddressSource
 public sealed record SyncServiceAddress(Uri Address, SyncServiceAddressSource Source);
 
 /// <summary>
-/// Which sync service this head talks to.
-/// <para>
-/// Under an AppHost run the answer is service discovery: <c>https+http://sync</c>
-/// is rewritten to the sync resource of <em>this</em> run, ports are dynamic and a
-/// literal one would be wrong by the next launch. The installed app is never
-/// launched that way, and for it the name <c>sync</c> is a DNS lookup that fails.
-/// So the discovery name is the last rung, and two sit above it: the URL the
-/// person entered on the Settings page, then <see cref="EnvironmentVariable"/>,
-/// which is the same variable the mobile head honours when it runs standalone.
-/// </para>
-/// <para>
-/// Resolved on every call rather than once at startup, because the hosts hand it
-/// to <c>IHttpClientFactory</c> as the base-address callback: a URL saved on the
-/// Settings page reaches the next client the factory creates, and nobody has to
-/// restart the app to find out whether they typed it right.
-/// </para>
+/// Which sync service this head talks to: the Settings page URL, then
+/// <see cref="EnvironmentVariable"/>, then the service-discovery name.
 /// </summary>
+/// <remarks>
+/// Resolved on every call, not once at startup: it is the factory's base-address
+/// callback, so a URL saved on the Settings page reaches the next client without a restart.
+/// Decision: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md#deviations-and-gaps
+/// </remarks>
 public sealed class SyncServiceEndpoint
 {
     /// <summary>The variable a standalone head reads for the service's base URL.
@@ -56,8 +47,7 @@ public sealed class SyncServiceEndpoint
 
     // Either of the two Aspire writes for a resource with both endpoints. The
     // check is only for the source reported back; the address is the same
-    // whether they are present or not, so a head under Aspire behaves exactly
-    // as it did before this type existed.
+    // whether they are present or not.
     private static readonly string[] ServiceDiscoveryVariables =
     [
         "services__sync__https__0",
@@ -104,11 +94,9 @@ public sealed class SyncServiceEndpoint
     /// taken literally, because nothing on the device rewrites the discovery name;
     /// <see cref="EnvironmentVariable"/>; the address compiled in at build time;
     /// and the head's own <paramref name="fallback"/>.
-    /// <para>
-    /// Pure and resolved once, unlike <see cref="Resolve"/>: the phone has no
-    /// Settings URL to change underneath it, so there is nothing to re-read.
-    /// </para>
     /// </summary>
+    /// <remarks>Pure and resolved once, unlike <see cref="Resolve"/>: the phone has no
+    /// Settings URL to change underneath it.</remarks>
     public static SyncServiceAddress ResolveStandalone(
         Func<string, string?> environment,
         string? buildDefault,

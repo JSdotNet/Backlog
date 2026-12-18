@@ -7,14 +7,9 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// The delivery runs on this machine: what the dashboard servers left in the profile
 /// of whoever is signed in.
 /// <para>
-/// A thin port implementation over <see cref="DeliveryRunReader"/>, on the shape
-/// <see cref="LocalAgentSessionSource"/> has: the reader takes a folder so a test can
-/// hand it a fixture, and this class is the one that knows the folder is
-/// <c>~/.claude</c>. Every run is stamped with this device's identity, for the reason
-/// <see cref="LocalAgentSessionSource"/> stamps its sessions: a run file names no
-/// machine any more than a transcript does, and a file read off this disk was written
-/// on it. A run that becomes a row of its own needs that fact as much as a session
-/// row does — it is what a machine filter and a grouping by environment read.
+/// Knows the folder is <c>~/.claude</c> and hands it to <see cref="DeliveryRunReader"/>.
+/// Stamps every run with this device's identity, as <see cref="LocalAgentSessionSource"/>
+/// stamps sessions: a run file names no machine, and the machine filter reads it.
 /// </para>
 /// </summary>
 internal sealed class LocalDeliveryRunSource : IDeliveryRunSource

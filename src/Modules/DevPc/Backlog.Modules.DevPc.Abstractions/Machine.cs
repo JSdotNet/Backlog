@@ -9,7 +9,7 @@ namespace Backlog.Modules.DevPc.Abstractions;
 /// </summary>
 /// <remarks>
 /// A value of its own rather than a bare <see cref="Guid"/> or string, so a machine
-/// name can no longer be passed where the identity is meant. The text form is the
+/// name cannot be passed where the identity is meant. The text form is the
 /// <c>D</c> format the device identity store writes and every session record carries
 /// as its environment id, so a parsed record and this device compare equal.
 /// </remarks>
@@ -54,17 +54,9 @@ public sealed record Machine(MachineId Id, string Name)
 }
 
 /// <summary>
-/// PORT — the machines this installation knows.
-/// <para>
-/// This device, and every machine that has sent this one a session record: Sync
-/// replicates those records, and nothing else here can name another box. An adapter
-/// outside every module answers it, because the answer joins the kernel's device
-/// identity to Sessions' records.
-/// </para>
-/// <para>
-/// Insights reads it for the machine filter and the tools pane reads
-/// <see cref="Current"/> for which per-PC folder is this machine's.
-/// </para>
+/// PORT — the machines this installation knows: this device, and every machine that has sent
+/// it a session record (.devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity).
+/// Answered outside every module, as it joins the kernel's device identity to Sessions' records.
 /// </summary>
 public interface IMachineRegistry
 {

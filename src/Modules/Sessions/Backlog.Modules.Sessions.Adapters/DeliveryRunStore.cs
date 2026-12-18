@@ -10,19 +10,9 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <see cref="DeliveryRunReader"/> reads: <c>&lt;home&gt;/&lt;dashboard&gt;/&lt;worktree
 /// key&gt;/runs/&lt;id&gt;.json</c>.
 /// <para>
-/// The counterpart of the reader, and the narrower of the two on purpose. The reader
-/// crosses every dashboard folder on the profile because it is reporting what other
-/// tools left behind; this one writes into exactly one folder —
-/// <see cref="DeliveryRunReader.BacklogDashboard"/> — because a second writer in another
-/// tool's folder is how two processes come to edit one file with nothing arbitrating
-/// between them.
-/// </para>
-/// <para>
-/// Documents are carried as <see cref="JsonObject"/> rather than mapped to a record and
-/// back. A run file has fields this product never sets — the collector's telemetry, the
-/// handoff marker, whatever a later generation adds — and a read-modify-write through a
-/// typed model would silently drop every one of them on the next update. The node model
-/// changes what it was asked to change and leaves the rest exactly as it found it.
+/// Writes only into <see cref="DeliveryRunReader.BacklogDashboard"/>, never another tool's
+/// folder. Documents stay <see cref="JsonObject"/> so a read-modify-write keeps the fields
+/// this product never sets.
 /// </para>
 /// </summary>
 // Not on JsonFileStore<T>: one run file per worktree and run, read as a document and written through a temporary file.
@@ -57,13 +47,9 @@ internal sealed class DeliveryRunStore
     /// Holds one run file for a read-modify-write, until the returned handle is
     /// disposed.
     /// <para>
-    /// Two writers share these files inside one process: the lifecycle operations a flow
-    /// calls, and the hook telemetry arriving beside them — often for the same run in
-    /// the same second, since a flow's <c>update_stage</c> is itself a tool call the
-    /// hooks report on. Each reads the whole document, changes its part and writes the
-    /// whole document back, so without a gate the later write silently drops the
-    /// earlier one's change. Keyed by path and static, because the two writers each
-    /// own a store of their own.
+    /// The lifecycle operations and the hook telemetry write the same run, often in the
+    /// same second; without the gate the later whole-document write drops the earlier
+    /// change. Static and keyed by path, because each writer owns its own store.
     /// </para>
     /// </summary>
     internal async Task<IDisposable> LockAsync(string worktree, string runId, CancellationToken cancellationToken)
@@ -147,13 +133,8 @@ internal sealed class DeliveryRunStore
     /// <summary>
     /// Write one run, so that nothing ever reads half of it.
     /// <para>
-    /// The temp-file-then-move that <c>DeviceIdentityStore</c> spells out for the
-    /// device identity, for a sharper version of the same reason: writing in place
-    /// truncates first, and the pane re-reads these files on every refresh while a
-    /// live run is updating them several times a minute. The reader survives a
-    /// half-written file by dropping that run, so the failure would not be a crash —
-    /// it would be a row that flickers out of the list and back, which is worse for
-    /// being plausible.
+    /// Through a temp file and a move: the pane re-reads while a live run writes, and a
+    /// half-written file would make its row flicker out of the list and back.
     /// </para>
     /// </summary>
     internal async Task WriteAsync(string worktree, string runId, JsonObject run, CancellationToken cancellationToken)
@@ -193,13 +174,8 @@ internal sealed class DeliveryRunStore
     /// <summary>
     /// Move the temp file over the run file, waiting out a reader that holds it open.
     /// <para>
-    /// The gate in <see cref="LockAsync"/> serializes the writers, not the readers: the
-    /// pane's <see cref="DeliveryRunReader"/>, the telemetry's first lookup of a session's
-    /// run, and other processes read these files without it. On Windows a replace is
-    /// refused — <see cref="UnauthorizedAccessException"/>, or an <see cref="IOException"/>
-    /// for a sharing violation — while any handle on the target is open, and a reader holds
-    /// one for the milliseconds a read takes. So a refusal is retried until the replace
-    /// window runs out, and only then is it the caller's failure.
+    /// Readers do not take the <see cref="LockAsync"/> gate, and Windows refuses a replace
+    /// while any handle is open, so a refusal is retried until the replace window runs out.
     /// </para>
     /// </summary>
     private async Task ReplaceAsync(string temp, string path, CancellationToken cancellationToken)

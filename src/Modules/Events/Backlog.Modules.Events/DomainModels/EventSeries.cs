@@ -4,16 +4,13 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Events.DomainModels;
 
 /// <summary>
-/// The organiser's recurring run of knowledge events: Techorama each year, dotNET Friday each
-/// quarter (<c>.devbook/domain/events/domain.md#event-series</c>). It holds a name, the organiser
-/// and a link to the series' page. Each edition is a <see cref="KnowledgeEvent"/> that names the
-/// series by id, so editing a series never rewrites its editions. A series watches nothing.
-/// <para>
-/// Its rule is <c>.devbook/domain/events/domain.invariants.md#event-series</c>: a name that is not
-/// empty (<see cref="EventSeriesRules.HasAName"/>), with a unit test in
-/// <c>Backlog.Modules.Events.UnitTests</c>.
-/// </para>
+/// The organiser's recurring run of knowledge events: a name, the organiser and a link to the
+/// series' page. Each edition is a <see cref="KnowledgeEvent"/> naming the series by id.
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/events/domain.md#event-series
+/// Invariant: .devbook/domain/events/domain.invariants.md#event-series
+/// </remarks>
 public sealed class EventSeries : AggregateRoot<Guid>
 {
     private EventSeries(Guid id, string name, string? organiser, string? link)

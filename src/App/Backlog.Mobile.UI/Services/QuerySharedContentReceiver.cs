@@ -8,27 +8,9 @@ namespace Backlog.Mobile.UI.Services;
 /// harness.
 /// </summary>
 /// <remarks>
-/// <para>
-/// An Android intent cannot be delivered to a browser, so the harness takes the
-/// payload the one way a browser can be handed one: the query string.
-/// <c>/?shared=https%3A%2F%2Fyoutu.be%2Fabc123&amp;subject=A%20title</c> is the
-/// harness equivalent of tapping Share in YouTube. That is what keeps the UI half
-/// of this feature drivable under Playwright, which is how it is reviewed without
-/// an Android device in the room.
-/// </para>
-/// <para>
-/// It is deliberately not registered in the MAUI head: a WebView URL is not how a
-/// share reaches a MAUI app, and a shared registration would look wired up and
-/// then never fire on a device.
-/// </para>
-/// <para>
-/// The current address is read on construction rather than on subscribe, so the
-/// payload is already buffered by the time <see cref="SharedContentCapture"/>
-/// asks for it — the same ordering the Android head has for a real intent, and
-/// the reason the shell needs no harness-specific code. Once captured, the
-/// capture replaces the address with the Inbox's, so a reload does not share the
-/// same thing twice; that navigation carries no parameters and publishes nothing.
-/// </para>
+/// Reads <c>/?shared=…&amp;subject=…</c> on construction, so the payload is buffered before
+/// <see cref="SharedContentCapture"/> subscribes, as an Android intent is. Deliberately not
+/// registered in the MAUI head, where a WebView URL is not how a share arrives.
 /// </remarks>
 public sealed class QuerySharedContentReceiver : BufferedSharedContentReceiver, IDisposable
 {

@@ -25,7 +25,7 @@ public sealed class UngroupListsCommandHandler(IInboxOrganizerRepository organiz
 
         // Moved before the group goes, for the reason DeleteList unfiles its
         // items first: a run that dies half way leaves a smaller group, never a
-        // list pointing at a group that no longer exists.
+        // list pointing at a group that has gone.
         foreach (var list in lists.Where(list => list.GroupId == command.GroupId).OrderBy(list => list.Order))
         {
             // Effect.Apply takes an Action, so the change cannot hand a Result

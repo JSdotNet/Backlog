@@ -1,7 +1,7 @@
 namespace JSdotNet.Domain.ArchitectureTests;
 
 /// <summary>
-/// The JSdotNet.Domain folder builds without the repository around it (local ADR 0079 §1):
+/// The JSdotNet.Domain folder builds without the repository around it:
 /// no build file in it references a <c>Backlog.*</c> project, a package outside its own
 /// <c>Directory.Packages.props</c>, or a path outside the folder.
 /// </summary>

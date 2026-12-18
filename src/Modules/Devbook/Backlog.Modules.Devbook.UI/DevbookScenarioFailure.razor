@@ -47,7 +47,7 @@
             var image = await Store.ImageAsync(Scenario, path);
 
             // Only the latest read lands: an earlier, slower one is about a path
-            // this part no longer shows.
+            // this part does not show now.
             if (string.Equals(path, _loadedPath, StringComparison.OrdinalIgnoreCase)) _image = image;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

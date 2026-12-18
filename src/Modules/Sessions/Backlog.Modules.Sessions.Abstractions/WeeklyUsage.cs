@@ -6,16 +6,10 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// The usage week a share is taken over: the seven days ending at the reset time the
-/// latest recorded weekly-limit refusal carried, or with no such refusal, the seven
-/// days up to now (<c>.devbook/domain/sessions/features.md</c>, "Share of the week and
-/// the weekly limit").
-/// <para>
-/// A reset that has already passed is rolled forward a whole week at a time until it
-/// lies ahead, because Claude's weekly allowance renews on the same weekday and hour
-/// each week — the refusal said when one week ended, and the weeks after it end on the
-/// same beat.
-/// </para>
+/// latest recorded weekly-limit refusal carried, rolled forward by whole weeks until it
+/// lies ahead, or with no such refusal, the seven days up to now.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#weekly-usage</remarks>
 /// <param name="Start">The first instant inside the week.</param>
 /// <param name="End">The instant the week ends: the reset, or now for a trailing week.</param>
 /// <param name="FromReset">True where the week was placed by a refusal's reset time,
@@ -127,11 +121,7 @@ public sealed record UsageShare(double OfWeek, double? OfLimit, double? FableOfL
 /// <summary>
 /// The week's telemetry cost and the weekly limits it has learned, worked out once over
 /// every stored request so each session and run can be given its share of it.
-/// <para>
-/// Reported cost only: the share is "of this week's total telemetry cost", and a token
-/// estimate on one side of the division with a reported sum on the other would compare
-/// two different measurements.
-/// </para>
+/// Reported cost only, so both sides of the share are the same measurement.
 /// </summary>
 /// <param name="Week">The week the shares are taken over.</param>
 /// <param name="AsOf">When the total was read. A share counts nothing later, so a

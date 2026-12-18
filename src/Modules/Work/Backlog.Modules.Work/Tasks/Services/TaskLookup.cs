@@ -6,15 +6,12 @@ namespace Backlog.Modules.Work.Tasks.Services;
 
 /// <summary>
 /// Work's answer to which task a session or a pull request belongs to, and which pull
-/// requests the tasks link (local ADR 0042, V8), over the window's task rows as
-/// <see cref="ITaskLookupCandidates"/> hands them.
-/// <para>
-/// The screens ask once per cell they draw, so the matching is built once per list of
-/// candidates and kept while the Tasks state hands back the same list instance. The
-/// list and what was built from it are kept as one reference, so a reader on another
-/// thread never pairs one list with another's matching.
-/// </para>
+/// requests the tasks link (local ADR 0042 §9), over the rows <see cref="ITaskLookupCandidates"/> hands.
 /// </summary>
+/// <remarks>
+/// The matching is built once per candidate list and kept with it as one reference, so a reader
+/// on another thread never pairs one list with another's matching.
+/// </remarks>
 internal sealed class TaskLookup(ITaskLookupCandidates candidates) : ITaskLookup
 {
     private readonly ITaskLookupCandidates _candidates = candidates ?? throw new ArgumentNullException(nameof(candidates));

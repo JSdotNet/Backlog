@@ -7,7 +7,7 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Inbox.Features.ReturnToInbox;
 
 /// <summary>
-/// Takes a route back: the item is unprocessed again and no longer names where
+/// Takes a route back: the item is unprocessed again and names no target. With <paramref name="DeleteTasks"/> — "Move to backlog", which made
 /// it went. With <paramref name="DeleteTasks"/> — "Move to backlog", which made
 /// the entries — those entries are deleted first; without it — "Link to task…",
 /// which made none — the task it named is left alone.
@@ -19,7 +19,7 @@ public sealed record ReturnToInboxCommand(Guid Id, bool DeleteTasks, bool MadeDo
 /// <summary>
 /// Settles the backlog first and the item second, so a refusal changes
 /// nothing: the backlog refuses the whole deletion when any entry the route
-/// made has been started — it is no longer a draft or ready — and the item stays
+/// made has been started — it is past draft or ready — and the item stays
 /// routed to all of them. An entry already gone is no reason to refuse.
 /// </summary>
 public sealed class ReturnToInboxCommandHandler(

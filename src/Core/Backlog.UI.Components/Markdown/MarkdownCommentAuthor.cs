@@ -2,17 +2,9 @@ using System.Text.RegularExpressions;
 
 namespace Backlog.UI.Components.Markdown;
 
-/// <summary>
-/// How a remark's author reads in the view.
-/// <para>
-/// A remark a tool left carries the tool's slug — <c>claude/chapter-review</c> — and
-/// a slug is an address rather than a name, so it reads as one:
-/// <c>Claude · chapter review</c>. Every other author is what a person or a host
-/// wrote, and stays exactly that. The rule lives in the view rather than in the
-/// host because only the view sets both the friendly text and the raw value on
-/// its <c>title</c>, so a reader can still see who exactly left it.
-/// </para>
-/// </summary>
+/// <summary>A remark's or reply's author as the view shows it; the caller keeps the raw slug on
+/// the <c>title</c>.</summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-tools-slug-reads-as-a-name</remarks>
 internal static partial class MarkdownCommentAuthor
 {
     private const string Separator = " · ";

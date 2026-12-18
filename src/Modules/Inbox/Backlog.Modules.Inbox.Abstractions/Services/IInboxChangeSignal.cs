@@ -1,21 +1,9 @@
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// Says that the Inbox was written on this machine through the MCP server an
-/// assistant drives — a capture or an archive on a request thread — so an open
-/// pane can reload rather than go on showing the queue it read when it opened.
-/// The MCP tools raise it, and so does the recording transcription worker once
-/// it has handled a note (local ADR 0049); another writer outside the pane that
-/// should reach an open Inbox raises it too.
-/// <para>
-/// The Inbox's twin of Work's <c>ITaskChangeSignal</c>, kept smaller: a signal
-/// and not an event stream, carrying no item, because a listener reads what
-/// changed through <see cref="IInboxItems"/> as it always does. It has no
-/// suppression scope, because nothing that writes on the replica's behalf raises
-/// it — the shell already reloads the Inbox on the sync worker's own event —
-/// and the pane's own writes do not raise it either: each one reloads the pane
-/// already, and hearing it back would read the store twice.
-/// </para>
+/// Says the Inbox was written on this machine by a writer outside the pane — the MCP tools, the transcription
+/// worker (local ADR 0049) — so an open pane reloads. Work's <c>ITaskChangeSignal</c>, smaller: it carries no item,
+/// and has no suppression scope, since neither the sync worker nor the pane's own writes raise it.
 /// </summary>
 public interface IInboxChangeSignal
 {

@@ -5,36 +5,11 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// Insights' assistant-session facts, answered out of the Sessions context's own
-/// port.
+/// Insights' assistant-session facts, mapped out of the Sessions context's own port. Always
+/// available: an agent never installed is a missing folder, which is no failure, and a folder
+/// that cannot be read is named in the catalog's <c>Unreadable</c>.
 /// </summary>
-/// <remarks>
-/// <para>
-/// A cross-context join, and it lives here for the reason
-/// <c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>
-/// gives in its own failure message: a screen renders one context and asks that
-/// context's module, so the Insights pane may not reference Sessions' published
-/// surface — "put the join in an adapter that answers both modules' ports instead".
-/// This is that adapter, on the same precedent as the Roadmap ones next door. Nothing
-/// in either module can see it; each still asks only its own port.
-/// </para>
-/// <para>
-/// It is a mapping and nothing else. Every judgement it passes on is deferred to the
-/// context that owns it — <see cref="AgentSessionGroups.Label(AgentSessionKind)"/>
-/// decides what an assistant is called and the Sessions context decides what a horizon
-/// reading holds — because a second copy of either here is a second definition free to
-/// drift from the first. What Insights does with the figures is Insights' own;
-/// what a session <em>is</em> stays Sessions'.
-/// </para>
-/// <para>
-/// Availability is always available. The failure this port could report is "the source
-/// cannot answer at all", and a local read of two folders always can: an agent that was
-/// never installed is a folder that is not there, which the catalog already reports as
-/// unreadable and the part already says out loud. Reporting a missing folder as an
-/// unavailable source would replace a part that says which half of the picture is
-/// missing with one that shows nothing.
-/// </para>
-/// </remarks>
+/// <remarks>Decision: local ADR 0074 §2</remarks>
 public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessions) : IAssistantSessionSource
 {
     public Task<InsightAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default) =>
@@ -85,10 +60,9 @@ public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessi
             // where it gives one, else Sessions' own title, unchanged.
             Title = session.DesktopTitle ?? (string.IsNullOrWhiteSpace(session.Title) ? null : session.Title),
 
-            // A turn is one prompt the person sent — that is how Sessions defines it,
-            // and Insights says "prompts" because that is the word a reader has.
-            // Null crosses as null: the source already refuses to write 0 for a
-            // transcript with nothing to count, and the seam must not undo that.
+            // The session's human turns (.devbook/domain/sessions/domain.md#human-turn),
+            // shown as "prompts", the reader's word. Null crosses as null: the seam must
+            // not turn a source's "nothing to count" into 0.
             Prompts = session.TurnCount,
 
             // Recorded first, then the one Sessions placed the folder under. Both are

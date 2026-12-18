@@ -9,18 +9,8 @@ namespace Backlog.Infrastructure.FileSystem;
 /// next one opens there (local ADR 0043 §5), whether it was kept on top of other windows,
 /// and the popped-out windows a person chose to remember, to reopen on the next start.
 /// Nothing else reopens: a window is remembered only once its Remember toggle is pressed.
-/// <para>
-/// Its own file, <c>shell-windows.json</c>, beside <c>shell-navigation.json</c>: a
-/// window being dragged writes far more often than anything the navigation file holds,
-/// and the two are read by different owners — the shell's view state and the head's
-/// windows.
-/// </para>
-/// <para>
-/// Written off the caller's thread through <see cref="QueuedFileWrites"/>, the same way
-/// <see cref="ShellNavigationStore"/> is: a move or a resize is raised on the UI thread,
-/// many times a second while a window is dragged, and the writer coalesces them to the
-/// newest.
-/// </para>
+/// Its own file, <c>shell-windows.json</c>, written through <see cref="QueuedFileWrites"/>,
+/// which coalesces a drag's many writes to the newest.
 /// </summary>
 // Reads through JsonFileStore<T>; writes stay queued, which that store's synchronous save is not.
 public sealed class ShellWindowStore

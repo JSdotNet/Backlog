@@ -3,31 +3,11 @@ using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The text of a new note in the Brain (local ADR 0026), and where it goes: the
-/// one composer behind every writer of one — the Devbook pane's <b>Capture</b>,
-/// Inbox triage's <b>To Brain</b>, and the capture tool an assistant calls
-/// (<c>.devbook/domain/brain/features.md#capture-into-the-brain</c>).
-///
-/// <para>A note is a devbook chapter: its title as the <c>#</c> heading, the
-/// <c>meta</c> block under it, then the body. Whatever the person typed is text
-/// and stays text: a line of the body the devbook parse would read as a heading or
-/// a fence — and so as a chapter, or as a <c>meta</c> or <c>annotation</c> block —
-/// is written with <see cref="LineShield"/>, a zero-width space, just before its
-/// marker. No reader of the file sees it, and none of them takes the line for
-/// structure after it: not the devbook parse, whose whitespace is JavaScript's and
-/// leaves U+200B out; not the app's own Markdown view (<c>MarkdownPreview</c>),
-/// which trims .NET whitespace and leaves it out too; and not CommonMark, where it
-/// is an ordinary character that starts a paragraph. A backslash, CommonMark's own
-/// escape, was the first choice and is not used because the app's Markdown view
-/// does not read escapes and showed the backslashes.</para>
-///
-/// <para>Shielded rather than refused, because a capture is the person's own words
-/// in their own folder and the requirement is that they read back as text;
-/// refused would lose the thought the capture was for. The rules follow the
-/// builder's parse (<c>DevbookMarkdown</c>): a fence at any indentation, a heading
-/// at up to three spaces.</para>
-/// </summary>
+/// <summary>The text of a new note in the Brain, and where it goes: the one composer behind Capture, To Brain and the capture tool
+/// (<c>.devbook/domain/brain/features.md#capture-into-the-brain</c>).</summary>
+/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-typed-text-never-becomes-structure. A body line the devbook parse would read as a heading
+/// or fence gets <see cref="LineShield"/>, a zero-width space, before its marker: no reader shows it, where a backslash escape would show in the
+/// app's Markdown view, which reads no escapes. The rules follow <c>DevbookMarkdown</c>: a fence at any indentation, a heading at up to three spaces.</remarks>
 public static partial class BrainNoteText
 {
     /// <summary>What goes before the marker of a line that would otherwise become
@@ -196,17 +176,9 @@ public static partial class BrainNoteText
         return ReservedNames.Contains(stem) ? stem + "-" + FallbackStem : stem;
     }
 
-    /// <summary>
-    /// The area a new note lands in: the first area the Brain's conventions name
-    /// the inbox — named <c>Inbox</c>, or with the folder <c>_inbox</c> or
-    /// <c>inbox</c> — or the PARA inbox, <c>_inbox</c>, when they name none.
-    /// <para>
-    /// The PARA inbox is no fallback while <paramref name="ignored"/> lists it
-    /// (<see cref="BrainConventions.ReadIgnored"/>): an ignored folder has no tab and is
-    /// not indexed, so a capture there would vanish from view. The first area takes
-    /// it then, and with no area at all the PARA inbox still does.
-    /// </para>
-    /// </summary>
+    /// <summary>The area a new note lands in: the first area the conventions name the inbox (named <c>Inbox</c>, or the folder <c>_inbox</c> or <c>inbox</c>),
+    /// else the PARA inbox <c>_inbox</c>; while <paramref name="ignored"/> lists that, the first area, and with no area at all the PARA inbox still.</summary>
+    /// <remarks>An ignored folder has no tab and is not indexed (<see cref="BrainConventions.ReadIgnored"/>), so a capture there would vanish from view.</remarks>
     public static BrainArea InboxArea(IReadOnlyList<BrainArea> areas, IReadOnlyCollection<string>? ignored = null)
     {
         ArgumentNullException.ThrowIfNull(areas);

@@ -889,6 +889,60 @@ When a reader starts a remark with words selected in its block, the system SHALL
 - **When** that paragraph is reworded and the reader opens the chapter again
 - **Then** the remark shows under "Passage changed" with its quote above its body
 
+### Requirement: A tool's slug reads as a name
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentAuthorTests.A_slug_reads_as_a_name, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentAuthorTests.Anything_that_is_not_a_slug_stays_as_written, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentAuthorTests.Only_a_slug_is_said_to_be_one, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_slug_author_reads_as_a_name_and_keeps_the_slug_on_its_title, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_plain_author_reads_as_written_with_no_title]
+```
+
+The read view SHALL show a remark's or reply's author as a name when it is a tool's slug, words without spaces joined by `/`, keeping the slug as the tooltip, and every other author exactly as written.
+
+#### Scenario: A remark a tool left
+
+- **Given** a remark by `claude/chapter-review`
+- **When** the reader opens the chapter
+- **Then** its author reads "Claude · chapter review"
+- **And** the tooltip says `claude/chapter-review`
+
+#### Scenario: A remark left on a machine
+
+- **Given** a remark by `DEV-LAPTOP`
+- **When** the reader opens the chapter
+- **Then** its author reads "DEV-LAPTOP"
+- **And** it has no tooltip
+
+### Requirement: A remark's body is inline Markdown only
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/design/content-editing.md#inline-constructs, .devbook/design/content-editing.md#references-in-a-devbook-chapter]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_remark_body_renders_its_inline_markdown, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_plain_body_reads_exactly_as_it_was_written, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.Markup_in_a_remark_body_stays_text, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_tag_in_a_remark_reads_as_typed, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.An_image_in_a_remark_shows_as_its_alt_text, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentTests.A_link_in_a_remark_on_a_chapter_goes_where_the_chapters_own_link_goes, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentThreadTests.A_reply_body_is_inline_markdown_with_its_lines_kept]
+```
+
+The read view SHALL draw a remark's or reply's body as inline Markdown with its line breaks kept, its links resolved as the chapter's own, an image as its alt text, and HTML, a list marker or `#word` as typed.
+
+#### Scenario: A link in a remark
+
+- **Given** a chapter that links to `domain.md`
+- **And** a remark on it with the same link
+- **When** the reader follows the link in the remark
+- **Then** the chapter's own link's destination opens
+
+#### Scenario: An image in a remark
+
+- **Given** a remark that reads "Look: ![the diagram](https://example.test/d.png)"
+- **When** the reader opens the chapter
+- **Then** the remark reads "Look: the diagram"
+- **And** no picture is drawn
+
+#### Scenario: A remark that looks like a list
+
+- **Given** a remark of two lines that each start with `-`
+- **When** the reader opens the chapter
+- **Then** it reads as those two lines, as typed
+
 ## Review notes in a chapter
 
 ```meta
@@ -1444,6 +1498,43 @@ The system SHALL show a chosen chapter's before and after compared section by se
 - **When** the reader chooses `features.md` in the review
 - **Then** the comparison shows that section changed and the others unchanged
 
+### Requirement: A renamed heading is one changed section
+
+```meta
+type: requirement
+related: [.devbook/arc42/05-building-block-view.md#content-editing]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareViewTests.A_renamed_heading_shows_both_texts_and_only_one_of_them_is_a_heading, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.A_renamed_heading_is_one_changed_section_and_its_body_stays_unchanged, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.A_renamed_heading_with_a_rewritten_body_is_still_one_changed_section, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.An_unrelated_heading_with_an_unrelated_body_is_a_removal_and_an_addition, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.A_heading_that_changed_level_is_a_removal_and_an_addition, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.A_rename_under_one_parent_does_not_match_a_heading_under_another, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownCompareTests.Two_empty_headings_in_the_same_slot_read_as_a_rename]
+```
+
+The comparison SHALL show an unmatched heading and the one in its place under the same parent as one changed section, when they share a level and their texts or own bodies are at least half alike.
+
+#### Scenario: A heading is renamed
+
+- **Given** a commit that renames `## Setup` to `## Installation`
+- **When** the reader compares the chapter
+- **Then** one section shows as changed, with both headings
+- **And** its untouched paragraphs show as unchanged
+
+#### Scenario: A section makes way for an unrelated one
+
+- **Given** a commit that replaces a section with an unrelated one
+- **When** the reader compares the chapter
+- **Then** the old section shows as removed
+- **And** the new one shows as added
+
+#### Scenario: Two empty sections in the same place
+
+- **Given** a commit that replaces an empty section with an unrelated empty one
+- **When** the reader compares the chapter
+- **Then** it reads as one renamed section
+
+#### Scenario: A heading changes level
+
+- **Given** a commit that turns `## Setup` into `### Setup`
+- **When** the reader compares the chapter
+- **Then** it shows as a removed section
+- **And** as an added one
+
 ### Requirement: A partial or refused answer is said
 
 ```meta
@@ -1677,6 +1768,103 @@ The system SHALL draw a component's Code level when opened, from the source in t
 - **Given** the Inbox component has no code link
 - **When** the reader selects it
 - **Then** step 4 stays greyed and Inbox shows no Zoom in chip
+
+### Requirement: The Domain lens has a tab per aggregate root
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_root_tab_draws_what_the_root_holds_and_stubs_other_roots_and_shared_types, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Roots_that_share_a_name_are_titled_with_their_namespace, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.Another_root_is_a_stub_drawn_by_name]
+```
+
+The Domain lens SHALL give each aggregate root a tab that draws what the root holds through fields, properties and positional parameters, directly or through what it holds, and another root or a shared type by name alone.
+
+#### Scenario: A root that holds another root
+
+- **Given** the root `Order` holds `OrderLine`
+- **And** it holds the root `Customer`
+- **When** the reader opens Order's tab
+- **Then** `OrderLine` is drawn in full
+- **And** `Customer` is drawn by name alone
+
+#### Scenario: Two roots with one name
+
+- **Given** two roots named `Order` in different namespaces
+- **When** the reader opens the Domain lens
+- **Then** each tab's title carries its namespace
+
+### Requirement: What no single root owns is Shared or Unowned
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_root_tab_draws_what_the_root_holds_and_stubs_other_roots_and_shared_types, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_domain_without_shared_or_unowned_types_has_neither_tab, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned]
+```
+
+The Domain lens SHALL draw types that two or more roots hold on a Shared tab, and entities and value objects no root holds, with what only they hold, on an Unowned tab, omitting an empty tab.
+
+#### Scenario: A value object two roots hold
+
+- **Given** the roots `Order` and `Customer` both hold `Money`
+- **When** the reader opens the Domain lens
+- **Then** `Money` is drawn in full on Shared
+
+#### Scenario: A value object no root holds
+
+- **Given** no root holds the value object `Coupon`
+- **When** the reader opens the Domain lens
+- **Then** `Coupon` is drawn on Unowned
+
+### Requirement: The Application lens has a tab per namespace
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_application_lens_has_a_tab_per_namespace, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_namespace_that_is_the_shared_one_is_titled_by_its_last_segment, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_application_lens_has_a_tab_per_namespace]
+```
+
+The Application lens SHALL draw the types the Domain lens leaves out in one tab per namespace, titled without the part every namespace shown shares but always with its last segment.
+
+#### Scenario: Two namespaces
+
+- **Given** a component with types in `Shop.Application` and `Shop.Infrastructure`
+- **When** the reader opens the Application lens
+- **Then** the tabs are Application and Infrastructure
+
+#### Scenario: A namespace inside another
+
+- **Given** a component with types in `Shop.Orders` and `Shop.Orders.Placing`
+- **When** the reader opens the Application lens
+- **Then** the tabs are Orders and Orders.Placing
+
+### Requirement: A lens draws only inheriting and holding as arrows
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Only_holds_and_inherits_are_arrows_and_none_ends_on_an_enum, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_use_not_drawn_is_counted_on_the_badge_with_the_names_it_stands_for, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_use_across_namespaces_is_counted_on_the_badge, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_badge_counts_only_the_types_the_detail_draws, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Everything_at_the_all_detail_is_every_type_and_every_use, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.A_badge_counts_the_uses_not_drawn_and_names_them, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.Everything_is_opt_in_and_draws_every_use]
+```
+
+In the Domain and Application lenses, a type drawn in full SHALL have arrows only to the non-enum types on its tab that it inherits from or holds, and a badge that counts and names the others it uses.
+
+#### Scenario: A held enum
+
+- **Given** `Order` holds the enum `Status`
+- **When** the reader opens Order's tab
+- **Then** no arrow runs to `Status`
+- **And** the badge on `Order` counts it
+
+#### Scenario: A type used in a method
+
+- **Given** a method of `Order` takes `Clock`
+- **When** the reader opens Order's tab
+- **Then** the badge on `Order` names `Clock` in its tooltip
+
+#### Scenario: Everything
+
+- **Given** a component with types that use each other
+- **When** the reader opens the Everything lens
+- **Then** every use is an arrow
 
 ### Requirement: The supplementary views move in their own way
 

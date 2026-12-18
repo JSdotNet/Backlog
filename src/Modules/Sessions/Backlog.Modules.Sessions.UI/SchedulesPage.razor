@@ -583,7 +583,7 @@
                 : ScheduleOverview.Holder(schedule);
 
             // Once the run that held it is archived, the note says what held the skip at the time
-            // rather than claiming that run is still unarchived. With the holder no longer listed,
+            // rather than claiming that run is still unarchived. With the holder not listed,
             // the skip's own Handled is the only sign of it.
             var archivedSince = holder is null
                 ? run.State == ScheduledRunState.Handled

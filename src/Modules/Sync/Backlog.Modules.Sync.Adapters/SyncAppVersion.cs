@@ -6,14 +6,12 @@ namespace Backlog.Modules.Sync.Adapters;
 /// The version of the app this device is running, which
 /// <see cref="SyncCompatibility"/> compares with the sync service's.
 /// <para>
-/// A value the head hands in rather than one read here, because only the head
-/// knows which number is the real one: a packaged desktop is its MSIX package
-/// version, a phone is its APK's, and the entry assembly says <c>1.0.0</c> for
-/// both. Each head registers the version its update window shows, through
-/// <c>AddSyncAppVersion</c>; a head that registers none gets
-/// <see cref="OfEntryAssembly"/>.
+/// Handed in by the head through <c>AddSyncAppVersion</c>, because only it knows the real
+/// number (the MSIX or APK version; the entry assembly says <c>1.0.0</c>). A head that
+/// registers none gets <see cref="OfEntryAssembly"/>.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-a-device-sends-nothing-to-a-newer-sync-service</remarks>
 public sealed class SyncAppVersion
 {
     public SyncAppVersion(string value)

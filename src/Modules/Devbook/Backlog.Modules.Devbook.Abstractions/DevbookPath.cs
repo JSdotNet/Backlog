@@ -4,23 +4,10 @@ namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
 /// The one comparison every Devbook panel selects a chapter by: whether a document's
-/// path is the path somebody asked for.
-/// <para>
-/// A selection arrives in more than one spelling — repository-relative from a
-/// search hit, folder-relative from the menu, with backslashes from a Windows path —
-/// so both sides are normalised and a selection matches a document whose path is it
-/// or ends with it on a segment boundary.
-/// </para>
-/// <para>
-/// Two rules, because the panels need two. An area panel reads <c>.arc42/05.md</c>
-/// and <c>arc42/05.md</c> as one chapter: the root layout spells its folders with a
-/// dot and the menu names a chapter without one, so <see cref="Normalize"/> drops
-/// every leading dot and slash. An instruction source lives in a dot folder —
-/// <c>.github</c>, <c>.claude</c>, <c>.agents</c> — and there the dot is the name:
-/// <c>github/copilot-instructions.md</c> is a different file, so
-/// <see cref="NormalizeKeepingDotFolder"/> trims only a leading <c>./</c> or
-/// <c>/</c>, the way <see cref="DevbookLayout"/> reads a path.
-/// </para>
+/// path is, or ends on a segment boundary with, the path somebody asked for, both sides
+/// normalised. <see cref="Normalize"/> drops every leading dot and slash, so
+/// <c>.arc42/05.md</c> and <c>arc42/05.md</c> meet; <see cref="NormalizeKeepingDotFolder"/>
+/// trims only <c>./</c> or <c>/</c>, since in <c>.github</c> the dot is the name.
 /// </summary>
 public static class DevbookPath
 {

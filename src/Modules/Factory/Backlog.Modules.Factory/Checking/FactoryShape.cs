@@ -6,14 +6,9 @@ namespace Backlog.Modules.Factory.Checking;
 
 /// <summary>
 /// Whether a configuration has the shape <c>factory.schema.json</c> gives it — the refusal
-/// <c>shape</c>. It evaluates the schema itself, over the subset of JSON Schema 2020-12 the
-/// schema uses (<c>$ref</c>, <c>type</c>, <c>const</c>, <c>enum</c>, <c>pattern</c>,
-/// <c>minLength</c>, <c>minimum</c>, <c>maximum</c>, <c>minItems</c>, <c>uniqueItems</c>,
-/// <c>items</c>, <c>required</c>, <c>minProperties</c>, <c>propertyNames</c>,
-/// <c>properties</c>, <c>additionalProperties</c>, <c>allOf</c>, <c>anyOf</c>, <c>oneOf</c>,
-/// <c>not</c>, <c>if</c>/<c>then</c>/<c>else</c>), so a devbook release that changes the
-/// schema is a new file here and no new code. It agrees with devbook's own reference checker,
-/// <c>plugins/delivery/tools/factory/check.mjs</c>, keyword for keyword.
+/// <c>shape</c>. It evaluates the schema itself, over the subset of JSON Schema 2020-12 the schema
+/// uses, so a devbook release that changes the schema is a new file here and no new code. It
+/// agrees with devbook's <c>plugins/delivery/tools/factory/check.mjs</c> keyword for keyword.
 /// </summary>
 internal static class FactoryShape
 {

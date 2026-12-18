@@ -2,40 +2,23 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// One stretch in which an agent was producing: a run of transcript events with no
-/// gap in it longer than <see cref="AgentActivityLog.IdleAfter"/>.
-/// <para>
-/// Half-open. Runs from one session never overlap each other; runs from two sessions
-/// freely do, and that is the measure rather than a defect in it.
-/// </para>
+/// gap in it longer than <see cref="AgentActivityLog.IdleAfter"/>. Half-open.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#activity-run</remarks>
 public sealed record AgentActivityRun(DateTimeOffset StartedAt, DateTimeOffset EndedAt);
 
 /// <summary>
-/// One stretch in which the agent had stopped and nothing had prompted it yet. A gap
-/// that ended in a prompt; a gap that ended in anything else is idle or abandoned time
-/// and is not one of these.
-/// <para>
-/// A prompt, not a person, and the distinction is the whole of what this record can
-/// honestly claim. Most prompts that end a gap are an SDK or a skill sending the next
-/// message rather than somebody typing — 1,623 of 1,728 on the machine this was measured
-/// on. A surface that renders these as time a reader kept an agent waiting would be
-/// naming a cause this type never established.
-/// </para>
+/// One stretch in which the agent had stopped and nothing had prompted it yet: a gap
+/// that ended in a prompt, whoever sent it.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#wait</remarks>
 public sealed record AgentActivityWait(DateTimeOffset StartedAt, DateTimeOffset EndedAt);
 
 /// <summary>
-/// Which usage limit refused the agent.
-/// <para>
-/// The three the plan's usage page lists — <em>5-hour limit</em>, <em>Weekly · all
-/// models</em>, <em>Weekly · Fable</em> — and a fourth for whatever else the transcript
-/// names. Not modelled per model: only Fable has a weekly bucket of its own today, and
-/// an enum with a member per model would be a claim about how the limits are shaped
-/// that this product cannot check and Anthropic is free to change. A bucket this
-/// version does not know lands on <see cref="Other"/> with its raw name intact on
-/// <see cref="AgentLimitHit.RateLimitType"/>, so nothing is dropped and nothing is
-/// guessed.
-/// </para>
+/// Which usage limit refused the agent: the three the plan's usage page lists, and
+/// <see cref="Other"/> for any bucket this version does not know, its raw name kept on
+/// <see cref="AgentLimitHit.RateLimitType"/>. Not one member per model on purpose: the
+/// product cannot check how the limits are shaped.
 /// </summary>
 public enum AgentLimitKind
 {
@@ -57,29 +40,18 @@ public enum AgentLimitKind
 }
 
 /// <summary>
-/// One moment an agent asked for a turn and was refused for a usage limit.
+/// One moment an agent asked for a turn and was refused for a usage limit, read off
+/// the transcript, never off the account.
 /// <para>
-/// An instant rather than a stretch. The transcript records the refusal and nothing
-/// after it until somebody prompts again, and how long the agent then sat is already
-/// a wait or an abandonment by the rules the fold applies to every other gap; a
-/// second interval type over the same silence would count it twice. What this adds is
-/// the reason the gap opened, which is the one thing the fold cannot see.
-/// </para>
-/// <para>
-/// Read off the transcript, never off the account: the plan's usage page knows how
-/// full each bucket is and this product does not ask it. A hit is the agent's own
-/// record that it was refused, and it is exactly as reliable as that line — which is
-/// why the raw type travels alongside the kind rather than being consumed by it.
+/// An instant, not a stretch: the silence after it is already a wait or an abandonment,
+/// and a second interval over it would count it twice.
 /// </para>
 /// </summary>
 /// <param name="At">When the refusal was recorded.</param>
 /// <param name="Kind">Which limit, as far as this version can name it.</param>
 /// <param name="RateLimitType">The bucket's name exactly as the transcript spelled
-/// it, or null where the refusal carried no such field — older agent versions wrote
-/// none, and the kind on those hits was read off the refusal's own sentence instead.
-/// Kept on every hit, not only the <see cref="AgentLimitKind.Other"/> ones, so the
-/// mapping can be checked against what it mapped, and so a null says which of the
-/// two readings a kind came from.</param>
+/// it, or null where the refusal carried none and <paramref name="Kind"/> was read off
+/// its sentence. Kept on every hit so the mapping can be checked.</param>
 public sealed record AgentLimitHit(DateTimeOffset At, AgentLimitKind Kind, string? RateLimitType)
 {
     /// <summary>
@@ -121,10 +93,8 @@ public sealed record AgentLimitHit(DateTimeOffset At, AgentLimitKind Kind, strin
 /// <param name="EnvironmentId">ADR 0005's machine id, stamped by the source.</param>
 /// <param name="Environment">What that machine is called.</param>
 /// <param name="Runs">Ordered, disjoint, ascending.</param>
-/// <param name="Waits">
-/// Ordered, disjoint, ascending. Empty for every Copilot session, and that is a fact
-/// about Copilot rather than about the session — see <see cref="IAgentActivitySource"/>.
-/// </param>
+/// <param name="Waits">Ordered, disjoint, ascending. Empty for every Copilot session,
+/// which cannot mark a wait.</param>
 public sealed record AgentSessionActivity(
     string Id,
     AgentSessionKind Kind,
@@ -134,65 +104,27 @@ public sealed record AgentSessionActivity(
     IReadOnlyList<AgentActivityWait> Waits)
 {
     /// <summary>
-    /// How this device came by the record. See <see cref="AgentSessionOrigin"/>; it
-    /// is stamped by the source that produced the record, exactly as
-    /// <see cref="AgentSession.Origin"/> is, and is the one field on here that does
-    /// not describe the session.
-    /// <para>
-    /// It exists for the same rule that field exists for: a record from another
-    /// environment is not this machine's to publish. The sync push reads activity
-    /// through the same merged port every screen does, and this is what lets it tell
-    /// a record it folded from a transcript on this disk from one that arrived over
-    /// the wire and would otherwise go straight back out under this machine's id.
-    /// </para>
-    /// <para>
-    /// An init property rather than a seventh parameter, on <see cref="AgentActivityLog.Subagents"/>'s
-    /// precedent: the fixture builders construct these positionally, and every
-    /// source that ever existed produced local records, so local is the default.
-    /// </para>
+    /// How this device came by the record, stamped by the source exactly as
+    /// <see cref="AgentSession.Origin"/> is. It lets the sync push tell a record folded
+    /// here from one that arrived over the wire. Local by default.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-only-the-gathering-environment-writes-a-session-record</remarks>
     public AgentSessionOrigin Origin { get; init; } = AgentSessionOrigin.Local;
 
     /// <summary>
     /// Every refusal for a usage limit the transcript records inside the horizon.
-    /// Ordered, ascending. Empty for every Copilot session — Copilot's stream carries
-    /// no such line — and empty for a Claude session that was never refused, which
-    /// are two different facts this list cannot tell apart; the kind on the record
-    /// can.
-    /// <para>
-    /// Empty on every replicated record too, and that absence is the one worth
-    /// naming: a refusal is read out of a transcript, and a record that arrived over
-    /// the wire has none behind it. <see cref="Origin"/> above is what tells that
-    /// apart from a machine whose agent was never refused.
-    /// </para>
-    /// <para>
-    /// An init property rather than a parameter, on
-    /// <see cref="AgentActivityLog.Subagents"/>'s precedent: the fixture builders
-    /// construct these positionally.
-    /// </para>
+    /// Ordered, ascending. Empty for every Copilot session, whose stream carries no
+    /// such line, and for a Claude session that was never refused; the kind tells
+    /// the two apart.
     /// </summary>
     public IReadOnlyList<AgentLimitHit> LimitHits { get; init; } = [];
 
     /// <summary>
-    /// The instant of every <c>Human Turn</c> the transcript records inside the
-    /// horizon: the person starting the session, giving a follow-up prompt, or
-    /// answering a question the agent asked (ADR 0019 §6). Ordered, ascending, each
-    /// instant once.
-    /// <para>
-    /// Instants and never the turn: what the person typed stays in the transcript.
-    /// Work's plan side draws the person's working stretches from these and the
-    /// <see cref="Runs"/>, which is why they travel on the replicated record too.
-    /// </para>
-    /// <para>
-    /// Empty for every Copilot session, whose stream does not record who made a turn,
-    /// and empty on a record from a device that predates the field. Neither is a claim
-    /// that nobody worked: a session that cannot say who made a turn has none to give.
-    /// </para>
-    /// <para>
-    /// An init property rather than a parameter, on <see cref="LimitHits"/>'s
-    /// precedent.
-    /// </para>
+    /// The instant of every human turn the transcript records inside the horizon.
+    /// Ordered, ascending, each instant once. Empty where the source cannot say who
+    /// made a turn, as for every Copilot session; that is no claim that nobody worked.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#human-turn</remarks>
     public IReadOnlyList<DateTimeOffset> HumanTurns { get; init; } = [];
 }
 
@@ -200,32 +132,19 @@ public sealed record AgentSessionActivity(
 /// What one agent a session spawned was doing, as its own sidechain transcript
 /// records it.
 /// <para>
-/// Beside <see cref="AgentSessionActivity"/> and never one of them. That collection is
-/// the session set every figure on the sessions surface is measured over — the active
-/// sweep, the waiting sweep, the open sweep, the breakdown, the day counts and the
-/// count of sessions with no record. A subagent listed there would not skew one figure;
-/// it would silently redefine all eight.
-/// </para>
-/// <para>
-/// No waits, and that is a measurement rather than an omission. A sidechain's user turns
-/// are tool results: 135,896 turns across every subagent transcript on the machine this
-/// was built against carry no promptSource at all, against sdk 768 / typed 41 /
-/// system 37 on the parent side. So the fold can produce no wait here, ever, and an
-/// always-empty list would be a claim with nothing behind it. Copilot's empty waits are
-/// a fact about Copilot; these would be a fact about nothing.
+/// Kept beside <see cref="AgentSessionActivity"/>, never among them: that list is the
+/// session set every sessions figure is measured over. No waits: a sidechain's user
+/// turns are tool results and carry no prompt source, so the fold can produce none.
 /// </para>
 /// </summary>
 /// <param name="Id">The agent id, as the transcript's own filename spells it.</param>
-/// <param name="SessionId">The session that spawned it — the folder this transcript is
-/// filed under, read off the path rather than out of the file.</param>
-/// <param name="Kind">Which assistant spawned it. Claude on every profile anybody has,
-/// and carried rather than assumed so the seam names the assistant through
-/// AgentSessionGroups.Label instead of keeping a second copy of that decision.</param>
+/// <param name="SessionId">The session that spawned it, read off the folder the
+/// transcript is filed under.</param>
+/// <param name="Kind">Which assistant spawned it.</param>
 /// <param name="EnvironmentId">ADR 0005's machine id, stamped by the source.</param>
 /// <param name="Environment">What that machine is called.</param>
-/// <param name="Runs">Ordered, disjoint, ascending. Runs from one subagent never
-/// overlap each other; runs from two freely do, and from a subagent and its own parent
-/// session they always do — that is the measure rather than a defect in it.</param>
+/// <param name="Runs">Ordered, disjoint, ascending. They overlap the parent session's
+/// runs.</param>
 public sealed record SubagentActivity(
     string Id,
     string SessionId,
@@ -236,11 +155,8 @@ public sealed record SubagentActivity(
 {
     /// <summary>
     /// Every refusal for a usage limit the sidechain records inside the horizon.
-    /// Ordered, ascending. Carried here where the waits are not, and the difference is
-    /// the point: a subagent's transcript structurally cannot evidence a wait, but it
-    /// is refused on the same account as its parent and records the refusal in the
-    /// same line shape, so an orchestrated run that takes most of its hits in its
-    /// subagents would otherwise be a run that never hit anything.
+    /// Ordered, ascending. A subagent is refused on its parent's account, so without
+    /// these an orchestrated run's hits would go uncounted.
     /// </summary>
     public IReadOnlyList<AgentLimitHit> LimitHits { get; init; } = [];
 }
@@ -255,10 +171,8 @@ public sealed record SubagentActivity(
 /// <param name="Since">The horizon this read was asked for, so a surface reporting a
 /// floor knows where the floor is.</param>
 /// <param name="IdleAfter">
-/// The gap that ends a run. Carried rather than known, on
-/// <see cref="AgentSessionCatalog.Discovered"/>'s precedent: the threshold is a
-/// judgement this source made and a surface that hard-coded the same number would be a
-/// second copy of it free to drift. The sentence on screen names it.
+/// The gap that ends a run. Carried so a surface names the source's threshold rather
+/// than a hard-coded copy of it.
 /// </param>
 public sealed record AgentActivityLog(
     IReadOnlyList<AgentSessionActivity> Sessions,
@@ -269,11 +183,6 @@ public sealed record AgentActivityLog(
     /// <summary>
     /// One entry per agent a session spawned that had a parsable record inside the
     /// horizon. Empty for Copilot, which spawns none.
-    /// <para>
-    /// An init property rather than a fifth parameter, on
-    /// <c>AssistantSessionsInsight.SessionsPerWeek</c>'s precedent: five fixture
-    /// builders construct the records on this path positionally.
-    /// </para>
     /// </summary>
     public IReadOnlyList<SubagentActivity> Subagents { get; init; } = [];
 
@@ -283,33 +192,13 @@ public sealed record AgentActivityLog(
 /// <summary>
 /// Where the agent-activity record on a machine comes from.
 /// <para>
-/// A second port rather than a second method on <see cref="IAgentSessionSource"/>,
-/// and that is the whole point of it. That one stats files; this one reads their
-/// bodies — 309 MB and 120,000 lines for a week of Claude on this machine. The
-/// session list must never pay that, and a boolean on one method would make "cheap"
-/// and "expensive" the same contract with a flag every implementer had to honour.
-/// Two ports means the pane cannot accidentally ask.
-/// </para>
-/// <para>
-/// Bounded by time, not by count. <see cref="AgentSessionLimits.PerAgent"/> deliberately
-/// does not apply: a capped list of rows is a list a reader scrolls, while a capped
-/// duration is a wrong number, and the horizon is a bound the caller chose and can
-/// state.
-/// </para>
-/// <para>
-/// <b>What the two agents can and cannot contribute.</b> Claude marks a prompt with a
-/// <c>promptSource</c> field, so a gap it ends is a gap the agent spent stopped. Copilot's
-/// <c>user.message</c> fires roughly zero seconds after the event before it — measured
-/// over 919 of them — so it cannot mark that boundary at all. Copilot therefore
-/// contributes runs and never contributes waits, and the surface says so rather than
-/// presenting a Claude-only figure as both agents'.
-/// <para>
-/// <c>promptSource</c> says a prompt arrived, not who sent it: <c>sdk</c> outnumbers
-/// <c>typed</c> better than thirty to one here. A wait is therefore the agent's idleness
-/// and not a person's delay, which is what the tile over these is named for.
-/// </para>
+/// A port apart from <see cref="IAgentSessionSource"/> because it reads transcript
+/// bodies, which the session list must never pay for. Bounded by time, not by count:
+/// <see cref="AgentSessionLimits.PerAgent"/> does not apply, since a capped duration is
+/// a wrong number. Copilot contributes runs and never waits.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#wait</remarks>
 public interface IAgentActivitySource
 {
     /// <summary>Everything since <paramref name="since"/>. Intervals are clipped to

@@ -1,15 +1,9 @@
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// The reader's routing rules — which items to suggest which repository for —
-/// as Settings writes them and Classification reads them.
-/// <para>
-/// A port on the Inbox's surface with its store under <c>src/Infrastructure</c>,
-/// the same split the capture sources take: the rules are the reader's own,
-/// local to the machine like the organiser, and kept in a plain file next to
-/// the app's other per-user settings. See <see cref="InboxRoutingRule"/> for
-/// what a rule says.
-/// </para>
+/// The reader's routing rules (.devbook/domain/inbox/context.md#inbox-routing-rules) as Settings writes them and
+/// Classification reads them; local to the machine, stored under <c>src/Infrastructure</c> in a plain file.
+/// See <see cref="InboxRoutingRule"/> for what a rule says.
 /// </summary>
 public interface IInboxRoutingRules
 {

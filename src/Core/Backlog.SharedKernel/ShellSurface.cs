@@ -2,27 +2,12 @@ namespace Backlog.SharedKernel;
 
 /// <summary>
 /// A screen of the desktop shell that a module brings rather than the shell
-/// (local ADR 0043 §1).
+/// (local ADR 0043 §1), held by <see cref="ISurfaceCatalog"/>.
 /// <para>
-/// A module registers one in the container from its <c>.UI</c> project's
-/// registration extension, the way it registers a <see cref="SettingsSection"/>,
-/// and <see cref="ISurfaceCatalog"/> holds every one registered. The shell's header
-/// and the window a surface is rendered in read the catalog, so a module's new
-/// screen is the module's change alone. Here rather than in the component library
-/// for the reason <see cref="SettingsSection"/> is: it is a contract between the
-/// shell and the modules, not a control.
-/// </para>
-/// <para>
-/// The shell renders <paramref name="Component"/> through a <c>DynamicComponent</c>
-/// and hands it two parameters, named by <see cref="QueryParameter"/> and
-/// <see cref="CloseParameter"/>: the query it was shown with, and the callback that
-/// closes it — none, in a window of its own, where the OS close button closes it, so a
-/// surface offers a way out through that callback only while it has a delegate. The
-/// component declares both, as
-/// <c>IReadOnlyDictionary&lt;string, string&gt;</c> and <c>EventCallback</c>:
-/// <c>DynamicComponent</c> refuses a parameter its component does not declare.
-/// Everything else it takes from the container, and a jump to
-/// another surface goes through <see cref="ISurfaceNavigator"/>.
+/// The component must declare both <see cref="QueryParameter"/>
+/// (<c>IReadOnlyDictionary&lt;string, string&gt;</c>) and <see cref="CloseParameter"/>
+/// (<c>EventCallback</c>): <c>DynamicComponent</c> refuses an undeclared parameter. The
+/// close callback has no delegate in a window of its own, where the OS closes it.
 /// </para>
 /// </summary>
 /// <param name="Id">The surface's stable, lower-case id, such as <c>devbook</c>: what

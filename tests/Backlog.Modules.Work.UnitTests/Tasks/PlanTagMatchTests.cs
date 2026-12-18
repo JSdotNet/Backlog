@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
 /// Whether a stored tag carries a roadmap item's slug — the tag half of Roadmap Item
-/// Gathering (.devbook/domain/roadmap/domain.md#roadmap-item-gathering). The roadmap's
+/// Gathering (.devbook/domain/work/domain.md#roadmap-item-gathering). The roadmap's
 /// rollup and the Tasks list's "Open in Tasks" both ask it, so the two cannot count a
 /// different set of entries for one item.
 /// </summary>

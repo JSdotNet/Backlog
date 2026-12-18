@@ -45,11 +45,8 @@ namespace Backlog.Modules.Sync.Extensions;
 /// The module's composition root. A host calls this once and gets every device
 /// use case the Sync context offers.
 /// <para>
-/// <see cref="IDeviceTokenIssuer"/> is deliberately not registered here.
-/// Minting a token means holding a signing key, and the host that validates
-/// those tokens is the one that should hold it — registering an issuer here
-/// would put the signing half in the module and the validating half in the
-/// service, which is exactly how the two come to disagree.
+/// <see cref="IDeviceTokenIssuer"/> is deliberately not registered here: the host that
+/// validates the tokens holds the signing key, so signing and validating cannot disagree.
 /// </para>
 /// </summary>
 public static class SyncModuleRegistration

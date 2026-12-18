@@ -3,63 +3,15 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// One run, however many surfaces reported it.
+/// One run, however many surfaces reported it: each surface files the same work under an
+/// id of its own. A pure function over the runs it is given, like <see cref="SessionRows"/>,
+/// applied by the reader before anything else sees the catalog.
 /// <para>
-/// A flow reports its run to every surface it is bound to, and each surface answers
-/// <c>start_run</c> with an id of its own and files its own run under it. So one piece
-/// of work is two files in two dashboards' folders — the same worktree, the same
-/// skill, the same session, started within seconds of each other — and a reader that
-/// took the folders at their word drew every run twice: two folds, two diagrams and,
-/// where the surfaces' status words differ, two outcomes. The plugin is not changed to
-/// mend that. The files already on disk are what the reader has, and a surface's id is
-/// meant to mean nothing to another surface.
-/// </para>
-/// <para>
-/// A pure function over the runs it is given, like <see cref="SessionRows"/>, and
-/// applied by the reader before anything else sees the catalog, so every consumer
-/// holds one run where the folders hold two.
-/// </para>
-/// <para>
-/// <b>What makes two files one run.</b> All of: the same skill; different
-/// dashboards — two files from one surface are two runs, whatever else they share;
-/// both dated, and started within <see cref="Window"/> of each other; and either the
-/// same worktree key, compared case-blind as <see cref="SessionRows"/> compares it,
-/// with session ids that do not contradict — they share one, or neither names any —
-/// or, in two different folders, a session id both name. A pair naming different
-/// sessions stays two runs. That is the conservative answer, and the one such pair
-/// found on a real profile was two runs.
-/// </para>
-/// <para>
-/// <b>Why a session crosses folders.</b> The dashboard server keys its folder by its
-/// own working directory, which is the repository's main checkout whichever worktree
-/// the flow ran in, while the backlog surface keys by the worktree the flow named — so
-/// on a real profile nearly every pair sits in two folders. A session id is identity
-/// and a folder key is not, which is why a shared session is enough across folders
-/// and two files naming none are not. Where both kinds of partner qualify, the one in
-/// the primary's own folder is taken. The merged run keeps the backlog file's folder,
-/// the one the flow named, so it stays in its worktree's list and under its name.
-/// </para>
-/// <para>
-/// <b>Why five minutes.</b> A surface reattaches a run of the same skill in the same
-/// worktree rather than opening a second, so one surface cannot hold two genuine runs
-/// that close together, and the window has no true pair to refuse. What it prevents is
-/// the other error: a run whose partner never arrived, because one surface was down,
-/// pairing with the next run's file from the other surface an hour later. The widest
-/// gap measured between a pair's two starts was 23 seconds — the two <c>start_run</c>
-/// calls are separate tool calls.
-/// </para>
-/// <para>
-/// <b>Which file is the record.</b> The first of <c>delivery-surface-dashboard</c>,
-/// <c>orch-dashboard</c> and <c>backlog</c> to have reported it. The dashboard measures
-/// the whole session's tool activity and token usage, the backlog surface its own
-/// share, and a merged run shows one measurement rather than the sum of two that
-/// overlap. The primary's id, dashboard, status word, stages and measured blocks are
-/// the run's. A secondary fills only what the primary left blank — the change kind, a
-/// start, a measured block the primary has none of — and adds the references it did
-/// not name. Which surfaces reported the run is kept beside which one wrote the file:
-/// provenance, not a second record.
+/// <see cref="Window"/> is five minutes: one surface reattaches rather than opening a
+/// second run that close, so the window only stops a lone file pairing with a later run's.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-two-surfaces-reports-of-one-run-are-one-run</remarks>
 public static class DeliveryRunMerging
 {
     /// <summary>

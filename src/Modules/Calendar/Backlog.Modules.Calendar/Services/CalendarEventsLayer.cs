@@ -6,22 +6,14 @@ namespace Backlog.Modules.Calendar.Services;
 
 /// <summary>
 /// The Events layer's read policy (local ADR 0055 §3): the last read of
-/// <see cref="ICalendarEvents"/>, and when the next one is owed.
-/// <para>
-/// No change signal: nothing writes an event from the Calendar, so the events are read on
-/// arriving at the Calendar, after a feature switched — which is how the Show events box
-/// comes and goes as the Events area is switched — and on a new day, never on every
-/// render. Show events ticked reads at once.
-/// </para>
-/// <para>
-/// It starts <see cref="CalendarEventsDto.Off"/>, and each arrival puts it back there — fail
-/// closed, as the adapter does — so no Show events box is offered before the arrival's own
-/// read says whether the Events area is on: a box drawn in that gap could be ticked, and
-/// the tick kept, while the area is off — as every arrival was when the Tasks pane read
-/// the events itself.
-/// Without a port — a host that composed no events — nothing is offered or read.
-/// </para>
+/// <see cref="ICalendarEvents"/>, and when the next one is owed. Without a port nothing is
+/// offered or read.
 /// </summary>
+/// <remarks>
+/// Read on arriving, after a feature switch and on a new day, never per render. Each arrival
+/// starts <see cref="CalendarEventsDto.Off"/> so no Show events box is offered before its own
+/// read says whether the Events area is on.
+/// </remarks>
 internal sealed class CalendarEventsLayer : ICalendarEventsLayer, IDisposable
 {
     private readonly ICalendarEvents? _events;

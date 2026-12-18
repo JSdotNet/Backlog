@@ -4,23 +4,10 @@ using System.Text.Json;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// One line of an AI-credit usage report: a model, how many credits it consumed,
-/// and what GitHub charged for them.
+/// One line of an AI-credit usage report: a model, how many credits it consumed, and what GitHub
+/// charged for them. The amounts are GitHub's own; Backlog holds no price table for credits.
 /// </summary>
-/// <remarks>
-/// <para>
-/// GitHub does the credit-to-money arithmetic. Copilot moved to usage-based billing
-/// on 1 June 2026 — premium request units became AI credits, metered on token
-/// consumption at each model's published rates — and the report returns both the
-/// quantity and the amount. Backlog reads them; it does not hold a price table,
-/// because a price table in an app is a price table that goes stale.
-/// </para>
-/// <para>
-/// Net rather than gross is what a reader means by "spend": the gross figure is
-/// before the plan's included allowance is applied, so it charges you for credits
-/// the subscription already paid for.
-/// </para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-copilot-spend-is-what-github-charged</remarks>
 public sealed record GitHubAiCreditUsageItem(
     string? Product,
     string? Sku,
@@ -86,43 +73,14 @@ public interface IGitHubBillingClient
 }
 
 /// <summary>
-/// <see cref="IGitHubBillingClient"/> over the enhanced billing platform's
-/// AI-credit usage report.
+/// <see cref="IGitHubBillingClient"/> over GitHub's AI-credit usage report, read per login.
+/// Each is asked at the user endpoint (a personal Copilot plan), then at the organization endpoint
+/// filtered by login (a seat an organization pays for). An enterprise-owned organization refusing
+/// that filter is reported as a reason, never a zero. With <paramref name="months"/>, a month
+/// that ended more than <see cref="SettlementDays"/> ago by <paramref name="time"/> is read
+/// once per login.
 /// </summary>
-/// <remarks>
-/// <para>
-/// These endpoints only exist from API version <c>2026-03-10</c>, which is why the
-/// transport takes a per-request version at all. Calling them on the version the
-/// rest of the app uses answers 404, which reads like a missing resource rather
-/// than a missing version.
-/// </para>
-/// <para>
-/// Two endpoints, tried in order, because which one holds the figures depends on
-/// who pays for the seat. The user endpoint covers a Copilot plan bought on a
-/// personal account. A seat an organization pays for does not appear there at all —
-/// its usage bills to the organization — so the organization endpoint is tried next
-/// with the login as a filter. For an organization owned by an enterprise, GitHub
-/// refuses that filter to organization admins and only answers it at enterprise
-/// level; that refusal is reported as a reason rather than as a zero, because a
-/// dashboard that shows nothing spent is making a claim.
-/// </para>
-/// <para>
-/// One login per identity this machine holds: whoever <c>gh</c> is signed in as,
-/// and every account configured on the Accounts tab. A person with two GitHub
-/// accounts has two Copilot bills, and the figure the Insights view shows is their
-/// sum. Each login's search is the two-endpoint one above, and a
-/// <c>users/{login}</c> path binds to that login's own credential and endpoint
-/// through the transport, so a second account on another host is read there.
-/// </para>
-/// <para>
-/// <paramref name="months"/> is why a seven-month trend costs one call rather
-/// than seven. A month that ended more than <see cref="SettlementDays"/> ago is
-/// read once per login and remembered; only the running month, and the one just
-/// ended while GitHub is still metering it, are asked for again. Optional
-/// because it is an optimization, and <paramref name="time"/> exists only to say
-/// which months those are — a test pins it, a host leaves it on the wall clock.
-/// </para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-copilot-spend-adds-up-every-github-account-on-the-machine</remarks>
 public sealed class GitHubBillingClient(
     IGitHubTransport transport,
     IGitHubIdentityClient identity,
@@ -252,7 +210,7 @@ public sealed class GitHubBillingClient(
     }
 
     /// <summary>
-    /// Whether a month's report can no longer change: it ended at least
+    /// Whether a month's report is final: it ended at least
     /// <see cref="SettlementDays"/> days ago, by the clock this client was given.
     /// </summary>
     private bool IsSettled(int year, int month)

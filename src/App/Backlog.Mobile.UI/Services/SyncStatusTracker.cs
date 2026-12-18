@@ -7,13 +7,8 @@ namespace Backlog.Mobile.UI.Services;
 /// <summary>
 /// The status line's numbers: whether the device is paired, from the credential
 /// store; what is waiting, from the outbox; and when the Inbox last pulled, from
-/// the pull itself — kept in the device store, so a phone opened on a train
-/// still says when it last heard from the service.
-/// <para>
-/// Offline means the last contact failed, a pull or a send. It is not "something
-/// is queued": a capture on its way out for the half-second the post takes is
-/// not a phone that is offline.
-/// </para>
+/// the pull itself, kept in the device store. Offline means the last contact, a pull
+/// or a send, failed; never merely that something is queued.
 /// </summary>
 public sealed class SyncStatusTracker : ISyncStatusSource, IDisposable
 {

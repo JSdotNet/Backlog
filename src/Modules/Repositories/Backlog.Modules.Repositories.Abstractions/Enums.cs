@@ -11,15 +11,10 @@ public enum PullRequestState
 }
 
 /// <summary>
-/// The combined result of every check and commit status on a pull request's head
-/// commit, in the four answers a reader can give.
-/// <para>
-/// <see cref="None"/> is its own member rather than a null: a pull request with no
-/// checks configured is a real, common state and not a failure to read one. GitHub's
-/// <c>ERROR</c> folds into <see cref="Failing"/> and <c>EXPECTED</c> into
-/// <see cref="Pending"/>, because the reader's question is only ever "will this go
-/// green on its own".
-/// </para>
+/// The combined result of every check and commit status on a pull request's head commit.
+/// <see cref="None"/> is a member, not null: no checks configured is a real state, not a failed
+/// read. GitHub's <c>ERROR</c> folds into <see cref="Failing"/> and <c>EXPECTED</c> into
+/// <see cref="Pending"/>: the reader only asks whether it will go green on its own.
 /// </summary>
 public enum PullRequestCheckState
 {

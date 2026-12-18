@@ -6,13 +6,8 @@ namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 /// <summary>
 /// The port the sync client hands the replicated iteration settings to, and reads them
 /// from (local ADR 0036, §3–§4): the length and the two-week start as one whole
-/// document, the later stamp winning, on the terms the My Day preferences' port keeps
-/// (local ADR 0032, §2).
-/// <para>
-/// The client routes by kind and never looks inside. A head without the port — an
-/// older desktop build — skips the document, and the phone reads the iteration from the
-/// stand-up context a desktop writes instead.
-/// </para>
+/// document, the later stamp winning. The client routes by kind and never looks inside; a
+/// head without the port skips the document.
 /// </summary>
 public interface IIterationSettingsReplication
 {

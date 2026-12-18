@@ -6,29 +6,12 @@ namespace Backlog.Mobile.UI.Services;
 
 /// <summary>
 /// <see cref="IMeetingRecorder"/> over the browser's <c>MediaRecorder</c>, for the mobile web
-/// harness (local ADR 0048, scope Q3): the browser cannot write ADTS, so it records
-/// <c>audio/mp4</c> (AAC), which a note accepts, into one <c>.m4a</c> part with no rollover.
-/// Where the browser cannot record <c>audio/mp4</c> at all, Record is disabled.
+/// harness. The browser cannot write ADTS, so it records one <c>audio/mp4</c> <c>.m4a</c> part
+/// with no rollover; where it cannot record that either, Record is disabled.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The JS lives in <c>meeting-recorder.js</c>. <c>MediaRecorder</c> runs with a timeslice, and every slice crosses to
-/// the circuit as an <see cref="IJSStreamReference"/> — the harness is Blazor Server — and is
-/// appended to the part file as it comes, so a closed tab leaves what was recorded in
-/// <c>notes/recordings/</c> for the next start to attach.
-/// </para>
-/// <para>
-/// Scoped per circuit, because it needs the circuit's <see cref="IJSRuntime"/>. The timer is
-/// this side's clock, stopped while paused. The module ticks a few times a second while
-/// recording, with the input level when it can measure one and 0 when it cannot, and each tick
-/// raises <see cref="Changed"/>, which is what moves the bar's timer.
-/// </para>
-/// <para>
-/// A failure while recording makes the session stop on a thread of its own, so a stop can run
-/// off the circuit's dispatcher while slices and ticks arrive on it: the clock and the part
-/// file are only touched under <see cref="_sync"/>, and the file's bytes under
-/// <see cref="_writeGate"/>.
-/// </para>
+/// A stop may run off the dispatcher: touch the clock and part file only under
+/// <see cref="_sync"/>, and the bytes under <see cref="_writeGate"/>.
 /// </remarks>
 public sealed class WebMeetingRecorder(IJSRuntime js) : IMeetingRecorder
 {

@@ -13,30 +13,14 @@ using OperationCanceledException = System.OperationCanceledException;
 namespace Backlog.Mobile.Services;
 
 /// <summary>
-/// <see cref="IMeetingRecorder"/> over Android's own <see cref="MediaRecorder"/> (local ADR 0048):
-/// AAC in an ADTS stream, 16 kHz mono at 32 kbps, split into part files of at most 24 MiB by
-/// <see cref="AdtsPartWriter"/>, while <see cref="RecordingService"/> keeps the microphone open
-/// with the app in the background.
+/// <see cref="IMeetingRecorder"/> over Android's own <see cref="MediaRecorder"/> (local ADR 0048),
+/// split into part files by <see cref="AdtsPartWriter"/>, while <see cref="RecordingService"/>
+/// keeps the microphone open with the app in the background. A failure while recording sets
+/// <see cref="Fault"/>; <see cref="StopAsync"/> then hands back every part that reached the disk.
 /// </summary>
-/// <remarks>
-/// <para>
-/// The recorder writes into a pipe, not a file. <c>setNextOutputFile</c> cannot roll an ADTS
-/// recording — only the MPEG-4 writer supports it — and a stop and a restart would leave a gap.
-/// A reader task takes the pipe's other end and hands it to <see cref="AdtsPartWriter"/>, which
-/// cuts between frames, so a rollover drops and repeats nothing.
-/// </para>
-/// <para>
-/// The foreground service starts before the microphone, from the person's press on the visible
-/// note: Android 11 and later let a microphone service start only while the app is on screen, and
-/// refuse it with an exception otherwise, which is answered here as words.
-/// </para>
-/// <para>
-/// A failure while recording — a full disk, the microphone taken by another app — sets
-/// <see cref="Fault"/> and stops capturing; the reader keeps draining the pipe so the recorder's
-/// own stop is never left waiting on a full one. <see cref="StopAsync"/> then hands back every
-/// part that reached the disk.
-/// </para>
-/// </remarks>
+/// <remarks>A pipe, not a file: <c>setNextOutputFile</c> cannot roll ADTS, and a restart leaves a
+/// gap. The reader keeps draining after a fault so the recorder's stop never waits on a full pipe.
+/// The service starts before the microphone, from the person's press on the visible note.</remarks>
 public sealed partial class AndroidMeetingRecorder(ILogger<AndroidMeetingRecorder> logger) : IMeetingRecorder
 {
     private const string ContentType = "audio/aac";
@@ -512,7 +496,7 @@ public sealed partial class AndroidMeetingRecorder(ILogger<AndroidMeetingRecorde
 
         if (capture is null) return;
 
-        // Paused too: a call's end has to be seen while the recording waits for Resume.
+        // Also while paused: a call's end has to be seen while the recording waits for Resume.
         var callChanged = !OperatingSystem.IsAndroidVersionAtLeast(31) && PollMode();
 
         if (state != MeetingRecorderState.Recording)

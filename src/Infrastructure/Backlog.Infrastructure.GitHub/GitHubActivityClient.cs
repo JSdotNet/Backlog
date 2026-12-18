@@ -10,17 +10,9 @@ namespace Backlog.Infrastructure.GitHub;
 /// One merged pull request, with what post-review churn is counted from.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <see cref="FirstReviewedAt"/> null means nobody reviewed it. That is a different
-/// fact from "reviewed and never churned", and the two must not collapse: the first
-/// is not evidence of clean work, the second is.
-/// </para>
-/// <para>
-/// <see cref="ChurnComplete"/> false means the per-commit file inspection stopped
-/// before it ran out of commits, so <see cref="FilesRetouched"/> is a floor rather
-/// than a total. Carried rather than hidden — a capped figure that reads as a whole
-/// one is how a dashboard stops being trusted.
-/// </para>
+/// <see cref="FirstReviewedAt"/> null means nobody reviewed it, which is not "reviewed
+/// and never churned". <see cref="ChurnComplete"/> false means the file inspection hit
+/// its cap, so <see cref="FilesRetouched"/> is a floor rather than a total.
 /// </remarks>
 public sealed record GitHubReviewedPullRequest(
     int Number,
@@ -152,35 +144,9 @@ public interface IGitHubActivityClient
 /// credential.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Every figure here is derived from what GitHub reports rather than inferred.
-/// "Rework" in this product means post-review churn, and the three measures below
-/// are the three GitHub can actually answer for: commits whose time is after the
-/// first review, <c>head_ref_force_pushed</c> timeline events after it, and files
-/// touched both before and after it.
-/// </para>
-/// <para>
-/// The call budget is the reason this class is shaped the way it is. Listing costs
-/// two calls per repository; each pull request then costs four more, and files
-/// re-touched costs one per post-review commit on top. So the per-pull-request work
-/// only happens for pull requests that reached the window, and the file inspection
-/// is capped — with the cap reported rather than swallowed.
-/// </para>
-/// <para>
-/// The largest saving is <paramref name="details"/>. A merged pull request's
-/// reviews, commits and diff are frozen, so the per-pull-request work is done once
-/// and remembered; a second read of the same window costs the two listing calls and
-/// nothing else. It is optional because it is an optimization — the client answers
-/// the same thing without it, only slower.
-/// </para>
-/// <para>
-/// <paramref name="listings"/> takes the two listing calls down as well. What was
-/// merged and what was closed are facts once they have happened, so the rows a
-/// walk found are kept and the next walk reads only the pages touched since — see
-/// <see cref="IActivityListingCache"/>. Optional for the same reason, and the two
-/// caches are independent: either one alone is a correct client that makes more
-/// calls than it needs to.
-/// </para>
+/// Post-review churn as GitHub reports it: commits and <c>head_ref_force_pushed</c> events
+/// after the first review, and files touched both before and after. <paramref name="details"/>
+/// and <paramref name="listings"/> are optional caches that only save calls.
 /// </remarks>
 public sealed class GitHubActivityClient(
     IGitHubTransport transport,
@@ -215,12 +181,8 @@ public sealed class GitHubActivityClient(
     /// How many pull requests have their churn read at once.
     /// </summary>
     /// <remarks>
-    /// The reason this exists at all is the <c>gh</c> CLI transport: it does not make
-    /// an HTTP call, it launches a process, and a process launch is the better part of
-    /// a second. Twenty merged pull requests at three calls each is sixty launches, and
-    /// sequentially that is a minute of somebody watching a spinner. Four at a time
-    /// takes the obvious bite out of that without turning an opening of Insights into
-    /// twenty concurrent processes.
+    /// For the <c>gh</c> transport, which launches a process per call: sixty sequential
+    /// launches are a minute of spinner, twenty at once too many processes.
     /// </remarks>
     private const int MaxConcurrentPullRequests = 4;
 
@@ -291,22 +253,11 @@ public sealed class GitHubActivityClient(
             : (from, false);
 
     /// <summary>
-    /// The coverage after a walk.
-    /// <para>
-    /// A complete walk covers back to where it was told to stop — the window's
-    /// start, or on a delta walk whatever was covered before — and forward to the
-    /// newest row it saw, never retreating from the mark the last walk left.
-    /// </para>
-    /// <para>
-    /// A walk that ran out of pages still proves something, and it is worth
-    /// keeping: sorted by <c>updated</c> descending, every row touched at or after
-    /// the oldest one it reached has been read. So it covers from that row — plus
-    /// the slack, for a tie split across a page boundary — and no earlier, whatever
-    /// was covered before; a merge that landed in the pages it did not reach would
-    /// otherwise be trusted on the strength of a walk that never saw it. This is
-    /// what lets a busy repository whose twelve-week window exhausts the page
-    /// budget still answer its four-week window as a delta.
-    /// </para>
+    /// The coverage after a walk. A complete walk covers from where it was told to stop
+    /// (the window's start, or on a delta what was covered before) forward to the newest
+    /// row it saw, never retreating. A walk that ran out of pages covers only from the
+    /// oldest row it reached plus the slack, whatever was covered before: sorted by
+    /// <c>updated</c> descending, nothing newer was missed, and nothing older is proved.
     /// </summary>
     private static ActivityListingCoverage? CoverageAfter(
         ActivityListingCoverage? before,
@@ -335,12 +286,8 @@ public sealed class GitHubActivityClient(
     /// each.
     /// </summary>
     /// <remarks>
-    /// Listed and filtered here rather than through the search API. Search would
-    /// express the window and the author in one query, but it is rate-limited far
-    /// more tightly than the list endpoints, its results lag behind by up to a
-    /// minute, and it caps at a thousand hits with no way to tell that it did.
-    /// Sorting by <c>updated</c> descending lets the walk stop as soon as it is past
-    /// the window instead of reading the whole history.
+    /// Not the search API: it is rate-limited tighter, lags up to a minute, and caps at a
+    /// thousand hits silently. Sorted by <c>updated</c> descending so the walk stops past the window.
     /// </remarks>
     private async Task<PullRequestWalk> ReadPullRequestsAsync(
         GitHubRepositoryRef repository,
@@ -472,17 +419,8 @@ public sealed class GitHubActivityClient(
 
     /// <summary>
     /// One pull request's detail, from the cache when it is there and from GitHub
-    /// when it is not.
-    /// <para>
-    /// Only what was actually fetched, whole, is written back. A cached entry
-    /// that came back is not rewritten, because it would be rewritten
-    /// identically — the whole reason this is cacheable is that a merged pull
-    /// request's answer does not move. A read GitHub refused in part is not
-    /// written either, for the same reason turned around: the cache has no age,
-    /// so a refusal remembered would be served for as long as the repository is
-    /// configured, and the rate limit that refused one open would keep every
-    /// later open reporting a floor.
-    /// </para>
+    /// when it is not. Only a whole fresh fetch is written back: the cache has no age,
+    /// so a read GitHub refused in part would be served as a floor forever.
     /// </summary>
     private async Task<GitHubReviewedPullRequest> ReadOrRecallAsync(
         GitHubRepositoryRef repository,
@@ -555,13 +493,9 @@ public sealed class GitHubActivityClient(
     {
         var prefix = $"repos/{repository.Owner}/{repository.Name}";
 
-        // Issued alongside the reviews rather than after them. The size lives on
-        // the pull request itself, which the listing does not carry, so it costs a
-        // call — but it costs no wall clock, because the reviews call is already in
-        // flight and this one waits beside it. The commits go out in the same
-        // breath: they used to wait for the reviews, because only a reviewed pull
-        // request had an "after the review" to look in, but the branch's sync
-        // merges are on every pull request whether anybody reviewed it or not.
+        // Issued alongside the reviews rather than after them, so the size call costs no
+        // wall clock. The commits go too: the branch's sync merges are on every pull
+        // request, reviewed or not.
         var reviewsCall = ReadArrayAsync(
             $"{prefix}/pulls/{pullRequest.Number}/reviews?per_page={PageSize}",
             cancellationToken);
@@ -678,15 +612,9 @@ public sealed class GitHubActivityClient(
     }
 
     /// <summary>
-    /// One pull request's commits, or the refusal that stood in for them.
-    /// <para>
-    /// The refusal is handed back rather than thrown because what it means depends
-    /// on something the caller has not learned yet: for an unreviewed pull request
-    /// it costs only the sync figures, for a reviewed one it costs the churn
-    /// figures too, and only the reviews say which. Captured rather than caught
-    /// and re-thrown so that the stack it is eventually raised with is the one it
-    /// was raised with.
-    /// </para>
+    /// One pull request's commits, or the refusal that stood in for them. Handed back,
+    /// not thrown, because only the reviews say whether it costs the churn figures too;
+    /// captured so it is raised later with its original stack.
     /// </summary>
     private async Task<(List<JsonElement> Commits, ExceptionDispatchInfo? Refusal)> ReadCommitsAsync(
         string path,
@@ -707,21 +635,9 @@ public sealed class GitHubActivityClient(
     /// they resolved a conflict.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A commit with two parents on a pull request branch is a sync — the base
-    /// branch merged in, almost always. GitHub has no record of whether that sync
-    /// conflicted once it is committed, so the message is the evidence: git's own
-    /// <c>Conflicts:</c> trailer, which a <c>--no-edit</c> commit keeps, or a
-    /// hand-written body that says what conflicted. A merge whose message is silent
-    /// reads as clean, which makes the conflicted count a floor rather than a
-    /// total.
-    /// </para>
-    /// <para>
-    /// The one thing the match refuses is a message that says there was no
-    /// conflict. It is the phrase a person reaches for when a merge went cleanly
-    /// and they want to say so, and counting it would turn every reassurance
-    /// into its opposite.
-    /// </para>
+    /// A two-parent commit is a sync. The message is the only evidence of a conflict (git's
+    /// <c>Conflicts:</c> trailer or a body naming one), so the count is a floor; a message
+    /// saying there was no conflict is refused, not counted.
     /// </remarks>
     private static (int Merges, int Conflicted) CountSyncMerges(IReadOnlyList<JsonElement> commits)
     {
@@ -796,15 +712,9 @@ public sealed class GitHubActivityClient(
     /// gets to "this had to be done again".
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// An intersection rather than a count of files in the later commits: a pull
-    /// request that grew a new file after review added work, it did not redo any.
-    /// </para>
-    /// <para>
-    /// Costs one call per commit, so both sides are capped and the second return
-    /// value says whether the cap bit. Returns zero and complete when there was no
-    /// churn at all, which is the common case and costs nothing.
-    /// </para>
+    /// An intersection: a file added after review is new work, not redone work. One call
+    /// per commit, so both sides are capped and <c>Complete</c> says whether the cap bit;
+    /// no churn returns zero and complete at no cost.
     /// </remarks>
     private async Task<(int Retouched, bool Complete)> CountRetouchedAsync(
         string prefix,
@@ -893,19 +803,9 @@ public sealed class GitHubActivityClient(
     /// requests.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <c>since</c> filters on last update rather than on close, so the window is
-    /// applied again here on <c>closed_at</c>. Without that, an issue closed months
-    /// ago and commented on yesterday would count as closed this week.
-    /// </para>
-    /// <para>
-    /// <c>state=all</c> rather than <c>closed</c>, and that is what makes the
-    /// listing safe to keep. A closed issue is not quite a fact: it can be reopened.
-    /// Reopening touches it, so it comes back in the next walk — but only if the
-    /// walk asks for open issues too, and when it does the stored row is dropped
-    /// rather than left to count as closed forever. The open issues touched since
-    /// the last walk are the price, and it is a page at most.
-    /// </para>
+    /// <c>since</c> filters on last update, so the window is applied again on <c>closed_at</c>.
+    /// <c>state=all</c>, not <c>closed</c>: a reopened issue then comes back in the next walk
+    /// and its kept row is dropped instead of counting as closed forever.
     /// </remarks>
     private async Task<IssueWalk> ReadIssuesAsync(
         GitHubRepositoryRef repository,

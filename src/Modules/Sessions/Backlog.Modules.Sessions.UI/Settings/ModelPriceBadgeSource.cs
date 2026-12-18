@@ -10,17 +10,9 @@ namespace Backlog.Modules.Sessions.UI;
 /// price, zero included — the count the page's headline says in words.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <see cref="IModelPriceStore"/> is read asynchronously and raises no event of its
-/// own, so this reads it once, the first time the menu asks, and draws nothing
-/// until the read lands; then <see cref="Changed"/> is raised from the thread it
-/// landed on. The Model prices page is the one place the table is written, and it
-/// hands each saved count to <see cref="Report"/>, which moves the badge at once.
-/// </para>
-/// <para>
-/// A host that keeps no prices draws no badge, and neither does a store that could
-/// not be read: the page says why.
-/// </para>
+/// The store raises no event, so it is read once, on the menu's first ask, and the page
+/// that writes the table hands each saved count to <see cref="Report"/>. No store, or an
+/// unreadable one, draws no badge.
 /// </remarks>
 public sealed class ModelPriceBadgeSource(IModelPriceStore? store = null) : ISettingsBadgeSource
 {

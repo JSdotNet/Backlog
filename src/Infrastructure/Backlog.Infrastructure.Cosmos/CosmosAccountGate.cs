@@ -7,33 +7,15 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Infrastructure.Cosmos;
 
 /// <summary>
-/// Whether the account has answered yet, asked once for every adapter and
-/// waited on for no longer than <see cref="CosmosOptions.ReadinessTimeoutSeconds"/>.
-/// <para>
-/// The SDK's first operation reads the account (<c>GET /</c>) before it does
-/// anything else, with HTTP timeouts of 5, 10 and 20 seconds, and that read
-/// neither honours <see cref="CosmosClientOptions.RequestTimeout"/> nor the
-/// caller's cancellation token. Against an account that accepts the connection
-/// and never answers — a local run with Docker Desktop down, where the AppHost's
-/// proxy still owns the emulator's port — every request therefore waited a
-/// minute or more for a 503 its client had long stopped waiting for.
-/// </para>
-/// <para>
-/// So the account read is made here, as one shared probe, and a request waits
-/// on it for the budget and no longer. Past the budget the request is the coded
-/// 503; the probe carries on, because it is the same initialization the SDK
-/// would otherwise have done inside the next request, and the request after it
-/// finds it done. A probe that failed is started again by the next caller —
-/// a failure is never cached, for the reason <see cref="CosmosContainerHandle"/>
-/// gives for its own lazy client.
-/// </para>
-/// <para>
-/// Once the account has answered the gate stays open for the life of the
-/// process. An account lost after that is the SDK's to report, through the
-/// request timeout the client is configured with; this answers "has the store
-/// come up yet", which is the question of the first minutes of a run.
-/// </para>
+/// Whether the account has answered yet, asked once for every adapter and waited on
+/// for at most <see cref="CosmosOptions.ReadinessTimeoutSeconds"/>; past that a request
+/// is the coded 503 while the shared probe carries on. A failed probe is never cached,
+/// and once the account has answered the gate stays open for the life of the process.
 /// </summary>
+/// <remarks>
+/// The SDK's first account read ignores the request timeout and the caller's token, so
+/// against an emulator port that never answers every request would wait a minute or more.
+/// </remarks>
 public sealed partial class CosmosAccountGate(
     IServiceProvider services,
     IOptions<CosmosOptions> options,

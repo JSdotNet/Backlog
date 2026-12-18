@@ -13,23 +13,13 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 
 /// <summary>
-/// The factory configuration replica, in Cosmos DB — its own container,
-/// <c>factoryConfigurations</c> (local ADR 0081 §1).
-/// <para>
-/// <see cref="DevbookSubjects.CosmosDevbookSubjectReplica"/>'s arrangement, kept as a
-/// copy rather than shared through a base type, as each replica before it is:
-/// one container partitioned on <c>/ownerId</c>, whole documents in and out,
-/// the container resolved lazily so the service starts before the emulator
-/// answers, the stream iterator's 304 as the only signal that a feed is
-/// drained, and a read-compare-write against the read's etag so an echo never
-/// replaces a later version. Nothing here reads a configuration.
-/// </para>
-/// <para>
-/// Only the autonomy record still replicates. A document of the retired configuration kind,
-/// stored before a repository's lanes moved to <c>.devbook/factory.json</c>, is left in place
-/// and out of every page (<see cref="FactoryConfigurationDocumentFactory.ToPulled"/>).
-/// </para>
+/// The factory configuration replica, in Cosmos DB, in its own <c>factoryConfigurations</c>
+/// container. Nothing here reads a configuration. It copies
+/// <see cref="DevbookSubjects.CosmosDevbookSubjectReplica"/>'s read-compare-write against the
+/// read's etag. A document of the retired configuration kind is left in place and out of every
+/// page (<see cref="FactoryConfigurationDocumentFactory.ToPulled"/>).
 /// </summary>
+/// <remarks>Decision: local ADR 0081 §1</remarks>
 internal sealed partial class CosmosFactoryConfigurationReplica : IFactoryConfigurationReplica
 {
     private const string UnavailableMessage = "The factory configuration replica is not available yet. Try again shortly.";

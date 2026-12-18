@@ -5,12 +5,10 @@ namespace Backlog.Mobile.UI.Notes;
 /// another tab keeps them, and coming back brings them back. They belong to the day
 /// they were written for, and the phone writes only today's journal, so a draft of
 /// another day is dropped on the first ask for today. Send clears it.
-/// <para>
-/// The Router remounts a page on every tab switch, so words kept in the page's fields
-/// were lost on the first switch. Scoped: it lives as long as the app's circuit or web
-/// view, background time included.
-/// </para>
 /// </summary>
+/// <remarks>Outside the page because the Router remounts a page on every tab switch. Scoped:
+/// it lives as long as the app's circuit or web view, background time included.
+/// Rule: .devbook/domain/inbox/requirements.md#requirement-unsent-words-wait-while-another-tab-is-open</remarks>
 public sealed class JournalDrafts
 {
     private JournalDraft? _draft;
