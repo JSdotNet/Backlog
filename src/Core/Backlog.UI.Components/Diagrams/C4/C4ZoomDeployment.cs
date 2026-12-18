@@ -6,13 +6,11 @@ namespace Backlog.UI.Components.Diagrams.C4;
 /// One deployment environment of a scope, as the zoom navigation's environment tab list and
 /// its doors offer it.
 /// </summary>
-/// <param name="Name">The <c>deploymentEnvironment</c> name — "Local machine",
-/// "Azure".</param>
+/// <param name="Name">The <c>deploymentEnvironment</c> name — "Local machine", "Azure".</param>
 /// <param name="ViewKey">The deployment view that draws it.</param>
 /// <param name="Current">Whether that view is the one open now.</param>
-/// <param name="Runs">The names of the containers of the scope deployed there, each
-/// once and in declaration order: what a door says it leads to, counted the way the
-/// inspector counts what a node runs.</param>
+/// <param name="Runs">The scope's containers deployed there, each once in declaration
+/// order, counted as the inspector counts what a node runs.</param>
 public sealed record C4DeploymentEnvironment(
     string Name,
     string ViewKey,

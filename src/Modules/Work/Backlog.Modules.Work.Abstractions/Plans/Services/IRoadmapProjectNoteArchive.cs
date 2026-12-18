@@ -6,13 +6,8 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 /// The finished plans whose project note still sits in the Brain's projects area, and
 /// the press that moves such a note to the archive (local ADR 0052 §5,
 /// <c>.devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note</c>).
-/// <para>
-/// A plan is finished when every backlog entry it gathers is done
-/// (<see cref="RoadmapItemRollupDto.IsFinished"/>). Its project notes are the resolved
-/// Brain notes it gathers — by a <c>#brain:</c> Knowledge Ref or by its tag — that
-/// <see cref="IRoadmapProjectNotes.CanArchive"/> answers for. The weekly review lists
-/// them all; the app offers each plan's once, on this device.
-/// </para>
+/// Finished is <see cref="RoadmapItemRollupDto.IsFinished"/>; a project note is a resolved gathered
+/// Brain note <see cref="IRoadmapProjectNotes.CanArchive"/> answers for.
 /// </summary>
 public interface IRoadmapProjectNoteArchive
 {

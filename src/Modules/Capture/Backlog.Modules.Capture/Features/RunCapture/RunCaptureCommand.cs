@@ -16,45 +16,11 @@ namespace Backlog.Modules.Capture.Features.RunCapture;
 public sealed record RunCaptureCommand(MonitoredSource? Only = null);
 
 /// <summary>
-/// Runs each enabled source through its adapter, hands everything it found to
-/// the delivery port, and gathers what each source had to say.
-/// <para>
-/// The rules live here and not in the adapters. An adapter fetches and
-/// normalises; this decides what is new — by delivering every entry under an
-/// id derived from the entry (<see cref="CaptureIds"/>) and counting only the
-/// ones the receiving side had not seen — what each source's line says, and
-/// that an entry without a title is nothing to deliver.
-/// </para>
-/// <para>
-/// Always a success, and deliberately: a source that has no adapter yet, or
-/// whose adapter threw, is a line in the result rather than a failed run. The
-/// reader pressed one button and is owed one answer per thing they switched on,
-/// and a run that stopped at the first broken feed would hide every source
-/// after it. A delivery failing part-way is the same, with the count so far
-/// kept: those items did land, and the pane refreshes on the count.
-/// </para>
-/// <para>
-/// Every run is written to the <see cref="ICaptureRunLog"/> as it is
-/// reported, so "when was this source last looked at, and what did it find"
-/// is answered from the same lines the pane showed. The run never reads the
-/// log back: what is new is decided by id at delivery, not by remembering.
-/// </para>
-/// <para>
-/// What it does remember, per monitored target, is in the
-/// <see cref="ICaptureTargetLedger"/>: whether it has looked at the target
-/// before, and which entries it passed over there. A feed is not news on the
-/// day it is added — a site whose feed lists every page it has would otherwise
-/// fill the Inbox in one press — and one run takes a bounded number from a
-/// target however many it suddenly lists. An import has no target and is
-/// taken whole: it was asked for.
-/// </para>
-/// <para>
-/// The Capture button's run looks at the enabled sources that are also
-/// offered (<see cref="ICaptureSourceAvailability"/>): the event page source
-/// switched on while the Events area is off stays switched on in the settings
-/// and is simply not read. A run given one source is run as asked.
-/// </para>
+/// Runs each enabled and offered source, or only the one the command names, through its adapter,
+/// delivers what it found and answers one line per source. The result is always a success: a source
+/// that failed or has no adapter says so on its own line. Only cancellation ends a run early.
 /// </summary>
+/// <remarks>Rules: .devbook/domain/capture/requirements.md#run-capture-now</remarks>
 public sealed class RunCaptureCommandHandler(
     ICaptureSourceSettings settings,
     ICaptureSourceAvailability availability,

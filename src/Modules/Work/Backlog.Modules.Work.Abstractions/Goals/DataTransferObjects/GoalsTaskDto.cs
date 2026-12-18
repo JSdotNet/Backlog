@@ -5,26 +5,20 @@ namespace Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 /// A snapshot for one reading: Goals keeps no copy of it.
 /// </summary>
 /// <param name="IsBlocked">Whether a person marked the task blocked.</param>
-/// <param name="PlanTags">The roadmap slugs the task's tags carry, without the <c>+</c>
-/// sigil: its plan tags, and the bare tag an entry filed before the sigil — or tagged
-/// <c>#slug</c> — carries, the set the roadmap item of that slug gathers by tag. Named by
-/// Work's <c>PlanTagMatch.SlugsCarried</c> where the task is read, since Goals may not
-/// reach Work.</param>
+/// <param name="PlanTags">The roadmap slugs the task's tags carry, without the <c>+</c> sigil, as
+/// <c>PlanTagMatch.SlugsCarried</c> names them (.devbook/domain/work/domain.invariants.md#invariant-a-plan-tag-matches-with-or-without-its-sigil).</param>
 /// <param name="RepositoryAliases">The repositories the task belongs to, by alias.</param>
 /// <param name="Tags">The task's tags as written, plan tags included.</param>
 /// <param name="CompletedOn">The day the task was finished, when it is.</param>
 /// <param name="CreatedOn">The day the task was created, when known.</param>
 /// <param name="PullRequests">The pull requests linked to the task.</param>
-/// <param name="StartedOn">The day work on the task first moved to in progress, when
-/// Tasks knows it. Last and defaulted, so a caller written before it still constructs one.</param>
+/// <param name="StartedOn">The day work on the task first moved to in progress, when known.</param>
 /// <param name="BlockedSince">The day a person marked the task blocked, while it is.</param>
-/// <param name="DueOn">The day the task is due, when it has one — what the stand-up's
-/// Planned reads the items due in the next window from. Defaulted, as the ones above.</param>
+/// <param name="DueOn">The day the task is due, when it has one.</param>
 /// <param name="Effort">The task's <c>effort:</c> in story points, when it carries one.</param>
 /// <param name="Order">The task's place in the backlog's order — a plan's order among its entries.</param>
-/// <param name="WaitsOnOpenWork">Whether one of the task's <c>after:</c> dependencies, resolved
-/// against the whole backlog, names a task that is not done or names no live task — so the
-/// task is not ready yet (<c>.devbook/domain/work/domain.task.md#readiness</c>).</param>
+/// <param name="WaitsOnOpenWork">Whether an <c>after:</c> dependency names a task not done or no live
+/// task, so it is not ready (.devbook/domain/work/domain.task.md#readiness).</param>
 public sealed record GoalsTaskDto(
     Guid Id,
     string Title,

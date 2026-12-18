@@ -2,23 +2,12 @@ using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// A link from a Brain note into a repository devbook (local ADR 0027 §6),
-/// written <c>repo:&lt;alias&gt;/&lt;devbook path&gt;[#slug]</c> in a note's
-/// <c>related</c> or in its body.
-/// <para>
-/// Read here, once, because three readers need the same reading: the Brain note
-/// that draws the link as a chip, the resolver that asks whether this machine
-/// has the repository, and the backlink query that finds the notes pointing at
-/// a repository chapter. The alias is everything before the first <c>/</c>: an
-/// alias is a short name and never holds one, while the devbook path after it
-/// always does.
-/// </para>
-/// </summary>
+/// <summary>A link from a Brain note into a repository devbook, written <c>repo:&lt;alias&gt;/&lt;devbook path&gt;[#slug]</c> in a note's <c>related</c> or its body.</summary>
+/// <remarks>Term: .devbook/domain/brain/domain.md#repo-link; local ADR 0027 §6. Read here once for the note's chip, the resolver and the backlink query.
+/// The alias is everything before the first <c>/</c>: an alias never holds one, while the devbook path after it always does.</remarks>
 /// <param name="Raw">The link as it was written, scheme included.</param>
 /// <param name="Alias">The repository alias, as written.</param>
-/// <param name="Path">The repository-relative devbook path, with forward
-/// slashes — <c>.devbook/arc42/05-building-block-view.md</c>.</param>
+/// <param name="Path">The repository-relative devbook path, with forward slashes — <c>.devbook/arc42/05-building-block-view.md</c>.</param>
 /// <param name="Slug">The heading slug, or null for the whole file.</param>
 public sealed record BrainRepoLink(string Raw, string Alias, string Path, string? Slug)
 {

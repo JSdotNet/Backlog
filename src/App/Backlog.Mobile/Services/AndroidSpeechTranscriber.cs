@@ -8,31 +8,14 @@ using Backlog.Mobile.UI.Services;
 namespace Backlog.Mobile.Services;
 
 /// <summary>
-/// <see cref="ISpeechTranscriber"/> over Android's own recogniser.
+/// <see cref="ISpeechTranscriber"/> over Android's own recogniser, in the Dictation setting's
+/// language (<see cref="ISpeechSettingsStore"/>), read at the start of every turn and turned into
+/// the intent's extras by <see cref="DictationRequest"/>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The platform API is used directly rather than through a wrapper package: the
-/// head targets <c>net11.0-android</c> only, so there is no second platform to
-/// abstract over, and a new central package version would be carrying a
-/// dependency for a single call site.
-/// </para>
-/// <para>
-/// <see cref="SpeechRecognizer"/> is main-thread only — it binds to a service
-/// and delivers its callbacks on the looper it was created on — so every touch
-/// of it goes through <see cref="MainThread"/>.
-/// </para>
-/// <para>
-/// The language is the Dictation setting's (<see cref="ISpeechSettingsStore"/>), read at
-/// the start of every turn and turned into the intent's extras by
-/// <see cref="DictationRequest"/>: <c>EXTRA_LANGUAGE</c> always, and on Android 14 and
-/// later the language detection and language switch extras for Dutch and English. The
-/// phone's language, <c>Locale.Default</c>, is used only when the setting asks for it.
-/// </para>
-/// <para>
-/// Every extra past <c>EXTRA_LANGUAGE</c> is documented as possibly having no effect,
-/// depending on the recogniser; whether they help is judged on a device.
-/// </para>
+/// <see cref="SpeechRecognizer"/> is main-thread only, so every touch goes through
+/// <see cref="MainThread"/>. Extras past <c>EXTRA_LANGUAGE</c> may have no effect, depending
+/// on the recogniser.
 /// </remarks>
 public sealed class AndroidSpeechTranscriber(ISpeechSettingsStore settings) : ISpeechTranscriber
 {

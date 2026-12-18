@@ -6,12 +6,8 @@ namespace Backlog.UI.Components.Devbook;
 /// A host's answer to an image a devbook chapter names by something other than a
 /// path — <c>scenario:&lt;scenarios file&gt;#&lt;label&gt;</c>, a journey's latest capture
 /// of a screenshot point — cascaded to every chapter view below it.
-/// <para>
-/// <see cref="DevbookInlineTargets"/> asks it first and keeps its own rule — a relative
-/// image is inert — for every target it answers null to. The library resolves no file
-/// itself, so the picture and the line that says where it came from are the host's,
-/// which knows the repository and its runs.
-/// </para>
+/// <see cref="DevbookInlineTargets"/> asks it first; a null answer keeps its own rule.
+/// The library resolves no file itself: the host knows the repository and its runs.
 /// </summary>
 public interface IDevbookImageSource
 {

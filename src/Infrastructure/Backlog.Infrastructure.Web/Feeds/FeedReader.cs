@@ -6,20 +6,14 @@ using System.Xml.Linq;
 namespace Backlog.Infrastructure.Web.Feeds;
 
 /// <summary>
-/// Atom 1.0 and RSS 2.0 into <see cref="FeedEntry"/>, and nothing else
-/// about either: no feed-level metadata, no categories, no enclosures. It reads
-/// the four things the run needs — an id, a title, a link, a date — and is
-/// deliberately tolerant about the rest, because a feed in the wild carries
-/// whatever extensions its publisher bolted on (YouTube's <c>yt:</c> and
-/// <c>media:</c>, a podcast's <c>itunes:</c>) and a reader that choked on one
-/// would be a reader of nothing.
-/// <para>
-/// Hand-rolled over <see cref="XDocument"/> rather than
-/// <c>System.ServiceModel.Syndication</c>: that package is a dependency the
-/// solution does not carry (inherited ADR 0002), and two element shapes do not
-/// earn one.
-/// </para>
+/// Atom 1.0 and RSS 2.0 into <see cref="FeedEntry"/>, and nothing else about either:
+/// an id, a title, a link and a date per entry, tolerant of whatever extensions a
+/// publisher adds (<c>yt:</c>, <c>media:</c>, <c>itunes:</c>).
 /// </summary>
+/// <remarks>
+/// Hand-rolled over <see cref="XDocument"/>: <c>System.ServiceModel.Syndication</c> is a
+/// dependency the solution does not carry (inherited ADR 0002).
+/// </remarks>
 public static class FeedReader
 {
     private static readonly XNamespace Atom = "http://www.w3.org/2005/Atom";
@@ -89,23 +83,15 @@ public static class FeedReader
     public const int MaxEntries = 20;
 
     /// <summary>
-    /// Streams the document an entry at a time rather than loading it whole:
-    /// a feed that carries every post in full can outgrow the fetch's byte
-    /// cap, and arrive cut off. What was read before the cut stands; a
-    /// document cut before its first entry is still not a feed.
-    /// <para>
-    /// It stops at <see cref="MaxEntries"/> while the dates read so far run
-    /// newest first, as nearly every feed lists them — what lies beyond is
-    /// older. A feed whose dates climb is read on, and its newest
-    /// <see cref="MaxEntries"/> kept: stopping early there would hand over
-    /// the same oldest entries on every run, and nothing new would ever come.
-    /// </para>
-    /// <para>
-    /// Each entry is lifted out on its own, so it no longer sees the
-    /// <c>xml:base</c> of the feed or channel above it. Those are folded into
-    /// the base the entry is read against as the reader passes them.
-    /// </para>
+    /// Streams the document an entry at a time, since a feed can outgrow the fetch's byte
+    /// cap and arrive cut off: what was read before the cut stands, and a document cut
+    /// before its first entry is not a feed. It stops at <see cref="MaxEntries"/> while the
+    /// dates run newest first; a feed whose dates climb is read on and its newest kept.
     /// </summary>
+    /// <remarks>
+    /// An entry lifted out on its own does not see the <c>xml:base</c> above it, so those
+    /// are folded into the entry's base as the reader passes them.
+    /// </remarks>
     private static IReadOnlyList<FeedEntry> Read(XmlReader reader, Uri? baseUrl, out bool cutShort)
     {
         var entries = new List<FeedEntry>();

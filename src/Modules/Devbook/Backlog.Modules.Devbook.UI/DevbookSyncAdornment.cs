@@ -6,25 +6,13 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The sync verdict badges a Devbook pane hangs beside each chapter heading of the
-/// document it shows, and beside them the proof mark of a requirement, invariant or
-/// quality scenario the repository's trace table holds a row for
-/// (<see cref="DevbookProofMark"/>) with the flags the trace raised on it
-/// (<see cref="DevbookProofFlags"/>), as the callback <c>FileView.ChapterAdornment</c> takes.
-/// <para>
-/// Read once per document rather than once per heading: the verdicts of one file are
-/// fetched when the callback is built, grouped by anchor, and each heading looks its
-/// own up by the anchor the devbook's tools give its title. A verdict filed against the
-/// file itself — a unit rooted at a whole file — is drawn at the document's top-level
-/// heading, the one a reader takes for the file's title.
-/// </para>
-/// <para>
-/// Null wherever there is nothing to draw — no verdict for the file (no verdict store
-/// composed, no repository the alias resolves to, no sweep spoke about it) and no
-/// trace row for it — so a pane passing it changes nothing until a sweep has spoken
-/// about what it shows or a run has published a trace table.
-/// </para>
+/// The sync verdict badges a Devbook pane hangs beside each chapter heading, with the
+/// proof mark (<see cref="DevbookProofMark"/>) and flags (<see cref="DevbookProofFlags"/>)
+/// of a rule chapter the trace table holds, as the callback <c>FileView.ChapterAdornment</c>
+/// takes. Verdicts are read once per document and looked up by anchor; a file-level verdict
+/// sits at the top-level heading. Null wherever there is nothing to draw.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/features.md#sync-verdicts-beside-a-chapter</remarks>
 internal static class DevbookSyncAdornment
 {
     internal static Func<string, int, RenderFragment?>? For(

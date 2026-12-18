@@ -7,33 +7,15 @@ using Backlog.Modules.Factory.Checking;
 namespace Backlog.Modules.Factory.Services;
 
 /// <summary>
-/// The Factory's configuration use case (local ADR 0081 as amended): a repository's
-/// configuration is its committed <c>.devbook/factory.json</c>, read through
-/// <see cref="IFactoryConfigurationFiles"/> — the clone first, then the default branch. A
-/// repository that commits none follows the built-in order, which the map draws from devbook's
-/// default lanes.
-/// <para>
-/// An edit is checked against every refusal of the factory contract. One that trips a refusal is
-/// the draft on this device and is never proposed. One that passes and differs is proposed through
-/// <see cref="IFactoryProposals"/>: a pull request from a new <c>factory/&lt;alias-slug&gt;-…</c>
-/// branch cut from the default branch's head, or,
-/// while one is pending for the repository, another commit on its branch — one pending pull
-/// request per repository. One no pull request could carry stays the draft, and the answer says
-/// why. One the file — or the pending pull request — already holds clears the draft. Backlog
-/// never writes the default branch, nor a branch a run uses.
-/// </para>
-/// <para>
-/// The pending pull request's state is read on every read and save: once merged or closed it is
-/// no longer pending, and a merged one takes the draft that equals what it merged along.
-/// Who saved a draft is the caller's label; when is this class's clock.
-/// </para>
-/// <para>
-/// The configuration the store Backlog kept before is exported once per repository, on the
-/// person's word, as a pull request that adds the file, and only while no other is pending: that
-/// pull request becomes the pending one, so later map edits are committed onto it rather than
-/// opening a second that adds the same file.
-/// </para>
+/// The Factory's configuration use case: a repository's configuration is its committed
+/// <c>.devbook/factory.json</c>, read through <see cref="IFactoryConfigurationFiles"/>; one that
+/// commits none follows the built-in order. An edit that trips a refusal stays this device's
+/// draft; one that passes is proposed through <see cref="IFactoryProposals"/>, one pending pull
+/// request per repository, from a <c>factory/&lt;alias-slug&gt;-…</c> branch. The pending pull
+/// request's state is read on every read and save. Who saved a draft is the caller's label;
+/// when is this class's clock.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1</remarks>
 public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
 {
     /// <summary>The largest configuration a draft keeps, in UTF-8 bytes once written as a JSON
@@ -199,7 +181,7 @@ public sealed class FactoryConfigurations : IFactoryConfigurations, IDisposable
 
     /// <summary>
     /// <paramref name="state"/> with its pending pull request's state read again: one merged or
-    /// closed is no longer pending — a merged one takes along the draft that equals what it
+    /// closed stops being pending — a merged one takes along the draft that equals what it
     /// merged — and one GitHub did not answer for stays pending.
     /// </summary>
     private async Task<FactoryLocalState?> SettlePendingAsync(string repositoryAlias, FactoryLocalState? state, CancellationToken cancellationToken)

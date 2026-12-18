@@ -9,21 +9,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Notes;
 
 /// <summary>
-/// The phone's notes (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>):
-/// every note document on the task feed folded into <see cref="INoteViewStore"/>,
-/// and the two writes the phone makes, creating a note and editing one, each
-/// written into the view at once and queued through the <see cref="DeviceOutbox"/>.
-/// <para>
-/// A projection plus a push, as <see cref="Tasks.TaskViewProjection"/> is: the
-/// phone keeps no domain rules. A note is an Inbox item, and whatever the replica
-/// says last is what the row says. The phone never archives a note and never
-/// sends a tombstone: triage stays on the desktop
-/// (<c>.devbook/domain/inbox/features.md#triage-stays-on-the-desktop</c>).
-/// </para>
-/// <para>
-/// One per device, a singleton, for the reason the task projection is one.
-/// </para>
+/// The phone's notes: every note document on the task feed folded into
+/// <see cref="INoteViewStore"/>, and the two writes the phone makes, creating a note and
+/// editing one, each written into the view at once and queued through the
+/// <see cref="DeviceOutbox"/>. A projection plus a push: whatever the replica says last is
+/// what the row says, and the phone sends no tombstone. One per device, a singleton.
 /// </summary>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#mobile-note-sync; Rule: .devbook/domain/inbox/features.md#triage-stays-on-the-desktop</remarks>
 public sealed class NoteViewProjection : IDisposable
 {
     private readonly INoteViewStore _store;
@@ -202,20 +194,14 @@ public sealed class NoteViewProjection : IDisposable
     }
 
     /// <summary>
-    /// Writes one line into today's journal (local ADR 0076 §7,
-    /// <c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>): stamped with the
-    /// time now, <c>- HH:MM [ ] text #work</c>, the task mark and the life tag only when
-    /// asked for. Today's journal note takes it as its last line, and is created —
-    /// titled with the day, <c>yyyy-MM-dd</c> — by the day's first line. Queued and
-    /// written into the view as any note edit is, so it is saved on the phone first.
-    /// Answers the journal note, or null for words that are blank.
-    /// <para>
-    /// <paramref name="photos"/> name files already placed in the outbox folder, as a
-    /// note's do: they are attached to the day's journal note in the same write, each
-    /// renamed after the line's time (<see cref="JournalLine.PhotoName"/>) so the
-    /// timeline can mark the line that brought it.
-    /// </para>
+    /// Writes one line into today's journal, <c>- HH:MM [ ] text #work</c>, the task mark and
+    /// the life tag only when asked for; the day's first line creates the note, titled
+    /// <c>yyyy-MM-dd</c>. Queued and written into the view as any note edit is. Answers the
+    /// journal note, or null for words that are blank. <paramref name="photos"/> name files
+    /// already in the outbox folder, attached in the same write and renamed after the line's
+    /// time (<see cref="JournalLine.PhotoName"/>).
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-the-inbox-journal-field-writes-a-stamped-line-into-todays-journal</remarks>
     public Task<NoteViewRow?> AppendJournalLineAsync(
         string? text,
         string? life = null,

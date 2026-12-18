@@ -1,18 +1,14 @@
 namespace Backlog.Modules.Insights.Abstractions.Insights;
 
 /// <summary>
-/// One devbook sync unit as the last sweep that spoke about it left it.
-/// <para>
-/// Every word is the sweep's, verbatim, for the reason the Devbook context keeps them
-/// so: the sweep owns the report's vocabulary, and a dashboard that mapped its verdicts
-/// onto fewer words would be deciding what it meant.
-/// </para>
+/// One devbook sync unit as the last sweep that spoke about it left it. Every word is
+/// the sweep's, verbatim: the sweep owns the report's vocabulary.
 /// </summary>
 /// <param name="RepositoryAlias">The repository the unit is in, as the filter names it.</param>
 /// <param name="Unit">The unit's id — its root chapter, <c>path#anchor</c>.</param>
 /// <param name="Kind">The unit's kind: aggregate, feature, setting, and so on.</param>
 /// <param name="Direction">The unit's effective sync direction when the sweep read it,
-/// or null for a verdict recorded before directions were kept.</param>
+/// or null where the recorded verdict carries none.</param>
 /// <param name="DirectionFrom">The file the direction was inherited from, or null.</param>
 /// <param name="Verdict">The unit's rolled-up verdict.</param>
 /// <param name="Action">What the sweep did about the unit.</param>
@@ -71,13 +67,9 @@ public sealed record DriftIssue(string RepositoryAlias, int Number, string Title
 /// <summary>
 /// The devbook's drift at a glance: every unit a sweep has spoken about, by the
 /// direction it goes, and the drift issues still open.
-/// <para>
-/// Two sources, and either may answer alone. The units are local — the sweeps' verdicts
-/// as this machine recorded them — and the issues are GitHub's; a GitHub that cannot be
-/// read leaves the units standing and says so in <see cref="IssuesNote"/>, rather than
-/// taking the part down with it.
-/// </para>
+/// The units are this machine's record and the issues GitHub's; either may answer alone.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-unreadable-issues-leave-the-units-standing</remarks>
 /// <param name="Directions">The units, one group per direction that has any, in the
 /// order push, pull, sync, report, off, then the ones with no direction recorded.</param>
 /// <param name="Issues">The open <c>devbook-drift</c> issues in the repositories in

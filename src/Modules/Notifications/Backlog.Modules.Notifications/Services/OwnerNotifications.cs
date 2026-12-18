@@ -5,18 +5,11 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Notifications.Services;
 
 /// <summary>
-/// The owner instance's <see cref="INotifications"/> and <see cref="INotificationReplies"/>: a
-/// desktop publishes notifications it then owns under its <see cref="DeviceIdentity.Id"/>, and is
-/// the only instance that changes them or decides their answer (local ADR 0039 §1–2).
-/// <para>
-/// One change at a time, under one gate, so two replies racing for the same question are
-/// processed in turn and the first valid one wins; the second meets an Answered question and is
-/// rejected as already answered. A viewer's acknowledgement of an alert passes the same gate: the
-/// first settles it and a later one changes nothing. The answer is stored before it is handed to the source's handler,
-/// so a handler that is not registered yet, or throws, gets it on the next start
-/// (<see cref="AnswerDelivery"/>).
-/// </para>
+/// The owner instance's <see cref="INotifications"/> and <see cref="INotificationReplies"/>
+/// (local ADR 0039 §1, §2). One change at a time under one gate, so racing replies are taken in
+/// turn; the answer is stored before <see cref="AnswerDelivery"/> hands it on.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-the-first-valid-reply-wins</remarks>
 internal sealed class OwnerNotifications(
     INotificationRepository repository,
     IDeviceIdentitySource device,

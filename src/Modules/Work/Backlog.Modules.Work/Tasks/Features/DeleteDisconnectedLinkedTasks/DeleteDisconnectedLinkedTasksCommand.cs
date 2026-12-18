@@ -5,18 +5,12 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Tasks.Features.DeleteDisconnectedLinkedTasks;
 
 /// <summary>
-/// Deletes every task a disconnected source brought in, whatever its status — the
-/// settings page's "Delete tasks", behind a confirmation the person has given.
-/// <para>
-/// A tombstone per task, as a single delete is (<c>DeleteTaskCommand</c>), and for
-/// the same reason: a row simply gone would come back from another machine. Unlike
-/// a single delete, each one carries <see cref="LinkedTaskFlags.DeletedWithSource"/>:
-/// the tasks went because their source did, so connecting the source again brings
-/// them back, and the sync restores them rather than skipping them. Nothing is
-/// written back to the source, and the tasks that wait on a deleted one are left
-/// as they are, the way a single delete leaves them.
-/// </para>
+/// Deletes every task a disconnected source brought in, whatever its status, as a
+/// tombstone flagged <see cref="LinkedTaskFlags.DeletedWithSource"/>; the settings
+/// page's "Delete tasks", once confirmed. Nothing is written back to the source, and
+/// tasks that wait on a deleted one are left as a single delete leaves them.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it</remarks>
 public sealed record DeleteDisconnectedLinkedTasksCommand(string ConnectorId, string Target)
 {
     public const string StillConnectedCode = "linked_tasks.target_connected";
@@ -25,9 +19,8 @@ public sealed record DeleteDisconnectedLinkedTasksCommand(string ConnectorId, st
         "linked_tasks.delete_blank_pair",
         "Both the connector and the repository or product are needed.");
 
-    /// <summary>The pair was connected again between the list and the confirmation:
-    /// its tasks are the sync's again, so deleting them is no longer what was
-    /// confirmed.</summary>
+    /// <summary>The pair was connected again between the list and the confirmation,
+    /// so its tasks are the sync's again and are not deleted.</summary>
     public static Error StillConnected(string target) => Error.Conflict(
         StillConnectedCode,
         $"{target} is connected again, so its tasks were not deleted.");

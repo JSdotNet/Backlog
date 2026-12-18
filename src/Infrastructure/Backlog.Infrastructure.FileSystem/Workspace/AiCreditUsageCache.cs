@@ -6,18 +6,9 @@ namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
 /// The disk half of <see cref="IAiCreditUsageCache"/>: one small JSON file per
-/// login per month, under the spend cache root.
-/// <para>
-/// The scope is stored as its name rather than its number. The enum is this
-/// adapter's and it may gain a member; a name that no longer parses reads as
-/// Unknown, which is the honest value for a file written by a version that knew
-/// something this one does not, where a number would silently mean a different
-/// member.
-/// </para>
-/// <para>
-/// Non-throwing on every path, like every cache beside it: a corrupt or unreadable
-/// month is fetched, and one that could not be written is fetched again next time.
-/// </para>
+/// login per month, under the spend cache root. The scope is stored by name, so a
+/// name that does not parse reads as Unknown rather than as a different member.
+/// Never throws: an unreadable or unwritable month is fetched again.
 /// </summary>
 public sealed class AiCreditUsageCache(Func<string> cacheRoot) : IAiCreditUsageCache
 {

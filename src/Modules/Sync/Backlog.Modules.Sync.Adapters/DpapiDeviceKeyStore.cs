@@ -5,18 +5,12 @@ using System.Security.Cryptography;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// A software P-256 device key kept in a file under a DPAPI envelope, for the
-/// development harnesses: their credential file outlives a restart, so their key has
-/// to as well, or every restart would leave a device bound to a key it no longer
-/// holds. Never the installed app's store — that is <see cref="CngDeviceKeyStore"/>,
-/// whose key cannot be exported at all. This one reports
-/// <see cref="DeviceKeyProtection.Software"/>.
-/// <para>
-/// A file this user cannot open is treated as no key: a new one is made and written
-/// over it, and the device it was bound to is registered again, as with an unreadable
-/// credential.
-/// </para>
+/// A software P-256 device key in a file under a DPAPI envelope, so a development harness's key
+/// outlives a restart. Never the installed app's store, which is <see cref="CngDeviceKeyStore"/>;
+/// this one reports <see cref="DeviceKeyProtection.Software"/>. A file this user cannot open is
+/// treated as no key: a new one is written over it, and the device has to register again.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#device-key</remarks>
 [SupportedOSPlatform("windows")]
 public sealed class DpapiDeviceKeyStore : IDeviceKeyStore, IDisposable
 {

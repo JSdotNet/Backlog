@@ -230,7 +230,7 @@
     /// The Brain changed — its setting moved, or the watch saw a note change, such
     /// as an edit OneDrive brought down from another machine. A moved folder is
     /// always read again, because an edit must never go to the folder the setting
-    /// no longer names. A change in the same folder is read again unless the reader
+    /// does not name now. A change in the same folder is read again unless the reader
     /// is writing: their own save raises it too, and the editor holds the newer
     /// text. Marshalled and guarded, as every <c>async void</c> handler here is.
     /// </summary>
@@ -258,21 +258,10 @@
     private static bool SameFolder(string? left, string? right) =>
         string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Reads the note off disk. Only the latest read lands, for the reason the
-    /// repository panels give: a re-render while a file is coming off disk starts a
-    /// second read, and the first finishing last would put one note's text under
-    /// another's name.
-    /// <para>
-    /// The editing mode survives a re-read of the same note — a save re-reads it —
-    /// and is dropped for a different one.
-    /// </para>
-    /// <para>
-    /// The `tasks` row also lists the tasks the note's own top <c>meta</c> block
-    /// names that the Brain's database does not yet: right after a pickup wrote one
-    /// there, the database is rebuilt from the file only later.
-    /// </para>
-    /// </summary>
+    /// <summary>Reads the note off disk; only the latest read lands, so a slower earlier read never puts one note's text under another's name.
+    /// The editing mode survives a re-read of the same note and is dropped for a different one.</summary>
+    /// <remarks>The <c>tasks</c> row also lists the tasks the note's own top <c>meta</c> block names that the database does not yet: a pickup's link
+    /// reaches the database only at the next rebuild.</remarks>
     private async Task LoadAsync()
     {
         var path = SelectedPath;

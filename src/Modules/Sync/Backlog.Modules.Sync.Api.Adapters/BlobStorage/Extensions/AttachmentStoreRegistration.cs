@@ -23,21 +23,12 @@ public static class AttachmentStoreRegistration
     public const string ConnectionName = "attachments";
 
     /// <summary>
-    /// Registers the container client and the store that writes to it.
-    /// <para>
-    /// <strong>In Development it no-ops when the connection is missing</strong>,
-    /// so the module's in-memory <c>TryAddSingleton</c> stands and a bare
-    /// <c>dotnet run</c> or an endpoint test uploads with no Azurite.
-    /// <strong>Anywhere else that silence is a defect, so it throws</strong>: a
-    /// deployed service holding attachments in process memory would accept every
-    /// upload and lose them all on the next scale-in, and nothing would look
-    /// wrong until a desktop failed to fetch one (inherited ADR 0018).
-    /// </para>
-    /// <para>
-    /// Call it before <c>AddSyncModule()</c>; the module's registration is a
-    /// <c>TryAdd</c>, so whichever runs first wins.
-    /// </para>
+    /// Registers the container client and the store that writes to it. Call it before
+    /// <c>AddSyncModule()</c>, whose <c>TryAdd</c> then steps aside. A missing connection leaves the
+    /// module's in-memory store in Development and throws anywhere else, because process memory would
+    /// lose every upload on scale-in.
     /// </summary>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md</remarks>
     public static TBuilder AddAttachmentBlobStore<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {

@@ -9,11 +9,9 @@ public readonly record struct DeviceToken(string AccessToken, DateTimeOffset Exp
 /// Turns an owner scope into the short-lived token the rest of the API reads it
 /// back out of.
 /// <para>
-/// A port rather than an implementation, because signing a JWT means a signing
-/// key and a validation configuration, and both of those belong to the host
-/// that also validates them. The module states what it needs; the sync service
-/// registers the JWT implementation beside its own
-/// <c>TokenValidationParameters</c>, so the two cannot drift.
+/// A port because signing needs a key and a validation configuration the host owns: the sync
+/// service registers the implementation beside its own <c>TokenValidationParameters</c>, so the
+/// two cannot drift.
 /// </para>
 /// </summary>
 public interface IDeviceTokenIssuer

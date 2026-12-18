@@ -14,36 +14,12 @@ using Backlog.Infrastructure.Sqlite;
 namespace Backlog.Modules.Inbox.Adapters.Sqlite;
 
 /// <summary>
-/// Local-first store for the Inbox module — its items and their files, lists and
-/// groups — in four tables of the same <c>backlog.db</c> the tasks and the
-/// roadmap plan live in. Fully offline; no cloud dependency.
-/// <para>
-/// One class answering both <see cref="IInboxItemRepository"/> and
-/// <see cref="IInboxOrganizerRepository"/>, because the two ports are one
-/// module's persistence over one file and splitting them would be two copies
-/// of the same <c>OpenAsync</c>. The ports stay separate on the module side,
-/// where the separation means something.
-/// </para>
-/// <para>
-/// This repository creates <em>only</em> its own tables, and never reads
-/// <c>tasks</c> or <c>work_plan</c>. Inherited ADR 0014 puts persistence in
-/// the hands of the module that owns the data; what the adapters here share is
-/// a file, not a schema. The tables are created by idempotent
-/// <c>IF NOT EXISTS</c> DDL on any open the file is not yet stamped for (local
-/// ADR 0003); a column added later goes in <see cref="Schema"/>'s added
-/// columns (local ADR 0006) — the
-/// first was <c>dismissed_suggestions</c>, the suggestions a reader turned down,
-/// the second <c>duplicate_of</c>, the item one was archived as a duplicate of,
-/// and the third <c>duplicate_of_task</c>, whether that id is a backlog task's.
-/// </para>
-/// <para>
-/// Lists and groups are hard-deleted. Tombstoning is for documents that travel
-/// (local ADR 0005) and nothing replicates the organiser. So are items: a
-/// deleted item's row and files go, and all that stays — in
-/// <c>inbox_deleted_captures</c>, and only for an item from the replica — is
-/// the acknowledgement the phone is still owed; for any other item, its id in
-/// <c>inbox_dismissed_captures</c>, so a feed cannot bring it back.
-/// </para>
+/// Local-first store for the Inbox module — items and their files, lists and groups — in its own tables of
+/// <c>backlog.db</c>; it never reads another module's (guideline ADR 0014). One class for both
+/// <see cref="IInboxItemRepository"/> and <see cref="IInboxOrganizerRepository"/>, as both are one file. Tables come
+/// from idempotent DDL (local ADR 0003), added columns from <see cref="Schema"/> (local ADR 0006). Lists, groups and
+/// items are hard-deleted; a deleted item leaves only what the phone is owed (<c>inbox_deleted_captures</c>) or, for any
+/// other, its id in <c>inbox_dismissed_captures</c> (.devbook/domain/inbox/domain.invariants.md#invariant-a-deleted-item-still-owes-the-phone-what-it-owed).
 /// </summary>
 public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganizerRepository
 {
@@ -83,17 +59,10 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         SaveCoreAsync(item, held: null, conditional: false, forgetDeletion: false, cancellationToken);
 
     /// <summary>
-    /// Saves <paramref name="item"/> as <see cref="SaveAsync"/> does, but only while its
-    /// row still holds the stamp <paramref name="held"/> — or, with
-    /// <paramref name="held"/> null, while there is no row — so a restore never writes
-    /// over an edit made since (local ADR 0071 §4). True when it wrote.
-    /// <para>
-    /// A row written where none was held brings back an item a delete removed, so the
-    /// same transaction drops what that delete left behind for the id: its deleted-capture
-    /// row, whose tombstone would otherwise go to the phone on every drain for an item that
-    /// exists again, and its dismissed-capture row. The item's own flags carry what the
-    /// phone is owed now.
-    /// </para>
+    /// Saves <paramref name="item"/> as <see cref="SaveAsync"/> does, but only while its row still holds the stamp
+    /// <paramref name="held"/> — or, with it null, while there is no row — so a restore never writes over a later edit
+    /// (local ADR 0071 §4). True when it wrote. A row written where none was held drops the deleted- and
+    /// dismissed-capture rows a delete left for the id, so no tombstone goes to the phone for an item that exists again.
     /// </summary>
     internal Task<bool> SaveIfHeldAsync(InboxItem item, string? held, CancellationToken cancellationToken = default) =>
         SaveCoreAsync(item, held, conditional: true, forgetDeletion: held is null, cancellationToken);
@@ -721,18 +690,10 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
     }
 
     /// <summary>
-    /// Takes the item back to <paramref name="beforeJson"/>, the before-image a change
-    /// set left, while its row still holds the stamp <paramref name="held"/>. True when
-    /// it wrote.
-    /// <para>
-    /// The item's own ways back come first, because they settle the replica's side: a
-    /// route the change set made is undone through <see cref="InboxItem.ReturnFromBacklog"/>
-    /// and an archive through <see cref="InboxItem.Restore"/>, each of which withdraws the
-    /// acknowledgement and stamps the reopening. Any other change gets the prior row back
-    /// as it was, its files and its replica bookkeeping kept as they stand now, stamped
-    /// past the version held; a note's text change, or a deleted note written back, is
-    /// pushed to the phone again.
-    /// </para>
+    /// Takes the item back to <paramref name="beforeJson"/>, a change set's before-image, while its row still holds the
+    /// stamp <paramref name="held"/> (local ADR 0071 §4); true when it wrote. A route or an archive is undone through
+    /// <see cref="InboxItem.ReturnFromBacklog"/> or <see cref="InboxItem.Restore"/>, which settle the replica's side; any
+    /// other change gets the prior row back with today's files and replica bookkeeping, and a note's change is pushed again.
     /// </summary>
     internal async Task<bool> WriteBackAsync(string beforeJson, string? held, DateTimeOffset now, CancellationToken cancellationToken = default)
     {

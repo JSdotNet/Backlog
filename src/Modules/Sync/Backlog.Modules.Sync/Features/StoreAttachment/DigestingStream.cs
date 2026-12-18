@@ -6,12 +6,9 @@ namespace Backlog.Modules.Sync.Features.StoreAttachment;
 /// Reads an upload through to the store, hashing and counting as it goes, and
 /// stops it the moment it passes the cap.
 /// <para>
-/// The cap is checked here as well as by the host's request-body limit because
-/// the two catch different liars. The host refuses a body whose
-/// <c>Content-Length</c> is too large before a byte is read, and Kestrel cuts off
-/// a declared body that runs long; this catches every other way of sending more
-/// than the cap — a chunked body with no length at all, and any host that
-/// enforces no limit, which includes the test server.
+/// The host's request-body limit catches a declared length; this catches the rest —
+/// a chunked body with no length, and any host that enforces no limit, the test server
+/// included.
 /// </para>
 /// </summary>
 internal sealed class DigestingStream(Stream inner, long maxBytes) : Stream

@@ -7,15 +7,9 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers the Insights view's <see cref="ICompletedTaskSource"/> from
-/// Work's backlog.
-/// <para>
-/// A task's repositories are stored as <c>owner/name</c> ids and the Insights view's scope
-/// holds aliases, so each id is resolved through the registry here — by id or by alias,
-/// so a legacy alias-shaped value still matches its chip. An id the registry does not
-/// know is left out: it matches no chip, and a task naming only such ids is filed
-/// against no configured repository, which makes it the Brain's (local ADR 0027) — the
-/// same answer the task list gives the row, which shows no repository either.
-/// </para>
+/// Work's backlog. Each <c>owner/name</c> id is resolved through the registry, by id or by
+/// alias, to the aliases the scope holds; an id the registry does not know is left out, so
+/// a task naming only such ids is the Brain's (local ADR 0027), as on the task list.
 /// </summary>
 public sealed class TaskItemsCompletedTaskSource(ITaskItems entries, TasksRepositoryDirectory repositories)
     : ICompletedTaskSource

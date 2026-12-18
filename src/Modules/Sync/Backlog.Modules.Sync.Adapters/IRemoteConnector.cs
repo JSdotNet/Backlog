@@ -3,16 +3,15 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The claude.ai remote connector as the owner's desktop manages it on the sync service
-/// (local ADR 0058 §8): where its client secret stands, minting a new one, and revoking it.
-/// <see cref="RemoteConnectorClient"/> answers it; the MCP server page's Remote connector
-/// card reads it.
+/// The claude.ai remote connector as the owner's desktop manages it on the sync service:
+/// where its client secret stands, minting a new one, and revoking it.
+/// <see cref="RemoteConnectorClient"/> answers it; the MCP server page's Remote connector card reads it.
 /// <para>
-/// The desktop keeps nothing of the connector. The secret <see cref="CreateSecretAsync"/>
-/// hands back is the only copy outside the service, which keeps a hash: the caller shows it
-/// once and drops it.
+/// The desktop keeps nothing of the connector: the caller shows the secret
+/// <see cref="CreateSecretAsync"/> hands back once and drops it.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-connector-secret-is-shown-once-to-the-owner; local ADR 0058 §8</remarks>
 public interface IRemoteConnector
 {
     /// <summary>Whether this device holds a credential, so the owner calls have a bearer to

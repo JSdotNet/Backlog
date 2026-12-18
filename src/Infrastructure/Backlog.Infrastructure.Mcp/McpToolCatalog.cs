@@ -7,21 +7,12 @@ namespace Backlog.Infrastructure.Mcp;
 /// <summary>
 /// Every tool a host serves, the groups they come in, the feature key each group answers
 /// to and the scope each tool requires — composed from the modules' <see cref="McpToolSet"/>s
-/// and this project's own (<see cref="ChannelMcpTools"/>).
-/// <para>
-/// The channel composes it (local ADR 0073 §6, ADR 0074 §2); this type holds no context's
-/// tools. It is the only part of the gating that can be tested without a transport, and
-/// both hosts ask the same instance: the desktop listener and the web harness each install
-/// the same list-tools filter, and a second copy of "which tools are the task tools" would
-/// be a second thing to keep in step with the classes.
-/// </para>
-/// <para>
-/// What it deliberately does not do is read the flags itself. The check has to happen per
-/// <c>tools/list</c> request for a flag flip to take effect without a restart, and the
-/// settings instance that answers it belongs to whichever request scope is in play — so the
-/// host passes one in.
-/// </para>
+/// and this project's own (<see cref="ChannelMcpTools"/>). Both hosts ask the same instance.
 /// </summary>
+/// <remarks>
+/// Decision: local ADR 0074 §2. The host passes the flags in, because the
+/// check runs per <c>tools/list</c> request against that request scope's settings.
+/// </remarks>
 public sealed class McpToolCatalog
 {
     private readonly Dictionary<string, string> _scopes = new(StringComparer.OrdinalIgnoreCase);
@@ -95,18 +86,10 @@ public sealed class McpToolCatalog
     public IReadOnlySet<string> RequesterTools { get; }
 
     /// <summary>
-    /// Whether a tool belongs in <c>tools/list</c> right now.
-    /// <para>
-    /// The predicate behind both filters the host installs: the list-tools filter drops what
-    /// this refuses, and the call-tool filter refuses a call to it — because a client holding
-    /// a list from before the flip will still try, and a tool that is absent from the list
-    /// but answers anyway is not absent.
-    /// </para>
-    /// <para>
-    /// A name the catalog does not publish is left alone. The host may map other tools onto
-    /// the same server, and a filter that hid everything it did not recognise would take them
-    /// with it.
-    /// </para>
+    /// Whether a tool belongs in <c>tools/list</c> right now: the predicate behind both the
+    /// list-tools filter and the call-tool filter, since a client with an older list still
+    /// calls. A name the catalog does not publish is left alone, as the host may map other
+    /// tools onto the same server.
     /// </summary>
     public bool IsExposed(string toolName, IAppFeatureSettings features) =>
         IsExposed(toolName, features, StringComparer.Ordinal);
@@ -114,15 +97,11 @@ public sealed class McpToolCatalog
     /// <summary>
     /// Whether a call to a tool may be dispatched right now — the same question as
     /// <see cref="IsExposed(string, IAppFeatureSettings)"/>, asked the way a refusal has to ask it.
-    /// <para>
-    /// The difference is one comparer, and it is the difference between a filter and a gate.
-    /// A published name is exact, so the list filter compares ordinally. A refusal cannot
-    /// afford the same literalism: <c>IsExposed</c> answers <c>true</c> for every name it does
-    /// not recognise, on purpose, so a dispatcher that ever matched loosely would let
-    /// <c>list_ENTRIES</c> through to a tool behind a switched-off flag. So the call path
-    /// recognises the catalog's own names without regard to case and refuses on a hit.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// Ignores case where the list filter is ordinal: <c>IsExposed</c> passes unknown names, so
+    /// a loose dispatcher would let <c>list_ENTRIES</c> reach a tool behind a switched-off flag.
+    /// </remarks>
     public bool IsCallable(string toolName, IAppFeatureSettings features) =>
         IsExposed(toolName, features, StringComparer.OrdinalIgnoreCase);
 

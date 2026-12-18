@@ -23,29 +23,21 @@
     does not define is not in the list — a select would either drop it silently for
     the first option or quietly stop flagging the typo the badge exists to flag.
     A block that states no status shows a select only where the surface allows
-    stating none, and then with "No status" as the option actually selected. The
-    rule this used to state — that a block with no status shows nothing at all,
-    because a select defaulted to the first value would be inventing a state the
-    file never gave — is honoured rather than dropped: an explicit, selected "No
-    status" invents nothing, it reports exactly what the file says. Where stating
-    none is not allowed, an absent status still shows nothing, for the original
-    reason. What the extra option buys is that clearing a status stays reversible;
-    judged on the vocabulary's word list alone the control would disappear the
-    moment it was used.
+    stating none, and then with "No status" as the option actually selected: an
+    explicit, selected "No status" invents nothing, it reports what the file says.
+    Where stating none is not allowed, an absent status shows nothing, since a
+    select defaulted to the first value would invent a state the file never gave.
+    The extra option keeps clearing a status reversible; judged on the
+    vocabulary's word list alone the control would disappear the moment it was used.
 
-    The vocabulary arrives from the caller and is not looked up here. It used to be
-    a DevbookFolder, which made this component — and the two shapes over it —
-    unusable by anything outside the five devbook folders, for one field's sake.
-    A knowledge caller passes `DevbookStatus.Vocabulary(folder)` and gets exactly
-    what it got before; anything else passes its own words. Nothing else about the
-    record was ever folder-shaped: a field nobody writes is simply absent, which
-    MetadataRecord already models.
+    The vocabulary arrives from the caller and is not looked up here, so callers
+    outside the devbook folders can use this component. A knowledge caller passes
+    `DevbookStatus.Vocabulary(folder)`; anything else passes its own words.
 
     The secondary tier stays a description list because that is what it is — a
     field name and its value, repeated — and keeping the <dl> means a screen
-    reader still pairs the two. The label goes on the wrapper and only there; it
-    used to be set on this list *and* on the div MetadataBadge wraps it in, which
-    announced the same block twice. The wrapper takes an explicit role because a
+    reader still pairs the two. The label goes on the wrapper and only there, so
+    the block is announced once. The wrapper takes an explicit role because a
     bare <div> with an aria-label is a label nothing is listening for.
 
     A host may ask for the first tier alone. The status has a visualization a
@@ -179,14 +171,9 @@
     public RenderFragment? Heading { get; set; }
 
     /// <summary>The status words this surface allows, and how each is drawn.
-    /// Without one the status is still shown, just not judged: the same word means
-    /// different things in different places, so a tone or a warning guessed
-    /// without a vocabulary would be wrong as often as right.
-    ///
-    /// <para>A knowledge surface passes <c>DevbookStatus.Vocabulary(folder)</c>.
-    /// This used to be the folder itself, which is what made the whole record
-    /// unavailable to a caller outside those five folders — see the note at the top
-    /// of this file.</para></summary>
+    /// Without one the status is still shown, just not judged: a tone or a warning
+    /// guessed without a vocabulary would be wrong as often as right. A knowledge
+    /// surface passes <c>DevbookStatus.Vocabulary(folder)</c>.</summary>
     [Parameter]
     public MetadataStatusVocabulary Vocabulary { get; set; } = MetadataStatusVocabulary.None;
 
@@ -220,14 +207,9 @@
 
     /// <summary>
     /// The devbook folder the block was read from, when the caller knows it — and
-    /// the one thing that turns on the findings.
-    ///
-    /// <para>Separate from <see cref="Vocabulary"/>, which is only the status
-    /// words: the findings need the folder's whole contract — which folders rest by
-    /// omission, which define a <c>type</c>, where the decision rungs are legal.
-    /// Defaulted to <see cref="DevbookFolder.Unknown"/>, which reports nothing, so
-    /// every caller outside the devbook folders — and every devbook caller written
-    /// before this — renders exactly what it did.</para>
+    /// the one thing that turns on the findings, which need the folder's whole contract
+    /// rather than the status words <see cref="Vocabulary"/> holds. Defaulted to
+    /// <see cref="DevbookFolder.Unknown"/>, which reports nothing.
     /// </summary>
     [Parameter]
     public DevbookFolder Folder { get; set; } = DevbookFolder.Unknown;
@@ -288,31 +270,16 @@
 
     /// <summary>
     /// The status on screen, which is the authored one until a reader picks
-    /// another.
-    ///
-    /// <para>The selector is one-way: it shows the value it is handed and reports
-    /// the one that was chosen. Rendered against <c>Metadata.Status</c> directly
-    /// it would snap back to the authored value on the very next render, so a
-    /// reader who picked something would watch the control undo them — and with
-    /// no host listening, nothing would have happened at all. Holding the choice
-    /// here means the control tells the truth about itself whether or not
-    /// anybody is persisting it.</para>
+    /// another. Held here because the selector is one-way: rendered against
+    /// <c>Metadata.Status</c> it would snap back on the next render, undoing the reader.
     /// </summary>
     private string? _status;
 
     /// <summary>
     /// The block <see cref="_status"/> was taken from, so a reader's choice
     /// survives a re-render of the same block but never carries over onto a
-    /// different one — the next chapter must not open claiming a state nobody
-    /// gave it.
-    ///
-    /// <para>Compared with the record's own equality rather than by reference,
-    /// which is the weaker test of the two and so reseeds less often. Today it is
-    /// not actually weaker: <c>MetadataRecord</c> is a record, but its list
-    /// and dictionary members compare by reference, so two parses of the same
-    /// text are already unequal. That is the safe direction — a block handed over
-    /// as a fresh object is treated as a new block — and it means this keeps
-    /// working, better, if that record ever gains structural equality.</para>
+    /// different one. Compared by the record's equality, whose list and dictionary
+    /// members compare by reference, so a block handed over fresh reseeds: the safe direction.
     /// </summary>
     private MetadataRecord? _seeded;
 
@@ -345,26 +312,10 @@
     }
 
     /// <summary>
-    /// Whether the headline can offer a select instead of a badge. Both halves
-    /// matter: without a vocabulary there is no list of values to offer, and a
-    /// status the vocabulary does not define is not on that list — putting it in a
-    /// select would show the first option as if it were the file's, which is the
-    /// one thing this control must never do.
-    ///
-    /// <para>The exact question is <see cref="MetadataStatusVocabulary.Offers"/>
-    /// rather than the looser <c>Recognises</c>, and why is recorded there: a
-    /// browser matches a select's value against its options literally.</para>
-    /// </summary>
-    /// <summary>
-    /// Whether the reader may change the status, as opposed to only read it.
-    /// <para>
-    /// A surface that cannot accept the change sets this false and gets the
-    /// badge — the status is still stated, because it is part of what the
-    /// chapter says, and only the means of altering it goes away. A knowledge
-    /// folder read from a repository branch is the case this exists for: the
-    /// file is a copy of a commit, so a select would offer an edit that the next
-    /// fetch would discard.
-    /// </para>
+    /// Whether the reader may change the status, as opposed to only read it. False
+    /// draws the badge: the status is still stated, only the means of altering it
+    /// goes, as for a knowledge folder read from a repository branch, where the next
+    /// fetch would discard the edit.
     /// </summary>
     [Parameter]
     public bool CanEditStatus { get; set; } = true;
@@ -396,14 +347,8 @@
     /// <summary>
     /// Whether a subject's state has anything to draw: a state that was set, or a
     /// select to set one with — and a select needs states to offer <em>and</em> a
-    /// host listening to write the pick.
-    /// <para>
-    /// Options with nobody listening is no control, and with no state either it is
-    /// nothing at all; counted as something, it would hold up the bordered,
-    /// labelled group around an empty line that <see cref="RendersAnything"/>
-    /// exists to stand down. Shared with <see cref="MetadataFileView"/>, which asks
-    /// the same question before it hands an empty block down.
-    /// </para>
+    /// host listening to write the pick. Otherwise it would hold up the labelled group
+    /// <see cref="RendersAnything"/> stands down; shared with <see cref="MetadataFileView"/>.
     /// </summary>
     internal static bool DrawsSubjectState(MetadataSubjectState? subject, bool showStatus, bool listening) =>
         showStatus && subject is not null && (subject.HasState || (subject.IsSelectable && listening));
@@ -438,14 +383,8 @@
 
     /// <summary>
     /// A reader picked an option. The empty value — the "no status" entry — is
-    /// normalised to null here and only here.
-    ///
-    /// <para>That keeps the empty string where it belongs, which is the DOM. A
-    /// browser hands back <c>""</c> for an option with no value, and the control
-    /// below faithfully passes it on; every host above wants to hear "no status",
-    /// which in a nullable world is null. Translating once, at the boundary
-    /// between the two, means no host has to know that <c>""</c> was ever
-    /// involved.</para>
+    /// normalised to null here and only here, at the boundary with the DOM, so no
+    /// host has to know a browser hands back <c>""</c> for an option with no value.
     /// </summary>
     private async Task SelectStatus(string status)
     {
@@ -468,25 +407,13 @@
     private string ClassValue => string.IsNullOrWhiteSpace(CssClass) ? "devbook-record" : $"devbook-record {CssClass}";
 
     /// <summary>
-    /// Whether there is a record here at all.
-    /// <para>
-    /// A block with nothing in it never drew one. What is new is a block that
-    /// states only fields nobody asked to see: the group would be a border and an
-    /// aria-label around an empty line. The heading counts as content in its own
-    /// right, and has to — in a document the headline is where the chapter's
-    /// heading is rendered, so a record that stood down for want of a status would
-    /// take the heading off the page with it.
-    /// </para>
+    /// Whether there is a record here at all. A block stating only fields nobody asked
+    /// to see draws none, rather than a border around an empty line; the heading counts
+    /// as content, since a document renders the chapter's heading in the headline.
     /// </summary>
-    /// <para>A control to draw is content in its own right, which is why the
-    /// selectable case stands outside the rest. On a surface that allows no
-    /// status, a chapter whose fence has been emptied reads back as a block with
-    /// nothing in it — and a record that stood down for that would take the
-    /// heading and the select away with it, leaving a reader who cleared a status
-    /// no way to set one again after the file was re-read.</para>
-    /// <para>A hidden status keeps the heading for the same reason: the select
-    /// that held an emptied fence's heading on the page is gone with the status,
-    /// and the host handed the heading here rather than drawing it itself.</para>
+    /// <remarks>A select, or a hidden status with a heading, counts too: a record standing
+    /// down for an emptied fence would take the heading and the select with it, leaving a
+    /// reader who cleared a status no way to set one again.</remarks>
     private bool RendersAnything =>
         StatusIsSelectable
         || DrawsSubject
@@ -503,9 +430,7 @@
     /// the headline and nowhere else, so a block that states only a status has
     /// no list to draw — and an empty <c>&lt;dl&gt;</c> is a gap with a gap's
     /// spacing around it.</summary>
-    /// <para>Asked of <see cref="MetadataFields"/>, which is what draws the rows.
-    /// The list of fields that count and the list of fields rendered have to be the
-    /// same list, and they were two copies of it while this component held
-    /// both.</para>
+    /// <remarks>Asked of <see cref="MetadataFields"/>, which draws the rows, so the fields
+    /// that count and the fields rendered are one list.</remarks>
     private bool HasSecondaryFields => MetadataFields.HasAny(Metadata);
 }

@@ -1,17 +1,8 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The links between Brain notes and tasks, both ways (local ADR 0026 §3,
-/// <c>.devbook/domain/brain/features.md#bi-directional-linking</c>): the tasks a
-/// note's <c>tasks</c> field names, and the notes that name one task. Read from the
-/// Brain's own database in the owner's app storage, like <see cref="IBrainBacklinks"/>,
-/// and never written anywhere — a task's record carries no note, so nothing
-/// personal reaches the backlog or another machine's view of it.
-/// <para>
-/// With no Brain set, or no database built for it yet, every answer is empty — the
-/// same answer as a Brain that links to no task.
-/// </para>
-/// </summary>
+/// <summary>The links between Brain notes and tasks, both ways: the tasks a note's <c>tasks</c> field names, and the notes that name one task,
+/// read from the Brain's own database and never written. With no Brain set, or no database built yet, every answer is empty.</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#bi-directional-linking, local ADR 0026 §3.</remarks>
 public interface IBrainTaskLinks
 {
     /// <summary>

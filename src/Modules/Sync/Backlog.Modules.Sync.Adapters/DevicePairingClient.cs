@@ -10,27 +10,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The four calls a person's device makes about its own identity: claim an owner
-/// of its own, ask for a code to read out, redeem a code somebody read out, and
-/// read back who it turned out to be.
-/// <para>
-/// Registering and pairing both end with a credential that is shown once, so
-/// both write it into the <see cref="IDeviceCredentialStore"/> before returning.
-/// With an <see cref="IDeviceKeyStore"/> both send the device's public key instead,
-/// and what is stored is the device's identity with no secret in it (local ADR 0058
-/// §2); a store whose key cannot be opened or made refuses both instead.
-/// Doing it here rather than in the screen is what stops a second caller — the
-/// mobile pairing panel beside the desktop one — from being the place the secret
-/// is dropped.
-/// </para>
-/// <para>
-/// An expected 4xx comes back as a failed <see cref="Result{TValue}"/> carrying
-/// the ProblemDetails <c>code</c> and <c>detail</c>, not as an exception: an
-/// expired pairing code and a mistyped one are ordinary outcomes of a person
-/// typing eight characters, and the screen has to say which happened.
-/// <see cref="SyncErrorCodes"/> is what it branches on.
-/// </para>
+/// The calls a device makes about its own identity: register an owner, ask for a pairing code,
+/// redeem one, and read back who it is. Registering and pairing write what they are handed into
+/// the <see cref="IDeviceCredentialStore"/> before returning, so no caller has to keep it. An
+/// expected 4xx comes back as a failed <see cref="Result{TValue}"/> carrying the service's code
+/// (<see cref="SyncErrorCodes"/>), not as an exception.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-registration-credential-is-shown-once</remarks>
+/// <remarks>Decision: local ADR 0058 §2</remarks>
 public sealed partial class DevicePairingClient : IDeviceRoster
 {
     /// <summary>Where a failure that never reached the service is filed. It is
@@ -86,12 +73,10 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     /// <param name="browser">Where the owner signs in to register a first device; none on a
     /// host that only pairs by code.</param>
     /// <param name="signInTimeout">How long to wait for the browser to come back.</param>
-    /// <param name="keys">This device's key (local ADR 0058 §2): with one, registering and
-    /// pairing send its public key and the service hands back no credential to keep. None
-    /// on a host that keeps no key, which goes on with a credential.</param>
+    /// <param name="keys">This device's key (local ADR 0058 §2); none on a host that keeps no
+    /// key, which goes on with a credential.</param>
     /// <param name="stepUp">Windows Hello before minting a pairing code, revoking a device or
-    /// refusing one (local ADR 0058 §6). None on a host that keeps no step-up — the web harness
-    /// and the phone — which mints, revokes and refuses without asking.</param>
+    /// refusing one (local ADR 0058 §6); none on a host that asks nothing.</param>
     public DevicePairingClient(
         HttpClient http,
         IDeviceCredentialStore credentials,
@@ -116,17 +101,15 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     }
 
     /// <summary>
-    /// First device in, or recovery of a lost owner (local ADR 0058 §1): signs the owner
-    /// in through the system browser, then registers with the one-time code the sign-in
-    /// handed back to this machine's loopback, and stores the identity it is handed, with a
-    /// credential only on a host with no key store.
+    /// First device in, or recovery of a lost owner: signs the owner in through the system
+    /// browser, registers with the one-time code handed back to this machine's loopback, and
+    /// stores the identity it is handed, with a credential only on a host with no key store.
     /// <para>
-    /// PKCE keeps the code useless to anything that sees it on the way: only this call
-    /// holds the verifier. The browser goes to the address the service answers — GitHub,
-    /// or on a Development service with no owner configured, straight back to the
-    /// loopback, which is read here without opening a browser at all.
+    /// The browser goes to the address the service answers; one that is the loopback itself
+    /// (a Development service with no owner) is read without opening a browser.
     /// </para>
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sync/domain.md#enrolment-ticket; local ADR 0058 §1</remarks>
     public async Task<Result<DeviceCredential>> RegisterAsync(
         string deviceName,
         CancellationToken cancellationToken = default)

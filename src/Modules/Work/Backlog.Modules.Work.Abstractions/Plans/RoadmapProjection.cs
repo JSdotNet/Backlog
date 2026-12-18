@@ -5,26 +5,15 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Work.Abstractions.Plans;
 
 /// <summary>
-/// The keep-up projection: the plan laid out again from today (ADR 0013, ruling 5 as
-/// amended on 2026-09-27 and 2026-10-07).
+/// The keep-up projection: the plan laid out again from today, each item after what it waits
+/// on. An item still sized by its effort is laid out part by part (<see cref="RoadmapItemParts"/>)
+/// and its window becomes the parts' envelope; every other item is handed back as stored.
 /// <para>
-/// The items are walked so that each comes after what it waits on. An item the import sized
-/// by its effort — no pinned end, work gathered and not all of it done — is laid out part by
-/// part (<see cref="RoadmapItemParts"/>) from the later of today and the day after its
-/// predecessors end as they now stand: a part not begun from there for its effort, a begun
-/// part from the day its work began for the points still open. Its window becomes the parts'
-/// envelope, and it stays the import's. Every other item is handed back as stored — a due
-/// date or a window a person placed is theirs, finished work is history, and an item that
-/// gathers nothing has no effort to read — and its stored end still holds back what waits on
-/// it, unless a person completed it by hand: then the day it was done does.
-/// </para>
-/// <para>
-/// One rule for the writer that stores the moved windows and for every reader that draws or
-/// reports them, so a reader that has not opened the roadmap today still reports the dates
-/// the roadmap would store. Pure: the same plan, work, paces and day give the same answer,
-/// and projecting that answer again the same day moves nothing.
+/// One rule for the writer that stores the moved windows and every reader that draws them.
+/// Pure: projecting the answer again the same day moves nothing.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work (local ADR 0013 §5)</remarks>
 public static class RoadmapProjection
 {
     /// <summary>
@@ -59,18 +48,13 @@ public static class RoadmapProjection
         IReadOnlyList<RoadmapMilestoneDto>? milestones = null) =>
         Lay(items, rollups, paces, today, milestones).Items;
 
-    /// <summary>
-    /// Every item of <paramref name="items"/> as the projection reads it on
-    /// <paramref name="today"/>, with the parts each was laid out in.
-    /// </summary>
-    /// <param name="items">The plan's items, in the plan's order — the order the answer
-    /// keeps, and the order ties are broken in.</param>
-    /// <param name="rollups">What each item gathered, by id; an item missing here gathered
-    /// nothing.</param>
+    /// <summary>Every item of <paramref name="items"/> as the projection reads it on
+    /// <paramref name="today"/>, with the parts each was laid out in.</summary>
+    /// <param name="items">The plan's items, in the plan's order, which the answer keeps and ties break by.</param>
+    /// <param name="rollups">What each item gathered, by id; an item missing here gathered nothing.</param>
     /// <param name="paces">The pace in use per repository and the working week.</param>
     /// <param name="today">The day open work is placed from.</param>
-    /// <param name="milestones">The plan's milestones, whose dates hold back the items that
-    /// wait on them.</param>
+    /// <param name="milestones">The plan's milestones, whose dates hold back what waits on them.</param>
     /// <param name="bandOf">The band a stored repository name lands in; the paces' own
     /// resolution when not given (<see cref="RoadmapItemParts.Of"/>).</param>
     public static RoadmapPlanLayout Lay(

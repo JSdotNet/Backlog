@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Ports;
 /// them: each desktop's own event store is its system of record, and this is a relay.
 /// <para>
 /// Every method takes the owner, and the owner comes from the caller's validated token.
-/// Nothing underneath re-checks it (.devbook/arc42/adr/0005 §Identity).
+/// Nothing underneath re-checks it (local ADR 0005 §Identity).
 /// </para>
 /// </summary>
 public interface IKnowledgeEventReplica

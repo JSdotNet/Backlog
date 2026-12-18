@@ -3,16 +3,11 @@ using Backlog.Modules.Repositories.Abstractions.Environments;
 namespace Backlog.Modules.Repositories.Abstractions.Services;
 
 /// <summary>
-/// The registry's named environments (<c>domain/repositories</c>, local ADR 0073 §3):
-/// each registered repository's own, and the no-repository group's. Every edit is saved
-/// as it is made, the house rule of no save button, and answers null or the reason it
+/// The registry's named environments (local ADR 0073 §3): each registered repository's own and
+/// the no-repository group's. Every edit is saved as it is made and answers null or the reason it
 /// was refused.
-/// <para>
-/// An environment keeps its home, name, type and launch link for its whole life; the
-/// arranging edits — pin, hide, move — change nothing else. Archiving or removing a
-/// repository never moves its environments to the no-repository group.
-/// </para>
 /// </summary>
+/// <remarks>Invariant: .devbook/domain/repositories/domain.invariants.md#invariant-an-environment-has-one-home</remarks>
 public interface IEnvironments
 {
     /// <summary>What an edit answers when it was made but could not be kept for the

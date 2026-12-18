@@ -24,27 +24,14 @@ public interface INotificationNudgeTarget
 }
 
 /// <summary>
-/// The desktop's half of the realtime nudge (local ADR 0039 §4): it asks the sync service where
-/// to listen, holds the WebSocket to the Web PubSub hub, and on every "pull now" has
-/// <see cref="NotificationSyncWorker"/> run an exchange at once.
-/// <para>
-/// It only ever wakes the worker; it never carries a document. So every way it can fail costs
-/// time and nothing else: a socket that drops, a hub that refuses, a sync service that runs
-/// without Web PubSub (Aspire) — in each case the worker is told the socket is down and its
-/// two-minute reply poll takes over until the listener is back.
-/// </para>
-/// <list type="bullet">
-/// <item>Negotiate answers no URL: the service has no hub. Polling only; ask again in
-/// <see cref="UnavailableRetry"/>.</item>
-/// <item>Negotiate fails, or the socket does not open, or it drops within
-/// <see cref="StableConnection"/>: retry after <see cref="FirstRetryDelay"/>, doubling up to
-/// <see cref="MaxRetryDelay"/>, and back to the first delay once a socket has stayed open.</item>
-/// </list>
-/// <para>
-/// It runs behind the worker's three gates — the <c>sync</c> feature, the <c>notifications</c>
-/// feature, and a paired device — and closes its socket the moment one closes.
-/// </para>
+/// Holds the desktop's WebSocket to the Web PubSub hub and has <see cref="NotificationSyncWorker"/>
+/// run an exchange on every "pull now". It runs only while the <c>sync</c> and <c>notifications</c>
+/// features are on and the device is paired. With no hub it asks again after
+/// <see cref="UnavailableRetry"/>; a failure, or a socket that drops within
+/// <see cref="StableConnection"/>, is retried after <see cref="FirstRetryDelay"/>, doubling up to
+/// <see cref="MaxRetryDelay"/>. While the socket is down the worker polls for replies instead.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 public sealed partial class NotificationNudgeListener : IDisposable
 {
     /// <summary>The first wait after a failed attempt or a dropped socket.</summary>

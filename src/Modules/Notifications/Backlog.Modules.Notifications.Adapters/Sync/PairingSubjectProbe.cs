@@ -5,18 +5,11 @@ using Backlog.Modules.Sync.Abstractions.Services;
 namespace Backlog.Modules.Notifications.Adapters.Sync;
 
 /// <summary>
-/// The answer to the startup probe (<see cref="INotificationSubjectProbe"/>) about the Sync
-/// context's pairings: a pairing is ended only when this process saw it end
-/// (<see cref="IPairings.HasEnded"/>), which Sync answers (local ADR 0078, Q2).
-/// <para>
-/// A pairing from an earlier run is unknown here, and is answered live: the only
-/// notification about a pairing is the question about the device that redeemed its code,
-/// and that device is paired whether or not anyone answers. Closing the question at the next
-/// start would keep the device without the person saying so; left open, it waits for Allow or
-/// Refuse like any other question, and <see cref="PairingAnswers"/> acts on it from its source
-/// key.
-/// </para>
+/// The startup probe (<see cref="INotificationSubjectProbe"/>) for the Sync context's pairings:
+/// a pairing has ended only when this process saw it end (<see cref="IPairings.HasEnded"/>), so
+/// one from an earlier run stays live and its question waits for Allow or Refuse.
 /// </summary>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#subject</remarks>
 public sealed class PairingSubjectProbe(IPairings pairings) : INotificationSubjectProbe
 {
     private readonly IPairings _pairings = pairings ?? throw new ArgumentNullException(nameof(pairings));

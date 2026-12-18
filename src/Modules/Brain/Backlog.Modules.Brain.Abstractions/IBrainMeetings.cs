@@ -2,7 +2,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>
 /// The Meetings collection over the Brain folder
-/// (<c>.devbook/domain/brain/features.md#meetings</c>, local ADR 0076 §3): every
+/// (<c>.devbook/domain/brain/features.md#meetings</c>): every
 /// <c>meeting-note</c> wherever it is filed, and the one note <b>New meeting</b>
 /// writes. It changes no other file.
 /// <para>

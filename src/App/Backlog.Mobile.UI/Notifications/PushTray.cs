@@ -4,9 +4,8 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Notifications;
 
 /// <summary>
-/// One notification as the Android tray shows it: the words, whether it is urgent, and the
-/// answers it offers from the tray. Its <see cref="Id"/> is the tray entry's tag, so a later
-/// push replaces or removes the same entry.
+/// One notification as the Android tray shows it. Its <see cref="Id"/> is the tray entry's tag,
+/// so a later push replaces or removes the same entry.
 /// </summary>
 /// <param name="Id">The notification's id.</param>
 /// <param name="Title">The first line.</param>

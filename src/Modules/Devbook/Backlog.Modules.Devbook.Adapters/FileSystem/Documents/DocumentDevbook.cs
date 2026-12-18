@@ -5,30 +5,15 @@ using Backlog.SharedKernel.Markdown;
 
 using Backlog.Modules.Devbook.Abstractions;
 
-// Imported rather than aliased, which it was until the shared pair was renamed.
-// Both of its old names were taken in the Devbook UI namespace this reader lived
-// in before issue #738 moved it here — the arc42 reader grew a
-// `DevbookMeta` of its own and the technology reader a `DevbookMetadata`,
-// each predating the shared pair — so an unqualified name here would silently
-// have resolved to the neighbour rather than to the library. `MetadataRecord`
-// and `MetadataReader` collide with nothing, so the aliases the collision needed
-// are gone. This is still the first of the three readers to read a block
-// through the library; moving the other two is their own change.
 using Backlog.SharedKernel.Metadata;
 
 namespace Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
 
 /// <summary>
 /// Loads one document-shaped devbook folder — see <see cref="DocumentDevbookFolder"/>
-/// — for the desktop wide-screen Devbook pane. The Markdown files remain
-/// canonical; this service only builds a read model for display.
-/// <para>
-/// Abstract, with one sealed subclass per folder, rather than one class
-/// registered twice: the view for a folder asks the container for that folder's
-/// provider by type, which is how a <c>@inject</c> names it, and a keyed
-/// registration would have moved the folder's name out of the type and into a
-/// string beside every injection. The subclasses carry nothing but the folder.
-/// </para>
+/// — for the desktop wide-screen Devbook pane, as a read model for display.
+/// Abstract with one sealed subclass per folder, so a view <c>@inject</c>s its folder's
+/// provider by type rather than by a keyed string.
 /// </summary>
 public abstract class DocumentDevbookProvider : IDisposable
 {
@@ -100,15 +85,10 @@ public abstract class DocumentDevbookProvider : IDisposable
     /// <summary>
     /// Writes a rating into the <c>meta</c> fence under the addressed heading —
     /// the file's own when the path names a file, a chapter's when it carries an
-    /// anchor — in <c>ai/</c>, where the field is a rating and stays in the
-    /// Markdown.
-    /// <para>
-    /// <c>design/</c>'s status was workflow state, which is the tool's now and not
-    /// the file's, so a write there is refused by the rating writer before the
-    /// file is opened; the design view offers no control that would ask. A rating
-    /// is never cleared — <c>ai/</c> requires one — so there is no clearing verb.
-    /// </para>
+    /// anchor — in <c>ai/</c> only; the rating writer refuses <c>design/</c> before the file
+    /// is opened. <c>ai/</c> requires a rating, so there is no clearing verb.
     /// </summary>
+    /// <remarks>Decision: local ADR 0044 §4</remarks>
     /// <exception cref="ArgumentException">The folder keeps no rating.</exception>
     public Task UpdateStatusAsync(string? repositoryAlias, string itemPath, string status, CancellationToken cancellationToken = default)
     {
@@ -152,16 +132,10 @@ public abstract class DocumentDevbookProvider : IDisposable
     /// file names (<see cref="DevbookReadingConvention"/>): the root document
     /// first, then — <c>.ai</c>, whose stage files are numbered — the numbered
     /// flow, or — <c>.design</c> — the prescribed guidelines in the convention's
-    /// sequence, and the rest by name.
-    ///
-    /// <para>The order used to be read off the README's own <c>meta</c> fence and
-    /// then off a committed <c>_reading-order.json</c>; local ADR 0016 retired the
-    /// file, and one left in the folder is ignored. Names only, never the files'
-    /// own <c>meta</c> blocks: the database's outline honours a document's
-    /// <c>index</c> and <c>number</c> fields, and this pane is the fallback that
-    /// does not open a Markdown file to find an order. A folder the convention
-    /// has no entry for keeps its root first and the alphabet after it.</para>
+    /// sequence, and the rest by name. Names only, never a file's <c>meta</c>: this pane is
+    /// the fallback that opens no Markdown to find an order.
     /// </summary>
+    /// <remarks>Decision: local ADR 0016</remarks>
     private List<DocumentDevbookFile> OrderFiles(List<DocumentDevbookFile> files)
     {
         var byName = files.ToDictionary(f => f.FileName, StringComparer.OrdinalIgnoreCase);
@@ -196,13 +170,9 @@ public sealed class AiDevbookProvider(IDevbookFolderSource source)
 /// <summary>
 /// Reads one file of a document-shaped devbook folder into the pane's model: its
 /// title, the file's <c>meta</c> block and summary quote, and a section per
-/// <c>##</c> heading with that heading's block and the blocks under it.
-/// <para>
-/// The Markdown is read by <see cref="MarkdownPreview.ParseDocument"/>, the shared
-/// block parser, and the blocks mapped onto this model; the <c>meta</c> fences by
-/// <see cref="MetadataReader"/>. A <c>##</c> inside a fence is the fence's, so it
-/// starts no section.
-/// </para>
+/// <c>##</c> heading with that heading's block and the blocks under it. Blocks come from
+/// <see cref="MarkdownPreview.ParseDocument"/>, <c>meta</c> fences from
+/// <see cref="MetadataReader"/>; a <c>##</c> inside a fence starts no section.
 /// </summary>
 public static partial class DocumentDevbookParser
 {

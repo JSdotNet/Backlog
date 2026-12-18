@@ -4,42 +4,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Mobile.UI.Outbox;
 
 /// <summary>
-/// Everything the phone has to send, sent in the order it was made.
-/// <para>
-/// A capture is written here before anything touches the network, so a phone
-/// in a conference hall with no signal keeps what was typed and says it is
-/// waiting — it never hands the person an error and an empty field. The flush
-/// sends the oldest entry first and stops at the first one the network would
-/// not take: whatever is behind it waits behind it, and nothing overtakes it.
-/// That is what lets a later kind rely on order (an attachment upload queued
-/// ahead of the capture that names it).
-/// </para>
-/// <para>
-/// <b>Backoff.</b> A transient failure — no network, a timeout, a 5xx, a token
-/// the service no longer accepts — is retried after <see cref="FirstRetryDelay"/>,
-/// doubling each time: 2s, 4s, 8s, 16s. The fifth failure parks the entry
-/// ("waiting — tap to retry"), and the entries behind it keep waiting behind it.
-/// </para>
-/// <para>
-/// <b>Refusal.</b> A 4xx the service will give again for the same entry marks
-/// it <see cref="OutboxEntry.Refused"/>. It is set aside — retrying would only
-/// repeat the answer — and the queue moves past it. It goes again only if tapped.
-/// What waits behind it about it — an edit of a capture the service never got —
-/// is folded into it first (<see cref="IOutboxFold"/>), so the queue moving past
-/// it never sends a change of something the service does not have. A withdrawal
-/// of it takes it out with the withdrawal, neither sent.
-/// </para>
-/// <para>
-/// <b>Resume.</b> Coming back to the app and the network coming back both call
-/// <see cref="ResumeAsync"/>, which drops whatever backoff is pending, gives an
-/// entry the network parked its attempts back, and tries now: the reason for
-/// the wait has most likely just gone away. A refused entry stays set aside.
-/// </para>
-/// <para>
-/// One per device — a singleton in both hosts — because there is one file and
-/// two flushes over it would send the same entry twice.
-/// </para>
+/// Everything the phone has to send, sent oldest first; a transient failure stops the
+/// flush and backs off from <see cref="FirstRetryDelay"/>, parking the entry on the fifth.
+/// A refused entry is set aside after <see cref="IOutboxFold"/>s take in what waits behind
+/// it. <see cref="ResumeAsync"/> drops the backoff and gives a parked entry its attempts back.
 /// </summary>
+/// <remarks>One per device, a singleton in both hosts: two flushes over the one file would
+/// send an entry twice. Runtime: .devbook/arc42/06-runtime-view.md#mobile-capture-and-sync</remarks>
 public sealed partial class DeviceOutbox : IDisposable
 {
     /// <summary>Attempts the outbox makes on its own before it parks an entry.</summary>
@@ -489,20 +460,12 @@ public sealed partial class DeviceOutbox : IDisposable
     }
 
     /// <summary>The first fold's answer for the set-aside entry <paramref name="id"/>,
-    /// applied by a caller holding <see cref="_writes"/> — read and written with no
-    /// other change between, so an entry rewritten meanwhile is never folded from its
-    /// old words. The file first, then the list, as <see cref="RemoveAsync"/> does: a
-    /// store that fails part-way leaves what the next pass folds again.
-    /// <para>
-    /// A fold with no payload takes the set-aside entry out too — a capture deleted
-    /// before it ever reached the service. The waiting entries go first and the
-    /// set-aside one last, so a store failing part-way never leaves a withdrawal
-    /// waiting for a capture already gone — sent, it would tell the person the
-    /// desktop had dealt with it. A failure after the withdrawal left keeps the
-    /// capture set aside with nothing naming it: on the phone, where a second
-    /// Delete takes it out. The fold hears of the removal only once the entry is
-    /// off the device.
-    /// </para></summary>
+    /// applied by a caller holding <see cref="_writes"/>, the file first, then the list. A
+    /// fold with no payload takes the set-aside entry out too.
+    /// </summary>
+    /// <remarks>The waiting entries go first and the set-aside one last, so a store failing
+    /// part-way never leaves a withdrawal waiting for a capture already gone; whatever is
+    /// left, the next pass folds again.</remarks>
     private async Task<bool> FoldWhileWritingAsync(Guid id, CancellationToken cancellationToken)
     {
         if (_folds.Count == 0) return false;

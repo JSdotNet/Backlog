@@ -7,16 +7,9 @@ namespace Backlog.Modules.Insights.Services;
 /// The size buckets merged pull requests are cut into by changed lines, and the cut.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The edges are the ceilings, exclusive: under 10 lines is XS, under 50 S, under 200 M,
-/// under 400 L, and anything from 400 up XL. They are kept beside their labels, as
-/// <see cref="ProductivityScoring"/> keeps its thresholds beside the label that names them,
-/// so a bucket cannot drift from what it says it holds.
-/// </para>
-/// <para>
-/// The Quality score's "Merged under 400 changed lines" counts 400 itself as small, where
-/// the XL bucket here starts at 400. The two are separate readings and are left as they are.
-/// </para>
+/// The edges are exclusive ceilings, kept beside their labels so a bucket cannot drift from
+/// what it says it holds. <see cref="ProductivityScoring"/> has its own mark, not shared here.
+/// Rule: .devbook/domain/insights/requirements.md#requirement-merged-pull-requests-are-cut-into-five-sizes
 /// </remarks>
 internal static class PullRequestSizes
 {

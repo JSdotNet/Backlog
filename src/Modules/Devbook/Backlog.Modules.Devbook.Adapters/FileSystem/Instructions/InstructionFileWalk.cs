@@ -6,23 +6,9 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
 
 /// <summary>
 /// How the instructions area walks a repository: which directories it never
-/// enters, and an enumeration that turns back at them.
-/// <para>
-/// Discovery and the path picker both walk the clone and both skip the same
-/// folders — version control, editor state, build output, dependencies, and
-/// Claude Code's own worktrees, each of which is a whole second checkout. They
-/// used to skip them differently. The picker pruned as it descended; discovery
-/// asked <c>Directory.EnumerateFiles</c> for <c>AllDirectories</c> and threw
-/// the excluded results away afterwards, which is a filter on the answer and
-/// not on the walk. On this repository that walk visited seventy thousand
-/// directories to keep the files in four hundred, three times per load, on the
-/// thread that draws the pane. Pruning where the picker already pruned brings it
-/// back to the four hundred.
-/// </para>
-/// <para>
-/// One list, one predicate, both walkers: the two cannot disagree about what a
-/// repository is if only one of them says.
-/// </para>
+/// enters, and an enumeration that turns back at them. Discovery and the path picker
+/// share it, so both skip version control, editor state, build output, dependencies and
+/// Claude Code's worktrees alike, pruning during the walk rather than filtering after it.
 /// </summary>
 internal static class InstructionFileWalk
 {

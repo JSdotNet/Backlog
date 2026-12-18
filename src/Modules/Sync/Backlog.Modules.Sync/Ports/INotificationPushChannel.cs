@@ -3,18 +3,12 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// The Android push that tells an owner's phones a notification was published or changed state
-/// (local ADR 0039 §4). Declared here and implemented outside — Azure Notification Hubs relaying
-/// to FCM, deployed — beside <see cref="INotificationNudgeChannel"/>, so the module says what it
-/// needs without naming the service.
+/// The Android push that tells an owner's phones a notification was published or changed state,
+/// carrying the tray text and nothing a phone could not pull (local ADR 0039 §4). Implemented
+/// outside, beside <see cref="INotificationNudgeChannel"/>, so the module names no service.
 /// <para>
-/// One installation per phone, keyed by its sync device and tagged with its owner and itself.
-/// Both come from the caller's validated token, so a phone can only ever be registered under its
-/// own owner, and a push to an owner reaches that owner's phones and nobody else's.
-/// </para>
-/// <para>
-/// The replica stays the truth. A push carries the tray text and nothing a phone could not pull,
-/// so a lost one costs the phone its buzz and never data.
+/// One installation per phone, keyed by its sync device and tagged with its owner and itself,
+/// both from the caller's validated token, so a push to an owner reaches that owner's phones only.
 /// </para>
 /// </summary>
 public interface INotificationPushChannel

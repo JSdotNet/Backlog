@@ -10,18 +10,14 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.ConnectorCredentials;
 
 /// <summary>
 /// The remote connector's client — its secret hash, times and generation — in Cosmos DB
-/// (local ADR 0058 §8). It has to survive a restart: the service scales to zero, and a lost
-/// hash disconnects the connector until the person makes a new secret.
+/// (local ADR 0058 §8), so a restart or a scale to zero does not disconnect the connector.
 /// <para>
-/// One document per client id in the <c>connectorCredentials</c> container, every
-/// operation a point operation, and both writes conditioned on the etag of a read.
-/// <see cref="Save"/> stores the next generation only over the one before it, so two
-/// devices replacing the secret at once cannot both win with different hashes: the loser
-/// gets a retryable fault and reads again. <see cref="StampLastUsed"/> writes only while the
-/// generation it was given is still current, so a stamp racing a revoke fails its
-/// precondition instead of writing the revoked hash back.
+/// One document per client id, every operation a point operation, both writes conditioned on a
+/// read's etag: <see cref="Save"/> stores the next generation only over the one before it, and
+/// <see cref="StampLastUsed"/> writes only while its generation is current, so a revoke wins a race.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-client-generation-outlives-nothing-issued-under-an-earlier-one</remarks>
 internal sealed partial class CosmosConnectorClientStore :IConnectorClientStore
 {
     /// <summary>How many times a write re-reads after losing its precondition. The race it

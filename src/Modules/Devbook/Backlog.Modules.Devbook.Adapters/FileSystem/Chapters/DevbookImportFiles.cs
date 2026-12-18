@@ -12,13 +12,8 @@ public sealed record DevbookImportFile(string Path, string? Text, string? Error)
 /// <summary>
 /// The file half of the one-time devbook import: every Markdown file under the
 /// folders the import names, read off a repository tree on disk — the default
-/// branch's snapshot.
-/// <para>
-/// Here rather than beside the planner in the Devbook UI project, because a module
-/// screen asks an adapter to open a file and never opens one itself
-/// (<c>ModuleUiIoTests</c>). Reading only: nothing here writes, and nothing it is
-/// given is a path outside <paramref name="root"/>'s tree.
-/// </para>
+/// branch's snapshot. Reading only, and never outside the given root's tree; in the
+/// adapters because a module screen never opens a file itself (<c>ModuleUiIoTests</c>).
 /// </summary>
 public static class DevbookImportFiles
 {
@@ -31,8 +26,7 @@ public static class DevbookImportFiles
     /// </summary>
     /// <param name="root">The repository's root on disk.</param>
     /// <param name="folders">Repository-relative folders, <c>/</c>-separated.</param>
-    /// <param name="excludedDirectory">A directory name nothing is read
-    /// through — the changes' <c>archive</c>.</param>
+    /// <param name="excludedDirectory">A directory name nothing is read through — the changes' <c>archive</c>.</param>
     public static IReadOnlyList<DevbookImportFile> Read(string root, IEnumerable<string> folders, string? excludedDirectory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);

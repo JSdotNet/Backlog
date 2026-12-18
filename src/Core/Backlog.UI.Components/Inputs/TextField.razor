@@ -45,26 +45,12 @@ else
     public bool Readonly { get; set; }
 
     /// <summary>One of text, number, url, email, date, time or datetime-local;
-    /// anything else falls back to text.
+    /// anything else falls back to text; <c>password</c> is accepted too. A lowercase
+    /// <c>type</c> on the component binds here, so it cannot be splatted instead.
     /// <para>
-    /// The three date and time types are here rather than in a DateField of their
-    /// own because nothing else about the field would differ: same label pairing, same
-    /// <c>aria-describedby</c> wiring, same error state. A second component would
-    /// have been this one with a different <c>type</c> attribute, and a host that
-    /// wanted a date would then have had two places to look for one.
-    /// </para>
-    /// <para>
-    /// A date field raises <c>oninput</c> while the value is still incomplete, and
-    /// an incomplete date reads as empty. A host for which empty means "clear the
-    /// field" should therefore splat an <c>onchange</c> handler rather than bind
-    /// <see cref="ValueChanged"/>: a date commits when it is a date.
-    /// </para>
-    /// <para>
-    /// <c>password</c> is here for the same reason as the date types — a masked field
-    /// differs from a text one in nothing but this attribute — and because splatting
-    /// it does not work: a lowercase <c>type</c> on the component binds to this
-    /// parameter, so a host that wrote <c>type="password"</c> got a text box and no
-    /// warning. Every secret in the app was on screen as it was typed.
+    /// An incomplete date raises <c>oninput</c> and reads as empty, so a host for which
+    /// empty means "clear" should splat an <c>onchange</c> handler rather than bind
+    /// <see cref="ValueChanged"/>.
     /// </para></summary>
     [Parameter]
     public string Type { get; set; } = "text";
@@ -102,21 +88,9 @@ else
     public string InputCssClass { get; set; } = "field__input";
 
     /// <summary>
-    /// The small inline shape: a field on a strip rather than a row in a form.
-    /// <para>
-    /// The default input is a form input — full width, form padding — which is
-    /// right in a dialog and far too big beside a chip on a toolbar. Both panels
-    /// that needed the small one were passing a private class of their own to get
-    /// it, which is the arrangement <c>ui-components.instructions.md</c> exists to
-    /// stop: two hosts naming the same string to make a control the right size
-    /// means the size belongs to the library.
-    /// </para>
-    /// <para>
-    /// Added to the input's class rather than replacing it, so it is a modifier
-    /// over whatever skin the field is wearing — including a host's own, if the
-    /// host replaced <see cref="InputCssClass"/>. It changes the geometry and
-    /// nothing else: a compact field is the same control, smaller.
-    /// </para>
+    /// The small inline shape: a field on a strip rather than a row in a form. Added to
+    /// the input's class, so it modifies whatever skin the field wears, including a host's
+    /// own <see cref="InputCssClass"/>; it changes the geometry and nothing else.
     /// </summary>
     [Parameter]
     public bool Compact { get; set; }
@@ -127,8 +101,8 @@ else
     /// the field.
     /// <para>
     /// The positioning box it needs is only rendered when it is set. A field with
-    /// no suffix emits the input as its own child exactly as it always did, which
-    /// is what every form already laid out against this component depends on.
+    /// no suffix emits the input as its own child, which every form laid out
+    /// against this component depends on.
     /// </para></summary>
     [Parameter]
     public RenderFragment? Suffix { get; set; }
@@ -214,15 +188,9 @@ else
 
     /// <summary>Its own fragment only so the suffix can be wrapped around it
     /// without the input being written twice - two copies of this attribute list
-    /// is how they stop matching.
-    /// <para>
-    /// Through @bind rather than a bare <c>value</c> beside <c>@oninput</c>, and that
-    /// is not style: only a binding tells the renderer the handler updates
-    /// <c>value</c>, which is what lets it take each keystroke's text as already on
-    /// screen. Without it every keystroke's echo is written back a round trip late,
-    /// over the characters typed since, and a fast typist on a slow circuit loses
-    /// letters.
-    /// </para></summary>
+    /// is how they stop matching. Through @bind, not a bare <c>value</c>: only a binding
+    /// lets the renderer take each keystroke's text as on screen, so a slow circuit
+    /// does not write a late echo over letters typed since.</summary>
     private RenderFragment InputPart =>
         @<input id="@FieldId"
                 class="@InputClass"
@@ -246,8 +214,8 @@ else
     // Binding to Value itself would write the host's copy back on any re-render
     // that brings it unchanged — and a host that commits on a splatted onchange
     // passes the same value for as long as the typing lasts, so a re-render from its
-    // own onkeydown would wipe the text. The host's value is taken when the host
-    // changes it, which is exactly when `value="@Value"` used to write it.
+    // own onkeydown would wipe the text. The host's value is taken only when the
+    // host changes it.
     private string? _text;
     private string? _hostValue;
 

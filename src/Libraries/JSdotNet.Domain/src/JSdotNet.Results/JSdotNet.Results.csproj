@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Result union and its errors (local ADR 0079), in a package of their own so
+    The Result union and its errors, in a package of their own so
     code with no domain model can return a Result without taking JSdotNet.Domain.
     It depends on nothing. Packable, but not published yet, like JSdotNet.Domain.
   -->

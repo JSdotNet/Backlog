@@ -18,22 +18,15 @@ public sealed class NotificationImageFiles : INotificationImageFiles
         (await Read(image, cancellationToken).ConfigureAwait(false)).Bytes;
 
     /// <summary>
-    /// The bytes of <paramref name="image"/> as they are on disk now, or why there are none. Gone
-    /// — for good, as far as this notification is concerned — when the file or a folder on its way
-    /// is missing, it is empty, past <see cref="NotificationImage.MaxBytes"/> or not an image type
-    /// a notification may name, access is denied, the path is not one, or the path no longer leads
-    /// where it did when the source named it. That is asked twice. Before the open, the path must
-    /// lead to itself (<see cref="LocalPaths.RealPath"/>), so a path that now leads to a share or
-    /// through a link is never opened. Once the bytes are read, the opened file must really be the
-    /// stored path itself (<see cref="LocalPaths.OpenedFile.RealPath"/>) — a producer stores it in
-    /// <see cref="LocalPaths.CanonicalPath"/>'s spelling (local ADR 0039 §8). On Windows that is
-    /// the handle's own answer, so a folder on the way swapped for a link between the two asks gives
-    /// no bytes; elsewhere, where no handle answers it, the path is asked again, so a link swapped
-    /// in and back out while the bytes were read is not seen. A link swapped in between the first
-    /// ask and the open is followed by the open itself, a share included, before the second ask
-    /// can refuse it. Busy when reading it failed in any other way — another program holds it
-    /// open — which may pass.
+    /// The bytes of <paramref name="image"/> as they are on disk now, or why there are none: Gone
+    /// for good when the file is missing, empty, too large, not an allowed type, denied, or its
+    /// path stops leading where the source named it; Busy when another program holds it open.
     /// </summary>
+    /// <remarks>
+    /// The path is checked before the open (<see cref="LocalPaths.RealPath"/>) and the opened file
+    /// after the read (<see cref="LocalPaths.OpenedFile.RealPath"/>), so a link or share swapped in
+    /// gives no bytes (local ADR 0039 §8). Both checks are needed; neither alone closes the race.
+    /// </remarks>
     internal static async Task<ScreenshotRead> Read(NotificationImage image, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(image);

@@ -49,12 +49,8 @@ public sealed record C4PlacedEdge(
 
 /// <summary>
 /// A group band: the labelled frame drawn around the elements a <c>group</c> block in
-/// the model gathered, kept together by the layout.
-/// <para>
-/// Not a boundary. A boundary is an element the view opened up; a group is only a
-/// heading the author put several elements under, so it has no kind, no alias of its
-/// own in the model and nothing to select.
-/// </para>
+/// the model gathered. Not a boundary: a group is only a heading, with no kind, no alias
+/// and nothing to select.
 /// </summary>
 /// <param name="Name">The group's name, as the model wrote it.</param>
 /// <param name="MemberAliases">The cards drawn inside the band, in drawing order.</param>
@@ -108,36 +104,13 @@ public sealed record C4Diagram(
 }
 
 /// <summary>
-/// Lays a C4 view out.
+/// Lays a C4 view out, with group bands, nested deployment frames and wide gaps
+/// (local ADR 0046 §1), where mermaid's C4 renderer sizes and routes its own way.
 /// <para>
-/// This exists because mermaid's C4 renderer cannot be made to look like the tool the
-/// model is authored in. Its boxes are sized from their own text, it draws no icon, it
-/// routes edges its own way and it writes every colour inline — so the picture was
-/// always going to be a mermaid picture. Everything drawn from here is this product's
-/// own: card size, the kind glyph, the ramp, dashed boundaries, curved edges.
-/// </para>
-/// <para>
-/// It is deliberately a small algorithm rather than a general graph layout. A C4 view
-/// is a handful of boxes with a strong intended reading — actors above, the subject in
-/// the middle, what it depends on below, and whatever the view opened up drawn inside a
-/// frame. Layering on the edge direction and gridding inside the frame produces that,
-/// and a force-directed or Sugiyama pass would produce something less predictable for
-/// no gain at this size.
-/// </para>
-/// <para>
-/// Elements that share a <see cref="C4Element.Group"/> and sit in no boundary are kept
-/// together in one band per group, in one column to the right of the rest of the
-/// picture, as the design's landscape draws them; a relationship to several members of
-/// one group is drawn once, to the band, and a band holding a person keeps its place on
-/// the top row. Every deployment node a card sits in is framed, each frame nested in the
-/// one round it, so a node that holds only other nodes is drawn too; frames of anything
-/// else stay one level deep. The gaps leave the labels on a larger view room.
-/// </para>
-/// <para>
-/// Selection is not re-derived here. Which elements and which edges a view contains
-/// comes from <see cref="C4MermaidWriter.VisibleElements"/> and
-/// <see cref="C4MermaidWriter.VisibleRelationships"/>, so the two renderings always
-/// draw the same view — and the mermaid one stays available as a fallback.
+/// Deliberately small: layering on the edge direction and gridding inside the opened
+/// frame gives a C4 view's intended reading, where a general graph layout would not.
+/// Which elements and edges a view holds comes from <see cref="C4MermaidWriter.VisibleElements"/>
+/// and <see cref="C4MermaidWriter.VisibleRelationships"/>, so both renderings agree.
 /// </para>
 /// </summary>
 public static class C4LayoutEngine
@@ -181,11 +154,8 @@ public static class C4LayoutEngine
     /// How far apart the runs of two detours between one pair of cards lie, above or
     /// below the cards.
     /// <para>
-    /// Wider than <see cref="LaneSpacing"/> because a label sits at the curve's middle,
-    /// which a cubic only carries three quarters of the way out to its run. Runs 24px
-    /// apart put the two labels 18px apart, closer than <see cref="Spread"/> allows, and
-    /// it nudged the outer one down through the cards to below them, nowhere near its
-    /// own arc. At 32 the labels sit 24px apart, each on its own line.
+    /// Wider than <see cref="LaneSpacing"/>: a label sits three quarters of the way out to
+    /// its run, so at 32 the two labels sit 24px apart, as <see cref="Spread"/> allows.
     /// </para>
     /// </summary>
     private const double DetourLaneSpacing = 32;
@@ -377,22 +347,12 @@ public static class C4LayoutEngine
 
     /// <summary>
     /// The column gap that leaves each line running side to side between two cards
-    /// visible past both ends of its label.
+    /// visible past both ends of its label: the widest side-to-side label plus
+    /// <see cref="VisibleLine"/> each side, capped at <see cref="MaxColumnGap"/>.
     /// <para>
-    /// A label is drawn on its line, over a halo of the background, and the step badge
-    /// above it is a little narrower. At the default gap a label of any length covered
-    /// the whole of its line — four calls between two cards read as four captions with
-    /// no lines at all — so the gap grows to the widest such label plus
-    /// <see cref="VisibleLine"/> of line each side, for the arrowhead and the line
-    /// leaving the card.
-    /// </para>
-    /// <para>
-    /// Only a line that leaves one card's side and reaches the next card's side counts.
-    /// One between the top and bottom sides runs the row gap, and one that has to go
-    /// round a card in between is drawn as a detour, over or under the row, with all
-    /// the room it needs. Capped at <see cref="MaxColumnGap"/>, so a sentence of a label
-    /// does not stretch a view past what a pane can show; past the cap it covers more of
-    /// its line.
+    /// Only a line from one card's side to the next card's side counts; a vertical one
+    /// runs the row gap and a detour has its own room. Past the cap a label covers more
+    /// of its line.
     /// </para>
     /// </summary>
     private static double ColumnGapFor(IReadOnlyList<C4VisibleRelationship> edges, Laid laid, double gap)
@@ -748,19 +708,9 @@ public static class C4LayoutEngine
     // ---- ranking ---------------------------------------------------------------
 
     /// <summary>
-    /// Puts each cell on a row.
-    /// <para>
-    /// A longest-path layering over the edge graph, which gives the reading a C4
-    /// diagram is supposed to have: whoever starts things at the top, what they use
-    /// under them, what that depends on under that. People are pinned to the top row
-    /// even when nothing points at them, because an actor below the system it uses
-    /// reads as though the system calls the person.
-    /// </para>
-    /// <para>
-    /// Cycles are broken by simply not revisiting a cell. A cycle in a C4 model is
-    /// ordinary — two containers that call each other — and the layering only has to
-    /// be stable and readable, not canonical.
-    /// </para>
+    /// Puts each cell on a row by longest-path layering over the edges, so callers sit
+    /// above what they use. People are pinned to the top row, since an actor drawn below
+    /// a system reads as being called by it. A cycle is broken by not revisiting a cell.
     /// </summary>
     private static void AssignRanks(List<Cell> cells, IReadOnlyList<C4VisibleRelationship> edges)
     {
@@ -932,18 +882,11 @@ public static class C4LayoutEngine
     // ---- edges -----------------------------------------------------------------
 
     /// <summary>
-    /// Routes each edge as a cubic curve between the two cards' nearest sides.
+    /// Routes each edge as a cubic curve between the two cards' nearest sides: curved so
+    /// edges between the same rows do not overlap and the direction reads.
     /// <para>
-    /// Curved for two reasons. Two edges between different cards in the same pair of
-    /// rows fall exactly on top of each other as straight lines, and a curve leaving a
-    /// card vertically makes the direction readable where a diagonal does not.
-    /// </para>
-    /// <para>
-    /// A curve does nothing for two edges between the same pair of cards: they leave
-    /// and reach the same points, so they are one line with the labels stacked on it.
-    /// A dynamic view does that whenever one element calls another twice. Each such
-    /// edge gets its own lane along the facing sides instead, and with it its own line,
-    /// arrowhead and label.
+    /// Two edges between the same pair of cards — a dynamic view's repeated call — each
+    /// get their own lane along the facing sides, with their own line and label.
     /// </para>
     /// </summary>
     private static List<C4PlacedEdge> Route(
@@ -1226,30 +1169,13 @@ public static class C4LayoutEngine
     public static string GroupAlias(string name) => $"group:{name}";
 
     /// <summary>
-    /// Every way round the thing that was in the way, in the order worth trying.
+    /// Every way round the thing that was in the way, in the order worth trying: over the
+    /// top first for a horizontal edge, the roomier side first for a vertical one, then the
+    /// opposite, then wider. The caller takes the first that is clear.
     /// <para>
-    /// Over the top first for a horizontal edge and out to the roomier side first for
-    /// a vertical one, then the opposite, then wider versions of both. The caller
-    /// takes the first that is actually clear — a detour that lands on a different
-    /// card is not an improvement, and picking one without checking was how the
-    /// landscape ended up with an edge through <c>Email / IMAP</c>.
-    /// </para>
-    /// <para>
-    /// The endpoints stay on the cards they belong to throughout: a detour changes the
-    /// path, never what it connects, so the arrowhead always lands where it should.
-    /// </para>
-    /// <para>
-    /// <paramref name="shift"/> is the edge's lane. It moves both ends along their
-    /// sides and the run between them by the same amount, so two calls between one pair
-    /// detour side by side rather than on one line. Which way round is tried is still
-    /// decided from the cards, so every lane of a pair takes the same way round.
-    /// </para>
-    /// <para>
-    /// Where the run lies above or below the cards, the lane only ever moves it further
-    /// out: by <paramref name="over"/> above them and <paramref name="under"/> below,
-    /// never less than nothing. Moving it by the shift alone took the outer lanes of four
-    /// calls further in than the clearance kept them out, and over the top of their own
-    /// card — which the crossing check never sees, because a card is not in its own way.
+    /// <paramref name="shift"/> is the edge's lane, so two calls between one pair detour side
+    /// by side. A run above or below the cards only moves further out, by <paramref name="over"/>
+    /// or <paramref name="under"/>: the crossing check never sees an edge's own card.
     /// </para>
     /// </summary>
     private static IEnumerable<EdgePath> Detours(
@@ -1387,29 +1313,12 @@ public static class C4LayoutEngine
     }
 
     /// <summary>
-    /// The middles of the clear gaps between a set of spans, nearest first.
+    /// The middles of the clear gaps between a set of spans, nearest to
+    /// <paramref name="preferred"/> first, so the detour taken is the smallest that works.
     /// <para>
-    /// A row of boxes is mostly gaps, and a line crossing the row through one of them
-    /// travels a fraction of the distance it would going round the outside — which on
-    /// a seven-card row is most of the width of the picture. Ordered by how far each
-    /// corridor is from where the line wanted to go, so the detour taken is the
-    /// smallest one that works.
-    /// </para>
-    /// <para>
-    /// Takes spans rather than cards because both axes need it. Sideways it finds the
-    /// gaps between cards in a row; downwards it finds the band between two rows, which
-    /// is where an edge joining two cards in the same row belongs — arcing clear of the
-    /// tallest card on the page instead put the line through whatever sat directly
-    /// above its own ends.
-    /// </para>
-    /// <para>
-    /// Spans are merged before the gaps are read, so two cards that overlap on this
-    /// axis — the whole of a row, seen sideways-on — count once rather than reporting
-    /// the space between their leading edges as a corridor.
-    /// </para>
-    /// <para>
-    /// A gap narrower than a card's own margin is skipped: threading a line through it
-    /// would clear both boxes by the width of the line and read as touching them.
+    /// Spans, not cards, so both axes use it: the gaps in a row sideways, the band between
+    /// rows downwards. Overlapping spans merge first, and a gap narrower than a card's
+    /// margin is skipped, since a line through it would read as touching both boxes.
     /// </para>
     /// </summary>
     private static IEnumerable<double> Corridors(IEnumerable<(double Start, double End)> spans, double preferred)
@@ -1441,18 +1350,9 @@ public static class C4LayoutEngine
         double X2, double Y2);
 
     /// <summary>
-    /// Whether a curve passes through any card that is not one of its own ends.
-    /// <para>
-    /// Sampled along the curve rather than solved. A cubic against a rectangle has a
-    /// closed form and it is not worth writing: these are twenty-odd boxes on a page
-    /// and the samples are a hundred-odd points.
-    /// </para>
-    /// <para>
-    /// A hundred-odd rather than a few dozen because a wide detour is long: the one
-    /// from the actor round the right of the container view runs some two thousand
-    /// pixels, and at twenty-eight samples it stepped clean over the corner of
-    /// <c>External Sources</c> it cut through.
-    /// </para>
+    /// Whether a curve passes through any card that is not one of its own ends. Sampled,
+    /// not solved: a hundred-odd points, since a wide detour runs some two thousand pixels
+    /// and a few dozen samples step clean over a card's corner.
     /// </summary>
     private static bool Crosses(
         double x1, double y1,

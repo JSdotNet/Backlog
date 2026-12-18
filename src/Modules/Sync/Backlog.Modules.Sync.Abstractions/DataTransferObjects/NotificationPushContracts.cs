@@ -1,16 +1,13 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// What an owner instance lets the Android push say about a notification (local ADR 0039 §4):
-/// the four fields a phone's tray shows before it has pulled anything. The owner writes it on
-/// the <see cref="NotificationChange"/> envelope beside the opaque document, so the service
-/// reads its own envelope and never the document.
-/// <para>
-/// No body, ever, and nothing a body could be read back from. A private notification's summary
-/// is left out by the owner, and the service replaces it with
+/// What an owner instance lets the Android push say about a notification: the four fields a
+/// phone's tray shows before it has pulled anything, written on the
+/// <see cref="NotificationChange"/> envelope so the service never reads the document. No body,
+/// ever; the service replaces a private notification's summary with
 /// <see cref="NotificationPushData.PrivateSummary"/> whatever the owner sent.
-/// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 /// <param name="Kind">One of <see cref="NotificationKinds"/>.</param>
 /// <param name="Severity">One of <see cref="NotificationSeverities"/>.</param>
 /// <param name="Title">The title, at most <see cref="NotificationRecordLimits.PreviewTitleLength"/> characters.</param>

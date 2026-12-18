@@ -4,18 +4,12 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
-/// Answers the task side's <see cref="IPlanTagSessionRequests"/> — the plan filter chip's queue
-/// icon — from the roadmap: the repositories a plan is filed under are read from its
-/// roadmap item through <see cref="IRoadmapPlanning"/>, and the requests go through the
-/// roadmap's own <see cref="IPlanSessionRequests"/>, so a plan queued from the filter bar
-/// is the same request the roadmap item's queue icon shows, and either one cancels it.
-/// <para>
-/// The join lives here for the reason <see cref="RoadmapPlanTagSource"/>'s does: the
-/// backlog UI may not reach into the plan side of Work. A host that composed no plan queue
-/// leaves <see cref="IPlanSessionRequests"/> unregistered, and this answers that the
-/// action is not offered.
-/// </para>
+/// Answers the task side's <see cref="IPlanTagSessionRequests"/>, the plan filter chip's queue
+/// icon, from the roadmap through <see cref="IRoadmapPlanning"/> and <see cref="IPlanSessionRequests"/>,
+/// so the filter bar and the roadmap item queue the same request. Without a registered
+/// <see cref="IPlanSessionRequests"/> it answers that the action is not offered.
 /// </summary>
+/// <remarks>The join lives here, as <see cref="RoadmapPlanTagSource"/>'s does, because the backlog UI may not reach the plan side.</remarks>
 public sealed class RoadmapPlanTagSessionRequests : IPlanTagSessionRequests
 {
     private readonly IRoadmapPlanning _planning;

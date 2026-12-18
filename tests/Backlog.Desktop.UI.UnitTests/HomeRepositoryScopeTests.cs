@@ -732,7 +732,7 @@ public sealed class HomeRepositoryScopeTests
     // the Devbook option — which reads the anchor — is there straight after a restart,
     // without a chip pressed to bring it back.
 
-    /// <summary>Nothing pressed is the Brain to the Devbook pane (local ADR 0027 §4),
+    /// <summary>Nothing pressed is the Brain to the Devbook pane (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>),
     /// so the option is there before any chip is: the pane opens on the Brain, its
     /// badge, its folder and its areas.</summary>
     [Fact]

@@ -735,6 +735,31 @@ public sealed class EntryScheduleControlsTests
         Assert.NotNull(open);
     }
 
+    /// <summary>The scope's repository, the others as configured, the areas by name, then Unfiled.</summary>
+    [Fact]
+    public async Task The_dependency_picker_orders_its_sections()
+    {
+        using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog", "docs = JSdotNet/Docs", "site = JSdotNet/Site");
+        await host.WriteEntryAsync("# Unfiled one\n`task`\n\nBody.\n");
+        await host.WriteEntryAsync("# Errand\n`task` `@errands`\n\nBody.\n");
+        await host.WriteEntryAsync("# Chore\n`task` `@chores`\n\nBody.\n");
+        await host.WriteEntryAsync("# In site\n`task` `repo:site`\n\nBody.\n");
+        await host.WriteEntryAsync("# In docs\n`task` `repo:docs`\n\nBody.\n");
+        await host.WriteEntryAsync("# In backlog\n`task` `repo:backlog`\n\nBody.\n");
+        var open = await host.WriteEntryAsync(ExpandedEntry);
+
+        host.State.SetRepositoryFilter("site");
+        await host.OpenAsync(open);
+
+        var pane = host.Render();
+        await pane.Find("[data-testid='entry-action-depends-set']").ClickAsync(new());
+        await pane.Find("[data-testid='entry-depends-select'] input").FocusAsync(new());
+
+        Assert.Equal(
+            ["site", "backlog", "docs", "chores", "errands", "Unfiled"],
+            pane.FindAll("[data-testid='entry-depends-select'] .tag-select__group-label").Select(section => section.TextContent));
+    }
+
     /// <summary>What it is waiting for, said by title rather than by id. An entry
     /// that only reported "blocked" would leave the reader to go and find out by
     /// what.</summary>

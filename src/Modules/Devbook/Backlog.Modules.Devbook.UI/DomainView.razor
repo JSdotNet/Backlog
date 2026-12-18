@@ -435,7 +435,7 @@ else
 
     /// <summary>Only the latest read lands: a page left while its demo was still
     /// coming off disk must not put that demo in the group of the page the reader
-    /// moved to. A shown demo the read no longer finds falls back as a row change does.</summary>
+    /// moved to. A shown demo the read does not find falls back as a row change does.</summary>
     private async Task LoadDemosAsync()
     {
         var read = ++_demosRead;
@@ -585,7 +585,7 @@ else
 
         // The reader moved somewhere other than where the link asked to go.
         if (!string.Equals(_shownPath, SelectedPath, StringComparison.OrdinalIgnoreCase) && Asked is null) _asked = null;
-        // Another row took the reader on: a focus owed to the group is no longer theirs.
+        // Another row took the reader on: a focus owed to the group is not theirs now.
         if (!string.Equals(_shownPath, SelectedPath, StringComparison.OrdinalIgnoreCase)) _modeToFocus = null;
         _shownPath = SelectedPath;
 

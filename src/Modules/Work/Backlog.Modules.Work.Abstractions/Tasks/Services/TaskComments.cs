@@ -8,12 +8,8 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// Commenting on a backlog entry: a dated line appended to the entry's own
 /// prose, its steps left where they are, and a usage event recorded beside it.
 /// <para>
-/// One rule for every caller: the <c>backlog</c> MCP server's <c>comment</c>
-/// tool writes through it, so a comment reads the same and is refused for the
-/// same reasons whoever wrote it. Written over
-/// <see cref="ITaskItems"/> rather than added to it: a comment is a save of the
-/// entry's text and a usage event, both of which the port already publishes,
-/// and the port is implemented by every host's test doubles.
+/// One rule for every caller, the MCP <c>comment</c> tool included. Written over
+/// <see cref="ITaskItems"/> rather than on it, so every host's test double keeps composing.
 /// </para>
 /// </summary>
 public static class TaskComments
@@ -27,29 +23,10 @@ public static class TaskComments
     /// <summary>Asked when a line of the comment would become structure.</summary>
     public const string NotProseCode = "comment.not_prose";
 
-    /// <summary>
-    /// The line shapes a comment may not contain, because in this product the
-    /// text <em>is</em> the entry: a comment is spliced into the note region,
-    /// which sits above the entry's own chapters, so a line the parser reads as
-    /// structure becomes structure.
-    /// <para>
-    /// Three of them, and they fail in two different directions. A heading is the
-    /// loud one — <c>##</c> and <c>###</c> become sub-items, and a bare <c>#</c>
-    /// starts a whole new entry when the text is re-parsed
-    /// (<see cref="EntryTextParser.SplitSegments"/>) — and a <c>- [ ]</c> line
-    /// becomes a sub-item the same way. An opening fence is the quiet one: it adds
-    /// nothing and instead <em>swallows</em>, because <c>LocateSubItems</c> tracks
-    /// fences, so one unmatched <c>```</c> in a note turns every real chapter
-    /// below it into fenced prose. Both make a note a structural edit nobody
-    /// asked for.
-    /// </para>
-    /// <para>
-    /// Refused rather than escaped, and that is the decision. Indenting the line
-    /// out of the grammar would make it a code block; stripping the marker would
-    /// store something other than what the caller said. A tag is not a heading
-    /// and stays allowed — <c>#deploy</c> has no space after the hash.
-    /// </para>
-    /// </summary>
+    /// <summary>The line shapes a comment may not contain: a heading, a checklist item and an opening
+    /// fence, which would swallow every chapter below it. Refused rather than escaped, so the entry
+    /// never stores something other than what the caller said. <c>#deploy</c> is a tag, not a heading.</summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-comment-cannot-change-a-tasks-steps</remarks>
     private static readonly Regex Structure = new(
         @"^(?:#{1,6}[ \t]|[-*][ \t]+\[[ xX]\][ \t]|```)",
         RegexOptions.Compiled);
@@ -85,16 +62,9 @@ public static class TaskComments
     /// entry <paramref name="id"/>'s notes and records <paramref name="usageAction"/>
     /// as a use of it. Answers the entry as saved.
     /// <para>
-    /// <b>The text is rebuilt rather than written through a note-scoped
-    /// helper.</b> The parent block is cut out with <c>GetParentText</c>, appended
-    /// to, and spliced back with <c>ReplaceParentText</c> — the pair defined in
-    /// terms of each other and therefore unable to disagree about where the
-    /// sub-items start — so every sub-item is kept.
-    /// </para>
-    /// <para>
-    /// <b>The usage event is recorded after the save, not instead of it.</b>
-    /// Recording usage on a save that failed would claim the entry was used for
-    /// something it never was.
+    /// Spliced with <c>GetParentText</c> and <c>ReplaceParentText</c>, defined in terms of each
+    /// other so they cannot disagree about where the sub-items start. Usage is recorded only
+    /// after a save that succeeded.
     /// </para>
     /// </summary>
     public static Task<Result<TaskItemDto>> CommentAsync(

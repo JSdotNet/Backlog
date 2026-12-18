@@ -190,32 +190,11 @@
         Overflow.Count > 0 || (Density is IntegrationDensity.Menu && !ClusterReady.IsAvailable);
 
     /// <summary>
-    /// The collapse rule, in the order it is written down.
-    ///
-    /// <list type="number">
-    /// <item>Acts render in the order they were given. The bar never reorders:
-    /// ordering is a host judgement about that surface, and a bar that sorted
-    /// would fight it.</item>
-    /// <item><see cref="IntegrationProminence.Overflow"/> is removed
-    /// unconditionally.</item>
-    /// <item>A copy is pinned at every density and costs no budget. Its whole
-    /// justification is that <c>CopyButton</c> owns interop a <c>MenuItem</c>
-    /// does not have — a copy in the menu would be a row that claims to copy and
-    /// silently does not.</item>
-    /// <item><see cref="IntegrationProminence.Primary"/> is pinned and costs 1.
-    /// This is the entire mechanism behind "Ask AI is invokable from any
-    /// section".</item>
-    /// <item>The rest fill what budget is left, in order.</item>
-    /// <item>An overflow of exactly one collapses to zero: a menu holding one
-    /// item costs a click and buys nothing. Not at Menu density, where there is
-    /// no second menu to save the reader from, and not for an act the host
-    /// explicitly marked Overflow, which asked to be there.</item>
-    /// <item>An unavailable act is never hidden <em>by</em> being unavailable. It
-    /// stays where the rule put it, disabled, with its reason.</item>
-    /// <item>A running act never collapses. Collapse is recomputed on every
-    /// render, and a bar whose contents change mid-act could otherwise push a
-    /// spinner into a closed menu while the reader is watching it.</item>
-    /// </list>
+    /// The collapse rule (.devbook/design/interaction-guidelines.md#action-density-and-overflow):
+    /// acts keep the order given; an act marked Overflow always goes to the menu; a copy is
+    /// pinned and costs nothing; a primary is pinned and costs 1; an overflow of one collapses,
+    /// except at Menu density or for a marked act; an unavailable act keeps its slot; a running
+    /// act never collapses.
     /// </summary>
     private (IReadOnlyList<IntegrationActionSpec> Visible, IReadOnlyList<IntegrationActionSpec> Overflow) Split()
     {

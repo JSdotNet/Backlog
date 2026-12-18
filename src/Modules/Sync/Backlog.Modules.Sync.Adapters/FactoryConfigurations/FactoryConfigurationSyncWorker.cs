@@ -9,24 +9,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 
 /// <summary>
-/// The schedule factory configuration replication needs (local ADR 0081 §1): a timer that
-/// runs <see cref="FactoryConfigurationSyncSession.SyncAsync"/> on its own, so a configuration
-/// saved on one desktop reaches the others without anybody opening Settings.
-/// <para>
-/// A sibling of <see cref="DevbookSubjects.DevbookSubjectSyncWorker"/> rather than a
-/// second exchange inside it, for the reasoning <c>NotificationSyncWorker</c>
-/// and <see cref="Sessions.SessionSyncWorker"/> record: one loop per feed makes
-/// "one exchange failing does not stop the other" true by construction. The
-/// mechanism — the two gates, the overlap guard, the resolve-per-cycle, the catch
-/// that keeps a tick from ending the process — is that worker's, copied rather
-/// than shared, and its comments are there rather than here.
-/// </para>
-/// <para>
-/// A cycle against a service that predates factory configurations ends as a success that
-/// says <see cref="FactoryConfigurationSyncSummary.NotYetServed"/>, so
-/// <see cref="LastError"/> stays empty while the deployed service catches up.
-/// </para>
+/// A timer that runs <see cref="FactoryConfigurationSyncSession.SyncAsync"/> on its own while sync is
+/// on and the device paired. A cycle that ends
+/// <see cref="FactoryConfigurationSyncSummary.NotYetServed"/> is a success, so
+/// <see cref="LastError"/> stays empty.
 /// </summary>
+/// <remarks>A loop of its own, so one feed failing does not stop another; the mechanism is
+/// <see cref="Sessions.SessionSyncWorker"/>'s, copied.</remarks>
+/// <remarks>Decision: local ADR 0081 §1</remarks>
 public sealed partial class FactoryConfigurationSyncWorker : IDisposable
 {
     /// <summary>How long after the loop starts the first cycle runs — staggered

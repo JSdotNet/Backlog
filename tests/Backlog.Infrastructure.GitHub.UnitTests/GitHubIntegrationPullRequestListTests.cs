@@ -446,9 +446,7 @@ public sealed class GitHubIntegrationPullRequestListTests : IDisposable
 
     // --- Pinned ---------------------------------------------------------------
 
-    /// <summary>Pins are read one query per repository, every repository side by side,
-    /// whether or not that repository is configured — a pin outlives the scope it was
-    /// made in.</summary>
+    /// <summary>Pins are read one query per repository, every repository side by side.</summary>
     [Fact]
     public async Task Pins_are_read_per_repository_and_come_back_together()
     {

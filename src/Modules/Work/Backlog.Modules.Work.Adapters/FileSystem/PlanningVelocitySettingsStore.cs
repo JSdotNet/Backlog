@@ -13,92 +13,19 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// How many story points the reader gets through in a week, as a small JSON file
-/// beside the working week — <see cref="WorkingHoursSettingsStore"/>'s shape, for
-/// the same reason: it is the person's own pace, not the workspace's, and the
-/// roadmap has to be able to read it before anything has asked for it.
-/// <para>
-/// Its own file rather than a section of <c>settings.json</c>, because that file
-/// is the pointer to the workspace and a pointer rewritten every time somebody
-/// nudges their reading pace is a pointer rewritten far more often than it moves.
-/// A file that is not there reads as <see cref="Default"/>, so the setting is
-/// additive in the sense ADR 0006 means it: an install that predates it needs no
-/// migration, and one that has never opened the field has nothing written.
-/// </para>
-/// <para>
-/// This is a <em>reading preference</em> (ADR 0013, ruling 4). It decides how long
-/// an imported plan's bar is drawn when the plan states no due date — the gathered
-/// effort's share of a working week, counted through the working week in hours
-/// (local ADR 0019) — and it registers no estimate
-/// against anything. A change is re-drawn by the roadmap, which reads every window
-/// the importer still owns at the pace in use and writes nothing to the plan (ADR
-/// 0013, ruling 5 as amended; local ADR 0018).
-/// </para>
-/// <para>
-/// A file from before the pace was a week holds <c>storyPointsPerDay</c> and no
-/// <c>storyPointsPerWeek</c>. It reads as seven times that, which draws every bar
-/// exactly as long as it was, and is written in the week's spelling at the next
-/// change.
-/// </para>
-/// <para>
-/// It also keeps which pace the roadmap places by (<see cref="Source"/>): the typed
-/// one, or one the roadmap measures from finished work. A file written before that
-/// choice existed has no <c>source</c> and reads as <see cref="PaceSource.Manual"/>,
-/// which is what it meant.
-/// </para>
-/// <para>
-/// Both are kept per repository too, under <c>repositories</c>, keyed by the alias
-/// Settings gives the repository, because productivity differs from one project to
-/// the next (ADR 0013, ruling 4 as amended on 2026-09-26). A repository with no entry
-/// reads the global pace and choice, so a file written before there were entries —
-/// which has no <c>repositories</c> at all — reads exactly as it did, and nobody
-/// sees a bar move until they set a pace for one repository. The first change made
-/// for a repository writes its entry, and copies the half not being changed from
-/// what the repository read at that moment: choosing a source for it keeps the
-/// typed pace the reader was looking at. Aliases are compared without regard to
-/// case and written lower-cased, the way Settings keeps them.
-/// </para>
-/// <para>
-/// <b>The file is also the pace document that travels</b> between a person's
-/// devices (local ADR 0018, Decision §2), so bars are the same length on every one
-/// of them. It carries an <c>updatedAt</c>, written on every change, and that is the
-/// document's stamp. A file written before it has none and is stamped from its
-/// last-write time, because that is when the reader last set it. A copy from
-/// another device replaces the file whole, at the stamp it arrived with, keeping
-/// any key this build does not know.
-/// </para>
-/// <para>
-/// <b>The working week travels in it too</b>, under <c>workingWeek</c>, in the shape
-/// <c>working-hours.json</c> has (local ADR 0019, §3), because a week of the pace is
-/// the hours of that week and two devices counting different weeks would draw the
-/// same plan to different dates. <c>working-hours.json</c> stays the device's copy,
-/// always equal to the last week this device held: a change to it writes the key here
-/// and stamps the document, and a copy from another device that carries the key
-/// replaces it. A copy without the key leaves the device's week alone, and the
-/// device's next change writes the key back.
-/// </para>
-/// <para>
-/// The blocked and unblocked dates travel inside the week, as its <c>overrides</c>, under
-/// the same stamp: a toggle on the roadmap's axis is a change to the week, stamped like
-/// one, and the newer week wins together with its overrides. A week without the array
-/// has none.
-/// </para>
-/// <para>
-/// <b>A relabelled repository takes its pace along</b> (local ADR 0060 §3): its entry
-/// under <c>repositories</c> moves to the new alias as one change, stamped and
-/// announced like any other, so the moved document travels the way a slider change
-/// does. Where the new alias already keeps a pace, that pace wins.
-/// </para>
+/// How many story points the reader gets through in a week, as a small JSON file beside
+/// the working week; a missing file reads as <see cref="Default"/>. Keeps the pace and its
+/// <see cref="Source"/> globally and per lower-cased alias under <c>repositories</c>. Also
+/// the pace document that travels, stamped by <c>updatedAt</c>, carrying <c>workingWeek</c>;
+/// a pulled copy replaces it whole, unknown keys kept.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#pace (local ADRs 0013, 0018, 0019 and 0060).</remarks>
 // Not on JsonFileStore<T>: a stamped replica document, written whole as it arrived with keys this build does not read.
 public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepositoryAliasKeyedStore
 {
-    /// <summary>Seven story points a working week — the figure kept from when the pace
-    /// meant one point a calendar day. Since local ADR 0019 a week is the hours of the
-    /// person's working week, so on the default week it is about 1.4 points a worked day
-    /// and a bar placed at it is longer than it was. It is deliberately not zero: a velocity of
-    /// zero has no length to give, and a default nobody chose should place a plan
-    /// rather than refuse to.</summary>
+    /// <summary>Seven story points a working week (local ADR 0019). Deliberately not zero:
+    /// a velocity of zero has no length to give, and a default nobody chose should place
+    /// a plan rather than refuse to.</summary>
     public const decimal Default = 7m;
 
     /// <summary>The finest pace the file and the field can hold, and therefore the
@@ -112,17 +39,9 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     /// <summary>
     /// What a pace may be spelled as: a sign, a dot, and surrounding space.
     /// <para>
-    /// Deliberately <em>not</em> <see cref="NumberStyles.Number"/>, which allows
-    /// group separators: under it the invariant parser reads <c>2,5</c> as
-    /// <c>25</c>, so a reader whose habits put a comma where the dot goes would get
-    /// a pace ten times the one they meant, silently — every imported plan a tenth
-    /// the length, and nothing on screen looking wrong. A comma is refused instead,
-    /// and the message says what to type.
-    /// </para>
-    /// <para>
-    /// A leading sign is allowed so that <c>-2</c> reaches the range check and is
-    /// refused for being negative, rather than being refused for not being a
-    /// number — which is true but is not the reader's mistake.
+    /// Not <see cref="NumberStyles.Number"/>: its group separators read <c>2,5</c> as
+    /// <c>25</c>, silently. A leading sign is allowed so <c>-2</c> is refused for being
+    /// negative rather than for not being a number.
     /// </para>
     /// </summary>
     private const NumberStyles PaceStyles =
@@ -262,10 +181,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     /// copy, is that copy's and is not stamped again.
     /// <para>
     /// A device that never set a pace has no document, and the week does not make one
-    /// (local ADR 0019, §3; ADR 0018, §3): a document created here would carry the default
-    /// pace under a fresh stamp and win over the pace another device set. Only
-    /// <c>working-hours.json</c> is written; the key follows at this device's first pace
-    /// change or first pull. The roadmap still hears of it, because it counts the week.
+    /// (local ADR 0019 §3, local ADR 0018 §3); the roadmap still hears of the change.
     /// </para>
     /// </summary>
     private void OnWorkingWeekChanged()
@@ -584,9 +500,8 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     /// document's stamp: a pace this device pulled loses to the editing device's newer
     /// document, rather than being sent back over it as the latest.
     /// <para>
-    /// Under <see cref="_gate"/> with <see cref="IRoadmapReplicaStore.TryWriteAsync"/>,
-    /// because it runs on the follower's thread: a pulled pace written between the read
-    /// and the save would otherwise be overwritten.
+    /// Under <see cref="_gate"/>: it runs on the follower's thread, and a pulled pace
+    /// written between the read and the save would otherwise be overwritten.
     /// </para>
     /// </summary>
     Task<bool> IRepositoryAliasKeyedStore.MoveAliasesAsync(
@@ -700,7 +615,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
 
     /// <summary>The published figure with <paramref name="setting"/> as the global pace
     /// or as <paramref name="repository"/>'s — a new object, never an edit, so a reader
-    /// holding the old one still sees the whole of it.</summary>
+    /// holding the earlier one still sees the whole of it.</summary>
     private static Pace With(Pace pace, string? repository, Setting setting)
     {
         if (Key(repository) is not { } key)

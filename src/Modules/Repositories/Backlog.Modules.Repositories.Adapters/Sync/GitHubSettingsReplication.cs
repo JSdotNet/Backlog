@@ -6,24 +6,13 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Modules.Repositories.Adapters.Sync;
 
 /// <summary>
-/// The published <see cref="IGitHubSettingsReplication"/> port over the settings
-/// store: the repository registry and the account identities as two whole
-/// documents, last write wins on each one's own stamp (local ADR 0021).
+/// The published <see cref="IGitHubSettingsReplication"/> port over the settings store: the
+/// repository registry and the account identities as two whole documents, last write wins on
+/// each one's own stamp (local ADR 0021). A thin door: which copy wins is the store's, which alone
+/// knows which half of a repository is shared.
 /// <para>
-/// A thin door rather than a second owner of the rules. Which copy wins and what a
-/// copy may change on this machine are the store's, because only the store knows
-/// which half of a repository is shared and which is this machine's; this forwards,
-/// mapping the port's document and copy to the store's own, and nothing more. Both
-/// are synchronous file work behind an asynchronous port, as the roadmap's pace
-/// file is.
-/// </para>
-/// <para>
-/// Here, in Repositories' adapters, because the registry and the accounts are
-/// Repositories' and the GitHub technology project references no module (local
-/// ADR 0074 §1 and §2), the way Work's adapters answer the task replication port.
-/// Not in Sync's adapters, which every head composes: the phone would then carry
-/// the GitHub assembly for a port it never registers. A singleton over the store
-/// singleton, so the subscription below never keeps anything alive past its time.
+/// In Repositories' adapters, not Sync's, so the phone does not carry the GitHub assembly for a
+/// port it never registers (local ADR 0074 §1 and §2).
 /// </para>
 /// </summary>
 internal sealed class GitHubSettingsReplication : IGitHubSettingsReplication

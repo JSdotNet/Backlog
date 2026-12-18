@@ -63,21 +63,12 @@ public sealed record PlanRun(bool Queued, IReadOnlyDictionary<Guid, string> Stag
 /// A plan entry's state in its plan's queue, and its stage while a plan session runs it
 /// (local ADR 0072 §4). Derived, never stored: from the entry, the plan's session
 /// request and the plan run, so the row, the plan sections and My Day read one answer.
-/// <para>
-/// The first rule that holds wins, in this order: Done, Landed, Left for you, Held for
-/// you, In plan session, Waiting, then Queued with plan when the plan is queued and
-/// Ready when it is not. A finished entry is past every other state; a merge into the
-/// plan branch is past the session; a <c>test</c> or <c>task</c> is the person's however
-/// the run stands; a held entry is held even while the run goes on beside it.
-/// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-the-first-plan-entry-state-that-holds-wins</remarks>
 /// <param name="State">The state.</param>
-/// <param name="Stage">The plan session's stage for <see cref="PlanEntryQueueState.InPlanSession"/>
-/// when the run reported one, else null.</param>
+/// <param name="Stage">The run's reported stage for <see cref="PlanEntryQueueState.InPlanSession"/>, else null.</param>
 /// <param name="WaitsOnOpen">Whether a <see cref="PlanEntryQueueState.LeftForYou"/> entry
-/// waits on another open entry: its state stays Left for you, but the plan sections read
-/// it under Later's waiting line rather than Next (local ADR 0072 §2). False for every
-/// other state, whose own state already says whether it waits.</param>
+/// waits on another open entry, read under Later (local ADR 0072 §2); false otherwise.</param>
 public sealed record PlanEntryState(PlanEntryQueueState State, string? Stage = null, bool WaitsOnOpen = false)
 {
     /// <summary>The prefix of the branch a plan's work lands on (<c>plan/&lt;tag&gt;</c>).</summary>

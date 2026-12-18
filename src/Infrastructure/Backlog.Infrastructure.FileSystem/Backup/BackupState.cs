@@ -3,16 +3,12 @@ using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Infrastructure.FileSystem;
 
-/// <summary>
-/// What the last backup attempt did, for the schedule to count from and the
-/// settings screen to show.
-/// </summary>
+/// <summary>What the last backup attempt did, for the schedule to count from and the
+/// settings screen to show.</summary>
 /// <param name="AttemptedAt">When the last attempt ran, whether or not it got
-/// anywhere. The catch-up compares this against the last slot that went by:
-/// a slot that fell between this and now is a backup that is owed.</param>
+/// anywhere; a slot between this and now is a backup that is owed.</param>
 /// <param name="SucceededAt">When a backup last reached the repository, or null
-/// while none has. Kept apart from <paramref name="AttemptedAt"/> so a machine
-/// that has been failing since Tuesday still says when it last worked.</param>
+/// while none has, so a failing machine still says when it last worked.</param>
 /// <param name="Committed">Whether the last success wrote a commit, or found
 /// the repository already holding these exact bytes.</param>
 /// <param name="Error">Why the last attempt failed, or null when it did not.</param>
@@ -26,16 +22,10 @@ public sealed record BackupState(
     public static BackupState None { get; } = new(null, null, false, null);
 
     /// <summary>
-    /// How many days this machine has committed a copy on, which is how many
-    /// daily copies the repository's history is keeping of it. Every commit
-    /// stays in that history, so the count only grows; a second commit on a day
-    /// that already has one does not add a day.
-    /// <para>
-    /// Counted here rather than asked of GitHub, because the settings screen
-    /// shows it without a network round trip. A state file written before the
-    /// count existed reads as zero, and the screen shows at least one copy for
-    /// a machine that has backed up at all.
-    /// </para>
+    /// How many days this machine has committed a copy on — the daily copies the
+    /// repository's history keeps; only grows, and a second commit on a day does
+    /// not add one. Counted here so the settings screen needs no network call;
+    /// zero when the state file does not carry it.
     /// </summary>
     public int DailyCopies { get; init; }
 
@@ -65,18 +55,9 @@ public interface IBackupStateStore
 
 /// <summary>
 /// <see cref="BackupState"/> as one small JSON file beside the per-user
-/// settings.
-/// <para>
-/// Not in <c>settings.json</c>, although that is where the repository and the
-/// schedule are: the worker writes this from a thread-pool thread at the end of
-/// a run, and the settings store is a single-threaded thing the settings screen
-/// owns. And not under the workspace root, for the reason every other piece of
-/// this installation's bookkeeping stays out of it — see
-/// <c>FileTaskSyncStateStore</c>. A file that cannot be read reads as
-/// <see cref="BackupState.None"/>: the worst that follows is one backup taken
-/// that the schedule did not strictly owe, which the unchanged-content check
-/// turns into no commit at all.
-/// </para>
+/// settings; a file that cannot be read reads as <see cref="BackupState.None"/>.
+/// Not in <c>settings.json</c>: the worker writes this from a thread-pool thread,
+/// and the settings store belongs to the single-threaded settings screen.
 /// </summary>
 public sealed class FileBackupStateStore : IBackupStateStore
 {

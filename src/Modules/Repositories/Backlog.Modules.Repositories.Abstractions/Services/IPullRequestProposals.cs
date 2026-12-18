@@ -2,10 +2,7 @@ using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 
 namespace Backlog.Modules.Repositories.Abstractions.Services;
 
-/// <summary>
-/// A change to one file, proposed as a pull request from its own branch into the default
-/// branch.
-/// </summary>
+/// <summary>A one-file change proposed as a pull request from its own branch into the default branch.</summary>
 /// <param name="Repository">The repository, by <c>owner/name</c>.</param>
 /// <param name="Branch">The branch the file is written on; never the default branch. Cut from
 /// the default branch's head when it is not there yet.</param>

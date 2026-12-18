@@ -73,50 +73,18 @@
                                   TestId="instructions-files-panel"
                                   TabTestId="instructions-files-tab"
                                   aria-label="Instruction files">
-                    @* One column, always. A list of every instruction file with its
-                       agent and scope used to sit in the other, drawn when no
-                       document had been asked for — the left column of the
-                       standalone <c>/instructions</c> page, which still has its
-                       own. This panel's only host is the Devbook pane, and the
-                       pane names a document from its first render, so that column
-                       could not be reached; the pane's menu is the list, and the
-                       agent and scope of the document on screen are on the file
-                       view's own header beside its name. *@
+                    @* One column: the pane's menu is the file list, and the agent and
+                       scope of the document on screen are on the file view's header. *@
                     <div class="instructions-layout instructions-layout--document-only">
                         @if (SelectedDocument is { } selectedDocument)
                         {
-                            @* The shared file view, in place of a header and a body this
-                               panel used to draw itself. The panel's own pair said the
-                               path twice — once beside the name and once on the editing
-                               surface's bar — and the way to stop saying it twice was
-                               never to delete one of them but to have one component own
-                               the identity. Everything the old header carried is here:
-                               the short name, the agent and scope and size as the meta
-                               line, and the relative path opposite them.
-
-                               Copy and the way into editing are offered here too, the
-                               same as the other four knowledge areas: one icon apiece on
-                               the file view's own header, rather than the second bar
-                               under it that this panel used to leave up — which is why
-                               the editor below is handed Bare now, the same as theirs.
-                               CanEdit follows whether discovery resolved a chapter to
-                               write; a document that did not still loses only the way
-                               in, and reads from its own text exactly as it always did.
-
-                               ShowFrontmatter because this is the area whose files carry
-                               one: an instruction file states what it is about and which
-                               paths it governs in four lines above its first heading, and
-                               those are the two facts a reader opens it for. Read as
-                               markdown they were a divider and a paragraph of
-                               `key: value` above the prose.
-
-                               The source is named rather than left to default, because a
-                               file's own agent and scope are the discovery record's, not
-                               something the file view could infer from its text. Body
-                               follows whichever text is current — the discovery record's
-                               for a file nobody can write, the chapter buffer for one
-                               that changed since — the same choice FrontmatterSource
-                               already made just above it. *@
+                            @* The shared file view owns the identity: name, agent, scope,
+                               size and path, Copy and the way into editing on its header.
+                               CanEdit follows whether discovery resolved a chapter to write.
+                               ShowFrontmatter: an instruction file's frontmatter says what
+                               it is about and which paths it governs. Source is the
+                               discovery record's; Body and FrontmatterSource follow the
+                               chapter buffer when there is one. *@
                             <FileView Name="@selectedDocument.Title"
                                       Source="@selectedDocument.Agent"
                                       Kind="@selectedDocument.Scope"
@@ -251,16 +219,9 @@
     public string? SelectedPath { get; set; }
 
     /// <summary>
-    /// Raised when a reader follows a reference out of an instruction file.
-    /// <para>
-    /// This is the section whose own folder is not a section: <c>.github</c>,
-    /// <c>.claude</c> and <c>.agents</c> hold no chapters the menu shows, so nothing
-    /// here ever resolves to a document in this panel. What these files do is link
-    /// into the folders that <em>are</em> sections — an instruction file is mostly a
-    /// rule plus the design or domain chapter the rule comes from — and that is the
-    /// traffic this carries. The panel says which chapter was asked for; the host
-    /// decides whether it exists and switches sections to show it.
-    /// </para>
+    /// Raised when a reader follows a reference out of an instruction file, always
+    /// into another section, since instruction folders hold no chapters. The host
+    /// decides whether the chapter exists and switches sections to show it.
     /// </summary>
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
@@ -297,7 +258,7 @@
     private bool EditOffered => _switches.EditOffered;
 
     /// <summary>A switch changed while the panel was open: leave edit mode
-    /// through the path that flushes the editor when Edit is no longer offered,
+    /// through the path that flushes the editor when Edit is not offered,
     /// so nothing typed is lost with the control, then redraw.</summary>
     private async Task OnSwitchesChangedAsync()
     {
@@ -306,29 +267,10 @@
     }
 
     /// <summary>A folder that moved or changed underneath the panel. A refresh
-    /// rather than a load, the same as the other four areas: the scope did not
-    /// change, so the document stays selected.
-    /// <para>
-    /// An open editing surface keeps the buffer nobody saved yet, and it does so
-    /// on its own: <see cref="DevbookChapterEditor"/> adopts re-read text only
-    /// when the chapter it was handed is the one it already holds and nothing is
-    /// pending, so the re-read here reaches a surface that declines it. Asserted
-    /// both ways round in <c>DevbookFolderChangeRefreshTests</c> — a folder
-    /// replaced in place and a folder moved — because it is the panel that would
-    /// have to grow a guard if that ever stopped being true.
-    /// </para>
-    /// <para>
-    /// Guarded, because <c>InstructionSourceDiscovery.Discover</c> walks every
-    /// instruction root and reads every file under it, and unlike
-    /// <c>DevbookMenu</c> it does not turn a bad read into a message on the
-    /// record. Reached from the folder source there is no renderer pipeline
-    /// underneath to catch what it throws, so a folder that moved to somewhere
-    /// unreadable would take down the thread that raised the event. The last list
-    /// that did read stays on screen — a locked file mid-pull is transient, and
-    /// blanking the panel for it would be the worse answer of the two. Inside
-    /// <c>InvokeAsync</c> for the reason the pane gives: a pull announces itself
-    /// off the dispatcher, and this writes fields the render path reads.
-    /// </para></summary>
+    /// rather than a load, so the document stays selected; an open
+    /// <see cref="DevbookChapterEditor"/> declines re-read text while it holds unsaved
+    /// work. Inside <c>InvokeAsync</c> because a pull raises it off the dispatcher;
+    /// guarded because discovery throws on an unreadable file and the last list stays.</summary>
     private async void OnDevbookChanged() =>
         await InvokeAsync(async () =>
         {
@@ -390,12 +332,8 @@
 
         await Folders.PrepareContentAsync("instructions", alias, InstructionSourceDiscovery.BranchPaths);
 
-        // Only the repository on screen. This used to discover every configured
-        // repository and then read one of them, which walked every other clone
-        // on the machine for a panel that names a single alias — and it did so
-        // on the dispatcher, so the whole walk sat between the click and the
-        // paint. The reads are disk work with nothing of the component's in them,
-        // which is what makes a thread-pool hop safe here.
+        // Only the repository on screen, off the dispatcher: the reads are disk
+        // work with nothing of the component's in them.
         List<GitHubRepositoryRef> repositories =
             [.. Repositories.Current.Repositories.Where(repository => string.Equals(repository.Alias, alias, StringComparison.Ordinal))];
         var folders = Folders;
@@ -497,30 +435,10 @@
 
     /// <summary>
     /// The selected document as a chapter and the text that chapter has right now,
-    /// or nothing when it is not somewhere this may write.
-    /// <para>
-    /// The clone directory is the containment root because that is what the
-    /// <c>instructions</c> area is — it has no folder of its own, which is why its
-    /// configured default relative path is empty. Discovery already refused
-    /// anything outside the instruction roots, and the resolver refuses anything
-    /// outside the clone, so a document that reached the list is either placeable
-    /// or not offered.
-    /// </para>
-    /// <para>
-    /// The pair is loaded here rather than assembled from the discovery record for
-    /// the reason the pair exists at all: the ref and the text have to come from
-    /// one read, or the editor holds a body that was true when the list was built
-    /// and writes it back over whatever the file says now. Guarded on reference
-    /// identity so a parameter set that changed nothing costs no read, and every
-    /// re-discovery hands back new records, so a save is read again.
-    /// </para>
-    /// <para>
-    /// Only the latest read lands. Every parameter set starts one, so reads
-    /// overlap whenever the host re-renders while a file is still coming off disk,
-    /// and they can finish out of order: a read of the file that was open
-    /// finishing after the reader picked another one put the first file's text
-    /// under the second one's name, and an editor opened then held its buffer.
-    /// </para>
+    /// or nothing when it is not somewhere this may write. The clone is the
+    /// containment root: the <c>instructions</c> area has no folder of its own. Ref
+    /// and text come from one read, guarded on reference identity; only the latest of
+    /// overlapping reads lands.
     /// </summary>
     private async Task LoadSelectedChapterAsync()
     {
@@ -538,13 +456,9 @@
     }
 
     /// <summary>
-    /// Discovery again, so the header follows the file.
-    /// <para>
-    /// It re-reads rather than patching the document in place: the size and the
-    /// modified time beside the title come from the file. Deliberately outside
-    /// the alias guard in <see cref="OnParametersSetAsync"/> — nothing about the
-    /// scope changed, which is exactly why that guard would skip it.
-    /// </para>
+    /// Discovery again, so the header's size and modified time follow the file.
+    /// Outside the alias guard in <see cref="OnParametersSetAsync"/>, which would
+    /// skip it since the scope did not change.
     /// </summary>
     private async Task OnChapterSavedAsync()
     {
@@ -553,16 +467,10 @@
     }
 
     /// <summary>
-    /// Into editing, or out of it. Not a two-way binding — the pane is what
-    /// decides whether the header's press did anything, the same reason
-    /// <see cref="FileView.EditingChanged"/> asks rather than tells everywhere
-    /// else it is offered.
-    /// <para>
-    /// Leaving flushes the editor first, the same order <see cref="OnChapterSavedAsync"/>
-    /// already keeps: the body goes to disk while the surface holding the pending
-    /// write is still on screen, and only then is the list re-read so the header
-    /// reflects whatever just landed.
-    /// </para>
+    /// Into editing, or out of it; not a two-way binding, since the pane decides
+    /// whether the header's press did anything (<see cref="FileView.EditingChanged"/>).
+    /// Leaving flushes the editor first, while it is on screen, then re-reads the list
+    /// through <see cref="OnChapterSavedAsync"/>.
     /// </summary>
     private async Task OnEditingChangedAsync(bool editing)
     {
@@ -584,33 +492,10 @@
         _editor is not null && _chapter.Chapter is not null ? _editor.FlushAsync() : Task.CompletedTask;
 
     /// <summary>
-    /// The chapter as a buffer, for the file view's body.
-    /// <para>
-    /// The whole file, frontmatter and all. It used to be shown with the
-    /// frontmatter cut off, which is the right call for a body nobody can write —
-    /// but this one is written back over the source, and a buffer missing the first
-    /// four lines would save the file without them. What is on screen is what is on
-    /// disk. Which is also why the text comes from the chapter pair and not from
-    /// the discovery record beside it: discovery read every instruction file in the
-    /// clone to build the list, and a file that changed after that would be edited
-    /// from the text it used to have.
-    /// </para>
-    /// <para>
-    /// No Title is handed over, and Bare besides: the file view's header above it
-    /// names the file, gives its path, and now carries Copy and the way into
-    /// editing too, so a second bar repeating any of that directly under it was
-    /// the thing this panel was reported for. Fill for the bargain that opens:
-    /// the file view is given no MaxHeight and this pane scrolls on its own, so
-    /// the header's Edit button just gave the buffer the room a fixed row count
-    /// would otherwise leave half-empty.
-    /// </para>
-    /// <para>
-    /// HideFrontmatter for the same reason the buffer keeps it: what is on screen
-    /// is what is on disk, and the frontmatter is on screen — as the strip under
-    /// the header, drawn from this same text. Rendering it again in the read view
-    /// directly below would say it twice, once as facts and once as the divider
-    /// and paragraph markdown makes of it. The buffer is untouched.
-    /// </para>
+    /// The chapter as a buffer, for the file view's body: the whole file, frontmatter
+    /// included, from the chapter pair, since it is written back over the source.
+    /// No Title and Bare because the file view's header names the file and carries
+    /// Edit; HideFrontmatter because the header already draws it.
     /// </summary>
     private RenderFragment ChapterEditor(InstructionDocument document) =>
         @<DevbookChapterEditor @ref="_editor"

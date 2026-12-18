@@ -6,7 +6,7 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Plans.Features.PinItemEnd;
 
 /// <summary>
-/// Fixes where an item ends, so the forecast no longer decides it.
+/// Fixes where an item ends, so the forecast does not decide it.
 /// <para>
 /// This is what a drag on the end of a started item's bar becomes: the start is work
 /// that began and cannot move, but the end is a prediction, and the person may know

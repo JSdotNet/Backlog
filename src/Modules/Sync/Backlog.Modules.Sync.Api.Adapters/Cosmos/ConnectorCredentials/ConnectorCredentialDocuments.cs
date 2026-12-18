@@ -3,19 +3,12 @@ using System.Text.Json.Serialization;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.ConnectorCredentials;
 
 /// <summary>
-/// The remote connector's one client as it sits in the <c>connectorCredentials</c>
-/// container: the domain record's five fields, its <see cref="Kind"/>, and the two fields
-/// Cosmos maintains.
-/// <para>
-/// <see cref="Id"/> is the partition key: <c>client:</c> and the client id, so a client
-/// and a refresh token can never share an address. It carries no <c>ttl</c> — the secret
-/// hash has to outlive every restart, or the connector is disconnected.
-/// </para>
-/// <para>
-/// <see cref="ETag"/> is what the last-used stamp is conditioned on, so a stamp racing a
-/// revoke or a new secret cannot write the old document back.
-/// </para>
+/// The remote connector's one client as it sits in the <c>connectorCredentials</c> container.
+/// <see cref="Id"/> is the partition key, <c>client:</c> and the client id, so a client and a
+/// refresh token never share an address. No <c>ttl</c>: the client never expires.
+/// <see cref="ETag"/> conditions the last-used stamp, so it cannot undo a racing revoke or new secret.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §8</remarks>
 internal sealed class ConnectorClientDocument
 {
     /// <summary><c>client:&lt;client id&gt;</c>, and the partition key.</summary>
@@ -86,21 +79,12 @@ internal sealed class ConnectorFamilyRevocationDocument
 
 /// <summary>
 /// One refresh token of the remote connector as it sits in the <c>connectorCredentials</c>
-/// container.
-/// <para>
-/// <see cref="Id"/> is <c>refresh:</c> and the token hash: a refresh presents the token and
-/// nothing else, so the hash is the whole address and every read is a point read.
-/// <see cref="FamilyId"/> addresses the family's revocation marker, which is read beside it.
-/// </para>
-/// <para>
-/// <see cref="ETag"/> is what rotation is conditioned on: two refreshes racing on one token
-/// both read it live under the same etag, and the second replace fails its precondition.
-/// </para>
-/// <para>
-/// <see cref="Ttl"/> is the token's remaining life plus a grace, stamped at every write.
-/// The handler's own expiry check is what turns a stale token away; the TTL tidies up.
-/// </para>
+/// container. <see cref="Id"/> is <c>refresh:</c> and the token hash, so every read is a point
+/// read; <see cref="FamilyId"/> addresses the family's revocation marker.
+/// <see cref="ETag"/> conditions rotation, so the second of two racing refreshes fails.
+/// <see cref="Ttl"/> only tidies up: the handler's expiry check decides.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#connector-refresh-token</remarks>
 internal sealed class ConnectorRefreshTokenDocument
 {
     /// <summary><c>refresh:&lt;token hash&gt;</c>, and the partition key.</summary>

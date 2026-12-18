@@ -874,6 +874,37 @@ The system SHALL keep a pinned pull request in a Pinned group at the top of the 
 - **When** the reader presses the Needs you tile
 - **Then** #1341 still shows in the Pinned group
 
+### Requirement: A pin is read outside the registry and the scope
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/requirements.md#requirement-github-reads-skip-an-archived-repository]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pin_in_a_repository_no_longer_registered, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pin_outside_the_scope, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pin_in_an_archived_repository]
+```
+
+The system SHALL read a pinned pull request by its repository's `owner/name` even when that repository is unregistered or out of scope, unless the repository is [archived](domain.md#archived-repository).
+
+#### Scenario: A pin in a repository no longer registered
+
+- **Given** #7 in `octo/retired` is pinned
+- **And** `octo/retired` is no longer registered
+- **When** the pane is drawn
+- **Then** #7 shows in the Pinned group
+
+#### Scenario: A pin outside the scope
+
+- **Given** #2 in `backlog` is pinned and has merged
+- **And** the scope is `almanac`
+- **When** the pane is drawn
+- **Then** #2 shows in the Pinned group
+
+#### Scenario: A pin in an archived repository
+
+- **Given** #7 in `budgetbeheer` is pinned and `budgetbeheer` is archived
+- **When** the pane is first drawn
+- **Then** #7 is not read from GitHub
+- **And** no line says `budgetbeheer` could not be read
+
 ### Requirement: A stacked pull request names the one it waits on
 
 ```meta

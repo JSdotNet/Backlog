@@ -7,20 +7,17 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// <summary>
 /// Builds and applies the fields a <see cref="EntryTextParser.ParsedEntry"/>
 /// carries on to a <see cref="TaskItem"/>.
-/// <para>
-/// Shared behaviour behind <c>SaveTaskFromText</c> and Import: both take a block
-/// of entry text and either construct a new aggregate from it or bring an
-/// existing one up to date, and per this module's own
-/// <c>Features/README.md</c> rule a slice does not call another slice — so the
-/// logic neither owns lives here rather than in either one.
-/// </para>
 /// </summary>
+/// <remarks>
+/// Shared by <c>SaveTaskFromText</c> and Import, which may not call each other (this module's
+/// <c>Features/README.md</c>), so the logic neither owns lives here.
+/// </remarks>
 internal static class TaskEntryFields
 {
     /// <summary>
     /// A text save that moves My Day drops the slot carried along: an agenda time is kept
     /// unless the save changes the My Day date and leaves <c>at:</c> and <c>for:</c> as the
-    /// task held them, which makes them the old day's slot rather than the person's
+    /// task held them, which makes them the earlier day's slot rather than the person's
     /// (local ADR 0079).
     /// </summary>
     public static readonly Guard<(DateOnly? HeldDay, DateOnly? SavedDay, AgendaTime? HeldSlot, AgendaTime? SavedSlot)> MyDayMoveDropsCarriedSlot =
@@ -37,19 +34,12 @@ internal static class TaskEntryFields
     public static DateOnly LocalToday(TimeProvider clock) => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
     /// <summary>Constructs a new entry from a parsed segment, at the given manual
-    /// rank. Mirrors what a fresh <c>SaveTaskFromText</c> create used to do
-    /// inline: born at <see cref="EntryStatus.Draft"/> unless the text itself
-    /// says otherwise, then every other field applied on top.
+    /// rank: born at <see cref="EntryStatus.Draft"/> unless the text says otherwise, then every
+    /// other field applied on top.
     /// <para>
-    /// <paramref name="sourceInboxId"/> is the one field that only birth can
-    /// set: it is constructor-only on the aggregate, provenance rather than
-    /// content, so it goes through the full constructor here and nowhere in
-    /// <see cref="ApplyToExisting"/>. Null for every hand-typed entry; the inbox
-    /// item's id when the Inbox routed one.
-    /// </para>
-    /// <para>
-    /// <paramref name="id"/> is the caller's, for a task filed under an id it derived; null
-    /// draws a random one, as every hand-typed entry has.
+    /// <paramref name="sourceInboxId"/> is the inbox item's id when the Inbox routed the entry, null
+    /// for a hand-typed one; constructor-only provenance, so <see cref="ApplyToExisting"/> never sets it.
+    /// <paramref name="id"/> is the caller's derived id; null draws a random one.
     /// </para></summary>
     public static TaskItem CreateFrom(EntryTextParser.ParsedEntry parsed, int order, TimeProvider clock, string? sourceInboxId = null, Guid? id = null)
     {
@@ -120,7 +110,7 @@ internal static class TaskEntryFields
 
     /// <summary>
     /// Writes the scheduling and dependency fields on unconditionally, so a token
-    /// that is no longer on the metadata line clears the field it named. This
+    /// absent from the metadata line clears the field it named. This
     /// follows <c>SetTags</c> and <c>SetArea</c> rather than the
     /// <c>?? entry.Type</c> fallback that Type and Priority use, and the
     /// difference is deliberate: type and priority are values an entry always has,
@@ -134,7 +124,7 @@ internal static class TaskEntryFields
         entry.SetRecurrence(parsed.Recurrence);
         // A save that changes the My Day date drops the agenda time with it
         // (.devbook/design/content-editing.md): `at:` and `for:` left on the line
-        // unedited while `myday:` moved are the old day's slot carried along, not
+        // unedited while `myday:` moved are the earlier day's slot carried along, not
         // a new one. A slot typed or edited in the same save is the person's, and
         // stays — which is also what a fresh entry's text always is.
         var agendaTime = parsed.AgendaTime;
@@ -193,21 +183,11 @@ internal static class TaskEntryFields
 
     /// <summary>
     /// Writes the one token on the metadata line that is about the reader rather
-    /// than about the work: which reading of the body they last asked for.
-    /// <para>
-    /// Its own method rather than a line in <see cref="ApplyScheduling"/>,
-    /// because grouping it with the due date would quietly claim it is the same kind
-    /// of fact. A due date is a promise about the work; this is a preference about
-    /// looking at it, and the only reason the aggregate holds it at all is that the
-    /// canonical rewrite composes the metadata line from the entry — see
-    /// <see cref="EntryView"/>.
-    /// </para>
-    /// <para>
-    /// Unconditional for the same reason the scheduling fields are: deleting the
-    /// token is how a reader goes back to having expressed no preference, and that
-    /// is only true if an absent token means absent.
-    /// </para>
+    /// than about the work: which reading of the body they last asked for
+    /// (<see cref="EntryView"/>). Unconditional, so deleting the token clears the preference.
     /// </summary>
+    /// <remarks>Kept apart from <see cref="ApplyScheduling"/>: a due date is a promise about the
+    /// work, this is a preference about looking at it.</remarks>
     private static void ApplyPresentation(TaskItem entry, EntryTextParser.ParsedEntry parsed) =>
         entry.SetView(parsed.View);
 }

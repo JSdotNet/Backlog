@@ -5,17 +5,9 @@ namespace Backlog.SharedKernel.Mcp;
 /// <summary>
 /// The scopes a grant token claims (local ADR 0058 §4), one per area a tool group or route
 /// serves. A scope decides which grant may call a tool that is listed; a tool group's feature
-/// flag still decides whether it is listed at all (ADR 0012 §7). The names are a starting cut.
-/// <para>
-/// <see cref="DevbookDecide"/> is named so the boundary can be shown, and for nothing else: no
-/// grant holds it, no policy admits it and no served tool needs it — approving and accepting a
-/// devbook change are the person's, in the app (§7).
-/// </para>
-/// <para>
-/// The Work scopes were named <c>tasks:*</c> before the Tasks context merged into Work (local
-/// ADR 0073 §10). <see cref="Resolve(string)"/> reads an old name as its new one, so a grant
-/// stored, a token minted or a scope asked for under the old name still means the new scope.
-/// </para>
+/// flag still decides whether it is listed at all (local ADR 0012 §7). <see cref="DevbookDecide"/>
+/// is named only to show the boundary: no grant holds it (local ADR 0058 §7).
+/// <see cref="Resolve(string)"/> reads a stored <c>tasks:*</c> name as its Work scope (local ADR 0073 §10).
 /// </summary>
 public static class McpScopes
 {
@@ -107,7 +99,7 @@ public static class McpScopes
     public static IReadOnlyList<string> Grantable { get; } = [.. All.Where(scope => scope != DevbookDecide)];
 
     /// <summary>Whether a grant may hold <paramref name="scope"/>: one of <see cref="Grantable"/>,
-    /// spelled exactly, or the old name of one (<see cref="Resolve(string)"/>).</summary>
+    /// spelled exactly, or a name <see cref="Resolve(string)"/> maps to one.</summary>
     public static bool IsGrantable(string? scope) => scope is not null && Grantable.Contains(Resolve(scope), StringComparer.Ordinal);
 
     /// <summary>The scopes that guard one route, one hook or one fixed tool list and no tool an
@@ -165,7 +157,7 @@ public static class McpScopes
         [.. Grantable.Where(scope => !NeverUnauthenticated.Contains(scope, StringComparer.Ordinal))];
 
     /// <summary>Whether the Unauthenticated row may hold <paramref name="scope"/>: one of
-    /// <see cref="UnauthenticatedOfferable"/>, spelled exactly, or the old name of one.</summary>
+    /// <see cref="UnauthenticatedOfferable"/>, spelled exactly, or a name <see cref="Resolve(string)"/> maps to one.</summary>
     public static bool IsUnauthenticatedOfferable(string? scope) =>
         scope is not null && UnauthenticatedOfferable.Contains(Resolve(scope), StringComparer.Ordinal);
 }

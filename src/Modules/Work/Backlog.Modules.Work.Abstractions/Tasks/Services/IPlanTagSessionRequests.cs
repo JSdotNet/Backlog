@@ -2,22 +2,13 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
 /// The plan filter's queue icon port (local ADR 0038 §2): queue a session that runs a
-/// whole plan, named by the tag the filter bar has pressed, read which plans have one
-/// waiting, cancel one — and learn which repositories the plan is filed under, which
-/// only the roadmap knows.
-/// <para>
-/// A port on the task side rather than a reference to the plan side, the shape
-/// <see cref="IRoadmapTagSource"/> and <see cref="IEntrySessionRequests"/> take: a screen
-/// asks its own port, and an infrastructure adapter that may see both sides answers
-/// it from the roadmap's plan and its plan session queue. The requests come back as
-/// <see cref="EntrySessionRequest"/>, Work's own copy of an open request, because the
-/// queue's three open states are the same whatever the request names.
-/// </para>
-/// <para>
-/// A host that composed no queue answers that the action is not offered, and the filter
-/// bar draws its plan chip with its copy alone.
-/// </para>
+/// whole plan, named by its tag, read which plans have one waiting, cancel one, and learn
+/// which repositories the plan is filed under. Requests come back as
+/// <see cref="EntrySessionRequest"/>; a host that composed no queue answers that the
+/// action is not offered.
 /// </summary>
+/// <remarks>A port on the task side, as <see cref="IRoadmapTagSource"/> is: a screen asks its
+/// own port, and an adapter that sees both sides answers it.</remarks>
 public interface IPlanTagSessionRequests
 {
     /// <summary>Raised after the roadmap's plan changed, so the repositories a plan is

@@ -2,7 +2,7 @@
 namespace Backlog.Modules.Events.Abstractions;
 
 /// <summary>
-/// The Events context's published contract (<c>.devbook/domain/context-map.md</c>, local ADR 0050):
+/// The Events context's published contract (<c>.devbook/domain/events/context.md</c>, local ADR 0050):
 /// what another context may ask of Events, in Events' own words. Today one ask — the Inbox's
 /// To Event route (<c>.devbook/domain/events/features.md#to-event-route</c>) — answered in
 /// <c>src/Infrastructure</c> over the Inbox's own port, never by a reference to the Inbox.

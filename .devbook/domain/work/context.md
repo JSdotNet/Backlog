@@ -174,14 +174,16 @@ effort [keeps up with its work](features.plan.md#placing-a-plan-in-time) at the 
 use, so changing the pace re-lays those bars. A measured pace moves them too, at
 the next load.
 
-**Four paces.** The reader picks one of them:
+**The paces.** A band is placed at
+[the first that applies](requirements.plan.md#requirement-the-pace-in-use-is-the-first-one-that-applies):
 
 | Pace | How it is counted | Stored |
 |---|---|---|
-| Typed | The figure the reader types | Yes |
+| Set by hand | The figure the reader sets on one repository band; on the default band it is the typed pace | Yes |
 | Measured over two weeks | Effort completed in the measuring period ÷ its working hours, per working week | No, counted afresh on every read |
 | Measured over four weeks | The same, over four weeks | No |
 | Measured over eight weeks | The same, over eight weeks | No |
+| Typed | The figure the reader types for every band, **Mine** | Yes |
 
 A measured pace counts the effort of every backlog entry completed in the
 measuring period.
@@ -192,7 +194,8 @@ weekly pattern's total
 ([requirement](requirements.plan.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch)).
 With no overrides it measures the points divided by its weeks (2, 4 or 8), and a
 blocked day raises the figure. A period that finished nothing estimated measured
-no pace and cannot be picked. Besides the typed pace, only the choice is stored.
+no pace and cannot be picked. Besides the typed pace and the ones set by hand, only
+the choice is stored. With no choice made, the two-week pace counts as chosen.
 
 **Kept per repository band**, because productivity differs from one project to
 the next, with one **global** pace beside them (ADR 0013, ruling 4 as amended on
@@ -201,10 +204,10 @@ for its own repository:
 
 | The part is filed under | Pace in use |
 |---|---|
-| A repository with its own pace | That repository's typed pace or chosen measured pace, counted over the entries filed under it |
-| A repository nobody has set a pace for | The global typed pace and choice, measured over that repository's own entries |
+| A repository with its own pace | That repository's pace set by hand or chosen measured pace, counted over the entries filed under it |
+| A repository nobody has set a pace for | The global typed pace and chosen period, measured over that repository's own entries; a global pace set by hand counts here as no choice made |
 | No repository, or a repository nobody configured | The global pace, measured over every finished entry once |
-| Any of these, when the chosen measuring period has since gone empty | The typed pace of the same entry, and the roadmap says so |
+| Any of these, when the chosen measuring period has since gone empty | The next measuring period that measured something, else the typed pace, and the roadmap says so |
 
 A plan filed under several repositories draws a bar in each of their
 [bands](domain.md#band), and its window ends on the latest of those bars
@@ -254,7 +257,7 @@ How the pace is stored and travels:
 
 - The device stores it in `planning-velocity.json`: the typed pace, the chosen
   `source`, and an optional `repositories` object holding each repository's own
-  pair. A file without a `source` reads as the typed pace. A file without
+  pair. A file without a `source` reads as no choice made. A file without
   `repositories` reads as it always did.
 - The choice is one person's, so it follows that person. With sync on, the typed
   pace, the chosen source and every repository's own pace travel between their
@@ -372,6 +375,8 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 - `GoalTools` and `ImpedimentTools`: one group for goals and one for impediments, which the channel names the tools of. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0075 §6](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#6-channels-and-skills)). `GoalTools` holds `list_goals`, `create_goal`, `update_goal`, `delete_goal`, `attach_to_goal`, `detach_from_goal` and `read_iterations`; `ImpedimentTools` holds `raise_impediment`, `link_to_impediment`, `unlink_from_impediment` and `set_impediment_state`. A pull request is named by repository and number, and no tool attaches a session (local [ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md)). A refusal carries its rule's code, such as `work.goal.item-belongs-to-one-goal` or `work.iteration_length_unknown`.
 
 `TrackerTools` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. `DecisionTools` and `SyncDirectionTools` compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
+
+[No tool deletes a backlog entry](requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry), on purpose. A deleted entry disappears from every device, and no tool call brings it back: a person restores its change set in the Changes surface. A [linked task](requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target) can also return with its target.
 
 Every group that takes a `repository` argument resolves it through Work's `IRepositoryDirectory`. That is a lookup, not a second context.
 

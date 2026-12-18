@@ -3,35 +3,15 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
 
 /// <summary>
-/// A devbook folder that is a flat set of Markdown documents — a root document,
-/// its siblings, and a <c>##</c> chapter per subject in each — and nothing
-/// structural beyond that. <c>.design</c> is one; <c>.ai</c> is another.
-/// <para>
-/// The two are read and drawn by the same provider and the same view, and this
-/// record is everything that differs between them: where the folder is, what it
-/// is called, which status vocabulary its chapters speak, and which file opens
-/// it. It exists so that the view can be handed the folder rather than knowing
-/// one — the design view used to spell <c>.design</c> in five places, and the
-/// first folder shaped like it would have had to copy all eleven hundred lines
-/// to change the word.
-/// </para>
-/// <para>
-/// Not every devbook folder fits. <c>.arc42</c> has record subfolders,
-/// <c>.domain</c> has one directory per bounded context, and <c>.tech</c> is a
-/// graph drawn from one file; each of those has a panel of its own. This is for
-/// the folders whose whole structure is "documents, in reading order".
-/// </para>
+/// A devbook folder that is a flat set of Markdown documents — a root document, its
+/// siblings, a <c>##</c> chapter per subject — like <c>.design</c> and <c>.ai</c>; this
+/// record is everything that differs between them.
 /// </summary>
 /// <param name="Key">The folder's settings key and conventional path, <c>.design</c>.</param>
-/// <param name="AreaKey">The pane's section key, <c>design</c> — what the area
-/// strip, the menu and the atlas pass around.</param>
+/// <param name="AreaKey">The pane's section key, <c>design</c>, as the area strip, menu and atlas pass it.</param>
 /// <param name="DisplayName">What a reader is shown, <c>Design</c>.</param>
-/// <param name="Folder">The component library's name for it, which picks the
-/// status vocabulary.</param>
-/// <param name="RootDocument">The file that opens the folder and sorts first,
-/// <c>README.md</c> or <c>adoption-map.md</c> — the root the folder convention
-/// names for it (<c>DevbookReadingConvention</c>), which is what orders the
-/// pane.</param>
+/// <param name="Folder">The component library's name for it, which picks the status vocabulary.</param>
+/// <param name="RootDocument">The file that opens the folder and sorts first, as the folder convention names it: <c>README.md</c> or <c>adoption-map.md</c>.</param>
 public sealed record DocumentDevbookFolder(
     string Key,
     string AreaKey,

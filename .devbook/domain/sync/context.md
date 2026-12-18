@@ -138,10 +138,13 @@ sequenceDiagram
   through the same repository and is deliberately not announced.
 - **Progress belongs to one identity.** The push watermark says what one owner's
   replica has accepted from one device, and the pull cursor is signed for one
-  owner. Both are recorded with the owner and device ids they were written under.
-  A device whose stored registration names a different pair starts both from nothing; that
-  is a device that forgot its registration and registered or paired again.
-  Carrying progress across that line once left a second machine seeing a fraction of the first one's tasks and none of its sessions.
+  owner. Carried over to another owner, the watermark would hold back everything below it, so
+  [both start over](requirements.md#requirement-sync-progress-belongs-to-one-owner-and-device)
+  on a desktop that forgot its registration and registered or paired again. The rule
+  holds for the task, session, annotation, devbook subject, knowledge event and factory
+  feeds. The notification feed
+  [keeps its progress](requirements.md#requirement-notification-progress-survives-pairing-again-under-one-owner)
+  under the same owner.
 - **Pairing, and one owner sign-in.** The first device enrols through the owner's
   GitHub sign-in, under the pinned `Owner:OwnerId` or an id derived from the GitHub
   user id ([OwnerId](domain.md#ownerid)). A second device is paired

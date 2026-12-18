@@ -42,17 +42,12 @@ public sealed record DevbookProofJourney(
     string? ShotLabel);
 
 /// <summary>
-/// What a rule chapter's Proof fold holds: the tests its <c>tests</c> field links,
-/// with the results the run's manifest holds for it; the journey parts its
-/// <c>Proved by:</c> lines name, with their run and screenshot; the proof verdict; for
-/// a quality scenario, its measurements against their budgets; and the flags.
-/// <para>
-/// Read from the trace table on the evidence ref and the manifest beside it. Without
-/// a trace there is no result, verdict or measurement to show: the fold keeps the
-/// links and the flags the chapter raises on its own, and leaves ran, passed and proven
-/// out rather than guessing at them.
-/// </para>
+/// What a rule chapter's Proof fold holds: the linked tests with their results, the
+/// journey parts its <c>Proved by:</c> lines name, the proof verdict, a quality scenario's
+/// measurements against budget, and the flags. Without a trace only the links and the
+/// chapter's own flags are shown.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-without-a-trace-the-fold-keeps-the-links-and-hides-the-ladder</remarks>
 public sealed partial record DevbookProof(
     string Address,
     string Kind,

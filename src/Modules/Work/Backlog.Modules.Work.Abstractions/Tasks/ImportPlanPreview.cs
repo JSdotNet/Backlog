@@ -2,21 +2,13 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
 /// What a document brought in through Import will produce, read before anything is
-/// written: how many roadmap items and how many tasks (ADR 0013, ruling 3).
-/// <para>
-/// The same split and the same plan-tag rule the import itself applies, so the
-/// Import dialog can say what is about to happen without learning the grammar. A
-/// count, not a promise — an item the roadmap already carries is revised rather
-/// than created, and that is the roadmap's to find out.
-/// </para>
+/// written and by the import's own rules: a count, not a promise, as an item the roadmap
+/// already carries is revised rather than created.
 /// </summary>
-/// <param name="RoadmapItems">The distinct plan tags the document's <c>plan</c>
-/// entries name — each entry with exactly one <c>+</c> tag — or, with "Lay out on the
-/// roadmap" on and no <c>plan</c> entry written, the distinct <c>+</c> tags its task
-/// entries carry.</param>
+/// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-task-entries-are-laid-out-on-the-roadmap-only-on-request</remarks>
+/// <param name="RoadmapItems">The distinct plan tags the <c>plan</c> entries name, or with "Lay out on the roadmap" on and no <c>plan</c> entry, the distinct <c>+</c> tags the task entries carry.</param>
 /// <param name="Tasks">The entries that are not <c>plan</c> entries.</param>
-/// <param name="HasPlanEntries">Whether the document wrote a <c>plan</c> entry — the
-/// dialog offers "Lay out on the roadmap" only when it did not.</param>
+/// <param name="HasPlanEntries">Whether the document wrote a <c>plan</c> entry.</param>
 public sealed record ImportPlanPreview(int RoadmapItems, int Tasks, bool HasPlanEntries)
 {
     /// <summary>Reads <paramref name="rawText"/> the way Import will.</summary>

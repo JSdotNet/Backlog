@@ -5,21 +5,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// The journal's end of day (local ADR 0076 §7): once a day, at the time
-/// <see cref="IBrainJournalSchedule"/> holds — 18:00 by default — every open task
-/// line up to today goes to the Inbox through <see cref="IBrainJournal"/>.
-/// <para>
-/// A singleton with a timer of its own rather than a hosted service, because
-/// neither desktop head has a generic host to start one (the shape of the backup
-/// and change-history workers); each head calls <see cref="Start"/> after
-/// <c>Build()</c>. It checks once a minute. A machine that was off or asleep at
-/// the time sends at the first check after it, and a day is sent once by this
-/// worker; the person's <b>Send to Inbox now</b> is the same send and is never
-/// held back by it. Sending twice is harmless: a line is marked sent once its
-/// capture exists, and a sent line is never sent again.
-/// </para>
-/// </summary>
+/// <summary>The journal's end of day: once a day, at the time <see cref="IBrainJournalSchedule"/> holds, every open task line up to today goes to the
+/// Inbox through <see cref="IBrainJournal"/>; a machine off or asleep at the time sends at the first check after it.</summary>
+/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-a-task-line-is-sent-to-the-inbox-once, local ADR 0076 §7. A singleton with its own
+/// one-minute timer, not a hosted service, because neither desktop head has a generic host; each head calls <see cref="Start"/> after <c>Build()</c>.</remarks>
 public sealed partial class BrainJournalEndOfDay : IDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);

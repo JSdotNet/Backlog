@@ -10,31 +10,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Insights.Adapters;
 
 /// <summary>
-/// Wires the adapters that answer the Insights module's ports from its providers
-/// (local ADR 0074 §2): from GitHub the repository directory, the activity and its
-/// baseline, the Copilot spend and the devbook drift issues; from Anthropic the
-/// Claude spend.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Separate from <c>AddInsightsModule()</c> on purpose. That call brings the
-/// derivations; this one decides which providers are behind them, which is the
-/// host's choice — and a test replaces this call rather than having to unpick it.
-/// </para>
-/// <para>
-/// A host calls this after registering the provider clients the adapters hold —
+/// Wires the adapters that answer the Insights module's ports, from GitHub, Anthropic and the
+/// Sessions, Work and Devbook contexts, apart from <c>AddInsightsModule()</c>. Call it after
+/// registering the clients they hold:
 /// <c>IGitHubActivityClient</c>, <c>IGitHubActivityBaselineClient</c>,
 /// <c>IGitHubIdentityClient</c>, <c>IGitHubBillingClient</c>, <c>IGitHubClient</c>,
 /// <c>GitHubSettingsStore</c>, <c>IClaudeUsageClient</c>, <c>ClaudeSettingsStore</c>
-/// (and <c>IClaudeCodeUsageCache</c> when it composes one). The adapters only hold those and construct none.
-/// </para>
-/// <para>
-/// Singletons, unlike the scoped derivations above them. An adapter holds no
-/// per-view state — the session cache lives in the module — and the identity
-/// client's one round trip is worth making once per app rather than once per
-/// Insights view.
-/// </para>
-/// </remarks>
+/// (and <c>IClaudeCodeUsageCache</c> when the host composes one).
+/// </summary>
+/// <remarks>Decision: local ADR 0074 §2</remarks>
 public static class InsightsAdaptersRegistration
 {
     public static IServiceCollection AddInsightsAdapters(this IServiceCollection services)

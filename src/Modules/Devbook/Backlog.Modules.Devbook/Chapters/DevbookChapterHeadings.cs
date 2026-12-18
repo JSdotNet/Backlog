@@ -6,14 +6,8 @@ namespace Backlog.Modules.Devbook.Chapters;
 
 /// <summary>
 /// The <c>##</c> headings the chapter references point at, as their files write
-/// them — <c>Model Context Protocol Servers</c>, where the reference carries
-/// only the slug <c>model-context-protocol-servers</c>. Read here, beside the
-/// folder readers, because a module's screen opens no file itself.
-/// <para>
-/// A reference whose file cannot be read, or whose slug matches no heading, is
-/// simply absent from the answer: the caller falls back to the slug, which is
-/// what it showed before any heading was read.
-/// </para>
+/// them, where the reference carries only the slug. A reference whose file cannot
+/// be read, or whose slug matches no heading, is absent: the caller falls back to the slug.
 /// </summary>
 public static class DevbookChapterHeadings
 {

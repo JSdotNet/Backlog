@@ -12,35 +12,13 @@ namespace Backlog.Mobile.UI.Recordings;
 public sealed record AdtsPart(int Number, long SizeBytes, int Frames, TimeSpan Duration);
 
 /// <summary>
-/// Splits an ADTS stream into part files no larger than a cap, cutting only between frames
-/// (local ADR 0048). ADTS frames are self-delimiting — a 12-bit sync word and a 13-bit length
-/// in each header — so a part that starts on a frame plays alone, and the parts played one
-/// after the other are the whole recording, with nothing lost or repeated.
+/// Splits an ADTS stream into part files no larger than a cap, cutting only between frames, so
+/// each part plays alone and the parts in order are the whole recording. Bytes that are not a
+/// frame are written but not counted in the duration. A failed write is thrown once and faults
+/// the writer: later writes are ignored and <see cref="Complete"/> hands back the parts so far.
+/// One thread writes; <see cref="Duration"/> may be read from any thread.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Bytes arrive in whatever chunks the source reads — a pipe on Android — so a frame may be
-/// split across writes; it is held until it is whole and then written to one part. A part
-/// closes when the next frame would take it past the cap, and the next part starts with that
-/// frame. Each write is flushed, so a process that is killed leaves every frame it had on disk.
-/// </para>
-/// <para>
-/// Bytes that are not a frame — a stream cut mid-frame, or noise before the first sync word —
-/// are still written, so the files are always the stream; they only do not count towards the
-/// duration. Until it has found a frame, and again after bytes that were none, the writer takes
-/// a header as a frame only when another header follows it, so a sync-shaped run in the audio
-/// cannot swallow real frames.
-/// </para>
-/// <para>
-/// A write that fails — a part that cannot be opened, a full disk — is thrown once, and the
-/// writer is faulted from then on: later writes are ignored, and <see cref="Complete"/> closes
-/// what it can without writing again and hands back the parts as far as they got. Every byte
-/// counted in a part reached its file; none is written twice.
-/// </para>
-/// <para>
-/// One thread writes. <see cref="Duration"/> may be read from any thread.
-/// </para>
-/// </remarks>
+/// <remarks>Decision: local ADR 0048</remarks>
 public sealed class AdtsPartWriter : IDisposable
 {
     /// <summary>24 MiB: under the sync service's 25 MiB per-file cap.</summary>

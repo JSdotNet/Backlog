@@ -24,25 +24,13 @@ internal enum PullRequestTaskRelation
 internal sealed record PullRequestTaskMatch(TaskLookupCandidate Candidate, PullRequestTaskRelation Relation);
 
 /// <summary>
-/// Finds the task a pull request belongs to, in order of how sure each relation is:
-/// the task's own record of the pull request; a GitHub issue the task follows that the
-/// pull request closes, by repository and number; the task's external key as a whole
-/// token in the pull request's title or head branch; and the task that linked the
-/// session the pull request came out of. The first relation any task has wins, so a
-/// task that recorded the pull request beats one whose key merely appears in its
-/// title, whatever order the tasks come in.
-/// <para>
-/// A key matches as a token, without regard to case: <c>FIN-84</c> is not found in
-/// <c>FIN-8428</c>, nor <c>FIN-8428</c> in <c>XFIN-8428</c> or <c>X_FIN-8428</c>, because
-/// a letter or digit either side — or an underscore before it, which a project key may
-/// hold — means the text is a longer key.
-/// </para>
-/// <para>
-/// Pure, over one list of candidates: <see cref="TaskLookup"/> builds one per list the
-/// Tasks state hands it, so a screen asking once per drawn cell reads every display
-/// key once.
-/// </para>
+/// Finds the task a pull request belongs to by the surest relation any task has, in
+/// <see cref="PullRequestTaskRelation"/> order, whatever order the tasks come in. An
+/// external key matches as a whole token in the title or head branch, without regard
+/// to case: a letter or digit either side, or an underscore before it, means a longer key.
 /// </summary>
+/// <remarks>Pure over one candidate list (local ADR 0042 §9): <see cref="TaskLookup"/> builds
+/// one per list, so each display key is read once.</remarks>
 internal sealed class PullRequestTaskMatching
 {
     private readonly IReadOnlyList<(TaskLookupCandidate Candidate, IReadOnlyList<string> ExternalKeys)> _candidates;

@@ -7,13 +7,8 @@ namespace Backlog.Modules.Sessions.UI;
 /// can answer (local ADR 0043 §1, §3): the window's repository scope, what a recorded
 /// repository is called and the hue it wears, the Backlog entry that linked a session,
 /// how a pull request stands, how an entry is opened, and how a waiting question's
-/// notification is opened.
-/// <para>
-/// One per window, with the window's view state, filled by the host from the window's
-/// own state. Opening an entry is a jump to the Tasks surface through the window's
-/// navigator, so it lands in the window it was pressed in. A window whose host fills
+/// notification is opened. One per window, filled by the host; a window whose host fills
 /// nothing lists every session, with no entry links and no pull request chips.
-/// </para>
 /// </summary>
 public sealed class SessionsSurfaceWiring
 {

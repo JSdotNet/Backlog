@@ -25,20 +25,12 @@ public static partial class NudgeChannelRegistration
     public const string DefaultHub = "notifications";
 
     /// <summary>
-    /// Registers the Web PubSub service client, reached with the managed identity, and the
-    /// channel that mints client URLs and publishes through it.
-    /// <para>
-    /// <strong>With no endpoint it registers nothing, in every environment.</strong> That is
-    /// the Aspire run and the endpoint tests, and it is deliberately also a deployed service
-    /// whose setting went missing: unlike a replica or the attachment store, the nudge holds no
-    /// data, so the fallback loses nothing — every desktop keeps its two-minute poll. A deployed
-    /// host says so in its log at startup instead of refusing to start.
-    /// </para>
-    /// <para>
-    /// Call it before <c>AddSyncModule()</c>; the module's registration is a <c>TryAdd</c>, so
-    /// whichever runs first wins.
-    /// </para>
+    /// Registers the Web PubSub client, reached with the managed identity, and the channel that mints
+    /// client URLs and publishes through it. Call it before <c>AddSyncModule()</c>, whose <c>TryAdd</c>
+    /// then steps aside. With no endpoint it registers nothing, in every environment, and a deployed
+    /// host logs it: a nudge holds no data, and every desktop polls instead.
     /// </summary>
+    /// <remarks>Decision: local ADR 0039 §4</remarks>
     public static TBuilder AddWebPubSubNudge<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {

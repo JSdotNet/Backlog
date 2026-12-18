@@ -1,44 +1,24 @@
 namespace Backlog.UI.Components.Roadmap;
 
 /// <summary>
-/// A band of rows down the left of <see cref="RoadmapTimeline"/>, and the one
-/// place a colour is chosen for everything sitting in it.
-/// <para>
-/// What a group <em>is</em> stays outside. It has been a department, a product
-/// area, a person's employer and a set of repositories, and the timeline can
-/// tell none of those apart — it holds groups in the order it was handed them
-/// and draws the rows under each. A component that knew a group was an "area"
-/// would have to be reopened the first time someone grouped by quarter owner.
-/// </para>
+/// A band of rows down the left of <see cref="RoadmapTimeline"/>, and the one place a
+/// colour is chosen for everything in it. What a group <em>is</em> stays the caller's:
+/// the timeline holds groups in the order handed and draws the rows under each.
 /// </summary>
 /// <param name="Id">Unique within the plan.</param>
 /// <param name="Title">The label on the band.</param>
-/// <param name="Rows">The rows inside it, in the order they are drawn. A group
-/// with no rows takes up no vertical space and is left out.</param>
-/// <param name="Color">Any CSS colour. Everything in the group is tinted from
-/// it, so one value keeps a band separable from its neighbours.
-/// <para>
-/// The library declines to pick this. Its palette guide is explicit that product
-/// code must not grow a second semantic palette, and six separable hues is
-/// exactly that — so the colour arrives from the caller the same way the graph
-/// explorer's legend colours do. No colour means a neutral band, which reads as
-/// "nobody said", not as a seventh category.
-/// </para></param>
-/// <param name="ContentRows">How many rows the band needs for its name and the
-/// timeline's <c>GroupContent</c> under it, or 0 — the default — for a band that
-/// shows no content. The band's first named row starts no higher than this, with
-/// empty rows put in before it as needed; its unnamed lane rows may sit beside the
-/// content. Rows rather than a
-/// height, because the chart is laid out in rows and the sidebar and the track must
-/// stay the same height row for row.</param>
-/// <param name="Unnamed">The band shows no label of its own — for a band that is
-/// told apart by where it sits rather than by a name. <paramref name="Title"/> still
+/// <param name="Rows">The rows inside it, in drawing order; a group with no rows is left out.</param>
+/// <param name="Color">Any CSS colour everything in the group is tinted from, or null for a
+/// neutral band. The caller's, so the library grows no second palette
+/// (.devbook/design/color-scheme.md#chart-roles).</param>
+/// <param name="ContentRows">How many rows the band needs for its name and the timeline's
+/// <c>GroupContent</c>, or 0 for none; its first named row starts no higher. Rows, not a
+/// height, so sidebar and track stay level row for row.</param>
+/// <param name="Unnamed">The band shows no label of its own; <paramref name="Title"/> still
 /// names it to assistive technology.</param>
-/// <param name="Archived">The band is history: drawn greyed — neutral, whatever
-/// <paramref name="Color"/> says — and tagged Archived in words beside its name, and
-/// every row in it says so to assistive technology, so the mark is never a shade
-/// alone. What it holds is the caller's business; the chart only draws it as kept
-/// rather than current.</param>
+/// <param name="Archived">The band is history: drawn greyed whatever
+/// <paramref name="Color"/> says, tagged Archived in words, and every row says so to
+/// assistive technology.</param>
 public sealed record RoadmapGroup(
     string Id,
     string Title,
@@ -76,18 +56,9 @@ public enum RoadmapRowKind
 }
 
 /// <summary>
-/// One filterable fact about a bar, as a name and a value.
-/// <para>
-/// This is how the timeline filters on tag, repository and area without ever
-/// learning those three words. The filter bar is built from whatever facet names
-/// the bars actually carry, so a caller that files its work by tag, repository
-/// and area gets those three controls, and a caller that files it by customer
-/// and contract gets those two — with no change here.
-/// </para>
-/// <para>
-/// A bar may carry the same <paramref name="Name"/> more than once; two tags is
-/// the ordinary case, and the bar matches a filter when any of its values does.
-/// </para>
+/// One filterable fact about a bar, as a name and a value. The filter bar is built from
+/// the facet names the bars carry, so the timeline never learns a caller's words. A bar
+/// may carry a name more than once, and matches when any of its values does.
 /// </summary>
 /// <param name="Name">What kind of fact it is, exactly as it will be labelled.</param>
 /// <param name="Value">The value, exactly as it will be offered as a choice.</param>

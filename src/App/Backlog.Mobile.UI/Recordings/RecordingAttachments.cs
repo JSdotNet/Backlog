@@ -12,27 +12,15 @@ internal sealed record RecordingToAttach(Guid AttachmentId, string Name, string 
 internal sealed record RecordingAttachOutcome(IReadOnlyList<AttachmentMetadata> Attached, string? Error, NoteViewRow? NewNote = null);
 
 /// <summary>
-/// The one way a recording reaches its note, for a stop and for a recovery alike
-/// (<c>.devbook/arc42/06-runtime-view.md#talk-note-upload</c>):
-/// <list type="number">
-/// <item>each part is copied, and the copy moved into the talk notes' outbox folder and hashed
-/// by <see cref="TalkNoteComposer"/> — audio is never downscaled;</item>
-/// <item>the parts that got there are added to the note in one attach-only write,
-/// <see cref="NoteViewProjection.AttachAsync"/>, which keeps whatever title and body the note
-/// has by then, and whose outbox entry uploads them;</item>
-/// <item>only then is each attached part deleted from <c>notes/recordings/</c>.</item>
-/// </list>
-/// A part that fails on the way, and every part when the process dies before the note is
-/// written, is still in the recordings folder for <see cref="RecordingRecovery"/>; attaching it
-/// again under the same attachment id is harmless, because the note never names a file twice.
-/// <para>
-/// A note that is gone — deleted or archived elsewhere, and hidden by a pull — gets the parts
-/// only when the caller names a title for a new note: a stop does, and the parts go to a new
-/// note under it, through <see cref="NoteViewProjection.CreateAsync"/> and the same outbox, in
-/// the same order — the note written first, each part deleted after. Recovery names none, and
-/// leaves them in the folder.
-/// </para>
+/// The one way a recording reaches its note, for a stop and a recovery alike: each part copied
+/// into the talk notes' outbox folder by <see cref="TalkNoteComposer"/>, the parts that got
+/// there added in one attach-only write (<see cref="NoteViewProjection.AttachAsync"/>), and only
+/// then each attached part deleted from <c>notes/recordings/</c>. A note that is gone gets the
+/// parts only when the caller names a title for a new note; recovery names none.
 /// </summary>
+/// <remarks>That order leaves a failed part in the folder for <see cref="RecordingRecovery"/>;
+/// attaching it again is harmless, as a note never names a file twice.
+/// Runtime: .devbook/arc42/06-runtime-view.md#talk-note-upload</remarks>
 internal static class RecordingAttachments
 {
     public const string PartKept = "Part of the recording could not be put on the note. It is kept, and added when the app next starts.";

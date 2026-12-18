@@ -7,14 +7,9 @@ namespace Backlog.Modules.Sessions.UI;
 /// <summary>
 /// Puts the Sessions context's session list in the shell as a takeover-group
 /// <see cref="ShellSurface"/> (local ADR 0043 §1), offered behind
-/// <see cref="SessionFeatures.Sessions"/>, the flag its header option has always gated
-/// on. It accepts <see cref="SessionKey"/>, the session to open on (§6). On the
-/// precedent of <c>AddDevbookSurface</c>; safe to call twice.
-/// <para>
-/// The open pull requests beside it are Repositories' screen (local ADR
-/// 0042), drawn by the host, beside the sessions that opened them; its id stays named
-/// here, beside the session list's, where the header has always found it.
-/// </para>
+/// <see cref="SessionFeatures.Sessions"/>. It accepts <see cref="SessionKey"/>, the session
+/// to open on (§6). Safe to call twice. The open pull requests beside it are Repositories'
+/// screen (local ADR 0042), drawn by the host; its id is named here for the header.
 /// </summary>
 public static class SessionsSurfaceRegistration
 {

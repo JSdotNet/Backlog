@@ -6,15 +6,9 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 /// The scenario register devbook commits as <c>_meta/scenarios.json</c> (BL1): every
 /// journey in a scope — a <c>##</c> typed <c>scenario</c> in a scenarios file — by its
 /// address, file and anchor, so a reader lists the journeys without parsing the corpus.
-/// <para>
-/// Read at its own <c>schemaVersion: 2</c> and nothing else: a register at another
-/// version — 1 listed journey pages by stem, before journeys moved into scenarios
-/// files — is read as no register, and the caller falls back to finding the files
-/// itself, the same rung the outline's <c>_meta/index.json</c> has under the devbook
-/// database. What the register carries beyond the list — setup, labels, parts — is
-/// re-read from the file, because the signature is computed from the journey text and
-/// the file on the branch being shown is the one that has to be current.
-/// </para>
+/// Only <c>schemaVersion: 2</c> is read; another version reads as no register and the caller
+/// finds the files itself. Setup, labels and parts are re-read from the file, which the
+/// signature is computed from.
 /// </summary>
 public sealed record ScenarioRegister(IReadOnlyList<ScenarioRegisterEntry> Scenarios)
 {
@@ -86,7 +80,7 @@ public sealed record ScenarioRegister(IReadOnlyList<ScenarioRegisterEntry> Scena
 
 /// <param name="Anchor">The journey heading's anchor in its file.</param>
 /// <param name="Path">The scenarios file, repository-relative, as the register writes
-/// it: <c>.devbook/domain/work/scenarios.md</c>.</param>
+/// it: <c>.devbook/domain/devbook/scenarios.md</c>.</param>
 public sealed record ScenarioRegisterEntry(string Anchor, string Path, string? Title, string? Status)
 {
     /// <summary>The journey's address, <c>&lt;scenarios file&gt;#&lt;journey&gt;</c>.</summary>

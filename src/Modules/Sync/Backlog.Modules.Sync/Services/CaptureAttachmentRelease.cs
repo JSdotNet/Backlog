@@ -7,21 +7,12 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Sync.Services;
 
 /// <summary>
-/// Deletes a capture's files once its acknowledgement tombstone is stored — the
-/// one effect local ADR 0014 adds to local ADR 0009's tombstone.
+/// Deletes a capture's files once its acknowledgement tombstone is stored (local ADR 0014
+/// §Lifecycle). The list comes from the capture the service already held, never from the
+/// tombstone, so a tombstone can only release what that capture named.
 /// <para>
-/// <b>The list comes from the capture the service already held</b>, never from
-/// the tombstone that replaced it. A tombstone is a device's payload, and one
-/// that named files its capture never did would otherwise delete them; reading
-/// the stored capture means a tombstone can only release what that capture
-/// named.
-/// </para>
-/// <para>
-/// <b>Best effort, and never the acknowledgement's problem.</b> The tombstone is
-/// already written when this runs. A store that cannot be reached, or a delete
-/// that fails, is logged and left to the 30-day lifecycle rule on the
-/// container — failing the acknowledgement over it would leave the capture in
-/// every inbox while its files were the only thing wrong.
+/// Best effort: the tombstone is already written when this runs, and a failed delete is
+/// logged and left to the container's lifecycle rule rather than failing the acknowledgement.
 /// </para>
 /// </summary>
 public sealed partial class CaptureAttachmentRelease(IAttachmentStore store, ILogger<CaptureAttachmentRelease> logger)

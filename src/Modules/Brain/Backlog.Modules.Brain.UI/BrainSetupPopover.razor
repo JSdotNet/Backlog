@@ -120,7 +120,7 @@
     private bool _disposed;
 
     /// <summary>Cancels the read or write in flight when the popover closes or
-    /// goes away, so neither lands on a panel no longer shown.</summary>
+    /// goes away, so neither lands on a panel that is gone.</summary>
     private CancellationTokenSource? _work;
 
     private async Task OnOpenChangedAsync(bool open)

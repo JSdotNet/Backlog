@@ -14,14 +14,10 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.KnowledgeEvents;
 
 /// <summary>
 /// The knowledge event replica, in Cosmos DB — its own container, <c>knowledgeEvents</c>
-/// (local ADR 0050 §2).
+/// (local ADR 0050 §2). Nothing here reads an event's fields.
 /// <para>
-/// <see cref="DevbookSubjects.CosmosDevbookSubjectReplica"/>'s arrangement, kept as a copy
-/// rather than shared through a base type, as each replica before it is: one container
-/// partitioned on <c>/ownerId</c>, whole documents in and out, the container resolved lazily
-/// so the service starts before the emulator answers, the stream iterator's 304 as the only
-/// signal that a feed is drained, and a read-compare-write against the read's etag so an echo
-/// never replaces a later copy. Nothing here reads an event's fields.
+/// <see cref="DevbookSubjects.CosmosDevbookSubjectReplica"/>'s arrangement, kept as a copy rather
+/// than a shared base type, with its read-compare-write against the read's etag.
 /// </para>
 /// </summary>
 internal sealed partial class CosmosKnowledgeEventReplica :IKnowledgeEventReplica

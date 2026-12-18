@@ -133,17 +133,12 @@
     public bool CanEdit { get; set; } = true;
 
     /// <summary>
-    /// Whether the read view leaves out a leading YAML frontmatter block.
+    /// Whether the read view leaves out a leading YAML frontmatter block, for a host
+    /// already showing it as facts so the reader does not meet it twice.
     /// <para>
-    /// For a host that is already showing it as facts — a file view's frontmatter
-    /// strip above this one — where the reader would otherwise meet the same four
-    /// lines twice, the second time as a divider and a run-together paragraph.
-    /// </para>
-    /// <para>
-    /// Read mode only, and that is the whole of the parameter: the text handed to
-    /// the editor and back out through <see cref="ValueChanged"/> is
-    /// <see cref="Value"/> itself, untouched, because it is what a host writes to
-    /// disk. One text either way, as the note at the top says.
+    /// Read mode only: the text handed to the editor and back out through
+    /// <see cref="ValueChanged"/> is <see cref="Value"/> itself, untouched, because it is
+    /// what a host writes to disk.
     /// </para>
     /// </summary>
     [Parameter]
@@ -166,29 +161,16 @@
 
     /// <summary>
     /// Whether the editor takes the height the host gives it instead of the one
-    /// <see cref="Rows"/> asks for. Handed straight to
-    /// <see cref="MarkdownEditor.Fill"/>, which explains what the two heights
-    /// cost and when each is right.
-    /// <para>
-    /// Nothing but a pass-through, and deliberately: this component holds no
-    /// height of its own — it is a bar over one of two bodies — so the only
-    /// useful thing it can do with the answer is give it to the surface that has
-    /// to stretch. The read view is untouched either way, because a rendered
-    /// body is already as tall as the body.
-    /// </para>
+    /// <see cref="Rows"/> asks for. Handed straight to <see cref="MarkdownEditor.Fill"/>:
+    /// this bar holds no height of its own, and a rendered body is already as tall as it is.
     /// </summary>
     [Parameter]
     public bool Fill { get; set; }
 
     /// <summary>
     /// Whether the editor gives up its own frame, because the host already drew
-    /// one around it. Handed straight to <see cref="MarkdownEditor.Bare"/>, which
-    /// explains what a second edge a pixel inside the first costs a reader.
-    /// <para>
-    /// A pass-through for the same reason <see cref="Fill"/> is: the frame in
-    /// question is the editor's, and this component draws none of its own. The
-    /// read view keeps whatever it had — it has no border to give up.
-    /// </para>
+    /// one around it. Handed straight to <see cref="MarkdownEditor.Bare"/>; the read
+    /// view has no border to give up.
     /// </summary>
     [Parameter]
     public bool BareEditor { get; set; }
@@ -206,7 +188,7 @@
     public EventCallback<string> OnResolveComment { get; set; }
 
     /// <summary>Raised with a comment's id when a reader asks to remove it
-    /// outright, and also how a fresh draft nobody typed into is taken back when
+    /// outright, and also how a fresh draft nobody typed into is withdrawn when
     /// Cancel is pressed on it — see <c>MarkdownView.CancelEditAsync</c>. Without
     /// it, a draft abandoned that way is left behind as an empty remark.</summary>
     [Parameter]
@@ -220,18 +202,9 @@
 
     /// <summary>Whether a fenced <c>meta</c> block is read as the knowledge record
     /// it is, forwarded to the read view so a chapter's status is drawn beside its
-    /// heading instead of as the four lines of YAML that say it.
-    ///
-    /// <para>It travels through here for the same reason
-    /// <see cref="DevbookDocumentPath"/> does: this is the read view of every
-    /// devbook chapter an area lets a reader write, and a chapter that opens
-    /// with a record was showing that record as a code fence. Off by default —
-    /// most markdown in this product is an entry body, where a <c>meta</c> fence
-    /// is only a fenced block.</para>
-    ///
-    /// <para>Read mode only, like the comments: the author of a chapter is looking
-    /// at the fence itself, and the blocks a record is folded into do not exist in
-    /// the editor.</para></summary>
+    /// heading instead of as YAML. Off by default: in an entry body a <c>meta</c> fence
+    /// is only a fenced block. Read mode only, like the comments: the editor shows the
+    /// fence itself.</summary>
     [Parameter]
     public bool RenderDevbookMetadata { get; set; }
 
@@ -311,10 +284,8 @@
     }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
     /// <summary>
-    /// Whether the bar has anything to say. A title, a copy button, a way into
-    /// editing — any one of them is a bar; none of them is a strip of empty
-    /// space above the body, which is what a host that carries all three in its
-    /// own header used to get.
+    /// Whether the bar has anything to say: a title, a copy button or a way into
+    /// editing. With none of them there is no bar, rather than a strip of empty space.
     /// </summary>
     private bool ShowsBar => !string.IsNullOrWhiteSpace(Title) || (!Editing && AllowCopy) || CanEdit;
 

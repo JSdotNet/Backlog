@@ -3,18 +3,8 @@ using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
-/// <summary>
-/// Which assistant a session belongs to.
-/// <para>
-/// Dev PC Management's model called these Copilot sessions, because Copilot was the
-/// only agent the machines ran when it was written. Two agents run on them now, and
-/// the honest widening is a type on the session rather than a list per vendor —
-/// which would make "what is running here" a question nobody could answer without
-/// first knowing how many vendors there are. Widening the word that far is also part
-/// of why sessions became their own context: an agent is not a Copilot, and a model
-/// that says so does not belong to the context named after the PC.
-/// </para>
-/// </summary>
+/// <summary>Which assistant a session belongs to.</summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#agent</remarks>
 public enum AgentSessionKind
 {
     Claude,
@@ -22,19 +12,11 @@ public enum AgentSessionKind
 }
 
 /// <summary>
-/// How far along a session is.
-/// <para>
-/// Four members, not five. Running, Stalled and Finished are what a session leaves on
-/// disk supports. Waiting is not read from a file — a transcript that stops says
-/// nothing about whether a question is pending — but from the question relay: a live
-/// session holding an open Waiting Question is Waiting
-/// (<see cref="WaitingQuestions.StateWith"/>, local ADR 0041). The control library's
-/// <c>IntegrationSessionState</c> also carries Starting and Failed, and neither is
-/// derivable: a transcript that stops says nothing about whether it was answered,
-/// abandoned or crashed, and claiming Failed from an absent file would be inventing a
-/// fact. The pane maps these four onto the library's vocabulary.
-/// </para>
+/// How far along a session is. Waiting comes from the question relay, never from a file
+/// (<see cref="WaitingQuestions.StateWith"/>, local ADR 0041). The pane maps these onto
+/// the control library's <c>IntegrationSessionState</c>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#session-state</remarks>
 public enum AgentSessionState
 {
     /// <summary>The agent is on the machine now and something moved recently.</summary>
@@ -78,27 +60,11 @@ public static class AgentSessionStates
 }
 
 /// <summary>
-/// How this device came by a session record.
+/// How this device came by a session record. Not a fact about the session: it never
+/// travels, so two devices holding one session disagree about it on purpose.
 /// <para>
-/// Not a fact about the session. A session does not know whether the machine
-/// reading it is the one that ran it, and nothing an agent writes on disk says so
-/// — which is why this is not on ADR 0005's sync whitelist and never travels: the
-/// pushing code leaves it out, and the source that receives replicated records
-/// stamps <see cref="Replicated"/> on everything it produces. Two devices holding
-/// the same session therefore disagree about this one field, on purpose, and that
-/// disagreement is the entire content of it.
-/// </para>
-/// <para>
-/// A field rather than something a surface derives from
-/// <c>EnvironmentId != thisDevice</c>, and that is the part worth arguing. The
-/// source already knows without comparing anything — it either read this machine's
-/// own profile or was handed a record from elsewhere — and a comparison cannot get
-/// there, because the two are not the same question: a record this device pushed
-/// and later received back names this environment while having arrived over the
-/// wire, and derivation would call it local. Deriving it would also thread the
-/// device identity into every surface that shows a session, and a second surface
-/// deriving it separately is a second definition that only has to drift once to
-/// have two rows disagree about the same session.
+/// Stamped by the source, not derived from <c>EnvironmentId != thisDevice</c>: a record
+/// this device pushed and received back names this environment yet arrived over the wire.
 /// </para>
 /// </summary>
 public enum AgentSessionOrigin
@@ -113,111 +79,44 @@ public enum AgentSessionOrigin
     Replicated,
 
     /// <summary>This machine's own session, answered from its session record because
-    /// the agent's files no longer say anything about it — cleaned away, most often.
+    /// the agent's files say nothing about it — cleaned away, most often.
     /// As true as the last reading that amended the record, and never re-readable.
     /// See <see cref="IAgentSessionRecordStore"/>.</summary>
     Recorded
 }
 
 /// <summary>
-/// One assistant session, as far as the machine it ran on can describe it.
-/// <para>
-/// <b>Duration is deliberately not a field here.</b> It is exactly
-/// <c>LastActivityAt - StartedAt</c>, both of which are on the record already, and a
-/// stored third value can disagree with its own two operands — a row claiming forty
-/// minutes between two timestamps ten minutes apart is wrong in a way that renders
-/// perfectly and that no reader can catch. It is derived in one place instead
-/// (<c>src/Modules/Insights/Backlog.Modules.Insights/Services/SessionInsights.cs</c>),
-/// which is also the only place that has to decide what an open-ended session's
-/// duration means. ADR 0005's sync whitelist does name a duration count, and the
-/// wire contract carries one, because the relaying service is deliberately dumb
-/// about the fields it forwards and cannot subtract two of them; that is the wire's
-/// business rather than this model's. The omission here is the decision, not an
-/// oversight to be tidied up later.
-/// </para>
+/// One assistant session, as far as the machine it ran on can describe it. Duration is
+/// not a field: a reading derives it from the two timestamps, so it never disagrees with them.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#agent-session</remarks>
 /// <param name="Id">The agent's own identifier for the session.</param>
 /// <param name="Kind">Which assistant.</param>
 /// <param name="EnvironmentId">
-/// The stable identifier of the environment this session ran in — ADR 0005's machine
-/// id, on the session record.
-/// <para>
-/// Beside <see cref="Environment"/> rather than instead of it, because they answer
-/// two different questions: this one says which environment, and that one says what
-/// it is called. A name cannot do both — a machine can be renamed and two machines
-/// can share a name — so anything that groups, filters or reconciles sessions keys
-/// on this and shows that.
-/// </para>
-/// <para>
-/// A string rather than a <c>Guid</c>, for the reason <see cref="Id"/> and
-/// <see cref="Repository"/> are strings: this contract holds identifiers exactly as
-/// the source stated them. The local reader is handed the device identity's Guid
-/// formatted out, and an environment that is not a device — a container, a hosted
-/// runner — can answer with whatever identifier it has without this record deciding
-/// what shape that has to be.
-/// </para>
+/// The stable identifier of the environment this session ran in, as the source stated
+/// it. Anything that groups, filters or reconciles sessions keys on this, never on
+/// <see cref="Environment"/>.
 /// </param>
 /// <param name="Environment">
-/// Where the session ran. This context's own term, and deliberately not the same
-/// word as Dev PC Management's Machine: an environment is wherever an agent can run
-/// — a development PC today, and there is nothing in this model that stops it being
-/// a container or a hosted runner tomorrow. Where the environment is this device, the
-/// identity behind <see cref="EnvironmentId"/> is the kernel's device identity, which
-/// is what makes a session and a registered Machine the same thing rather than two
-/// things that happen to agree. What is looked up from Dev PC Management is the
-/// display name and whatever else a registered machine knows — a
-/// <c>Customer/Supplier</c> relationship over the name, not over the identity; see
-/// <c>.devbook/domain/sessions/dependencies.md</c>.
-/// <para>
-/// Every session discovered locally carries the current machine name, because
-/// neither agent records a hostname in what it writes; a session from another
-/// environment can only arrive once that environment reports it.
-/// </para>
+/// The display name of where the session ran; a session discovered locally carries the
+/// current machine name (<c>.devbook/domain/sessions/domain.md#environment</c>).
 /// </param>
 /// <param name="Title">What to call it in a list.</param>
 /// <param name="WorkingFolder">Where the agent was working.</param>
 /// <param name="Repository">
-/// <c>owner/name</c> where the agent recorded it, and null where it did not. Null
-/// rather than derived from the folder: a path leaf is a guess, and a wrong
-/// repository attributed to a session is worse than an em dash.
+/// <c>owner/name</c> where the agent recorded it, and null where it did not; never derived
+/// from the folder (<c>.devbook/domain/sessions/domain.session-log.md#working-location</c>).
 /// </param>
 /// <param name="Branch">The branch the agent recorded, where it recorded one.</param>
 /// <param name="StartedAt">Null where the agent left nothing to date the start from.</param>
 /// <param name="LastActivityAt">Always known — at worst the file's own timestamp.</param>
 /// <param name="State">See <see cref="AgentSessionState"/>.</param>
 /// <param name="TurnCount">
-/// How many turns the person took in this session, where the agent recorded enough
-/// to count them, and null where it did not.
-/// <para>
-/// <b>A turn is one exchange the person initiated: a prompt they sent.</b> The word
-/// is ambiguous enough that two readers left to themselves would count two different
-/// things and the number would mean neither, so it is defined here and every reader
-/// either counts what this sentence says or reports null. Not a message — an
-/// assistant's replies are messages too, and a transcript holds far more of those
-/// than anything else. Not a tool call, of which one prompt can produce dozens: on
-/// this product's own transcripts the two differ by more than thirty times, so
-/// counting the wrong one is not a rounding error but a different number entirely.
-/// </para>
-/// <para>
-/// Nullable, and never <c>0</c> standing in for absent. The Session Log's invariant
-/// is that the log never fills a gap the agent left
-/// (<c>.devbook/domain/sessions/domain.session-log.md#session-log</c>), and 0 is a count: it says a
-/// person opened a session and never spoke in it, which is a claim about what
-/// happened. Null says the agent left nothing to count from — a Copilot session, a
-/// transcript that could not be read — which is the only thing a reader in that
-/// position actually knows. Anything that aggregates these skips nulls rather than
-/// adding them as zero, for the same reason.
-/// </para>
-/// <para>
-/// On ADR 0005's sync whitelist as <em>Turn count</em>, which is why the model
-/// carries it at all: a record that arrives from another environment has no
-/// transcript behind it that this device could count for itself.
-/// </para>
+/// The number of human turns in the whole session, null where the source records none
+/// (<c>.devbook/domain/sessions/domain.md#human-turn</c>).
 /// </param>
 /// <param name="Origin">
-/// How this device came by the record. See <see cref="AgentSessionOrigin"/>; it is
-/// stamped by the source that produced the record and is the one field on here that
-/// does not describe the session.
+/// How this device came by the record; see <see cref="AgentSessionOrigin"/>.
 /// </param>
 public sealed record AgentSession(
     string Id,
@@ -235,55 +134,21 @@ public sealed record AgentSession(
     AgentSessionOrigin Origin) : IEntity<string>
 {
     /// <summary>
-    /// The repository this product places the session in — <c>owner/name</c>, from
-    /// the working folder lying inside a registered repository's clone — or null
-    /// where no registered clone contains it.
-    /// <para>
-    /// <b>A second field, never written into <see cref="Repository"/>.</b> That one
-    /// is what the agent said; this one is what this product worked out, and the
-    /// two must stay tellable apart because they fail differently. A recorded
-    /// repository is a fact about the session. A resolved one is a fact about this
-    /// machine's Repositories screen — that somebody registered a clone at a folder
-    /// the session happened to be under — and it is exactly as good as that
-    /// registration. Folding it into the recorded field would have every surface
-    /// treat the two with one confidence, which is the outcome
-    /// <c>.devbook/domain/sessions/domain.session-log.md#working-location</c> forbids when it says a
-    /// guessed repository is indistinguishable from a recorded one.
-    /// </para>
-    /// <para>
-    /// Not a guess in that sense, which is why it exists at all. The rule there is
-    /// against reading a repository off a path leaf: <c>D:\Repos\Backlog</c> does
-    /// not say which of GitHub's several <c>Backlog</c>s it is a clone of. This is
-    /// a lookup against a fact the product already holds — a clone directory the
-    /// person registered against an <c>owner/name</c> — and the folder is either
-    /// under it or not. Claude records no repository in anything it writes, so
-    /// without this a header scoped to one repository hides every Claude session
-    /// on the machine, running ones included; see <see cref="ISessionRepositoryResolver"/>.
-    /// </para>
-    /// <para>
-    /// Resolved where the session is read, because only the machine that ran the
-    /// session has both the folder and the clone it lies under, and carried on the
-    /// wire from there: a replicated record has no folder to resolve from and holds
-    /// whatever its origin resolved. An <c>init</c> property rather than a
-    /// positional parameter, so the readers construct what they read and the source
-    /// stamps this afterwards — the same shape as <see cref="Origin"/>, a fact
-    /// about how this device sees the session rather than one the agent wrote.
-    /// </para>
+    /// The repository this product places the session in — <c>owner/name</c> of the
+    /// registered clone its working folder lies inside (<see cref="ISessionRepositoryResolver"/>)
+    /// — or null where no registered clone contains it. Resolved on the machine that ran
+    /// the session and carried on the wire from there.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-resolved-repository-sits-beside-the-recorded-one</remarks>
     public string? ResolvedRepository { get; init; }
 
     /// <summary>
     /// The delivery dashboards' key for the working folder, carried for a session
-    /// whose folder did not come with it — a replicated record — or null.
-    /// <para>
-    /// A local session leaves this null and is matched from its folder, which can
-    /// try every folder above it (<see cref="DeliveryRunWorktrees.KeysUpFrom"/>). A
-    /// record carries the key of the folder alone, because the keys above it would
-    /// send every parent folder's name along; a session started below its worktree's
-    /// top level therefore matches its runs on the machine that ran it and not from
-    /// the record.
-    /// </para>
+    /// whose folder did not come with it — a replicated record — or null. A local session
+    /// is matched from its folder and the ones above it (<see cref="DeliveryRunWorktrees.KeysUpFrom"/>);
+    /// a record carries the folder's own key alone, so no parent folder's name travels.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-run-that-names-no-session-joins-by-place-and-time</remarks>
     public string? WorktreeKey { get; init; }
 
     /// <summary>Where the agent was run from — <c>claude-desktop</c>, <c>cli</c>, … —
@@ -303,24 +168,12 @@ public sealed record AgentSession(
     /// Whether the Claude desktop app has archived this session: <c>false</c> where its
     /// session store holds a record that says the session is still in its sidebar,
     /// <c>true</c> where the record says it was archived, and null where there is no
-    /// record to ask.
-    /// <para>
-    /// <b>Null is not false.</b> A CLI-only Claude session, every Copilot one and
-    /// every record that arrived from somewhere else has no desktop record behind it,
-    /// and unknown never reads as open: <see cref="AgentSessionView.Open"/> keeps only
-    /// <c>false</c>. A record that leaves the flag out is null for the same reason —
-    /// the store is the desktop app's own and undocumented, and an absent property
-    /// states nothing.
-    /// </para>
-    /// <para>
-    /// A fact read off this machine's disk, never derived from <see cref="State"/>: an
-    /// open session with no process running reads Finished, as every session with no
-    /// liveness evidence does. And it never travels, like <see cref="Origin"/>: it is
-    /// not on ADR 0005's sync whitelist, the pushing code leaves it out, and a session
-    /// record keeps no copy of it. An <c>init</c> property, stamped by the reader that
-    /// found the desktop record.
-    /// </para>
+    /// record to ask, or the record leaves the flag out. Null is not false: only
+    /// <c>false</c> is open (<see cref="AgentSessionView.Open"/>). Never derived from
+    /// <see cref="State"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-unknown-is-never-open;
+    /// .devbook/domain/sessions/domain.session-log.invariants.md#invariant-the-desktop-records-facts-never-travel</remarks>
     public bool? Archived { get; init; }
 
     /// <summary>
@@ -336,14 +189,10 @@ public sealed record AgentSession(
     /// <summary>
     /// The name the Claude desktop app's sidebar shows for this session — the record's
     /// <c>title</c>, whether the app, a tool or the person gave it — or null where the
-    /// record names none or there is no record.
-    /// <para>
-    /// What a surface calls the session where it is set, ahead of <see cref="Title"/>,
-    /// which is the transcript's and often only the worktree folder's name. It never
-    /// replaces <see cref="Title"/>: that is what a session record keeps and sync
-    /// carries, and this is local-only on the same terms as <see cref="Archived"/>.
-    /// </para>
+    /// record names none or there is no record. Shown ahead of <see cref="Title"/>, never
+    /// written into it; local-only on the same terms as <see cref="Archived"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-session-row-is-called-what-the-desktop-app-calls-it</remarks>
     public string? DesktopTitle { get; init; }
 
     /// <summary>
@@ -398,24 +247,10 @@ public enum HerdrAgentState
 public sealed record HerdrAgent(string Terminal, HerdrAgentState State);
 
 /// <summary>
-/// How many sessions a source will describe per agent.
-/// <para>
-/// A cap on work and on the length of a list, not a claim about what exists — which
-/// is why <see cref="AgentSessionCatalog.Discovered"/> travels beside the sessions
-/// and the surface says what it dropped. A developer's profile holds hundreds of
-/// records: this machine's held 842, and 705 of them were Copilot's, so an uncapped
-/// list was 40,000 pixels of table in which the four running sessions were four
-/// rows in eight hundred.
-/// </para>
-/// <para>
-/// Per agent rather than one cap over the merged list, and that is the part worth
-/// arguing. A single cap of 200 over those 842 would have been filled almost
-/// entirely by whichever agent happened to have written most recently — on this
-/// machine, Copilot — and Claude's sessions would have been squeezed out of a
-/// surface whose whole point is showing both. An even split cannot do that to
-/// either of them.
-/// </para>
+/// How many sessions a source will describe per agent: a cap on the length of a list,
+/// not a claim about what exists (<see cref="AgentSessionCatalog.Discovered"/>).
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#session-limit</remarks>
 public static class AgentSessionLimits
 {
     /// <summary>The most recent this many sessions from each agent.</summary>
@@ -423,52 +258,23 @@ public static class AgentSessionLimits
 
     /// <summary>
     /// How far back a reading <see cref="AgentSessionQuery.Since"/> a horizon is
-    /// promised to reach on every source, whatever the per-agent cap.
-    /// <para>
-    /// The cap is the right shape for a list and the wrong one for a count. A surface
-    /// that asks "how many sessions ran in the last twenty-six weeks" and is answered with
-    /// the newest hundred per agent reads a page size back as a total — 200 on every
-    /// machine, which is what the Dashboard (now Insights) once showed. So a reading can be asked for
-    /// everything since a horizon instead, and this is the horizon a source that keeps
-    /// somebody else's records has to keep them for: a store that retained less would
-    /// answer the same question short for every other machine.
-    /// </para>
-    /// <para>
-    /// Twenty-six weeks because that is the longest period the Insights view offers.
-    /// Insights cannot name this constant — its module may not see this one — so the
-    /// two are paired by this sentence and by <c>SessionInsights.Horizon</c>'s.
-    /// </para>
+    /// promised to reach on every source, whatever the per-agent cap. Paired with
+    /// <c>SessionInsights.Horizon</c>, which cannot name this constant.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#session-history</remarks>
     public static readonly TimeSpan History = TimeSpan.FromDays(7 * 26);
 }
 
 /// <summary>
-/// How much of an environment's history one reading describes.
+/// How much of an environment's history one reading describes: <see cref="Newest"/>, the
+/// list's, capped per agent, or <see cref="Since"/>, the count's, uncapped. Either can be
+/// asked for at a <see cref="Detail"/>.
 /// <para>
-/// Two shapes and no third. <see cref="Newest"/> is the inventory's: the most recent
-/// <see cref="AgentSessionLimits.PerAgent"/> from each agent, which is a list a person
-/// can scroll and a read a profile of hundreds can afford on every refresh.
-/// <see cref="Since"/> is the count's: every session whose last activity is at or after
-/// a horizon, with no cap at all, because a figure derived from a capped list is a
-/// floor pretending to be a total. A reading answered <c>Since</c> is never
-/// <see cref="AgentSessionCatalog.Capped"/> by the per-agent limit — only by a source
-/// that does not hold records as far back as it was asked.
-/// </para>
-/// <para>
-/// A record with a factory per shape rather than a nullable parameter on the port, so a
-/// caller reads what it asked for and a source cannot mistake "no horizon" for "since
-/// forever".
-/// </para>
-/// <para>
-/// Either shape can also be asked for at a <see cref="Detail"/>: in full, which is what
-/// both factories answer, or <see cref="TimestampsOnly"/> — the same sessions, with only
-/// what a source knows without opening a transcript. That is a depth and not a third
-/// shape, because it changes which fields a session carries and never which sessions
-/// are in the list: a source that ignores it returns more than was asked for, which is
-/// still the right answer. See <see cref="AgentSessionDetail.Timestamps"/> for what such
-/// a reading promises, and for who must never ask for one.
+/// A factory per shape rather than a nullable parameter on the port, so a source cannot
+/// mistake "no horizon" for "since forever".
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#session-history; .devbook/domain/sessions/domain.md#reading-depth</remarks>
 public sealed record AgentSessionQuery
 {
     /// <summary>
@@ -523,49 +329,26 @@ public enum AgentSessionDetail
     /// <see cref="AgentSession.Id"/>, <see cref="AgentSession.Kind"/>,
     /// <see cref="AgentSession.State"/>, <see cref="AgentSession.StartedAt"/> and
     /// <see cref="AgentSession.LastActivityAt"/>, the same as a full reading gives them.
-    /// <para>
-    /// For a consumer that asks when and in what state — a task's linked-session
-    /// badge, a roadmap entry dated by its sessions — and would otherwise have every
-    /// transcript in the reading parsed to throw the result away. What only a
-    /// transcript states is absent rather than guessed: no branch, turn count, entry
-    /// point or work, and a past session's folder empty and its title the short id. A
-    /// source that has those fields without opening anything may still answer them.
-    /// </para>
-    /// <para>
-    /// <strong>Never the reading a record is built from.</strong> The session record
-    /// keeper and the push both build records from what they read, and a thin reading
-    /// would carry its absences to this machine's log and to every other machine's.
-    /// </para>
+    /// What only a transcript states is absent, never guessed. Never the reading a
+    /// record is built from.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#reading-depth</remarks>
     Timestamps
 }
 
 /// <summary>
-/// What a source found, what it could not read, and how much there was.
-/// <para>
-/// Two lists rather than a throw. Sessions come from two independent places on
-/// disk, and one of them being unreadable — a folder that does not exist because
-/// that agent was never installed, a permission error — is not a reason to show
-/// the reader nothing. The unreadable sources are named so the surface can say
-/// which half of the picture is missing instead of quietly presenting the other
-/// half as the whole.
-/// </para>
+/// What a source found, what it could not read, and how much there was. An unreadable
+/// source is named rather than thrown, so the surface can say which part is missing.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#session-catalog</remarks>
 /// <param name="Sessions">What the source will describe: up to
 /// <see cref="AgentSessionLimits.PerAgent"/> from each agent for
 /// <see cref="AgentSessionQuery.Newest"/>, everything at or after the horizon for
 /// <see cref="AgentSessionQuery.Since"/>.</param>
 /// <param name="Unreadable">The sources that could not be read, by name.</param>
 /// <param name="Discovered">
-/// How many sessions existed that the query asked about, before any cap — the same as
-/// the list's length for a horizon reading a source could reach. Sessions and not files: an agent can
-/// file one session twice — a live marker beside its own transcript, or a transcript
-/// under two project folders after the session's cwd changed — and both halves of
-/// this number collapse those before counting, so it does not mean one thing for
-/// live sessions and another for past ones. Carried so a capped list can say so: a
-/// surface that showed 200 of 842 without mentioning the 842 would be presenting a
-/// truncated list as the whole history, which is the one thing a capped list must
-/// not do.
+/// How many sessions the query asked about existed, before any cap, duplicates
+/// collapsed (<c>.devbook/domain/sessions/domain.session-log.invariants.md#invariant-duplicates-collapse-before-counting</c>).
 /// </param>
 public sealed record AgentSessionCatalog(
     IReadOnlyList<AgentSession> Sessions,
@@ -593,15 +376,10 @@ public sealed record AgentSessionCatalog(
     /// How many of <see cref="Sessions"/> are open in the Claude desktop app and older
     /// than a session the cap dropped — listed only because an open session is never
     /// dropped by the cap (<see cref="AgentSessionViews.IsOpen"/>). Zero for a horizon
-    /// reading, which has no cap, and for every source with no desktop record.
-    /// <para>
-    /// Carried so a capped list can still say what it holds: without it, "the 132 most
-    /// recent" would count months-old open sessions among the most recent, when the
-    /// list is the most recent hundred plus the older ones still open. The rest of
-    /// <see cref="Sessions"/> — <c>Sessions.Count - OpenBeyondCap</c> — are exactly the
-    /// most recent ones: nothing newer than any of them was left out.
-    /// </para>
+    /// reading, which has no cap, and for every source with no desktop record. The other
+    /// <c>Sessions.Count - OpenBeyondCap</c> are exactly the most recent ones.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-an-open-session-is-never-dropped-by-the-session-limit</remarks>
     public int OpenBeyondCap { get; init; }
 }
 
@@ -632,31 +410,18 @@ public interface IAgentSessionSource
 public enum AgentSessionView
 {
     /// <summary>
-    /// The ones the reading called Running or Stalled.
-    /// <para>
-    /// What that rests on is not the same for both agents, and the difference decides
-    /// which sessions this view can hold. Claude writes a file per running session, so
-    /// its live rows are evidence. Copilot leaves no liveness marker at all, so its
-    /// reader has only a timeout: a session goes Finished once its folder has been
-    /// quiet for longer than <see cref="AgentSessionStates.StaleAfter"/>, and it never
-    /// reads Stalled. A Copilot session that is genuinely running but quiet therefore
-    /// falls out of this view rather than sitting in it under the wrong word.
-    /// </para>
+    /// The ones the reading called live. A Copilot session has only a timeout behind it
+    /// (<see cref="AgentSessionStates.StaleAfter"/>), so one running but quiet falls out.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sessions/domain.md#session-view</remarks>
     Live,
 
     /// <summary>
     /// The ones the Claude desktop app has not archived — its sidebar, whether or not a
-    /// process is running for each.
-    /// <para>
-    /// A question about the desktop app's record and not about liveness, which is why
-    /// it sits beside <see cref="Live"/> rather than widening it. The desktop app ends
-    /// an idle session's process, so a session open in its sidebar reads Finished and
-    /// stays Finished here: this view admits on <see cref="AgentSession.Archived"/>
-    /// being <c>false</c> and never on <see cref="AgentSession.State"/>. A session with
-    /// no desktop record is never open, however live it is.
-    /// </para>
+    /// process is running for each: <see cref="AgentSession.Archived"/> is <c>false</c>,
+    /// whatever <see cref="AgentSession.State"/> says.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-open-admits-on-the-desktop-record-never-on-state</remarks>
     Open,
 
     /// <summary>Everything the source described, evidence or not.</summary>
@@ -664,26 +429,11 @@ public enum AgentSessionView
 }
 
 /// <summary>
-/// Choosing which rows to show. A pure function over the rows it is given, the same
-/// way <see cref="AgentSessionGroups"/> is — and the composition is view first, then
-/// grouping: a surface filters the list and groups what survived, never the other way
-/// round, so a machine with nothing live on it loses its section rather than keeping
-/// an empty one.
-/// <para>
-/// Over <see cref="SessionRow"/>s rather than sessions since the list gained rows a
-/// run alone accounts for: a view that only knew sessions would have had to be
-/// applied twice, once to each half of a list that is meant to be one.
-/// </para>
-/// <para>
-/// A separate operation rather than a fourth member of
-/// <see cref="AgentSessionGrouping"/>, and that is the part worth arguing. A
-/// <c>Live</c> grouping would sit in the same strip as Environment and Type while
-/// doing something neither of them does — every grouping carries every session, and
-/// that is a documented invariant with a test holding it up. Adding a member that
-/// dropped rows would falsify it, and would leave the reader with one control whose
-/// options sometimes rearrange the list and sometimes shorten it.
-/// </para>
+/// Choosing which rows to show: a pure function over the rows it is given, applied
+/// before <see cref="AgentSessionGroups"/>. Not a member of <see cref="AgentSessionGrouping"/>,
+/// because a grouping never removes a row.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-rows-are-narrowed-before-they-are-grouped</remarks>
 public static class AgentSessionViews
 {
     /// <summary>
@@ -720,22 +470,10 @@ public static class AgentSessionViews
     }
 
     /// <summary>
-    /// Whether the reading called this session still going.
-    /// <para>
-    /// Public deliberately, and the only place this product spells the Session Log's
-    /// invariant out in code: Running and Stalled both require liveness evidence,
-    /// and with none a session is Finished — see <c>.devbook/domain/sessions/domain.md</c>.
-    /// A second surface asking "is this one still going" asks here rather than
-    /// writing the same two-state test again and drifting from it.
-    /// </para>
-    /// <para>
-    /// The invariant is the domain's; how well a reader can honour it is the
-    /// reader's. This asks the state it was handed and nothing more, so it is only
-    /// as true as the derivation behind it — which for Copilot is a timeout rather
-    /// than evidence. <see cref="AgentSessionView.Live"/> carries that difference in
-    /// full; do not read this method's name as a promise the readers all keep.
-    /// </para>
+    /// Whether the reading called this session still going: the one place every surface
+    /// asks. Only as true as the state it was handed (see <see cref="AgentSessionView.Live"/>).
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-live-states-need-evidence-of-life</remarks>
     public static bool IsLive(AgentSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -785,26 +523,10 @@ public sealed record AgentSessionEnvironment(string Id, string Name);
 /// <summary>
 /// Narrowing a set of rows to one environment, and saying which environments there
 /// are to narrow to. A pure function over the rows it is given, like
-/// <see cref="AgentSessionViews"/> beside it, and composed the same way: narrow
-/// first, then group, so an environment left out never keeps an empty section.
-/// <para>
-/// Derived from the sessions rather than asked of a directory, and that is the part
-/// worth arguing. An environment is offered exactly when there are records behind it
-/// to narrow to; a filter option that can only ever empty the list is not something
-/// this can produce. It also means the filter's options and the grouping's sections
-/// cannot disagree — same ids, same names, same order — because they are read off
-/// the same grouping.
-/// </para>
-/// <para>
-/// Separate from <see cref="AgentSessionViews"/> rather than a third member of it.
-/// A view is a question about liveness with two answers; which machine is a
-/// question about place, with as many answers as machines have reported, and
-/// folding the two into one enum would make the pane's "Live" mean "live here" on
-/// some presses and "live anywhere" on others. Two narrowings with one guarantee
-/// each — both remove rows and neither reorders — and the surface reports what the
-/// two together left out.
-/// </para>
+/// <see cref="AgentSessionViews"/>: it removes rows, never reorders them. The options
+/// are read off the Environment grouping, so they and its sections cannot disagree.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-rows-are-narrowed-before-they-are-grouped</remarks>
 public static class AgentSessionEnvironments
 {
     /// <summary>
@@ -889,16 +611,9 @@ public enum AgentSessionGrouping
 
 /// <summary>
 /// One section of a grouped list. <c>Name</c> is null for the ungrouped case, so a
-/// caller renders sections and never has to branch on the grouping again.
-/// <para>
-/// <c>Key</c> is what made the section one section, and it is carried because the
-/// name does not always say: the environment id under Environment grouping, the
-/// kind's name under Kind grouping, null when nothing grouped. Two machines that
-/// share a name are two sections here — <see cref="AgentSessionGroups.Of"/> keys on
-/// the id for exactly that reason — and a renderer keying its sections on the
-/// heading alone would collapse them back into one, or refuse to render at all.
-/// The key travels so the renderer can key on what the grouping keyed on.
-/// </para>
+/// caller renders sections and never has to branch on the grouping again. <c>Key</c> is
+/// what made the section one section — the environment id, the kind's name, null when
+/// nothing grouped — so a renderer keys on it, never on the heading two machines can share.
 /// </summary>
 public sealed record AgentSessionGroup(string? Name, IReadOnlyList<SessionRow> Rows, string? Key = null);
 
@@ -932,18 +647,10 @@ public static class AgentSessionGroups
         Rule.Effect("sessions.session-grouping.a-rows-day-is-read-against-the-moment-the-list-was-read");
 
     /// <summary>
-    /// Sections in a stable order, each ordered most recently active first.
-    /// <para>
-    /// Group order is deliberately not by size. A list that reorders its own
-    /// sections as sessions come and go makes the reader re-find the section they
-    /// were reading, so machines sort by name and assistants sort in the order
-    /// <see cref="AgentSessionKind"/> declares them.
-    /// </para>
-    /// <para>
-    /// The moment and the zone <see cref="AgentSessionGrouping.When"/> reads come from
-    /// <paramref name="clock"/> (app-defaults ADR 0005): the system's when not given, which
-    /// suits every grouping that reads neither.
-    /// </para>
+    /// Sections in a stable order, never by size — machines by name, assistants in the
+    /// order <see cref="AgentSessionKind"/> declares — each most recently active first.
+    /// The moment and zone <see cref="AgentSessionGrouping.When"/> reads come from
+    /// <paramref name="clock"/> (app-defaults ADR 0005), the system's when not given.
     /// </summary>
     public static IReadOnlyList<AgentSessionGroup> Of(
         IReadOnlyList<SessionRow> rows,
@@ -1098,14 +805,8 @@ public static class AgentSessionGroups
     /// The same sections, with every row whose session is a scheduled task's run
     /// (<see cref="AgentSession.ScheduledTask"/>) taken out of the section it was in and
     /// put in one trailing <see cref="Scheduled"/> section, most recently active first.
-    /// <para>
-    /// A step after the grouping rather than a grouping of its own, because it applies
-    /// under every grouping: the routine runs are a crowd a reader steps over whichever
-    /// way the list is carved, and on the machine this was built against they were 99 of
-    /// 132 open sessions. It moves rows and never drops one, so every row is still in
-    /// exactly one section; a section the move left empty is dropped, as no grouping
-    /// answers an empty one. With nothing scheduled the sections come back as they were.
-    /// </para>
+    /// A step after the grouping, so it applies under every grouping. It moves rows and
+    /// never drops one; a section left empty is dropped.
     /// </summary>
     public static IReadOnlyList<AgentSessionGroup> ScheduledApart(IReadOnlyList<AgentSessionGroup> sections)
     {
@@ -1137,14 +838,9 @@ public static class AgentSessionGroups
     /// The same sections, with every loop session — a row whose title reads
     /// <see cref="SessionPurpose.Agent"/> — taken out of the section it was in and put in
     /// one leading <see cref="Agents"/> section, in the order the sections held them
-    /// (local ADR 0051 §6: an Agents section always leads the Sessions list).
-    /// <para>
-    /// A step after the grouping and after <see cref="ScheduledApart"/>, for the reason
-    /// that one is: it applies under every grouping. It moves rows and never drops one; a
-    /// section the move left empty is dropped, and a section it took nothing from is the
-    /// same instance, so a surface that tells the Scheduled section by reference still
-    /// can. With no loop session the sections come back as they were.
-    /// </para>
+    /// (local ADR 0051 §6). A step after <see cref="ScheduledApart"/>; it moves rows and
+    /// never drops one. A section it took nothing from is the same instance, so a surface
+    /// that tells the Scheduled section by reference still can.
     /// </summary>
     public static IReadOnlyList<AgentSessionGroup> AgentsFirst(IReadOnlyList<AgentSessionGroup> sections)
     {

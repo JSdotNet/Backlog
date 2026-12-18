@@ -34,29 +34,12 @@ public sealed class DomainDevbookStore : IDisposable
     private static readonly Regex Heading = new("^(#{1,6})[ \\t]+(.+?)\\s*$", RegexOptions.Compiled);
     private static readonly Regex DevbookLink = new("\\.(?:domain|arc42|backlog|tech|design)/[^\\s)`>,]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     /// <summary>
-    /// The order a bounded context's files read in, by kind — the order
-    /// <c>devbook-domain.md</c> gives: "reading order comes from this convention,
-    /// not from a metadata field and not from filenames".
-    ///
-    /// <para><c>context.md</c> is first because it is the context's root document
-    /// (it declares <c>index: root</c>); then <c>domain.md</c>, <c>actors.md</c>,
-    /// <c>features.md</c> or <c>skills.md</c> — a context takes one of the two, so
-    /// their relative order never shows — <c>requirements.md</c>,
-    /// <c>model.md</c> and <c>dependencies.md</c>, and after all of them the
-    /// additional pages the convention does not name — a legacy <c>flow.md</c>
-    /// among them, since devbook contract 37 retired it. A legacy
-    /// <c>index.md</c>, which some contexts used as their root before contract 11,
-    /// reads straight after the model narrative, where it always has, and a
-    /// contract-16 <c>invariants.md</c> after the requirements, where it did.</para>
-    ///
-    /// <para>A split file reads directly after the file it is named after, and in
-    /// that file's place when the file itself is gone — which ranking by kind gives
-    /// for free, because a split file is the same kind as its base. An invariants
-    /// subpage reads directly after its domain page — <c>domain.md</c>,
-    /// <c>domain.invariants.md</c>, <c>domain.order.md</c>,
-    /// <c>domain.order.invariants.md</c> — which <see cref="InReadingOrder"/>
-    /// arranges, because the subpage is not its page's kind.</para>
+    /// The order a bounded context's files read in, by kind, as <c>devbook-domain.md</c>
+    /// gives it, legacy files included. A split file is its base's
+    /// kind, so it reads after its base; an invariants subpage is placed after its domain
+    /// page by <see cref="InReadingOrder"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-the-menu-lists-the-files-in-reading-order</remarks>
     private static readonly DomainDevbookDocumentKind[] ContextReadingOrder =
     [
         DomainDevbookDocumentKind.Context,
@@ -164,21 +147,10 @@ public sealed class DomainDevbookStore : IDisposable
     }
 
     /// <summary>
-    /// Builds the bounded contexts from the generated <c>_meta/index.json</c>:
-    /// the slug, the display name, and the status of each come from the index,
-    /// and the documents inside one are not read until that context is opened.
-    /// <para>
-    /// This is the whole point of the index. <c>.domain</c> is over seventy
-    /// Markdown files, and the panel draws a row of context tabs and the context
-    /// map before the reader has chosen any of them. The directory scan below
-    /// parsed all seventy to answer a question the index already answers.
-    /// </para>
-    /// <para>
-    /// A context whose root document has been edited since the index was written
-    /// is read for its own name and status, so an edit made between refreshes is
-    /// never shown stale. That is one file per context at worst, and only for the
-    /// ones actually touched.
-    /// </para>
+    /// Builds the bounded contexts from the generated <c>_meta/index.json</c>: slug, name and
+    /// status from the index, the documents not read until the context is opened. A context
+    /// whose root document changed since the index was written is read for its own name and
+    /// status, so an edit is never shown stale.
     /// </summary>
     private IReadOnlyList<DomainDevbookContext> ReadContextsFromIndex(DevbookIndexDocument index, string root)
     {
@@ -255,18 +227,9 @@ public sealed class DomainDevbookStore : IDisposable
         ?? documents.FirstOrDefault();
 
     /// <summary>
-    /// The <c>bounded-context</c> chapter in <c>context-map.md</c> that stands for
-    /// this context, or nothing.
-    ///
-    /// <para>First the chapter whose <c>related</c> names this context's
-    /// <c>context.md</c> — the pairing the rule itself checks ("where the chapter's
-    /// <c>related</c> names that <c>context.md</c>, the two must agree"). Failing
-    /// that, the chapter whose heading slugs to the context folder's name: the
-    /// convention names the folder after the context and heads the chapter with the
-    /// context's name, so <c>## Order Management</c> is <c>order-management/</c>
-    /// even in a map that forgot the reference. Only <c>bounded-context</c>
-    /// chapters are candidates either way; the map's structural sections carry no
-    /// block and name no single context.</para>
+    /// The <c>bounded-context</c> chapter in <c>context-map.md</c> that stands for this
+    /// context, or nothing: the one whose <c>related</c> names this <c>context.md</c>, else
+    /// the one whose heading slugs to the context folder's name.
     /// </summary>
     internal static DomainDevbookSection? MapChapterFor(DomainDevbookDocument contextMap, string slug)
     {
@@ -307,15 +270,9 @@ public sealed class DomainDevbookStore : IDisposable
             file => Path.GetFileName(file))];
 
     /// <summary>
-    /// A context's files in the convention's reading order — see
-    /// <see cref="ContextReadingOrder"/>. Kind first; then the base file ahead of
-    /// its split files; then filename, which orders the split files among their
-    /// siblings and the additional pages among theirs.
-    /// <para>Applied to the index's outline as well as to the scan. The outline is
-    /// written by a generator that can lag the convention, and the convention is
-    /// what says where a file reads, so the two routes into a context agree with
-    /// each other and with the rule rather than with whichever generator last
-    /// ran.</para>
+    /// A context's files in the convention's reading order (<see cref="ContextReadingOrder"/>):
+    /// kind, then the base file ahead of its splits, then filename. Applied to the index's
+    /// outline too, since its generator can lag the convention.
     /// </summary>
     internal static IEnumerable<T> InReadingOrder<T>(IEnumerable<T> files, Func<T, string> fileName) =>
         files
@@ -538,15 +495,9 @@ public sealed class DomainDevbookStore : IDisposable
 
 
     /// <summary>
-    /// The <c>mermaid</c> fences in a run of lines, as diagrams.
-    /// <para>
-    /// Fences are read by CommonMark's rule — <see cref="MarkdownFence"/> — and a
-    /// whole fence is stepped over at once, so a <c>mermaid</c> sample quoted
-    /// inside a devbook <c>annotation</c> note is part of the note and never a
-    /// diagram of the context. The old reader matched <c>```lang</c> exactly and
-    /// closed at any line starting with three backticks, so a note opened with
-    /// four was not a fence to it at all and the sample inside it was.
-    /// </para>
+    /// The <c>mermaid</c> fences in a run of lines, as diagrams. Fences are read by
+    /// CommonMark's rule (<see cref="MarkdownFence"/>) and stepped over whole, so a sample
+    /// quoted inside an <c>annotation</c> note is never a diagram of the context.
     /// </summary>
     private static void CollectDiagrams(IReadOnlyList<string> lines, string title, ICollection<DomainDevbookDiagram> diagrams)
     {
@@ -611,27 +562,11 @@ public sealed class DomainDevbookStore : IDisposable
     private static string Status(IReadOnlyDictionary<string, string> metadata) => metadata.TryGetValue("status", out var status) && !string.IsNullOrWhiteSpace(status) ? status.Trim().ToLowerInvariant() : "none";
 
     /// <summary>
-    /// What a <c>.domain</c> file is, read off its name. Internal rather than
-    /// private because the Devbook menu asks the same question of the same
-    /// filenames — a tree row is a file, and the mark it carries has to be the one
-    /// the panel would draw for that file. Two copies of this list would be two
-    /// answers the moment either gained a filename.
-    /// <para><c>context-map.md</c> is here even though the loader passes its kind
-    /// in directly: the map is a file like any other to a caller holding only a
-    /// name, and leaving it out made this mapping right for all but one.</para>
-    /// <para>Contract 19's files, each by its name; an invariants subpage
-    /// (<c>domain.invariants.md</c>, <c>domain.order.invariants.md</c>) as
-    /// <see cref="DomainDevbookDocumentKind.Invariants"/>, the exception its name
-    /// spells out; contract 16's <c>invariants.md</c> and
-    /// <c>invariants.&lt;name&gt;.md</c> the same, since they still validate until
-    /// they are moved; a split file
-    /// (<c>domain.order.md</c>) as the file it is named after, because it
-    /// "carries the type of the file it came from"; and every other file as an
-    /// additional page, whose type is its own filename. <c>naming.md</c> used to
-    /// be a kind of its own — this repository's glossary page — and is now one of
-    /// those pages like any other. <c>index.md</c> stays
-    /// <see cref="DomainDevbookDocumentKind.Other"/>: a pre-contract-11 root, read
-    /// but not claimed to be a page the context chose to add.</para>
+    /// What a <c>.domain</c> file is, read off its name; internal so the Devbook menu marks a
+    /// row as the panel would. An invariants subpage is
+    /// <see cref="DomainDevbookDocumentKind.Invariants"/>, a split file its base's kind, a
+    /// pre-contract-11 <c>index.md</c> <see cref="DomainDevbookDocumentKind.Other"/>, and any
+    /// other unnamed file an additional page.
     /// </summary>
     internal static DomainDevbookDocumentKind KindFromFile(string file) => Path.GetFileName(file).ToLowerInvariant() switch
     {
@@ -705,14 +640,10 @@ public sealed class DomainDevbookStore : IDisposable
     private static string Slug(string heading) => DevbookHeadingDocument.Slug(heading);
 }
 
-/// <param name="CanEdit">Whether this view's documents may be written to. False
-/// when the folder resolved to a branch snapshot, and the panel then leaves out
-/// the status selectors, the editor and the launchers rather than offering
-/// changes the next fetch would discard.</param>
-/// <param name="RepositoryArchived">Whether the repository this view belongs to
-/// is archived (local ADR 0029 §4). The panel then takes no new remark, which
-/// <paramref name="CanEdit"/> alone does not decide: a branch snapshot of an
-/// active repository still takes remarks.</param>
+/// <param name="CanEdit">Whether this view's documents may be written to; false for a
+/// branch snapshot, where the panel offers no status selectors, editor or launchers.</param>
+/// <param name="RepositoryArchived">Whether the repository is archived (local ADR 0029 §4):
+/// the panel then takes no new remark, which <paramref name="CanEdit"/> does not decide.</param>
 /// <param name="Branch">The branch this view was read from, as the remark store
 /// keys it: the name for a named-branch snapshot, null for a clone or the default
 /// branch (<see cref="DevbookFolderLocation.Branch"/>).</param>

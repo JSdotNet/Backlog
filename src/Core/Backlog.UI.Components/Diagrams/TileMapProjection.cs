@@ -92,20 +92,13 @@ public static class TileMapProjection
     }
 
     /// <summary>
-    /// The pills for the out-of-view points, by id — every one of them: a numbered mark
-    /// that is not a pin is always a pill. Each starts where the ray from the free part's
-    /// centre towards its point crosses the free part drawn <paramref name="inset"/> inside
-    /// (less, when the free part is smaller than that), and the pills are then spread so no
-    /// two are closer than <paramref name="spacing"/> — a press target apart, so each can be
-    /// picked — keeping the order their points lie in.
+    /// The pills for every out-of-view point, by id. Each starts where the ray from the free
+    /// part's centre towards its point crosses the free part <paramref name="inset"/> inside,
+    /// then the pills spread, in order, at least <paramref name="spacing"/> apart.
     /// <para>
-    /// They spread along the whole edge, round the corners: a run too long for one edge
-    /// carries on along the next. Around the edge they are kept a spacing times √2 apart,
-    /// so two either side of a corner are still a spacing apart in a straight line. A free
-    /// part narrower than a spacing either way — the short map of the narrow layout — has no
-    /// room for pills on two facing edges, so they line up along its long middle instead.
-    /// More pills than the edge holds are spaced evenly and overlap; there is nowhere else
-    /// on the map to put them, and the list reaches every one.
+    /// They spread round corners, kept spacing × √2 apart along the edge. A free part
+    /// narrower than a spacing lines them up along its long middle; more than the edge
+    /// holds are spaced evenly and overlap, since the list reaches every one.
     /// </para>
     /// </summary>
     public static IReadOnlyDictionary<string, TileMapEdgePlacement> PlacePills(

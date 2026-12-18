@@ -5,13 +5,9 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <summary>
 /// An impediment edit asked for on the phone, as an outbox entry: the <c>impediment-edit</c>
 /// document <see cref="Goals.GoalsViewProjection"/> builds, pushed to
-/// <c>POST /api/sync/tasks</c> beside the tasks (local ADR 0035 §8). A desktop applies it on
-/// its next pull and retires it.
-/// <para>
-/// The same queue, order, backoff and waiting marker as a task, and the same wire: only the
-/// token differs, so a queued edit is told from a queued task. No idempotency key is needed:
-/// a retry sends the same document under the same id, and the replica keeps one.
-/// </para>
+/// <c>POST /api/sync/tasks</c> beside the tasks (local ADR 0035 §8). The same wire as a task,
+/// only the token differs; a retry sends the same document under the same id, so no
+/// idempotency key is needed.
 /// </summary>
 public sealed class ImpedimentEditOutboxKind(CloudSyncClient sync) : IOutboxKind
 {

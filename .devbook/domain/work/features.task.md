@@ -256,7 +256,7 @@ step by step. The phone adds, ticks and moves tasks; the rest stays on the deskt
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.task.md#refinement-and-prioritization]
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#manual-ordering]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#manual-ordering, .devbook/domain/work/requirements.task.md#task-dependencies]
 ```
 
 Record that a task waits on other tasks, so prompts or tasks meant
@@ -264,6 +264,10 @@ to be worked in order say so. A task can wait on several others.
 
 This differs from manual ordering. Ordering is the sequence a person
 arranged the backlog in; a dependency is a constraint that holds in any list order.
+
+A person picks what a task waits on from a list, links two rows of the task list, or
+makes a follow-up from the open entry. [The requirements](requirements.task.md#task-dependencies)
+say what each offers.
 
 ### Readiness and chain order
 
@@ -381,7 +385,8 @@ Connect a GitHub repository or a spec-manager product, and every open item in it
 appears on the Tasks list as a [Linked Task](domain.md#linked-task), with no triage or
 copying. Each sync keeps the title, status and assignee in step with the source on
 [its requirements'](requirements.task.md#linked-tasks) terms, and leaves the person's
-own priority, My Day, area, steps and notes alone. A source badge opens the item at
+own priority, My Day, area, steps and notes alone. It also passes on blocks,
+waits and devbook references. A source badge opens the item at
 the source, and a [plan label](domain.md#source-label) files the task under that
 plan. Settings → Connectors holds each [Connected Target](domain.md#connected-target)'s
 settings: the repository its unfiled tasks land in, its status map, the first sync's

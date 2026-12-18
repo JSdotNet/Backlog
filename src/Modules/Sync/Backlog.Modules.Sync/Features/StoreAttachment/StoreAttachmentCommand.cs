@@ -28,24 +28,13 @@ public sealed record StoreAttachmentCommand(
 public sealed record StoreAttachmentOutcome(StoredAttachment Attachment, bool Created);
 
 /// <summary>
-/// Streams the bytes into the store, and makes them the attachment only once
-/// they are known to be what the upload said they were (local ADR 0014).
-/// <para>
-/// <b>A repeat is answered before a byte is read.</b> A phone that timed out
-/// waiting for its 201 sends the same file again under the same id; the digest
-/// it declares is enough to tell a repeat from a different file, so the stored
-/// one is answered as it stands and nothing is written. A different digest under
-/// a used id is a conflict rather than an overwrite, because a capture may
+/// Streams the bytes into the store, and makes them the attachment only once they fit the size cap
+/// and hash to the declared digest. A repeat under the same id and digest is answered as stored before a byte is read; a
+/// different digest under a used id is a conflict rather than an overwrite, because a capture may
 /// already name the first file.
-/// </para>
-/// <para>
-/// <b>Bytes are staged, then committed.</b> The digest is only known once the
-/// last byte is in, so the store holds them unseen until the size and hash have
-/// been checked. An upload that runs past the cap or does not hash to its
-/// declared digest is dropped uncommitted, and leaves nothing a download could
-/// return.
-/// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/domain.invariants.md#invariant-stored-bytes-match-their-digest</remarks>
+/// <remarks>Decision: local ADR 0014 §The transport</remarks>
 public sealed class StoreAttachmentCommandHandler(IAttachmentStore store)
     : ICommandHandler<StoreAttachmentCommand, Result<StoreAttachmentOutcome>>
 {

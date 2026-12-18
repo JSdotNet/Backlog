@@ -34,17 +34,12 @@ public sealed record DevbookProposalRow(string Name, string? Fingerprint, Devboo
 }
 
 /// <summary>
-/// The person's decisions on a repository's change proposals — Approve and Accept
-/// in the devbook view, which local ADR 0058 §7 moved off MCP.
-/// <para>
-/// A decision goes through <see cref="DevbookProposalDecision"/>, the use case the
-/// retired <c>devbook_approve</c> and <c>devbook_accept</c> tools ran, stamped
-/// with <see cref="DevbookLocalAuthor.Name"/>: a click in the app is the person's.
-/// It is taken at the fingerprint the change has at the click, which the caller
-/// reads again (<see cref="DevbookChangeFolders.Fingerprint"/>), never the one the
-/// row was drawn with.
-/// </para>
+/// The person's decisions on a repository's change proposals, Approve and Accept in the
+/// devbook view (local ADR 0058 §7), through <see cref="DevbookProposalDecision"/> stamped
+/// with <see cref="DevbookLocalAuthor.Name"/>, at the fingerprint the change has at the
+/// click (<see cref="DevbookChangeFolders.Fingerprint"/>), never the one the row was drawn with.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-proposals-are-decided-in-the-proposals-tab</remarks>
 public static class DevbookProposals
 {
     /// <summary>The rows for the changes <see cref="DevbookChangeFolders.Read"/>

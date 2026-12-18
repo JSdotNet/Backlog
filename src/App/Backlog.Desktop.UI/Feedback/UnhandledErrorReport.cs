@@ -5,16 +5,10 @@ using System.Globalization;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// Writes an unhandled exception up as the draft of a bug report.
-/// <para>
-/// Separate from the error screen that shows it because the text is the part
-/// worth pinning: whoever reads the filed issue was not at the machine, and the
-/// exception's own text is the only evidence that reaches them. The reader still
-/// sees the draft before it is sent — the dialog opens with it, nothing is
-/// filed on their behalf — so the details also leave a line for what they were
-/// doing, which is the one thing the exception cannot say.
-/// </para>
+/// Writes an unhandled exception up as the draft of a bug report the reader still edits
+/// before anything is filed; the details leave a line for what they were doing.
 /// </summary>
+/// <remarks>Separate from the error screen so the text, the only evidence the issue's reader gets, can be tested.</remarks>
 internal static class UnhandledErrorReport
 {
     /// <summary>The dialog's own title limit, restated so a prefilled title never

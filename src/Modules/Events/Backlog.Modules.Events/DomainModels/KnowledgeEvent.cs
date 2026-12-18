@@ -5,17 +5,14 @@ using JSdotNet.Domain.Entities;
 namespace Backlog.Modules.Events.DomainModels;
 
 /// <summary>
-/// One edition of something the person attends to learn: a conference, a meetup, a webinar, a
-/// workshop (<c>.devbook/domain/events/domain.md#knowledge-event</c>, local ADR 0050). The
-/// consistency boundary for its decision and its harvest.
-/// <para>
-/// Its rules are <c>.devbook/domain/events/domain.invariants.md#knowledge-event</c>, each with a
-/// unit test in <c>Backlog.Modules.Events.UnitTests</c>. Each is a named rule in
-/// <see cref="KnowledgeEventRules"/> or on the value object that holds it, and every mutator
-/// returns a <see cref="Result"/>: a refused change comes back as an <see cref="Error"/> whose
-/// code is the rule id, never as an exception (local ADR 0079).
-/// </para>
+/// One edition of something the person attends to learn; the consistency boundary for its decision
+/// and its harvest. Every mutator returns a <see cref="Result"/>: a refusal is an <see cref="Error"/>
+/// whose code is the <see cref="KnowledgeEventRules"/> rule id, never an exception (local ADR 0079).
 /// </summary>
+/// <remarks>
+/// Term: .devbook/domain/events/domain.md#knowledge-event
+/// Invariant: .devbook/domain/events/domain.invariants.md#knowledge-event
+/// </remarks>
 public sealed class KnowledgeEvent : AggregateRoot<Guid>
 {
     private readonly List<KeyDate> _keyDates;
@@ -174,15 +171,10 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     /// <summary>
     /// Records what geocoding answered for <paramref name="address"/>: Placed with its
     /// <paramref name="point"/>, Address not found, or Not looked up yet when no answer came back
-    /// (local ADR 0061 §5). An answer for an address the event no longer holds — changed, cleared,
-    /// or gone online while the lookup ran — is ignored, so a point never lands on another
-    /// address (<see cref="KnowledgeEventRules.LookupLandsOnItsAddress"/>); that is a success that
-    /// changes nothing. So is an answer that would move the lookup back
-    /// (<see cref="KnowledgeEventRules.LookupNeverMovesBack"/>): ADR 0061 §5 lets Placed leave only
-    /// by the address changing, and Address not found only by a match, so a late answer that did
-    /// not place a Placed address, or one that got nothing back for an address not found, keeps
-    /// what the event holds. Refused for a point on an answer that is not Placed or a Placed
-    /// answer without one (<see cref="Place.PointWhenPlaced"/>).
+    /// (local ADR 0061 §5). An answer for an address the event does not hold any more
+    /// (<see cref="KnowledgeEventRules.LookupLandsOnItsAddress"/>) or one that would move the lookup
+    /// back (<see cref="KnowledgeEventRules.LookupNeverMovesBack"/>) succeeds and changes nothing.
+    /// Refused when the point disagrees with the answer (<see cref="Place.PointWhenPlaced"/>).
     /// </summary>
     public Result RecordLookup(Address address, AddressLookup lookup, MapPoint? point)
     {
@@ -403,7 +395,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     /// <summary>
     /// Points a link at another note, in the same place in the list: how a Brain note that
     /// moved is linked again. A replacement the event already links is kept once
-    /// (<see cref="KnowledgeEventRules.NoteOrTaskLinkedOnce"/>), so the old link just goes.
+    /// (<see cref="KnowledgeEventRules.NoteOrTaskLinkedOnce"/>), so the replaced link just goes.
     /// Refused when the event does not link <paramref name="linked"/>
     /// (<see cref="KnowledgeEventRules.OnlyALinkedNoteIsReplaced"/>).
     /// </summary>

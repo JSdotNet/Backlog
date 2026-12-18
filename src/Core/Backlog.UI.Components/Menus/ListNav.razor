@@ -384,8 +384,8 @@
         _focusRename = EditingId is not null;
     }
 
-    /// <summary>Drops the reference of every row the parameters no longer
-    /// name. The rows that remain are re-captured by the render that follows,
+    /// <summary>Drops the reference of every row the parameters do not
+    /// name now. The rows that remain are re-captured by the render that follows,
     /// so nothing the focus needs is lost.</summary>
     private void PruneRows()
     {
@@ -429,7 +429,7 @@
         }
         catch (JSException)
         {
-            // The row this reference pointed at is no longer in the document.
+            // The row this reference pointed at has left the document.
         }
         catch (JSDisconnectedException)
         {

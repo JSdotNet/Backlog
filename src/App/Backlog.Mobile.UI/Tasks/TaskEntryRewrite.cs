@@ -9,21 +9,11 @@ namespace Backlog.Mobile.UI.Tasks;
 /// The phone's three edits to a task, each made the way the desktop makes it: by
 /// rewriting the task's entry text with the same <see cref="EntryTextParser"/>
 /// rewrite the desktop's control uses, and reading the fields back off the
-/// rewritten text.
-/// <para>
-/// The text is the task's source of truth on the desktop — its next save parses
-/// the text and syncs the fields from it — so an edit that changed a field and
-/// left the text saying otherwise would be undone there. Steps live in
-/// <see cref="TaskPayload.ContentMd"/>, which is why a step tick rewrites the
-/// body, and the sub-item list follows the parsed text by position, as the
-/// desktop's save does.
-/// </para>
-/// <para>
-/// Pure: no clock, no store. Each method answers with the edited document, or
-/// null when the edit changes nothing — a task already done, a step already in
-/// the state asked for — so nothing is queued for it.
-/// </para>
+/// rewritten text. Pure: each method answers the edited document, or null when the edit
+/// changes nothing, so nothing is queued.
 /// </summary>
+/// <remarks>The desktop's next save parses the text and syncs the fields from it, so a field
+/// changed without the text would be undone there. Decision: local ADR 0002</remarks>
 public static class TaskEntryRewrite
 {
     private const string Done = "done";
@@ -92,16 +82,10 @@ public static class TaskEntryRewrite
 
     /// <summary>
     /// Picks the task for the day after <paramref name="today"/>, taking it out of
-    /// today's My Day.
-    /// <para>
-    /// The move drops the task's agenda time, on the domain's rule
-    /// (<c>.devbook/domain/work/domain.task.md#agenda-time</c>): the rewrite takes
-    /// <c>at:</c> and <c>for:</c> off the text with the old date, and the
-    /// document's two fields are cleared beside it. Both are needed because a
-    /// synced task is rebuilt from the incoming document, so the rule never
-    /// fires on the replica or the desktop — the document has to say so itself.
-    /// </para>
+    /// today's My Day, dropping its agenda time from both the text and the document's fields.
     /// </summary>
+    /// <remarks>Both, because a synced task is rebuilt from the incoming document and the rule
+    /// never fires on the desktop. Term: .devbook/domain/work/domain.task.md#agenda-time</remarks>
     public static TaskPayload? MoveToTomorrow(TaskPayload task, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(task);

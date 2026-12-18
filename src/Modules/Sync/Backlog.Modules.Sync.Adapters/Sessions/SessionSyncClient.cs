@@ -6,33 +6,12 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 
 /// <summary>
-/// The two directions of session replication, as this device calls them: push a
-/// batch of this machine's records, pull the owner's session feed from a cursor.
-/// <para>
-/// The same shape as <see cref="TaskSyncClient"/>, deliberately and to the
-/// letter — same typed <see cref="HttpClient"/>, same escape of the cursor, same
-/// mapping of an answer onto a <see cref="Result{TValue}"/> through
-/// <see cref="SyncHttp"/>. Two transports over one service that answered
-/// failures differently would leave a screen branching on a code one half of the
-/// exchange never produces, and the half that drifted would be the one nobody
-/// was reading at the time.
-/// </para>
-/// <para>
-/// Transport and nothing else. What may leave the machine is
-/// the Sessions adapters' <c>SessionRecordMapping</c>, how far this device got is
-/// <see cref="ISessionSyncStateStore"/>, and what arrives is kept by
-/// the Sessions adapters behind <see cref="Backlog.Modules.Sync.Abstractions.Services.ISessionReplication"/>. Kept apart because the sanitization
-/// boundary is the part worth asserting without a socket, and folding it in here
-/// would put .devbook/arc42/adr/0005 §Session records' whitelist behind an HTTP fixture.
-/// </para>
-/// <para>
-/// Neither call names a machine. The service stamps the machine id from this
-/// device's own token (.devbook/arc42/adr/0005 §Identity), so there is no field a caller
-/// could set that would write a record attributed to another box — which is what
-/// makes "a caller may only write records stamped with its own machine id" hold
-/// by construction rather than by a check somebody could delete.
-/// </para>
+/// The two directions of session replication, as this device calls them: push a batch of this
+/// machine's records, pull the owner's session feed from a cursor. Transport only, answering failures
+/// through <see cref="SyncHttp"/> as <see cref="TaskSyncClient"/> does. Neither call names a machine:
+/// the service stamps it from this device's token.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Session records</remarks>
 public sealed class SessionSyncClient
 {
     /// <summary>What a pull asks for when the caller does not say — the same
@@ -54,20 +33,12 @@ public sealed class SessionSyncClient
     /// <summary>
     /// Appends a batch of this machine's session records to the owner's replica.
     /// <para>
-    /// Safe to send twice with no idempotency key — for a different reason than
-    /// the task push has none. A task push is idempotent because the replica upserts whole
-    /// documents under last-write-wins; a session push is idempotent because the
-    /// document key is derived from the machine id, the agent and the session id,
-    /// so the same record sent twice lands on the same document rather than
-    /// beside it. Session records are single-writer and have no lost-edit failure
-    /// mode at all (.devbook/arc42/adr/0005 §Session records), so there is nothing a
-    /// second send could discard.
-    /// </para>
-    /// <para>
-    /// The pipeline still does not send it twice: the registration gives every
-    /// replication push one long attempt and no retry, on the task push's terms.
+    /// Safe to send twice with no idempotency key: the document key is derived from the
+    /// machine, the agent and the session id, so the same record lands on the same document.
+    /// The pipeline still sends it once, with one long attempt and no retry.
     /// </para>
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sync/domain.md#session-record-key</remarks>
     public async Task<Result<PushSessionsResponse>> PushAsync(
         IReadOnlyList<SessionRecord> records,
         CancellationToken cancellationToken = default)

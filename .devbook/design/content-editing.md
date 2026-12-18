@@ -141,6 +141,39 @@ related: [".devbook/design/content-editing.md#paste-behavior", ".devbook/design/
 
 Anything not in these tables falls under `#unsupported-syntax-preservation`.
 
+### References in a Devbook Chapter
+
+```meta
+related: [".devbook/design/content-editing.md#inline-constructs", ".devbook/design/component-libraries.md#c4-workspaces", ".devbook/domain/devbook/requirements.md#requirement-a-screenshot-that-cannot-be-drawn-says-why"]
+```
+
+A devbook chapter names other chapters in its prose. The read view of a chapter MUST
+draw those references by this table. Any other body keeps `#inline-constructs`, except that
+a task's body also draws a journey's screenshot.
+
+| Written as | Points at | Drawn as |
+|---|---|---|
+| Code span | A chapter by its full path, such as `.devbook/domain/sessions/domain.md` | A reference the reader can follow |
+| Code span | Anything else, a relative path included | Code |
+| Link | A chapter, resolved against the chapter it is written in | A reference the reader can follow |
+| Link | An address with a scheme | The link or text `#inline-constructs` draws |
+| Link | A relative path that reaches no chapter | Its words as plain text |
+| Image | A C4 view the model holds (`c4:`), in an `arc42/` chapter | The view |
+| Image | A journey's screenshot (`scenario:`, or `shot:` in the journey's own file) | The screenshot, or [why it cannot be drawn](../domain/devbook/requirements.md#requirement-a-screenshot-that-cannot-be-drawn-says-why) |
+| Image | Any other address with a scheme | What it draws outside a chapter |
+| Image | A relative path | Its alt text |
+
+- **Words:** a link keeps the author's own words. A code span, and a link whose words
+  are its path, reads as the chapter's name with the path as its tooltip. Where the host
+  offers no way to follow such a reference, it shows the path, because it has no tooltip.
+- **Code spans:** a span is more often a command or a type name than a path, so only the
+  full form counts.
+- **Relative images:** the app serves no files from a devbook folder, so the picture would
+  only show as broken. It still shows where the Markdown is read on GitHub or in a checkout.
+- **An image is never a reference,** even when it points at a chapter.
+
+Review surface: storybook → *References*.
+
 ## Task Structure
 
 ```meta

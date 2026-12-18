@@ -16,30 +16,12 @@ namespace Backlog.Modules.Sync.Features.EditCapture;
 public sealed record EditCaptureCommand(OwnerScope Scope, Guid Id, string Title, string? BodyMd);
 
 /// <summary>
-/// Replaces the title and body of a live capture document and nothing else.
-/// <para>
-/// The id, the capture's time, its source, its tags and person, and the files it
-/// names are what the capture said when it was made, and they stay as they are:
-/// an edit carries no attachment change, because a capture's files never change
-/// after it was posted.
-/// </para>
-/// <para>
-/// <b>The service stamps the new version.</b> The replica orders versions by
-/// their stamp (<see cref="TaskChangePrecedence"/>), and a phone's clock has no
-/// say in that, so the edit is stamped with this service's time — or one tick
-/// after the held version when that time is not later, since an edit stamped at
-/// or before the held version would be refused as stale.
-/// </para>
-/// <para>
-/// <b>Only a waiting capture can be edited.</b> A capture the desktop already
-/// decided is tombstoned, and the answer is the one acknowledging it gives —
-/// not found — so the phone hears "already dealt with" either way. The same
-/// answer covers an id that is not a capture or belongs to another owner, for
-/// the reason <c>AcknowledgeInboxItemCommandHandler</c> gives. A desktop
-/// tombstone that lands between the read and the write wins (a capture's
-/// tombstone is final on the replica), so a refused write is answered the same.
-/// </para>
+/// Replaces the title and body of a waiting capture and nothing else. When this service's time is
+/// not later than the held stamp, the edit is stamped one tick after it, since
+/// <see cref="TaskChangePrecedence"/> would refuse it as stale otherwise. Anything but a waiting
+/// capture of this owner answers not found, one tombstoned between the read and the write included.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/domain.invariants.md#invariant-an-edit-changes-only-a-waiting-captures-title-and-body</remarks>
 public sealed class EditCaptureCommandHandler(ITaskReplica replica, TimeProvider clock)
     : ICommandHandler<EditCaptureCommand, Result<InboxItem>>
 {

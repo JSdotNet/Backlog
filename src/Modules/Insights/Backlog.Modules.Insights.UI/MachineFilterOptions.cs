@@ -8,7 +8,7 @@ namespace Backlog.Modules.Insights.UI;
 /// </summary>
 /// <remarks>
 /// The value is the machine's id and the label its name: a filter whose value was the
-/// name would merge two machines that share one, or split one that was renamed. Two
+/// name would merge two machines that share one, or split one whose name changes. Two
 /// options under one name cannot be told apart in a list, though, so a name shared
 /// (ignoring case) says which is which: this device, which the registry puts first,
 /// says so, and every other carries the first eight characters of its id.

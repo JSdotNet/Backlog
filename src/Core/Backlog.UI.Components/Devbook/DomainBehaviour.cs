@@ -80,7 +80,7 @@ public static class DomainBehaviourWords
     /// <summary>A run's date with its year: <c>8 Dec 2026</c>.</summary>
     public static string LongDate(DateTimeOffset at) => at.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
-    /// <summary>Why a stale journey's run no longer proves its page: the page's
+    /// <summary>Why a stale journey's run does not prove its page as it reads now: the page's
     /// signature and the one the run proved, or that the run recorded none. The
     /// journey's own page and the Behaviour view say it in the same words.</summary>
     public static string StaleReason(string? pageSignature, string? runSignature) =>

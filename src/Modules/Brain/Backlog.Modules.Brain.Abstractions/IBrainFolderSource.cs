@@ -1,21 +1,9 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// The Brain as the Devbook pane reads it (local ADR 0026): one local folder,
-/// resolved under <see cref="BrainConventions.FolderKey"/> for the unscoped
-/// question, with the areas its <c>CONVENTIONS.md</c> declares and the top folders
-/// that hold a note (<see cref="BrainConventions"/>).
-///
-/// <para>The Brain's own port, apart from Devbook's (local ADR 0040): the adapter
-/// that answers it also answers the devbook source Devbook publishes for one
-/// devbook beside the repositories' (<c>IDevbookPersonalSource</c>), which is
-/// where resolving a folder and listing it for the pane live. This port keeps
-/// what only the Brain knows: its root, its areas and its conflict copies.</para>
-///
-/// <para><see cref="Changed"/> is raised when the Brain setting moves and after
-/// the Brain's database was rebuilt, so an open pane reloads without a
-/// restart.</para>
-/// </summary>
+/// <summary>The Brain as the Devbook pane reads it: its root, its areas (<see cref="BrainConventions"/>) and its conflict copies, under
+/// <see cref="BrainConventions.FolderKey"/>. <see cref="Changed"/> is raised when the Brain setting moves and after the Brain's database was rebuilt.</summary>
+/// <remarks>The Brain's own port, apart from Devbook's (local ADR 0040); its adapter also answers <c>IDevbookPersonalSource</c>, where resolving
+/// and listing the folder live.</remarks>
 public interface IBrainFolderSource
 {
     /// <summary>The Brain's absolute folder, or null while none is set or the

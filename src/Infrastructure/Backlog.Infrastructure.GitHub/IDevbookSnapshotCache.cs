@@ -3,29 +3,15 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// Keeps a local, partial copy of a repository branch, so knowledge can be read
-/// out of a repository nobody has cloned.
-/// <para>
-/// The port is declared here and implemented in
-/// <c>Backlog.Infrastructure.FileSystem</c>, which is the split
-/// <see cref="ILocalGitRepositoryService"/> already lives on either side of: a
-/// contract phrased in terms of a <see cref="GitHubRepositoryRef"/> belongs
-/// where that type is, while the half that decides where bytes land on disk
-/// belongs with the workspace. Declaring it here is also what keeps the
-/// dependency out of the Devbook panels' project, which already sees this
-/// adapter and would otherwise need a second one.
-/// </para>
-/// <para>
-/// A snapshot is two things. The <em>index</em> is every path the branch's
-/// commit contains — one call, small, and enough to draw a menu. The
-/// <em>files</em> arrive afterwards, one at a time, as somebody opens the area
-/// or chapter that needs them, and stay until the branch moves and changes
-/// them. So "fetched" is a property of the branch and of each file separately:
-/// <see cref="TryRead"/> answers the first, <see cref="EnsureAsync"/> settles
-/// the second. What was a whole archive per refresh is now a listing per
-/// refresh and a download per file somebody actually read.
-/// </para>
+/// Keeps a local, partial copy of a repository branch, so knowledge can be read out of
+/// a repository nobody has cloned. A snapshot is an <em>index</em>, every path the
+/// branch's commit contains, and the <em>files</em>, fetched one at a time as somebody
+/// opens what needs them: <see cref="TryRead"/> answers whether the branch is fetched,
+/// <see cref="EnsureAsync"/> settles each file. Declared here, implemented in
+/// <c>Backlog.Infrastructure.FileSystem</c>: the contract is phrased in a
+/// <see cref="GitHubRepositoryRef"/>, and where bytes land is the workspace's decision.
 /// </summary>
+/// <remarks>Decision: local ADR 0008</remarks>
 public interface IDevbookSnapshotCache
 {
     /// <summary>
@@ -70,22 +56,13 @@ public interface IDevbookSnapshotCache
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Puts the selected files on disk at the indexed commit's version, fetching
-    /// the index first when there is none.
-    /// <para>
-    /// The selection is a list of repository-relative, <c>/</c>-separated
-    /// paths: a file names itself, a trailing <c>/</c> names a subtree, a
-    /// <c>**/</c> prefix names a path suffix at any depth, and a leading
-    /// <c>!</c> excludes a directory name wherever it occurs —
-    /// <see cref="DevbookSnapshotSelection"/> is the reference. Files already
-    /// here at the right version cost nothing, which is what lets a reader call
-    /// this before every read rather than remember whether it already did.
-    /// </para>
-    /// <para>
-    /// <see cref="DevbookSnapshotResult.Updated"/> says whether anything landed.
-    /// A failure part-way keeps every file that did land and reports the first
-    /// reason, so a reader is left with more than it had, never less.
-    /// </para>
+    /// Puts the selected files on disk at the indexed commit's version, fetching the
+    /// index first when there is none. The selection is repository-relative,
+    /// <c>/</c>-separated paths in the forms <see cref="DevbookSnapshotSelection"/>
+    /// reads. Files already here at the right version cost nothing, so a reader may call
+    /// this before every read. <see cref="DevbookSnapshotResult.Updated"/> says whether
+    /// anything landed; a failure part-way keeps every file that did land and reports
+    /// the first reason.
     /// </summary>
     Task<DevbookSnapshotResult> EnsureAsync(
         GitHubRepositoryRef repository,
@@ -119,13 +96,9 @@ public sealed record DevbookSnapshotIndex(
     bool Truncated);
 
 /// <summary>
-/// What came of asking about, refreshing, or filling in a snapshot.
-/// <para>
-/// A message rather than a thrown exception for everything a person can act on —
-/// a branch that no longer exists, a repository this machine cannot reach — and
-/// the message is the one the adapter produced, so the reason a snapshot could
-/// not be taken is GitHub's reason rather than a paraphrase.
-/// </para>
+/// What came of asking about, refreshing, or filling in a snapshot. Everything a person
+/// can act on, such as a missing branch or an unreachable repository, is a
+/// <c>Message</c> in the adapter's own words rather than a thrown exception.
 /// </summary>
 /// <param name="Snapshot">What is on disk now. Null when nothing is.</param>
 /// <param name="Updated">Whether this call changed what is on disk.</param>

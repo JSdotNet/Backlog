@@ -5,29 +5,11 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers <see cref="IBrainPeople"/> over the Brain folder the person picked
-/// (<c>.devbook/domain/brain/features.md#people</c>).
-/// <para>
-/// The people are every note the Brain's database knows as <c>type: person</c>,
-/// every note in the People collection's own folder, in the folder <b>Add person</b>
-/// writes into — so one just added shows before the database is rebuilt — and in
-/// every deeper ignored folder, so <b>Show hidden</b> brings one filed there back
-/// whatever the database holds (<see cref="BrainTypedNotes.Read{T}"/>). The
-/// meetings are the Meetings collection's own reading (<see cref="IBrainMeetings"/>).
-/// </para>
-/// <para>
-/// <b>Mentioned in</b> is read from the Brain's database as the atlas reads links:
-/// every edge but <c>contains</c> whose target is a person note's file or one of
-/// its headings, from another note. A note under a deeper ignored folder never
-/// mentions anyone, whatever the database holds. No database yet, or one that will
-/// not answer, mentions nobody.
-/// </para>
-/// <para>
-/// The one write is a new file, created never over another, into the people area
-/// (<see cref="BrainPeople.Area"/>), through <see cref="BrainTypedNotes.WriteNewAsync"/>.
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainPeople"/> over the Brain folder the person picked (<c>.devbook/domain/brain/features.md#people</c>). The people are the
+/// database's <c>type: person</c> notes, the People collection's folder, the folder <b>Add person</b> writes into and the deeper ignored folders
+/// (<see cref="BrainTypedNotes.Read{T}"/>); the meetings are <see cref="IBrainMeetings"/>'s. <b>Mentioned in</b> is every database edge but <c>contains</c>
+/// into a person note from another note; a note under a deeper ignored folder, or any while no database answers, mentions nobody.
+/// The one write is a new file, never over another, into <see cref="BrainPeople.Area"/> through <see cref="BrainTypedNotes.WriteNewAsync"/>.</summary>
 public sealed class BrainPeopleStore : IBrainPeople
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);

@@ -50,8 +50,8 @@
     are set once and read in full, and a strip over the rows was too short for
     either.
 
-    The old pane took its items from the shell, which is why the shell knew what
-    an inbox item looked like. This one asks its own module; the four
+    The pane asks its own module for its items, so the shell never learns what
+    an inbox item looks like; the four
     parameters it does take are the Capture button's and its sources slot, and
     the shell renders it with those alone.
 

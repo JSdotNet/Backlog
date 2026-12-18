@@ -73,6 +73,23 @@ Proved by: scenarios.md#the-phone-joins-the-desktops-backlog
 - **When** a third device enters the same code
 - **Then** the third device is not paired
 
+### Requirement: A wrong pairing code counts against no code
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/domain.md#pairing-code, .devbook/arc42/adr/0066-sync-identity-stays-github-and-device-keys-and-every-anonymous-route-is-rate-limited.md#decision]
+tests: [seam:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_well_formed_code_nobody_issued_is_not_found, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.DevicePairingEndpointTests.A_code_nobody_issued_is_not_found]
+```
+
+The sync service SHALL refuse a [Pairing Code](domain.md#pairing-code) it did not issue (`pairing.code_not_found`) and count the attempt against no code.
+
+#### Scenario: A mistyped code
+
+- **Given** a live pairing code the desktop shows
+- **When** a second device enters a well-formed code nobody issued
+- **Then** the attempt is refused as not found
+- **And** the live code still pairs a device
+
 ### Requirement: A refused device is revoked
 
 ```meta
@@ -191,6 +208,23 @@ A device on a [Registration credential](domain.md#registration-credential) with 
 - **Then** the exchange is refused
 - **And** the device keeps its credential
 
+### Requirement: A corrupt installation identity is replaced and the pairing stays
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/domain.md#deviceid, .devbook/domain/work/domain.md#device]
+tests: [seam:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DeviceIdentityStoreTests.A_file_whose_id_is_not_a_guid_is_regenerated_in_place, seam:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DeviceIdentityStoreTests.A_file_that_is_not_json_at_all_is_regenerated_in_place]
+```
+
+The desktop SHALL replace an installation identity whose file holds no valid id, unless that file is still being written, and stay paired under its [DeviceId](domain.md#deviceid).
+
+#### Scenario: The identity file is damaged
+
+- **Given** a paired desktop whose identity file holds an id that is not a GUID
+- **When** the desktop starts
+- **Then** it writes a new installation identity to the file
+- **And** it syncs under the same DeviceId, without pairing again
+
 ### Requirement: A device token expires
 
 ```meta
@@ -245,6 +279,46 @@ The sync service SHALL answer a call only from the partition of the [Owner](doma
 - **When** the other device pulls
 - **Then** it receives none of the first owner's tasks
 
+### Requirement: Sync progress belongs to one owner and device
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/domain.md#deviceid]
+tests: [seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.KnowledgeEventSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.FactoryConfigurationSyncSessionTests.Progress_recorded_for_another_owner_is_started_over, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncSessionTests.Progress_with_no_recorded_identity_is_started_over_and_stamped, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncSessionTests.Progress_recorded_for_this_identity_is_kept, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncSessionTests.A_cursor_recorded_for_another_owner_is_not_sent]
+```
+
+On every feed but the notification feed, a desktop SHALL start its push watermark and pull cursor over together when its registration names another owner or device than they were recorded under, or none was recorded.
+
+#### Scenario: A desktop joins another owner
+
+- **Given** a desktop that pushed its tasks under one owner
+- **When** it pairs with another owner and syncs
+- **Then** it pushes every task again
+- **And** it pulls the new owner's feed from the start
+
+#### Scenario: The registration is unchanged
+
+- **Given** a desktop whose progress was recorded under its current owner and device
+- **When** it syncs
+- **Then** it pushes only what changed since the watermark
+
+### Requirement: Notification progress survives pairing again under one owner
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/notifications/context.md]
+tests: seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.Pairing_again_under_the_same_owner_keeps_the_rejections_and_pushes_everything_again
+```
+
+A desktop paired again under the same owner SHALL keep its notification progress and push every notification it tracks again.
+
+#### Scenario: Pairing again under the same owner keeps the rejections and pushes everything again
+
+- **Given** a desktop that pushed a notification and rejected a reply to it
+- **When** it pairs again under the same owner and syncs
+- **Then** it pushes the notification again
+- **And** the reply stays rejected
+
 ### Requirement: A device sends nothing to a newer sync service
 
 ```meta
@@ -285,6 +359,52 @@ The phone SHALL hold every outbox entry in its place, with its attempts, while t
 - **When** the person makes a capture
 - **Then** the capture waits in the outbox, not refused
 - **And** it is sent once the service is no newer
+
+### Requirement: A capture has a title and a source
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox]
+tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.TaskSyncEndpointTests.A_capture_that_is_not_within_bounds_is_refused]
+```
+
+The sync service SHALL refuse a capture whose title or source is blank (`inbox.capture_invalid`) and store nothing of it.
+
+#### Scenario: A capture with a blank title
+
+- **Given** a paired phone
+- **When** it sends a capture whose title is only spaces
+- **Then** the capture is refused
+- **And** nothing reaches the owner's feed
+
+### Requirement: A capture's time is near the service's clock
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox]
+tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_capture_time_out_of_bounds_is_refused, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_capture_time_at_either_bound_is_taken, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_capture_without_a_time_is_stamped_when_it_arrives]
+```
+
+The sync service SHALL refuse a capture dated more than 15 minutes ahead of its own clock or more than 365 days behind it (`inbox.capture_invalid`), and stamp one without a time on arrival.
+
+#### Scenario: A phone whose clock runs ahead
+
+- **Given** a phone whose clock is an hour ahead of the service's
+- **When** it sends a capture dated by that clock
+- **Then** the capture is refused
+- **And** nothing reaches the owner's feed
+
+#### Scenario: A capture exactly at a bound
+
+- **Given** a capture dated exactly 15 minutes ahead of the service's clock
+- **When** the phone sends it
+- **Then** the capture is taken with that time
+
+#### Scenario: A capture without a time
+
+- **Given** an editor extension that sends no capture time
+- **When** its capture arrives
+- **Then** the capture carries the time it arrived
 
 ## Capturing from claude.ai
 

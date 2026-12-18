@@ -4,15 +4,10 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Plans.Features.AddDependency;
 
 /// <summary>
-/// Records that one thing on the plan has to land before another can. Either end
-/// may be planned work or a milestone.
-/// <para>
-/// The plan is saved only when the edge is accepted. A refused dependency — a
-/// cycle, an unknown id, something waiting for itself — leaves the stored plan
-/// byte-for-byte as it was, which is what "the plan has been left as it was" in the
-/// error message has to mean.
-/// </para>
+/// Records that one thing on the plan has to land before another can; either end may be
+/// planned work or a milestone. A refused dependency leaves the stored plan as it was.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-cycle-is-refused</remarks>
 /// <param name="NodeId">The thing that waits.</param>
 /// <param name="DependsOnId">The thing it waits for.</param>
 public sealed record AddDependencyCommand(Guid NodeId, Guid DependsOnId);

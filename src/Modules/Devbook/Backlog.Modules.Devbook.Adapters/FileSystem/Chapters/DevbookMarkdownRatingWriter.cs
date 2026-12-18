@@ -7,26 +7,11 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 /// Writes a rating into the <c>meta</c> fence belonging to one knowledge heading —
 /// a chapter's, addressed by <c>&lt;path&gt;#&lt;slug&gt;</c>, or a file's own,
 /// addressed by the bare path — in <c>tech/</c> and <c>ai/</c>, and nowhere else.
-///
-/// <para>The only metadata field the product still writes into a chapter. Under
-/// devbook's branch-true decision a chapter's workflow state — a decision record's,
-/// a debt record's, a proposal's approval — is kept by the tool and not in git, so
-/// the product writes no <c>status</c> anywhere. In <c>tech/</c> and <c>ai/</c> a
-/// block states a rating — where a technology stands on the adoption ladder, how a
-/// team uses a practice — which is what the chapter says rather than where it is in
-/// a workflow, so it stays in the Markdown. Devbook contract 38 spells it
-/// <c>rating</c> and rejects <c>status</c> in both folders, and the generator reads
-/// <c>rating</c> alone. So the writer updates a <c>rating</c> line in place and
-/// drops any <c>status</c> line beside it in the same fence; renames a legacy
-/// <c>status</c>-only line to <c>rating</c> in place; and gives a fence that
-/// carries neither — or a heading with no fence — a <c>rating</c> line.</para>
-///
-/// <para>Refused before the file is opened, so a refused write leaves no trace:
-/// any folder but those two, and a decision rung, which is in neither folder's
-/// vocabulary. Neither folder rests by omission, so every rating is written as a
-/// word and none is a removal; and with no decision rungs there is no decision
-/// record for a write to take with it.</para>
+/// <para>Updates a <c>rating</c> line in place and drops a <c>status</c> beside it; renames a
+/// <c>status</c>-only line to <c>rating</c>; adds a <c>rating</c> line or fence otherwise.
+/// Another folder or a decision rung is refused before the file is opened.</para>
 /// </summary>
+/// <remarks>Decision: local ADR 0044 §4. Rule: .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read</remarks>
 internal static class DevbookMarkdownRatingWriter
 {
     /// <summary>Set the heading's rating, inserting the field — or the whole

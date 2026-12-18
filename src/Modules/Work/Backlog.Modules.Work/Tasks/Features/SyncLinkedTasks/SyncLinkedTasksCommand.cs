@@ -10,54 +10,22 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 
 /// <summary>
-/// Brings one connected target's items in as linked tasks: creates the task an
-/// item has not become yet, updates the fields the source owns on the ones it
-/// has, and archives the task of an item that is gone.
-/// <para>
-/// The title and the assignee follow the source on every sync. The status follows
-/// the source's <em>state moves</em>: it is walked to the map's answer when the
-/// normalised state differs from the one the last sync recorded, or the status the
-/// target's own status map reads it as does, and otherwise left where the person
-/// put it (ADR 0020 §4, as amended at implementation). The task's
-/// blocked mark follows the source's blocked moves on the same terms, and the
-/// item's devbook references are added to the task's on every sync and never taken
-/// away. What the item waits on becomes the task's <c>after:</c> dependencies when
-/// both ends are linked tasks, and follows the source from then on.
-/// </para>
-/// <para>
-/// A <c>+</c> label gives the task its plan tag and files it under that plan, so the
-/// plan shows on the roadmap's shelf. The sync reaches no Roadmap port and never
-/// creates a Roadmap Item (ADR 0020, §6; ADR 0013, ruling 3).
-/// </para>
-/// <para>
-/// A target with a <see cref="ConnectedTarget.RepositoryId"/> files each of its
-/// tasks under that repository while the task is filed under none; one without
-/// files them under the target itself when its connector says its targets are
-/// repositories (<see cref="TaskConnectorCapabilities.TargetIsRepository"/>).
-/// </para>
-/// <para>
-/// <c>.devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md</c> is the
-/// design, §2 to §6 and §9. The handler names no connector: it finds the one whose
-/// descriptor carries <see cref="ConnectorId"/> among those the host registered.
-/// </para>
+/// Brings one connected target's items in as linked tasks: creates the task an item has not
+/// become yet, updates the fields the source feeds on the ones it has, and archives the task of
+/// an item that is gone. The handler names no connector: it finds the one whose descriptor
+/// carries <see cref="ConnectorId"/> among those the host registered.
 /// </summary>
+/// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0020 §2 to §6 and §9)</remarks>
 public sealed record SyncLinkedTasksCommand(string ConnectorId, string Target);
 
 /// <summary>What one sync did, counted per task.</summary>
-/// <param name="Fetched">Items the source answered, whatever the sync then did
-/// with each.</param>
+/// <param name="Fetched">Items the source answered, whatever the sync did with each.</param>
 /// <param name="Created">Items that became a task.</param>
-/// <param name="Restored">Tasks deleted with their source
-/// (<see cref="LinkedTaskFlags.DeletedWithSource"/>) that the sync brought back
-/// because their item was fetched again; counted here and not as updated.</param>
-/// <param name="Updated">Tasks a source field, the status, the blocked mark, a
-/// devbook reference, a dependency, the plan, the repository or a flag changed
-/// on.</param>
+/// <param name="Restored">Tasks deleted with their source (<see cref="LinkedTaskFlags.DeletedWithSource"/>) brought back because their item was fetched again; not counted as updated.</param>
+/// <param name="Updated">Tasks the sync changed anything on.</param>
 /// <param name="Unchanged">Tasks the sync read and left alone.</param>
-/// <param name="SkippedTombstoned">Items whose task the person deleted on its own;
-/// never made again.</param>
-/// <param name="SkippedUntouched">Items older than the target's first-sync cut-off,
-/// with no task yet.</param>
+/// <param name="SkippedTombstoned">Items whose task the person deleted on its own; never made again.</param>
+/// <param name="SkippedUntouched">Items older than the target's first-sync cut-off, with no task yet.</param>
 /// <param name="Vanished">Tasks archived because their item was gone.</param>
 public sealed record LinkedTaskSyncSummary(
     int Fetched,
@@ -265,16 +233,10 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     /// <summary>
     /// The task status an item in <paramref name="state"/>, under the source status
     /// named <paramref name="stateName"/>, becomes for <paramref name="target"/>: the
-    /// target's <see cref="ConnectedTarget.StatusMap"/> entry for the name when it
-    /// has one, and the fixed map — <see cref="NormalisedSourceStates.DefaultTaskStatus"/>,
-    /// the same for every connector — otherwise (ADR 0020, §4 and §9).
-    /// <para>
-    /// A Dropped item is never mapped. Its state is the archive's or the close's,
-    /// not its status's — an archived spec-manager item keeps the name of the status
-    /// it was archived from — so mapping that name would bring a closed item back as
-    /// open work.
-    /// </para>
+    /// target's <see cref="ConnectedTarget.StatusMap"/> entry for the name, else
+    /// <see cref="NormalisedSourceStates.DefaultTaskStatus"/>. A Dropped item is never mapped.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-dropped-item-is-archived-whatever-the-map-holds (local ADR 0020 §4)</remarks>
     internal static EntryStatus StatusFor(ConnectedTarget target, NormalisedSourceState state, string? stateName) =>
         state != NormalisedSourceState.Dropped && target.MappedStatusOf(stateName) is { } mapped
             ? mapped
@@ -320,27 +282,14 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     }
 
     /// <summary>
-    /// Moves the task to <paramref name="target"/> one permitted edge at a time, and
-    /// keeps its two day stamps true to where it ends up rather than to the edges it
-    /// crossed. Answers whether it moved.
-    /// <para>
-    /// <b>The start.</b> <see cref="TaskItem.ChangeStatus"/> stamps
-    /// <see cref="TaskItem.StartedOn"/> the first time a task enters In progress, and
-    /// a walk from Ready to Done crosses In progress only because the graph has no
-    /// shorter edge. Nobody started that work today, so a start stamped in transit is
-    /// taken back; it stays when In progress is where the walk lands.
-    /// </para>
-    /// <para>
-    /// <b>The tick.</b> An item the source finished is work that is over, which is what
-    /// the tick says in the app: ticking an entry off moves it to Done. So a walk that
-    /// lands on Done ticks the task off on <paramref name="finishedOn"/> — the local
-    /// day the source says the item was finished, or today when it does not say —
-    /// unless it already was, and a walk that takes a task out of Done or Archived
-    /// back into open work unticks it, so a reopened item does not sit under
-    /// Completed. Sub-items are not cascaded: <see cref="TaskItem.ChangeStatus"/> does
-    /// not cascade them either.
-    /// </para>
+    /// Moves the task to <paramref name="target"/> one permitted edge at a time and
+    /// answers whether it moved. A <see cref="TaskItem.StartedOn"/> stamped only in
+    /// transit is taken back. A walk landing on Done ticks the task off on
+    /// <paramref name="finishedOn"/> (the source's finish day, else today) unless it
+    /// already was; a walk from Done or Archived into open work unticks it. Sub-items
+    /// are not cascaded, as <see cref="TaskItem.ChangeStatus"/> does not cascade them.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-sync-walks-the-status-along-the-lifecycle</remarks>
     private static bool WalkTo(TaskItem task, EntryStatus target, DateOnly today, DateOnly? finishedOn = null)
     {
         var from = task.Status;
@@ -432,61 +381,12 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     }
 
     /// <summary>
-    /// Writes what the source owns onto a task the item already became: the title,
-    /// the reference with its assignee and state, and the status — the status only
-    /// when the source's state moved (ADR 0020 §4, as amended at implementation).
-    /// <para>
-    /// The title follows the source only while the person has not renamed the task
-    /// (ADR 0020 §9): it is overwritten when the target's title follows the source and
-    /// the task's title still equals the source title the last sync recorded. A
-    /// title that differs was renamed here and stops following; the reference still
-    /// records the source's new title. A reference that recorded none — an older one —
-    /// follows, once.
-    /// </para>
-    /// <para>
-    /// The source owns the state, not the status a person gives the task between
-    /// two of its moves. So a task the person started, or archived, while the source
-    /// still says Open keeps that status on every sync until the source's normalised
-    /// state changes; then the status is walked to the map's answer. "Moved" means
-    /// the state differs from the one the held reference recorded, or the reference
-    /// recorded none — an older one, walked once and recorded — or the task carries
-    /// <see cref="LinkedTaskFlags.Vanished"/>, because the sync archived it and its
-    /// item's return is a move however the state reads.
-    /// </para>
-    /// <para>
-    /// With a status map on the target, a move between two source statuses of one
-    /// normalised state is a move too when the map takes them to different task
-    /// statuses: the held status name and the new one are each read through the
-    /// target's map as it is now. Without a map two names of one state read the
-    /// same, and nothing changes. A Done the map gives is the source's, like a Done
-    /// the source finished: it is not done locally, and the source moving the item
-    /// on moves the task out of it. A Done the person gave first stays theirs: while
-    /// the held reference carries <see cref="LinkedTaskFlags.DoneLocally"/>, a Done
-    /// mapping added since takes nothing over and reopens nothing.
-    /// </para>
-    /// <para>
-    /// The blocked mark is owned the same way. When the source's blocked-ness differs
-    /// from the one the held reference recorded — none counts as not blocked — the
-    /// task is marked blocked today if it was not already, or unmarked; otherwise the
-    /// mark is left where the person put it. The reference records the source's
-    /// blocked-ness and its reason on every sync.
-    /// </para>
-    /// <para>
-    /// A write-back refusal the reference held is kept only while the task is done
-    /// here and the item still open at the source — the one state it explains.
-    /// </para>
-    /// <para>
-    /// The item's devbook references are added to the task's when it does not hold
-    /// them yet, and none is ever removed: the person may have added their own, and
-    /// one the source dropped still says what the task was about. A reference the
-    /// person removed comes back while the source still names it.
-    /// </para>
-    /// <para>
-    /// Each mutator is called only when its value differs, so a task the source
-    /// said nothing new about comes out of here untouched. Answers whether anything
-    /// changed.
-    /// </para>
+    /// Writes what the source feeds onto a task the item already became, and answers whether
+    /// anything changed. "Moved" is read against the held <see cref="SourceRef"/>: one with no state
+    /// or title reads as moved, once, and so does a task carrying
+    /// <see cref="LinkedTaskFlags.Vanished"/>, since the sync archived it and its item came back.
     /// </summary>
+    /// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks</remarks>
     private static bool Update(TaskItem task, string connectorId, ConnectedTarget target, SourceItem item, DateOnly today, DateOnly finishedOn)
     {
         var changed = false;
@@ -576,7 +476,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
         // so the reference built from the item has none. It is carried over while it
         // still explains something — the task is done here and the item open there —
         // and dropped once either side moves: the source finished or dropped the
-        // item, or the task is no longer Done.
+        // item, or the task left Done.
         if (doneLocally && held?.WriteBackRefusal is { } refusal)
         {
             reference = reference with { WriteBackRefusal = refusal };
@@ -593,18 +493,13 @@ public sealed partial class SyncLinkedTasksCommandHandler(
 
     /// <summary>
     /// Whether a live task is one this target's fetch would have returned had its
-    /// item still been there, and is open enough that archiving it means something.
-    /// <para>
-    /// The fetch is every open item plus what closed since the last sync, so only an
-    /// item the last sync saw <em>open</em> is one the fetch must return. The held
-    /// normalised state is what says so: Open or Active, and the task is vanished if
-    /// it is still open work here or carries <see cref="LinkedTaskFlags.DoneLocally"/>.
-    /// Done or Dropped, and its absence is the fetch leaving out an item that closed
-    /// earlier — never vanishing, whatever the person did to the task since. A
-    /// reference too old to record a state is vanished only while the task itself is
-    /// open work.
-    /// </para>
+    /// item still been there, and is open enough that archiving it means something:
+    /// its held state is Open or Active and the task is open work or carries
+    /// <see cref="LinkedTaskFlags.DoneLocally"/>; with no held state, it is open work.
     /// </summary>
+    /// <remarks>The fetch is every open item plus what closed since the last sync, so an
+    /// item last seen Done or Dropped is merely left out, never vanished. Rule:
+    /// .devbook/domain/work/requirements.task.md#requirement-an-item-that-leaves-the-source-archives-its-task</remarks>
     private static bool HasVanished(TaskItem task, string connectorId, ConnectedTarget target, HashSet<Guid> seen)
     {
         if (task.SourceRef is not { } source) return false;
@@ -691,16 +586,11 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     private sealed record Synced(TaskItem Task, IReadOnlyList<string> HeldWaitsOn, bool IsNew, bool Changed, bool IsRestored);
 
     /// <summary>
-    /// Turns what the item waits on into the task's <c>after:</c> dependencies, and
-    /// answers whether the list changed.
-    /// <para>
-    /// A waited-on item becomes a dependency only when both ends are linked tasks:
-    /// it has a task this sync read, or one already on this device the person has
-    /// not deleted. The source owns the dependencies its waits-on give — every one
-    /// it named last sync or names now is taken off and the linked ones put back —
-    /// and nothing else: a dependency the person added in Backlog stays.
-    /// </para>
+    /// Turns what the item waits on into the task's <c>after:</c> dependencies, and answers whether
+    /// the list changed. A waited-on item counts as linked when this sync read its task or the
+    /// device holds one not deleted.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-source-dependency-links-two-linked-tasks</remarks>
     private async Task<bool> FollowWaitsOnAsync(Synced entry, string connectorId, HashSet<Guid> linkedHere, CancellationToken cancellationToken)
     {
         var task = entry.Task;
@@ -807,18 +697,12 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     // --- The repository a task is filed under -------------------------------------
 
     /// <summary>
-    /// The repository id this target's tasks are filed under: the target's own
-    /// <see cref="ConnectedTarget.RepositoryId"/> when the person set one, whatever
-    /// the connector; otherwise the target itself when its connector's targets are
-    /// repositories, and null when they are not.
-    /// <para>
-    /// The default is read off the capability, never off the connector's name: Tasks
-    /// names no connector. The registry's spelling when it knows the repository, so
-    /// the row shows the repository's own chip; the spelling given otherwise, which
-    /// is still the <c>owner/name</c> the registry would store, and reads as the
-    /// repository the day it is configured.
-    /// </para>
+    /// The repository id this target's tasks are filed under: the target's
+    /// <see cref="ConnectedTarget.RepositoryId"/> when set, else the target itself when
+    /// its connector's targets are repositories, else null. Spelled as the registry
+    /// knows it, so the row shows the repository's chip, or as given when it does not.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-without-a-repository-the-target-decides</remarks>
     private string? RepositoryIdOf(ITaskConnector connector, ConnectedTarget target)
     {
         var typed = target.FilesUnder(connector.Capabilities.TargetIsRepository);
@@ -906,7 +790,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     /// values to whatever the store holds at that moment, under its own lock — so a
     /// setting the person changed during the fetch, or while this ran, is never
     /// written back over, and a target removed meanwhile stays removed. A failure an
-    /// earlier sync recorded is cleared: it no longer says anything true.</summary>
+    /// earlier sync recorded is cleared.</summary>
     private void RecordSync(ConnectedTarget target, DateTimeOffset fetchStartedAt, DateTimeOffset? cutoff)
     {
         var error = targets.Update(target.ConnectorId, target.Target, latest => latest with

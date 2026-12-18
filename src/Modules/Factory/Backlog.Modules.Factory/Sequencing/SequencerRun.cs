@@ -7,17 +7,11 @@ using Backlog.Modules.Factory.Autonomy;
 namespace Backlog.Modules.Factory.Sequencing;
 
 /// <summary>
-/// One delivery run the Factory sequences (local ADR 0081 §1): what <c>start_run</c> pinned —
-/// the configuration version and its text, the repository, the entry, the effective autonomy
-/// level and the target branch — and where the run stands in its lane. Kept by the Factory in
-/// its own store, one file per run, and never read by another context.
-/// <para>
-/// The configuration file's text is pinned with the commit it was read at, so an edit merged
-/// into the repository since never reaches a run in flight, nor does the policy it commits. The
-/// level is pinned too and can only fall:
-/// a lower level the person sets reaches the run at its next gate, a higher one never does.
-/// </para>
+/// One delivery run the Factory sequences: what <c>start_run</c> pinned — the configuration
+/// version and its text, the repository, the entry, the effective level and the target branch —
+/// and where the run stands in its lane. Kept in the Factory's own store, one file per run.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1</remarks>
 public sealed class SequencerRun
 {
     /// <summary>The run id the surface's <c>start_run</c> answered.</summary>
@@ -210,18 +204,14 @@ internal sealed class PinnedVersionConverter : JsonConverter<string>
 }
 
 /// <summary>
-/// A step the run passed over (local ADR 0081 §5): a step whose <c>when</c> skips the run's kind,
-/// or a gate whose condition did not match the run, which is never an approval — the run's
-/// <c>approval</c> stays <c>pending</c>. On the wire it is <c>{ step, when }</c> or
-/// <c>{ step, gate, condition }</c>, as devbook's sequencer gives it; <see cref="Reason"/> stays
-/// on the run for the map.
+/// A step the run passed over: a step whose <c>when</c> skips the run's kind, or a gate whose
+/// condition did not match, which is never an approval. On the wire <c>{ step, when }</c> or
+/// <c>{ step, gate, condition }</c>; <see cref="Reason"/> stays on the run for the map.
 /// </summary>
 /// <param name="Step">The step id.</param>
 /// <param name="When">The step's <c>when</c>, for a step its kind skips; otherwise null.</param>
-/// <param name="Gate">The gate's kind, such as <c>personal-validation</c>, for a gate; otherwise
-/// null.</param>
-/// <param name="Condition">The gate's <c>appliesWhen</c> as the configuration wrote it, for a
-/// gate; otherwise null.</param>
+/// <param name="Gate">The gate's kind, such as <c>personal-validation</c>; otherwise null.</param>
+/// <param name="Condition">The gate's <c>appliesWhen</c> as written; otherwise null.</param>
 /// <param name="Reason">Why the run passed it, in a sentence.</param>
 public sealed record SkippedStep(string Step, JsonObject? When, string? Gate, JsonNode? Condition, string Reason)
 {
@@ -243,15 +233,11 @@ public sealed record SequencerPair(string Previous, string Step, string Mode)
     public bool Holds(string? stepId) => stepId == Previous || stepId == Step;
 }
 
-/// <summary>
-/// The answer a gate holds (local ADR 0081 §5), in the engine's terms.
-/// </summary>
+/// <summary>The answer a gate holds, in the engine's terms (local ADR 0081 §5).</summary>
 /// <param name="Decision"><c>approve</c>, <c>revise</c> or <c>decline</c> for a decision gate;
 /// <c>cleared</c> or <c>parked</c> for a fact gate.</param>
-/// <param name="Note">The words behind it: the person's for Revise and Approve + follow-up, the
-/// stand-in's findings, or why a gate parked.</param>
-/// <param name="Choice">The answer the Personal Validation question gave — <c>approve</c>,
-/// <c>approve-follow-up</c>, <c>revise</c> or <c>reject</c> — or null.</param>
+/// <param name="Note">The words behind it: the person's, the stand-in's findings, or why it parked.</param>
+/// <param name="Choice">The Personal Validation answer — <c>approve</c>, <c>approve-follow-up</c>, <c>revise</c> or <c>reject</c> — or null.</param>
 /// <param name="FollowUpEntryId">The entry Approve + follow-up filed, or null.</param>
 /// <param name="By"><c>person</c>, <c>session</c>, <c>stand-in</c> or <c>project-manager</c>; null for a fact.</param>
 /// <param name="Provider">The stand-in reviewer's provider, or null.</param>

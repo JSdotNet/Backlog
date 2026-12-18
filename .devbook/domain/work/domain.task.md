@@ -267,7 +267,8 @@ related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domai
 ```
 
 Where a [Linked Task](domain.md#linked-task) came from. Equality is by value. A task has at
-most one, and a task without one is local work. It holds seven values:
+most one, and a task without one is local work. Seven values name the item and say
+how it stands at the source:
 
 - `connector_id`;
 - `external_id`;
@@ -284,6 +285,16 @@ never a number that moves when the item is transferred. `assignee` and
 `source_state` are the source's own values, kept for display and not the
 task's status. No screen filters on the assignee ("Assigned to me" was
 removed), though a sync still rewrites it.
+
+It also keeps what the next sync compares with and what the task shows:
+
+- the normalised [Source State](domain.md#source-state), and the title the source gave;
+- whether the source holds the item
+  [blocked](requirements.task.md#requirement-the-blocked-mark-follows-the-sources-moves), and why;
+- the items [the source says it waits on](requirements.task.md#requirement-a-source-dependency-links-two-linked-tasks);
+- the flags, such as done here and open at the source;
+- the source's last
+  [refusal to finish the item](requirements.task.md#requirement-a-write-back-refusal-stays-until-it-is-settled).
 
 Each sync rewrites the Source Ref. It is held in an additive `source_ref`
 column (local ADR 0006) and travels in the replica payload. A

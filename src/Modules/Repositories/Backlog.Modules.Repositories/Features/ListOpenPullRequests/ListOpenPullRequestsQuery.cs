@@ -12,17 +12,12 @@ namespace Backlog.Modules.Repositories.Features.ListOpenPullRequests;
 internal sealed record ListOpenPullRequestsQuery(IReadOnlyCollection<string>? Repositories, TimeSpan MaxAge);
 
 /// <summary>
-/// Lists the open pull requests through the one cache and places each in its stack
-/// (<see cref="PullRequestStacks.WithParents"/>), so every reader of the list hands the
-/// verdict the parent a stacked pull request waits on.
-/// <para>
-/// Which repositories are listed is the module's to decide (local ADR 0042 §1): only the
-/// active ones the registry names, however a caller spells or names them. A repository
-/// nobody registered — a session's pull request upstream, a pin in a repository since
-/// dropped — and an archived one are left out with no failure; their pull requests are
-/// still read by number.
-/// </para>
+/// Lists the open pull requests of the active registered repositories, however a caller names
+/// them, through the one cache, and places each in its stack
+/// (<see cref="PullRequestStacks.WithParents"/>). An unregistered or archived repository is left
+/// out with no failure; its pull requests are still read by number.
 /// </summary>
+/// <remarks>Rule: local ADR 0042 §1; .devbook/domain/repositories/requirements.md#requirement-github-reads-skip-an-archived-repository</remarks>
 internal sealed class ListOpenPullRequestsQueryHandler(PullRequestCache cache, IRegisteredRepositories registry)
     : IQueryHandler<ListOpenPullRequestsQuery, PullRequestListing>
 {

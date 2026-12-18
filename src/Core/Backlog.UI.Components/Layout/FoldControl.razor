@@ -1,11 +1,8 @@
 @*
     A disclosure: a trigger that folds a region away.
 
-    ChildContent is the region, not the label. It used to be the label — the
-    trigger rendered `ChildContent ?? Label` and nothing else — so passing a body
-    to fold silently replaced the title with it, put whatever was passed inside
-    the <button>, and clicking toggled aria-expanded over a region that was never
-    rendered. It looked broken because it was: the control folded nothing.
+    ChildContent is the region, not the label: the trigger draws Label, and
+    aria-expanded toggles over the region ChildContent renders.
 
     A host that already renders its own region still can: leave ChildContent null
     and point `Controls` at the element it owns, and only the trigger is emitted.

@@ -1659,7 +1659,7 @@
         _checks = null;
         if (_preview is not { } target || _autonomy is not { } record || target != record.Level + 1 || Autonomy is not { } autonomy || _alias is not { } alias)
         {
-            // A check still out for an earlier pick no longer answers.
+            // A check still out for an earlier pick must not answer.
             _checkVersion++;
             _checking = false;
             return;

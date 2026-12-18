@@ -5,14 +5,8 @@ namespace Backlog.UI.Components.Integrations;
 /// <summary>
 /// One connected repository or product as <see cref="ConnectedTargetEditor"/> edits
 /// it: which connector it came through, what it is called, and how its sync
-/// behaves.
-/// <para>
-/// The library's own shape rather than the Work module's <c>ConnectedTarget</c>,
-/// because this library references no module. The host maps one onto the other;
-/// every connector's targets have the same options, so the editor needs nothing
-/// connector-specific beyond the descriptor's name, icon and tone — and, as data the
-/// host hands in, the statuses the source lists for its status map.
-/// </para>
+/// behaves. The library's own shape, since it references no module; the host maps
+/// Work's <c>ConnectedTarget</c> onto it.
 /// </summary>
 /// <param name="ConnectorName">The connector descriptor's display name.</param>
 /// <param name="Target">The repository or product, in the connector's spelling.</param>
@@ -72,7 +66,7 @@ public sealed record ConnectedTargetOptions(
 
     /// <summary>The repository the target's new tasks are filed under, as the value
     /// of one of <see cref="RepositoryChoices"/>, or null for the connector's
-    /// default. A stored value the choices no longer hold is still offered, so
+    /// default. A stored value the choices do not hold is still offered, so
     /// editing another option never rewrites it.</summary>
     public string? RepositoryId { get; init; }
 

@@ -20,16 +20,11 @@ public enum DevToolRunStepState
     Failed
 }
 
-/// <summary>
-/// One tool's place in a run that is still going: what it is, which version it is
-/// being taken from and to, where it stands, and — once it has finished — how long
-/// it took and, for a failed step, what the port said about it.
-/// </summary>
-/// <param name="Key">The row's catalog key, so the pane can put a failure back on
-/// the row it belongs to.</param>
+/// <summary>One tool's place in a run that is still going: what it is, the versions it is taken
+/// from and to, where it stands, and once finished its duration and any failure.</summary>
+/// <param name="Key">The row's catalog key, so the pane can put a failure back on the row it belongs to.</param>
 /// <param name="Name">The row's display name, as it read when the run started.</param>
-/// <param name="FromVersion">The version the machine had, or <see langword="null"/>
-/// for an install.</param>
+/// <param name="FromVersion">The version the machine had, or <see langword="null"/> for an install.</param>
 /// <param name="ToVersion">The version the step is taking it to.</param>
 /// <param name="State">Where the step stands.</param>
 public sealed record DevToolRunQueueItem(
@@ -46,17 +41,9 @@ public sealed record DevToolRunQueueItem(
     /// state.</summary>
     public string? Error { get; init; }
 
-    /// <summary>
-    /// Whether Update all takes this row: the one rule the port runs by and the
-    /// pane draws its queue by, so the two cannot disagree about what a run holds.
-    ///
-    /// <para>A marketplace Claude has never been told about is included though it
-    /// has no version to be behind: every Claude plugin id resolves against one.
-    /// An application is included when it is behind or absent — "make this machine
-    /// match the catalog". <see cref="DevToolInfo.CanInstall"/> is what keeps that
-    /// honest: a checklist row or a detect-only package is permanently "not
-    /// installed", and would otherwise fail on every sweep forever.</para>
-    /// </summary>
+    /// <summary>Whether Update all takes this row. The port runs by it and the pane draws its queue
+    /// by it, so the two cannot disagree about what a run holds.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-the-only-missing-tools-update-all-takes-are-marketplaces-and-installable-applications</remarks>
     public static bool InUpdateAll(DevToolInfo tool)
     {
         ArgumentNullException.ThrowIfNull(tool);

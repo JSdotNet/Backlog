@@ -4,15 +4,13 @@ using JSdotNet.Results;
 namespace JSdotNet.Validation;
 
 /// <summary>
-/// A validation attribute that is a named rule: it carries the rule id and fails with the
-/// rule's own <see cref="Error"/>, so a form says what the aggregate would say before the
-/// aggregate is touched (local ADR 0079). <see cref="ValidationAttribute.ErrorMessage"/> is
-/// the rule id, the key an <c>IStringLocalizer</c> looks a translated message up by; with no
-/// translation the message is the rule's own.
+/// A validation attribute that is a named rule: it fails with the rule's own
+/// <see cref="Error"/>. <see cref="ValidationAttribute.ErrorMessage"/> is the rule id, the key a
+/// localizer translates by; with no translation the message is the rule's own.
 /// </summary>
 /// <remarks>
-/// Derive from <see cref="RuleAttribute{TAdapter}"/> rather than from this, unless the rule
-/// needs a check no <see cref="RuleAdapter"/> can make.
+/// Use <see cref="RuleAttribute{TAdapter}"/> unless no <see cref="RuleAdapter"/> can make the
+/// check.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, AllowMultiple = false)]
 public abstract class RuleValidationAttribute : ValidationAttribute

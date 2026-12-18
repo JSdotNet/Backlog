@@ -86,23 +86,11 @@ internal sealed record InboxGroupUndoStep(InboxDecisionKind Kind, string Label, 
     : InboxUndoStep(Kind, Label);
 
 /// <summary>
-/// The Inbox session's undo history
-/// (<c>.devbook/design/interaction-guidelines.md#undo-and-history</c>), modelled
-/// on <c>TaskUndoHistory</c>: memory only, bounded, held by
-/// <see cref="InboxDesktopState"/> for the life of the app and never persisted —
-/// a history that outlived the session would be undoing against a store other
-/// devices have written since.
-/// <para>
-/// Undo only, no redo: the decision the reader took back is one key away
-/// again, and a redo of "Move to backlog" would make new entries rather than
-/// bring the deleted ones back.
-/// </para>
-/// <para>
-/// It also keeps the session's tally per decision kind, for the inbox-zero
-/// screen: a decision counts once it lands and stops counting once it is
-/// undone. The tally is kept apart from the steps, so a step trimmed off the
-/// bottom of a long session is still counted.
-/// </para>
+/// The Inbox session's undo history (<c>.devbook/design/interaction-guidelines.md#undo-and-history</c>,
+/// .devbook/domain/inbox/features.md#undo-a-decision), modelled on <c>TaskUndoHistory</c>: memory only, bounded, held by
+/// <see cref="InboxDesktopState"/> for the life of the app and never persisted. Undo only, no redo: a redo of "Move to
+/// backlog" would make new entries. Also keeps the session's tally per decision kind for the inbox-zero screen, apart
+/// from the steps so a step trimmed off a long session is still counted.
 /// </summary>
 internal sealed class InboxUndoHistory
 {

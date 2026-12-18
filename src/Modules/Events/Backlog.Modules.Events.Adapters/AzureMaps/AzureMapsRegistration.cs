@@ -9,19 +9,9 @@ namespace Backlog.Modules.Events.Adapters.AzureMaps;
 /// The Azure Maps adapter behind the Events module's two map ports (local ADR 0061 §4). A host
 /// calls <see cref="AddAzureMaps"/> before <c>AddEventsModule()</c>, whose own registrations are
 /// TryAdd, so the adapter is what the pane and the map get.
-/// <para>
-/// The geocoder's client carries its own pipeline (guideline ADR 0015, ADR 0061 §5) in place of
-/// the host's default: one lookup is given <see cref="LookupBudget"/> in all, retried at most once
-/// on a <c>408</c>, <c>429</c>, <c>5xx</c> or transport failure inside that budget. The person
-/// may be waiting on a save, so the whole call is bounded rather than each attempt. The standard
-/// handler's circuit breaker is on the client too, but it needs a hundred calls in its window
-/// before it may open, which one person's lookups never reach: it is not protection this client
-/// relies on.
-/// </para>
-/// <para>
-/// The client factory's request logging is taken off that client: it writes the request URI, and
-/// the URI's query carries the address, which no log may (ADR 0061 §5, guideline 0010).
-/// </para>
+/// The geocoder's client replaces the host's pipeline: one lookup gets <see cref="LookupBudget"/> in
+/// all, retried at most once, since a person may be waiting on a save. Its request logging is off,
+/// because the request URI carries the address.
 /// </summary>
 public static class AzureMapsRegistration
 {

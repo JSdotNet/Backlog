@@ -5,22 +5,10 @@ using Backlog.Modules.Devbook.Abstractions;
 namespace Backlog.Modules.Devbook.Adapters.Mcp;
 
 /// <summary>
-/// A private reading note, written into a review read of a chapter.
-/// <para>
-/// A review read is the file unchanged with the notes put beside the prose they
-/// are about, so the one thing this markup has to guarantee is that a session can
-/// tell the two apart without guessing. Hence a pair of HTML comments: markdown
-/// renders nothing for them, no devbook chapter in this repository writes one
-/// that begins <c>backlog:private-note</c>, and a comment cannot be mistaken for
-/// the chapter's own <c>annotation</c> fence — which is a different thing
-/// entirely, a repository artefact the devbook plugin writes, and which a review
-/// read leaves exactly where the author left it.
-/// </para>
-/// <para>
-/// The note's id is in both markers. A note whose own body happened to contain
-/// this closing line would be the only ambiguity left, and it would have to
-/// contain the note's own guid to be one.
-/// </para>
+/// A private reading note, written into a review read of a chapter as a pair of
+/// HTML comments, so a session tells it apart from the prose and from the chapter's
+/// own <c>annotation</c> fence. The note's id is in both markers, so a body cannot
+/// close it early.
 /// </summary>
 internal static class ChapterNoteMarkup
 {

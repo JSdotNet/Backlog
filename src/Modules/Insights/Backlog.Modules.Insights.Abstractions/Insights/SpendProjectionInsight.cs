@@ -5,17 +5,10 @@ namespace Backlog.Modules.Insights.Abstractions.Insights;
 /// month's end, and the budget it is set against.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <see cref="Projected"/> is <see cref="MonthToDate"/> plus <see cref="AverageDaily"/>
-/// times <see cref="DaysLeft"/>. The average is over the last seven days of the month
-/// so far, today included — or over every day of the month so far when fewer than
-/// seven have passed, so the first of the month projects from the first day alone.
-/// </para>
-/// <para>
-/// Every amount is in the provider's own currency. <see cref="Budget"/> is null when
-/// the person set none for this provider, and then the provider is never projected
-/// past it.
-/// </para>
+/// <see cref="Projected"/> is <see cref="MonthToDate"/> plus <see cref="AverageDaily"/> times
+/// <see cref="DaysLeft"/>. Every amount is in the provider's own currency; <see cref="Budget"/>
+/// is null where the person set none, and then nothing is projected past it.
+/// Rule: .devbook/domain/insights/requirements.md#requirement-the-month-end-projection-runs-on-the-last-seven-days
 /// </remarks>
 public sealed record SpendProjection(
     SpendProvider Provider,

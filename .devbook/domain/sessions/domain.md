@@ -901,7 +901,8 @@ One question a session asked the person and is waiting on. It carries:
   `backlog` when asked while they were away. The route decides when the question is
   published, never whether the session asks it;
 - when it was **asked**, and when it **escalates**: the moment it becomes a
-  notification if still open, the notify delay after it was asked;
+  notification if still open. That is the notify delay after it was asked, or at once
+  when the person was away, but never before a project manager's hold ends;
 - its **delivery state**, once Backlog accepted an answer for the Manager to send to
   the session;
 - the **device** each answer came from, as the sync service authenticated it, or this
@@ -913,10 +914,9 @@ One question a session asked the person and is waiting on. It carries:
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> InSession: asked while the person is at the keyboard
-  [*] --> Notified: asked while the person is away
+  [*] --> InSession: the session asks
   InSession --> Notified: escalate at passes
-  InSession --> Answered: answered in the session
+  InSession --> Answered: answered in the session or by a project manager
   Notified --> Answered: answered in the session or in Backlog
   InSession --> Closed: the session ends
   Notified --> Closed: the session ends
@@ -924,14 +924,16 @@ stateDiagram-v2
   Closed --> [*]
 ```
 
-- **InSession.** Asked while the person was at the keyboard. Nothing is published
-  until its escalate at.
+- **InSession.** Every question starts here, and nothing is published until its
+  escalate at. While a project manager is checked in for the repository, Backlog holds
+  every question here for at least one of its ticks, even when the person is away (local
+  [ADR 0080 §3](../../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md#3-a-question-or-a-gate-goes-to-the-project-manager-first)).
 - **Notified.** Published as one notification per question, under the session as
   subject. [Coming back to the keyboard never takes it
   back](domain.invariants.md#invariant-presence-never-takes-a-question-back).
-- **Answered.** Answered in the session, or every one of its notifications has an
-  accepted answer. [An answer given in the session closes the notifications with the
-  answers](domain.invariants.md#invariant-an-answer-in-the-session-closes-the-question-everywhere),
+- **Answered.** Answered in the session, by a project manager while Backlog held it, or
+  every one of its notifications has an accepted answer. [An answer given in the
+  session closes the notifications with the answers](domain.invariants.md#invariant-an-answer-in-the-session-closes-the-question-everywhere),
   so every viewer shows where it was answered.
 - **Closed.** The session ended. Its notifications close with it.
 
@@ -1429,7 +1431,7 @@ what state: a task's linked-session badge, or a roadmap entry dated by its sessi
 type: term
 aliases: [human turn, HumanTurn]
 related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/work/domain.md#working-stretch, .devbook/domain/work/domain.md#actual-hours, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_prompt_the_person_made_is_a_human_turn_and_its_prompt_source_is_not_what_says_so, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_task_notification_or_a_hand_back_is_not_a_human_turn, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_scheduled_tasks_opening_prompt_is_not_a_human_turn, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.An_answer_to_the_agents_question_is_a_human_turn_and_no_other_tool_result_is, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.Human_turns_are_kept_with_the_record]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_prompt_the_person_made_is_a_human_turn_and_its_prompt_source_is_not_what_says_so, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_task_notification_or_a_hand_back_is_not_a_human_turn, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_scheduled_tasks_opening_prompt_is_not_a_human_turn, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.An_answer_to_the_agents_question_is_a_human_turn_and_no_other_tool_result_is, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.Human_turns_are_kept_with_the_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_transcript_counts_its_human_turns_and_nothing_else, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_transcript_that_records_no_human_turn_has_no_turn_count, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_copilot_session_has_no_turn_count]
 ```
 
 A turn the person made in a session: starting the session, or a follow-up prompt.
@@ -1445,7 +1447,15 @@ Sessions
 [keeps only the instant of each human turn](domain.session-log.invariants.md#invariant-a-human-turn-is-kept-as-its-instant-alone),
 never its text. A session
 whose transcript does not record who made a turn has no human turns; a Copilot
-session is one. Work draws the person's
+session is one. A session's turn count is the number of its human turns, absent where
+it has none.
+
+Screens call these turns **prompts**, as in "9 prompts": the Work links row, Insights and
+the roadmap's hours. That stays the reader's word now that an answer to the agent's
+question counts too, because the person sent the agent that answer as well. This model
+says human turn, because a prompt here may also come from automation.
+
+Work draws the person's
 [working stretches](../work/domain.md#working-stretch) from these instants, and
 Insights' [Hours worked](../insights/features.md#hours-worked) part
 counts the same stretches.

@@ -3,17 +3,10 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// The Brain context, as the Inbox is allowed to see it: the person's Brain
-/// (local ADR 0026, ADR 0040), a place that takes a routed item as a new note and
-/// says where it put it — the <c>ItemTriaged</c> knowledge route of
-/// <c>.devbook/domain/brain/context.md#dependencies</c>, realised as a call rather than
-/// an event, as <see cref="IInboxBacklogTarget"/> realises the route to Tasks.
-/// <para>
-/// A port declared here and answered in <c>src/Infrastructure</c>, never a
-/// reference to the Brain, for the reason the backlog target gives. A host may
-/// leave it out — the mobile head has no Brain — and then To Brain answers
-/// <see cref="InboxErrors.BrainUnavailableCode"/> and routes nothing.
-/// </para>
+/// The Brain context, as the Inbox is allowed to see it (local ADR 0026, local ADR 0040): takes a routed item as a new
+/// note and says where it put it — the <c>ItemTriaged</c> knowledge route of <c>.devbook/domain/brain/context.md#dependencies</c>,
+/// realised as a call. Answered in <c>src/Infrastructure</c>; a host without it — the mobile head — answers
+/// <see cref="InboxErrors.BrainUnavailableCode"/> from To Brain and routes nothing.
 /// </summary>
 public interface IInboxBrainTarget
 {

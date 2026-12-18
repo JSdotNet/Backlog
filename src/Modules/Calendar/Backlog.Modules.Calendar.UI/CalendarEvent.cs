@@ -1,10 +1,7 @@
 namespace Backlog.Modules.Calendar.UI;
 
-/// <summary>
-/// One knowledge event as the month calendar draws it: a bar from its first day to its
-/// last, across as many week rows as it reaches. The calendar only reads it — an event
-/// bar is never dragged and never a drop.
-/// </summary>
+/// <summary>One knowledge event as a bar from its first day to its last; read-only, never
+/// dragged and never a drop.</summary>
 /// <param name="Id">The host's key for the bar, unique in what it hands in.</param>
 /// <param name="Title">The event's name.</param>
 /// <param name="State">Where the event stands, as its word — "Going", "Considering".</param>
@@ -36,11 +33,8 @@ public sealed record CalendarEvent(
 /// <param name="On">The day.</param>
 public sealed record CalendarKeyDate(string Id, string Label, string EventTitle, DateOnly On);
 
-/// <summary>
-/// The part of one event's bar inside one week row.
-/// </summary>
-/// <param name="Column">The weekday it starts on, Monday 1 to Sunday 7 — a CSS grid
-/// column.</param>
+/// <summary>The part of one event's bar inside one week row.</summary>
+/// <param name="Column">The weekday it starts on, Monday 1 to Sunday 7: a CSS grid column.</param>
 /// <param name="Span">How many days of the week it covers.</param>
 /// <param name="Lane">Which row of event bars it sits in, from 1; overlapping events take
 /// lanes of their own.</param>

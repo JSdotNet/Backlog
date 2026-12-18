@@ -7,23 +7,14 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Desktop.WebHarness;
 
 /// <summary>
-/// Knowledge events for the Events pane and its map to show in this harness (local ADR 0061):
-/// Upcoming and Past, every state but Harvested, placed in Nieuwegein, Utrecht, Hilversum and
-/// Rotterdam, one placed in Prague (past, so outside the map's default view, which fits the
-/// numbered pins), one online, one with no venue or address, one whose address was not found,
-/// and one not looked up yet, which <see cref="HarnessAddressGeocoder"/> places on Look up now.
-/// Dated from today on the first start.
-/// <para>
-/// Each event has a fixed id and is added only while the workspace holds no event, live or
-/// removed, under that id. So a second start adds nothing, an edit made in a session stays, a
-/// removed one stays removed, and nothing else in the workspace is touched. The workspace is the
-/// one every worktree's harness shares (<c>Backlog.Debug</c>), so other sessions see these
-/// events too. It refuses the installed app's own workspace: in any Release build, which composes
-/// it, and in a Debug one whatever root the installed app's settings name. Harness only, and only while <see cref="ConfigurationKey"/> is on;
-/// it is off by default, in Development too, because that workspace is shared: a run that wants
-/// the events sets <c>Harness__SeedEvents=true</c>.
-/// </para>
+/// Knowledge events for the Events pane and its map to show in this harness: every state but
+/// Harvested, placed, online, without an address, not found and not looked up yet, dated from
+/// today on the first start. Each has a fixed id and is added only while the workspace holds no
+/// event, live or removed, under it, so a second start adds nothing and an edit stays.
+/// Only while <see cref="ConfigurationKey"/> is on, off by default because every worktree's
+/// harness shares the <c>Backlog.Debug</c> workspace; it never writes the installed app's.
 /// </summary>
+/// <remarks>Decision: local ADR 0061</remarks>
 internal static class EventsSeed
 {
     /// <summary>The configuration value that turns the seed on.</summary>

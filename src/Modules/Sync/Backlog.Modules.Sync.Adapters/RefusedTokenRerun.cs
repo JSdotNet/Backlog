@@ -5,23 +5,12 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The one rule the three sync loops share about a refused token: an exchange
-/// that failed while a token was refused during it runs once more, at once.
+/// What the sync loops share when the service refuses a token: an exchange that failed
+/// while a token was refused during it runs once more, at once.
 /// <para>
-/// A token refused during the exchange has already been dropped by
-/// <see cref="SyncAuthenticationHandler"/>, so the next attempt starts from the
-/// credential - which is how the first cycle after the service restarted with a
-/// new signing key ends in a 401 the device has already recovered from. That one
-/// is run again rather than shown.
-/// </para>
-/// <para>
-/// Once only, and never for the credential itself (inherited ADR 0015): the
-/// handler sends each request once, a second failure is the answer, and a
-/// credential the token endpoint has refused is not asked about again here.
-/// </para>
-/// <para>
-/// Only the decision is shared. The loops themselves stay copies of each other,
-/// for the reasons <see cref="Sessions.SessionSyncWorker"/> records.
+/// <see cref="SyncAuthenticationHandler"/> has already dropped that token, so the
+/// rerun starts from the credential and recovers a 401 such as a new signing key
+/// gives. Once only, and never for a refused credential (inherited ADR 0015).
 /// </para>
 /// </summary>
 internal static partial class RefusedTokenRerun

@@ -13,35 +13,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Mobile.Services;
 
 /// <summary>
-/// The phone's device key (local ADR 0058 §2): an EC P-256 signing key in Android
-/// Keystore, made there and never exportable, so a copy of the app's data on another
-/// phone cannot sign.
+/// The phone's device key: an EC P-256 signing key in Android Keystore, in StrongBox where
+/// there is one, never exportable. A key that is there and fails to open is thrown, never
+/// replaced; every Java failure leaves as a <see cref="CryptographicException"/>, which
+/// <see cref="SyncTokenProvider"/> and <see cref="DevicePairingClient"/> read as unusable.
 /// </summary>
 /// <remarks>
-/// <para>
-/// StrongBox comes first where the phone has one (Android 9 and later): a separate
-/// secure chip, the TPM's counterpart. A phone without one gets the key in the trusted
-/// execution environment instead, which Keystore uses on its own; both report
-/// <see cref="DeviceKeyProtection.Hardware"/>. Only a phone whose Keystore has neither
-/// keeps it in software, and the store says so and logs it.
-/// </para>
-/// <para>
-/// Keystore signs in DER and hands the public half out as SubjectPublicKeyInfo;
-/// <see cref="DerSignedDeviceKey"/> turns that into the ES256 the service verifies, and
-/// is where that is tested. This class is only the platform calls.
-/// </para>
-/// <para>
-/// As <see cref="CngDeviceKeyStore"/> does, a key that is there and fails to open is
-/// thrown, never replaced: the device is bound to it, and a new key under its alias
-/// would leave the device refused for good. A failure is not remembered, so the next
-/// call asks Keystore again. Every Java failure leaves here as a
-/// <see cref="CryptographicException"/>, the one <see cref="SyncTokenProvider"/> and
-/// <see cref="DevicePairingClient"/> read as a key that cannot be used.
-/// </para>
-/// <para>
-/// Uninstalling the app deletes the key with the rest of its Keystore entries, as it does
-/// the credential beside it, so a fresh install registers again.
-/// </para>
+/// Decision: local ADR 0058 §2. Only the platform calls: the DER to ES256 conversion is
+/// <see cref="DerSignedDeviceKey"/>'s, where it is tested.
 /// </remarks>
 public sealed partial class AndroidKeystoreDeviceKeyStore : IDeviceKeyStore
 {

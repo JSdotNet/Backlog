@@ -16,18 +16,11 @@ public enum BackupCadence
 
 /// <summary>
 /// When the backlog is backed up to its repository: a cadence, a local time of
-/// day, and — for the weekly cadence — a day of the week. The day is carried
-/// while the cadence is daily too, so switching to weekly and back does not
-/// forget which day was chosen.
-/// <para>
-/// A schedule is a rule, not a timer: it answers "when is the next slot after
-/// this moment?" and "when was the last slot at or before it?", and the worker
-/// turns those into a timer and a catch-up. Both are asked in local time,
-/// because "six in the evening" means the evening where the laptop is, and a
-/// laptop that crossed a time zone since the last backup gets the next one at
-/// six in the evening there.
-/// </para>
+/// day, and — for the weekly cadence — a day of the week, carried while daily
+/// too so switching back and forth keeps the chosen day. A rule, not a timer:
+/// it answers the next and last slot in local time; the worker arms the timer.
 /// </summary>
+/// <remarks>Decision: local ADR 0010</remarks>
 public sealed record BackupSchedule(BackupCadence Cadence, TimeOnly At, DayOfWeek Day)
 {
     /// <summary>Nothing scheduled, with the time and day a person most often

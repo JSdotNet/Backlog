@@ -6,16 +6,9 @@ namespace Backlog.Infrastructure.GitHub;
 /// Who GitHub thinks we are.
 /// </summary>
 /// <remarks>
-/// Its own client rather than a method on <see cref="IGitHubClient"/> because the
-/// two things that need it — filtering activity to the person's own work, and
-/// choosing between the user and organization billing endpoints — are not issue
-/// operations, and because being able to fake the login on its own is what makes
-/// both of those testable.
-/// <para>
-/// This exists so that neither of those needs a setting. A login typed into
-/// Settings is a login that goes stale, and one that quietly points the Insights view
-/// at somebody else's work if it is ever mistyped.
-/// </para>
+/// Asked of GitHub, never a typed setting, which would go stale or, mistyped, point
+/// Insights at somebody else's work. Apart from <see cref="IGitHubClient"/> so the
+/// activity filter and the billing endpoint choice can fake it on its own.
 /// </remarks>
 public interface IGitHubIdentityClient
 {

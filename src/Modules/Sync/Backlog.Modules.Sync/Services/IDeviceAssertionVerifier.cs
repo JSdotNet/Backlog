@@ -25,18 +25,12 @@ public interface IDeviceAssertionVerifier
 }
 
 /// <summary>
-/// ES256 only, read by hand rather than through a JWT library: the shape is fixed by
-/// <see cref="SyncAssertion"/>, and a library's job of accepting many algorithms and
-/// key types is the opposite of what is wanted here.
-/// <para>
-/// The header must name ES256, carry no <c>crit</c>, and say <c>typ</c> JWT or
-/// nothing. The signature is checked before any claim is read, so nothing an
-/// unsigned body says decides anything. Then: <c>iss</c> and <c>sub</c> both the device,
-/// <c>aud</c> <see cref="SyncAssertion.Audience"/>, <c>exp</c> not past and
-/// <c>iat</c> not ahead by more than <see cref="ClockSkew"/>, <c>exp</c> after
-/// <c>iat</c> by at most <see cref="SyncAssertion.MaxLifetime"/>, and a <c>jti</c>.
-/// </para>
+/// Takes the one assertion shape <see cref="SyncAssertion"/> fixes, within <see cref="ClockSkew"/>.
+/// Beside the linked rule, <c>typ</c> must be <c>JWT</c> or absent and a <c>jti</c> present. Read by
+/// hand rather than through a JWT library, whose job of accepting many algorithms and key types is
+/// the opposite of what is wanted here.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-an-assertion-is-es256-from-its-device-for-this-service</remarks>
 public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAssertionVerifier
 {
     /// <summary>How far a device's clock may be off the service's either way. Two
@@ -59,7 +53,7 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
     /// <summary>
     /// An assertion is ES256, from its device, for this service (local ADR 0079;
     /// <c>.devbook/domain/sync/domain.invariants.md</c>): the header, then the signature, then the
-    /// claims, as the class summary lists them. A violation is coded by this rule's id, in the
+    /// claims, as that invariant and the class summary state them. A violation is coded by this rule's id, in the
     /// words every credential refusal uses, and the sync edge publishes it as
     /// <c>device.credential_invalid</c>.
     /// </summary>

@@ -1,22 +1,12 @@
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// PORT — which registered repository a working folder lies inside, on this
-/// machine.
-/// <para>
-/// Repositories owns the repository list and the clone directory each
-/// entry was registered with; this context asks it one question and holds the
-/// answer on <see cref="AgentSession.ResolvedRepository"/>. A port of one method
-/// rather than the directory itself, for the reason the sync side's alias port is:
-/// a session reader must not be able to register a repository by accident, and a
-/// port that can only answer cannot.
-/// </para>
-/// <para>
-/// The host decides what "registered" means. A head that has not composed a
-/// repository list at all leaves this unregistered, and the source then resolves
-/// nothing — which is the true answer on that head, not a fault.
-/// </para>
+/// PORT — which registered repository a working folder lies inside, on this machine; the
+/// answer is held on <see cref="AgentSession.ResolvedRepository"/>. Answer-only, so a session
+/// reader cannot register a repository by accident. A head with no repository list leaves it
+/// unregistered, and nothing is resolved.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#working-location</remarks>
 public interface ISessionRepositoryResolver
 {
     /// <summary>
@@ -30,15 +20,9 @@ public interface ISessionRepositoryResolver
 }
 
 /// <summary>
-/// PORT — the clones registered on this machine, listed.
-/// <para>
-/// Beside <see cref="ISessionRepositoryResolver"/> rather than a second method on it, because
-/// its one reader is a different question: which folders an agent may name a file in, for the
-/// images a notification carries (local ADR 0039 §8). That reader needs the folders themselves,
-/// to find each clone's worktrees and to judge a path by its segments, where the resolver answers
-/// only a repository name. Like the resolver, it can only answer, so the reader cannot register a
-/// folder by accident.
-/// </para>
+/// PORT — the clones registered on this machine, listed: the folders an agent may name a
+/// file in, for the images a notification carries (local ADR 0039 §8). Answer-only, like
+/// <see cref="ISessionRepositoryResolver"/>.
 /// </summary>
 public interface IRegisteredClones
 {
@@ -63,25 +47,9 @@ public static class RegisteredClones
 {
     /// <summary>
     /// The repository whose clone contains <paramref name="workingFolder"/>, or null.
-    /// <para>
-    /// Containment is by path segment, not by prefix: <c>D:\Repos\Backlog</c> holds
-    /// <c>D:\Repos\Backlog\.claude\worktrees\x</c> and does not hold
-    /// <c>D:\Repos\Backlog2</c>. The clone itself counts as inside — a session
-    /// opened at the clone root is the common case, not an edge.
-    /// </para>
-    /// <para>
-    /// The deepest clone wins. A clone registered inside another clone — a
-    /// submodule, a nested checkout somebody registered separately — is the more
-    /// specific claim about a folder under it, and the outer clone would otherwise
-    /// swallow every session in the inner one.
-    /// </para>
-    /// <para>
-    /// Case-insensitive on Windows and case-sensitive elsewhere, the way the file
-    /// system itself compares them. Both sides are normalised to one separator and
-    /// stripped of a trailing one, because the agents write the folder the way
-    /// their own runtime spells it and the Repositories screen stores it the way a
-    /// person typed it, and the two are allowed to disagree about a slash.
-    /// </para>
+    /// Containment is by path segment, not prefix, and the clone root counts as inside; the
+    /// deepest clone wins, so a nested clone is not swallowed by the outer one. Compared the
+    /// way the file system compares, with separators normalised and a trailing one stripped.
     /// </summary>
     public static string? RepositoryContaining(string? workingFolder, IEnumerable<RegisteredClone> clones)
     {

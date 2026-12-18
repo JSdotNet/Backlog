@@ -3,17 +3,10 @@ using System.Globalization;
 namespace Backlog.UI.Components.Metrics;
 
 /// <summary>
-/// How a metric reads. A cost figure gets a formatter rather than a component:
-/// a component whose whole body is one string earns a story and a test file for
-/// no review value.
+/// How a metric reads. A cost figure gets a formatter rather than a component.
 /// </summary>
-/// <remarks>
-/// Everything here formats with <see cref="CultureInfo.InvariantCulture"/>. Not
-/// a style preference — a machine with a comma decimal separator would otherwise
-/// render "12,35 USD" and every assertion that spells a number out would fail on
-/// that machine and nowhere else, which is exactly how this kind of thing gets
-/// found in CI instead of on a desk.
-/// </remarks>
+/// <remarks>Everything formats with <see cref="CultureInfo.InvariantCulture"/>, so a
+/// machine with a comma decimal separator renders and asserts the same figures.</remarks>
 public static class MetricFormat
 {
     /// <summary>The compacting steps, largest first.</summary>
@@ -62,13 +55,8 @@ public static class MetricFormat
     /// "68.4", "50", "91.2" — a point on a bounded scale, to at most one decimal
     /// with the trailing zero dropped.
     /// </summary>
-    /// <remarks>
-    /// Not <see cref="Compact"/>, which keeps two decimals for anything fractional
-    /// because it was written for money: a day's spend of 12.40 must not round to 12.
-    /// A score is not money. "91.20 out of 100" claims a precision the score does not
-    /// have and reads like a currency figure with the code missing, and a score is the
-    /// one number on a dashboard whose credibility is the whole point.
-    /// </remarks>
+    /// <remarks>Not <see cref="Compact"/>, which keeps two decimals for money: "91.20 out
+    /// of 100" claims a precision a score does not have.</remarks>
     public static string Score(decimal value)
     {
         var rounded = Math.Round(value, 1, MidpointRounding.AwayFromZero);

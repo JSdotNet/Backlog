@@ -2,15 +2,9 @@ namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
 /// The hours worked a day, as the Calendar sets a day's planned hours against it (local
-/// ADR 0055 §2).
-/// <para>
-/// A port on the Calendar's own surface, the shape <see cref="ICalendarPlans"/> takes: an
-/// adapter in Backlog.Modules.Calendar.Adapters answers it from Work's Hours and Days off settings
-/// through Work's own abstractions, read-only. Nothing the Calendar plans is handed
-/// back the other way — the planned hours never reach the roadmap's pace or its
-/// windows.
-/// </para>
+/// ADR 0055 §2); answered read-only from Work's Hours and Days off settings.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-planned-hours-move-no-plan</remarks>
 public interface ICalendarCapacity
 {
     /// <summary>Raised after the working week or a day off changed. It may arrive on any

@@ -3,19 +3,10 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>
-/// Which application status badge a knowledge status wears, wherever it is drawn.
-///
-/// <para>A status has two forms — the read-only <see cref="DevbookStatusPill"/>
-/// and the select the record's headline offers once the vocabulary names one — and
-/// they are the same fact about the same chapter. Built twice they drifted, so
-/// both come through one answer and the two cannot disagree.</para>
-///
-/// <para>That answer now lives on
-/// <see cref="Metadata.MetadataStatusVocabulary"/>, which is what the record views
-/// take in place of a folder. This is the folder-shaped way of asking it, kept
-/// because a knowledge surface holds a folder and not a vocabulary, and because
-/// the mapping from one to the other is worth naming once. Nothing here decides
-/// anything of its own any more.</para>
+/// Which application status badge a knowledge status wears, wherever it is drawn: the
+/// read-only <see cref="DevbookStatusPill"/> and the headline's select are one fact, so
+/// both come through one answer. The folder-shaped way of asking
+/// <see cref="Metadata.MetadataStatusVocabulary"/>, for a surface that holds a folder.
 /// </summary>
 internal static class DevbookStatusBadge
 {

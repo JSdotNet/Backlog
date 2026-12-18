@@ -9,28 +9,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Capture.Extensions;
 
 /// <summary>
-/// The module's composition root. A host calls this once and gets the run;
-/// it never registers the handler itself.
-/// <para>
-/// Five things are deliberately not registered here, because all five are
-/// ports and which adapter answers each is the host's decision, the same as
-/// <c>IRoadmapPlanRepository</c>. <see cref="ICaptureSourceSettings"/>,
-/// <see cref="ICaptureRunLog"/> and <see cref="ICaptureTargetLedger"/> — today
-/// three JSON files beside the app's other per-user choices. The <c>ICaptureSourceAdapter</c>s — the feed readers
-/// in <c>Backlog.Modules.Capture.Adapters</c>, one per kind, and a kind
-/// without one is reported per source rather than needed. And
-/// <c>ICaptureDelivery</c> — the Inbox's intake, behind an adapter in the same
-/// project because Capture may not see the Inbox. A host that composes an
-/// adapter without a delivery fails provider validation rather than running
-/// captures into nothing.
-/// </para>
-/// <para>
-/// One port is registered here, and only as a fallback:
-/// <see cref="ICaptureSourceAvailability"/>, answered fail-closed until the
-/// adapter that reads the Events area's flag replaces it — so a host that
-/// composes Capture alone still gets a panel and a run.
-/// </para>
+/// The module's composition root: a host calls this once and gets the run and its handler.
 /// </summary>
+/// <remarks>
+/// <see cref="ICaptureSourceSettings"/>, <see cref="ICaptureRunLog"/>, <see cref="ICaptureTargetLedger"/>,
+/// the <c>ICaptureSourceAdapter</c>s and <c>ICaptureDelivery</c> are ports the host composes, so they are
+/// not registered here; <see cref="ICaptureSourceAvailability"/> is, only as a fail-closed fallback.
+/// </remarks>
 public static class CaptureModuleRegistration
 {
     public static IServiceCollection AddCaptureModule(this IServiceCollection services)

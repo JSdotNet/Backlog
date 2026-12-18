@@ -5,15 +5,10 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
-/// The change journal's <c>change_sets</c> table (local ADR 0071 §2), shared across
-/// bounded contexts the way Sync is, because one change set can span several.
-/// <para>
-/// A change set is recorded by the first journalled write made under it, inside that
-/// write's own transaction, so a change set that wrote nothing leaves no row and one
-/// that did can never be missing. Later writes under the same change set find the
-/// row there and leave it as it is. The revisions that say what each change set
-/// replaced come later in the plan; this records who wrote and when.
-/// </para>
+/// The change journal's <c>change_sets</c> table (local ADR 0071 §2). A change set is
+/// recorded by the first journalled write made under it, inside that write's own
+/// transaction, so one that wrote nothing leaves no row and one that did is never missing;
+/// later writes under it leave the row as it is.
 /// </summary>
 internal static class SqliteChangeSets
 {

@@ -5,15 +5,9 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// Which repository a call reaches, read from what the app holds (local ADR 0080 §2): an entry's
-/// repositories, the repository a Claude session runs in, a delivery run's, and an import plan's.
-/// <see cref="McpProjectManagerAccess"/> holds a grant bound to one repository to these answers,
-/// and <c>list_needs_you</c> narrows its list by <see cref="RepositoryOfAsync"/>.
-/// <para>
-/// <b>Fails closed.</b> A part the host did not compose, a read that throws, or a thing that
-/// names no repository answers null or empty, and a bound grant is then refused: a call is never
-/// admitted because its repository could not be read.
-/// </para>
+/// Which repository a call reaches (an entry's, a session's, a run's or a plan's), for
+/// <see cref="McpProjectManagerAccess"/> and <c>list_needs_you</c> (local ADR 0080 §2). Fails
+/// closed: an unknown answers null or empty. Each parameter is null where the host composed none.
 /// </summary>
 /// <param name="entries">The backlog's entries; null where the host composed none.</param>
 /// <param name="sessions">The session list; null where the host composed none.</param>

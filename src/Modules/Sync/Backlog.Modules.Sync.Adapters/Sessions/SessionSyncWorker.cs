@@ -9,82 +9,24 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 
 /// <summary>
-/// The schedule session replication needs: a timer that runs
-/// <see cref="SessionSyncSession.SyncAsync"/> on its own, so a machine's sessions
-/// reach the other devices without anybody opening Settings.
-/// <para>
-/// A plain object with a timer in it rather than an <c>IHostedService</c>, for the
-/// whole of the reason <see cref="TaskSyncWorker"/> gives: there is nowhere for a
-/// hosted service to start, because a <c>BackgroundService</c> would be started by
-/// the generic host behind the browser harness and never by the MAUI desktop head,
-/// which is the head this exists for. It is not started, it is constructed.
-/// </para>
-/// <para>
-/// <strong>A sibling of <see cref="TaskSyncWorker"/> rather than a second exchange
-/// inside it, and that is the decision.</strong> Folding both into one loop looked
-/// cheaper — one timer, one resolve, one registration to guard — and it fails on
-/// the gate. That worker starts its timer only while <c>task-sync</c> is on, so a
-/// combined loop would have to run whenever <em>either</em> flag was on and then
-/// re-check each flag per exchange; a person who switched task sync off would have
-/// a class named for it running on their battery, and the two features would share
-/// one failure surface — one <c>LastError</c>, one <c>IsSyncing</c>, one summary —
-/// for two exchanges the settings screen switches independently. Separate loops
-/// make "one exchange failing does not stop the other" true by construction rather
-/// than by a <c>try</c> somebody has to keep in place, and the cost is one timer
-/// callback every five minutes.
-/// </para>
-/// <para>
-/// It deliberately does not hold a <see cref="SessionSyncSession"/>. The session is
-/// registered transient over a typed <see cref="HttpClient"/> and
-/// <c>IHttpClientFactory</c> owns handler lifetimes, so a singleton holding one
-/// would pin a single handler chain for the life of the process. One is resolved
-/// per cycle instead, and a host that composed none is treated as having nothing to
-/// do rather than as broken.
-/// </para>
-/// <para>
-/// <strong>The two resets <see cref="TaskSyncWorker"/> offers are not here, and
-/// their absence is the honest state rather than an oversight.</strong> Nothing
-/// yet asks for them: there is no Settings panel for session sync until the UI
-/// slice lands. Whoever adds them must copy the mechanism and not only the method
-/// — a reset written straight to the store and followed by
-/// <see cref="RequestSync"/> is lost whenever a cycle is already running, because
-/// the push read its watermark before the reset landed and saves an advanced one
-/// per batch. <see cref="TaskSyncWorker"/>'s pending flags exist for exactly that,
-/// and the failure they prevent is silent.
-/// </para>
+/// A timer that runs <see cref="SessionSyncSession.SyncAsync"/> on its own while sync is on and the
+/// device paired. A loop beside <see cref="TaskSyncWorker"/>, so one exchange failing never stops the
+/// other; like it, no <c>IHostedService</c>, and it resolves a session per cycle, never held.
 /// </summary>
+/// <remarks>A republish goes through the pending flag, and a rehydrate added later must too: a reset
+/// written straight to the store is lost to a cycle already running.</remarks>
 public sealed partial class SessionSyncWorker : IDisposable
 {
     /// <summary>
-    /// How long after the loop starts the first cycle runs.
-    /// <para>
-    /// Short, because the person who has just switched session sync on is looking
-    /// at the screen waiting to find out whether it works. Deliberately three
-    /// seconds later than <see cref="TaskSyncWorker.FirstCycleDelay"/>: both loops
-    /// start when the app does, and two exchanges firing into the same moment put
-    /// four requests and two full catalog reads on top of the seconds that belong
-    /// to drawing the window.
-    /// </para>
-    /// <para>
-    /// <c>internal</c> rather than private so the tests drive the loop by this
-    /// number instead of copying it. A test carrying its own copy of an interval
-    /// goes on passing after the interval moves, which is the one thing a test
-    /// about a schedule must not do.
-    /// </para>
+    /// How long after the loop starts the first cycle runs: short, for the person who has just
+    /// switched sync on, and three seconds after <see cref="TaskSyncWorker.FirstCycleDelay"/> so
+    /// the two loops do not fire into the moment the window draws. <c>internal</c> for the tests.
     /// </summary>
     internal static readonly TimeSpan FirstCycleDelay = TimeSpan.FromSeconds(8);
 
     /// <summary>
-    /// How often a cycle runs after the first one.
-    /// <para>
-    /// <see cref="TaskSyncWorker.CyclePeriod"/>'s five minutes, chosen against what
-    /// an exchange costs rather than against how fresh a replica could be: a cycle
-    /// is two requests even when nothing moved, and this runs on a laptop whose
-    /// radio and battery are the budget. A session that is still going will be
-    /// pushed again next cycle with a later stamp, so the cost of being five
-    /// minutes behind is that another machine's row says "a few minutes ago"
-    /// rather than "now" — which is what a replicated row honestly is.
-    /// </para>
+    /// How often a cycle runs after the first one: <see cref="TaskSyncWorker.CyclePeriod"/>'s five
+    /// minutes, chosen against what an exchange costs a laptop's radio and battery.
     /// </summary>
     internal static readonly TimeSpan CyclePeriod = TimeSpan.FromMinutes(5);
 
@@ -185,40 +127,18 @@ public sealed partial class SessionSyncWorker : IDisposable
     public string StorePath => _state.StorePath;
 
     /// <summary>
-    /// Runs a cycle now, and returns before it has done anything.
-    /// <para>
-    /// This is what a button calls, so it never blocks, never awaits and never
-    /// throws: the first thing a cycle does is read both agents' folders in the
-    /// user profile, which on a developer's machine is hundreds of files and is
-    /// long enough to be felt on the thread that draws the window. Its result is
-    /// not returned anywhere — what happened arrives through <see cref="Changed"/>,
-    /// the same way a tick's does, so the screen has one path to render rather than
-    /// two.
-    /// </para>
-    /// <para>
-    /// A request that lands while a cycle is already running does nothing, by the
-    /// same guard a tick meeting a slow cycle hits.
-    /// </para>
+    /// Runs a cycle now, and returns before it has done anything: what a button calls, so it never
+    /// blocks, awaits or throws, since a cycle starts by reading hundreds of agent files. What
+    /// happened arrives through <see cref="Changed"/>. A request during a running cycle does nothing.
     /// </summary>
     public void RequestSync() => _ = RequestSyncAsync();
 
     /// <summary>
     /// Forgets how far this device has pushed, so the next cycle offers every
-    /// local session record again.
+    /// local session record again; the counterpart of <c>TaskSyncWorker.RepublishEverything</c>.
     /// <para>
-    /// The counterpart of <c>TaskSyncWorker.RepublishEverything</c>, and it exists
-    /// for the same replica-is-disposable reason plus one that showed first here:
-    /// a device that had registered again under a new owner kept the old owner's
-    /// watermark and never re-sent what that owner had already been given. The
-    /// exchange now resets itself across an identity change, but a person whose
-    /// second machine shows none of the first one's sessions still needs one button
-    /// to press that does not involve deleting a file by hand.
-    /// </para>
-    /// <para>
-    /// Safe: the replica keeps one record per session and the pull merges by
-    /// identity, so a record sent a second time lands where it already is. What it
-    /// costs is one long cycle. Recorded rather than written, and applied by the
-    /// cycle - see <see cref="_pendingRepublish"/>.
+    /// Safe: a record sent a second time lands where it already is, at the cost of one long
+    /// cycle. Recorded rather than written, and applied by the cycle (see <see cref="_pendingRepublish"/>).
     /// </para>
     /// </summary>
     public void RepublishEverything()
@@ -351,19 +271,11 @@ public sealed partial class SessionSyncWorker : IDisposable
     }
 
     /// <summary>
-    /// One exchange.
+    /// One exchange. The gates are read again here, since a button's request never passes
+    /// <see cref="ApplyGates"/> and a tick can be in the air when they close.
     /// <para>
-    /// The gates are read again here and not only when the timer was arranged: a
-    /// request from a button arrives without passing <see cref="ApplyGates"/> at
-    /// all, and a tick can be in the air when a device is unpaired or the feature
-    /// is switched off.
-    /// </para>
-    /// <para>
-    /// <b>A failed result is not an alarm.</b> The overwhelmingly common failure is
-    /// a machine with no network, and a background loop that logged an error every
-    /// five minutes for a laptop on a train would drown the log it is meant to make
-    /// searchable. Only an exception is unexpected, because the session answers
-    /// everything it planned for with a result.
+    /// <b>A failed result is not an alarm:</b> it is usually a machine with no network, so only an
+    /// exception is logged as unexpected.
     /// </para>
     /// </summary>
     private async Task RunCycleAsync()
@@ -452,17 +364,9 @@ public sealed partial class SessionSyncWorker : IDisposable
     }
 
     /// <summary>
-    /// A session for this cycle, where this host composed one.
-    /// <para>
-    /// Not a plain <c>GetService</c>, for the reason
-    /// <c>TaskSyncWorker.ResolveSession</c> is not: <c>AddSessionSyncClient</c>
-    /// registers the session and a head that chose no
-    /// <see cref="ISessionSyncStateStore"/> leaves it registered and
-    /// unconstructable, so asking for it throws rather than answering null. A
-    /// background loop is the worst possible place for that to surface — it would
-    /// be an error in the log every five minutes for a head that simply does not
-    /// replicate sessions.
-    /// </para>
+    /// A session for this cycle, where this host composed one. Not a plain <c>GetService</c>, as
+    /// <c>TaskSyncWorker.ResolveSession</c> is not: a head with no <see cref="ISessionSyncStateStore"/>
+    /// leaves the session registered but unconstructable, and asking for it would throw.
     /// </summary>
     private SessionSyncSession? ResolveSession()
     {

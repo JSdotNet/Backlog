@@ -52,18 +52,10 @@ public static class DevToolCommands
     public static DevToolCommandSpec WingetShow(string id) =>
         new("winget", ["show", "--id", id, "--exact", "--source", WingetSource, .. WingetQuiet]);
 
-    /// <summary>An unattended install of one package.
-    ///
-    /// <para><c>--silent</c> is spelled out because its short form is <c>-h</c>:
-    /// the <c>-s</c> a reader expects is <c>--source</c>, and the two are one
-    /// keystroke apart in a line where the wrong one installs from the Microsoft
-    /// Store.</para>
-    ///
-    /// <para><paramref name="installerType"/> is only emitted when the catalog
-    /// pinned one, so every entry that pinned nothing runs the line it has always
-    /// run. Passed through unread — see
-    /// <see cref="DevToolApplication.InstallerType"/> for why the vocabulary is
-    /// winget's rather than this app's.</para></summary>
+    /// <summary>An unattended install of one package. <c>--silent</c> is spelled out because its
+    /// short form is <c>-h</c>, while <c>-s</c> is <c>--source</c>. <paramref name="installerType"/>
+    /// is emitted only when the catalog pinned one, passed through unread
+    /// (<see cref="DevToolApplication.InstallerType"/>).</summary>
     public static DevToolCommandSpec WingetInstall(string id, string? installerType = null)
     {
         // Two argv elements or none. A blank pin is treated as no pin rather than
@@ -87,26 +79,11 @@ public static class DevToolCommands
     }
 
     /// <summary>
-    /// The local source index, pulled before either listing reads it.
-    ///
-    /// <para>Both batched listings answer out of that index and nothing was ever
-    /// refreshing it, so a machine whose index predated a package's new manifest
-    /// reported the old version in the Available column and omitted the package
-    /// from <c>winget upgrade</c> entirely — a row that read as current about a
-    /// package that was not.</para>
-    ///
-    /// <para>Named to the same source every other call here names, because
-    /// updating every configured source is a per-source network round trip for
-    /// answers no row asks about.</para>
-    ///
-    /// <para>Spelled out rather than spread from <see cref="WingetQuiet"/>:
-    /// <c>source update</c> takes only <c>--wait</c>, <c>--logs</c>,
-    /// <c>--verbose</c>, <c>--nowarn</c>, <c>--disable-interactivity</c>,
-    /// <c>--proxy</c> and <c>--no-proxy</c>. The
-    /// <c>--accept-source-agreements</c> that every other winget call here needs
-    /// is rejected outright by this one — argument parsing fails before the pull
-    /// is attempted, which would fail the refresh on every run.</para>
+    /// The local source index, pulled before either listing reads it, since both answer out of
+    /// it; a stale index reads a behind package as current. Named to the one source the other calls use.
     /// </summary>
+    /// <remarks>Not spread from <see cref="WingetQuiet"/>: <c>source update</c> rejects
+    /// <c>--accept-source-agreements</c> before it pulls anything.</remarks>
     public static DevToolCommandSpec WingetSourceUpdate() =>
         new("winget", ["source", "update", "--name", WingetSource, "--disable-interactivity"]);
 
@@ -130,14 +107,8 @@ public static class DevToolCommands
         new(cli, ["plugin", "marketplace", "list", "--json"]);
 
     /// <summary>
-    /// One marketplace pulled to its remote tip.
-    ///
-    /// <para>The missing step behind the reported defect. Claude answers
-    /// <see cref="ClaudePluginList"/> out of its own clone of a marketplace and
-    /// installs out of that same clone, so a listing that never pulled it is a
-    /// listing about whatever the clone happened to hold — and an update offered
-    /// against a newer published version could not be delivered by the very
-    /// button that offered it.</para>
+    /// One marketplace pulled to its remote tip. Claude answers <see cref="ClaudePluginList"/>
+    /// and installs out of its own clone, so an unpulled clone offers updates it cannot deliver.
     /// </summary>
     public static DevToolCommandSpec ClaudeMarketplaceUpdate(string cli, string name) =>
         new(cli, ["plugin", "marketplace", "update", name]);
@@ -151,28 +122,9 @@ public static class DevToolCommands
     /// Registering a server that is reached over HTTP rather than started.
     /// </summary>
     /// <remarks>
-    /// <para>There is no <c>--</c> anywhere in this vector, and that is the trap
-    /// it is written down to avoid. The <c>--</c> in the stdio call beside it
-    /// belongs to stdio: it separates the flags from the command and the
-    /// arguments that command is to be started with. Put one before a URL and the
-    /// CLI reads the URL as a command to run — the add succeeds, and registers a
-    /// server that can never answer.</para>
-    ///
-    /// <para>Checked against <c>claude mcp add --help</c>: <c>-t/--transport</c>
-    /// takes <c>stdio|sse|http</c>, <c>-s/--scope</c> takes
-    /// <c>local|user|project</c>, and <c>-H/--header</c> repeats. The long forms
-    /// are spelled out for the reason <c>--silent</c> is in
-    /// <see cref="WingetInstall"/>: a short flag in a line nobody reads twice is
-    /// how the wrong one gets typed.</para>
-    ///
-    /// <para>User scope, matching the stdio registration this sits beside: a
-    /// machine-wide tool belongs to the machine, and anything narrower is a
-    /// registration somebody made for one project and did not ask us to
-    /// touch.</para>
-    ///
-    /// <para><paramref name="headers"/> are passed through unread and in order.
-    /// Whatever expansion a value needed happened before this was called — this
-    /// builds a command line and decides nothing about what goes on it.</para>
+    /// No <c>--</c> here: before a URL the CLI reads the URL as a command to start, and registers a
+    /// server that never answers. Long flags spelled out; user scope, as a catalog is about the
+    /// machine. <paramref name="headers"/> pass through unread and in order, already expanded.
     /// </remarks>
     public static DevToolCommandSpec ClaudeMcpAddHttp(
         string cli,
@@ -250,18 +202,9 @@ public static class DevToolCommands
         new("git", ["-C", repoPath, "fetch", "origin", "--quiet"]);
 
     /// <summary>
-    /// The newest commit of one revision, optionally scoped to one subtree.
-    ///
-    /// <para>The scope is what makes a repository-backed row's two versions about
-    /// the row. Such an entry installs one folder out of a repository that carries
-    /// twenty of them, and unscoped the comparison moved every time anything at
-    /// all in that repository did — a pending update on a row whose artifacts had
-    /// not changed since the last one.</para>
-    ///
-    /// <para><paramref name="artifactPath"/> is expected in git's own form,
-    /// forward slashes and all: a backslash in a pathspec is an escape rather than
-    /// a separator. <see cref="DevToolRefresh.ArtifactPath"/> is what converts the
-    /// catalog's Windows spelling into it.</para>
+    /// The newest commit of one revision, optionally scoped to the one subtree a repository-backed
+    /// row installs, so a change elsewhere in the repository is no update for it.
+    /// <paramref name="artifactPath"/> is in git's forward-slash form (<see cref="DevToolRefresh.ArtifactPath"/>).
     /// </summary>
     public static DevToolCommandSpec GitCommit(string repoPath, string revision, string? artifactPath) =>
         new("git", string.IsNullOrWhiteSpace(artifactPath)
@@ -279,19 +222,11 @@ public static class DevToolCommands
     public const string MarketplaceQueryAccept = "application/json;api-version=7.2-preview.1";
 
     /// <summary>
-    /// One query for every extension in the catalog.
-    ///
-    /// <para><c>filterType 7</c> is an exact <c>publisher.name</c> match, and
-    /// several criteria go in one filter — so the whole Available column costs one
-    /// HTTP call rather than one per row.</para>
-    ///
-    /// <para><c>flags</c> is 402 and deliberately not 914. The extra bit in 914 is
-    /// <c>IncludeLatestVersionOnly</c>, which answers with the newest build of any
-    /// channel: <c>ms-vscode.PowerShell</c> replies with a pre-release while the
-    /// stable channel — the one <c>code --install-extension</c> actually installs —
-    /// sits several versions below it. That is a permanent update offer for a
-    /// version the install can never deliver.</para>
+    /// One query for every extension in the catalog: <c>filterType 7</c> is an exact
+    /// <c>publisher.name</c> match, so the whole Available column costs one HTTP call.
     /// </summary>
+    /// <remarks><c>flags</c> is 402, not 914: 914 adds <c>IncludeLatestVersionOnly</c>, which answers
+    /// a pre-release the stable <c>code --install-extension</c> can never deliver.</remarks>
     public static string MarketplaceExtensionQuery(IEnumerable<string> ids)
     {
         var criteria = new JsonArray();

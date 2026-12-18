@@ -6,24 +6,11 @@ namespace Backlog.Modules.Insights.UI.Parts;
 
 /// <summary>
 /// The weekly brief's sentences: fixed templates filled from the figures the tabs read.
+/// A headline is a figure and its comparison with the week before — more, fewer or as
+/// many — left off where there is no earlier figure. Invariant culture, so a screenshot
+/// reads back to its data.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Templates and never a model. A sentence here says exactly what the figure under it
-/// says, in the same words every week, so two briefs a month apart can be read against
-/// each other and none of them can claim what its tab does not show.
-/// </para>
-/// <para>
-/// A headline is a figure and its comparison with the week before: <c>23 pull requests
-/// merged — 4 more than last week.</c> The comparison has three shapes — more, fewer or
-/// as many — and it is left off when there is no earlier figure, rather than drawn
-/// against a zero that would read as a quiet week. A count of one is singular.
-/// </para>
-/// <para>
-/// Invariant, for the reason every figure on this surface is: a sentence that moved with
-/// the machine's language would make a screenshot untranslatable back to its data.
-/// </para>
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-headlines-and-brief-sentences-come-from-templates</remarks>
 public static class WeeklyBriefSentences
 {
     /// <summary>The Shipping block's headline.</summary>
@@ -74,12 +61,11 @@ public static class WeeklyBriefSentences
     }
 
     /// <summary>
-    /// The brief's title (decision Q5, AC33): "Your best shipping week this quarter" when
-    /// the week merged the most of the weeks read, "Your quietest …" when the fewest,
-    /// otherwise the week's counts — and ", at a cost" when any provider is projected
-    /// past its budget. A quarter where every week merged the same names no best and no
-    /// quietest: there is nothing to tell apart.
+    /// The brief's title, ending in a full stop: the week's standing among
+    /// <paramref name="quarter"/>, or its counts, with ", at a cost" when
+    /// <paramref name="atACost"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-briefs-title-names-the-best-or-quietest-shipping-week</remarks>
     /// <param name="merged">The reported week's merged pull requests.</param>
     /// <param name="quarter">Every week read up to and including the reported one.</param>
     /// <param name="points">The week's story points done, or null when not read.</param>

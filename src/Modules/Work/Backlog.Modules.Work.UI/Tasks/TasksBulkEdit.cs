@@ -3,26 +3,12 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// What one field changed across a set of rows actually did.
-/// <para>
-/// Three numbers rather than a bool, because a bulk edit has three honest
-/// outcomes and a reader is owed all of them: rows that were written, rows that
-/// were already at the value asked for, and rows the store refused. "It worked"
-/// over twenty rows where nineteen were skipped would be the pane claiming work
-/// it did not do.
-/// </para>
-/// <para>
-/// A value and never an exception
-/// (<c>.devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md</c>).
-/// A refusal on row seven is a thing the caller is expected to handle — it does
-/// not stop rows eight to twenty, and it does not unwind the seven already
-/// saved, because there is no transaction over N saves here and pretending
-/// otherwise would be worse than reporting the truth.
-/// </para>
 /// </summary>
+/// <remarks>Feature: .devbook/domain/work/features.task.md#bulk-editing. A value, never an
+/// exception (<c>.devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md</c>):
+/// a refused row neither stops the rest nor unwinds the rows already saved.</remarks>
 /// <param name="Updated">Rows whose text was rewritten and saved.</param>
-/// <param name="Unchanged">Rows already at the value asked for. Skipped rather
-/// than saved again, the same skip-if-unchanged the reorder and
-/// repository-reconcile handlers do.</param>
+/// <param name="Unchanged">Rows already at the value asked for, skipped rather than saved again.</param>
 /// <param name="Failures">Rows the store would not take, one entry each.</param>
 public sealed record BulkEditOutcome(
     int Updated,

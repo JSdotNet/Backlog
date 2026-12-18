@@ -7,17 +7,13 @@ namespace JSdotNet.Validation;
 /// <summary>
 /// Puts a guard on a form or command member: the <typeparamref name="TAdapter"/> maps the
 /// model onto the guard's input and asks the guard, so the form shows the aggregate's own
-/// rule with no second copy of its logic (local ADR 0079).
+/// rule with no second copy of its logic.
 /// </summary>
 /// <typeparam name="TAdapter">The adapter from the model to the guard.</typeparam>
 /// <example>
 /// <code>
-/// [ValidatableType]
-/// public sealed class BookingForm
-/// {
-///     [Rule&lt;StayIsANightOrMoreOnForm&gt;]
-///     public int? Nights { get; set; }
-/// }
+/// [Rule&lt;StayIsANightOrMoreOnForm&gt;]
+/// public int? Nights { get; set; }
 /// </code>
 /// </example>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, AllowMultiple = false)]

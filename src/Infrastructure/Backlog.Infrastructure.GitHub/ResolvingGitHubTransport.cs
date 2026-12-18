@@ -14,7 +14,7 @@ public interface IGitHubConnectionProbe
 {
     Task<GitHubConnection> DescribeAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Forgets what was previously worked out, so signing in with
+    /// <summary>Forgets what was worked out so far, so signing in with
     /// <c>gh auth login</c> while the app is open is noticed.</summary>
     void Invalidate();
 }
@@ -24,15 +24,10 @@ public interface IGitHubConnectionProbe
 public sealed record GitHubAccountCheck(bool Passed, string Summary);
 
 /// <summary>
-/// Answers "does this account's credential really authenticate as this account?"
-/// - the one thing a card cannot tell by looking at itself. A token is a token
-/// until GitHub says whose it is, and a <c>gh</c> login is a name until the CLI
-/// hands over a token for it.
-/// <para>
-/// Separate from <see cref="IGitHubConnectionProbe"/>, whose question is
-/// machine-wide, because thirty-odd test doubles implement that one and this
-/// question is only ever asked from the account card.
-/// </para>
+/// Answers "does this account's credential really authenticate as this account?", the
+/// one thing a card cannot tell by looking at itself. Separate from
+/// <see cref="IGitHubConnectionProbe"/>, whose question is machine-wide and which many
+/// test doubles implement; this one is asked only from the account card.
 /// </summary>
 public interface IGitHubAccountProbe
 {
@@ -40,24 +35,13 @@ public interface IGitHubAccountProbe
 }
 
 /// <summary>
-/// Picks how to talk to GitHub, per call.
-/// <para>
-/// For an unbound path — the great majority, and everything an install that never
-/// opens the Accounts panel ever sends — the order is what it has always been: the
-/// <c>gh</c> CLI's identity when it is signed in, otherwise a configured token. The
-/// CLI comes first on purpose, because it means the common case needs no secret
-/// stored in this app at all. Since 2026-10 that identity travels over HTTP on the
-/// token the CLI hands over, held in memory only, rather than as a <c>gh api</c>
-/// process per call; <c>gh api</c> remains the fallback.
-/// </para>
-/// <para>
-/// A path <em>bound</em> to an account skips that order entirely and goes out over
-/// HTTP with that account's credential. It has to: <c>gh api</c> has no per-call
-/// account selector, so the CLI can only ever speak as whoever <c>gh</c> is
-/// currently switched to, and letting it answer for a bound path is precisely how a
-/// call for one owner's repository left as another owner and came back a 404.
-/// </para>
+/// Picks how to talk to GitHub, per call. An unbound path goes out as the <c>gh</c>
+/// CLI's identity when it is signed in, over HTTP on the token it hands over with
+/// <c>gh api</c> as the fallback, else with a configured token. A path bound to an
+/// account goes over HTTP with that account's credential, because <c>gh api</c> has no
+/// per-call account selector.
 /// </summary>
+/// <remarks>Decision: local ADR 0031 §1 and §3</remarks>
 public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnectionProbe, IGitHubAccountProbe
 {
     /// <summary>The host the CLI's token is borrowed for — the only one the HTTP
@@ -101,14 +85,9 @@ public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnecti
     public string Description => "GitHub CLI, or a personal access token";
 
     /// <summary>
-    /// Whether this machine can reach GitHub at all — the pathless question, which
-    /// is a different one from "which credential authenticates this path".
-    /// <para>
-    /// It used to be asked by resolving a null path, and the only answer that could
-    /// reach was the cross-repository token fallback. Asking it directly is what
-    /// lets that fallback be deleted without a machine that has no <c>gh</c> but a
-    /// working repository token being told it cannot reach GitHub.
-    /// </para>
+    /// Whether this machine can reach GitHub at all: the pathless question, asked
+    /// directly rather than by resolving a path, which is a different one from "which
+    /// credential authenticates this path".
     /// </summary>
     public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default) =>
         await _cli.IsAvailableAsync(cancellationToken).ConfigureAwait(false) || _credentials.HasAnyCredential;
@@ -214,29 +193,14 @@ public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnecti
     }
 
     /// <summary>
-    /// Carries one call the way its path decides.
-    /// <para>
-    /// The credential is resolved before the CLI is even asked, because whether the
-    /// path names an identity is the thing that decides. A bound path goes over
-    /// HTTP no matter what the CLI could do; an unbound one keeps the order it has
-    /// always had — the CLI's identity first, a repository's own token underneath it,
-    /// exactly as its own copy in Settings says.
-    /// </para>
-    /// <para>
-    /// The CLI's identity no longer means a <c>gh api</c> process per call. Its token
-    /// is borrowed once, held in memory for <see cref="GhCliAccountSource.TokenLifetime"/>,
-    /// and the call goes over HTTP with it; <c>gh api</c> stays the fallback whenever
-    /// no github.com token can be had and whenever gh would not be talking to
-    /// github.com. A refused borrowed token surfaces as its 401 and is forgotten,
-    /// together with the CLI's availability, so the next call starts over.
-    /// </para>
-    /// <para>
-    /// The bound route's token transport resolves again when it sends. That is one
-    /// repeated lookup over configuration already in memory, or one cache hit against
-    /// a token fetched moments earlier — cheap enough to be worth the two types each
-    /// answering for themselves rather than passing a credential between them.
-    /// </para>
+    /// Carries one call the way its path decides: the credential is resolved before the
+    /// CLI is asked, a bound path goes over HTTP, an unbound one takes the CLI's identity
+    /// first and a repository's own token underneath it. The CLI's token is borrowed and
+    /// held for <see cref="GhCliAccountSource.TokenLifetime"/>; a refused one surfaces as
+    /// its 401 and is forgotten with the CLI's availability. The bound route's transport
+    /// resolves again when it sends, so no credential passes between the two types.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §3</remarks>
     public async Task<JsonElement> SendAsync(
         HttpMethod method,
         string path,
@@ -287,16 +251,12 @@ public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnecti
     }
 
     /// <summary>
-    /// The token gh holds for the login it is signed in as, ready to send — or null
-    /// when the call should stay with <c>gh api</c>.
-    /// <para>
-    /// Only on github.com. <c>gh api</c> goes to gh's own default host and has never
-    /// read the install-wide endpoint, so an Enterprise endpoint, or a
-    /// <c>GH_HOST</c> or <c>GH_ENTERPRISE_TOKEN</c> that moves gh elsewhere, keeps the
-    /// call where it has always gone rather than putting a github.com token on
-    /// another host.
-    /// </para>
+    /// The token gh holds for the login it is signed in as, ready to send, or null when
+    /// the call should stay with <c>gh api</c>. Only on github.com: an Enterprise endpoint,
+    /// or a <c>GH_HOST</c> or <c>GH_ENTERPRISE_TOKEN</c> that moves gh elsewhere, keeps the
+    /// call on <c>gh api</c> rather than putting a github.com token on another host.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §3</remarks>
     private async Task<GitHubCredential?> CliCredentialAsync(CancellationToken cancellationToken)
     {
         if (_cli.Account is not { } login || !OnGitHubDotCom()) return null;

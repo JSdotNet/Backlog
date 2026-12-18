@@ -1,23 +1,14 @@
 @*
-    An arc42 document's blocks, drawn as the shared library draws every block.
-
-    The switch that used to be here was the third copy of MarkdownView's: a
-    paragraph, a list, a quote, a code fence, a diagram and a rule, in
-    `knowledge-*` clothes. Each of those records is now mapped onto the shared
-    block record it is a subset of and handed to MarkdownBlockView, which wears
-    this panel's class names through its per-part hooks. No class changed and no
-    stylesheet rule moved.
+    An arc42 document's blocks, drawn as the shared library draws every block:
+    each record is mapped onto the shared block record it is a subset of and handed
+    to MarkdownBlockView, which wears this panel's class names through its hooks.
 
     Two arms stay. A heading here is a whole section — a real `h2`-`h5`, a title,
-    and a metadata line under it — and folding it into MetadataView would
-    change that markup rather than rename it. An arc42 table is a `div role="table"`
-    of single-cell rows, which is not an MdTable with other names either. Both are
-    worth revisiting; neither is a class rename.
+    and a metadata line under it — and an arc42 table is a `div role="table"` of
+    single-cell rows; neither is an MdTable or MetadataView with other names.
 
-    A devbook `annotation` fence arrives as a code record like any other and
-    leaves as a review note: the library draws it, attached under the block it
-    is about, because it is review state about the chapter and never a listing
-    in it.
+    A devbook `annotation` fence is drawn as a review note under the block it is
+    about, never as a listing in it.
 *@
 
 @foreach (var block in Blocks)
@@ -27,12 +18,8 @@
         case DevbookHeadingBlock heading:
             <section class="devbook-heading devbook-heading--@heading.Level">
                 @RenderHeading(heading)
-                @* A stated status, or a reference, is worth a line. This used to
-                   read `!= "draft"`, because an absent status was parsed as
-                   "draft" and the two could not be told apart — which meant an
-                   explicitly drafted chapter went unmarked to hide the ones that
-                   had simply said nothing. Absent is now absent, so the test is
-                   what it always meant: did this chapter state a status at all. *@
+                @* A stated status, or a reference, is worth a line: an absent status
+                   is absent, so the test is whether the chapter stated one at all. *@
                 @if ((ShowStatus && !string.IsNullOrWhiteSpace(heading.Metadata.Status)) || heading.Metadata.Related.Count > 0)
                 {
                     <p class="devbook-meta-line">
@@ -42,13 +29,7 @@
                         }
                         @foreach (var related in heading.Metadata.Related)
                         {
-                            @* The relation as the rest of the product draws one.
-                               It used to be a hand-rolled anchor whose href was
-                               `DevbookHref`, and that method answered "#" for
-                               everything that was not an http URL — which is
-                               every reference a `related` field has ever held. So
-                               every relation this view drew was a link back to
-                               the top of the page. *@
+                            @* The relation as the rest of the product draws one. *@
                             @if (DevbookReference.Parse(related) is { } reference)
                             {
                                 <DevbookReferenceLink Reference="@reference"

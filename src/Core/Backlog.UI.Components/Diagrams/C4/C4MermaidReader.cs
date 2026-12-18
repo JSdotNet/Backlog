@@ -17,27 +17,13 @@ public sealed record C4MermaidSource(string Origin, string Text);
 public sealed record C4MermaidReading(C4Workspace Workspace, IReadOnlyDictionary<string, string> ViewOrigins);
 
 /// <summary>
-/// Reads the C4 fences the chapters already carry into one workspace.
+/// Reads the C4 fences the chapters already carry into one workspace: the fallback for a
+/// folder with no <c>.dsl</c>. Each fence becomes one view and all feed one model, merged
+/// by alias, so a system boxed in one chapter can be drilled into from another.
 /// <para>
-/// The fallback for a folder nobody has written a <c>.dsl</c> for. A chapter's
-/// <c>C4Context</c> fence is already a model — it names a person, a system, the
-/// systems around it and how they talk — and a repository that has only that should
-/// still be able to explore it rather than being offered nothing until somebody
-/// authors a workspace in c4hero.
-/// </para>
-/// <para>
-/// Each fence becomes one view, and every fence feeds one model. Merging is by alias:
-/// <c>System(finance, …)</c> in a context fence and <c>System_Boundary(finance, …)</c>
-/// in a container fence are the same system, which is what lets the explorer drill
-/// from one picture into the next. Authors who reuse an alias across chapters get
-/// that for free; authors who do not get pictures that sit side by side.
-/// </para>
-/// <para>
-/// It never guesses, for the same reason <see cref="C4DslReader"/> does not: a
-/// fence this reader half understood still draws a confident picture. Anything
-/// outside the subset below becomes a <see cref="C4Problem"/> naming the chapter,
-/// and the styling macros mermaid uses to colour and lay out a fence are known and
-/// skipped, because reporting them would bury the constructs that matter.
+/// It never guesses: anything outside the subset below becomes a <see cref="C4Problem"/>
+/// naming the chapter, since a half-understood fence still draws a confident picture.
+/// Mermaid's styling macros are known and skipped.
 /// </para>
 /// </summary>
 public static class C4MermaidReader
@@ -480,12 +466,8 @@ public static class C4MermaidReader
         /// Adds an element, or folds it into the one already declared under the
         /// same alias.
         /// <para>
-        /// The first declaration wins and later ones only fill what it left empty —
-        /// a description, a technology, a parent, a group — and add their tags. That
-        /// is what makes a system declared as a box in one chapter and as a boundary
-        /// in another one element with its containers inside it. A later declaration
-        /// that says it is a different kind of thing is a disagreement between two
-        /// chapters, and it is reported rather than resolved.
+        /// The first declaration wins; later ones only fill what it left empty and add
+        /// their tags. A later one of a different kind is reported, not resolved.
         /// </para>
         /// </summary>
         private string Add(C4Element element, string origin, int line, string construct)
@@ -559,13 +541,9 @@ public static class C4MermaidReader
         /// What an unscoped view must leave out: every element that is neither one the
         /// fence drew nor a boundary around one.
         /// <para>
-        /// A landscape draws every top-level person and system, and a container or
-        /// component view with no boundary to scope it on draws the whole top of the
-        /// model. That is right for one authored workspace and wrong here, where the
-        /// model is every chapter's fences merged: a boundary-less fence would pick up
-        /// the systems another chapter drew. A scoped view keeps its default set,
-        /// because that is what lets a context view be drilled into a container view
-        /// that another chapter's fence supplied.
+        /// The merged model holds every chapter's fences, so an unscoped view would pick
+        /// up systems another chapter drew. A scoped view keeps its default set, which is
+        /// what lets it be drilled into from another chapter's view.
         /// </para>
         /// </summary>
         private List<string> Unrelated(IReadOnlyList<string> includes)

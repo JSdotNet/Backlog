@@ -770,6 +770,28 @@ The system tools pane SHALL report whether each check, update, install and switc
 - **When** the reader presses Update on its row
 - **Then** the pane says the update failed
 
+### Requirement: A tool is not called up to date without a version to compare
+
+```meta
+type: requirement
+related: [.devbook/domain/dev-pc-management/domain.invariants.md#invariant-versions-are-compared-only-within-one-authority]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.A_tool_whose_available_version_is_unknown_says_so, seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTests.A_row_whose_two_columns_came_from_two_authorities_offers_nothing_to_press]
+```
+
+For an installed tool it can update, other than a marketplace, the system tools pane SHALL note "Version unknown" instead of "Up to date" when no host has an available version to compare with the installed one.
+
+#### Scenario: A tool whose available version is unknown says so
+
+- **Given** an installed plugin whose available version could not be looked up
+- **When** the pane shows its row
+- **Then** the row's note reads "Version unknown"
+
+#### Scenario: A row whose two columns came from two authorities offers nothing to press
+
+- **Given** a plugin whose installed and available versions come from different sources
+- **When** the pane shows its row
+- **Then** the row's note reads "Version unknown" with no Update offered
+
 ### Requirement: A running Update all shows its progress
 
 ```meta

@@ -7,20 +7,13 @@ namespace Backlog.Modules.Work.Goals.DomainModels;
 /// <summary>
 /// Something outside the person's own work that holds it back, tracked until it is
 /// resolved (<c>.devbook/domain/work/domain.impediment.md#impediment</c>, local ADR 0035 §5).
+/// Each of its rules is named in <see cref="ImpedimentRules"/> (local ADR 0079).
 /// <para>
-/// Its rules are <c>.devbook/domain/work/domain.impediment.invariants.md#impediment</c>, each a
-/// named rule in <see cref="ImpedimentRules"/> proved by a <c>[ProofFact]</c> in
-/// <c>Backlog.Modules.Work.UnitTests.Goals</c> (local ADR 0079): a title, a start in New, moves
-/// forward only with Escalated the one state a move may skip, any open state to Resolved,
-/// Resolved for good, every move recorded with days that never go backwards, and each item
-/// held back once, linking and unlinking leaving the state and history alone.
-/// </para>
-/// <para>
-/// It names the tasks, pull requests and plans it holds back by their identity and nothing
-/// else (<see cref="HoldsBack"/>); the goal it holds back is read through them, never
-/// stored here.
+/// It names what it holds back by identity alone (<see cref="HoldsBack"/>); the goal is read
+/// through them, never stored here.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.impediment.invariants.md#impediment</remarks>
 public sealed class Impediment : AggregateRoot<Guid>
 {
     private readonly List<ImpedimentStateChange> _history;

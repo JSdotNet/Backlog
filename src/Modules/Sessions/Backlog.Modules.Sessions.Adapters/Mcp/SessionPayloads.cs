@@ -24,10 +24,8 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// <param name="Repository">What the agent recorded, and null when it recorded
 /// nothing.</param>
 /// <param name="ResolvedRepository">What this machine worked out from the working
-/// folder lying inside a registered clone. A separate field from
-/// <paramref name="Repository"/> and never folded into it: one is a fact about
-/// the session and the other a fact about this machine's Repositories screen, and
-/// they fail differently.</param>
+/// folder lying inside a registered clone, or null
+/// (.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-resolved-repository-sits-beside-the-recorded-one).</param>
 /// <param name="State">The session's state; <c>Waiting</c> while it holds an open waiting
 /// question (local ADR 0041), which the Manager's capacity count leaves out.</param>
 /// <param name="DesktopSessionId">The Claude desktop app's id for the session — the id its
@@ -57,19 +55,14 @@ public sealed record SessionPayload(
 /// narrowed at all.</param>
 /// <param name="Count">How many sessions are in <paramref name="Sessions"/> —
 /// after the filter, where there was one.</param>
-/// <param name="Discovered">How many existed before the cap. The catalog's own
-/// number, over every agent and every repository: it is not
-/// <paramref name="Count"/>'s total, and with a
-/// <paramref name="Repository"/> asked for the two are not comparable.</param>
-/// <param name="Capped">Whether the cap took anything — the catalog's own
-/// truncation and never this list's filtering. A truncated list has to say so:
-/// showing 200 of 842 without mentioning the 842 would present a truncated list
-/// as the whole history. It stays true under a filter because the cap ran first,
-/// which is exactly when it matters — a repository's oldest sessions can be
-/// missing from a capped catalog and nothing downstream can tell.</param>
-/// <param name="Unreadable">The sources that could not be read, by name. Not
-/// filtered: a source that could not be read might have held sessions for any
-/// repository, this one included.</param>
+/// <param name="Discovered">How many existed before the cap, over every agent and
+/// every repository; not comparable with <paramref name="Count"/> under a
+/// <paramref name="Repository"/> filter.</param>
+/// <param name="Capped">Whether the catalog's cap took anything, never this list's
+/// filtering; it stays true under a filter because the cap ran first.</param>
+/// <param name="Unreadable">The sources that could not be read, by name; not
+/// filtered, since such a source might have held this repository's sessions.</param>
+/// <remarks>Rule: .devbook/domain/sessions/features.md#say-how-much-was-left-out</remarks>
 public sealed record SessionsPayload(
     string? Repository,
     int Count,
@@ -78,11 +71,8 @@ public sealed record SessionsPayload(
     IReadOnlyList<string> Unreadable,
     IReadOnlyList<SessionPayload> Sessions);
 
-/// <summary>
-/// One session request as a dispatcher sees it (local ADR 0038), on the wait route and
-/// from every dispatcher tool alike — one shape, so a request handed out by the route
-/// reads the same when <c>list_session_requests</c> answers it again.
-/// </summary>
+/// <summary>One session request as a dispatcher sees it, the same on the wait route and
+/// from every dispatcher tool (local ADR 0038).</summary>
 /// <param name="Id">The request's id: what the dispatcher claims and marks.</param>
 /// <param name="Kind"><c>entry</c>, <c>plan</c> or <c>ship</c>.</param>
 /// <param name="EntryId">The entry an entry request runs; null on a plan request.</param>
@@ -91,9 +81,8 @@ public sealed record SessionsPayload(
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="CloneFolder">That repository's clone folder on this machine: where the
 /// session starts.</param>
-/// <param name="State">The state it reads as now — a lapsed claim reads
-/// <c>requested</c>: <c>requested</c>, <c>claimed</c>, <c>started</c>, <c>linked</c> or
-/// <c>cancelled</c>.</param>
+/// <param name="State"><c>requested</c>, <c>claimed</c>, <c>started</c>, <c>linked</c> or
+/// <c>cancelled</c>, as it reads now; a lapsed claim reads <c>requested</c>.</param>
 /// <param name="ClaimedBy">The dispatcher holding the claim, while claimed.</param>
 /// <param name="LeaseEndsAt">When that claim's lease runs out, while claimed.</param>
 /// <param name="SessionId">The session the dispatcher reported, once started.</param>
@@ -164,8 +153,8 @@ public sealed record SessionRequestClaimPayload(bool Claimed, string? Refusal, S
 
 /// <summary>What <c>mark_session_request</c> answered.</summary>
 /// <param name="Outcome"><c>started</c> or <c>released</c>, as asked.</param>
-/// <param name="Marked">Whether the request moved. False when this dispatcher no longer
-/// holds the claim — its lease ran out, or another dispatcher holds it.</param>
+/// <param name="Marked">Whether the request moved. False when this dispatcher does not
+/// hold the claim — its lease ran out, or another dispatcher holds it.</param>
 /// <param name="Refusal">Why it did not move, or null.</param>
 /// <param name="Request">The request as it now stands.</param>
 public sealed record SessionRequestMarkPayload(string Outcome, bool Marked, string? Refusal, SessionRequestPayload Request);
@@ -240,29 +229,21 @@ public sealed record StageUpdatedPayload(
 public sealed record RunStagePayload(string Name, string Status, long? DurationMs, int DoneCount, JsonElement? Execution = null);
 
 /// <summary>
-/// One run, as a session reads it back.
-/// <para>
-/// Deliberately less than the pane shows. The run a flow reads back is the one
-/// it is driving, and what it needs is what it is and where it has got to —
-/// while token usage, the context gauge and the per-tool insight are measured by
-/// watching a session's own tool calls, never authored. Handing those figures to
-/// the author invites them into a summary as if the run had claimed them, which
-/// is the one thing the engine's contract says a summary must never do.
-/// </para>
+/// One run, as a session reads it back. Less than the pane shows: the measured figures
+/// (tokens, context, per-tool insight) are left out so a flow never summarizes them as
+/// its own claims.
 /// </summary>
-/// <param name="InProgress">Whether the run is still open. Derived from
-/// <paramref name="Status"/> and carried anyway, so a caller does not have to
-/// know which spelling of it counts.</param>
+/// <param name="InProgress">Whether the run is still open, derived from
+/// <paramref name="Status"/> so a caller need not know which spelling counts.</param>
 /// <param name="SessionIds">The sessions that drove the run, where the writer
 /// recorded any.</param>
 /// <param name="Trigger">What started the run, where the caller said.</param>
 /// <param name="Schedule">The schedule that fired it, for a scheduled run.</param>
 /// <param name="Repo">The repository it worked in, where the caller said.</param>
 /// <param name="RunContext">The run context <c>set_run_context</c> kept, as an
-/// object — authored by the flow, unlike the measured figures this leaves out, so a
-/// flow reading it back reads its own words.</param>
+/// object.</param>
 /// <param name="Approval">The run's Personal Validation decision, or null where none is
-/// recorded yet — how an orchestrator reads a gate answered from a notification.</param>
+/// recorded yet.</param>
 public sealed record RunPayload(
     string Id,
     string Worktree,
@@ -281,17 +262,14 @@ public sealed record RunPayload(
     JsonElement? RunContext = null,
     RunApprovalPayload? Approval = null);
 
-/// <summary>
-/// A run's Personal Validation decision, as <c>get_run</c> hands it back.
-/// </summary>
+/// <summary>A run's Personal Validation decision, as <c>get_run</c> hands it back.</summary>
 /// <param name="Decision"><c>pending</c>, <c>approved</c> or <c>rejected</c>, or null.</param>
 /// <param name="Note">The note recorded with it: the person's words for Revise and
 /// Approve + follow-up, a fixed note for Approve and Reject.</param>
 /// <param name="DecidedAt">When it was decided.</param>
 /// <param name="Choice">The answer a notification gave — <c>approve</c>,
 /// <c>approve-follow-up</c>, <c>revise</c> or <c>reject</c> — or null for a decision
-/// taken at the desktop. Tells Revise (<c>rejected</c>, revise round) from Reject
-/// (<c>rejected</c>, the entry is blocked) without reading the note.</param>
+/// taken at the desktop; tells Revise from Reject, both <c>rejected</c>.</param>
 /// <param name="FollowUpEntryId">The follow-up entry an Approve + follow-up filed, or null.</param>
 public sealed record RunApprovalPayload(
     string? Decision,

@@ -10,34 +10,15 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Work.Adapters.Sqlite;
 
 /// <summary>
-/// The stored shape of the roadmap plan — the whole plan as one document, held in
-/// the <c>document</c> column of the single <c>work_plan</c> row.
-/// <para>
-/// One document rather than a row per item, unlike the tasks beside it. The plan is
-/// one consistency boundary: a dependency edge is only meaningful with every other
-/// node in view, so there is no half of it worth writing on its own. Keeping the
-/// edges in the same document as the nodes also means a plan can never be read in a
-/// state where an arrow points at something that has not loaded yet.
-/// </para>
-/// <para>
-/// The cost is real and worth naming: every edit rewrites the whole document, so two
-/// processes writing at once would have one of them lose. The write is a single
-/// UPSERT and therefore atomic (see <see cref="SqliteRoadmapPlanRepository"/>), and
-/// <see cref="Version"/> exists so a later shape change can be read rather than
-/// guessed at.
-/// </para>
-/// <para>
-/// This shape crossed the move from <c>_roadmap/plan.json</c> unchanged, on purpose:
-/// folding the plan into <c>backlog.db</c> is a change of medium, and changing the
-/// content in the same breath would have made one change impossible to review as
-/// two.
-/// </para>
-/// <para>
-/// Dates are written as plain <c>yyyy-MM-dd</c> — no time, no offset. A planned day
-/// is a day: writing it as an instant would make a plan drawn in Amsterdam shift
-/// when it is read in Auckland.
-/// </para>
+/// The stored shape of the roadmap plan: the whole plan as one document, held in the
+/// <c>document</c> column of the single <c>work_plan</c> row. Dates are plain <c>yyyy-MM-dd</c>,
+/// no time and no offset: a planned day is a day, wherever it is read.
 /// </summary>
+/// <remarks>
+/// Decision: local ADR 0018 §1 (the plan is one document).
+/// Every edit rewrites the whole document in one atomic UPSERT (<see cref="SqliteRoadmapPlanRepository"/>);
+/// <see cref="Version"/> lets a later shape change be read rather than guessed at.
+/// </remarks>
 internal sealed record RoadmapPlanDocument
 {
     /// <summary>
@@ -102,29 +83,18 @@ internal sealed record RoadmapItemDocument
     public string? Priority { get; init; }
 
     /// <summary>Repository aliases, exactly as configured in Settings. Written even
-    /// when the alias no longer matches a configured repository: the plan keeps
+    /// when the alias matches no configured repository: the plan keeps
     /// what the person wrote, and an unresolved alias is a reading outcome rather
     /// than a reason to delete their scope.</summary>
     public List<string> Repositories { get; init; } = [];
 
     public string? Lane { get; init; }
 
-    /// <summary>The task this item is linked to.
-    /// <para>
-    /// The JSON name stays <c>backlogEntryId</c>, which is what it was called when the
-    /// Backlog bounded context was renamed to Tasks. The property is ours to rename;
-    /// the key is not. Under this document's camelCase policy a plain rename would
-    /// serialize as <c>taskId</c>, and every stored plan would silently come back with
-    /// its links dropped — the plan would still load, which is what makes it
-    /// dangerous.
-    /// </para>
-    /// <para>
-    /// The move into <c>backlog.db</c> was the one moment this key was free: nothing
-    /// carried over from the JSON file, so a rename would have cost nothing that day.
-    /// It stays anyway. From the first save this build makes, the key is written into
-    /// somebody's database, and a shape worth keeping stable across a sync replica is
-    /// not worth churning for tidiness.
-    /// </para></summary>
+    /// <summary>The task this item is linked to.</summary>
+    /// <remarks>
+    /// The JSON key stays <c>backlogEntryId</c>: under the camelCase policy a property rename would
+    /// write <c>taskId</c>, and every stored and replicated plan would load with its links dropped.
+    /// </remarks>
     [JsonPropertyName("backlogEntryId")]
     public string? TaskId { get; init; }
 

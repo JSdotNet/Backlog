@@ -7,19 +7,12 @@ using Backlog.UI.Components.Feedback;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// The Backlog entries the session list and the pull requests list name, answered for
-/// one window (local ADR 0043 §3, §5): the entry that linked a session, the entry a pull
-/// request belongs to, and opening an entry — a jump to the Tasks surface through the
-/// window's navigator, so it lands in the window it was pressed in.
-/// <para>
-/// Here rather than in either list because the records are on the entries, which
-/// belong to Tasks, and the sessions and pull requests are other contexts'. Which entry
-/// a session or a pull request belongs to is asked of Tasks (<see cref="ITaskLookup"/>,
-/// local ADR 0042 V8), over the same window's rows; opening one reads that window's
-/// <see cref="TasksDesktopState"/>. It moved out of <c>Home</c> when those lists became
-/// surfaces a window of their own can show. One per window.
-/// </para>
+/// The Backlog entries the session list and the pull requests list name, answered for one
+/// window: the entry that linked a session, the entry a pull request belongs to, and opening
+/// an entry through the window's navigator. Which entry is asked of Tasks
+/// (<see cref="ITaskLookup"/>) over that window's <see cref="TasksDesktopState"/>.
 /// </summary>
+/// <remarks>Decision: local ADR 0042 §9</remarks>
 public sealed class ShellTaskReferences
 {
     /// <summary>The test id of the toast for an entry this workspace does not hold.</summary>
@@ -47,13 +40,9 @@ public sealed class ShellTaskReferences
     /// Opens a Backlog entry a run, a session or a pull request names: the Tasks view
     /// with that entry in its editor, in this window.
     /// <para>
-    /// Matched first on the entry's stored id, when the reference has one — the line the
-    /// app puts on every entry it copies names it, and so does an entry that linked the
-    /// session — because nothing identifies an entry more surely. Then on the pair the
-    /// import writes down — the plan and the item's id within it — because that is what
-    /// identifies an entry across plan versions; the plan is stored with its sigil and
-    /// the marker states the slug, so the comparison drops it. An entry this workspace
-    /// does not hold is said out loud rather than silently doing nothing.
+    /// Matched first on the entry's stored id, then on the plan and the item's id within it,
+    /// which hold across plan versions; the plan's sigil is dropped for the comparison. An
+    /// entry this workspace does not hold is said out loud.
     /// </para>
     /// </summary>
     public Task OpenTaskAsync(DeliveryRunReference reference)

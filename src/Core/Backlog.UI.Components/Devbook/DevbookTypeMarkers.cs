@@ -3,44 +3,12 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>
-/// The vocabulary <see cref="DevbookTypeMarker"/> can draw, published so a
-/// consumer can decide its own fallback without keeping a second copy of the
-/// list.
-///
-/// <para>Two sets, because the two questions are different ones. A
-/// <c>.domain</c> file states a <c>type</c> under its <c>#</c> title saying what
-/// kind of file it is, and every chapter in it states a <c>type</c> saying what
-/// kind of thing the chapter describes. A document's header can only ever ask
-/// the first; a chapter heading can only ever ask the second. Neither set is kept
-/// here: both are <see cref="DevbookSchema"/>'s, which is what
-/// <c>DevbookRuleTextContractTests</c> pins against the rule text, so a contract
-/// that adds a kind adds it to the marks in the same change — and the glyph test
-/// fails until somebody draws it.</para>
-///
-/// <para><see cref="All"/> is the union with the repeats collapsed. Up to
-/// contract 9 every value was a distinct string and the union was simply the two
-/// lists end to end. Contract 16 puts <c>requirements</c> and <c>invariants</c> in
-/// both sets, so that is no longer true — and a union is still the right shape,
-/// because the rule is explicit that the two words "mean the same thing at both
-/// levels": the file holds a context's requirements, a chapter one feature's. One
-/// meaning is one glyph. So the component still takes a raw <c>type</c> value and
-/// never has to be told which question it came from; if a later contract ever
-/// gives one word two meanings at the two levels, this is the sentence that stops
-/// being true and the lookup has to grow a level.</para>
-///
-/// <para>One more thing is drawn that neither set contains: a <c>domain/</c>
-/// context's additional page, whose file <c>type</c> is its own filename. That is
-/// a value no closed list can hold, so it is recognised the way the schema
-/// recognises it — <see cref="DevbookSchema.IsKnownType"/> with the file's name —
-/// and drawn as one generic <see cref="AdditionalPage"/> mark. The <c>naming</c>
-/// this list used to carry was exactly that case hard-coded: this repository's
-/// own <c>.devbook/domain/devbook/domain.md</c> is an additional page, and under contract
-/// 16 so is any other.</para>
-///
-/// <para>Recognition is what the caller's fallback hangs off. A value set that
-/// grows must never make a page look broken, so an unrecognised value draws no
-/// glyph at all and the caller goes on showing the plain word — see the
-/// component's own header for why that is the only safe default.</para>
+/// The vocabulary <see cref="DevbookTypeMarker"/> can draw, so a consumer decides its own
+/// fallback without a second copy. Both sets are <see cref="DevbookSchema"/>'s, pinned
+/// by <c>DevbookRuleTextContractTests</c>; <see cref="All"/> is their union, since a word
+/// in both means the same at both levels. A <c>domain/</c> additional page is recognised
+/// by <see cref="DevbookSchema.IsKnownType"/> and drawn as <see cref="AdditionalPage"/>;
+/// an unrecognised value draws no glyph and the caller keeps the plain word.
 /// </summary>
 public static class DevbookTypeMarkers
 {
@@ -113,16 +81,10 @@ public static class DevbookTypeMarkers
         : null;
 
     /// <summary>
-    /// Whether a <c>type</c> read from this folder is spelled in this vocabulary at
-    /// all.
-    ///
-    /// <para><c>.domain</c> and nothing else. The values above are the
-    /// <c>.domain</c> convention's, and <c>.tech</c> writes a <c>type</c> of its own
-    /// — <c>format</c>, <c>library</c>, <c>tool</c> — that shares the field name and
-    /// none of the words, and <c>ai/</c> another. They collide already:
-    /// <c>ai/</c>'s chapter set has <c>model</c>, which is a <c>.domain</c> file
-    /// type. A folder test rather than a value test is what keeps that from mattering:
-    /// a value-only rule would draw a domain model's glyph on an AI model.</para>
+    /// Whether a <c>type</c> read from this folder is spelled in this vocabulary at all:
+    /// <c>.domain</c> only. <c>.tech</c> and <c>ai/</c> write <c>type</c> words of their
+    /// own that collide (<c>ai/</c>'s <c>model</c>), so a value-only test would draw a
+    /// domain model's glyph on an AI model.
     /// </summary>
     public static bool MarksTypesIn(DevbookFolder folder) => folder is DevbookFolder.Domain;
 

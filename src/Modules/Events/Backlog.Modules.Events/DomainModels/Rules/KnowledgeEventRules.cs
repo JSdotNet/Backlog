@@ -104,7 +104,7 @@ public static class KnowledgeEventRules
 
     /// <summary>
     /// A geocoder answer lands only on the address it was asked for: one for an address the event
-    /// no longer holds changes nothing. Checked, never enforced.
+    /// does not hold any more changes nothing. Checked, never enforced.
     /// </summary>
     public static readonly Guard<(Address? Held, Address Asked)> LookupLandsOnItsAddress =
         Rule.Guard<(Address? Held, Address Asked)>(

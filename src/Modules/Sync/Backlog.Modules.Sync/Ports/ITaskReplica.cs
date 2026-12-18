@@ -4,26 +4,13 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// Where an owner's task documents are kept while they travel between that
-/// person's devices. Declared here and implemented outside, so the module says
-/// what it needs of storage without naming Cosmos.
-/// <para>
-/// The surface is deliberately this small. It never filters, never searches,
-/// never sorts by a key the caller supplied, and never projects a subset of a
-/// document. .devbook/arc42/adr/0005 asks that no query serve a UI out of the replica:
-/// the replica is a relay, the desktop's SQLite database is the system of
-/// record, and the moment a screen could be answered from here the two would
-/// start to disagree about which one is true. The one read that looks like a
-/// query — <see cref="ListCaptures"/> — is the inbox, which has no local
-/// counterpart to disagree with.
-/// </para>
-/// <para>
-/// Every method takes the owner, and the owner comes from the caller's
-/// validated token. Nothing underneath re-checks it: the service reaches its
-/// store under one identity that can see every partition, so these parameters
-/// are the boundary (.devbook/arc42/adr/0005 §Identity).
-/// </para>
+/// Where an owner's task documents are kept while they travel between that person's devices;
+/// implemented outside, so the module names no storage. No query serves a UI from it, except
+/// <see cref="ListCaptures"/>: the inbox has no local counterpart to disagree with. Every method
+/// takes the owner from the caller's validated token, and nothing underneath re-checks it.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Storage</remarks>
+/// <remarks>Decision: local ADR 0005 §Identity</remarks>
 public interface ITaskReplica
 {
     /// <summary>

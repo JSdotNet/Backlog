@@ -12,132 +12,20 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// What applying one page did: how many documents were written, and how many
-/// this build could not read.
-/// <para>
-/// The two are counted apart because they mean opposite things about the health
-/// of a sync. Nothing applied is the ordinary state of a device that is already
-/// up to date; anything skipped is a document that will not land until this
-/// build learns the token it carries, and a person looking at a sync that keeps
-/// receiving and never applying deserves to be able to tell those apart.
-/// </para>
+/// this build could not read. Counted apart because nothing applied is an
+/// up-to-date device, while anything skipped will not land until this build reads it.
 /// </summary>
 public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 
 /// <summary>
-/// The task feed's pull: one page reduced to a winner per document, and each winner routed
-/// by its kind token to the context that owns it.
-/// <para>
-/// A task goes to Work, through <see cref="ITaskReplication"/>: Work's adapters read the
-/// document and Work's rule (<c>TaskReplicaMerge</c> in <c>Backlog.Modules.Work</c>) decides
-/// whether it replaces the local task — the one place remote data overwrites a task, and the
-/// one that spawns the next occurrence a remote tick finished (local ADR 0074 §3). This class
-/// routes and never looks inside a task.
-/// </para>
-/// <para>
-/// <b>Two decisions, and they are not the same one.</b> Reducing a page to one
-/// record per task is <see cref="Wins"/>, below. Deciding that record against
-/// what this machine already holds is Work's, and it cannot use
-/// <see cref="Wins"/> because nothing local records which device wrote a task or
-/// where the replica had got to when it did — the local side has one of the
-/// three fields. It answers on the one it has: is the inbound copy a later
-/// version than the local one?
-/// </para>
-/// <para>
-/// <b>Reducing a page.</b> Whole documents, last write wins, decided on three
-/// fields in order — the inbound copy wins only if it is strictly greater on the
-/// first field that differs:
-/// </para>
-/// <list type="number">
-/// <item><see cref="TaskChangeRecord.ServerTimestamp"/> descending. The store's
-/// own stamp, not a clock any device controls, so two machines with skewed
-/// clocks still agree on the order the service saw.</item>
-/// <item><see cref="TaskChange.UpdatedAt"/> descending. Cosmos writes
-/// <c>_ts</c> at one-second granularity, so a tie on the first field is a
-/// routine event rather than a theoretical one: two devices coming back online
-/// together land in the same second regularly, and without this the winner
-/// would be whichever the feed happened to list first.</item>
-/// <item><see cref="TaskChangeRecord.DeviceId"/> descending, compared
-/// <see cref="StringComparison.Ordinal"/>. Arbitrary, and that is the point —
-/// it is a rule both devices apply to the same two values and therefore reach
-/// the same answer from, which no comparison of timestamps can promise once
-/// those are equal.</item>
-/// </list>
-/// <para>
-/// Equal on all three is the same write arriving twice, and the later of two
-/// identical records is neither.
-/// </para>
-/// <para>
-/// <b>A document this build cannot read is skipped, never thrown.</b> The
-/// vocabulary tokens on the wire are opaque to the service, so a newer build or
-/// the phone can write one this build has no member for. Throwing would escape
-/// the <c>Result</c> contract and, worse, would leave the pull cursor where it
-/// was — the same page would be replayed and would throw again on every future
-/// sync, so one unreadable document would stop this device receiving anything
-/// ever again. The service side already takes this stance in
-/// <c>TaskDocumentFactory.ToRecord</c>; this is the device half of it.
-/// </para>
-/// <para>
-/// <b>A capture is not a task, and never reaches the task store.</b> A document
-/// whose kind token is <c>capture</c> is handed to the Inbox's <see cref="INoteReplication"/>
-/// whole, before the local task is read and before Work's rule is
-/// consulted: the Inbox decides by id and status, and it never parses a
-/// token, so a capture with a status this build cannot read still lands. A
-/// head that keeps no inbox — the phone — holds captures on the replica
-/// rather than writing them anywhere, which is what a head without an inbox
-/// store should do with one.
-/// </para>
-/// <para>
-/// <b>Nor is a roadmap document.</b> A document whose kind token is
-/// <c>work-plan</c> (<c>roadmap-plan</c> before local ADR 0073 §10) or
-/// <c>planning-pace</c> is handed to Work's port whole, as <see cref="TaskFeedDocument.Plan"/> or
-/// <see cref="TaskFeedDocument.Pace"/>, before the local task is read, the way a capture goes to
-/// the intake (local ADR 0018). Work decides by stamp; this routes by kind and knows nothing else
-/// about either document. A head that keeps no roadmap answers
-/// <see cref="TaskFeedDocumentOutcome.NotKept"/>, and both count Skipped and write nothing, which
-/// is exactly what an older build that has never heard of the tokens does.
-/// </para>
-/// <para>
-/// <b>Nor are the GitHub settings.</b> A document whose kind token is
-/// <c>repository-registry</c> or <c>github-accounts</c> is handed to the GitHub
-/// settings port on the same terms (local ADR 0021): before the local task is read,
-/// routed by kind alone, Skipped on a head composed without the port.
-/// </para>
-/// <para>
-/// <b>Nor is a note.</b> A document whose kind token is <c>note</c> is an Inbox
-/// item that syncs both ways (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>),
-/// and is handed to the same Inbox port whole, before the local task is read.
-/// The Inbox decides by the note's own stamp. A head that keeps no inbox holds
-/// notes on the replica, as it holds captures.
-/// </para>
-/// <para>
-/// <b>Nor is a retired kind.</b> A <c>sprint-series</c> document, one of the sprint
-/// series an older build pushed, is read and dropped (<see cref="RetiredReplicaDocuments"/>,
-/// local ADR 0035): counted as nothing to do, never written and never taken as a task.
-/// </para>
-/// <para>
-/// <b>Nor is a goal.</b> A <c>goal</c> document is one of Work's goals, whole
-/// (local ADR 0035 §9), and goes to Work's port on the roadmap's terms. So does
-/// an <c>impediment</c> document.
-/// </para>
-/// <para>
-/// <b>Nor are the My Day preferences.</b> A <c>my-day-preferences</c> document goes to
-/// Work's port on the same terms (local ADR 0032, §3): before the local task is
-/// read, decided by its own stamp, and Skipped on a head that keeps none — which is
-/// what an older desktop build does with it.
-/// </para>
-/// <para>
-/// <b>Nor are the iteration settings.</b> An <c>iteration-settings</c> document goes to
-/// Work's port on the same terms (local ADR 0036, §4), and is Skipped on a head that keeps
-/// none.
-/// </para>
-/// <para>
-/// <b>Nor is an attachment request.</b> An <c>event-attachment-request</c> the phone wrote goes
-/// to Events' replication port (<c>.devbook/domain/events/domain.md#attachment-request</c>) and is
-/// retired like an impediment edit once Events has answered it. A head without the port, or whose
-/// Events answers that it applies none or that the <c>events</c> area is off, holds it on the
-/// replica for a desktop that applies it.
-/// </para>
+/// The task feed's pull: one page reduced to a winner per document by <see cref="Wins"/>,
+/// and each winner routed by its kind token to the context that owns it. This class routes
+/// and never looks inside a task. A document this build cannot read is skipped, never thrown.
 /// </summary>
+/// <remarks>A throw would leave the pull cursor on this page, replaying it on every sync, so one
+/// unreadable document would stop this device receiving anything. Whether a winner replaces the
+/// local copy is Work's rule: local ADR 0074 §3. Decision: local ADR 0005 §The sync model
+/// Routing: .devbook/domain/sync/context.md#inbound-dependents-known, local ADR 0032 §3, local ADR 0036 §4</remarks>
 public sealed partial class TaskFeedMerge(
     ITaskReplication tasks,
     INoteReplication? notes = null,
@@ -195,14 +83,11 @@ public sealed partial class TaskFeedMerge(
 
     /// <summary>
     /// Whether <paramref name="inbound"/> is the later of two records for the
-    /// same task, by the three-field rule in the class remarks.
-    /// <para>
-    /// Static and pure so the rule can be asserted on its own. It is the one
-    /// piece of this class both devices have to agree on exactly, and a rule that
-    /// could only be exercised through a repository would be a rule nobody
-    /// checked the ties of.
-    /// </para>
+    /// same task: server stamp, then device stamp, then device id, each descending.
+    /// Equal on all three is the same write twice, and neither wins.
     /// </summary>
+    /// <remarks>Static and pure so both devices' tie-breaks can be asserted on their own.
+    /// Decision: local ADR 0005 §The sync model</remarks>
     public static bool Wins(TaskChangeRecord inbound, TaskChangeRecord against)
     {
         ArgumentNullException.ThrowIfNull(inbound);
@@ -229,20 +114,9 @@ public sealed partial class TaskFeedMerge(
 
     /// <summary>
     /// Applies a page of the change feed, and answers how many documents it
-    /// wrote and how many it could not read.
-    /// <para>
-    /// A page may carry more than one record for the same task — two devices
-    /// wrote it, or one device pushed it twice — so the page is reduced to a
-    /// single winner per task by <see cref="Wins"/> before anything is read. Two
-    /// writes for one task in one page cost one round trip to the store rather
-    /// than two, and the intermediate state never reaches disk.
-    /// </para>
-    /// <para>
-    /// Nothing about this device's own progress is consulted. The push watermark
-    /// used to be, to let an older inbound copy overwrite a local row that had
-    /// already been sent; <c>ApplyOneAsync</c>'s remarks say why that is no
-    /// longer a question a device answers.
-    /// </para>
+    /// wrote and how many it could not read. The page is reduced to one winner per
+    /// task by <see cref="Wins"/> before anything is read, so an intermediate state
+    /// never reaches disk. Nothing about this device's own progress is consulted.
     /// </summary>
     public async Task<TaskMergeOutcome> ApplyAsync(
         IReadOnlyList<TaskChangeRecord> page,
@@ -328,14 +202,9 @@ public sealed partial class TaskFeedMerge(
         CancellationToken cancellationToken)
     {
         // Only a document carrying the capture kind token takes this branch. A
-        // capture written before the token existed — a `task` document with the
-        // phone's name in sourceInboxId, which is what the mobile head wrote
-        // until this change — is not recognised here and goes down the task
-        // path below, landing as the draft task it claims to be with "mobile"
-        // kept as its source. Accepted as a one-time behaviour rather than
-        // special-cased: one user, both ends upgraded together, and the handful
-        // of such documents are a draft each to tidy in the backlog, where a
-        // rule to tell them apart would be carried by every merge for ever.
+        // `task` document with the phone's name in sourceInboxId goes down the
+        // task path below as the draft task it claims to be, deliberately not
+        // special-cased: a rule to tell them apart would burden every merge.
         if (IsCapture(record.Change))
         {
             // Held rather than Unreadable on a head without an inbox: nothing
@@ -434,17 +303,11 @@ public sealed partial class TaskFeedMerge(
     /// <summary>
     /// Hands one of Work's whole documents to Work's port and counts what it answered — the
     /// one rule every such document keeps: a taken copy is work applied, an unreadable one is
-    /// skipped with the local copy left as it is, and an echo or an older copy is held — the
-    /// local one stands, as it does for a task.
-    /// <para>
-    /// Skipped, not held, on a head that keeps no such document
-    /// (<see cref="TaskFeedDocumentOutcome.NotKept"/>): the document will not land until this
-    /// build can take it, which is what Skipped says — and what an older build, meeting a token
-    /// it cannot parse, reports for it anyway. Nothing is written either way, and the page moves
-    /// on. The stand-up context is written for the phone, which reads it; a desktop takes
-    /// nothing from it, and it is never a task (local ADR 0035 §8).
-    /// </para>
+    /// skipped with the local copy left as it is, and an echo or an older copy is held. On a
+    /// head that keeps no such document (<see cref="TaskFeedDocumentOutcome.NotKept"/>) it is
+    /// skipped, not held, as an older build that cannot parse the token reports it anyway.
     /// </summary>
+    /// <remarks>The stand-up context is the phone's and never a task: local ADR 0035 §8</remarks>
     private async Task<ApplyOutcome> ApplyWorkDocumentAsync(
         TaskChangeRecord record,
         TaskFeedDocument document,
@@ -641,16 +504,12 @@ public sealed partial class TaskFeedMerge(
     }
 
     /// <summary>
-    /// Hands an attachment request the phone wrote to Events, which links the Talk note to the
-    /// event, and queues the request's tombstone once Events has answered it — attached, already
-    /// attached, incomplete or for an event removed here alike, since none of those answers
-    /// changes on a second asking
-    /// (<c>.devbook/domain/events/domain.md#attachment-request</c>). A retired request and one on
-    /// a head without Events are left alone: another desktop may still apply them, and a retired
-    /// one this desktop holds is let go. One met while the <c>events</c> area is off is deferred,
-    /// since the task cursor moves past it and the area may be switched on again — after a
-    /// restart too, because <see cref="PhoneRequestRetirements"/> keeps it durably.
+    /// Hands an attachment request the phone wrote to Events, and queues the request's tombstone
+    /// once Events has answered it. A retired request, or one on a head without Events, is left
+    /// alone; one met while the <c>events</c> area is off is deferred, durably, through
+    /// <see cref="PhoneRequestRetirements"/>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/events/domain.md#attachment-request</remarks>
     private async Task<ApplyOutcome> ApplyEventAttachmentAsync(
         TaskChangeRecord record,
         List<SyncActivityEntry> moved,

@@ -222,17 +222,9 @@ A key the reader recognises and deliberately drops never arrives here. `order` a
     /// <summary>
     /// The frame every story on this page shares: the line an author writes, which
     /// folders write it, the component that draws the value, and the value inside
-    /// the row component the record wraps it in.
-    ///
-    /// <para>A helper rather than a copy per field, for the reason the components
-    /// themselves exist: the frame was the same four elements every time and only
-    /// the value differed, so a copy per field was a chance per field to label one of
-    /// them wrongly. What is not shared is the prose — that is the story's, because
-    /// what is worth saying about a field is not a template.</para>
-    ///
-    /// <para><paramref name="showLabel"/> is passed through rather than inferred from
-    /// the field name, so a story showing a labelless row is showing the same
-    /// parameter the record sets and not a second way of hiding a label.</para>
+    /// the row component the record wraps it in; the prose stays each story's own.
+    /// <paramref name="showLabel"/> is passed through rather than inferred from the
+    /// field name, so a labelless row shows the same parameter the record sets.
     /// </summary>
     private RenderFragment Field(
         string label,

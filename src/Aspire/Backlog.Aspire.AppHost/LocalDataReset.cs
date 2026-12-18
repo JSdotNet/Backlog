@@ -7,46 +7,20 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Aspire.AppHost;
 
 /// <summary>
-/// Returns the local-first store to its first-run state.
-///
-/// <para>Backlog keeps its task database and its workspace settings in a per-user
-/// folder rather than in the repository, and a DEBUG build names that folder
-/// <c>Backlog.Debug</c> so a developer never lands in a real backlog. Every git
-/// worktree of this repository resolves to that same folder, so a reset here is
-/// felt by every session running beside this one. That is why it exists only as a
-/// resource command someone chooses in the dashboard, and never on a startup
-/// path.</para>
-///
-/// <para>It removes named files rather than the folder. The workspace also holds
-/// the <c>_inbox</c> folder and whatever else a developer put beside it, and a
-/// reset that deletes a directory tree deletes all of that too. The database file,
-/// its two SQLite sidecars, and the settings file are the whole of first-run
-/// state.</para>
-///
-/// <para>One file is removed from outside the workspace: the surface the desktop
-/// harness was last showing. <c>Home</c> reopens on it, so a reset that leaves it
-/// behind hands the next run a harness whose backlog is empty but whose Insights
-/// takeover is still on screen — which reads as the takeover opening and closing
-/// itself, because the first click on the toggle then closes it rather than opening
-/// it. It is the harness's own file rather than the workspace's, so unlike
-/// everything above it belongs to this worktree alone and no other session feels
-/// it going.</para>
+/// Returns the local-first store to its first-run state: the database, its two SQLite
+/// sidecars and the settings file in the per-user workspace, plus this worktree's desktop
+/// harness's remembered surface, so the next run does not reopen on a stale takeover.
+/// <para>Every worktree shares the <c>Backlog.Debug</c> workspace, so this is only a
+/// dashboard command, never on a startup path; it removes named files, never the folder,
+/// which also holds <c>_inbox</c> and whatever a developer put there.</para>
 /// </summary>
 internal static partial class LocalDataReset
 {
     /// <summary>The per-user folder name, mirroring
-    /// <c>WorkspaceSettingsStore.DefaultAppDataFolderName</c> — <c>#if DEBUG</c>
-    /// included. A Release AppHost drives a Release harness, and that harness reads
-    /// <c>Backlog</c>; resetting <c>Backlog.Debug</c> from underneath it would report
-    /// success against a store nothing is reading and leave the live one untouched.
-    ///
-    /// <para>It is a copy rather than a project reference deliberately, and not
-    /// because the reference is impossible — <c>Backlog.Infrastructure.FileSystem</c>
-    /// and <c>Backlog.Infrastructure.Sqlite</c> are both plain <c>net11.0</c>. The
-    /// AppHost adds every project by path and references none, so referencing
-    /// infrastructure here would pull a slice of the application graph into the
-    /// host's own build to share three constants. The price of the copy is that it has to stay in step with those two
-    /// files, which is what <c>AspireAppModelTests</c> asserts.</para></summary>
+    /// <c>WorkspaceSettingsStore.DefaultAppDataFolderName</c>, <c>#if DEBUG</c> included,
+    /// because a Release AppHost drives a Release harness that reads <c>Backlog</c>.
+    /// <para>A copy, because the AppHost adds every project by path and references none;
+    /// <c>AspireAppModelTests</c> holds it in step with its source.</para></summary>
 #if DEBUG
     private const string WorkspaceFolderName = "Backlog.Debug";
 #else
@@ -58,8 +32,8 @@ internal static partial class LocalDataReset
     private const string DatabaseFileName = "backlog.db";
 
     /// <summary>The database and the two files SQLite keeps beside it. Leaving a
-    /// write-ahead log behind when the database goes leaves the next run reading a
-    /// journal for a database that no longer exists.</summary>
+    /// write-ahead log behind leaves the next run reading a journal for a missing
+    /// database.</summary>
     private static readonly string[] DatabaseFileSuffixes = ["", "-wal", "-shm"];
 
     /// <summary>The desktop harness's remembered surface, and the variable that

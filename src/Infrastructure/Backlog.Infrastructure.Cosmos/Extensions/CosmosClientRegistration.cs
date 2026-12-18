@@ -10,13 +10,11 @@ namespace Backlog.Infrastructure.Cosmos.Extensions;
 /// options and the readiness gate every container handle waits on — and no
 /// store. The stores that read it are a context's adapters (local ADR 0074 §2),
 /// and they call this before registering themselves.
-/// <para>
-/// One client for the account rather than one per store, and the reason is the
-/// client rather than tidiness: registering it twice would build two connection
-/// pools and two background endpoint refreshes against the same account, and
-/// whichever registration ran second would be the one anything resolved.
-/// </para>
 /// </summary>
+/// <remarks>
+/// One client for the account: a second registration would build a second connection
+/// pool and endpoint refresh, and the last one registered would win.
+/// </remarks>
 public static class CosmosClientRegistration
 {
     /// <summary>

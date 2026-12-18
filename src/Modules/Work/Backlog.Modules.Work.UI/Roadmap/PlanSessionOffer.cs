@@ -4,25 +4,13 @@ using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 namespace Backlog.Modules.Work.UI.Roadmap;
 
 /// <summary>
-/// Whether a roadmap item offers its plan's queue icon, and where the session would start
-/// (local ADR 0038 §2; <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).
-/// <para>
-/// Only a stored item with a tag offers it: the request names the plan by its tag, and
-/// the session it starts runs <c>execute-plan</c> over every entry carrying it. The
-/// session starts in the item's first repository — in the order the item names them —
-/// that has a clone folder on this machine, so there is nothing to choose: a plan's
-/// sub-agents work each entry in its own repository whichever folder the plan session
-/// starts in.
-/// </para>
-/// <para>
-/// An item whose repositories have no clone folder, or that names none, offers the
-/// action disabled with the reason rather than hiding it, as a prompt entry's queue
-/// icon does.
-/// </para>
+/// Whether a roadmap item offers its plan's queue icon, and where the session would start;
+/// only a stored item with a tag offers it, disabled with the reason when no clone folder serves.
 /// </summary>
+/// <remarks>Feature: .devbook/domain/sessions/features.md#start-a-session-from-an-entry (local ADR 0038 §2)</remarks>
 /// <param name="Tag">The plan's tag, without its sigil.</param>
-/// <param name="Repository">The repository the session starts in, as <c>owner/name</c>,
-/// or null when none has a clone folder.</param>
+/// <param name="Repository">The first repository the item names that has a clone folder on
+/// this machine, as <c>owner/name</c>, or null when none has.</param>
 /// <param name="CloneFolder">That repository's clone folder.</param>
 /// <param name="DisabledReason">Why the action cannot be taken, or null when it can.</param>
 public sealed record PlanSessionOffer(string Tag, string? Repository, string? CloneFolder, string? DisabledReason)
@@ -36,7 +24,7 @@ public sealed record PlanSessionOffer(string Tag, string? Repository, string? Cl
     /// <summary>The offer for <paramref name="item"/>, or null when it offers none.</summary>
     /// <param name="item">The item, or null while new work is being planned.</param>
     /// <param name="resolve">Finds a configured repository by the alias the item
-    /// stores, or null when it is no longer configured.</param>
+    /// stores, or null when it is not configured.</param>
     public static PlanSessionOffer? For(RoadmapItemDto? item, Func<string, GitHubRepositoryRef?> resolve)
     {
         ArgumentNullException.ThrowIfNull(resolve);

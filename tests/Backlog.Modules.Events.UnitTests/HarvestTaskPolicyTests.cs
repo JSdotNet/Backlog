@@ -298,7 +298,7 @@ public sealed class HarvestTaskPolicyTests : EventsPaneFixture
     // --- The harvest raises no notification ----------------------------------------------
 
     /// <summary>
-    /// <c>.devbook/domain/events/requirements.md#the-harvest-raises-no-notification</c>: the
+    /// <c>.devbook/domain/events/requirements.md#requirement-the-harvest-raises-no-notification</c>: the
     /// whole life of a harvest task — filed the day after the event, then completed when the
     /// event is marked Harvested — touches the event store and the task target and nothing
     /// else. No port the policy is built from comes from the Notifications module, so there is

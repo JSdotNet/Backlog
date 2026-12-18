@@ -5,16 +5,12 @@ namespace Backlog.Desktop.Services;
 /// <summary>
 /// One toggle of a popped-out window's title bar (local ADR 0043 §4): Keep on top or
 /// Remember this window, a glyph in a box beside the system caption buttons.
-/// <para>
-/// A view of its own rather than a <see cref="Button"/>, because MAUI has no toggle
-/// button: on Windows <see cref="CaptionToggleHandler"/> draws it as a WinUI
-/// <c>ToggleButton</c>, which gives it a pressed look and the UI Automation Toggle
-/// pattern, so a screen reader hears its state and not only its name. The name is
-/// <see cref="SemanticProperties.DescriptionProperty"/>, the tooltip
-/// <see cref="ToolTipProperties.TextProperty"/> and the id <see cref="Element.AutomationId"/>,
-/// which MAUI's own view mapper writes onto the control.
-/// </para>
 /// </summary>
+/// <remarks>
+/// A view of its own because MAUI has no toggle button: <see cref="CaptionToggleHandler"/>
+/// draws a WinUI <c>ToggleButton</c>, so a screen reader hears its state. The name, tooltip
+/// and id are the usual semantic, tooltip and automation-id properties.
+/// </remarks>
 public sealed class CaptionToggle : View
 {
     /// <summary>The backing property of <see cref="IsChecked"/>.</summary>

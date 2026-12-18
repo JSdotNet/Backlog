@@ -16,19 +16,10 @@ public sealed record SpendDay(DateOnly Date, decimal Amount, bool IsProjected);
 /// after today as projected, and the budget the month is set against.
 /// </summary>
 /// <remarks>
-/// <para>
-/// One amount per day across the providers that answered, because the chart answers
-/// "will this month stay inside its budget" and the budget line it draws is the sum of the
-/// providers' budgets. The figures are added only when every provider reports in one
-/// currency; across two the derivation refuses, as every other cost figure here does, and
-/// the part says why instead of drawing a total in no currency at all.
-/// </para>
-/// <para>
-/// <see cref="Budget"/> is the sum of the budgets of the providers that answered and have
-/// one, and null when none has — then there is no line to draw. A provider with no budget
-/// still adds its spend to the bars; the line is the budget there is, not a claim that the
-/// month's whole spend is covered by it.
-/// </para>
+/// One amount per day across the providers that answered, added only in one currency.
+/// <see cref="Budget"/> sums the budgets of those that have one, or is null when none has;
+/// a provider without one still adds its spend to the bars.
+/// Rule: .devbook/domain/insights/requirements.md#requirement-each-providers-spend-stands-alone
 /// </remarks>
 public sealed record SpendByDayInsight(
     IReadOnlyList<SpendDay> Days,

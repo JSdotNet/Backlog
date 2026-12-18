@@ -3,32 +3,13 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
-/// An <c>owner/name</c> a session sent, as a repository this product knows.
-/// <para>
-/// Local ADR 0012 §4: every tool whose answer depends on a repository takes the
-/// argument in <c>owner/name</c> form, read from the git remote by the calling
-/// skill, and the server maps it through
-/// <see cref="IRepositoryDirectory.Resolve"/> — which already matches a name
-/// containing a <c>/</c> against <see cref="TasksRepositoryRef.Id"/> without
-/// regard to case. There is no second matching rule here, on purpose: a tool that
-/// normalized the name itself would be a second opinion about what a repository
-/// is called.
-/// </para>
-/// <para>
-/// <see cref="IRepositoryDirectory.Register"/> is never called from here: "a session
-/// mentioning a repository is not a plan introducing one". A name the directory does
-/// not know is an ordinary answer that says so. A tool that creates an entry against
-/// <c>JSdotNet/Backlog</c> cannot bring <c>JSdotNet/Backlog</c> into existence — the
-/// create is refused instead, before anything is written, which is why every tool
-/// resolves before it reads or saves.
-/// </para>
-/// <para>
-/// Beside <see cref="IRepositoryDirectory"/> rather than in one context's MCP tool group
-/// because every group that takes a repository argument asks it — Work, Goals, Devbook,
-/// Sessions and Notifications each ship their tools from their own adapters project
-/// (local ADR 0074 §2), and none of them may reference another's.
-/// </para>
+/// An <c>owner/name</c> a session sent, as a repository this product knows, mapped only
+/// through <see cref="IRepositoryDirectory.Resolve"/> and never registered: a name the
+/// directory does not know is an ordinary answer that says so (local ADR 0012 §4).
 /// </summary>
+/// <remarks>No matching rule of its own, so no tool second-guesses what a repository is
+/// called; beside <see cref="IRepositoryDirectory"/> because every context's MCP tool
+/// group asks it and none may reference another's (local ADR 0074 §2).</remarks>
 public static class RepositoryScope
 {
     /// <summary>The code every unknown-repository answer carries.</summary>

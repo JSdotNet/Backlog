@@ -5,28 +5,11 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// How the sessions part cuts a week: seven days from one instant to the next, anchored
-/// on the moment the assistant's weekly allowance resets rather than on a calendar
-/// Monday.
+/// How the sessions part cuts a week: seven days from one usage reset to the next. Any reset
+/// instant anchors every week, and a week is labelled by its first local day (<c>24 Aug</c>).
+/// With no reset known, weeks start Monday midnight local and are labelled by ISO week number.
 /// </summary>
-/// <remarks>
-/// <para>
-/// A second week beside <see cref="WeekBuckets"/>' ISO one, and deliberately not a
-/// replacement for it. The productivity parts count pull requests into calendar weeks
-/// because that is the week a team talks in; the sessions part counts agent-hours into
-/// the week an allowance is spent in, because that is the week the figures are bounded
-/// by. Two questions, two cuts, one bucket record between them so the charts draw both
-/// the same way.
-/// </para>
-/// <para>
-/// The anchor is any reset instant: weeks are the seven-day periods that instant falls on
-/// the edge of, so a reset recorded in August anchors this week as well as that one. The
-/// label is the week's first day on the local clock — <c>24 Aug</c> — because the
-/// person reads the reset off their own clock and that is the day they will look for.
-/// The fallback, when no reset is known, is Monday midnight on the local clock, labelled
-/// by ISO week number so the columns say what they are.
-/// </para>
-/// </remarks>
+/// <remarks>Term: .devbook/domain/insights/context.md#weekly-usage-reset</remarks>
 internal sealed class UsageWeeks
 {
     private static readonly TimeSpan Week = TimeSpan.FromDays(7);

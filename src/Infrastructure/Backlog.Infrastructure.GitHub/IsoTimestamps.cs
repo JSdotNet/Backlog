@@ -4,15 +4,13 @@ using System.Text.Json;
 namespace Backlog.Infrastructure;
 
 /// <summary>
-/// The instants GitHub and Anthropic answer with, and the ones sent back to them
-/// in a query string. Always the invariant culture: a machine's own culture — or
-/// a time separator its owner changed in the regional settings — must never turn
-/// "2026-03-04T05:06:07Z" into another instant or into nothing.
+/// The instants GitHub and Anthropic answer with, and the ones sent back to them in a
+/// query string, always in the invariant culture, so a machine's own culture cannot
+/// turn "2026-03-04T05:06:07Z" into another instant or into nothing.
 /// </summary>
 /// <remarks>
-/// One copy for every outbound adapter so the next one cannot drift. The Claude
-/// adapter compiles this same file (a linked <c>Compile</c> item in its project)
-/// rather than referencing the GitHub adapter.
+/// One copy for every outbound adapter, compiled into the Claude adapter as a linked
+/// <c>Compile</c> item rather than referencing the GitHub adapter.
 /// </remarks>
 internal static class IsoTimestamps
 {

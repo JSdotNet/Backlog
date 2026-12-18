@@ -13,28 +13,14 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The notification exchange (local ADR 0039): an owner instance pushes the notifications it
-/// published and their state changes, every device of the owner pulls the feed, a viewer posts
-/// a reply, and the owner instance lists the replies addressed to it (<c>?instance=</c>) and
-/// deletes each once it has processed it.
-/// <para>
-/// Shaped like <see cref="AnnotationSyncEndpoints"/> — the same filter order, the same page
-/// clamp, bounds checked at the edge — and all five routes sit behind
-/// <see cref="OwnerScopeFilter"/>: the owner is read from the token and from nowhere else, so a
-/// reply is stored only in the caller's own partition. That is the service's half of "a reply
-/// comes from a device under the same owner"; the owner instance checks it again.
-/// </para>
-/// <para>
-/// A sixth route, negotiate, hands a desktop the Web PubSub URL its nudge socket opens on
-/// (ADR 0039 §4), behind the same filter: the group in the URL is the token's owner, so no
-/// device can listen to another owner's nudges.
-/// </para>
-/// <para>
-/// A seventh, push, takes a phone's FCM token for the Android push (ADR 0039 §4), behind the
-/// same filter once more: the installation is tagged with the token's owner and device, so no
-/// phone can register to hear another owner's notifications.
-/// </para>
+/// The notification exchange: an owner instance pushes the notifications it published and their
+/// state changes, every device of the owner pulls the feed, a viewer posts a reply, and the owner
+/// instance lists the replies addressed to it (<c>?instance=</c>) and deletes each once processed.
+/// Negotiate hands a desktop the URL its nudge socket opens on, or none, and push takes a phone's
+/// FCM token. Every route is scoped to the token's owner by <see cref="OwnerScopeFilter"/>.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §2</remarks>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 internal static class NotificationSyncEndpoints
 {
     private const int DefaultMaxItems = 100;

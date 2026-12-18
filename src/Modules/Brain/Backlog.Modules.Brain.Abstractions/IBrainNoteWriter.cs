@@ -1,23 +1,9 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// Writes a new note into the Brain — its inbox area, or the area or project
-/// folder the draft names
-/// (<c>.devbook/domain/brain/features.md#capture-into-the-brain</c>): the one
-/// writer the Devbook pane's <b>Capture</b>, Inbox triage's <b>To Brain</b> and an
-/// assistant's capture tool all go through, so the three cannot write three kinds
-/// of note. The text is <see cref="BrainNoteText.Compose"/>'s, and the area is
-/// <see cref="BrainNoteText.InboxArea"/>'s unless the draft names a
-/// <see cref="BrainNoteDraft.Folder"/>; <see cref="ListDestinationsAsync"/> lists
-/// the ones it takes (<see cref="BrainNoteDestinations"/>).
-/// <para>
-/// It never overwrites: a title whose file name is taken gets the next free one.
-/// A Brain that is not set up, a blank title, a destination that is not one of the
-/// Brain's areas or a folder below one, or a folder that cannot be written is
-/// answered as a refusal in words, never thrown — each is an ordinary thing for a
-/// person to run into.
-/// </para>
-/// </summary>
+/// <summary>Writes a new note into the Brain: its inbox area (<see cref="BrainNoteText.InboxArea"/>), or the <see cref="BrainNoteDraft.Folder"/> the draft names,
+/// with the text <see cref="BrainNoteText.Compose"/> makes; <see cref="ListDestinationsAsync"/> lists the destinations (<see cref="BrainNoteDestinations"/>).
+/// It never overwrites, and a refusal is answered in words, never thrown.</summary>
+/// <remarks>Rule: .devbook/domain/brain/features.md#capture-into-the-brain. The one writer Capture, To Brain and the capture tool share, so they cannot write three kinds of note.</remarks>
 public interface IBrainNoteWriter
 {
     /// <summary>Writes <paramref name="draft"/> as a new note and answers where it

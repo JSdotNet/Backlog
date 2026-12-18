@@ -4,24 +4,15 @@ using global::Backlog.SharedKernel;
 namespace Backlog.Modules.Calendar.UI;
 
 /// <summary>
-/// One task as the Calendar's grid places it: on its due date.
-/// <para>
-/// The grid's own shape, mapped by the Calendar surface from what its Tasks layer read
-/// (<c>CalendarTaskDto</c>): the due date, the lifecycle state behind the status dot, and
-/// the repository mark the window's scope gives it. A task with no due date is not on the
-/// Calendar — a due date is set in Tasks (local ADR 0056 §2).
-/// </para>
+/// One task as the Calendar's grid places it, on its due date; mapped from
+/// <c>CalendarTaskDto</c>. A task with no due date is not on the Calendar (local ADR 0056 §2).
 /// </summary>
 /// <param name="Id">The task's id; what a click and a drop report back.</param>
 /// <param name="Title">What the chip says.</param>
 /// <param name="DueOn">The day it is due.</param>
 /// <param name="State">Where it is in its lifecycle; the status dot says it.</param>
-/// <param name="Repeats">Whether it recurs. A recurring task is placed on its due
-/// date only — the next occurrence is written when this one is ticked off, so the
-/// calendar draws no series.</param>
-/// <param name="CssClass">The repository identity classes, or null. The surface passes
-/// them only while the window's repository colours are showing, so the grid never
-/// decides whether the colours are on.</param>
+/// <param name="Repeats">Whether it recurs; the calendar draws no series.</param>
+/// <param name="CssClass">The repository identity classes, or null while the colours are off.</param>
 public sealed record CalendarTask(
     string Id,
     string Title,

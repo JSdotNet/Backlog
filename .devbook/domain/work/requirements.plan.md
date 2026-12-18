@@ -1490,6 +1490,77 @@ The system SHALL refuse a roadmap document whose dependencies would make the pla
 - **Then** the plan is unchanged
 - **And** the import names the dependency that closed the circle
 
+### Requirement: A chosen start wins over work already begun
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AChosenStart_WinsOverWorkThatHasAlreadyBegun, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AChosenStartOfToday_WinsOverWorkThatBeganEarlier, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AChosenStartBeforeToday_StartsToday, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AChosenStart_LeavesTheWindowAsThePersonsPlacement]
+```
+
+When the person puts a plan on a day, the system SHALL start its window there even when its work has begun, or at the first day it can start when that is later.
+
+#### Scenario: Work began before the chosen day
+
+- **Given** a plan whose first task began on Monday 12 October
+- **When** the person puts the plan on Monday 26 October
+- **Then** its window starts on Monday 26 October
+- **And** a later import leaves the window as it is
+
+#### Scenario: The chosen day has passed
+
+- **Given** a plan that waits on nothing
+- **When** the person puts it on Friday 2 October
+- **Then** its window starts on Monday 12 October
+
+### Requirement: The pace in use is the first one that applies
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.SettingALanesOwnPaceChoosesItForThatLaneAlone, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.ARepositoryWithNoChoiceOfItsOwnReadsTheGlobalTypedPaceAndChoice, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPaceTests.A_stretch_that_measured_nothing_says_so_and_the_next_one_is_placing_the_lane, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPaceTests.A_band_whose_every_stretch_measured_nothing_says_Mine_is_used_there, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.ThePaceInUseIsTheOneChosen, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.AChosenStretchThatMeasuredNothingGivesWayToOneThatDid, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.WithNoStretchMeasuredTheTypedPaceIsUsed]
+```
+
+The system SHALL place work at the pace set by hand for its band, else the chosen measured pace, else the first measured over two, four or eight weeks, else the typed pace.
+
+#### Scenario: Set by hand
+
+- **Given** the band of `backlog` measured 14 points a week
+- **When** the person sets its pace to 2.25 by hand
+- **Then** its plans are placed at 2.25 points a week
+
+#### Scenario: Nothing chosen
+
+- **Given** a band with no chosen pace that measured 7 points a week over two weeks
+- **When** the roadmap places its plans
+- **Then** they are placed at 7 points a week
+
+#### Scenario: The chosen weeks measured nothing
+
+- **Given** a band set to its two-week pace that finished work only twenty days ago
+- **When** the roadmap places its plans
+- **Then** they are placed at the four-week pace
+
+#### Scenario: Nothing was measured at all
+
+- **Given** a band that measured no pace
+- **When** the roadmap places its plans
+- **Then** they are placed at the typed pace
+- **And** the band says Mine is used
+
+### Requirement: A working week with no hours reads as the default week
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.AnEmptyWeek_MeasuresAsTheDefaultWeek, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.EffortWindowTests.AnEmptyWeek_PlacesAsTheDefaultWeek]
+```
+
+The system SHALL measure a pace and size a window as on the default working week when the person's week works no hours at all.
+
+#### Scenario: No day is worked
+
+- **Given** every weekday of the working week is turned off
+- **When** a plan of 7 points at 7 points a week is laid out from Monday 12 October
+- **Then** it runs from Monday 12 to Friday 16 October
+
 ## Reading and rescheduling on a timeline
 
 ```meta

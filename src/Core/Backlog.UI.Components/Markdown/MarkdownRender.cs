@@ -5,16 +5,10 @@ using Backlog.SharedKernel.Markdown;
 namespace Backlog.UI.Components.Markdown;
 
 /// <summary>
-/// The inline half of the read view — emphasis, code spans, <c>#tags</c> and
-/// links. It lives here rather than inside <c>MarkdownView</c> because a
-/// sub-item's title is rendered outside the block tree now that sub-items are
-/// cards of their own, and both places must read the same.
-/// <para>
-/// Everything is emitted through the render tree's normal escaping, so nothing
-/// typed into an entry can inject markup, and link URLs are filtered by scheme
-/// (see <see cref="LinkSchemes.IsNavigable"/>) so nothing typed into one can inject
-/// behaviour either.
-/// </para>
+/// The inline half of the read view — emphasis, code spans, <c>#tags</c> and links —
+/// shared so a sub-item's title, rendered outside the block tree, reads the same.
+/// Everything goes through the render tree's escaping and link URLs are filtered by
+/// scheme (<see cref="LinkSchemes.IsNavigable"/>), so nothing typed injects markup or behaviour.
 /// </summary>
 public static class MarkdownRender
 {
@@ -41,38 +35,14 @@ public static class MarkdownRender
     }));
 
     /// <summary>
-    /// A second reading of what an inline points at, offered to the caller before
-    /// the default rendering is chosen. It is handed the target — a code span's
-    /// own text, or a link's or an image's URL — and the words the author wrote,
-    /// which for an image is its alt text, and it returns the fragment to draw
-    /// instead, or <see langword="null"/> to leave that inline exactly as it has
-    /// always rendered.
-    /// <para>
-    /// A hook rather than a rule baked in here, because the same code span means
-    /// different things in different places: <c>.devbook/domain/sessions/domain.md</c> in
-    /// a devbook chapter is a chapter somebody can open, and the identical span
-    /// in an entry's body is a path being quoted. Only the caller knows which
-    /// document it is rendering.
-    /// </para>
-    /// <para>
-    /// Which inline it came from travels with it, because the two are not the same
-    /// question. A link was written to be followed and the author already said so
-    /// with the syntax, so resolving it against the document around it is reading
-    /// what they meant; a code span was written to be read, and <c>domain.md</c> in
-    /// one is the most quotable file name in the repository. Without the
-    /// distinction the caller would have to guess it from the target matching the
-    /// text, which a link whose words are its own URL also does.
-    /// </para>
-    /// <para>
-    /// An image is a third question again, and the sharpest of the three: its
-    /// target is fetched with no click to consent to it, so a caller that cannot
-    /// place one is not choosing between a link and plain words but between a
-    /// request it cannot vouch for and none. A relative <c>src</c> is also the one
-    /// target with nowhere to resolve <em>to</em> — a devbook chapter's picture
-    /// sits beside it on disk, outside any <c>wwwroot</c>, so there is no origin
-    /// the path could be right about.
-    /// </para>
+    /// A second reading of what an inline points at, offered before the default
+    /// rendering: handed the target — a code span's text, or a link's or an image's
+    /// URL — the words the author wrote (an image's alt text) and the inline's kind, it
+    /// returns the fragment to draw instead, or <see langword="null"/> to render it as usual.
     /// </summary>
+    /// <remarks>A hook, because only the caller knows its document: a chapter path in a code
+    /// span opens in a devbook and is a quoted path in an entry. The kind travels because a link
+    /// is written to be followed, a code span to be read, and an image is fetched unasked.</remarks>
     public delegate RenderFragment? MarkdownInlineTarget(string target, string text, MarkdownInlineKind kind);
 
     public static RenderFragment Inlines(IReadOnlyList<MdInline> parts) => Inlines(parts, null);

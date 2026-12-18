@@ -11,18 +11,10 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// <param name="Alias">The normalized alias the plan stores.</param>
 /// <param name="Title">What to write on the band — the repository's full name.</param>
 /// <param name="Colour">Which of the sanctioned identity hues this repository wears,
-/// 1 to 5, or null for a band drawn neutral.
-/// <para>
-/// Handed in rather than worked out here. The hue says which repository, and which
-/// repository is which is a workspace fact this context deliberately does not know —
-/// it holds aliases as opaque strings precisely so it stays independent of repository
-/// management. It is also the answer three other surfaces are reading, and a roadmap
-/// that decided its own would be a second answer to the same question. See
-/// <c>.devbook/design/color-scheme.md#band-identity-tokens</c>.
-/// </para></param>
-/// <param name="Archived">The repository is archived (local ADR 0029): still configured,
-/// so its work never falls under No repository and its pace is still read, but its band
-/// is drawn greyed with only its finished work unless show archived is on.</param>
+/// 1 to 5, or null for a band drawn neutral; handed in, as Settings resolved it
+/// (<c>.devbook/design/color-scheme.md#band-identity-tokens</c>).</param>
+/// <param name="Archived">The repository is archived (local ADR 0029 §3): still configured,
+/// but its band is drawn greyed with only its finished work unless show archived is on.</param>
 public sealed record PlannedRepository(string Alias, string Title, int? Colour = null, bool Archived = false);
 
 /// <summary>
@@ -118,23 +110,16 @@ public sealed record RoadmapItemState(bool HasTasks, DateOnly? CompletedOn)
 }
 
 /// <summary>
-/// Turns a stored plan into what the timeline draws: a band per configured
-/// repository, the person's own lanes inside each, and the dependency arrows
-/// between them. An item filed in several repositories is drawn once in each of
-/// their bands, as that repository's part of it.
-/// <para>
-/// A pure function of the plan and the configured repositories, deliberately
-/// separate from the component. Everything interesting about reading a plan — which
-/// band something lands in, what happens to an alias nobody configured any more, how
-/// priority becomes something you can see — is decided here, where it can be
-/// asserted on without rendering anything.
-/// </para>
+/// Turns a stored plan into what the timeline draws: a band per configured repository,
+/// the person's own lanes inside each, and the dependency arrows between them. A pure
+/// function, apart from the component so it can be asserted on without rendering.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#band</remarks>
 public static class RoadmapPlanView
 {
     /// <summary>
     /// The band for work filed under no configured repository — a project not started
-    /// yet, or one whose repository is no longer configured.
+    /// yet, or one whose repository is not configured.
     /// <para>
     /// Not an error state and not a bin: it is the place to plan what has no repository
     /// yet, so it is drawn on every chart, last and colourless, with an empty lane to
@@ -146,19 +131,9 @@ public static class RoadmapPlanView
     public const string NoRepositoryGroupTitle = "No repository";
 
     /// <summary>
-    /// The band every milestone sits on, at the top of the chart.
-    /// <para>
-    /// One shared band rather than a milestones row inside each repository's band. A
-    /// release date is a fact about the plan, not about one project, and a row per band
-    /// spent a line of a short chart repeating the same dates. At the top because that
-    /// is where a reader looks for the dates everything else is measured against —
-    /// beside the quarters, reading as part of the header rather than as one more lane.
-    /// </para>
-    /// <para>
-    /// It takes no colour: a hue here means "which repository", and this band is not
-    /// one.
-    /// </para>
+    /// The band every milestone sits on, at the top of the chart; it takes no colour.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#band</remarks>
     public const string MilestoneGroupId = "milestones";
 
     public const string MilestoneGroupTitle = "Dates";
@@ -173,20 +148,15 @@ public static class RoadmapPlanView
 
     /// <param name="plan">The stored plan.</param>
     /// <param name="repositories">The configured repositories, in Settings order.</param>
-    /// <param name="rollups">What each item gathered, keyed by item id, as
-    /// <c>IRoadmapItemRollup.GatherPlanAsync</c> answers it. An item missing from it
-    /// — or no rollups at all — draws with no steps, which is what an item nothing
-    /// points at looks like anyway.</param>
-    /// <param name="forecast">Today and the paces in use, to lay the plan out the way the
-    /// keep-up projection does (<see cref="Layouts"/>): work sized by its effort part by
-    /// part from today, work in flight from the work itself. Left unset, only finished
-    /// items are drawn from their work and everything else where it was planned.</param>
-    /// <param name="showArchived">Show archived is on, on this device: an archived
-    /// repository's band is drawn whole, open work included. Off, it holds only its
-    /// finished work in the drawn window (<see cref="WithoutHiddenArchivedWork"/>).</param>
-    /// <param name="hideFinished">Leave out every item whose work is all done — the
-    /// roadmap's Completed switch turned off. Hidden before anything is stacked, so the
-    /// lanes close up, and an arrow to a hidden item goes with it.</param>
+    /// <param name="rollups">What each item gathered, keyed by item id; an item missing
+    /// from it, or null, draws with no steps.</param>
+    /// <param name="forecast">Today and the paces in use, to lay the plan out as the keep-up
+    /// projection does (<see cref="Layouts"/>); null draws finished items from their work
+    /// and everything else where it was planned.</param>
+    /// <param name="showArchived">Show archived is on, on this device
+    /// (<see cref="WithoutHiddenArchivedWork"/>).</param>
+    /// <param name="hideFinished">The Completed switch is off: every finished item is left
+    /// out before stacking, with its arrows.</param>
     public static RoadmapTimelineModel From(
         RoadmapPlanDto? plan,
         IReadOnlyList<PlannedRepository>? repositories,
@@ -321,14 +291,10 @@ public static class RoadmapPlanView
     /// <summary>
     /// <paramref name="view"/> with each item's action on its bar (<see cref="RoadmapItemState.BarAction"/>):
     /// Open in Tasks while tasks carry it and the host can show them, Complete while nothing
-    /// carries it and nobody completed it, and nothing otherwise.
-    /// <para>
-    /// On one bar per item, the one that ends last — the action sits at the bar's end, and
-    /// the end of the item's work is where finishing it is read. Two parts ending together
-    /// give it to the later in the chart. Every other part is left without, so an item
-    /// split over three bands is not three buttons for one act.
-    /// </para>
+    /// carries it and nobody completed it, and nothing otherwise; on the item's bar that ends
+    /// last, the later in the chart on a tie.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-bars-end-carries-one-action</remarks>
     /// <param name="canOpenTasks">Whether the host can show an item's plan in the task list.
     /// Without it, an item tasks carry offers nothing on its bar.</param>
     public static RoadmapTimelineModel WithActions(RoadmapTimelineModel view, bool canOpenTasks)
@@ -363,12 +329,8 @@ public static class RoadmapPlanView
     /// <paramref name="view"/> with the waiting mark on each item whose plan has a session
     /// request open (local ADR 0038 §2): <see cref="RoadmapBar.Waiting"/>, and the line
     /// <see cref="SessionWait"/> words for its state in the bar's detail — after the
-    /// overdue line on a late bar, first otherwise, so the tooltip leads with it.
-    /// <para>
-    /// On the bar <see cref="WithActions"/> gives the item's action, the one that ends
-    /// last, so an item split over three bands carries one mark. An item is matched to its
-    /// request by its tag; an item with none waits on nothing.
-    /// </para>
+    /// overdue line on a late bar, first otherwise. On the bar <see cref="WithActions"/>
+    /// gives the action; matched by tag, so an item with none waits on nothing.
     /// </summary>
     /// <param name="items">The plan's items, for their tags.</param>
     /// <param name="openFor">The request the plan tagged with the given tag is waiting on,
@@ -503,27 +465,13 @@ public static class RoadmapPlanView
     }
 
     /// <summary>
-    /// Every item's parts, as the plan is laid out on <see cref="RoadmapForecast.Today"/>
-    /// (ADR 0013, rulings 4 and 5 as amended on 2026-10-07).
-    /// <para>
-    /// With a forecast, through the keep-up projection (<see cref="RoadmapProjection.Lay"/>),
-    /// the one rule the keep-up writer stores by: an item the import sized by its effort is
-    /// laid out part by part from today — or from the day after what it waits on ends — each
-    /// part at its own repository's pace; work in flight is drawn from the work; a finished
-    /// item where it ran; a window a due date or a person placed over that window. So a pace
-    /// change, which stores nothing, redraws the bars the way the next opening will store
-    /// them.
-    /// </para>
-    /// <para>
-    /// Without one, nothing is placed from a day: a finished item is drawn where it ran and
-    /// every other part over its item's stored window (<see cref="RoadmapItemParts.Of"/>).
-    /// </para>
-    /// <para>
-    /// The bands are the view's own: a stored repository name lands in the configured
-    /// repository it names by alias or by full name, so a task filed by <c>owner/name</c> is
-    /// drawn and paced in the band its repository has.
-    /// </para>
+    /// Every item's parts, as the plan is laid out on <see cref="RoadmapForecast.Today"/>:
+    /// with a forecast through <see cref="RoadmapProjection.Lay"/>, the rule the keep-up writer
+    /// stores by; without one, a finished item where it ran and every other part over its
+    /// stored window (<see cref="RoadmapItemParts.Of"/>). A repository name lands in the band
+    /// it names by alias or by full name.
     /// </summary>
+    /// <remarks>Feature: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0013 §4, §5)</remarks>
     private static Dictionary<Guid, RoadmapItemLayout> Layouts(
         IReadOnlyList<RoadmapItemDto> items,
         IReadOnlyList<RoadmapMilestoneDto> milestones,
@@ -551,25 +499,15 @@ public static class RoadmapPlanView
     }
 
     /// <summary>
-    /// The parts with an archived repository's hidden work taken out, while show archived
-    /// is off (local ADR 0029): its open work, and its finished work outside the window
-    /// the timeline draws. Taken out, never re-homed — an archived repository is still
-    /// configured, so none of its work was ever filed under No repository, and a part of
-    /// an item filed in an active repository as well stays in that repository's band.
-    /// <para>
-    /// "In view" is the timeline's whole drawn window, as the rest of the plan makes it:
-    /// the window <see cref="RoadmapWindow.Graduated"/> rules around today over every
-    /// other part and the milestones, which is what <c>RoadmapBand</c> has the timeline
-    /// draw. The archived band's own past is left out of it, or it would stretch the
-    /// window back to itself and always be in view. Without a forecast there is no today,
-    /// so the window is the quarters the rest of the plan covers; with nothing else on the
-    /// plan, nothing bounds it and every finished part stays.
-    /// </para>
-    /// <para>
-    /// Finished is the item's finished work drawn where it ran, or a part whose own tasks
-    /// have all run in an item still in flight — both history of that repository.
-    /// </para>
+    /// The parts with an archived repository's hidden work taken out, never re-homed, while
+    /// show archived is off (local ADR 0029 §3): its open work, and its finished work — drawn
+    /// where it ran, or a part whose tasks all ran — outside the window the timeline draws.
     /// </summary>
+    /// <remarks>
+    /// The window is ruled over every other part and the milestones, never the archived band's
+    /// own past, or it would stretch back to it; with no forecast it is the quarters the rest
+    /// covers, and with nothing else on the plan every finished part stays.
+    /// </remarks>
     private static List<ItemPart> WithoutHiddenArchivedWork(
         List<ItemPart> parts,
         List<PlannedRepository> configured,
@@ -611,30 +549,12 @@ public static class RoadmapPlanView
     private static readonly PacesInUseDto NoPace = new(0m, new Dictionary<string, decimal>());
 
     /// <summary>
-    /// One item, as the bars it is drawn as: one per part its layout holds — one per band
-    /// its repositories land in, or one in the no-repository band when they land in none,
-    /// and one per phase when its work hands over between repositories.
-    /// <para>
-    /// A repository lands in a band when it names a configured repository, by alias or
-    /// by full name — an imported plan may carry either. Work naming no configured
-    /// repository is drawn under <see cref="NoRepositoryGroupTitle"/>. Nothing is
-    /// discarded — the stored item keeps every name it carries, so configuring that
-    /// repository again puts the work back in its band.
-    /// </para>
-    /// <para>
-    /// A plan filed in two repositories is two pieces of work to the people doing it —
-    /// each repository holds its own share of the tasks — so each band draws only its
-    /// part, with a progress fill read from the tasks filed there and the dates its own
-    /// pace gives it. It is still one stored item: moving any part moves all of them.
-    /// </para>
-    /// <para>
-    /// The bar ids keep their grammar: an item drawn as one bar keeps its bare id, one
-    /// repository's part is <c>item@band</c>, and one phase of work that hands over is
-    /// <c>item@band#phase</c>. A hand-over draws an arrow from each part to the parts in
-    /// other repositories it waits on; a wait inside one repository is that part's own
-    /// business, drawn in its steps.
-    /// </para>
+    /// One item, as the bars it is drawn as: one per part its layout holds — per band its
+    /// repositories land in, the no-repository band when they land in none, and per phase
+    /// when its work hands over. Bar ids: the bare item id for a single bar,
+    /// <c>item@band</c> for a part, <c>item@band#phase</c> for a phase.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.md#part</remarks>
     private static IEnumerable<ItemPart> PartsOf(RoadmapItemDto item, RoadmapItemLayout layout, RoadmapItemRollupDto? rollup)
     {
         var parts = layout.Parts;
@@ -819,19 +739,11 @@ public static class RoadmapPlanView
         stack == 0 ? $"{groupId}::{lane}" : $"{groupId}::{lane}::{stack + 1}";
 
     /// <summary>
-    /// Which row of its lane each item is drawn on, and how many rows each lane needs.
-    /// <para>
-    /// A row is one line of bars, so two items of one lane whose windows overlap cannot
-    /// share one: the later bar is drawn over the earlier and the reader sees one piece
-    /// of work where there are two. Each item takes the first row of its lane whose last
-    /// bar has ended before it starts, and a new row when none has. Work that follows
-    /// on in sequence still reads as one line; only real overlap costs a row.
-    /// </para>
-    /// <para>
-    /// The items arrive ordered by start, which is what makes first-fit a good packing
-    /// and keeps the picture the same from one read of the plan to the next.
-    /// </para>
+    /// Which row of its lane each item is drawn on, and how many rows each lane needs: each
+    /// item takes the first row whose last bar ended before it starts, or a new row, so only
+    /// real overlap costs a row.
     /// </summary>
+    /// <remarks>The items arrive ordered by start, which makes first-fit a stable packing.</remarks>
     private static (Dictionary<string, string> RowOf, Dictionary<(string GroupId, string Lane), int> Rows) Stack(
         List<ItemPart> items)
     {
@@ -952,36 +864,16 @@ public static class RoadmapPlanView
     }
 
     /// <summary>
-    /// The band's hue, as the token the stylesheet knows it by.
-    /// <para>
-    /// A number in, a token name out, and nothing in between — which of the sanctioned
-    /// hues a repository wears was settled in Settings, because it is a fact about the
-    /// repository rather than about this plan and because three other surfaces are
-    /// reading the same answer. See
-    /// <c>.devbook/design/color-scheme.md#band-identity-tokens</c>.
-    /// </para>
-    /// <para>
-    /// It says which repository and nothing else — no status, no severity, no priority
-    /// — and it is never the only thing saying it: the band is labelled with its alias
-    /// down its own side and every bar names its band in its accessible name. Null is
-    /// a neutral band, which is what the milestone and no-repository bands get: a hue
-    /// here means "which repository", and neither of those is one.
-    /// </para>
+    /// The band's hue, as the token the stylesheet knows it by; null is a neutral band.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/color-scheme.md#band-identity-tokens</remarks>
     private static string? BandColour(int? hue) =>
         hue is null ? null : $"var(--color-band-{hue})";
 
     /// <summary>
-    /// A group is handed no colour, deliberately.
-    /// <para>
-    /// `.devbook/design/color-scheme.md` allows the product exactly one saturated hue and
-    /// forbids a second semantic palette, so six separable band colours are not
-    /// available to spend here. A colourless group draws neutral, which the library
-    /// documents as "nobody said" rather than as another category — and priority is
-    /// carried by the shade ramp below, which is an ordinal ramp of the one hue and
-    /// is what that file does allow.
-    /// </para>
+    /// One part as a bar; priority is carried by the shade ramp of the one hue.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/color-scheme.md#band-identity-tokens</remarks>
     private static RoadmapBar Bar(
         ItemPart part,
         IReadOnlyList<string> alsoIn,
@@ -1030,24 +922,10 @@ public static class RoadmapPlanView
 
     /// <summary>
     /// Whether a part's drawn window has passed with its work still open: it ended before
-    /// today, its item is not finished, and its own tasks have not all run. The idea is the
-    /// Insights view's Overdue (<c>insights/features.md#whether-each-plan-will-land-in-its-window</c>),
-    /// but the window it is judged against is not: Insights reads the item's stored
-    /// window, and this reads the window the bar is drawn in.
-    /// <para>
-    /// The two part ways for work in flight. A part drawn from work in flight runs to a
-    /// forecast that ends on or after today, so it is never flagged here — even where its
-    /// item's stored window has already ended and Insights calls it Behind. Work laid
-    /// out from today by effort ends on or after today too, so in practice it is the
-    /// hand-placed and due-dated windows that qualify.
-    /// </para>
-    /// <para>
-    /// The plain rule, even for work with no task or no estimate yet: Insights calls
-    /// that "Not sized", but on a timeline the bar that ends left of the today line is late
-    /// whatever its size. Without a forecast there is no today to read against, and nothing
-    /// is claimed.
-    /// </para>
+    /// today, its item is not finished, and its own tasks have not all run, whatever its size.
+    /// Judged against the drawn window, not the stored one Insights reads; false without a forecast.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-bar-whose-window-ended-with-its-work-open-is-drawn-as-an-alert</remarks>
     private static bool IsOverdue(ItemPart part, RoadmapForecast? forecast) =>
         forecast is not null
         && part.End < forecast.Today
@@ -1068,35 +946,17 @@ public static class RoadmapPlanView
 
     /// <summary>
     /// How a part drawn from its work was drawn, where the layout drew it there
-    /// (<see cref="RoadmapItemParts"/>, <see cref="Layouts"/>).
-    /// <para>
-    /// A finished item is drawn where its work ran: each part from the day its first task
-    /// was started to the day its last was ticked off. A finished plan is history, and a
-    /// planned window is only what somebody hoped: drawing it where it really ran is what
-    /// lets a reader scroll back and see how long the work took.
-    /// </para>
-    /// <para>
-    /// An item in flight — something started or done, something still open — is drawn part
-    /// by part: a begun part from the day its work began to a forecast of its open points
-    /// at its own repository's pace, a done part where it ran, a part not begun after what
-    /// it waits on. A pinned end draws the part that ends latest to the pin and keeps that
-    /// part's forecast for its detail.
-    /// </para>
-    /// <para>
-    /// Either way the bar is locked: its dates are read off the work, so dragging them
-    /// would change nothing the next draw keeps. A part nobody has started that the import
-    /// sized by its effort is not drawn from work: it is not locked, and moving it places
-    /// the whole item by hand.
-    /// </para>
+    /// (<see cref="RoadmapItemParts"/>, <see cref="Layouts"/>). Such a bar is locked: its
+    /// dates are read off the work, so a drag would change nothing the next draw keeps.
     /// </summary>
+    /// <remarks>Feature: .devbook/domain/work/features.plan.md#forecasting-work-in-flight</remarks>
     /// <param name="Finished">Every task of the item is done.</param>
     /// <param name="Ran">This part's tasks are all done, in an item still in flight.</param>
     /// <param name="Pinned">A person's pinned end draws this part's end.</param>
     /// <param name="Forecast">Where this part's open work is forecast to be done.</param>
     /// <param name="Pace">The pace this part's work goes at.</param>
-    /// <param name="Begun">Some of this part's own tasks are in progress or done. Said per
-    /// part, not per item: in an item in flight, a part nobody has started is placed after
-    /// what it waits on, and is not drawn from work that began in another part.</param>
+    /// <param name="Begun">Some of this part's own tasks are in progress or done; said per
+    /// part, not per item.</param>
     /// <param name="Empty">A repository the item names that holds none of its tasks, drawn
     /// over the window the other parts make.</param>
     /// <param name="CompletedOn">The day a person completed an item no task carries: finished,
@@ -1112,21 +972,11 @@ public static class RoadmapPlanView
         DateOnly? CompletedOn = null);
 
     /// <summary>
-    /// The item's gathered tasks as the steps drawn inside its bar (ADR 0013,
-    /// ruling 6).
-    /// <para>
-    /// Tasks only. A devbook chapter is gathered too, but it is a reference, not a
-    /// step of the work: it has no status to colour and no place in an order of
-    /// <c>after:</c> edges. So the bar's fill and its "n unestimated" count are the
-    /// tasks' figures, and a chapter the item references changes neither.
-    /// </para>
-    /// <para>
-    /// Ordered by the tasks' own dependencies through
-    /// <see cref="RoadmapRollup.InDependencyOrder"/>, which considers only edges
-    /// between tasks this item gathered. Nothing is stored: order, status and
-    /// progress are all read off the rollup each time the plan is drawn.
-    /// </para>
+    /// The item's gathered tasks, never its devbook chapters, as the steps drawn inside its
+    /// bar, in the order <see cref="RoadmapRollup.InDependencyOrder"/> gives; read off the
+    /// rollup on every draw, never stored.
     /// </summary>
+    /// <remarks>Feature: .devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item (local ADR 0013 §6)</remarks>
     private static IReadOnlyList<RoadmapStep> Steps(IReadOnlyList<RoadmapGatheredLink> ordered)
     {
         // TryAdd rather than ToDictionary: the rollup has normally de-duplicated the

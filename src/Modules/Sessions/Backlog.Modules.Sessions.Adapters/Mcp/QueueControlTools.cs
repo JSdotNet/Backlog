@@ -12,11 +12,8 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// (<c>herdr:mods</c>, local ADR 0058 §4) — a dispatcher holding <c>sessions:dispatch</c> still
 /// only reads the paused state and is refused a claim while it holds.
 /// <para>
-/// Its own group (<see cref="SessionsMcpTools.QueueControl"/>) behind <c>session-requests</c>,
-/// the key that gates the queue: with it off there is no queue to pause.
-/// </para>
-/// <para>
-/// <b>An instance per call</b>, like every tool group: it holds nothing between calls.
+/// Its own group (<see cref="SessionsMcpTools.QueueControl"/>) behind <c>session-requests</c>;
+/// an instance per call, holding nothing between calls.
 /// </para>
 /// </summary>
 /// <param name="queue">This machine's session request queue.</param>

@@ -1,12 +1,11 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// The kinds of factory record the wire has known, and the one it still carries. A repository's
-/// lanes now live in its own <c>.devbook/factory.json</c> and change only through a pull request
-/// (local ADR 0081 as amended), so kind <see cref="Configuration"/> no longer replicates: the
-/// service takes none on a push and hands none out on a pull, and a document already stored under
-/// it is left in place, unread. Kind <see cref="Autonomy"/> still travels through the same
-/// container and route.
+/// The kinds of factory record the wire knows. Kind <see cref="Configuration"/>, the lanes,
+/// does not replicate: they live in the repository's <c>.devbook/factory.json</c>
+/// (local ADR 0081 §1), so the service takes none on a push and hands none out on a pull, and a
+/// document already stored under it is left in place, unread. Kind <see cref="Autonomy"/>
+/// travels through the container and route.
 /// </summary>
 public static class FactoryRecordKinds
 {
@@ -23,16 +22,16 @@ public static class FactoryRecordKinds
 }
 
 /// <summary>
-/// One valid version of a repository's factory configuration as it crosses the wire (local ADR
-/// 0081 §1): its number, the configuration itself as the JSON text devbook's factory contract
-/// shapes, who saved it and when, and the version it restored when it was a revert.
+/// One valid version of a repository's factory configuration as it crosses the wire: its
+/// number, the configuration as the JSON text devbook's factory contract shapes, who saved it
+/// and when, and the version it restored when it was a revert. Only a version the contract's
+/// checker passed is ever sent; a draft stays on the device that typed it.
 /// <para>
-/// The configuration travels as text rather than as a typed tree: this project sees nothing of
-/// the Factory module, the shape is devbook's, and a field the contract grows later must reach
-/// the other desktop untouched. Only a version the contract's checker passed is ever sent; a
-/// draft stays on the device that typed it.
+/// Text rather than a typed tree: this project sees nothing of the Factory module, and a field
+/// the contract grows later must reach the other desktop untouched.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0081 §1</remarks>
 /// <param name="Version">The version's number, from 1, rising by one per version.</param>
 /// <param name="Configuration">The configuration as JSON text.</param>
 /// <param name="By">Who saved it, as a display name — never an identity.</param>
@@ -47,15 +46,12 @@ public sealed record FactoryConfigurationVersionPayload(
 
 /// <summary>
 /// A repository's factory record as it crosses the wire: which repository, which record kind,
-/// and its valid versions, oldest first. Kind <c>autonomy</c> is the autonomy record, under its
-/// own id in the container: one version whose configuration text is the record as JSON, so this
-/// project still sees nothing of its shape (local ADR 0081 §1). Kind <c>configuration</c>, the
-/// lanes, no longer replicates — see <see cref="FactoryRecordKinds"/>.
-/// <para>
-/// No owner and no device id, for the reason <see cref="TaskChange"/> gives: both come from the
-/// caller's validated token.
-/// </para>
+/// and its valid versions, oldest first. Kind <c>autonomy</c> is one version whose configuration
+/// text is the record as JSON; kind <c>configuration</c> does not replicate — see
+/// <see cref="FactoryRecordKinds"/>. No owner and no device id: both come from the caller's
+/// validated token.
 /// </summary>
+/// <remarks>Decision: local ADR 0081 §1</remarks>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
 /// <param name="Kind">The record kind: <c>autonomy</c>; <c>configuration</c> is retired.</param>
 /// <param name="Versions">Every valid version this device keeps, oldest first.</param>

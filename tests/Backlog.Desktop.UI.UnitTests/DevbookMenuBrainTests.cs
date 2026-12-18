@@ -39,7 +39,7 @@ public sealed class DevbookMenuBrainTests : IDisposable
         Assert.Equal("Standup", standup.Label);
     }
 
-    /// <summary>Local ADR 0076 §2 and its Verification 3: a lens folder is no root;
+    /// <summary><c>.devbook/domain/brain/domain.md#lens-folder</c>: a lens folder is no root;
     /// its <c>projects</c> lists under Projects, the rest of it under Areas, each
     /// in a row named after the lens folder; a deeper ignored folder lists
     /// nowhere until Show hidden.</summary>
@@ -121,7 +121,7 @@ public sealed class DevbookMenuBrainTests : IDisposable
         Assert.Equal("projects/launch/brief.md", Assert.Single(projects.Children.Single(node => node.Path == "projects/launch").Children).Path);
     }
 
-    /// <summary>The life lens's filter (local ADR 0076 §1): every tab stays, each
+    /// <summary>The life lens's filter (<c>.devbook/domain/brain/features.md#life-lens</c>): every tab stays, each
     /// listing only the notes the filter keeps, and a folder left with none of
     /// its notes is not listed.</summary>
     [Fact]

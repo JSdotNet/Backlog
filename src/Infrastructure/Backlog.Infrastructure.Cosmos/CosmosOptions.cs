@@ -5,17 +5,9 @@ namespace Backlog.Infrastructure.Cosmos;
 /// <summary>
 /// Which database and containers the sync service replicates into, and how long a
 /// task tombstone survives there (inherited ADR 0018: bind, validate, fail fast).
-/// <para>
-/// No connection string and no key. Locally the AppHost supplies the emulator's
-/// connection string under the resource name, and deployed the service reaches
-/// Cosmos with a managed identity — a secret in this section would be a secret
-/// this section then has to be kept out of source control for.
-/// </para>
-/// <para>
-/// The defaults are the names the AppHost and <c>infra/sync/main.bicep</c>
-/// already create, so a deployment that does not set this section is configured
-/// correctly rather than unconfigured.
-/// </para>
+/// No connection string and no key: the AppHost supplies the emulator's, and deployed
+/// the service uses a managed identity. The defaults are the names the AppHost and
+/// <c>infra/sync/main.bicep</c> create.
 /// </summary>
 public sealed class CosmosOptions
 {
@@ -38,17 +30,8 @@ public sealed class CosmosOptions
 
     /// <summary>
     /// The container holding session records, partitioned on <c>/ownerId</c> as
-    /// well.
-    /// <para>
-    /// It gets no TTL option beside <see cref="TaskTombstoneTtlSeconds"/>, and
-    /// that asymmetry is the point rather than an omission. Task retention has to
-    /// be expressed per document — a live task carries no <c>ttl</c> and a
-    /// tombstone carries one — so the number has to reach the code that writes
-    /// the document. Session retention is the whole record at twelve months, so
-    /// it is <c>defaultTtl</c> on the container in <c>infra/sync/main.bicep</c>
-    /// and nothing in this process ever needs to know it. Configuring it here
-    /// would be configuring something no code reads.
-    /// </para>
+    /// well. No TTL option here: its twelve-month retention is the container's
+    /// <c>defaultTtl</c> in <c>infra/sync/main.bicep</c>, which no code reads.
     /// </summary>
     [Required(AllowEmptyStrings = false)]
     public string SessionsContainerName { get; set; } = "sessions";
@@ -151,14 +134,11 @@ public sealed class CosmosOptions
     /// How long a request waits, in seconds, for an account that has not
     /// answered yet before it is told 503 <c>sync.replica_unavailable</c> — two
     /// by default. See <c>CosmosAccountGate</c>.
-    /// <para>
-    /// Short on purpose: the desktop gives up on an attempt after ten seconds,
-    /// and a 503 it receives is one it can branch on where a timeout is not.
-    /// The account read carries on past the budget, so a store that is merely
-    /// slow to answer the first time is ready for the next request rather than
-    /// refused again.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// Short on purpose: the desktop gives up on an attempt after ten seconds, and a
+    /// 503 is something it can branch on where a timeout is not.
+    /// </remarks>
     [Range(1, 30)]
     public int ReadinessTimeoutSeconds { get; set; } = 2;
 

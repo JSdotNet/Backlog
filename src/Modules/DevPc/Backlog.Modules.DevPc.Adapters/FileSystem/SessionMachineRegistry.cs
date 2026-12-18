@@ -11,23 +11,9 @@ namespace Backlog.Modules.DevPc.Adapters.FileSystem;
 /// sent this one a session record (local ADR 0073 §7).
 /// </summary>
 /// <remarks>
-/// <para>
-/// A join of the kernel's device identity and Sessions' records, which is why it sits
-/// here and not in Dev PC Management: the module owns the <see cref="Machine"/> and
-/// asks; this answers. It replaces the machine directory Insights kept for its own
-/// filter, so the filter now offers Dev PCs' machines.
-/// </para>
-/// <para>
-/// <strong>The union is on the id, never on the name.</strong> Two machines can share
-/// a name and one can be renamed. This device is seeded first, so a record it pushed
-/// and received back never becomes a second row for it. A record whose environment id
-/// is not a device identity names no machine and is passed over.
-/// </para>
-/// <para>
-/// This device first, then the rest by name, then by id, so the list does not reorder
-/// itself as sessions arrive. <see cref="Current"/> is built from the identity on
-/// every read: the source holds the identity, so this pins nothing.
-/// </para>
+/// Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity.
+/// Here, not in the module, as it joins the kernel's device identity to Sessions' records. The rest
+/// follow by name, then id, so the list does not reorder as sessions arrive.
 /// </remarks>
 public sealed class SessionMachineRegistry(IDeviceIdentitySource identity, IAgentSessionSource? sessions)
     : IMachineRegistry

@@ -16,28 +16,11 @@ namespace Backlog.Modules.Inbox.Features.ReceiveNote;
 public sealed record ReceiveNoteCommand(InboxNoteDto Note);
 
 /// <summary>
-/// The desktop half of a note's two-way sync. A new id becomes an Inbox Item of
-/// kind <c>note</c>, <c>meeting</c> or <c>journal</c>; the later copy of a note already here replaces its title,
-/// body and files; a tombstone archives it. The later
-/// <see cref="InboxNoteDto.UpdatedAt"/> wins, compared with the note's own
-/// <see cref="InboxItem.EditedAt"/>.
-/// <para>
-/// Unlike <see cref="ReceiveCaptureCommandHandler"/>, nothing here owes the
-/// phone an acknowledgement: a note is never acknowledged away
-/// (<c>.devbook/domain/inbox/domain.md#note</c>). The phone never sends a
-/// tombstone either, since it never archives an item; a tombstone arriving here
-/// is another desktop's.
-/// </para>
-/// <para>
-/// A journal note (local ADR 0076 §7) is then handed to <see cref="IInboxJournalSink"/>
-/// on every pull that brings it, so its new lines reach the Brain's day file; the
-/// note itself stays, on the phone and here, out of the queue.
-/// </para>
-/// <para>
-/// The handler never fails: every document has an outcome, and the sync client
-/// counts them. A note with no title is ignored rather than thrown on, for the
-/// reason the capture intake gives: a throw would stall the pull on that page.
-/// </para>
+/// The desktop half of a note's two-way sync (<c>.devbook/domain/inbox/domain.md#note</c>): a new id becomes an
+/// item of kind <c>note</c>, <c>meeting</c> or <c>journal</c>, the later copy — by <see cref="InboxNoteDto.UpdatedAt"/>
+/// against <see cref="InboxItem.EditedAt"/> — replaces title, body and files, and a tombstone archives it; nothing
+/// owes the phone an acknowledgement. A journal is then handed to <see cref="IInboxJournalSink"/> (local ADR 0076 §7).
+/// Never fails: a note with no title is ignored, since a throw would stall the pull on that page.
 /// </summary>
 public sealed class ReceiveNoteCommandHandler(
     IInboxItemRepository items,
@@ -234,7 +217,7 @@ public sealed class ReceiveNoteCommandHandler(
     /// Fetches the note's waiting files and keeps what became of them. The note is
     /// read again before the save and only its files are carried over, because the
     /// reader may have edited it on this desktop while the files came down, and a
-    /// save of the copy read before would put the old text back.
+    /// save of the copy read before would put the earlier text back.
     /// </summary>
     private async Task FetchAsync(InboxItem item, CancellationToken cancellationToken)
     {

@@ -2,16 +2,11 @@
 namespace Backlog.Modules.Events.Abstractions;
 
 /// <summary>
-/// The Inbox and the Brain, as Events is allowed to use them when an event is harvested
-/// (<c>.devbook/domain/events/domain.md#harvest-task-policy</c>, local ADR 0073 §8): a Talk note
-/// leaves the Inbox for the Brain, so it has one home (ADR 0054). A port declared here and
-/// answered in <c>src/Infrastructure</c> over the Inbox's and the Brain's published contracts,
-/// never a reference to either.
-/// <para>
-/// Links run one way: nothing written through this port names the event. A host without a
-/// Brain answers that every Talk note stays where it is.
-/// </para>
+/// The Inbox and the Brain, as Events may use them when an event is harvested (local ADR 0073 §8):
+/// a Talk note leaves the Inbox for the Brain. Nothing written through it names the event; a host
+/// without a Brain answers that every Talk note stays where it is.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain</remarks>
 public interface IEventTalkNotes
 {
     /// <summary>Writes the Inbox note <paramref name="noteId"/> as a new note in the Brain's inbox

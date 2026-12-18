@@ -3,45 +3,13 @@
 namespace Backlog.UI.Storybook.Components.Shared;
 
 /// <summary>
-/// The one list of pages in this storybook. The sidebar and the introduction
-/// both render from here, because they used to hold two hand-maintained copies
-/// of the same eleven links and a new page could be added to one and forgotten
-/// in the other.
+/// The one list of pages in this storybook, which the sidebar and the introduction both render
+/// from.
 /// </summary>
 /// <remarks>
-/// The order is one rule: <b>nothing is shown before its parts</b>. The library is
-/// read top to bottom by someone who has not met it, so a page may only use
-/// components that a page above it has already introduced. That rule, not taste,
-/// is what fixes the sequence:
-/// <list type="number">
-/// <item><b>Parts.</b> Input and action, Structure and navigation, Feedback,
-/// Content, Devbook — the components that compose into everything
-/// else.</item>
-/// <item><b>Subjects.</b> Goals, Integrations, Task list, Roadmap, Goals view, Insights — a set of
-/// components that only mean something together, each its own chapter because
-/// each is its own convention.</item>
-/// <item><b>Combined usage.</b> The whole surfaces: a document, a folder, an
-/// editor, a comparison. Last, because every one of them is several chapters
-/// above it at once.</item>
-/// </list>
-/// <para>
-/// <c>StorybookOrderTests</c> enforces the rule from this file. It reads the pages
-/// in the order they appear here, takes each component's own chapter to be the
-/// first page that documents its library folder and draws it, and fails on a page
-/// that draws a component whose chapter comes later. The bends it allows are the
-/// ones recorded in the comments below, each a decision rather than an argument:
-/// Foundations draws an Alert, a Spinner and a Badge as chrome for its
-/// measurement; Inputs draws the SelectField its repeat picker is; Selection bar
-/// fills its slot with a TaskActionPane; Data table fills two cells from
-/// Integrations; References draws the record a reference also lives in. A bend
-/// recorded here and not in the test's list fails, and so does one listed there
-/// that this file no longer makes.
-/// </para>
-/// <para>
-/// What the pages themselves say is how a component is used. What it is allowed to
-/// look like is in `.design`, linked from each page header — see
-/// <see cref="DesignGuideline"/>.
-/// </para>
+/// The order is the rule in <c>.agents/rules/storybook.md</c>, and <c>StorybookOrderTests</c>
+/// enforces it from this file. The bends it allows are recorded in the comments below; the
+/// test's list must match them.
 /// </remarks>
 internal static class StorybookIndex
 {
@@ -532,8 +500,7 @@ internal static class StorybookIndex
             new("integrations/connector-sign-in", "Connector sign-in", "ConnectorSignIn: who is signed in to one outside tool tasks can follow, and the one button that changes it — the line a connector settings page draws per connector that signs in.")
         ]),
 
-        // Its own chapter, out of Input and action where its pages used to be three
-        // rows among seven. A task row is a composition — a checkbox, a title that
+        // Its own chapter. A task row is a composition — a checkbox, a title that
         // renames in place, a metadata line, badges, actions — so it belongs after
         // the parts, and the parts it is made of have stories of their own on
         // Inputs: the date, the time, the repeat, and TaskAction over them.
@@ -553,9 +520,8 @@ internal static class StorybookIndex
         ]),
 
         // Its own chapter for the same reason Task list is: two components, one
-        // convention — a plan against a quarter-ruled axis — and it was previously
-        // the last of twelve rows under Content, where a timeline read as another
-        // kind of content rather than as the one thing on the page.
+        // convention — a plan against a quarter-ruled axis — so a timeline reads as
+        // the one thing on the page rather than as another kind of content.
         new("Roadmap",
         [
             new("roadmap", "Roadmap", "RoadmapTimeline and RoadmapTimelineBar: a plan against a quarter-ruled time axis, with swimlanes, dependency arrows and bars you can drag — and RoadmapPlanShelf, the work still waiting for a place on it.", Exact: true),

@@ -2,28 +2,13 @@ namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
 /// Where Backlog keeps which way each devbook sync unit is levelled — the
-/// direction map per repository that devbook's branch-true decision moved out of
-/// the chapters' <c>sync</c> field.
-/// <para>
-/// Keyed by repository alias (<see cref="DevbookSubject.AliasKey"/>) and a block's
-/// folder-qualified address — <c>domain/inbox/context.md</c>,
-/// <c>domain/work/domain.task.md#task</c>, <c>arc42/building-blocks/sync.md</c> —
-/// so the layout a clone or a branch has (<c>.devbook/</c> or the legacy
-/// <c>.domain/</c>) never splits one block into two entries. A unit resolves
-/// nearest wins over these entries, by <c>DevbookSync.ResolveUnit</c> in the
-/// shared kernel; the store only keeps what is stated.
-/// </para>
-/// <para>
-/// Nothing here is a Markdown write, so a direction is set on a branch snapshot
-/// as readily as on a clone. Whether the repository is archived is the caller's
-/// to refuse, as it is for a subject's state (local ADR 0029 §4).
-/// </para>
-/// <para>
-/// The <see cref="Import"/> pair is the one-time hand-over from the Markdown: the
-/// first read of a repository copies the values its chapters stated, and the mark
-/// it leaves keeps a later read from copying them over a person's choice.
-/// </para>
+/// direction map per repository. Keyed by repository alias
+/// (<see cref="DevbookSubject.AliasKey"/>) and a block's folder-qualified address —
+/// <c>domain/inbox/context.md</c>, <c>domain/work/domain.task.md#task</c> — so a clone's
+/// layout never splits one block in two. It keeps only what is stated; resolving is
+/// <c>DevbookSync.ResolveUnit</c>'s. Refusing an archived repository is the caller's.
 /// </summary>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#sync-unit</remarks>
 public interface IDevbookSyncDirectionStore
 {
     /// <summary>Raised after any write, on whichever thread wrote.</summary>

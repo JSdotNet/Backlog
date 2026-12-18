@@ -28,39 +28,21 @@ public sealed record RoadmapPlanDto(
     public bool IsEmpty => Items.Count == 0 && Milestones.Count == 0;
 }
 
-/// <summary>
-/// One piece of planned work.
-/// </summary>
-/// <param name="Id">Stable across every reschedule, so a dependency or a foreign
-/// id keeps pointing at the same planned work.</param>
+/// <summary>One piece of planned work.</summary>
+/// <param name="Id">Stable across every reschedule.</param>
 /// <param name="Start">First day, inclusive.</param>
-/// <param name="End">Last day, <em>inclusive</em> — "through the 31st" means the
-/// 31st. A caller that treats this as exclusive is one day short on every item.</param>
-/// <param name="Priority">The plan's own priority. Never a linked entry's.</param>
-/// <param name="RepositoryAliases">The repositories this belongs to, as written
-/// and unresolved. Empty means unfiled, not "all".</param>
-/// <param name="Lane">The row it is filed under within its repository band. Null
-/// means the default lane.</param>
-/// <param name="TaskId">The entry that executes this item, when there is
-/// one. May dangle: an entry can be deleted while the plan still intends the
-/// work.</param>
-/// <param name="DependsOn">The nodes — items or milestones — this waits for.</param>
-/// <param name="Tag">The slug this item is known by wherever tags are used — the
-/// backlog item tag list, and a <c>roadmap:</c> field in a devbook chapter's
-/// <c>meta</c> block. Always present: derived from the title when the item was first
-/// given none, and left alone by a rename.</param>
-/// <param name="KnowledgeRefs">The devbook chapters this item points at, as opaque
-/// references that may dangle. Empty means it points at none.</param>
-/// <param name="PlacedByImport">Which rule an import placed the window by, while it
-/// is still the importer's; null once a person has placed it.</param>
-/// <param name="EndPinned">Whether a person fixed the end. For started work the drawn end is
-/// a forecast unless this is set.</param>
-/// <param name="CompletedOn">The day a person said the work was done, or null while it is
-/// open. Read only while the item gathers no task — gathered tasks outrank it; see
-/// <see cref="RoadmapItemCompletion"/>.</param>
-/// <param name="MyDayOn">The day a person put this item's plan on My Day, or null (local ADR
-/// 0072 §8). A stamp: whether the plan is in a given day's My Day is read by the task
-/// rule.</param>
+/// <param name="End">Last day, <em>inclusive</em>.</param>
+/// <param name="Priority">The plan's own priority, never a linked entry's.</param>
+/// <param name="RepositoryAliases">As written and unresolved; empty means unfiled, not "all".</param>
+/// <param name="Lane">The row within its repository band; null means the default lane.</param>
+/// <param name="TaskId">The entry that executes this item, if any; may dangle.</param>
+/// <param name="DependsOn">The nodes, items or milestones, this waits for.</param>
+/// <param name="Tag">The slug it is known by, always present: .devbook/domain/work/domain.plan.md#roadmap-tag</param>
+/// <param name="KnowledgeRefs">The devbook chapters it points at, opaque and possibly dangling.</param>
+/// <param name="PlacedByImport">Which rule an import placed the window by; null once a person placed it.</param>
+/// <param name="EndPinned">Whether a person fixed the end; otherwise started work's end is a forecast.</param>
+/// <param name="CompletedOn">The day a person said it was done, or null; see <see cref="RoadmapItemCompletion"/>.</param>
+/// <param name="MyDayOn">The day a person put this item's plan on My Day, or null (local ADR 0072 §8).</param>
 public sealed record RoadmapItemDto(
     Guid Id,
     string Title,
@@ -103,14 +85,10 @@ public sealed record RoadmapMilestoneDto(
     bool IsPlanWide = false);
 
 /// <summary>
-/// Somewhere the plan disagrees with itself about dates — work opening before the
-/// thing it waits on has closed.
-/// <para>
-/// Reported, never corrected. Discovering that a date does not fit is the point of
-/// drawing a plan, and quietly shifting the dependent work would hide it. This is
-/// not a cycle: a cycle is refused outright and never reaches a caller.
-/// </para>
+/// Somewhere the plan disagrees with itself about dates: work opening before the thing it
+/// waits on has closed. Not a cycle, which is refused and never reaches a caller.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/domain.invariants.md#invariant-a-contradiction-is-reported-never-corrected</remarks>
 /// <param name="NodeId">The node that waits.</param>
 /// <param name="DependsOnId">The node it waits for.</param>
 /// <param name="Reason">Why the two do not fit, in words that can be shown.</param>

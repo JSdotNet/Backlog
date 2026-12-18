@@ -9,19 +9,8 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// <summary>
 /// Keeps the repositories and products connected for linked tasks, their
 /// settings and how far each one's sync has got, in a JSON file next to the app's
-/// other per-user settings.
-/// <para>
-/// Its own file, for the reason <see cref="CaptureSourcesSettingsStore"/> gives:
-/// <c>settings.json</c> is the pointer to the workspace, and this one is rewritten
-/// after every sync. Per machine and never in the workspace, because the progress
-/// it holds is this machine's — another desktop syncing the same repository keeps
-/// its own, and the deterministic task ids are what keep the two from making the
-/// same task twice.
-/// </para>
-/// <para>
-/// Targets and settings only. Never a credential: the file is plain text meant to
-/// be read and hand-edited, and a token belongs in the platform's credential store.
-/// </para>
+/// other per-user settings. Per machine, because the sync progress it holds is this
+/// machine's; never a credential (local ADR 0030).
 /// </summary>
 // Not on JsonFileStore<T>: it writes through a temporary file and a move, which that store's plain write would drop.
 public sealed class ConnectedTargetsSettingsStore : IConnectedTargets
@@ -142,12 +131,9 @@ public sealed class ConnectedTargetsSettingsStore : IConnectedTargets
     /// Writes the whole list. Answers a sentence for the person when the file could
     /// not be written; the list in memory stands either way.
     /// <para>
-    /// Written to a sibling and moved over the top, the way <c>DeviceIdentityStore</c>
-    /// writes, so the file is replaced whole or not at all. Writing in place truncates
-    /// first, and a write cut short there leaves a file that no longer parses — which
-    /// <see cref="Read"/> opens as nothing connected, so the next save would write
-    /// every other target away. One fixed sibling name is enough: every write holds
-    /// <see cref="_gate"/>, and each host keeps its own file.
+    /// Written to a sibling and moved over, so a cut-short write never leaves a file
+    /// <see cref="Read"/> opens as empty and the next save writes every target away.
+    /// One sibling name is enough: every write holds <see cref="_gate"/>.
     /// </para>
     /// </summary>
     private string? Write()
@@ -215,9 +201,8 @@ public sealed class ConnectedTargetsSettingsStore : IConnectedTargets
 
     /// <summary>The file's shape: every setting spelled out, so the file is the
     /// documentation of what can be set. Intervals are written as
-    /// <see cref="TimeSpan"/> strings (<c>00:15:00</c>). A key this shape no longer
-    /// has — <c>promoteArchivesOriginal</c>, from the dropped Promote to plan — is
-    /// ignored on read and not written again.</summary>
+    /// <see cref="TimeSpan"/> strings (<c>00:15:00</c>). A key this shape does not
+    /// have is ignored on read and not written again.</summary>
     private sealed class ConnectedTargetDto
     {
         public string ConnectorId { get; init; } = string.Empty;

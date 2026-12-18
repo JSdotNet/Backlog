@@ -5,38 +5,12 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
-/// The records pulled from the owner's feed, as one JSON file beside the session
-/// sync state.
+/// The records pulled from the owner's feed, this machine's own among them, as one
+/// plaintext JSON file beside the session sync state; nothing in it is a secret
+/// (local ADR 0005 §Session records).
 /// <para>
-/// Beside the progress rather than inside it: the cursor is two scalars, while
-/// this is the newest
-/// <see cref="ReplicatedSessionLimits.PerEnvironmentPerAgent"/> records per
-/// environment per agent plus every record inside
-/// <see cref="ReplicatedSessionLimits.History"/>. Writing the whole cache every
-/// time a cursor moved would be work done to change nothing, and the two have
-/// different reasons to be unreadable.
-/// </para>
-/// <para>
-/// Plaintext, like both stores beside it, because nothing in it is a secret —
-/// it is the metadata .devbook/arc42/adr/0005 §Session records permits to leave a machine
-/// in the first place, which is the whole basis on which it travelled here. It
-/// carries no working folder and no transcript, because those never crossed the
-/// wire. It holds this machine's own records beside the other machines', so a
-/// session whose transcript is gone is still answered.
-/// </para>
-/// <para>
-/// The whole file is rewritten on every save rather than appended to. A record is
-/// a reading rather than an event — a session that moves is pushed again — so the
-/// file is a set keyed on the machine, the agent and the session id, and a set is
-/// not something an append can maintain. At the cap this file is a few hundred
-/// small records, so rewriting it is cheaper than the pull that produced it.
-/// </para>
-/// <para>
-/// A file that cannot be read reads as empty rather than as an error, the same
-/// way the two stores beside it do. That loses records the cursor has already
-/// moved past, which is a real loss and not one this class can repair: the
-/// recovery is a person asking for the feed to be read again, and refusing to
-/// start would leave them unable to.
+/// Rewritten whole on every save, since it is a set keyed on machine, agent and session.
+/// A file that cannot be read reads as empty; reading the feed again recovers it.
 /// </para>
 /// </summary>
 public sealed class FileReplicatedSessionStore : IReplicatedSessionStore
@@ -146,22 +120,10 @@ public sealed class FileReplicatedSessionStore : IReplicatedSessionStore
     /// for the same session, and each environment's each agent is cut back to what
     /// <see cref="ReplicatedSessionLimits"/> retains — the newest
     /// <see cref="ReplicatedSessionLimits.PerEnvironmentPerAgent"/>, and everything
-    /// active inside <see cref="ReplicatedSessionLimits.History"/> of <paramref name="now"/>
-    /// whether or not it is among them.
-    /// <para>
-    /// Static and pure so the merge — which is where a record is silently lost or
-    /// silently duplicated — can be asserted without a directory; the instant it
-    /// measures the history against arrives as a parameter for the same reason.
-    /// </para>
-    /// <para>
-    /// A later reading of a session replaces an earlier one on
-    /// <see cref="SessionRecordEntry.ServerTimestamp"/> rather than on
-    /// <see cref="SessionRecord.LastActivityAt"/>. The store's stamp is the one
-    /// ordering both devices agree on; the activity time comes off the writing
-    /// machine's clock, and two machines with skewed clocks would otherwise
-    /// disagree about which of two readings was the later one. Records are
-    /// single-writer, so this is an ordering question and never a conflict.
-    /// </para>
+    /// active inside <see cref="ReplicatedSessionLimits.History"/> of <paramref name="now"/>.
+    /// Newer is by <see cref="SessionRecordEntry.ServerTimestamp"/>, not
+    /// <see cref="SessionRecord.LastActivityAt"/>: the store's stamp is the one clock both
+    /// devices agree on.
     /// </summary>
     internal static ReplicatedSessions Merge(
         ReplicatedSessions current,

@@ -64,17 +64,10 @@ public enum SessionRequestState
 
 /// <summary>
 /// A person's ask for a session that runs one entry or one plan — the record of the
-/// Sessions context's Session Request Queue (local ADR 0038).
-/// <para>
-/// <b>It carries nothing of the entry's text</b>: no title, body or note, so no field
-/// here can become a brief. The brief is fixed by <see cref="Kind"/> and the id alone.
-/// </para>
-/// <para>
-/// <see cref="State"/> is the state as stored. A Claimed request whose lease has run
-/// out still reads Claimed there, so every reader asks <see cref="StateAt"/> instead:
-/// a lapsed claim reads as Requested again.
-/// </para>
+/// Sessions context's Session Request Queue (local ADR 0038). It carries nothing of the
+/// entry's text; every reader asks <see cref="StateAt"/>, where a lapsed claim reads Requested.
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#session-request</remarks>
 /// <param name="Id">The request's own id.</param>
 /// <param name="Kind">An entry request or a plan request.</param>
 /// <param name="EntryId">The entry an entry request runs; null on a plan request.</param>
@@ -89,9 +82,8 @@ public enum SessionRequestState
 /// <param name="CreatedAt">When the person asked; among requests the person never
 /// moved, the older is handed out first.</param>
 /// <param name="Rank">The request's place in the order the person set (local ADR 0038
-/// §4, amended): lower is handed out first. Null until the person first moves a request
-/// — a queue nobody ordered reads oldest first — and on a row written before the order
-/// existed. A number, never text.</param>
+/// §4): lower is handed out first. Null where the person never moved a request, which
+/// reads oldest first.</param>
 /// <param name="Ship">What a ship request names; null on every other kind.</param>
 public sealed record SessionRequest(
     Guid Id,
@@ -172,24 +164,10 @@ public sealed record SessionQueueMove(SessionRequestOutcome Outcome, IReadOnlyLi
 /// <summary>
 /// The Session Request's states and transitions (local ADR 0038 §3), as pure
 /// functions of the request and the clock. The store applies them inside one write,
-/// so a claim checks and moves the request in the same transaction.
-/// <code>
-/// Requested → Claimed     a dispatcher claims it (2-minute lease)
-/// Claimed   → Requested   the lease runs out, or the dispatcher releases it
-/// Claimed   → Started     the dispatcher reports the session
-/// Requested → Started     the lapsed holder reports, nobody else claimed it
-/// Started   → Linked     that session calls link_session
-/// Requested → Cancelled   the person cancels it
-/// Claimed   → Cancelled   the person cancels it
-/// Started   → Cancelled   the person clears it: its session never linked
-/// </code>
-/// No transition expires a request: it waits until it is answered or cancelled.
-/// <para>
-/// Beside the transitions, the person orders the Requested requests (<see cref="Move"/>):
-/// the queue hands them out by the rank that sets, a request never moved after every
-/// ranked one and oldest first among themselves (<see cref="InQueueOrder"/>).
-/// </para>
+/// so a claim checks and moves the request in the same transaction. No transition
+/// expires a request. The person orders the Requested requests (<see cref="Move"/>, <see cref="InQueueOrder"/>).
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#session-request</remarks>
 public static class SessionRequests
 {
     /// <summary>The refresh notice every MCP write to the queue names, whichever context's tool
@@ -247,17 +225,9 @@ public static class SessionRequests
     /// The brief a dispatcher starts the session with (local ADR 0038 §2): the fixed
     /// <c>run-plan-item</c> line for an entry request, the fixed <c>execute-plan</c> line
     /// for a plan request. Built from the kind and the id alone, so no entry text can
-    /// become one; a dispatcher passes it on and never writes its own.
-    /// <para>
-    /// The plan line names the <c>branch</c> landing mode explicitly, so a dispatched
-    /// plan lands its entries on the plan's integration branch; execute-plan always runs
-    /// unattended and asks the person nothing.
-    /// </para>
-    /// <para>
-    /// A plan tag is the one piece of a brief that started as text a person typed, so it
-    /// is checked against the tag grammar here as well as when the request is made: a
-    /// row that holds anything else — a space, a backtick, a line break — gets no brief.
-    /// </para>
+    /// become one; a dispatcher passes it on and never writes its own. The plan line names
+    /// the <c>branch</c> landing mode. A plan tag is text a person typed, so it is checked
+    /// against the tag grammar here too: a row holding anything else gets no brief.
     /// </summary>
     /// <exception cref="InvalidOperationException">The request has no entry id or no
     /// well-formed plan tag for its kind.</exception>
@@ -540,15 +510,12 @@ public static class SessionRequests
     }
 
     /// <summary>
-    /// The person's Reorder (local ADR 0038 §4, amended): moves the Requested request
+    /// The person's Reorder (local ADR 0038 §4): moves the Requested request
     /// <paramref name="id"/> to <paramref name="toIndex"/> among the Requested requests —
     /// a lapsed claim included — and ranks every open request 0, 1, 2 … in the new order.
     /// A Claimed or Started request keeps its slot, so if it returns to Requested it is
-    /// back where its age put it. A position past either end lands at that end.
-    /// <para>
-    /// Refused for a Claimed, Started, Linked or Cancelled request: a dispatcher already
-    /// has it, or nobody ever will again, so its place in the queue means nothing.
-    /// </para>
+    /// back where its age put it. A position past either end lands at that end. Refused
+    /// for a Claimed, Started, Linked or Cancelled request.
     /// </summary>
     public static SessionQueueMove Move(IEnumerable<SessionRequest> held, Guid id, int toIndex, DateTimeOffset now)
     {

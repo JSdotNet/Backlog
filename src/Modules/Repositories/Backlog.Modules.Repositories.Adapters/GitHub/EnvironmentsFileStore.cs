@@ -7,21 +7,13 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Modules.Repositories.Adapters.GitHub;
 
 /// <summary>
-/// The registry's named environments (local ADR 0073 §3), kept on this device in
-/// <c>environments.json</c> beside the registry's per-device file, <c>github.json</c>.
+/// The registry's named environments, kept on this device in <c>environments.json</c> beside
+/// <c>github.json</c>, keyed on <c>owner/name</c> and read through the registry's renames, as
+/// local ADR 0060 has it. Per device: a launch link is often a command or folder on this machine.
 /// <para>
-/// Per device for the reason the clone directory is: a launch link is often a command
-/// run in this machine's clone, a folder under it, or a local dashboard, and sync never
-/// carries it. Keyed on the repository's <c>owner/name</c> rather than on its alias, as
-/// <c>github.json</c> is, and read through the registry's renames, so a renamed
-/// repository keeps its environments (local ADR 0060) and a removed one's stay keyed to
-/// it rather than moving to the no-repository group.
-/// </para>
-/// <para>
-/// A file that cannot be read answers null rather than no environments, so the module
-/// keeps what it holds and never writes over a file that is there; a row a later build
-/// wrote with a type or link kind this one does not know is dropped alone. A write that
-/// fails keeps the edit for this session and says so.
+/// A file that cannot be read answers null, so the module never writes over it; a row with a type
+/// or link kind this build does not know is dropped alone. A failed write keeps the edit for this
+/// session and says so.
 /// </para>
 /// </summary>
 // Not on JsonFileStore<T>: it writes through a temporary file and a move, as the pins store does.

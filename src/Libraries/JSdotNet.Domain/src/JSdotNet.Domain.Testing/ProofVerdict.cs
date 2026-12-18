@@ -1,6 +1,6 @@
 namespace JSdotNet.Domain.Testing;
 
-/// <summary>What a rule-off case concluded about the rule its test proves (local ADR 0079 §4).</summary>
+/// <summary>What a rule-off case concluded about the rule its test proves.</summary>
 public enum ProofVerdict
 {
     /// <summary>The test passes with the rule on and fails on an assertion with it off, and the rule was evaluated: the test depends on the rule.</summary>

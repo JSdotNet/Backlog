@@ -99,7 +99,7 @@
                Otherwise the service has said, in as many words, that it has
                no record of this device. Said before the identity rather than
                after it, because everything below is describing a credential
-               that no longer opens anything. *@
+               that opens nothing. *@
             @if (KeyUnavailable)
             {
                 <Alert Message="This device signs in with its own key, and that key cannot be used on this machine right now - the TPM may be locked out or reset. Nothing syncs until it comes back. Register this device again, pair it with one that is already in, or forget it."
@@ -330,11 +330,8 @@
     @* The session loop's card, shown on the same terms as the task
        loop's. It has less to offer - session records merge by identity
        on the way in, so there is no rehydrate to ask for - and one thing
-       it must: a way to send every record again. A device that registered
-       again used to keep the old owner's watermark and never re-send what
-       that owner already had, and the only cure was a file to delete by
-       hand. The exchange resets itself across that line now; the button
-       is for the person whose second machine still shows nothing. *@
+       it must: a way to send every record again, for the person whose
+       second machine still shows nothing. *@
     @if (SyncEnabled && _sessionSync is not null && StoredDevice is not null && !NeedsRecovery)
     {
         <SettingsCard Title="@SyncSessionsCardTitle"
@@ -529,7 +526,7 @@
     ];
 
     /// <summary>The sentence the frame shows over this page. A credential the
-    /// service no longer recognises is not a pairing, so it reads as not paired,
+    /// service does not recognise is not a pairing, so it reads as not paired,
     /// as the cards under it do.</summary>
     public static string Headline(bool paired) =>
         paired ? "This device is paired with the sync service." : "This device is not paired.";
@@ -712,17 +709,11 @@
     /// <summary>This device's key, on a host that keeps one (local ADR 0058 §2).</summary>
     private IDeviceKeyStore? _deviceKeys;
 
-    /// <summary>Optional for the reason the pairing client is: a host that has
-    /// not registered an <c>ITaskSyncStateStore</c> - which every host must do
-    /// for itself, because a shared one would collapse two devices into one -
-    /// cannot compose the loop, and a settings screen that failed at startup
-    /// over a panel nobody opened would be the worse answer. Absent hides the
-    /// section.
+    /// <summary>The task sync loop; null on a host that registered no
+    /// <c>ITaskSyncStateStore</c>, which hides the section rather than failing startup.
     /// <para>
-    /// The worker rather than the session, because the exchange is no longer this
-    /// screen's to run: the loop runs it on a schedule whether or not anybody is
-    /// on this tab, and what is left here is a way to ask for one now and a place
-    /// to read what the last one did.
+    /// The worker rather than the session: the loop runs the exchange on a schedule, and
+    /// this screen only asks for one now and reads what the last one did.
     /// </para></summary>
     private TaskSyncWorker? _taskSync;
 
@@ -788,17 +779,9 @@
     /// Never a failure - those go to the shared devices alert, which is where
     /// every other thing that went wrong on this tab already is.
     /// <para>
-    /// The skipped count is only mentioned when it is non-zero, and it is
-    /// mentioned at all because the alternative is silence: a document this build
-    /// cannot read is dropped so that one bad row cannot stop the device syncing
-    /// for ever, and a drop nobody is told about looks exactly like a task that
-    /// was never sent.
-    /// </para>
-    /// <para>
-    /// Read off the worker rather than off a field of this screen's own, because
-    /// most exchanges now happen while nobody is looking at this tab: a summary
-    /// kept here would start at "has not synced yet" every time the page was
-    /// opened, however long the loop had been running.
+    /// A non-zero skipped count is named: a document this build cannot read is skipped and left in
+    /// the replica, and a silent skip looks exactly like a task never sent. Read off the worker, so
+    /// the page shows the loop's last exchange however recently it was opened.
     /// </para>
     /// </summary>
     private string TaskSyncSummaryLine => _taskSync?.LastSummary is { } summary
@@ -848,10 +831,8 @@
     /// credential, or the status call answering with
     /// <see cref="SyncErrorCodes.DeviceCredentialInvalid"/>.
     /// <para>
-    /// What is deliberately not in here is everything else - a timeout, an
-    /// unreachable service, a bare 401 with no code. None of those is a verdict
-    /// on the credential, and treating them as one would unpair a device every
-    /// time a laptop woke up on a dead network.
+    /// Not a timeout, an unreachable service or a bare 401 with no code: none is a verdict
+    /// on the credential, and reading one as such would unpair a laptop waking on a dead network.
     /// </para>
     /// </summary>
     private bool DeviceNoLongerRegistered =>
@@ -1078,23 +1059,9 @@
     /// <summary>
     /// The background sync loop, where this host composed one.
     /// <para>
-    /// Not a plain <c>GetService</c>, because a missing registration is not the
-    /// only way a host declines this. A head that called <c>AddTaskSyncClient</c>
-    /// has the worker registered, and that call deliberately registers no
-    /// <c>ITaskSyncStateStore</c> - which store is right is the one thing only the
-    /// host knows - so on a head that has not chosen one the worker is registered
-    /// and unconstructable, and asking for it throws rather than answering null.
-    /// </para>
-    /// <para>
-    /// A head that has not opted in gets the section hidden. It is not swallowed:
-    /// what it means goes to the log, because "the sync panel is missing" is a
-    /// question somebody will eventually ask, and a settings screen that failed
-    /// to open over a panel nobody asked for is the worse of the two answers.
-    /// </para>
-    /// <para>
-    /// Resolving it here does not start it. Both desktop heads ask for it once
-    /// after <c>Build()</c>, because a loop that only existed while somebody had
-    /// this tab open would be a loop that runs when it is least needed.
+    /// Catches the throw of a head that registered the worker but chose no
+    /// <c>ITaskSyncStateStore</c>: the section is hidden and the reason logged. Resolving
+    /// it does not start it; both desktop heads start it after <c>Build()</c>.
     /// </para></summary>
     /// <inheritdoc cref="ResolveTaskSync"/>
     private SessionSyncWorker? ResolveSessionSync()
@@ -1126,13 +1093,9 @@
     /// <summary>
     /// Asks the loop for an exchange now, and returns.
     /// <para>
-    /// There is a schedule and a background loop, so this is no longer where a
-    /// sync happens - it is a way of not waiting for the next tick. Deliberately
-    /// not awaited and deliberately not <c>async</c>: an exchange is a network
-    /// call over an unknown connection, and awaiting one inside a click handler
-    /// is what made this button hold the render loop for as long as the replica
-    /// took to answer. What the exchange did comes back through the worker's
-    /// <c>Changed</c>, the same way a tick's does.
+    /// Not <c>async</c>: awaiting a network exchange in a click handler would hold the
+    /// render loop for as long as the replica took to answer. The result comes back
+    /// through the worker's <c>Changed</c>, like a tick's.
     /// </para>
     /// </summary>
     private void SyncTasks()
@@ -1197,15 +1160,9 @@
     /// Redraws when the loop starts or finishes an exchange, and says so when one
     /// failed.
     /// <para>
-    /// It arrives on a thread pool thread rather than the renderer's, so it is
-    /// marshalled - and the failure goes to the shared devices alert, which is
-    /// where every other thing that went wrong on this tab already is.
-    /// </para>
-    /// <para>
-    /// The failure is only read at the end of a cycle. The worker raises at both
-    /// ends so the button can go busy, and reporting on the opening raise would
-    /// put the previous cycle's failure back on screen the instant somebody
-    /// pressed the button to try again.
+    /// Marshalled, since it arrives on a thread pool thread. The failure is read only at a
+    /// cycle's end: the worker raises at both ends, and reading on the opening raise would
+    /// show the previous cycle's failure the instant somebody pressed the button to retry.
     /// </para>
     /// </summary>
     /// <inheritdoc cref="OnTaskSyncChanged"/>
@@ -1290,26 +1247,11 @@
 
     /// <summary>Who the service says this device is, which is where the count of
     /// paired devices comes from, and then the owner's devices for the Paired
-    /// devices card. An ordinary failure is still not reported: the
-    /// card has the stored identity to show, and an unreachable service saying so
-    /// twice on one screen is noise.
+    /// devices card. An ordinary failure is not reported: the card shows the stored identity.
     /// <para>
-    /// One failure is not ordinary. A 401 carrying
-    /// <see cref="SyncErrorCodes.DeviceCredentialInvalid"/> is the service saying
-    /// it has no record of this device, and that is the whole state the panel
-    /// needs in order to offer a way back. Any other failure leaves the verdict
-    /// where it was rather than clearing it, because it is not an answer to the
-    /// same question.
-    /// </para>
-    /// <para>
-    /// And when the failure carried no answer at all, the panel goes and asks.
-    /// See <see cref="AskWhetherTheCredentialStillWorksAsync"/> for why that is
-    /// a question rather than a retry - and for the one case in which the answer
-    /// is then used: a service that has just minted a token for this credential
-    /// has said the device is still in, so the count it refused a moment ago is
-    /// asked for once more, with that token. Without this, the first load after
-    /// the service restarted said "Paired as" and nothing about the other devices
-    /// until the tab was opened again.
+    /// A 401 carrying <see cref="SyncErrorCodes.DeviceCredentialInvalid"/> records the
+    /// verdict; any other failure leaves it where it was. A failure with no answer asks
+    /// <see cref="AskWhetherTheCredentialStillWorksAsync"/>, and on yes asks the status once more.
     /// </para>
     /// </summary>
     private async Task RefreshDeviceStatusAsync()
@@ -1390,25 +1332,9 @@
     }
 
     /// <summary>
-    /// The status call failed without saying why, and this device holds a
-    /// credential. Asking the token endpoint for a token is the one way to find
-    /// out whether that credential still means anything, because it is the only
-    /// endpoint whose 401 is unambiguous - it is anonymous, so the credential in
-    /// the body is the only thing it can be refusing.
-    /// <para>
-    /// This is a question, not a retry: the status call that failed is not sent
-    /// again with the token it was refused for. Nothing is hammered either - the
-    /// failed request has already dropped that token, so this is one call, and a
-    /// service that is merely down answers it with nothing and leaves the device
-    /// paired. What the caller does with a <c>true</c> is the one bounded
-    /// exception: the count that the refused call was for is asked for again,
-    /// once, because the service has just said the credential is good and there
-    /// is now a token it will accept.
-    /// </para>
-    /// <para>
-    /// Costs nothing when all is well, because a status call that succeeded
-    /// never gets here.
-    /// </para>
+    /// Asks the token endpoint for a token after a status call failed without saying why. It is the
+    /// one endpoint whose 401 is unambiguous: it is anonymous and can refuse only the credential in
+    /// the body. One call, not a retry; a service that is down leaves the device paired.
     /// </summary>
     /// <returns><c>true</c> when the service issued a token for this credential;
     /// <c>false</c> when it refused, was unreachable, or could not be asked.</returns>

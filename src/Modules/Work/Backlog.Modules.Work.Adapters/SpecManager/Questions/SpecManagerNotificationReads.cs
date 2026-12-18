@@ -8,20 +8,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Work.Adapters.SpecManager.Questions;
 
 /// <summary>
-/// Marks a spec-manager notification read once its alert is acknowledged in Backlog, from any
-/// channel: it listens to <see cref="INotificationCentre.Changed"/>, which the owner raises
-/// after every stored change — the phone's acknowledgement arriving through the sync exchange
-/// included — and sends <c>POST /api/notifications/{id}/read</c> for each alert of this
-/// installation's notifications that reached <see cref="NotificationState.Acknowledged"/>.
+/// Marks a spec-manager notification read once its alert reaches
+/// <see cref="NotificationState.Acknowledged"/> in Backlog, on any channel, by listening to
+/// <see cref="INotificationCentre.Changed"/>; a host without a centre listens to nothing.
 /// <para>
-/// The centre is the owner's alone, so a host without one listens to nothing. The send never
-/// runs on the thread that raised the change, and the sends run one after another.
-/// Signed out, or out of reach, nothing is sent and nothing is kept: the next pull
-/// (<see cref="SpecManagerNotificationSync"/>) finds the alert acknowledged and the
-/// notification still unread, and sends it then.
-/// </para>
-/// <para>
-/// Started and stopped by <see cref="SpecManagerQuestionSource"/>, which owns it.
+/// Sends run one after another, off the raising thread. Signed out or out of reach, nothing
+/// is kept: <see cref="SpecManagerNotificationSync"/> sends it at the next pull.
 /// </para>
 /// </summary>
 internal sealed partial class SpecManagerNotificationReads :IDisposable

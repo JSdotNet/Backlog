@@ -7,21 +7,10 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// The Tasks pane's view of the session requests its entries have open (local ADR
 /// 0038): what each entry is waiting for, the press that queues one and the Cancel
 /// that withdraws it.
-/// <para>
-/// The requests change where this pane cannot hear it — a dispatcher claims one and
-/// reports its session through the MCP listener, and the session links itself — so
-/// while the action is offered the open requests are read again every
-/// <see cref="PollInterval"/>. It is one small read of a local table, and
-/// <see cref="Changed"/> is raised only when the answer differs, so a quiet queue
-/// redraws nothing. The library's <see cref="PolledSnapshot{TKey, TValue}"/> keeps the
-/// answer and its guard.
-/// </para>
-/// <para>
-/// Held by the pane rather than by <c>TasksDesktopState</c>: a request is the Sessions
-/// context's record, not part of an entry, and nothing about the list's rows,
-/// filters or writes depends on it.
-/// </para>
 /// </summary>
+/// <remarks>Requests change where the pane cannot hear it, so while offered they are polled
+/// every <see cref="PollInterval"/> and <see cref="Changed"/> is raised only on a difference.
+/// Held by the pane, not <c>TasksDesktopState</c>: a request is the Sessions context's record.</remarks>
 public sealed class TasksSessionRequests : IDisposable
 {
     /// <summary>How often the open requests are read again while the action is offered.</summary>
@@ -151,14 +140,10 @@ public sealed class TasksSessionRequests : IDisposable
     /// Moves <paramref name="requestId"/> to <paramref name="toIndex"/> among
     /// <paramref name="waiting"/> — the Requested requests in the order the queue lists
     /// them, entries and plans alike — and answers whether it moved.
-    /// <para>
-    /// Optimistic (<c>.devbook/design/interaction-guidelines.md#drag-and-drop-reordering</c>):
-    /// the new order is drawn at once through <see cref="PendingOrder"/>, then the queue is
-    /// read back — this pane's half and, through <paramref name="readBackPlans"/>, the plan
-    /// half — and the order drawn is the one the queue holds. A refused or failed move
-    /// therefore reverts by itself, and <see cref="Error"/> says why.
-    /// </para>
     /// </summary>
+    /// <remarks>Optimistic (<c>.devbook/design/interaction-guidelines.md#drag-and-drop-reordering</c>):
+    /// drawn at once through <see cref="PendingOrder"/>, then read back, so a refused move
+    /// reverts by itself and <see cref="Error"/> says why.</remarks>
     public async Task<bool> MoveAsync(IReadOnlyList<Guid> waiting, Guid requestId, int toIndex, Func<Task>? readBackPlans = null)
     {
         ArgumentNullException.ThrowIfNull(waiting);

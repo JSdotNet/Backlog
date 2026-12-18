@@ -15,33 +15,13 @@ namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// "Approve an agent once" (local ADR 0058 §5): where an agent's request for access is made,
-/// held to its limits, shown to the person, and answered — by the person alone.
-/// <para>
-/// <b>Two ways in for an agent, neither of which grants anything.</b> The broker's
-/// <c>register</c> makes a pending grant, which holds no scope and mints no token while its
-/// request is open; <c>request_access</c> asks for more scopes on the caller's own grant and
-/// leaves that grant as it is. Both open the request window, and opening it again focuses the
-/// one already open. Only <see cref="AllowAsync"/> and <see cref="Decline"/> change a grant, and
-/// only the desktop's own screens call them: no pipe command and no MCP tool reaches either.
-/// </para>
-/// <para>
-/// <b>The limits</b> are held here, under one lock, so two registrations racing cannot both
-/// pass them: one open request per name, <see cref="MaxOpen"/> open at once, no request from a
-/// name declined within <see cref="DeclineBlock"/>, and no registration under a name an agent
-/// already has.
-/// </para>
-/// <para>
-/// <b>Allow asks for Windows Hello</b> through <see cref="IUserConsent.VerifyEveryTimeAsync"/> before
-/// it writes, every time: a confirmation the person gave a moment ago does not answer it, so UI
-/// automation cannot pass it (local ADR 0058 §5). A host
-/// whose consent answers not available — the web harness — refuses every Allow.
-/// </para>
-/// <para>
-/// <b>The person hears of a request</b> as an ADR 0039 alert, which the phone shows and cannot
-/// answer: an alert has no answer, and its link opens the desktop's request window. The alert's
-/// id is derived from the request's, so the answer closes it after a restart too.
-/// </para>
+/// held to its limits, shown to the person, and answered — by the person alone. Only
+/// <see cref="AllowAsync"/> and <see cref="Decline"/> change a grant, and only the desktop's own
+/// screens call them. The limits (<see cref="MaxOpen"/>, <see cref="DeclineBlock"/>) are held
+/// under one lock so racing registrations cannot both pass. Allow asks
+/// <see cref="IUserConsent.VerifyEveryTimeAsync"/> every time; a host without consent refuses it.
 /// </summary>
+/// <remarks>Rule: local ADR 0058 §5. The alert id derives from the request's, so the answer closes it after a restart too.</remarks>
 public sealed partial class McpAccessDesk : IAgentAccessRequests
 {
     /// <summary>The most requests open at once (§5).</summary>
@@ -376,7 +356,7 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
                 if (Find(requestId) is not { IsOpen: true } request) return Refuse(McpAccessRefusals.NotOpen, "That request has been answered already.");
 
                 // Revoked before the request reads declined, so a failed second write never
-                // leaves a registration's grant unrevoked and no longer pending.
+                // leaves a registration's grant unrevoked and not pending any more.
                 if (request.Kind == McpAccessRequestKind.Register) _grants.Revoke(request.GrantId);
 
                 answered = _requests.Answer(request.Id, McpAccessRequestState.Declined, []);

@@ -8,32 +8,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// The phone's journal lines into the Brain's day file (local ADR 0076 §7): the
-/// Inbox hands over each journal note it pulls, and every <c>- HH:MM</c> line of it
-/// the day's file does not hold yet is appended through
-/// <see cref="IBrainJournal.AppendAsync"/> as the phone's, ending <c>#phone</c>.
-/// <para>
-/// The day's file is the ledger, so a line is appended once however often the note
-/// is handed over — every pull, a restart, a second desktop on the same synced
-/// Brain. A line is told by its minute and its place among the note's lines of that
-/// minute: the note's second line at 09:12 is held when the file has two phone lines
-/// at 09:12, whatever their words. So a line reworded on the phone after it arrived,
-/// or a <c>#phone</c> line the person edited in the file — its words, its life, its
-/// task mark, a task sent since (<c>[&gt;]</c>) — is not appended again: the file is
-/// append-only and keeps what arrived first. A phone line taken out of the file, or
-/// moved to another minute, arrives again. The note is never touched: it stays on
-/// the phone.
-/// </para>
-/// <para>
-/// A photo the phone sent with a line is attached to the note under the line's
-/// time, <c>HH-mm &lt;file&gt;</c>. The first new line of that minute takes it: the
-/// journal copies it into the month's <c>att/</c> folder and ends the line with an
-/// image link, and never links the same photo twice in a day. A photo that reaches
-/// the desktop only after its line was appended stays on the note: the file is
-/// append-only, so the line is not rewritten.
-/// </para>
-/// </summary>
+/// <summary>The phone's journal lines into the Brain's day file: every <c>- HH:MM</c> line of a journal note the day's file does not hold yet is appended
+/// through <see cref="IBrainJournal.AppendAsync"/>, ending <c>#phone</c>; a photo sent with a line is copied beside the day and linked once. The note is never touched.</summary>
+/// <remarks>Rules: .devbook/domain/inbox/context.md#interfaces (the journal append), .devbook/domain/brain/requirements.md#requirement-a-phone-photo-lands-beside-the-days-file-linked-once.
+/// The day's file is the append-only ledger, so a line is matched by its minute and place, never its words, and a photo arriving after its line stays on the note.</remarks>
 public sealed partial class BrainJournalPhoneLines : IInboxJournalSink, IDisposable
 {
     private readonly IBrainJournal _journal;

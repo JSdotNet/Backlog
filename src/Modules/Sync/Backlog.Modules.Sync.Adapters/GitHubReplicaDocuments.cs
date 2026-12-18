@@ -5,16 +5,15 @@ using Backlog.Modules.Sync.Abstractions.Services;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// How the two GitHub settings documents are written on the task feed (local ADR
-/// 0021): the kind token each carries, the one id each is stored under, and the title
-/// the activity log shows. The wire half of the arrangement only — what a document
-/// says, and which copy wins, is the GitHub settings store's, behind
-/// <see cref="IGitHubSettingsReplication"/>.
+/// How the two GitHub settings documents are written on the task feed: the kind token each
+/// carries, the one id each is stored under, and the title the activity log shows. What a
+/// document says is the GitHub settings store's, behind <see cref="IGitHubSettingsReplication"/>.
 /// <para>
 /// The kind tokens are literals duplicated where they are read: the phone's
 /// <c>TaskFold</c> skips the same two, and neither side may see the other.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0021</remarks>
 public static class GitHubReplicaDocuments
 {
     /// <summary>The kind token the repository registry document carries.</summary>

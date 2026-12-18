@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Roslyn rules over JSdotNet.Results (local ADR 0079): how a Result is
+    The Roslyn rules over JSdotNet.Results: how a Result is
     read. Not a package of its own: the JSdotNet.Results package carries it under
     analyzers/dotnet/cs, so taking the package switches the rules on.
 

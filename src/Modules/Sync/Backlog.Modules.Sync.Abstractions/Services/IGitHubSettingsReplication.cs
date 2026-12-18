@@ -15,31 +15,23 @@ public enum GitHubReplicaDocument
 
 /// <summary>
 /// The port the sync client hands the replicated GitHub settings documents to, and
-/// reads them from (local ADR 0021).
+/// reads them from; the GitHub settings store answers it. No token and no credential kind
+/// is ever in a document this port hands out.
 /// <para>
-/// The client routes by kind and nothing else: it carries a document's text and its
-/// stamp and never looks inside. Which copy wins, what a copy may change on this
-/// machine, and whether it can be read at all is decided by whoever answers this —
-/// the GitHub settings store. No token and no credential kind is ever in a document
-/// this port hands out.
-/// </para>
-/// <para>
-/// Published here rather than by a module because the documents belong to no
-/// module: the registry and the accounts are the GitHub adapter's own settings, and
-/// an adapter may see a module's published surface but never another adapter.
+/// Published here rather than by a module because the documents are the GitHub adapter's
+/// own settings, and an adapter may see a module's published surface but never another adapter.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0021</remarks>
 public interface IGitHubSettingsReplication
 {
     /// <summary>
     /// Raised after the registry or the account list was changed on this machine,
-    /// so a sync loop can push it within seconds rather than on its next tick.
-    /// <para>
-    /// Never for a copy <see cref="ApplyAsync"/> took — a loop that heard it would
-    /// start a cycle on the heels of every cycle that received one — and never for
-    /// a change that leaves both documents as they were: a pasted token, a
-    /// credential choice or a clone directory is this machine's alone. It may
+    /// so a sync loop can push it within seconds rather than on its next tick. It may
     /// arrive on any thread.
+    /// <para>
+    /// Never for a copy <see cref="ApplyAsync"/> took, which would start a cycle after every
+    /// cycle that received one, nor for a change that leaves both documents as they were.
     /// </para>
     /// </summary>
     event Action? Changed;

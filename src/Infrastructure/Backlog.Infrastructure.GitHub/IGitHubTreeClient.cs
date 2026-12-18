@@ -3,17 +3,11 @@ using System.Text.Json;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// Reads a repository one commit at a time: the list of everything a commit
-/// contains, and then any one file out of it.
-/// <para>
-/// This is the network half of lazy branch loading. A snapshot used to arrive
-/// as a whole archive; now it arrives as one listing and then file by file, so
-/// that a repository of two thousand files costs one call to list and a handful
-/// to open the chapters somebody actually reads. Both calls go through
-/// <see cref="IGitHubTransport"/>, which parses JSON — and both endpoints answer
-/// in JSON, a blob's bytes arriving base64-encoded — so unlike the archive
-/// download this needs no second HTTP path and no second credential decision.
-/// </para>
+/// Reads a repository one commit at a time: the list of everything a commit contains,
+/// and then any one file out of it, so a large repository costs one call to list and a
+/// handful to open what somebody reads. Both endpoints answer in JSON (a blob's bytes
+/// base64-encoded), so both go through <see cref="IGitHubTransport"/> with no second
+/// HTTP path or credential decision.
 /// </summary>
 public interface IGitHubTreeClient
 {

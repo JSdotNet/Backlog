@@ -5,37 +5,29 @@ namespace Backlog.Infrastructure.Claude.Transcripts;
 /// <summary>
 /// One Claude transcript, reduced to the instants it records and which of them a
 /// person caused.
-/// <para>
-/// Folded a line at a time, and the lines are never held. A week of Claude on this
-/// machine is 309 MB across 120,419 lines, and reading a transcript into a string to
-/// split it would put that on the heap of a desktop app to produce a few hundred
-/// intervals. What is held is the events, a few fields each, and the ids of the
-/// questions asked so far — the state a read resumed later needs
-/// (the reading Sessions adapter's resumable fold).
-/// </para>
 /// </summary>
+/// <remarks>
+/// Folded a line at a time and the lines never held: a week of transcripts runs to
+/// hundreds of MB. Only the events and the asked question ids are kept, for a resumed read.
+/// </remarks>
 public sealed class ClaudeTranscriptEvents
 {
     private readonly List<ClaudeTranscriptEvent> _events;
 
-    /// <summary>
-    /// The ids of the agent's AskUserQuestion calls so far, so the result that answers
-    /// one can be told from every other tool result. A result always follows its call in
-    /// the file, so one fold is enough — carried across reads, because the answer can
-    /// arrive in lines appended after the read that saw the question.
-    /// </summary>
-    private readonly HashSet<string> _questions;
+    /// <summary>Which turns the person made, folded with the questions asked so far — the
+    /// classification the transcript facts count with too.</summary>
+    private readonly ClaudeHumanTurns _human;
 
     public ClaudeTranscriptEvents()
     {
         _events = [];
-        _questions = new HashSet<string>(StringComparer.Ordinal);
+        _human = new ClaudeHumanTurns();
     }
 
     private ClaudeTranscriptEvents(ClaudeTranscriptEvents other)
     {
         _events = [.. other._events];
-        _questions = new HashSet<string>(other._questions, StringComparer.Ordinal);
+        _human = other._human.Clone();
     }
 
     public IReadOnlyList<ClaudeTranscriptEvent> Events => _events;
@@ -104,6 +96,7 @@ public sealed class ClaudeTranscriptEvents
         //    written in the same millisecond as the call — is not an answer. Nor is
         //    a scheduled task's opening prompt, which the app also marks `human`.
         //    Like rule 5 this names an event and never adds or removes one.
+        //    ClaudeHumanTurns holds the rule, shared with the turn count.
         if (line.Length == 0 || line[0] is not '{') return;
 
         try
@@ -128,15 +121,11 @@ public sealed class ClaudeTranscriptEvents
                 return;
             }
 
-            var type = kind.GetString();
-
-            if (type is "assistant") Remember(root, _questions);
-
             _events.Add(new ClaudeTranscriptEvent(
                 at,
                 root.TryGetProperty("promptSource", out _),
                 LimitOf(root, at),
-                type is "user" && (IsByThePerson(root) || Answers(root, _questions))));
+                _human.Observe(root, kind.GetString())));
         }
         catch (JsonException)
         {
@@ -149,126 +138,13 @@ public sealed class ClaudeTranscriptEvents
     /// <summary>
     /// Whether a line is a turn in the conversation rather than something written beside
     /// it. See rule 1 above for what admitting the rest costs.
-    /// <para>
-    /// A closed list rather than a list of things to exclude, because the two fail in
-    /// opposite directions: a turn type this does not know yet is left out, which
-    /// understates a figure the surface already says is a floor, while a bookkeeping type
-    /// nobody thought of is let in, which silently deletes waits. Of the two, the one
-    /// that goes quiet is the one to avoid.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// A closed list on purpose: an unknown turn type left out understates a floor, while
+    /// an unknown bookkeeping type let in would silently delete waits.
+    /// </remarks>
     private static bool IsTurn(string? type) =>
         type is "user" or "assistant" or "attachment";
-
-    /// <summary>
-    /// Whether a user turn says the person made it. See rule 6 above.
-    /// <para>
-    /// One exception, because the field is wrong about it: the desktop app writes
-    /// <c>human</c> on the prompt a scheduled task starts its session with — 103 of
-    /// them on this machine, every one opening with a <c>&lt;scheduled-task</c> tag.
-    /// A schedule is automation (ADR 0019 §6), so that prompt is not a human turn. The
-    /// tag is read to decide and never kept.
-    /// </para>
-    /// </summary>
-    private static bool IsByThePerson(JsonElement root) =>
-        root.TryGetProperty("origin", out var origin)
-        && origin.ValueKind is JsonValueKind.Object
-        && origin.TryGetProperty("kind", out var kind)
-        && kind.ValueKind is JsonValueKind.String
-        && kind.GetString() is "human"
-        && !IsScheduled(root);
-
-    /// <summary>Whether a prompt is a scheduled task's: its text opens with the tag the
-    /// scheduler wraps it in.</summary>
-    private static bool IsScheduled(JsonElement root)
-    {
-        if (!root.TryGetProperty("message", out var message)
-            || message.ValueKind is not JsonValueKind.Object
-            || !message.TryGetProperty("content", out var content))
-        {
-            return false;
-        }
-
-        var text = content.ValueKind is JsonValueKind.String
-            ? content.GetString()
-            : ContentOf(root)
-                .Where(block => block.TryGetProperty("text", out var value) && value.ValueKind is JsonValueKind.String)
-                .Select(block => block.GetProperty("text").GetString())
-                .FirstOrDefault();
-
-        return text is not null && text.AsSpan().TrimStart().StartsWith("<scheduled-task", StringComparison.Ordinal);
-    }
-
-    /// <summary>Keeps the id of every AskUserQuestion call an assistant turn makes.</summary>
-    private static void Remember(JsonElement root, HashSet<string> questions)
-    {
-        foreach (var block in ContentOf(root))
-        {
-            if (block.TryGetProperty("type", out var type)
-                && type.ValueKind is JsonValueKind.String
-                && type.GetString() is "tool_use"
-                && block.TryGetProperty("name", out var name)
-                && name.ValueKind is JsonValueKind.String
-                && name.GetString() is "AskUserQuestion"
-                && block.TryGetProperty("id", out var id)
-                && id.ValueKind is JsonValueKind.String
-                && id.GetString() is { Length: > 0 } call)
-            {
-                questions.Add(call);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Whether a user turn is the person's answer to one of those calls. See rule 6
-    /// above for why a refused call's result is not.
-    /// </summary>
-    private static bool Answers(JsonElement root, HashSet<string> questions)
-    {
-        if (questions.Count == 0) return false;
-
-        foreach (var block in ContentOf(root))
-        {
-            if (block.TryGetProperty("type", out var type)
-                && type.ValueKind is JsonValueKind.String
-                && type.GetString() is "tool_result"
-                && block.TryGetProperty("tool_use_id", out var id)
-                && id.ValueKind is JsonValueKind.String
-                && id.GetString() is { } call
-                && questions.Contains(call)
-                && !RefusedByTheTool(block))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>A result the tool wrote itself, before the question reached anybody.</summary>
-    private static bool RefusedByTheTool(JsonElement result) =>
-        result.TryGetProperty("content", out var content)
-        && content.ValueKind is JsonValueKind.String
-        && content.GetString() is { } text
-        && text.StartsWith("<tool_use_error>", StringComparison.Ordinal);
-
-    /// <summary>The object blocks of a turn's message content, or none where the content
-    /// is a plain string.</summary>
-    private static IEnumerable<JsonElement> ContentOf(JsonElement root)
-    {
-        if (!root.TryGetProperty("message", out var message)
-            || message.ValueKind is not JsonValueKind.Object
-            || !message.TryGetProperty("content", out var content)
-            || content.ValueKind is not JsonValueKind.Array)
-        {
-            yield break;
-        }
-
-        foreach (var block in content.EnumerateArray())
-        {
-            if (block.ValueKind is JsonValueKind.Object) yield return block;
-        }
-    }
 
     /// <summary>
     /// The refusal a line records, or null for the overwhelming majority that record
@@ -360,20 +236,14 @@ public sealed class ClaudeTranscriptEvents
     }
 
     /// <summary>
-    /// Claude Code's own names for the buckets, from its own code: it labels
-    /// <c>five_hour</c> "session limit", <c>seven_day</c> "weekly limit" and
-    /// <c>seven_day_overage_included</c> "Fable limit", which is what the plan's usage
-    /// page shows as 5-hour, Weekly · all models and Weekly · Fable. Its vocabulary
-    /// also holds <c>seven_day_opus</c>, <c>seven_day_sonnet</c> and <c>overage</c>;
-    /// those are deliberately Other, because the model this maps onto is not per
-    /// model — see <see cref="ClaudeLimitBucket"/>.
-    /// <para>
-    /// Two phrases from the prose beside the three names from the field, for the
-    /// refusals that carry no field. "session limit" and "weekly limit" are the two
-    /// 2.1.229 wrote; nothing on any profile yet shows what an older Fable refusal
-    /// would have said, so there is no phrase for it here and one would be a guess.
-    /// </para>
+    /// Maps Claude Code's bucket names (<c>five_hour</c>, <c>seven_day</c>,
+    /// <c>seven_day_overage_included</c>) and the two prose phrases of refusals that
+    /// carry no field ("session limit", "weekly limit") onto <see cref="ClaudeLimitBucket"/>.
     /// </summary>
+    /// <remarks>
+    /// <c>seven_day_opus</c>, <c>seven_day_sonnet</c> and <c>overage</c> are Other on
+    /// purpose: the buckets this maps onto are not per model.
+    /// </remarks>
     private static ClaudeLimitBucket KindOf(string? rateLimitTypeOrText) =>
         rateLimitTypeOrText switch
         {

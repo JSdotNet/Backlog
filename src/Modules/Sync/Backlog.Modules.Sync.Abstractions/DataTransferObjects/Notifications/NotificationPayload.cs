@@ -9,28 +9,21 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 /// service stores it whole and reads none of it; a viewer — the phone, another desktop — reads
 /// it back with <see cref="NotificationPayloadJson.Read{TNotification}"/>.
 /// <para>
-/// The notification itself is written in the Notifications context's own published words
-/// (its snapshot), which the owner and the phone both reference (local ADR 0078, decision Q1);
-/// Sync publishes the envelope around it and never looks inside, so the type parameter is the
-/// owner's snapshot on both ends and the JSON is the same as when this record named it.
-/// </para>
-/// <para>
-/// The rejections ride on the notification because the notification is the one document the
-/// owner writes and every viewer reads: a viewer whose reply lost the race, or did not fit,
-/// finds its reply id here with the reason, and can reply again. The accepted reply needs no
-/// entry — it is on the notification.
+/// The rejections ride on the notification because it is the one document the owner writes
+/// and every viewer reads: a viewer whose reply lost the race, or did not fit, finds its reply
+/// id here with the reason, and can reply again. The accepted reply is on the notification.
 /// </para>
 /// </summary>
-/// <typeparam name="TNotification">The owner's notification snapshot.</typeparam>
+/// <remarks>Decision: local ADR 0078 §1</remarks>
+/// <typeparam name="TNotification">The owner's notification snapshot, in the Notifications context's published words.</typeparam>
 /// <param name="Notification">The notification as the owner holds it.</param>
 /// <param name="RejectedReplies">The replies the owner rejected, oldest first.</param>
 /// <param name="OwnerName">What the owner instance calls itself — the name it paired under,
-/// such as its machine name — so a viewer can say which desktop holds the question. Null from
-/// an owner that predates the field.</param>
+/// such as its machine name — so a viewer can say which desktop holds the question, or null.</param>
 /// <param name="Repository">The repository the owner worked out the notification is about, at
 /// the push that wrote it (local ADR 0039 §6): its alias, or the Brain. Null — left out on the
-/// wire — when the owner could not work it out, and from an owner that predates the field; a
-/// viewer keeps such a notification under every repository choice.</param>
+/// wire — when the owner could not work it out; a viewer keeps such a notification under every
+/// repository choice.</param>
 public sealed record NotificationPayload<TNotification>(
     TNotification Notification,
     IReadOnlyList<NotificationReplyRejection> RejectedReplies,

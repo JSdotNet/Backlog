@@ -4,14 +4,8 @@ namespace Backlog.SharedKernel;
 /// The addresses a registered <see cref="ShellSurface"/> opens at (local ADR 0043 §6,
 /// §7): the path <c>/window/{surfaceId}</c> with the surface's query, and the
 /// <c>backlog://window/{surfaceId}?…</c> link the installed app is activated by, and
-/// that link read back into a <see cref="SurfaceWindowLink"/>.
-/// <para>
-/// Here rather than beside the shell, because it is spelled by more than the shell:
-/// the desktop head and the browser tabs open the path, and the <c>open_window</c>
-/// tool, which cannot reference the shell, answers both. <see cref="Parse"/> sits
-/// beside the builder, so the one format is written and read in one place, as pure
-/// functions tested without Windows.
-/// </para>
+/// that link read back into a <see cref="SurfaceWindowLink"/>. In the kernel because the
+/// <c>open_window</c> tool, which cannot reference the shell, spells them too.
 /// </summary>
 public static class SurfaceLink
 {

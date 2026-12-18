@@ -10,24 +10,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The named authorization policies of local ADR 0058 §4, one per scope, and the fallback-deny
-/// that stands behind them — the sync service's pattern (<c>SyncAuthenticationExtensions</c>),
-/// applied per tool and per route rather than per endpoint, because every tool is one
-/// <c>/mcp</c> endpoint.
-/// <para>
-/// <b>Every caller is a principal.</b> The listener puts one on every request it admits: a
-/// grant token's own, or <see cref="SharedTokenCaller"/> for the <c>BACKLOG_MCP_TOKEN</c> escape
-/// hatch where a debug setting switched it on, which holds neither the telemetry route nor
-/// granting; the web harness, which asks for no token, puts <see cref="HarnessCaller"/> on. A
-/// request with none is refused by every policy here.
-/// </para>
-/// <para>
-/// <b>Fallback-deny.</b> A tool <see cref="McpToolScopes"/> does not name and a route
-/// <see cref="RoutePolicy"/> does not name resolve to <see cref="Fallback"/>, which nobody
-/// satisfies. The policies are named rather than set as <c>AuthorizationOptions.FallbackPolicy</c>
-/// because the harness composes these into a Blazor app whose own pages must not inherit them.
-/// </para>
+/// The named authorization policies, one per scope, applied per tool and per route, and the
+/// <see cref="Fallback"/> nobody satisfies that a tool or route they do not name resolves to.
+/// Every admitted request carries a principal (a grant's, <see cref="SharedTokenCaller"/> or
+/// <see cref="HarnessCaller"/>); a request with none is refused by every policy.
 /// </summary>
+/// <remarks>
+/// Decision: local ADR 0058 §4. Named rather than <c>AuthorizationOptions.FallbackPolicy</c>,
+/// because the harness's own Blazor pages must not inherit them.
+/// </remarks>
 public static class McpScopePolicies
 {
     /// <summary>What every policy name here starts with, so none collides with a host's own.</summary>
@@ -152,7 +143,7 @@ public static class McpScopePolicies
 
     /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/>. A tool
     /// <see cref="McpToolScopes.RequesterTools"/> names - <c>request_access</c> - passes
-    /// <see cref="Requester"/>, and is refused to the tokenless caller of local ADR 0059: it asks
+    /// <see cref="Requester"/>, and is refused for the tokenless caller of local ADR 0059: it asks
     /// on behalf of a grant, and that caller has none.</summary>
     public static Task<bool> AuthorizeToolAsync(IAuthorizationService authorization, ClaimsPrincipal? user, string? toolName) =>
         AuthorizeToolAsync(authorization, user, toolName, arguments: null);
@@ -219,8 +210,8 @@ public static class McpScopePolicies
     }
 
     /// <summary>The scopes <paramref name="user"/> holds: every space-separated value of its
-    /// <see cref="McpGrantClaims.Scope"/> claims, as RFC 8693 writes them, each under the name it
-    /// goes by now: a token minted before a scope was renamed still holds it (local ADR 0073 §10).</summary>
+    /// <see cref="McpGrantClaims.Scope"/> claims, as RFC 8693 writes them, each under its current
+    /// name, so a token carrying a scope's earlier name still holds it (local ADR 0073 §10).</summary>
     public static IReadOnlySet<string> ScopesOf(ClaimsPrincipal? user) =>
         user is null
             ? new HashSet<string>(StringComparer.Ordinal)

@@ -1,17 +1,11 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// The Factory's configuration use case (local ADR 0081 as amended): a repository's
-/// configuration is its committed <c>.devbook/factory.json</c>, read from the clone on this
-/// machine or else from the default branch on GitHub. Backlog changes the file only through a
-/// pull request; an edit that trips a refusal, or that no pull request could carry, stays a
-/// draft on this device. The Factory page and the sequencer tools read and write a repository's
-/// configuration through this port alone.
-/// <para>
-/// Every write stamps when from the Factory's clock and who from the caller's
-/// <c>by</c> label; a caller never passes a time.
-/// </para>
+/// The Factory's configuration use case: a repository's committed <c>.devbook/factory.json</c>,
+/// changed only through a pull request; an edit that cannot be proposed stays a draft on this
+/// device. Every write stamps when from the Factory's clock and who from the caller's <c>by</c>.
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1</remarks>
 public interface IFactoryConfigurations
 {
     /// <summary>

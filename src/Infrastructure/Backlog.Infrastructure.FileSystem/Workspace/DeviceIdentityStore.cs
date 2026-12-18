@@ -6,62 +6,15 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// Which machine this installation is, kept in one small file beside the app's other
-/// per-user settings.
-/// <para>
-/// Its own file for the reason <see cref="ShellNavigationStore"/> and
-/// <see cref="WorkingHoursSettingsStore"/> have theirs: <c>settings.json</c> holds
-/// choices somebody made, and this holds a fact about the box that nobody chose and
-/// nobody may edit. Mixing the two would put a value a person can retype next to one
-/// that must never change.
-/// </para>
-/// <para>
-/// The folder is the workspace's own app-data folder — <c>Backlog.Debug</c> in a Debug
-/// build, <c>Backlog</c> in a release — rather than a fixed <c>Backlog</c>. The identity
-/// is the identity of the installation that owns a workspace, and ADR 0005 attaches the
-/// pairing credential to it; a Debug build already owns a separate workspace and a
-/// separate database, and handing it the release identity would let a developer's
-/// pairing attach itself to the real device. The three sibling stores hard-coding
-/// <c>Backlog</c> is a pre-existing inconsistency and is deliberately left alone here.
-/// </para>
-/// <para>
-/// Everything happens in the constructor and nothing is watched. A machine is not
-/// renamed while the app is open, and the siblings read once too — a watcher would buy
-/// a case nobody has at the cost of a contract every consumer would have to subscribe
-/// to.
-/// </para>
-/// <para>
-/// <b>What a corrupt file costs.</b> A file whose id is missing or is not a Guid is
-/// regenerated in place, which loses the old id. That is acceptable only while nothing
-/// is paired to it: today a lost id means sessions read after this point are stamped
-/// with a new machine, and nothing else. When ADR 0005's pairing lands, this branch has
-/// to become a refusal that asks rather than a rewrite that decides — the sentence is
-/// here so that change is made deliberately rather than discovered.
-/// </para>
-/// <para>
-/// <b>What an unreadable file costs.</b> A file that is there but that this process
-/// cannot read through — another host holding it open, or an empty one left by a write
-/// that never finished — is never overwritten. The store keeps looking for a window of
-/// wall-clock time, about two seconds, and adopts the id the moment a read finds one; if
-/// nothing readable arrives before the window closes, it runs on an identity it does not
-/// write down. That branch is deliberate and is the same bargain the unwritable folder
-/// gets: the run is stamped with an id no later run will use, which costs the sessions
-/// read during it, and it is the cheaper of the two mistakes — the other one is stamping
-/// over an id that something is already paired to because it could not be read at the
-/// wrong moment.
-/// </para>
-/// <para>
-/// The window is time rather than a count of attempts because what it has to outlast is
-/// another process, and a starved machine stretches that by more than a fixed handful of
-/// short pauses covers — six concurrent test runs were enough to see a host give up on a
-/// file that was only being renamed over (issue #526). The price is start-up time, and it
-/// is only paid when the file exists and stays locked or freshly empty: a host that finds
-/// it so for the whole window opens up to two seconds late, on an identity of its own. An
-/// empty file last written longer ago than <see cref="AbandonedEmptyAfter"/> is not waited
-/// for at all — it is a first write a crash cut off, holds no id anything can be paired
-/// to, and is replaced, so it cannot charge every later start the whole window.
-/// </para>
+/// Which machine this installation is, in its own file in the workspace's app-data folder
+/// (<c>Backlog.Debug</c> in a Debug build, so it never carries the release identity); read
+/// once, in the constructor. A file whose id is missing or not a Guid is regenerated. One
+/// there but unreadable — held open, or freshly empty — is never overwritten: the store
+/// retries for about two seconds, then runs on an identity it does not write down, unless
+/// it is empty and older than <see cref="AbandonedEmptyAfter"/>, which is replaced.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#device; why a corrupt id may be replaced:
+/// .devbook/domain/sync/requirements.md#requirement-a-corrupt-installation-identity-is-replaced-and-the-pairing-stays</remarks>
 public sealed class DeviceIdentityStore : IDeviceIdentitySource
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -159,7 +112,7 @@ public sealed class DeviceIdentityStore : IDeviceIdentitySource
                 ReadOutcome.Found => Adopt(stored, machineName),
 
                 // Read through to the end and found nothing usable. See the class
-                // remarks for what regenerating it costs.
+                // remarks for why replacing it is acceptable.
                 ReadOutcome.Unusable => Mint(machineName, overwrite: true),
 
                 // Not readable rather than not usable — which on a shared app-data
@@ -181,16 +134,9 @@ public sealed class DeviceIdentityStore : IDeviceIdentitySource
 
     /// <summary>
     /// The stored identity, with the name brought up to date when the machine has been
-    /// renamed since it was written. The id never moves: that is the whole point of
-    /// there being one.
-    /// <para>
-    /// The refresh catches its own write failures rather than letting them travel. A
-    /// name that could not be persisted is never a reason to invent an id — outside this
-    /// method the failure would reach <see cref="Resolve"/>'s catch and mint a new
-    /// identity for a file that had just been read perfectly well, which is precisely the
-    /// loss this store exists to prevent. Unwritten, the name is simply refreshed again
-    /// on the next start.
-    /// </para>
+    /// renamed since it was written; the id never moves. The refresh catches its own
+    /// write failures: one reaching <see cref="Resolve"/>'s catch would mint a new
+    /// identity for a file just read perfectly well.
     /// </summary>
     private DeviceIdentity Adopt((Guid Id, string Name) stored, string machineName)
     {
@@ -248,14 +194,9 @@ public sealed class DeviceIdentityStore : IDeviceIdentitySource
 
     /// <summary>
     /// What the loser of the first-write race does: read what the winner wrote, and use
-    /// that. The winner holds the file exclusively while it writes, so the first read
-    /// can legitimately find nothing — hence looking again rather than a single attempt.
-    /// It keeps looking until the adoption window has passed on a monotonic clock, so a
-    /// wall-clock change cannot cut the wait short or stretch it, and the window is time
-    /// rather than a number of attempts because a starved machine stretches the winner's
-    /// write, not the loser's patience. If nothing readable arrives inside it the process
-    /// runs on its own minted identity, which is the same fallback an unwritable folder
-    /// gets, and the start has paid the whole window for it.
+    /// that, looking again until the adoption window has passed on a monotonic clock —
+    /// time rather than attempts, because a starved machine stretches the winner's write.
+    /// If nothing readable arrives the process runs on its own minted identity.
     /// </summary>
     private DeviceIdentity AdoptTheWinner(string machineName, Guid minted)
     {
@@ -332,19 +273,9 @@ public sealed class DeviceIdentityStore : IDeviceIdentitySource
     }
 
     /// <summary>
-    /// The file replaced whole, never emptied and refilled where a reader can see it.
-    /// <para>
-    /// <c>File.WriteAllText</c> truncates the real file and then writes into it, which
-    /// leaves a window — short, but a window — in which another host reading the same
-    /// app-data folder finds a file with nothing in it. Whether that reader classifies
-    /// the emptiness as rubbish and mints over the top decides whether one host can
-    /// destroy another's identity by being unlucky, and the answer must not depend on
-    /// timing. Written to a sibling and moved over the top, a reader sees the whole
-    /// previous document or the whole new one and nothing in between. The sibling is in
-    /// the same folder so the move is a rename on one volume rather than a copy, and the
-    /// <see cref="FileMode.CreateNew"/> first write is already atomic in the same sense:
-    /// it holds the file exclusively until it is complete.
-    /// </para>
+    /// The file replaced whole, never emptied and refilled where a reader can see it:
+    /// written to a sibling in the same folder and renamed over, so another host never
+    /// reads an empty file and mints over a live identity.
     /// </summary>
     private void Write(Guid id, string machineName)
     {

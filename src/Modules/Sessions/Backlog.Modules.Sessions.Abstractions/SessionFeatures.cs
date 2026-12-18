@@ -1,28 +1,9 @@
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// The feature keys the Sessions context owns.
-/// <para>
-/// The key itself is unchanged — <c>"sessions"</c> — and that is deliberate. It
-/// briefly lived on <c>DevPcFeatures</c>, because the session list was first built
-/// as a second surface on Dev PC Management. It is its own bounded context now, so
-/// the key moved to the context that owns it; keeping the string means nobody's
-/// settings file forgets that they had switched the area off.
-/// </para>
-/// <para>
-/// Only the Shell gates on this today, because the area is toggled from the app
-/// chrome rather than from inside the pane. That makes it tempting to file the key
-/// with the Shell's own — but the Shell is asking a question about this context, and
-/// the day the pane wants to gate on it too the key would have to move out of a
-/// place nothing below the Shell may read. It sits with the context it is a feature
-/// of instead.
-/// </para>
-/// <para>
-/// The pull requests list's key, <c>"pull-requests"</c>, sat here while that list was
-/// this context's second surface. It moved, string unchanged, to
-/// <c>RepositoriesFeatures</c> when Repositories took over pull-request
-/// state (local ADR 0042).
-/// </para>
+/// The feature keys the Sessions context owns. The strings are stored in people's
+/// settings files, so they never change. Kept with this context, not the Shell that
+/// gates on them: the Shell asks a question about this context.
 /// </summary>
 public static class SessionFeatures
 {

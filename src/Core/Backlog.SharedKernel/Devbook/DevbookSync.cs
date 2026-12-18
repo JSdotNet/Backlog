@@ -2,21 +2,10 @@ namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
 /// The <c>sync</c> field of devbook contract 25 — which way changes flow between a
-/// chapter and the code that implements it, for the sweeps that keep the two
-/// aligned. The rule is the "Sync direction" section of
-/// <c>.agents/rules/devbook-chapter-metadata.md</c>; the checker it mirrors is
-/// <c>syncLevel</c>, <c>syncSources</c> and <c>syncIssues</c> in the vendored
+/// chapter and the code that implements it, resolved nearest wins
+/// (.devbook/domain/devbook/domain.md#sync-unit). It mirrors <c>syncLevel</c>,
+/// <c>syncSources</c> and <c>syncIssues</c> in the vendored
 /// <c>.devbook/_tools/devbook-meta/metadata.mjs</c>.
-///
-/// <para>A direction is stated on one of four levels — a folder overview, a
-/// <c>context.md</c>, a context page, a unit's root chapter — and a unit resolves
-/// it <b>nearest wins</b>: its own chapter, its page, its context, its folder, and
-/// <see cref="DefaultDirection"/> when none of them states one. Every other block
-/// refuses the field, the chapters a unit owns most of all: a direction of their
-/// own would let half a unit go one way and half the other. <c>domain/</c> has no
-/// folder overview since devbook contract 39 removed <c>context-map.md</c>, so its
-/// widest level is the context.</para>
-///
 /// <para>Nothing here reads a file. <see cref="Place"/> answers where a block sits
 /// from facts the caller already has, and <see cref="Resolve"/> picks the winning
 /// statement out of the ones the caller gathered.</para>
@@ -66,23 +55,16 @@ public static class DevbookSync
     public static bool IsDirection(string? value) =>
         value is not null && Directions.Contains(value.Trim(), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Where a <c>sync</c> value on this block would sit: a level, or why the block
-    /// refuses one.
-    /// </summary>
+    /// <summary>Where a <c>sync</c> value on this block would sit: a level, or why the block refuses one.</summary>
     /// <param name="folder">The devbook folder the block was read from.</param>
-    /// <param name="path">The file, relative to the folder's own root —
-    /// <c>tasks/domain.md</c>, <c>building-blocks/sync.md</c>. A repository-relative
-    /// path is accepted too: everything up to and including the folder's name is
-    /// dropped.</param>
+    /// <param name="path">The file, relative to the folder's own root
+    /// (<c>building-blocks/sync.md</c>); a repository-relative path has its prefix dropped.</param>
     /// <param name="level">The file's own block, or a chapter's.</param>
     /// <param name="type">The block's resolved <c>type</c>, or null.</param>
-    /// <param name="headingLevel">The chapter's heading depth; <c>design/</c>
-    /// needs it, since only a <c>##</c> chapter of <c>component-libraries.md</c> is
-    /// a component.</param>
-    /// <param name="indexRoot">Whether the block states <c>index: root</c>, which
-    /// makes an <c>arc42/building-blocks/</c> file its directory's entry point
-    /// rather than a building block.</param>
+    /// <param name="headingLevel">The chapter's heading depth; only a <c>##</c> chapter of
+    /// <c>design/component-libraries.md</c> is a component.</param>
+    /// <param name="indexRoot">Whether the block states <c>index: root</c>, which makes an
+    /// <c>arc42/building-blocks/</c> file its directory's entry point, not a building block.</param>
     public static DevbookSyncPlace Place(
         DevbookFolder folder,
         string path,
@@ -164,18 +146,13 @@ public static class DevbookSync
     /// <summary>
     /// A block's address in Backlog's direction map: <c>&lt;folder&gt;/&lt;path below
     /// the folder&gt;</c>, with the chapter's <c>#slug</c> when it has one —
-    /// <c>domain/work/domain.task.md#task</c>, <c>arc42/building-blocks/sync.md</c>.
-    /// <para>
-    /// Folder-qualified and free of the repository's layout, so a direction set
-    /// on a clone under <c>.devbook/</c> names the same block on a branch still
-    /// read from the legacy <c>.domain/</c>. The folder is lower-cased; the path
-    /// and the slug are kept as given, slugs being lower-case already.
-    /// </para>
+    /// <c>domain/work/domain.task.md#task</c>. Free of the repository's layout, so a
+    /// <c>.devbook/</c> clone and a legacy <c>.domain/</c> branch name the same block;
+    /// the folder is lower-cased, the path and slug kept as given.
     /// </summary>
     /// <param name="folder">The devbook folder the block is in.</param>
-    /// <param name="path"><c>.devbook/domain/…</c>, <c>.domain/…</c>,
-    /// <c>domain/…</c> or a path below the folder, with or without
-    /// <c>#slug</c>.</param>
+    /// <param name="path"><c>.devbook/domain/…</c>, <c>.domain/…</c>, <c>domain/…</c>
+    /// or a path below the folder, with or without <c>#slug</c>.</param>
     public static string Address(DevbookFolder folder, string path)
     {
         var normalised = Normalise(path);
@@ -211,19 +188,12 @@ public static class DevbookSync
     }
 
     /// <summary>
-    /// The blocks a unit's direction is read from, nearest first — the mirror of
-    /// <c>syncSources</c> in the vendored <c>metadata.mjs</c>, levelled as
-    /// <c>units.mjs</c>'s <c>levelOf</c> levels them: the unit itself; in
-    /// <c>domain/</c> its page (the context, when the page is <c>context.md</c>)
-    /// and its <c>context.md</c>; then the folder overview, where the folder has
-    /// one (<see cref="FolderOverview"/>). A block met twice is
-    /// listed once. A <c>shared-types</c> unit (<c>domain/&lt;ctx&gt;#shared-types</c>,
-    /// no file) is not a block itself: <c>units.mjs</c> skips its root and reads the
-    /// root's page, its context, then its folder. The id does not name the root —
-    /// the lowest-id shared chapter — so its page is taken to be the context's
-    /// <c>domain.md</c>, where shared chapters sit. A
-    /// folder that takes no direction — <c>tech/</c>, <c>ai/</c> — lists the unit alone,
-    /// and so does an id that names no devbook folder.
+    /// The blocks a unit's direction is read from, nearest first, each listed once — the
+    /// mirror of <c>syncSources</c> in the vendored <c>metadata.mjs</c>, levelled as
+    /// <c>units.mjs</c>'s <c>levelOf</c>: the unit, its page and <c>context.md</c> in
+    /// <c>domain/</c>, then <see cref="FolderOverview"/>. A <c>shared-types</c> unit is no
+    /// block, so it starts at its context's <c>domain.md</c>. A folder that takes no
+    /// direction, or an id in no devbook folder, lists the unit alone.
     /// </summary>
     public static IReadOnlyList<(DevbookSyncLevel Level, string Address)> Sources(string address)
     {

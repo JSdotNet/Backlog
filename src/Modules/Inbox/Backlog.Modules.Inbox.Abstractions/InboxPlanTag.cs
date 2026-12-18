@@ -21,21 +21,10 @@ public static partial class InboxPlanTag
     private const int SuffixLength = 8;
 
     /// <summary>
-    /// The title as a tag, with the id on the end: lower-case letters, digits
-    /// and hyphens, at most <see cref="MaxLength"/> long, and opening with a
-    /// letter so it is a legal <c>#tag</c> on the metadata line (the grammar
-    /// reads a tag as <c>[A-Za-z][\w-]*</c>). No sigil: the caller adds the
-    /// <c>+</c> where the tag is written as a plan tag.
-    /// <para>
-    /// The suffix is what makes the tag the <em>item's</em> — or the batch's —
-    /// and not the title's. On the Work side the tag is the plan's id (ADR
-    /// 0007's <c>import_plan_id</c>), and an import clears every not-started
-    /// entry under it before writing its own — so two plans with one title, or
-    /// two whose titles both slug to nothing, would each tombstone the other's.
-    /// The last eight hex digits rather than the first: a version-7 guid opens
-    /// with a timestamp whose leading digits are shared by every id minted in
-    /// the same minute, and the random bits are at the tail.
-    /// </para>
+    /// The title as a tag, with the id's last eight hex digits on the end (.devbook/domain/inbox/domain.md#plan-tag):
+    /// lower-case letters, digits and hyphens, at most <see cref="MaxLength"/> long, opening with a letter so it is a
+    /// legal <c>#tag</c>. No sigil: the caller adds the <c>+</c>. The tail, not the head, since a version-7 guid
+    /// opens with a timestamp shared by every id minted in the same minute.
     /// </summary>
     public static string For(string title, Guid id)
     {

@@ -16,25 +16,15 @@ public sealed record DevbookSubjectDecisionPayload(string By, DateTimeOffset At,
 /// The workflow state Backlog keeps for one devbook subject — a change
 /// proposal, a decision record or a debt record — as it crosses the wire: what
 /// the desktop's subject state store holds, field for field, and nothing the
-/// replica has to understand.
+/// replica has to understand. No owner and no device id: both come from the
+/// caller's validated token.
 /// <para>
-/// The subject is named the way <c>devbook.decision@1</c> names it: its kind by
-/// the contract's own word, and a key that is the change's folder name or the
-/// record's repository path, never a folder on disk — the same reason
-/// <see cref="AnnotationPayload"/> gives for a chapter path. The repository is
-/// its registry alias, as for a remark.
-/// </para>
-/// <para>
-/// The kind and the state travel as strings rather than as the Devbook module's
-/// enum, because this project sees nothing of that module: the wire is the
-/// published language, and <see cref="DevbookSubjectRecordLimits"/> holds the
-/// contract's rows for the rule both ends run.
-/// </para>
-/// <para>
-/// No owner and no device id, for the reason <see cref="TaskChange"/> gives:
-/// both come from the caller's validated token.
+/// The kind and the state travel as <c>devbook.decision@1</c>'s strings rather
+/// than the Devbook module's enum, because this project sees nothing of that
+/// module; <see cref="DevbookSubjectRecordLimits"/> holds the contract's rows.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0044 §1</remarks>
 /// <param name="RepositoryAlias">Which repository the subject is in, as its
 /// registry alias.</param>
 /// <param name="Kind"><c>proposal</c>, <c>decision</c> or <c>debt</c>.</param>
@@ -60,16 +50,11 @@ public sealed record DevbookSubjectPayload(
     DevbookSubjectDecisionPayload? Acceptance = null);
 
 /// <summary>
-/// One subject's state at one moment, as a device pushes it or pulls it.
-/// Whole-document last-write-wins, as <see cref="AnnotationChange"/> is, and
-/// without its tombstone: a subject's state is set and never deleted, so there is
-/// no absence to tell apart from "never seen".
-/// <para>
-/// <see cref="Id"/> is derived from the alias and the subject rather than drawn,
-/// so two devices that each set a state on the same subject before either synced
-/// write one document between them, not two.
-/// </para>
+/// One subject's state at one moment, as a device pushes it or pulls it. No
+/// tombstone: a subject's state is set and never deleted. <see cref="Id"/> is
+/// derived from the alias and the subject, the same on every device.
 /// </summary>
+/// <remarks>Decision: local ADR 0044 §7; rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone</remarks>
 public sealed record DevbookSubjectChange(Guid Id, DateTimeOffset UpdatedAt, DevbookSubjectPayload Subject);
 
 /// <summary>

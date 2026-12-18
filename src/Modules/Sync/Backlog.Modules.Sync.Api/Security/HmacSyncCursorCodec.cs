@@ -14,22 +14,14 @@ namespace Backlog.Modules.Sync.Api.Security;
 /// Signs the pull cursor with HMAC-SHA256, so a client can hold it and cannot
 /// change it.
 /// <para>
-/// The shape is <c>v1.&lt;base64url payload&gt;.&lt;base64url signature&gt;</c>.
-/// Base64url rather than base64 because the cursor travels in a query string,
-/// and a version prefix because the payload will eventually gain a field and a
-/// cursor already in a client's hands has to be recognisable as the old shape
-/// rather than as junk.
+/// The shape is <c>v1.&lt;base64url payload&gt;.&lt;base64url signature&gt;</c>: base64url
+/// because it travels in a query string, the version prefix so a cursor of an earlier
+/// payload shape is told apart from junk.
 /// </para>
 /// <para>
-/// Registered by the host beside <see cref="JwtDeviceTokenIssuer"/>, and for the
-/// same reason: the key that mints is the key that verifies, and splitting them
-/// across two assemblies is how they come to disagree. The key here is derived —
-/// <c>HMACSHA256(SyncTokenOptions.SigningKey, "backlog.sync.cursor.v1")</c> —
-/// rather than configured separately. One secret to provision, and domain
-/// separation instead of a second one: a cursor can never be mistaken for a
-/// device token and neither signature is valid under the other's key, which is
-/// what a second secret would have bought at the price of a deployment step
-/// somebody would eventually skip.
+/// Registered by the host beside <see cref="JwtDeviceTokenIssuer"/> so the key that mints is
+/// the key that verifies. The key is <c>HMACSHA256(SyncTokenOptions.SigningKey, "backlog.sync.cursor.v1")</c>:
+/// one secret to provision, and neither signature is valid under the other's key.
 /// </para>
 /// </summary>
 /// <param name="time">The clock a cursor's issue time is read from (app-defaults ADR 0005);

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The validation bridge for Blazor forms (local ADR 0079): a rule's Error, returned by a
+    The validation bridge for Blazor forms: a rule's Error, returned by a
     save the form's own validation let through, put on the EditContext as the message of the
     field whose [Rule] names it. Packable, but not published yet, like JSdotNet.Domain.
   -->

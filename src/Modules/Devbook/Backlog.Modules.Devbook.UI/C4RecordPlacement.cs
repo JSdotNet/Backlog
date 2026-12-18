@@ -29,14 +29,11 @@ public sealed record C4RecordTile(string ElementId, string Name, C4RecordRole Ro
 /// a tile, the ones the record names marked.
 /// </summary>
 /// <param name="Workspace">The authored workspace the record's links resolve in.</param>
-/// <param name="ViewKey">The container view the map is of, and the one "Open in C4
-/// zoom" opens.</param>
+/// <param name="ViewKey">The container view the map is of, which "Open in C4 zoom" opens.</param>
 /// <param name="Tiles">The view's containers, in the order the view draws them.</param>
-/// <param name="Beyond">What the record names that is no container of the view — a
-/// person, an external system, or the system itself — so a link is never lost for
-/// having no tile.</param>
-/// <param name="FocusId">The tile "Open in the C4 model" leaves selected: the first the
-/// record decides, else the first it touches, else none.</param>
+/// <param name="Beyond">What the record names that is no container of the view: a
+/// person, an external system, or the system itself.</param>
+/// <param name="FocusId">The tile left selected: the first decided, else touched, else none.</param>
 public sealed record C4RecordMap(
     C4WorkspaceEntry Workspace,
     string ViewKey,
@@ -60,31 +57,13 @@ public sealed record C4ChainRecord(string Path, string Number, string Title, boo
 public sealed record C4RecordCitation(string Path, string? Anchor, string Number, string Chapter, string? Section);
 
 /// <summary>
-/// Where an ADR or a TDR lands on the model, and where it sits among the other records
-/// — the right-hand panel of the design's ADR screen (local ADR 0046).
-/// <para>
-/// Every part is read from what the chapters already say, never from a file kept
-/// beside the model (local ADR 0046): the map from the record's <c>c4</c> and
-/// <c>c4-touches</c> fields as <see cref="C4Catalog.ElementsOf"/> resolved them, the
-/// chain from the records' <c>related:</c> lists and <c>## History</c> tables, the
-/// citations from the arc42 chapters' <c>related:</c> lists.
-/// </para>
-/// <para>
-/// Supersession across records is read from the History rows below the standing
-/// choice: devbook 1.28.0 keeps one record per concern and writes an earlier choice as
-/// a row, and a row that opens <c>ADR 0004:</c> says the choice came from another
-/// record — so this record superseded that one. Prose saying "supersedes" is not read:
-/// it also says "does not supersede".
-/// </para>
-/// <para>
-/// A TDR's chain is the ADRs its <c>related:</c> lists name, local and guideline
-/// alike: the ones its <c>## Origin</c> section (<c>## Why it exists</c> in the
-/// contract's older shape) names are its <see cref="Origin"/>, the rest
-/// <see cref="Related"/>. The field decides which ADRs are in the chain; the
-/// section's prose only says which of those the debt came from, so a record the prose
-/// mentions and <c>related:</c> does not is never drawn.
-/// </para>
+/// Where an ADR or a TDR lands on the model, and where it sits among the other records:
+/// the right-hand panel of the ADR screen, read only from what the chapters say (local ADR 0046 §2).
+/// Supersession is read from <c>## History</c> rows naming another record, never from
+/// prose. A TDR's chain is the ADRs its <c>related:</c> lists; those its <c>## Origin</c>
+/// names are its <see cref="Origin"/>, the rest <see cref="Related"/>.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-records-and-chapters-show-where-they-land-in-the-model</remarks>
 public sealed partial record C4RecordPlacement(
     DevbookDocument Record,
     C4RecordKind Kind,

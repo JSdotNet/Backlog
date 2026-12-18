@@ -58,7 +58,7 @@
     `aria-label` is an accessible name and adds no text node; a `<title>` is the
     hover tooltip and *is* a text node. So a chapter heading asks for the name and
     declines the tooltip: a listener still hears "type: aggregate", and the
-    heading's textContent is byte for byte the title it always was. Bundling the
+    heading's textContent is byte for byte its title. Bundling the
     two would have forced a choice between announcing the type and leaving the
     heading's text alone, and neither is worth giving up.
 
@@ -392,19 +392,10 @@
     [Parameter]
     public bool Labelled { get; set; }
 
-    /// <summary>Whether a named mark also carries a <c>title</c>, which is the
-    /// pointer user's tooltip.
-    /// <para>Separate from <see cref="Labelled"/> because the two cost different
-    /// things. The accessible name is an attribute; the tooltip is an element with
-    /// text in it, and text inside a heading's mark is text the heading now
-    /// contains. On by default, so a mark that is named is discoverable by hover
-    /// as well; a heading turns it off and keeps the name.</para>
-    /// <para>Coupled to <see cref="Labelled"/> rather than free of it: a tooltip on
-    /// a mark hidden from assistive technology would be a fact only a mouse could
-    /// reach. That rule holds wherever it is invoked, which is worth more than a
-    /// knob for the one case that might want to bend it — a decorative mark beside
-    /// a visible label does not need the tooltip either, because the label is
-    /// already the word.</para></summary>
+    /// <summary>Whether a named mark also carries a <c>title</c>, the pointer user's
+    /// tooltip. On by default; a heading turns it off and keeps the name, because the
+    /// tooltip's text would become text the heading contains. Only drawn when
+    /// <see cref="Labelled"/>: a tooltip on a hidden mark is a fact only a mouse reaches.</summary>
     [Parameter]
     public bool ShowTooltip { get; set; } = true;
 
@@ -438,12 +429,9 @@
 
     protected override void OnParametersSet() => Slug = DevbookTypeMarkers.GlyphFor(Value, FileName);
 
-    /// <summary>The field and its value together, which is what the metadata row
-    /// this mark replaces used to read. Announcing only "aggregate" would leave a
-    /// listener working out which of a chapter's fields had become a picture.
-    /// The value as written rather than the glyph's slug: an additional page is
-    /// "type: regulatory-annex", which is what its file says, not a "page" nobody
-    /// wrote.</summary>
+    /// <summary>The field and its value together, so a listener hears which field became
+    /// a picture. The value as written rather than the glyph's slug: an additional page
+    /// is "type: regulatory-annex", as its file says.</summary>
     private string Label => $"type: {DevbookTypeMarkers.Normalise(Value!)}";
 
     private string ClassValue

@@ -11,11 +11,9 @@ namespace Backlog.UI.Components.Diagrams;
 /// <param name="Id">The context's node id in the map's Mermaid fence — <c>DevPc</c>
 /// for <c>DevPc[Dev PC Management]</c> — which the lines name it by.</param>
 /// <param name="Name">The node's label: <c>Dev PC Management</c>.</param>
-/// <param name="Kind">The Subdomain landscape table's type in lower case —
-/// <c>core</c>, <c>supporting</c>, <c>generic</c> — or <c>supporting</c> when the
-/// table does not list the context.</param>
-/// <param name="Why">The landscape table's "Why" cell as plain text, or the empty
-/// string.</param>
+/// <param name="Kind">The Subdomain landscape table's type in lower case — <c>core</c>,
+/// <c>supporting</c>, <c>generic</c> — or <c>supporting</c> when the table omits it.</param>
+/// <param name="Why">The landscape table's "Why" cell as plain text, or the empty string.</param>
 /// <param name="Slug">The context's folder under the domain folder, or
 /// <see langword="null"/> when no folder is named for it.</param>
 public sealed record ContextMapContext(string Id, string Name, string Kind, string Why, string? Slug)
@@ -95,24 +93,12 @@ public sealed record ContextMapSource(string Slug, string Name, string? Dependen
 /// <c>backlog.desktop.work</c>.</param>
 public sealed record ContextMapElement(string Slug, string ElementId);
 
-/// <summary>
-/// The context map as the Domain view's Context map page reads it (local ADR 0047):
-/// from the C4 workspace (<see cref="ContextMaps.FromWorkspace"/>, devbook contract
-/// 39), each line keeping the DDD pattern its relationship names; or, when a
-/// repository still below contract 39 keeps one, from its <c>context-map.md</c>
-/// (<see cref="ContextMaps.Read"/>): the contexts of its Mermaid
-/// fence, classified by the Subdomain landscape table, the lines between them, and the
-/// published-languages and strategic-rules chapters as written, with no pattern name
-/// from an edge label kept.
-/// </summary>
-/// <param name="Contexts">Every context in reading order: the Subdomain landscape
-/// table's rows as written, then each node of the fence the table does not list —
-/// with a table, only one a domain folder holds; any other node, the composition
-/// root among them, is no context, and its lines are not read — then each
-/// context folder neither names, as a supporting context with no line. A folder
-/// the map names a composition is listed with <c>composition</c> as its kind.</param>
-/// <param name="Lines">One per pair of contexts, in the order the pair's first edge
-/// is written.</param>
+/// <summary>The context map as the Domain view's Context map page reads it (local ADR 0047),
+/// from the C4 workspace or a legacy <c>context-map.md</c>.</summary>
+/// <param name="Contexts">Every context in reading order: the landscape table's rows, then
+/// fence nodes the table omits that a domain folder holds, then any other context folder
+/// as supporting with no line; a composition has <c>composition</c> as its kind.</param>
+/// <param name="Lines">One per pair of contexts, in the order of each pair's first edge.</param>
 /// <param name="Languages">The published-languages chapter's body, or the empty string.</param>
 /// <param name="Rules">The strategic-rules chapter's body, or the empty string.</param>
 public sealed record ContextMap(
@@ -319,27 +305,15 @@ public static partial class ContextMaps
     /// <summary>The subdomain classes an element carries as a tag.</summary>
     private static readonly string[] Classes = ["core", "supporting", "generic"];
 
-    /// <summary>
-    /// The map the C4 workspace draws (devbook contract 39): one context per folder in
-    /// <paramref name="sources"/>, in their order, standing for the element its
-    /// <c>context.md</c> names in <c>c4</c> and classed by that element's
-    /// <c>Core</c>, <c>Supporting</c> or <c>Generic</c> tag; and one line per pair of
-    /// contexts the workspace's relationships join, an endpoint inside a context's
-    /// element counting as that context. A relationship's description opens with its
-    /// DDD pattern — <c>"Customer/Supplier: reads the order total"</c> — which the
-    /// line keeps; the rest words the line unless a dependency table already does.
-    /// A context with no element is listed, unnamed, with no line. A context whose
-    /// element carries the <c>Composition</c> tag is listed as a composition, with
-    /// its lines: it reads contracts and owns no state, so it is no context and has
-    /// no subdomain type (local ADR 0073 §6).
-    /// </summary>
-    /// <param name="contextMap">A <c>context-map.md</c> still beside the workspace,
-    /// whose title, published languages and strategic rules are kept; its contexts
-    /// and lines are not read. <see langword="null"/> once it is gone.</param>
-    /// <param name="concepts">The cross-cutting concepts chapter,
-    /// <c>arc42/08-crosscutting-concepts.md</c>, where the migration moved the
-    /// published languages and the strategic rules: read from there once
-    /// <paramref name="contextMap"/> is gone. Its title is not the map's.</param>
+    /// <summary>The map the C4 workspace draws: one context per folder in <paramref name="sources"/>,
+    /// for the element its <c>context.md</c> names in <c>c4</c>, classed by its subdomain tag;
+    /// one line per pair of contexts the relationships join, keeping the DDD pattern a
+    /// description opens with. A context with no element is listed with no line; a
+    /// <c>Composition</c> element is listed as a composition (local ADR 0073 §6).</summary>
+    /// <param name="contextMap">A <c>context-map.md</c> beside the workspace, whose title,
+    /// published languages and strategic rules are kept; <see langword="null"/> when absent.</param>
+    /// <param name="concepts">The cross-cutting concepts chapter, read for the published
+    /// languages and strategic rules when <paramref name="contextMap"/> is absent.</param>
     public static ContextMap FromWorkspace(
         C4Workspace workspace,
         IReadOnlyList<ContextMapElement> elements,

@@ -11,12 +11,9 @@ namespace Backlog.Modules.Notifications.UI;
 /// the shell knows the page only as the <see cref="SettingsSection"/> this adds.
 /// </summary>
 /// <remarks>
-/// Offered behind <see cref="NotificationsFeatures.Notifications"/>, so while notifications are off
-/// the menu marks the page Off and it shows only the note pointing at the Features page. The page
-/// reads <see cref="INotifications"/> and <see cref="INotificationCentre"/>, which only an owner
-/// instance registers (<c>AddNotificationsModule()</c>): a desktop host adds it, the phone does not.
-/// The host also registers <see cref="TestNotificationAnswers"/> with
-/// <c>AddNotificationAnswerHandler&lt;T&gt;()</c>, so a test question's answer is taken once.
+/// Offered behind <see cref="NotificationsFeatures.Notifications"/>. The page needs an owner
+/// instance (<c>AddNotificationsModule()</c>), so a desktop host adds it and the phone does not,
+/// with <see cref="TestNotificationAnswers"/> registered so a test answer is taken once.
 /// </remarks>
 public static class NotificationsSettingsRegistration
 {

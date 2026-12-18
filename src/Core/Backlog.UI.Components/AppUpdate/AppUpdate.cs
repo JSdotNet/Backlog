@@ -29,18 +29,12 @@ public enum AppUpdateAvailability
     Failed
 }
 
-/// <summary>
-/// The result of asking "is there an update?". Pure data: an availability plus a
-/// human-readable message the UI can show verbatim, and — when the platform could
-/// tell — the version the update would install.
-/// </summary>
+/// <summary>The result of asking "is there an update?".</summary>
 /// <param name="Availability">What the check found.</param>
-/// <param name="Message">A short, user-facing explanation of the outcome.</param>
+/// <param name="Message">A short, user-facing explanation the UI can show verbatim.</param>
 /// <param name="AvailableVersion">
-/// The version of the newer build when the check could read it; null when no update
-/// exists or the platform only knows that one does. The MSIX availability API answers
-/// yes/no, so this comes from the update source's manifest and may be missing even
-/// when <see cref="UpdateReady"/> is true.
+/// The newer build's version; <c>null</c> when no update exists or the platform only knows
+/// that one does, so it may be missing even when <see cref="UpdateReady"/> is true.
 /// </param>
 public sealed record AppUpdateCheckResult(
     AppUpdateAvailability Availability,

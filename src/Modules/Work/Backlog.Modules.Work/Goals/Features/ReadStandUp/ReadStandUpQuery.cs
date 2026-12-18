@@ -11,28 +11,12 @@ namespace Backlog.Modules.Work.Goals.Features.ReadStandUp;
 public sealed record ReadStandUpQuery(DateOnly Today, IterationLength Length);
 
 /// <summary>
-/// The <c>.devbook/domain/work/domain.impediment.md#stand-up-reading</c> on the desktop: it gathers
-/// the goals, the impediments, one read of Tasks and one of the pull requests, and hands
-/// them to <see cref="StandUpReading"/>, the rule code the phone reads the stand-up with too
-/// (local ADR 0035 §8). Nothing read is kept.
-/// <list type="bullet">
-/// <item><b>Goals</b>: every goal with its progress — the items done inside last as its
-/// <c>+n</c> — and its <see cref="GoalForecasting">forecast</see> from the four windows
-/// ending with last.</item>
-/// <item><b>Finished</b>: each goal's counted items done inside last. Work no goal counts is
-/// not listed: the stand-up reports what the goals track.</item>
-/// <item><b>Planned</b>: for each goal, its items in progress (a blocked one is not), its open
-/// items due inside next, and for each plan it holds the first entry in plan order that is
-/// open, not in progress, not blocked, not archived and waits on no open work; then under No
-/// goal the open tasks no goal counts that are due inside next. Each item once.</item>
-/// <item><b>Impediments</b>: the open ones in the order raised, each with its age in worked
-/// days, the goal of the first item linked, its held-back items and whether it reads Ready
-/// to resolve; and how many were resolved inside last.</item>
-/// </list>
-/// A group with no item is left out. The tasks, plans' entries and pull requests the open
-/// impediments hold back are read beside the goals' work; the pull requests of tasks no goal
-/// counts are not read.
+/// The stand-up reading on the desktop: it gathers the goals, the impediments, one read of
+/// Tasks and one of the pull requests, and hands them to <see cref="StandUpReading"/>, the rule
+/// code the phone reads the stand-up with too (local ADR 0035 §8). Nothing read is kept, and
+/// the pull requests of tasks no goal counts are not read.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.impediment.md#stand-up-reading. Rule: .devbook/domain/work/requirements.goals.md#requirement-the-stand-up-has-four-blocks</remarks>
 public sealed class ReadStandUpQueryHandler(
     IGoalRepository goals,
     IImpedimentRepository impediments,

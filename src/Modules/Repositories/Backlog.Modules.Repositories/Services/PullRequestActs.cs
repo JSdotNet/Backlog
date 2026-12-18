@@ -5,18 +5,15 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Modules.Repositories.Services;
 
 /// <summary>
-/// What every pull-request command does around its one call to GitHub (local ADR 0042
-/// §3): refuse an archived repository's pull request with no call at all, act on the
-/// status kept for it — reading it first when none is kept — then read its repository
-/// again, whether the act went through or was refused, so every reader sees the new
-/// state, and say so through <paramref name="changed"/>.
+/// What every pull-request command does around its one call to GitHub: refuse an archived
+/// repository's pull request with no call, act on the status kept for it — reading it first when
+/// none is kept — then read its repository again and say so through <paramref name="changed"/>.
 /// <para>
-/// The re-read after a refusal is what corrects a reader that drew a pull request
-/// GitHub had already moved on from; after a success it is what shows the result.
-/// Once GitHub has been asked, the change is said even when the caller leaves while the
-/// re-read is out: the act was made, and every other reader has to hear of it.
+/// The re-read runs after a refusal too, to correct a reader that drew a pull request GitHub had
+/// moved on from; and the change is said even when the caller leaves, since the act was made.
 /// </para>
 /// </summary>
+/// <remarks>Rule: local ADR 0042 §3</remarks>
 internal sealed class PullRequestActs(PullRequestCache cache, IRegisteredRepositories registry, Action<PullRequestsChanged> changed)
 {
     public async Task<Result> RunAsync(

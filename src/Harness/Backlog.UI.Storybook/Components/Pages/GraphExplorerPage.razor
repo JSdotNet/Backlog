@@ -6,11 +6,9 @@
            Summary="GraphExplorer draws a node/edge model in one of three layouts — lanes, spine and cluster — with view tabs, zoom, panning and a legend around it. Every word on screen arrives in the model, so the stories below are a delivery team rather than anything the app happens to show."
            Guidelines="@Rules">
     @*
-        One story per layout. They used to share a single explorer whose tabs
-        switched between them, which meant only the default view was ever on
-        screen: reviewing the spine or the cluster took a click, and a screenshot
-        or a Playwright run only ever caught the one. Each story below opens on
-        its own layout, over the same model, so all three can be compared at once.
+        One story per layout, each opening on its own layout over the same model,
+        so all three are on screen at once and a screenshot or a Playwright run
+        catches every one, not only the explorer's default view.
     *@
 
     <Story Name="Lanes"
@@ -90,9 +88,8 @@
     // textual order, so a model built above these would capture nulls.
     // Status colours arrive as data — the library never learns what a status
     // means — so these are literal hex rather than var(). They are palette
-    // values: primary-light, secondary, primary-dark and text-disabled. The demo
-    // used to carry its own amber, blue, green and red, which put four more hues
-    // on screen than the product has.
+    // values: primary-light, secondary, primary-dark and text-disabled, so the
+    // demo puts no hue on screen that the product does not have.
     //
     // Not the semantic four: those are dark surfaces meant to sit *behind* text,
     // and here the colour is a thin status stripe on a card, which needs to be

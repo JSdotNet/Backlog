@@ -52,13 +52,10 @@ public sealed record SessionAlertAction(string Label, SessionAlertTarget Target,
 /// One alert the Sessions context wants open now: its cause, the key that names this one
 /// occurrence of it, and the words and actions the notification carries. A reading, never
 /// stored: the publisher raises it once by <see cref="Key"/> and closes it once a later
-/// reading no longer holds that key.
+/// reading lacks that key.
 /// </summary>
-/// <param name="Key">Names this occurrence of the cause, so one cause is one alert: the same key
-/// on every reading while the cause holds. A run's, a held streak's and a missed due time's key
-/// is new once that run, streak or due time is another; a loop's is new with every check-in, so a
-/// loop that stops again after checking in alerts again, and one whose waiting work drains and
-/// returns before it checks in does not.</param>
+/// <param name="Key">Names this occurrence of the cause, the same on every reading while the
+/// cause holds; a loop's is new with every check-in.</param>
 /// <param name="Cause">Which cause.</param>
 /// <param name="Place">The line under Backlog it is raised from: a schedule's
 /// <see cref="SessionAlerts.SchedulePlace"/> — its repository, then "Schedules" — or a loop's
@@ -93,23 +90,12 @@ public sealed record LoopWaitingWork(int SessionRequests, int Deliveries)
 }
 
 /// <summary>
-/// The alerts of local ADR 0051 §5, read from the schedule and loop readings, as pure functions:
-/// <list type="bullet">
-/// <item><b>Needs you</b> and <b>Failed</b>: one per run that reads so, keyed on the run, so a
-/// run's alert stays until its session is archived and the next run's is its own. A Failed
-/// alert also clears once a later run of the same schedule finishes clean, which reads the
-/// failed run Handled (<see cref="ScheduleReading"/>); <see cref="Recoveries"/> says why.</item>
-/// <item><b>Held</b>: one per schedule's streak of skipping runs, keyed on the run that held it —
-/// the one a skip named, else the oldest skip in the streak — so the later skips of the same
-/// streak raise nothing more.</item>
-/// <item><b>Missed</b>: one per due time missed, cleared once a run starts.</item>
-/// <item><b>Stalled</b> and <b>Not running</b>: only for the loop of each kind that checked in
-/// last, since an older one was replaced; keyed on its latest check-in, so checking in again
-/// clears it. Not running alerts only while work waits — the Brain tender has no queue, so it
-/// never does.</item>
-/// </list>
-/// Review ready, Handled and No summary yet raise nothing.
+/// The alerts of local ADR 0051 §5, read from the schedule and loop readings, as pure functions.
+/// Keys: Needs you and Failed on the run (<see cref="Recoveries"/> clears a Failed one); Held on
+/// the run that holds the streak (the one a skip named, else its oldest skip); Missed on the due
+/// time; Stalled and Not running on the latest check-in of the newest loop of each kind.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-schedule-that-needs-the-person-raises-one-alert-per-cause</remarks>
 public static partial class SessionAlerts
 {
     /// <summary>The place a schedule's alert is raised from, after its repository.</summary>
@@ -236,13 +222,10 @@ public static partial class SessionAlerts
     /// <summary>
     /// How far back the session reading behind <see cref="Read"/> must reach for every alert
     /// to read as it would over all of history: to the oldest session whose archived flag or
-    /// liveness can still raise or clear an alert, less <see cref="HorizonSlack"/>. Those are
-    /// the latest check-in of each loop kind (only it alerts); each schedule's latest run; every
-    /// run reading Needs you or Failed — a failure a later run recovered reads Handled and is
-    /// left out; and the runs of a latest Held streak with the run that holds it. A session
-    /// outside the reading reads not archived, so <paramref name="archived"/> names the ones
-    /// already known archived: such a run reads Handled and leaves the window, and the caller
-    /// must read it archived from then on. Now, less the slack, when nothing must be read.
+    /// liveness can still raise or clear an alert, less <see cref="HorizonSlack"/>; now, less
+    /// the slack, when nothing must be read. A session outside the reading reads not archived,
+    /// so <paramref name="archived"/> names the ones already known archived, and the caller
+    /// must keep reading those archived.
     /// </summary>
     /// <param name="schedules">The Schedule Register's records.</param>
     /// <param name="loops">The Loop Register's sessions.</param>

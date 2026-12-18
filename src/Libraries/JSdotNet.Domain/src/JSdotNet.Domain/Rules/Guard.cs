@@ -11,7 +11,7 @@ namespace JSdotNet.Domain.Rules;
 public sealed class Guard<T>
 {
     // The one place the rule's check lives. Not readonly and never exposed: the proof kit
-    // swaps it from the test assembly to knock the rule out (local ADR 0079 §4), and
+    // swaps it from the test assembly to knock the rule out, and
     // shipped code has no other way to reach it.
 #pragma warning disable IDE0044 // Make field readonly: the knockout seam must stay writable.
     private Func<T, bool> _predicate;

@@ -63,16 +63,9 @@ public static class LinkSchemes
 
     /// <summary>
     /// Whether a link target opens with something a browser would read as a URL
-    /// scheme, rather than being relative to the document it was written in.
-    ///
-    /// <para>Public because a caller deciding what to do with a target it could not
-    /// place has to know which of two answers it is looking at. A relative target
-    /// that resolves nowhere is the author's mistake and belongs on screen as the
-    /// words they wrote; one that names a scheme was never the caller's to place,
-    /// and handing it back is what keeps an <c>https</c> link the anchor it
-    /// has always been. Asking the question in one place is what stops the two
-    /// readings drifting: <see cref="IsNavigable"/>'s allow-list decides which
-    /// schemes are welcome, and this decides only whether there is one.</para>
+    /// scheme, rather than being relative to the document it was written in. Whether
+    /// that scheme is welcome is <see cref="IsNavigable"/>'s; a caller that cannot place
+    /// a target asks this to hand a scheme back rather than show it as unresolved.
     /// </summary>
     public static bool NamesScheme(string? url)
     {

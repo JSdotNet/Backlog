@@ -5,68 +5,20 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Sessions;
 
 /// <summary>
-/// One session record as it sits in the <c>sessions</c> container: the twenty
-/// whitelisted fields, the owner, and the two Cosmos maintains.
-/// <para>
-/// <strong>The whitelist is flat, and it is flat because the index is.</strong>
-/// The <c>sessions</c> container in <c>infra/sync/main.bicep</c> includes exactly
-/// <c>/ownerId/?</c>, <c>/machineId/?</c>, <c>/repositoryAlias/?</c>,
-/// <c>/startedAt/?</c> and <c>/lastActivityAt/?</c> and excludes <c>/*</c> —
-/// every one of those a root path. Nesting the record under a <c>record</c>
-/// property the way <c>TaskDocument</c> nests its payload would leave three of
-/// the five indexing nothing, silently: Cosmos does not object to an included
-/// path no document has, and the only symptom would be a query nobody has
-/// written yet running slower than it should. The camelCase policy in
-/// <see cref="ReplicaDocumentSerialization"/> is what turns these property names
-/// into those paths, and <c>SessionDocumentTests</c> is what pins that it still
-/// does.
-/// </para>
-/// <para>
-/// The two activity lists are the one place the document is not flat, and they
-/// are the one place it may not be: an array of <c>{startedAt, endedAt}</c> under
-/// <c>runs</c> and another under <c>waits</c>. Nothing indexes into them —
-/// <c>/*</c> excludes them, and the bicep's header says so on purpose — because
-/// nothing queries by them; they are stored whole and handed back whole, which is
-/// the same standing a task payload has.
-/// </para>
-/// <para>
-/// Flat is also honest here in a way it would not be for a task. A task payload
-/// is an open shape the service stores whole and never reads; a session record
-/// is a closed list of twenty fields that .devbook/arc42/adr/0005 §Session records
-/// enumerates, so writing them out is writing down the whitelist rather than
-/// duplicating a contract that will grow behind this file's back. A field
-/// appearing here that is not in that table is a defect, not a feature.
-/// </para>
-/// <para>
-/// <strong>There is no <c>ttl</c> property, and there is not going to be one.</strong>
-/// The <c>tasks</c> container has <c>defaultTtl: -1</c> — expiry enabled,
-/// nothing expiring unless its own document asks — because only tombstones
-/// expire there. The <c>sessions</c> container has
-/// <c>defaultTtl: sessionRetentionSeconds</c>, twelve months, because the whole
-/// record expires. So here retention genuinely is the container setting
-/// §Retention is Cosmos TTL, not code argues for, and a per-document <c>ttl</c>
-/// written by this service would silently override it for every record it wrote.
-/// </para>
-/// <para>
-/// Nothing here is ever updated in place and nothing is ever tombstoned. A
-/// session that moves gets a later record, written by the machine that ran it,
-/// under the same id.
-/// </para>
+/// One session record as it sits in the <c>sessions</c> container: the whitelisted fields, the
+/// owner, and the two Cosmos maintains. A field here that is not on the whitelist is a defect.
+/// Keep the indexed fields flat and their names unchanged: <c>infra/sync/main.bicep</c> includes
+/// root paths, and Cosmos does not object to one no document has. No <c>ttl</c> property: it
+/// would override the container's <c>defaultTtl</c>.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Session records</remarks>
 internal sealed class SessionDocument
 {
     /// <summary>
-    /// <c>{machineId}:{agentKind}:{sessionId}</c>, built by
-    /// <c>SessionRecordKey</c>. Cosmos requires the property to be called exactly
-    /// <c>id</c>.
-    /// <para>
-    /// The composition is argued where the key is built, and both halves of the
-    /// argument matter: the agent because
-    /// .devbook/domain/sessions/domain.session-log.md#session-identity puts a session's identity at
-    /// the agent plus the id that agent issued, and the machine id first because
-    /// that makes the single-writer rule structural rather than checked.
-    /// </para>
+    /// <c>{machineId}:{agentKind}:{sessionId}</c>, built by <c>SessionRecordKey</c>. Cosmos requires
+    /// the property to be called exactly <c>id</c>.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/sync/domain.md#session-record-key</remarks>
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
 
@@ -87,7 +39,7 @@ internal sealed class SessionDocument
     public string SessionId { get; set; } = string.Empty;
 
     /// <summary>Which assistant ran it, as the opaque token the device wrote.
-    /// Never parsed here: .devbook/arc42/adr/0005 §Storage says no domain logic runs
+    /// Never parsed here: local ADR 0005 §Storage says no domain logic runs
     /// against the replica, so a third assistant needs no redeployment.</summary>
     public string AgentKind { get; set; } = string.Empty;
 
@@ -122,27 +74,19 @@ internal sealed class SessionDocument
     /// <summary>How long it has been running, in seconds.</summary>
     public long DurationSeconds { get; set; }
 
-    /// <summary>The eleventh whitelisted field (.devbook/arc42/adr/0005 §Session records,
+    /// <summary>The eleventh whitelisted field (local ADR 0005 §Session records,
     /// 2026-09-22): the repository the pushing machine placed the session in from
     /// its working folder. Absent on every document written before it existed,
     /// and read back as null from those.</summary>
     public string? ResolvedRepositoryAlias { get; set; }
 
     /// <summary>
-    /// The stretches in which the agent was producing, or absent where the
-    /// machine had no activity record for the session.
+    /// The stretches in which the agent was producing: absent where the machine had no activity record
+    /// for the session (the nulls-dropped policy in <see cref="ReplicaDocumentSerialization"/>), and
+    /// <c>[]</c> where the record held nothing.
     /// <para>
-    /// Absent rather than null, by the nulls-dropped policy in
-    /// <see cref="ReplicaDocumentSerialization"/>, and <c>[]</c> where the record
-    /// held nothing — the same distinction <see cref="TurnCount"/> keeps between
-    /// a gap and a count, and for the same reason: the reading device counts a
-    /// session with no record differently from a session measured at nothing, and
-    /// every Copilot session is the second kind in its waits.
-    /// </para>
-    /// <para>
-    /// The wire contract's own type, as <c>TaskDocument</c> nests the wire's task
-    /// payload: the service stores these whole and never reads one, so a second
-    /// shape here would be a copy free to drift from the one the client reads.
+    /// The reading device counts those two apart, as it does for <see cref="TurnCount"/>. The wire
+    /// contract's own type, stored whole and never read, so no second shape can drift from the client's.
     /// </para>
     /// </summary>
     public IReadOnlyList<ActivityInterval>? Runs { get; set; }
@@ -151,7 +95,7 @@ internal sealed class SessionDocument
     /// prompted it yet, on the same terms as <see cref="Runs"/>.</summary>
     public IReadOnlyList<ActivityInterval>? Waits { get; set; }
 
-    /// <summary>What the session is called in a list (.devbook/arc42/adr/0005 §Session
+    /// <summary>What the session is called in a list (local ADR 0005 §Session
     /// records, 2026-09-23). Absent on every document written before it existed.</summary>
     public string? Title { get; set; }
 

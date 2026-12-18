@@ -4,18 +4,9 @@ namespace Backlog.SharedKernel.Metadata;
 
 /// <summary>
 /// Reads the fenced <c>meta</c> block a devbook chapter or file carries under
-/// its heading.
-///
-/// <para>Hand-rolled rather than handed to a YAML library, and deliberately so:
-/// this component library carries no dependency beyond the Blazor packages, and
-/// the block is a flat list of scalars and one-level lists — the same shape the
-/// application's own knowledge readers already parse by hand.</para>
-///
-/// <para>It is forgiving on purpose. The convention says to omit an empty field,
-/// but this repository's own <c>.arc42</c> template writes <c>related: []</c> and
-/// <c>issue: null</c>, and inline lists appear both quoted and bare. All of those
-/// read back the same way here; what a file says is not something a viewer gets
-/// to refuse.</para>
+/// its heading. Hand-rolled: the block is flat scalars and one-level lists, and this
+/// library takes no YAML dependency. Forgiving on purpose — <c>related: []</c>,
+/// <c>issue: null</c>, quoted and bare lists all read the same; a viewer refuses nothing.
 /// </summary>
 public static class MetadataReader
 {
@@ -25,28 +16,11 @@ public static class MetadataReader
     private static readonly string[] ReferenceFields = ["related", "depends-on", "implements"];
 
     /// <summary>
-    /// Every key this reader recognises — which is to say every key that does
-    /// <em>not</em> end up in <see cref="MetadataRecord.Extra"/>.
-    ///
-    /// <para><c>order</c> is in the list and modelled nowhere. It is not metadata
-    /// about a chapter: it is a directory listing a root document happens to keep
-    /// in the same fence, and the schema no longer carries it. Leaving it out of
-    /// this set would not remove it — it would move it into <c>Extra</c> and draw
-    /// it as an unrecognised field, which states the field more loudly than
-    /// modelling it ever did. So it is recognised and dropped.</para>
-    ///
-    /// <para><c>change</c> is recognised and dropped for the same reason. It names
-    /// the change proposal a chapter belongs to, which is the proposal's own
-    /// business and no fact about the chapter a reader would want drawn as an
-    /// unrecognised row.</para>
-    ///
-    /// <para><c>rating</c> is modelled, as <see cref="MetadataRecord.Rating"/>.</para>
-    ///
-    /// <para>The nine decision and review state fields are in it too, and are
-    /// modelled apart — see <see cref="MetadataRecord.State"/>. <c>ext.*</c> keys
-    /// are not in it and do not need to be: they are recognised by their prefix and
-    /// read on a pass of their own, because they keep the author's casing and an
-    /// empty value that every field here loses.</para>
+    /// Every key this reader recognises — every key that does <em>not</em> end up in
+    /// <see cref="MetadataRecord.Extra"/>. <c>order</c> and <c>change</c> are recognised and
+    /// dropped: neither is a fact about the chapter, and <c>Extra</c> would draw it as an
+    /// unrecognised row. The state fields are modelled in <see cref="MetadataRecord.State"/>;
+    /// <c>ext.*</c> keys are read by prefix on a pass of their own.
     /// </summary>
     private static readonly HashSet<string> KnownFields = new(
         [
@@ -158,18 +132,9 @@ public static class MetadataReader
     /// Every <c>ext.&lt;plugin&gt;.&lt;key&gt;</c> line, keyed by what follows
     /// <c>ext.</c> and valued by what follows the first colon — both exactly as
     /// the author wrote them.
-    ///
-    /// <para>A pass of its own rather than a lookup in <see cref="ReadFields"/>,
-    /// because that reader normalises the two things an extension key must keep. It
-    /// lower-cases keys, and an extension's key belongs to its plugin, which may
-    /// spell it however it likes; and it drops a key with no value, which is the
-    /// omit-when-empty rule the convention explicitly exempts <c>ext</c> from. So an
-    /// empty value comes back as an empty string, and a value is never unquoted,
-    /// split into a list, or read as <c>null</c> — the reader has no opinion on what
-    /// it means, and neither does anything downstream of it.</para>
-    ///
-    /// <para>The same key written twice keeps the last value, which is what the
-    /// field reader does with any other key.</para>
+    /// An empty value is an empty string, and a value is never unquoted, split or read as
+    /// <c>null</c>; the same key twice keeps the last value. A pass of its own because
+    /// <see cref="ReadFields"/> lower-cases keys and drops empty ones, which <c>ext</c> keeps.
     /// </summary>
     private static Dictionary<string, string> ReadExtensions(string body)
     {
@@ -211,19 +176,12 @@ public static class MetadataReader
     /// <summary>
     /// Every field the block writes, as the person reads it: in the block's own
     /// order, schema field or not, with the values <see cref="Parse"/> would read.
-    ///
-    /// <para>A Brain note's Properties panel draws this
-    /// (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane), and a
-    /// note carries fields no devbook schema names — <c>customer</c>,
-    /// <c>attendees</c> — so the typed record, which files those under
-    /// <see cref="MetadataRecord.Extra"/> without their place, cannot answer it.
-    /// A field with no value is left out, as <see cref="Parse"/> leaves it out; a
-    /// key written twice keeps its first place and its last value. An extension
-    /// key keeps its spelling and its value unsplit and unquoted, as
-    /// <see cref="MetadataRecord.Ext"/> does — but an empty one is left out here,
-    /// where <c>Ext</c> keeps it as an empty string: a row with no value says
-    /// nothing to the reader.</para>
+    /// A field with no value is left out, extension or not; a key written twice
+    /// keeps its first place and its last value; an extension key keeps its spelling and its
+    /// value unsplit and unquoted. The typed record cannot answer this: it files a note's own
+    /// fields under <see cref="MetadataRecord.Extra"/> without their place.
     /// </summary>
+    /// <remarks>Drawn by: .devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</remarks>
     public static IReadOnlyList<MetadataProperty> ReadProperties(string? body)
     {
         if (string.IsNullOrWhiteSpace(body)) return [];
@@ -270,16 +228,9 @@ public static class MetadataReader
     /// Splits the block into keys and their values. Everything is a list here —
     /// a scalar is simply a list of one — so the field mapping above has one
     /// shape to read rather than two.
-    ///
-    /// <para>Internal rather than private because a markdown file's YAML
-    /// frontmatter is written in exactly these shapes — <c>key: value</c>,
-    /// <c>key: [a, b]</c>, and a key with a dash list under it — and
-    /// <see cref="Markdown.MarkdownFrontmatter"/> reads it through here. A second
-    /// reader for the same three shapes would be a second set of quoting and
-    /// empty-value quirks to keep in step with the files.</para>
-    ///
-    /// <para>Keys come back lower-cased, so a caller looks up
-    /// <c>applyto</c> and not <c>applyTo</c>.</para>
+    /// Keys come back lower-cased, so a caller looks up <c>applyto</c> and not
+    /// <c>applyTo</c>. Internal because <see cref="Markdown.MarkdownFrontmatter"/> reads
+    /// YAML frontmatter, written in the same three shapes, through here.
     /// </summary>
     internal static Dictionary<string, IReadOnlyList<string>> ReadFields(string body)
     {

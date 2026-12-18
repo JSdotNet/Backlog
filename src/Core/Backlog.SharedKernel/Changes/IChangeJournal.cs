@@ -37,12 +37,11 @@ public interface IChangeJournal
 
 /// <summary>
 /// Which change sets <see cref="IChangeJournal.QueryAsync"/> answers. Every filter set
-/// must hold; one left null does not narrow.
+/// must hold; one left null does not narrow. Text filters match without regard to case.
 /// </summary>
-/// <param name="SessionId">Only the change sets made in this session, matched without
-/// regard to case.</param>
+/// <param name="SessionId">Only the change sets made in this session.</param>
 /// <param name="Caller">Only the change sets this MCP caller made — a grant as
-/// "name (id)", <c>unauthenticated</c> — matched without regard to case.</param>
+/// "name (id)", <c>unauthenticated</c>.</param>
 /// <param name="Since">Only the change sets started at or after this instant.</param>
 /// <param name="Until">Only the change sets started before this instant.</param>
 /// <param name="Limit">The most change sets answered; at least one.</param>
@@ -58,15 +57,12 @@ public sealed record ChangeSetQuery(
 /// <param name="DocumentCount">How many documents it changed.</param>
 public sealed record ChangeSetEntry(ChangeSet ChangeSet, int DocumentCount);
 
-/// <summary>
-/// One document a change set changed, as text a person can read side by side.
-/// </summary>
+/// <summary>One document a change set changed, as text a person can read side by side.</summary>
 /// <param name="Kind">What the journal calls the document: <c>task</c>, today.</param>
 /// <param name="Id">The document's id.</param>
 /// <param name="Title">Its title now, or as it was when it is gone.</param>
 /// <param name="Before">Its text before the change set first touched it — a task's
-/// entry text, any other kind's fields one per line — or null when the change set
-/// created it.</param>
-/// <param name="Current">Its text now, in the same form, or null when the store no
-/// longer holds it or cannot read its kind.</param>
+/// entry text, any other kind's fields one per line — or null when the change set created it.</param>
+/// <param name="Current">Its text now, in the same form, or null when the store does
+/// not hold it any more or cannot read its kind.</param>
 public sealed record ChangedDocument(string Kind, string Id, string Title, string? Before, string? Current);

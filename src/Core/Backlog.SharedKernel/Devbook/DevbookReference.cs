@@ -60,15 +60,9 @@ public sealed partial record DevbookReference
 
     /// <summary>
     /// The reference in words, for prose: the file's name and, for a chapter, its
-    /// section — <c>12-glossary.md#terms</c> reads "Glossary › Terms". Where
-    /// <see cref="Label"/> answers with the chapter alone, which is enough in a
-    /// metadata strip that already sits under the file, a sentence needs to say
-    /// which file as well.
-    ///
-    /// <para>The ordering number a devbook file name opens with is how the folder
-    /// sorts, not what the file is called, so it goes; a file that is nothing but
-    /// its number keeps it rather than reading as nothing. The full path stays on
-    /// <see cref="Raw"/> for the tooltip.</para>
+    /// section — <c>12-glossary.md#terms</c> reads "Glossary › Terms". The ordering
+    /// number a file name opens with goes, unless it is the whole name; the full path
+    /// stays on <see cref="Raw"/> for the tooltip.
     /// </summary>
     public string Name
     {
@@ -143,16 +137,9 @@ public sealed partial record DevbookReference
 
     /// <summary>
     /// The same reading, refused unless the text is unmistakably a reference to a
-    /// knowledge file.
-    ///
-    /// <para><see cref="Parse"/> is deliberately permissive because a metadata
-    /// field is a list of references and nothing else — every entry in it was
-    /// meant to be one. Prose is not like that: a code span in a chapter is a
-    /// path as often as it is a command, a type name or a single word, and
-    /// turning the wrong one into a link puts a destination on something that has
-    /// none. So this asks for all three of the things a real reference has — a
-    /// known devbook folder at the front, <c>.md</c> at the end, and no
-    /// whitespace in between — and hands back nothing when any is missing.</para>
+    /// knowledge file: a known devbook folder at the front, <c>.md</c> at the end, and
+    /// no whitespace. Stricter than <see cref="Parse"/>, which reads a metadata field,
+    /// because a code span in prose is as often a command or a type name as a path.
     /// </summary>
     public static DevbookReference? ParseDevbookPath(string? raw)
     {
@@ -166,48 +153,17 @@ public sealed partial record DevbookReference
     }
 
     /// <summary>
-    /// The same reading, for text written relative to the document it appears in.
-    ///
-    /// <para>An overload rather than a type of its own, because it answers the
-    /// question above with more context and not a different question: the outcome
-    /// is a <see cref="DevbookReference"/>, and the three things it refuses are
-    /// the three <see cref="ParseDevbookPath(string?)"/> already refuses — a
-    /// folder that is not a section, a target that is not markdown, and a span
-    /// holding more than one path. A separate resolver would either restate those
-    /// or exist only to call this, and the <c>#</c> splitting would have to move
-    /// out of this record to reach it.</para>
-    ///
-    /// <para>The reason it is needed at all is that the rooted form is not the form
-    /// the devbook folders are written in. A <c>meta</c> fence spells a reference
-    /// from the repository root, but a link in prose is written the way every
-    /// markdown viewer resolves one — <c>../tasks/domain.md#task</c>,
-    /// or a bare sibling <c>domain.md</c> — because those folders are read outside
-    /// this product too. Refusing that form meant refusing almost every link that
-    /// had actually been authored.</para>
-    ///
-    /// <para>A target that already opens with a section's folder is left alone, so
-    /// nothing that resolved before resolves anywhere else now. Everything else is
-    /// walked against <paramref name="fromDocument"/>'s own folder, and the result
-    /// still has to land in a section: <c>assets/diagram.png</c> resolves fine and
-    /// is not a chapter, <c>../../..</c> resolves to nothing because there is no
-    /// outside-the-repository to point at, and both are better left as the words
-    /// the author wrote than dressed as a destination.</para>
-    ///
-    /// <para>An anchor with no path — <c>#surface-and-border-deviation</c> — is the
-    /// one form that addresses <paramref name="fromDocument"/> itself. It is a
-    /// heading of the chapter already on screen, and the reader who clicks it
-    /// belongs in that chapter rather than in a browser.</para>
-    ///
-    /// <para><paramref name="fromDocument"/> need not be in a devbook folder. The
-    /// instruction files are read in the same pane and link into <c>.design</c> and
-    /// <c>.domain</c> from the repository root; where their own folder sits decides
-    /// nothing about where their links point.</para>
+    /// The same reading, for text written relative to the document it appears in, as a
+    /// prose link is (<c>../work/domain.md#task</c>). It refuses what
+    /// <see cref="ParseDevbookPath(string?)"/> refuses; a target already opening with a
+    /// section's folder is left alone, and an anchor alone addresses <paramref name="fromDocument"/>.
+    /// A relative target that resolves outside a devbook section, or outside the repository
+    /// (<c>assets/diagram.png</c>, <c>../../..</c>), reads as null.
     /// </summary>
     /// <param name="raw">The target as authored, rooted or relative.</param>
-    /// <param name="fromDocument">The repository-relative path of the document the
-    /// target was written in. Without it a relative target resolves to nothing —
-    /// the same three characters address a different chapter from every folder in
-    /// the repository, and a guess is worse than no link.</param>
+    /// <param name="fromDocument">The repository-relative path of the document the target
+    /// was written in, in a devbook folder or not; without it a relative target resolves
+    /// to nothing rather than to a guess.</param>
     public static DevbookReference? ParseDevbookPath(string? raw, string? fromDocument)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
@@ -303,28 +259,11 @@ public sealed partial record DevbookReference
     }
 
     /// <summary>
-    /// Whether the target opens with the name of a dot folder, which means it is
-    /// rooted at the repository and not at the document.
-    ///
-    /// <para>This repository keeps almost everything that is not source in a folder
-    /// whose name begins with a dot — <c>.domain</c>, <c>.arc42</c>, <c>.github</c>,
-    /// <c>.claude</c>, <c>.agents</c> — and nobody writing one of those means "under
-    /// the chapter I am in". They are all written from the root, which is where the
-    /// convention puts them and how they already read in a code span. Five of them
-    /// are sections and the check above has claimed those; the rest have to reach
-    /// the same refusal, and reach it as themselves. Walked against the chapter
-    /// instead, <c>.github/instructions/naming.instructions.md</c> written in a
-    /// <c>.design</c> chapter became <c>.design/.github/…</c> — a path opening with
-    /// a section, so a followable reference to a file that has never existed.</para>
-    ///
-    /// <para>Which is a different dot from the leading <c>./</c> that
-    /// <see cref="DevbookFolders.FromPath"/> and <see cref="Normalize"/> already
-    /// forgive, and the difference is whether the dot begins a <em>name</em>.
-    /// <c>./</c> and <c>../</c> are the two things a relative path is made of: they
-    /// name no folder, they say where to start counting from, and reading them as
-    /// roots would refuse every sibling link in the repository. So the test is a dot
-    /// with a name behind it, and <c>.</c> and <c>..</c> are excluded by being
-    /// nothing but dots.</para>
+    /// Whether the target opens with the name of a dot folder (<c>.github</c>,
+    /// <c>.agents</c>), which means it is rooted at the repository and not at the
+    /// document. <c>./</c> and <c>../</c> name no folder, so a segment of dots alone
+    /// does not count; walked against the chapter, <c>.github/…</c> in a <c>.design</c>
+    /// chapter would become a followable link to <c>.design/.github/…</c>.
     /// </summary>
     private static bool OpensWithDotFolder(string path)
     {
@@ -350,7 +289,7 @@ public sealed partial record DevbookReference
     }
 
     /// <summary>The same document in the devbook layout's spelling —
-    /// <c>.domain/work/x.md</c> as <c>.devbook/domain/work/x.md</c> — or
+    /// <c>.domain/work/domain.md</c> as <c>.devbook/domain/work/domain.md</c> — or
     /// <see langword="null"/> for a document not spelled against a root-level
     /// section folder.</summary>
     private static string? DevbookLayoutSpelling(string? documentPath)

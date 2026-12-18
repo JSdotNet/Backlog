@@ -7,18 +7,10 @@ using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 namespace Backlog.Modules.Work.Adapters.Goals;
 
 /// <summary>
-/// What Work's goals ask of the world outside Work, answered by an adapter that may see
-/// both sides: the state, merge day, checks and approvals of the pull requests goals count
-/// and tasks link, read through Repositories' contract (<see cref="IGoalPullRequestReader"/>,
-/// local ADR 0042 §5). The tasks and the pace are Work's own and read in process (local
-/// ADR 0075 §3), so nothing here answers them.
-/// <para>
-/// Call after <c>AddGoalsModule</c>. The pull request reader replaces the module's own
-/// answer, which reads every pull request as Unknown; it is a singleton that keeps
-/// nothing itself — what it has read is kept by the contract's one cache, shared with
-/// every other reader of a pull request — and it resolves <see cref="IPullRequests"/> per
-/// call, so a host without the module gets Unknown answers rather than a failed provider.
-/// </para>
+/// Registers the goals' pull request reader (<see cref="IGoalPullRequestReader"/>, local ADR
+/// 0042 §5); tasks and pace are read in process (local ADR 0075 §3). Call after
+/// <c>AddGoalsModule</c>. It resolves <see cref="IPullRequests"/> per call, so a host
+/// without the module gets Unknown answers rather than a failed provider.
 /// </summary>
 public static class GoalsAdaptersRegistration
 {

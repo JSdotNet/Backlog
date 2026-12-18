@@ -8,14 +8,9 @@ namespace Backlog.Modules.Sync.Api.Security;
 /// The signing key from Key Vault, read with the service's managed identity
 /// (local ADR 0058; the role is Key Vault Secrets User on the one vault).
 /// <para>
-/// Rotation is a new version of the one secret
-/// (<see cref="SyncTokenOptions.SigningKeySecretName"/>), never a second
-/// secret: the latest enabled version is the current key, and the newest
-/// enabled version before it is the previous key. The previous key is accepted
-/// until the current version's creation time plus one token lifetime plus one
-/// refresh interval — an instance can keep signing with the old key until its
-/// next refresh, and a token it minted then lives one lifetime more. After
-/// that the previous key is not even fetched.
+/// The latest enabled version of <see cref="SyncTokenOptions.SigningKeySecretName"/> is the
+/// current key, the one before it the previous key, accepted until the current version's
+/// creation plus one token lifetime plus one refresh interval, and not fetched after that.
 /// </para>
 /// </summary>
 internal sealed class KeyVaultSigningKeySource(SecretClient client, IOptions<SyncTokenOptions> options, TimeProvider clock)

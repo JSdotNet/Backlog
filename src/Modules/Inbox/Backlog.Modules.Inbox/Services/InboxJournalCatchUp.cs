@@ -10,20 +10,10 @@ namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
 /// The journal's catch-up on start (local ADR 0076 §7,
-/// <c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>): every journal note
-/// of the last <see cref="Window"/> days and today is handed to
-/// <see cref="IInboxJournalSink"/> once, oldest day first, off the start-up path.
-/// <para>
-/// A note reaches the sink on each pull that brings it, and a pull brings a note only
-/// when the phone changed it. So lines held back while no Brain folder was set, or
-/// while an append failed, would otherwise wait for that day's next line from the
-/// phone — for a past day, for ever. The sink appends only what the day's file lacks,
-/// so handing over a note whose lines all arrived writes nothing.
-/// </para>
-/// <para>
-/// A singleton the host starts, as it starts the sync workers;
-/// a host with no sink registered has nothing to catch up.
-/// </para>
+/// <c>.devbook/domain/inbox/requirements.md#requirement-each-journal-line-reaches-the-days-file-once-as-the-phones</c>):
+/// every journal note of the last <see cref="Window"/> days and today is handed to
+/// <see cref="IInboxJournalSink"/> once, oldest day first, off the start-up path. A pull brings a note only when the
+/// phone changed it, so held-back lines would otherwise wait for that day's next line. A singleton the host starts.
 /// </summary>
 public sealed partial class InboxJournalCatchUp(
     IServiceProvider services,

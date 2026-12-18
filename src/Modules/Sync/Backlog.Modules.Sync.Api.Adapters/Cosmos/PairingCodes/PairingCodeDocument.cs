@@ -3,34 +3,13 @@ using System.Text.Json.Serialization;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.PairingCodes;
 
 /// <summary>
-/// One live pairing code as it sits in the <c>pairingCodes</c> container: the
-/// domain record's five fields, the <c>ttl</c> that reaps it, and the two
-/// Cosmos maintains.
-/// <para>
-/// <see cref="Id"/> is the partition key and it is the code hash. A code is
-/// looked up by hash and by nothing else — the plaintext was shown once on the
-/// issuing device and never stored, so the hash is the whole address — which
-/// makes every operation here a point read or a conditional replace of one
-/// document, and makes <c>/id</c> the only partition key that would not add a
-/// query to a path that has none.
-/// </para>
-/// <para>
-/// <see cref="ETag"/> is used, and it is the one document type in this project
-/// where it is. Burning a code is a replace conditioned on the etag the
-/// preceding read returned: two devices racing on one code both read
-/// <c>redeemed: false</c> with the same etag, and the second replace fails its
-/// precondition. That is what makes <c>TryBurn</c>'s false mean "somebody else
-/// got there first" rather than "probably".
-/// </para>
-/// <para>
-/// <see cref="Ttl"/> is what makes a code short-lived storage rather than a
-/// table that grows by one row per pairing for ever. The number is the window
-/// plus a grace, so the handler's own expiry check — the authoritative one,
-/// because TTL reaping is lazy and the emulator does not do it at all — still
-/// finds the document for a while after the window closes and can answer
-/// "expired" rather than "not found".
-/// </para>
+/// One live pairing code as it sits in the <c>pairingCodes</c> container. <see cref="Id"/> is the
+/// partition key and the code's hash; the plaintext is never stored. <see cref="ETag"/> conditions
+/// the burn, so the second of two racing devices fails. <see cref="Ttl"/> is the window plus a
+/// grace, so the handler's expiry check still finds the document and can answer "expired" rather
+/// than "not found".
 /// </summary>
+/// <remarks>Term: .devbook/domain/sync/domain.md#pairing-code</remarks>
 internal sealed class PairingCodeDocument
 {
     /// <summary>SHA-256 of the normalized code, hex, and the partition key.

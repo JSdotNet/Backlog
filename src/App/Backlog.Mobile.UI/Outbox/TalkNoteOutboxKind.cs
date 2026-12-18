@@ -9,17 +9,11 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <summary>
 /// A talk note, as one outbox entry: its attachments uploaded first, each to
 /// <c>PUT /api/sync/attachments/{id}</c>, then the capture naming them posted to
-/// <c>POST /api/sync/inbox</c> — the order local ADR 0014 requires, since the
-/// service refuses a capture naming a file it does not have.
-/// <para>
-/// One entry rather than one per file, so a saved note is queued whole or not at
-/// all. Each upload that lands is checkpointed into the payload, so a retry
-/// starts at the first file still to go and never sends one twice; and each gets
-/// the full attempt budget, since the checkpoint hands the attempts back. A file
-/// the service refuses (409, 413, 415) refuses the entry, naming the file: the
-/// capture would be refused for the missing attachment anyway.
-/// </para>
+/// <c>POST /api/sync/inbox</c> (local ADR 0014). One entry, queued whole; each landed
+/// upload is checkpointed and hands the attempts back. A file the service refuses (409,
+/// 413, 415) refuses the entry, naming the file.
 /// </summary>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#talk-note-upload</remarks>
 public sealed class TalkNoteOutboxKind(CloudSyncClient sync, TalkNoteFiles files) : IStagedOutboxKind
 {
     /// <summary>A stored value — the <c>kind</c> column of every queued talk note.</summary>

@@ -125,15 +125,9 @@
     /// <summary>
     /// The `repo:` token as `.devbook/design/content-editing.md#scheduling-and-dependency-tokens`
     /// writes it: backtick-delimited, one repository per token, no comma splitting.
-    /// <para>
-    /// A display-only scan, and deliberately not a parse. This dialog knows nothing
-    /// about EntryTextParser and is not about to learn — the module's parser and its
-    /// repository directory remain the only authority on what a repo: name resolves
-    /// to. That is what makes an imperfect scan here safe by construction: a name this
-    /// misses is still resolved and, if need be, registered by the handler, and a name
-    /// it invents produces at worst one matching row nobody has to answer.
-    /// </para>
     /// </summary>
+    /// <remarks>A display-only scan, deliberately not a parse: the module's parser stays the
+    /// authority, so a missed name is still resolved by the handler.</remarks>
     private static readonly Regex RepoTokenPattern = new("`repo:([^`\r\n]+)`", RegexOptions.Compiled);
 
     private string _text = string.Empty;
@@ -285,7 +279,7 @@
     /// <summary>Works out which repository names in the text still want an answer.
     /// Anything that already matches a configured alias is dropped — there is
     /// nothing to ask about a name the workspace already understands — and a pick
-    /// for a name the text no longer mentions goes with it, so editing the paste
+    /// for a name the text has stopped mentioning goes with it, so editing the paste
     /// box cannot leave a stale match to be submitted.</summary>
     private void RefreshUnmatchedRepos()
     {

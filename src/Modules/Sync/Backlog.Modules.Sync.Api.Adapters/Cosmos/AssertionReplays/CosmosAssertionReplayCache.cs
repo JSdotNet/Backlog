@@ -9,18 +9,15 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.AssertionReplays;
 
 /// <summary>
-/// Spent device assertion ids, in Cosmos DB (local ADR 0058 §2), so that every instance
-/// of the service — a restart, or a second revision during a deploy — refuses an id
-/// another one already took. The in-memory cache stays the Development stand-in.
+/// Spent device assertion ids, in Cosmos DB (local ADR 0058 §2), so every instance of the
+/// service refuses an id another already took. The in-memory cache stays the Development stand-in.
 /// <para>
-/// Spending is one create of the id's document. A 201 is the first spend; a 409 is a
-/// replay, or a lapsed id Cosmos has not reaped yet, both refused, the latter in the safe
-/// direction. Any other failure, the account not answering included, goes out as the
-/// coded fault, so the token exchange answers 503 and never mints on an assertion it
-/// could not check — a timeout that may have written the document as well: the device
-/// signs a new assertion for its retry.
+/// Spending is one create: a 201 is the first spend; a 409 a replay, or a lapsed id not yet
+/// reaped, both refused. Any other failure goes out as the coded fault, so the exchange answers
+/// 503 and never mints on an assertion it could not check; the device signs a new one to retry.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-an-assertion-is-taken-once</remarks>
 internal sealed class CosmosAssertionReplayCache : IAssertionReplayCache
 {
     private const string UnavailableMessage = "The assertion replay store is not available yet. Try again shortly.";

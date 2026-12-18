@@ -498,7 +498,7 @@
     [Parameter]
     public EventCallback<Guid> OnOpenEvent { get; set; }
 
-    /// <summary>Raised with the event's id once it was removed: it no longer opens, so the
+    /// <summary>Raised with the event's id once it was removed: it cannot open any more, so the
     /// host lets go of it.</summary>
     [Parameter]
     public EventCallback<Guid> OnRemoved { get; set; }
@@ -984,7 +984,7 @@
     /// the editor waits for its answer — outside the pane's write queue, so no other save waits
     /// behind it, and outside the save indicator, since nothing the person typed is unsaved. When
     /// no answer came back the event is as it was, so the editor says nothing was looked up
-    /// rather than leave the old hint to read as a second "not found". The button goes once the
+    /// rather than leave the earlier hint to read as a second "not found". The button goes once the
     /// address is placed, so the focus moves to the venue field, whose hint gives the number.
     /// </summary>
     private async Task LookUpNowAsync()
@@ -1057,7 +1057,7 @@
         }
     }
 
-    /// <summary>Completes once the pane is no longer looking the event's address up: at once
+    /// <summary>Completes once the pane has stopped looking the event's address up: at once
     /// when it is not, else on the <see cref="IEventsPane.Changed"/> the pane raises when the
     /// lookup is over, or after half a minute at the most.</summary>
     private async Task LookUpOverAsync(Guid id)

@@ -8,29 +8,13 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.ConnectorCredentials;
 
 /// <summary>
-/// The remote connector's refresh tokens in Cosmos DB (local ADR 0058 §8). A token lives
-/// thirty days and the service scales to zero, so memory would disconnect the connector on
-/// every cold start.
-/// <para>
-/// One document per token in the <c>connectorCredentials</c> container, addressed by its
-/// hash, and every operation a point operation. What this adapter owes the handler is the
-/// guarantee the in-memory store gives in its own terms: <see cref="TryRotate"/> answers
-/// true to exactly one caller per token. Here that is a replace conditioned on the etag of
-/// the read that found the token live — the store's own compare-and-swap, as
-/// <c>CosmosPairingCodeStore.TryBurn</c> does, and the only mechanism that holds across two
-/// instances of the service.
-/// </para>
-/// <para>
-/// <strong>A family is revoked by one marker document, not by a write per token.</strong>
-/// <see cref="RevokeFamily"/> writes <c>family:&lt;family id&gt;</c> and nothing else. A
-/// token read with <see cref="FindByHash"/> is revoked when its family's marker exists,
-/// whatever its own document says; a rotation and an add check the marker before their
-/// write and again after it. So a replacement inserted while a revoke lands — the race a
-/// per-token revoke could lose, the patches never seeing a token written after their query —
-/// is refused by the rotation that wrote it, and reads as revoked even if that refusal never
-/// ran.
-/// </para>
+/// The remote connector's refresh tokens in Cosmos DB, one document per token, addressed by its
+/// hash. <see cref="TryRotate"/> answers true to exactly one caller per token. A family is revoked
+/// by one marker document, <c>family:&lt;family id&gt;</c>: <see cref="FindByHash"/> reads a token
+/// as revoked once it exists, and a rotation or an add checks it before and after its write, so a
+/// replacement racing a revoke loses.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-spent-refresh-token-presented-again-revokes-its-family</remarks>
 internal sealed class CosmosConnectorRefreshTokenStore : IConnectorRefreshTokenStore
 {
     private readonly CosmosContainerHandle _container;
@@ -96,16 +80,12 @@ internal sealed class CosmosConnectorRefreshTokenStore : IConnectorRefreshTokenS
     }
 
     /// <summary>
-    /// Read the presented token and its family's marker; write the replacement; replace the
-    /// presented token on the etag of that read; then read the marker again. The caller wins
-    /// only when the token was live, the swap held, and the family was not revoked on either
-    /// side of it. Whenever it loses, the replacement — never handed out — is deleted.
+    /// True only when the token was live, the swap on its etag held, and its family was not revoked
+    /// before or after. On a known loss the replacement, never handed out, is deleted.
     /// <para>
-    /// Once the swap may have committed, a store fault no longer fails the call on its own:
-    /// a swap that failed without saying whether it applied is settled by reading the
-    /// presented token back, and a fault on the marker read after it keeps the win, because
-    /// <see cref="FindByHash"/> checks the marker anyway. Throwing after a committed swap
-    /// would leave the client nothing but a retry that reads as a replay.
+    /// Once the swap may have committed, a store fault is settled by reading the token back, and a
+    /// marker-read fault keeps the win, because <see cref="FindByHash"/> checks the marker anyway.
+    /// Throwing there would make the client's retry read as a replay.
     /// </para>
     /// </summary>
     public async Task<bool> TryRotate(string presentedHash, ConnectorRefreshToken replacement, CancellationToken cancellationToken = default)

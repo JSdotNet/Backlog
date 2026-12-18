@@ -7,15 +7,11 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// <summary>
 /// How much one caller may send in one request.
 /// <para>
-/// The numbers live together because they answer one question. Registration is
-/// anonymous and mints a fresh owner with no gate (.devbook/arc42/adr/0005 §Identity), so
-/// every write surface here is reachable by anybody who can reach the service,
-/// and the store behind them is durable and billed per request. Bounding what a
-/// single request can carry is the only thing standing between that and an
-/// unbounded write; rate limiting the anonymous registration itself is a separate
-/// change and a pre-existing surface.
+/// Every write surface is reachable by anybody who can reach the service, and the store is
+/// billed per request, so these bounds are what stand between it and an unbounded write.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Identity</remarks>
 internal static class SyncRequestLimits
 {
     /// <summary>
@@ -44,14 +40,11 @@ internal static class SyncRequestLimits
     internal const int MaximumPushTasks = 500;
 
     /// <summary>
-    /// The most a push body may weigh: 8 MB, which is <see cref="MaximumPushTasks"/>
-    /// tasks of around 16 KB each with room to spare, and far below the 30 MB a
-    /// caller can otherwise post at a server whose default Kestrel limit is the
-    /// only thing in the way.
+    /// The most a push body may weigh: 8 MB, <see cref="MaximumPushTasks"/> tasks of
+    /// around 16 KB each with room to spare, below Kestrel's default 30 MB.
     /// <para>
     /// The count cap bounds what reaches the store; this bounds what reaches the
-    /// parser, which the count cap cannot because the count is not known until
-    /// the body has been read.
+    /// parser, before the count is known.
     /// </para>
     /// </summary>
     internal const long PushBodyBytes = 8L * 1024 * 1024;
@@ -112,60 +105,33 @@ internal static class SyncRequestLimits
     /// <summary>
     /// The most session records one push may carry.
     /// <para>
-    /// The same number the pull clamps a page to, and for the same reason: a page
-    /// is a unit of work against the store, and the replica issues one round trip
-    /// per element in a sequential loop. It was a far looser bound in practice
-    /// than the task cap while a record was ten small scalars; now that a record
-    /// may carry a thousand intervals, <see cref="MaximumSessionIntervals"/> and
-    /// the body limit are what bound the weight, and this still bounds the count.
+    /// The same number the pull clamps a page to: the replica issues one round trip
+    /// per element. This bounds the count; <see cref="MaximumSessionIntervals"/> and
+    /// the body limit bound the weight.
     /// </para>
     /// </summary>
     internal const int MaximumPushSessions = 500;
 
     /// <summary>
-    /// The most intervals either list on a session record may carry — the wire
-    /// contract's own number, <see cref="SessionRecordLimits.IntervalsPerList"/>,
-    /// because this is the one bound the pusher has to match exactly rather than
-    /// stay under: it truncates to the cap and this refuses above it.
-    /// <para>
-    /// The arithmetic. An interval is two ISO-8601 timestamps under two property
-    /// names, about 96 bytes as JSON; a record's scalars are about 330 bytes. A
-    /// record at the cap in both lists is therefore a thousand intervals plus the
-    /// scalars, about 96 KB, and it is the only kind of record that comes near
-    /// troubling anything. The pusher weighs a batch at 4,000 intervals, about
-    /// 450 KB with the records around them — under half of
-    /// <see cref="SessionPushBodyBytes"/> — so no batch a client of ours sends
-    /// meets that limit. A caller that is not ours can still post five hundred
-    /// capped records, about 48 MB, and the body limit is what refuses that before
-    /// the parser sees it.
-    /// </para>
-    /// <para>
-    /// Refused rather than trimmed, like every other bound here: a push that
-    /// silently kept the first five hundred intervals and answered 200 would leave
-    /// the machine believing the rest were stored.
-    /// </para>
+    /// The most intervals either list on a session record may carry. The wire contract's own number,
+    /// because the pusher has to match it exactly: it truncates to the cap and this refuses above it.
+    /// A record at the cap in both lists is about 96 KB.
     /// </summary>
+    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
     internal const int MaximumSessionIntervals = SessionRecordLimits.IntervalsPerList;
 
     /// <summary>
     /// The most a session push body may weigh: 1 MB.
     /// <para>
-    /// An eighth of the task limit, and deliberately not the same number. It is
-    /// sized for the batches a client of ours sends and not for the worst case
-    /// the count cap alone would admit: the pusher splits a batch at two hundred
-    /// records or 4,000 intervals, whichever comes first, and the heavier of
-    /// those is about 450 KB, so a body larger than this is not a batch our
-    /// pusher built however it is framed. The count cap bounds what reaches the
-    /// store, this bounds what reaches the parser — which the count cap cannot,
-    /// because the count is not known until the body has been read — and
-    /// <see cref="MaximumSessionIntervals"/> bounds what one record may cost the
-    /// store once it is there.
+    /// Sized for the batches our pusher builds — split at two hundred records or
+    /// 4,000 intervals, at most about 450 KB — not for the worst case the count cap
+    /// admits. It bounds what reaches the parser, before the count is known.
     /// </para>
     /// </summary>
     internal const long SessionPushBodyBytes = 1L * 1024 * 1024;
 
     /// <summary>How long a session id may be. Generous for the UUIDs and short
-    /// tokens the agents issue, and short enough that it cannot be used to smuggle
+    /// tokens the agents issue, and short enough that it cannot smuggle
     /// content past the whitelist in the one field that has to be free
     /// text.</summary>
     internal const int MaximumSessionId = 200;
@@ -173,7 +139,7 @@ internal static class SyncRequestLimits
     /// <summary>How long an agent kind may be. It names the assistant that ran
     /// the session — <c>claude</c>, <c>copilot</c> — so anything longer is not an
     /// agent kind. It stays a string rather than becoming an enum
-    /// (.devbook/arc42/adr/0005 §Storage: no domain logic runs against the replica), and
+    /// (local ADR 0005 §Storage: no domain logic runs against the replica), and
     /// this length is what a string costs instead.</summary>
     internal const int MaximumAgentKind = 50;
 
@@ -183,7 +149,7 @@ internal static class SyncRequestLimits
     internal const int MaximumMachineName = 255;
 
     /// <summary>How long a repository alias may be. An alias, never a path
-    /// (.devbook/arc42/adr/0005 §Session records), so it is a short name rather than
+    /// (local ADR 0005 §Session records), so it is a short name rather than
     /// something that grows with a directory tree.</summary>
     internal const int MaximumRepositoryAlias = 200;
 
@@ -320,20 +286,9 @@ internal static class SyncRequestLimits
 
 
 /// <summary>
-/// The size limit a route carries, as endpoint metadata.
-/// <para>
-/// <c>EndpointRoutingMiddleware</c> is what acts on it, once the route has
-/// matched and before the body is read: it puts the number on the server's
-/// <c>IHttpMaxRequestBodySizeFeature</c>, and Kestrel answers 413 for anything
-/// larger. A server with no such feature logs that it could not, which is what
-/// the test host does — so the endpoint test pins the metadata rather than the
-/// enforcement.
-/// </para>
-/// <para>
-/// Its own type rather than <c>Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute</c>:
-/// that one is also an <c>IFilterFactory</c>, which reads as though the limit
-/// were enforced by an MVC filter this pipeline does not have. This says only
-/// what it means.
-/// </para>
+/// The size limit a route carries, as endpoint metadata: Kestrel answers 413 above it. The test
+/// host enforces no limit, so the endpoint test pins the metadata instead. Not
+/// <c>RequestSizeLimitAttribute</c>: that one is also an MVC <c>IFilterFactory</c>, a filter this
+/// pipeline does not have.
 /// </summary>
 internal sealed record RequestBodyLimit(long? MaxRequestBodySize) : IRequestSizeLimitMetadata;

@@ -8,32 +8,13 @@ namespace Backlog.Modules.Devbook.Adapters.Remarks;
 
 /// <summary>
 /// The remark store as every caller sees it, watched for a remark that arrives and one that
-/// ends (<c>.devbook/domain/notifications/context.md</c>). When either happens is Devbook's
-/// rule, <see cref="RemarkAlertRules"/>; this decorator carries it to Notifications:
-/// <list type="bullet">
-/// <item>A remark left on another device — new here, open and typed into, synced in through
-/// <see cref="IDevbookAnnotationStore.Apply"/> — raises an info alert about it, with a deep
-/// link to its chapter (<see cref="DevbookNotificationSubjects.ChapterLink"/>). A remark
-/// typed on this desktop raises none: the person who left it already knows. Nor does one
-/// made more than <see cref="RemarkAlertRules.AlertWindow"/> ago: a device pulling every remark for the
-/// first time, or after its store was cleared, would otherwise raise one per remark.</item>
-/// <item>A remark that was open and is resolved or deleted by this call closes every
-/// notification about it with <see cref="DevbookNotificationSubjects.ResolvedReason"/>.</item>
-/// </list>
-/// <para>
-/// A decorator over the port rather than a line in each caller, because a remark is
-/// resolved from three places — a chapter panel's toggle, the MCP
-/// <c>resolve_annotation</c> tool, and <see cref="IDevbookAnnotationStore.Apply"/> when a
-/// resolve made on another device syncs in — and all three go through this port. Only the
-/// step out of open counts: re-applying a resolved remark closes nothing, and a remark
-/// reopened later reopens no notification.
-/// </para>
-/// <para>
-/// The store's methods are synchronous, so the publish and the close are started rather
-/// than awaited, after the write, and a failing one is logged and never reaches the caller.
-/// The next start's probe (<see cref="RemarkSubjectProbe"/>) asks again about any close it
-/// missed; a missed alert is not raised again.
-/// </para>
+/// ends (<c>.devbook/domain/notifications/context.md</c>), by Devbook's
+/// <see cref="RemarkAlertRules"/>: a remark synced in through
+/// <see cref="IDevbookAnnotationStore.Apply"/> raises an info alert linking its chapter
+/// (<see cref="DevbookNotificationSubjects.ChapterLink"/>); one that leaves open closes every
+/// notification about it with <see cref="DevbookNotificationSubjects.ResolvedReason"/>. Both
+/// are started, not awaited, after the write; a failure is logged, and
+/// <see cref="RemarkSubjectProbe"/> asks again about a missed close at the next start.
 /// </summary>
 public sealed partial class RemarkNotificationStore(
     IDevbookAnnotationStore inner,

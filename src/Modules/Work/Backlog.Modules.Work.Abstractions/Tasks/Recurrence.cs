@@ -4,19 +4,10 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// The shape of a repeat: how many <see cref="Unit"/>s apart the occurrences are,
 /// and optionally the weekdays the repeat is restricted to. "Every weekday" is
 /// interval 1, unit <see cref="RecurrenceUnit.Week"/>, weekdays Monday through
-/// Friday; "every other week" is interval 2 with no weekday restriction.
-/// <para>
-/// It describes the shape only and deliberately says nothing about when the next
-/// occurrence falls — that is a calculation from the entry's due date, and
-/// keeping it out of here is what lets a repeat be read, written and compared
-/// without a calendar in hand.
-/// </para>
-/// <para>
-/// This lives in Abstractions rather than beside the aggregate because the parser
-/// produces one, the DTO publishes one and the aggregate holds one. A value
-/// object all three have to name is part of the published language.
-/// </para>
+/// Friday; "every other week" is interval 2 with no weekday restriction. When the next
+/// occurrence falls is computed from the due date, not held here.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.task.md#recurrence</remarks>
 public sealed record Recurrence(int Interval, RecurrenceUnit Unit, IReadOnlyList<DayOfWeek>? Weekdays = null)
 {
     /// <summary>

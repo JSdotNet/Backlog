@@ -5,18 +5,9 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// Where the Lobes atlas takeover reads its graph from
 /// (<c>.devbook/domain/brain/features.md#lobes-atlas</c>): the Brain and every
-/// registered devbook, read in one go, and a word whenever either changed.
-/// <para>
-/// A port of its own rather than the takeover reaching for
-/// <see cref="DevbookAtlasService"/>, the Brain and the repository registry
-/// itself, because which repositories count as devbooks and which Brain is meant
-/// is a question with one answer, and the takeover only draws it.
-/// </para>
-/// <para>
-/// The personal devbook conforms to it (local ADR 0040 §2): the context that
-/// supplies that devbook registers the implementation and reads it, and Devbook
-/// only draws what it hands back.
-/// </para>
+/// registered devbook, read in one go, and a word whenever either changed. The
+/// context that supplies the personal devbook implements it; Devbook only draws
+/// what it hands back (local ADR 0040 §2).
 /// </summary>
 public interface IDevbookLobesSource
 {

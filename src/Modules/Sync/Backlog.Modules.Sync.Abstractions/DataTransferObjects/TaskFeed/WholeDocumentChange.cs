@@ -2,16 +2,13 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
 /// <summary>
 /// A whole document that is not a task, written as a task-shaped change on the task
-/// feed (local ADR 0018, Decision §1; local ADR 0021 reuses it): its constant id, its
-/// stamp, its kind token, the stored text verbatim as <c>ContentMd</c>, the Tasks
-/// defaults for status and priority so no field but the type is unusual, and nothing
-/// else. Never a tombstone — a cleared document is an empty one, sent like any other.
-/// <para>
-/// One shape for every such document, so the roadmap's two and the GitHub settings'
-/// two cannot drift apart in what they leave unset. Published (local ADR 0078) because
-/// the owner that maps a document and Sync that routes it both write it.
-/// </para>
+/// feed: its constant id, its stamp, its kind token, the stored text verbatim as
+/// <c>ContentMd</c>, the Tasks defaults for status and priority so no field but the type is
+/// unusual, and nothing else. Never a tombstone — a cleared document is an empty one, sent
+/// like any other. One shape for every such document, so none can drift in what it leaves
+/// unset.
 /// </summary>
+/// <remarks>Decision: local ADR 0018 §1</remarks>
 public static class WholeDocumentChange
 {
     /// <summary>The document <paramref name="content"/> as a task-shaped change under

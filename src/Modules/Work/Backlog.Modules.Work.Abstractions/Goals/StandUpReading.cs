@@ -6,22 +6,15 @@ using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Work.Abstractions.Goals;
 
-/// <summary>
-/// Everything one reading of the stand-up is computed from, gathered by whichever head
-/// reads it: the desktop from its own stores, Tasks and GitHub, the phone from what the
-/// task feed carried (local ADR 0035 §8).
-/// </summary>
+/// <summary>Everything one stand-up reading is computed from, gathered by its head (local ADR 0035 §8).</summary>
 /// <param name="Today">The reading's today, in the reader's local time.</param>
 /// <param name="Length">The iteration length the stand-up is read by.</param>
 /// <param name="TwoWeekStart">The day two-week windows count from, or null for none set.</param>
 /// <param name="Week">The person's working week.</param>
 /// <param name="Goals">Every goal, in the person's order (<see cref="GoalOrder"/>).</param>
 /// <param name="Impediments">Every impediment, open and resolved, in the order they were raised.</param>
-/// <param name="Tasks">The tasks the reading has: at least those
-/// <see cref="StandUpReading.TaskQuery"/> asks for. More are harmless.</param>
-/// <param name="PullRequests">What the pull requests the goals count, and those the open
-/// impediments hold back (<see cref="StandUpReading.PullRequestsHeldBack"/>), said about
-/// themselves; one with no answer reads as not merged and is never settled.</param>
+/// <param name="Tasks">At least the tasks <see cref="StandUpReading.TaskQuery"/> asks for.</param>
+/// <param name="PullRequests">The counted and held-back pull requests' states; one unanswered reads not merged.</param>
 /// <param name="PointsPerWeek">The person's pace, or null when none is known.</param>
 public sealed record StandUpInputs(
     DateOnly Today,
@@ -35,29 +28,14 @@ public sealed record StandUpInputs(
     decimal? PointsPerWeek);
 
 /// <summary>
-/// The <c>.devbook/domain/work/domain.impediment.md#stand-up-reading</c>: the goals and the
-/// impediments read against the current state of the work they name, over one iteration.
-/// <list type="bullet">
-/// <item><b>Goals</b>: every goal with its progress — the items done inside last as its
-/// <c>+n</c> — and its <see cref="GoalForecasting">forecast</see> from the four windows
-/// ending with last.</item>
-/// <item><b>Finished</b>: each goal's counted items done inside last. Work no goal counts is
-/// not listed: the stand-up reports what the goals track.</item>
-/// <item><b>Planned</b>: for each goal, its items in progress (a blocked one is not), its open
-/// items due inside next, and for each plan it holds the first entry in plan order that is
-/// open, not in progress, not blocked, not archived and waits on no open work; then under No
-/// goal the open tasks no goal counts that are due inside next. Each item once.</item>
-/// <item><b>Impediments</b>: the open ones in the order raised, each with its age in worked
-/// days, the goal of the first item linked that a goal counts, each item it holds back with
-/// whether it is settled, and whether it reads Ready to resolve; and how many were resolved
-/// inside last.</item>
-/// </list>
-/// A goal is At risk while an open impediment holds back a task it counts, a pull request it
-/// counts, or a plan one of whose entries it counts — Ready to resolve or not.
-/// A group with no item is left out. Pure, and in the module's published surface beside
-/// <see cref="Iterations"/> and <see cref="GoalForecasting"/>, so the desktop and the phone
-/// read the same stand-up from the same work.
+/// The goals and the impediments read against the current state of the work they name, over
+/// one iteration: goals, finished, planned and impediments, a group with no item left out.
 /// </summary>
+/// <remarks>
+/// Pure and published beside <see cref="Iterations"/> and <see cref="GoalForecasting"/>, so the
+/// desktop and the phone read the same stand-up.
+/// Term: .devbook/domain/work/domain.impediment.md#stand-up-reading
+/// </remarks>
 public static class StandUpReading
 {
     /// <summary>The two windows a reading reads: last, and next.</summary>

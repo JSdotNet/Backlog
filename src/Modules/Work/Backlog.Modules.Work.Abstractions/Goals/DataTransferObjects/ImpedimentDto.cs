@@ -1,20 +1,15 @@
 namespace Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 
-/// <summary>
-/// One impediment as a caller receives it (<c>.devbook/domain/work/domain.impediment.md#impediment</c>):
-/// what holds the person's work back, where it stands, and its history.
-/// </summary>
+/// <summary>One impediment as a caller receives it (.devbook/domain/work/domain.impediment.md#impediment): what holds the person's work back, where it stands, and its history.</summary>
 /// <param name="Id">The impediment's id.</param>
 /// <param name="Title">What is in the way, such as "Bank sample files missing".</param>
 /// <param name="State">Where it stands now.</param>
-/// <param name="ReportedTo">Who it was last reported or escalated to, in words, or null
-/// while nobody has been told.</param>
+/// <param name="ReportedTo">Who it was last reported or escalated to, in words, or null while nobody has been told.</param>
 /// <param name="HandledBy">Who handles it, in words, or null while nobody does.</param>
 /// <param name="CheckAgain">The day the person means to look at it next, or null.</param>
 /// <param name="Note">The person's note on it, or null.</param>
 /// <param name="History">Every move in the order it happened; the first is always New.</param>
-/// <param name="HoldsBack">The tasks, pull requests and plans it holds back, in the order
-/// they were linked.</param>
+/// <param name="HoldsBack">The tasks, pull requests and plans it holds back, in the order they were linked.</param>
 public sealed record ImpedimentDto(
     Guid Id,
     string Title,

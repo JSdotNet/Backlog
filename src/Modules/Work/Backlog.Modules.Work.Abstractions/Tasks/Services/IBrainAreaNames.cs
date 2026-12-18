@@ -3,13 +3,8 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// <summary>
 /// The names of the owner's Brain areas, which the open task's Area picker suggests
 /// before the areas already used on a task (<c>.devbook/domain/work/domain.md#area</c>,
-/// <c>.devbook/domain/brain/domain.md#para-category</c>).
-/// <para>
-/// A port on Work's own surface rather than a reference to the Brain, the shape
-/// <see cref="ICalendarPlans"/> takes: the shell answers it through the Brain's own
-/// abstractions. A host that composes no Brain composes none of this either, and the
-/// picker then suggests the areas in use alone.
-/// </para>
+/// <c>.devbook/domain/brain/domain.md#para-category</c>). A port, not a Brain reference: the
+/// shell answers it; with no Brain composed, the picker suggests the areas in use alone.
 /// </summary>
 public interface IBrainAreaNames
 {

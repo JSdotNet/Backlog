@@ -22,20 +22,11 @@ public enum GitHubCredentialKind
 }
 
 /// <summary>
-/// One GitHub identity this machine can speak as.
-/// <para>
-/// <see cref="Login"/> is the id. GitHub logins are unique per host and compared
-/// without regard to case, which is the same rule
-/// <see cref="GitHubRepositoryRef.FullName"/> is matched by throughout the store.
-/// </para>
-/// <para>
-/// A <see cref="GitHubCredentialKind.GhCli"/> account carries no
-/// <see cref="Token"/> and never will. <c>gho_</c> tokens are OAuth tokens the
-/// CLI rotates, so writing one down would create a stale secret in a file — a
-/// correctness regression and a security one. They are fetched when a call needs
-/// one and held in memory only.
-/// </para>
+/// One GitHub identity this machine can speak as. <see cref="Login"/> is the id,
+/// compared without regard to case. A <see cref="GitHubCredentialKind.GhCli"/> account
+/// carries no <see cref="Token"/>: its token is fetched per call and held in memory only.
 /// </summary>
+/// <remarks>Decision: local ADR 0031 §2</remarks>
 public sealed record GitHubAccount(string Login)
 {
     /// <summary>The value a repository binding stores. Named separately from
@@ -95,24 +86,12 @@ public sealed record GitHubAccount(string Login)
 }
 
 /// <summary>
-/// Which identity one API path's call has to go out as.
-/// <para>
-/// The answer to the only question that matters at the moment a request leaves:
-/// "which credential authenticates <em>this</em> path". A pure function over the
-/// configuration, so it is decided the same way every time and can be read as a
-/// table.
-/// </para>
-/// <para>
-/// Four shapes, and the differences between them are load bearing. A <em>bound</em>
-/// path names an account and must never leave as any other identity — falling
-/// through to whoever happens to be signed in is the 404 this whole change exists
-/// to fix. An <em>unsatisfied</em> path names an account this machine has no row
-/// for, which is the ordinary day-one state of a second install and is reported
-/// rather than guessed around. A path carrying only a <em>repository token</em> is
-/// today's behaviour unchanged. And <em>default</em> — the great majority — is
-/// today's behaviour exactly: whatever this machine's signed-in identity is.
-/// </para>
+/// Which identity one API path's call has to go out as, decided purely from the
+/// configuration: <em>bound</em> (that account, never another), <em>unsatisfied</em>
+/// (the bound account has no row on this machine; reported, not guessed around),
+/// a <em>repository token</em>, or <em>default</em> (this machine's signed-in identity).
 /// </summary>
+/// <remarks>Decision: local ADR 0031 §1</remarks>
 public sealed record GitHubAccountChoice
 {
     private GitHubAccountChoice()

@@ -45,16 +45,12 @@ public sealed record LaunchLink(LaunchLinkKind Kind, string Value);
 public sealed record AccessHint(string Text);
 
 /// <summary>
-/// A named destination the person wants quick access to — the Environment of
-/// <c>domain/repositories</c>, named so here because <see cref="System.Environment"/> and
-/// Sessions' own Environment, where an agent session ran, are other things (local ADR
-/// 0073 §3).
-/// <para>
-/// Its name, type and launch link are fixed for its life; only its arrangement —
-/// pinned, hidden, and its place among its home's environments — changes. Its place is
-/// its position in the list its home holds, so it carries no order of its own.
-/// </para>
+/// A named destination the person wants quick access to, named so here because
+/// <see cref="System.Environment"/> and Sessions' own Environment are other things (local ADR 0073 §3).
+/// Its place is its position in its home's list, so it carries no order of its own.
 /// </summary>
+/// <remarks>Term: .devbook/domain/repositories/domain.md#environment; invariant:
+/// .devbook/domain/repositories/domain.invariants.md#invariant-an-environment-keeps-its-name-and-says-how-to-reach-it</remarks>
 public sealed record RepositoryEnvironment(
     Guid Id,
     string Name,

@@ -5,16 +5,12 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Modules.Work.Adapters.Mcp;
 
 /// <summary>
-/// Work's MCP tool groups — the backlog, the tracker operations and the planned work — with
-/// the scope each tool requires and the notice each write raises. Work's inbound surface,
-/// shipped from its adapters as its screens ship from its UI (local ADR 0074 §2); the channel
-/// composes it into the catalog.
-/// <para>
-/// Nothing here registers a repository (see <c>RepositoryScope</c>), nothing deletes a
-/// backlog entry, and every backlog write goes through the Tasks port's one text grammar
-/// rather than setting a field.
-/// </para>
+/// Work's MCP tool groups — the backlog, the tracker operations and the planned work — with the
+/// scope each tool requires and the notice each write raises. Every backlog write goes through
+/// the Tasks port's one text grammar rather than setting a field.
 /// </summary>
+/// <remarks>Decision: local ADR 0074 §2
+/// Rule: .devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</remarks>
 public static class WorkMcpTools
 {
     /// <summary>The notice every backlog write raises.</summary>
@@ -29,17 +25,10 @@ public static class WorkMcpTools
         [WorkTools.ListEntries, WorkTools.GetPlanItems]);
 
     /// <summary>
-    /// The tracker operations — find, read, transition, mark blocked or unblock, comment,
-    /// link, create, and set or list an entry's Devbook references — always listed, as
-    /// <see cref="Work"/> is.
-    /// <para>
-    /// The split into two classes is about description rather than gating.
-    /// <see cref="WorkTools"/> answers one question two ways and says so; these do different
-    /// things, most of them writes. Folding them together would leave one class whose doc
-    /// could not honestly describe it, and a model reads that doc to decide what it is
-    /// looking at.
-    /// </para>
+    /// The tracker operations — find, read, transition, mark blocked or unblock, comment, link,
+    /// create, and set or list an entry's Devbook references — always listed, as <see cref="Work"/> is.
     /// </summary>
+    /// <remarks>A class of their own so each tool class's doc describes it honestly; not a gate.</remarks>
     public static McpToolGroup Tracker { get; } = new(
         FeatureKey: null,
         typeof(TrackerTools),

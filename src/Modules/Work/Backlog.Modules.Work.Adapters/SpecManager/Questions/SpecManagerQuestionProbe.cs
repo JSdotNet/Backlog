@@ -7,16 +7,10 @@ namespace Backlog.Modules.Work.Adapters.SpecManager.Questions;
 
 /// <summary>
 /// The startup probe for the <c>spec-manager</c> subjects (<see cref="INotificationSubjectProbe"/>):
-/// a question that is no linked task's lives while spec-manager still lists it open in one of
-/// the connected products. One answered or deleted while the app was closed is caught this way;
-/// one answered ends with who answered and what, the reason the pulls close it with
-/// (<see cref="SpecManagerQuestionMapper.AnsweredReason"/>), and one deleted names no reason.
-/// <para>
-/// Nobody signed in, no product connected, or a product that cannot be read is no answer: the
-/// probe throws, and the owner leaves the notification open for the pulls to settle. Each
-/// product's open questions are read once per pass — the startup asks about every subject in
-/// turn — and its answered questions once more in that pass, only when a subject has ended.
-/// </para>
+/// a question that is no linked task's lives while spec-manager lists it open. One answered
+/// while the app was closed ends with <see cref="SpecManagerQuestionMapper.AnsweredReason"/>,
+/// one deleted with no reason. Signed out, unconnected or unreadable, the probe throws and
+/// the notification stays open. Each product is read once per pass.
 /// </summary>
 internal sealed class SpecManagerQuestionProbe(SpecManagerClient client, SpecManagerSignIn signIn, IConnectedTargets? targets, TimeProvider time)
     : INotificationSubjectProbe

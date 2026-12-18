@@ -18,17 +18,11 @@ public sealed record GoalDocumentDto(GoalDto Goal, DateTimeOffset? CreatedAt, bo
 /// <param name="CreatedAt">When it was raised, which orders the impediments alike on every device.</param>
 public sealed record ImpedimentDocumentDto(ImpedimentDto Impediment, DateTimeOffset? CreatedAt);
 
-/// <summary>
-/// What a desktop knows that the phone needs to read the stand-up and cannot find out
-/// itself, written whole as the one <c>stand-up-context</c> document on the task feed:
-/// what every pull request the goals count said about itself — its state, merge day,
-/// checks and approvals — so the phone needs no GitHub access, the person's pace, their
-/// working week, and the iteration they read the stand-up by. The newest reading wins, so
-/// a refresh on one desktop never displaces an edit to a goal.
-/// </summary>
+/// <summary>What a desktop knows that the phone needs to read the stand-up and cannot find out
+/// itself, written whole as the one <c>stand-up-context</c> document on the task feed; the
+/// newest reading wins (local ADR 0035 §8).</summary>
 /// <param name="ReadAt">When the desktop read it.</param>
-/// <param name="PullRequests">Every pull request the goals count, or an open impediment
-/// holds back, once each.</param>
+/// <param name="PullRequests">Every pull request the goals count, or an open impediment holds back, once each.</param>
 /// <param name="PointsPerWeek">The person's pace, or null when none is known.</param>
 /// <param name="Week">The person's working week, or null for Monday to Friday.</param>
 /// <param name="Length">The iteration length the person reads by on that desktop, or null.</param>
@@ -41,11 +35,9 @@ public sealed record StandUpContextDto(
     IterationLength? Length,
     DateOnly? TwoWeekStart);
 
-/// <summary>
-/// One change the phone asks for on an impediment, as an <c>impediment-edit</c> document on
-/// the task feed: a command, not the impediment — the phone owns no canonical data, and the
-/// desktop applies it through its own impediment features, then retires the document.
-/// </summary>
+/// <summary>One change the phone asks for on an impediment, as an <c>impediment-edit</c>
+/// document on the task feed: a command a desktop applies only while the field still says
+/// what the phone saw (the <c>Was</c> values), then retires (local ADR 0035 §8).</summary>
 /// <param name="ImpedimentId">The impediment it changes.</param>
 /// <param name="Kind">Which field it changes.</param>
 /// <param name="State">The state to move to, for <see cref="ImpedimentEditKind.State"/>.</param>
@@ -56,13 +48,6 @@ public sealed record StandUpContextDto(
 /// <param name="WasState">The state the phone saw it in, for <see cref="ImpedimentEditKind.State"/>.</param>
 /// <param name="WasCheckAgain">The check-again day the phone saw, for <see cref="ImpedimentEditKind.CheckAgain"/>.</param>
 /// <param name="WasNote">The note the phone saw, for <see cref="ImpedimentEditKind.Note"/>.</param>
-/// <remarks>
-/// The <c>Was</c> values make an edit a compare-and-set on its one field: a desktop applies it
-/// only while the field still says what the phone saw, so a change made on a desktop since —
-/// the newer change — stands, and an edit met a second time finds its own value already there
-/// and changes nothing. The phone sends, for a field it has already asked to change, the value
-/// it asked for, so its edits in a row apply in the order they were asked.
-/// </remarks>
 public sealed record ImpedimentEditDto(
     Guid ImpedimentId,
     ImpedimentEditKind Kind,

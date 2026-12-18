@@ -48,20 +48,12 @@ public static partial class EventPageHtml
 
     /// <summary>
     /// The link the second step hops to: an anchor to an Eventbrite host
-    /// (<see cref="EventPageUrls.IsEventbrite"/>) or else
-    /// the first whose text says <i>register</i>, <i>registreer</i> or
-    /// <i>tickets</i>. Eventbrite wins wherever it is on the page, because a
-    /// listing there carries the structured data the hop is for, and a
-    /// "Tickets" menu item on the organiser's own site usually does not.
-    /// Resolved against the page and held to the fetcher's rule; a link back
-    /// to the page itself — an in-page "#tickets" — is not a hop.
-    /// <para>
-    /// Only links the page shows count: comments, scripts and styles are read
-    /// past the way <see cref="TextOf"/> reads past them. A page that keeps
-    /// last year's listing commented out would otherwise hop to it, find its
-    /// edition passed, and never read this year's date in its own text.
-    /// </para>
+    /// (<see cref="EventPageUrls.IsEventbrite"/>) wherever it is on the page, or else the
+    /// first whose text says <i>register</i>, <i>registreer</i> or <i>tickets</i>. Resolved
+    /// against the page and held to the fetcher's rule; a link back to the page itself is
+    /// not a hop. Only links the page shows count: comments, scripts and styles are read past.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-the-monitor-takes-the-first-step-that-gives-an-edition-to-come</remarks>
     public static Uri? RegistrationLinkIn(string html, Uri page)
     {
         ArgumentNullException.ThrowIfNull(html);

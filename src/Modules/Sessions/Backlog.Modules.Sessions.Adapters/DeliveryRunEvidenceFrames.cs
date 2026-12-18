@@ -6,23 +6,13 @@ namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
 /// Resolves a stage's screenshots through the evidence manifest it names, on the
-/// repository's evidence ref, read through the Devbook folder source that already
-/// fetches that ref for the Devbook viewer (<see cref="IDevbookFolderSource.PrepareEvidenceAsync"/>);
-/// a branch's published runs are read from that branch's own ref,
-/// <c>evidence/&lt;branch-slug&gt;</c> (<see cref="IDevbookFolderSource.PrepareBranchEvidenceAsync"/>).
-/// <para>
-/// The manifest is devbook's: <c>items</c>, each with a <c>path</c> relative to the
-/// manifest's own folder, and optionally the <c>source</c> path the file was captured
-/// at in the worktree. A screenshot the stage sent is matched to the item whose
-/// <c>source</c> is that path; where no item says, to the one item whose file name is
-/// the screenshot's — two items of one name match neither, rather than the wrong one.
-/// </para>
-/// <para>
-/// Every miss is the stage as it was: no manifest named, a repository without the ref,
-/// a manifest the ref does not hold, an item outside the evidence, a picture too large.
-/// Nothing here is a failure the pane reports; the file names stay.
-/// </para>
+/// repository's evidence ref (<see cref="IDevbookFolderSource.PrepareEvidenceAsync"/>), and a
+/// branch's published runs on its own <c>evidence/&lt;branch-slug&gt;</c> ref
+/// (<see cref="IDevbookFolderSource.PrepareBranchEvidenceAsync"/>). A screenshot matches the
+/// item whose <c>source</c> is its path, else the one item of its file name; two of one name
+/// match neither. Every miss keeps the stage's file names and is no failure.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-without-a-published-manifest-the-stage-names-its-files</remarks>
 internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
 {
     /// <summary>The largest picture drawn, as the Devbook viewer's shots.</summary>

@@ -6,32 +6,12 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.Adapters.GitHub;
 
 /// <summary>
-/// Answers <see cref="IDriftIssueSource"/> from GitHub: the open issues the devbook
-/// sweeps filed under <c>devbook-drift</c>, and which of them carry <c>sync-failed</c>.
+/// Answers <see cref="IDriftIssueSource"/> from GitHub: the open issues the devbook sweeps filed
+/// under <c>devbook-drift</c>, and which of them carry <c>sync-failed</c>. A repository that
+/// fails is skipped, named, and the read marked incomplete; when every one fails, the first
+/// failure is thrown.
 /// </summary>
-/// <remarks>
-/// <para>
-/// One labelled listing per repository rather than every open issue filtered here: the
-/// sweeps add <c>sync-failed</c> to the drift issue itself, so the one label finds both,
-/// and a repository with a thousand open issues answers with the few that matter.
-/// </para>
-/// <para>
-/// The repository's issue listing, not the issue search (entry 21). Search answered
-/// "Validation Failed" (HTTP 422) for a repository the routed account cannot see, and
-/// every search the app makes shares thirty requests a minute, which a dashboard reading
-/// drift once per repository per part ran through. The listing counts against the core
-/// limit, and a repository it cannot see fails as the not-found it is.
-/// </para>
-/// <para>
-/// A repository that fails is skipped and the read marked incomplete, as
-/// <see cref="GitHubActivitySource"/> does: the repositories that answered are true, and
-/// the part says the list is a floor. When every repository asked fails, nothing was read,
-/// and the first failure is thrown so the part says why — a rate limit, a repository
-/// GitHub does not know — rather than listing nothing as though nothing were open. Either
-/// way the failure names the repository it came from, so "some repositories" can be
-/// followed to the one whose account binding is wrong.
-/// </para>
-/// </remarks>
+/// <remarks>Rule (the listing, not the search): .devbook/domain/insights/context.md#runtime</remarks>
 internal sealed class GitHubDriftIssueSource(IGitHubClient client, GitHubSettingsStore settings) : IDriftIssueSource
 {
     internal const string DriftLabel = "devbook-drift";

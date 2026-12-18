@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace JSdotNet.Results.Analyzers;
 
-/// <summary>The diagnostics the JSdotNet.Results analyzers report (local ADR 0079).</summary>
+/// <summary>The diagnostics the JSdotNet.Results analyzers report.</summary>
 internal static class Descriptors
 {
     private const string Category = "Design";

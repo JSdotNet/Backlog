@@ -3,22 +3,14 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The desktop listener's limit on failed bearer attempts (local ADR 0058, Phase 0):
-/// after <see cref="MaxFailures"/> within <see cref="Window"/>, every bearer request is
-/// refused for <see cref="Lockout"/>, the right token included, and the trip is one
-/// audit record.
-/// <para>
-/// One limiter for the whole listener rather than one per client: every caller is on
-/// loopback, so there is no address to tell a guesser from the agent beside it, and a
-/// guesser on this machine is the case the limit is for. A lockout therefore also
-/// refuses the person's own sessions for its minute, which is the price of the limit
-/// and why it is short.
-/// </para>
-/// <para>
-/// Here and not in the worker, for <see cref="McpLoopbackGuard"/>'s reason: no test
-/// project can reference the MAUI head. Thread-safe: requests arrive concurrently.
-/// </para>
+/// The desktop listener's limit on failed bearer attempts: after <see cref="MaxFailures"/>
+/// within <see cref="Window"/>, every bearer request is refused for <see cref="Lockout"/>, the
+/// right token included, and the trip is one audit record. One for the whole listener; thread-safe.
 /// </summary>
+/// <remarks>
+/// Decision: local ADR 0012 §1. Here and not in the worker because no test project can
+/// reference the MAUI head.
+/// </remarks>
 public sealed class McpBearerLimiter(TimeProvider? time = null)
 {
     /// <summary>How many failed attempts within <see cref="Window"/> trip the lockout.</summary>

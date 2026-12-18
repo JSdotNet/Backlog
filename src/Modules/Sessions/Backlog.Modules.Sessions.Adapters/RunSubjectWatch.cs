@@ -7,26 +7,13 @@ namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
 /// Closes an open Personal Validation question once the run it waits on ended while the app
-/// runs (<c>.devbook/domain/notifications/domain.md#subject</c>, <c>sessions / run</c>): every
-/// <see cref="Interval"/> it lists the open questions this owner holds, and asks the Sessions
-/// probe (<see cref="SessionSubjectProbe"/>) about each one's run — whose pull request may
-/// have merged or closed, or whose sessions may all be archived, without the run file ever
-/// finishing. The startup pass asks the same probe once; this asks it again while the app runs,
-/// so a question about a merged pull request does not stay open for days.
-/// <para>
-/// It reads nothing while no validation question is open, and the pull request reads go
-/// through Repositories' one cache, so it adds no GitHub load beyond what the
-/// Sessions pane causes. A reading that fails, or answers nothing, leaves the question open,
-/// and one that outlasts <see cref="ReadBound"/> is abandoned for the tick, so a read that
-/// never answers cannot stop every later tick.
-/// </para>
-/// <para>
-/// A plain singleton the head resolves once at startup, as <see cref="QuestionRelayEscalation"/>
-/// is: neither desktop head has a generic host to start an <c>IHostedService</c>. A tick that
-/// finds the previous one still running is skipped, and a tick that fails is logged and never
-/// stops the timer.
-/// </para>
+/// runs: every <see cref="Interval"/> it asks <see cref="SessionSubjectProbe"/> about each open
+/// question's run, and reads nothing while none is open. A failed or empty reading leaves the
+/// question open, and one past <see cref="ReadBound"/> is abandoned for the tick. An
+/// overlapping tick is skipped. A plain singleton the head resolves once, because neither
+/// desktop head has a generic host.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 public sealed partial class RunSubjectWatch : IDisposable
 {
     /// <summary>How often it looks: a question about a run that ended is moot, not urgent.</summary>

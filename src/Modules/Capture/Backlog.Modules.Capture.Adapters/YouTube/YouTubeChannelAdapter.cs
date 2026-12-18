@@ -8,16 +8,9 @@ using Backlog.Modules.Capture.Ports;
 namespace Backlog.Modules.Capture.Adapters.YouTube;
 
 /// <summary>
-/// Answers <see cref="ICaptureSourceAdapter"/> for a YouTube channel through
-/// the channel's own Atom feed — no API key, no quota, and the feed carries
-/// the fifteen most recent uploads, which is what "new on the channel" means
-/// on a button press.
-/// <para>
-/// The work is turning what a person pasted into that feed's URL, which
-/// <see cref="YouTubeChannelPages"/> reads: a feed URL, a channel URL or a bare
-/// id names the feed directly; anything else is a page fetched once, with the
-/// consent cookie only that fetch carries, and its channel id read out.
-/// </para>
+/// Answers <see cref="ICaptureSourceAdapter"/> for a YouTube channel through its Atom feed (no API key,
+/// the fifteen most recent uploads). <see cref="YouTubeChannelPages"/> turns what was pasted into the
+/// feed URL; a handle or custom page is fetched once, with the consent cookie, for its channel id.
 /// </summary>
 internal sealed class YouTubeChannelAdapter(FeedFetcher fetcher) : ICaptureSourceAdapter
 {

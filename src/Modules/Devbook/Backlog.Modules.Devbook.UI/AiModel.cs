@@ -5,17 +5,9 @@ using Backlog.SharedKernel.Metadata;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The AI adoption record read as the delivery-path model — what the three views
-/// <c>devbook-ai.md</c> ("The loop picture") describes are drawn from: adoption,
-/// cohesion and model.
-/// <para>
-/// Every element is one field on a chapter and nothing is authored twice. The
-/// seven stages and the three layers are the fixed vocabulary; a usage sits at
-/// each stage its <c>stage</c> lists and in each layer its <c>layer</c> lists,
-/// in the sub-stages its <c>substage</c> names; it hands work on through
-/// <c>feeds</c> and leans on others through <c>related</c>. A stage or layer
-/// with no usage stays in the model, empty — the emptiness is the finding.
-/// </para>
+/// The AI adoption record read as the delivery-path model the adoption, cohesion
+/// and model views are drawn from (<c>devbook-ai.md</c>, "The loop picture").
+/// A stage or layer with no usage stays in the model, empty: the emptiness is the finding.
 /// </summary>
 /// <param name="Stages">The seven stages, in path order, every one present.</param>
 /// <param name="Layers">The three layers beneath the path, every one present.</param>
@@ -270,8 +262,8 @@ public sealed record AiModelSupport(AiModelUsage From, AiModelUsage? To, Devbook
 
 /// <summary>One AI usage: a chapter of a usage file, with every field the views
 /// read from it.</summary>
-/// <param name="Status">Its rating: the <c>rating</c> field, or <c>status</c> in a
-/// repository that has not migrated to devbook contract 38.</param>
+/// <param name="Status">Its rating: the <c>rating</c> field, else <c>status</c>
+/// (devbook contracts before 38).</param>
 /// <param name="Evidence">Its <c>evidence</c>: recorded, partial, fired or none.</param>
 /// <param name="MovesUpWhen">The text of its <b>Moves up when</b> bullet.</param>
 /// <param name="Stages">The stages its <c>stage</c> lists, on the vocabulary.</param>

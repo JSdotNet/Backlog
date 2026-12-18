@@ -8,18 +8,14 @@ using Backlog.Modules.Events.Abstractions;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// The pass the Azure Maps key's first save starts over the addresses saved before it
-/// (<c>.devbook/domain/events/domain.md#address-lookup</c>), held once per app so at most one
-/// runs at a time: a first save made while it runs - the key forgotten and saved again, or
-/// saved from Settings in another window - joins it rather than sending the same waiting
-/// addresses to Azure Maps a second time at once (local ADR 0061 §5).
+/// The pass the Azure Maps key's first save starts over the addresses saved before it, at
+/// most one at a time: a first save made while it runs joins it.
 /// <para>
-/// One per key store rather than a registered service: the store is the app's one singleton
-/// behind the key, so every window's Settings page reaches the same pass through it, and a
-/// host or test with a store of its own gets a pass of its own. The table holds the store
-/// weakly, so the pass goes when the store does.
+/// One per key store rather than a registered service, so every window reaches the same pass
+/// and a host or test with its own store gets its own; held weakly, it goes with the store.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/events/domain.md#address-lookup; local ADR 0061 §5</remarks>
 public sealed class KeyFirstAddressPass
 {
     private static readonly ConditionalWeakTable<AzureMapsSettingsStore, KeyFirstAddressPass> PerStore = new();

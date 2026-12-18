@@ -6,13 +6,7 @@ using Backlog.SharedKernel.Metadata;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>
-/// One note in the Brain's inbox area as the clarify queue lists it
-/// (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADR 0054 and
-/// ADR 0076 §5): what it is called, what kind it is, when it is from, whose life it
-/// belongs to, where tend-brain suggested filing it, and the lines in it that read
-/// as actions.
-/// </summary>
+/// <summary>One note in the Brain's inbox area as the clarify queue lists it (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADR 0054, local ADR 0076 §5).</summary>
 /// <param name="Path">Its path from the Brain's root, with <c>/</c>.</param>
 /// <param name="Title">Its title heading, else its first line with words — never its file name.</param>
 /// <param name="Type">Its <c>type</c> field; null when it names none.</param>

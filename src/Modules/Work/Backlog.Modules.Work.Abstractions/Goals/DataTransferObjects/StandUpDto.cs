@@ -1,17 +1,13 @@
 namespace Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 
-/// <summary>
-/// One reading of the stand-up (<c>.devbook/domain/work/domain.md#stand-up</c>): its two
-/// windows and its four blocks, in order — Goals, Finished, Planned and Impediments.
-/// </summary>
+/// <summary>One reading of the stand-up (.devbook/domain/work/domain.md#stand-up): its two windows and its four blocks, in order.</summary>
 /// <param name="Last">The window before next, that Finished and the goals' <c>+n</c> read.</param>
 /// <param name="Next">The window holding today, or the first after it, that Planned reads.</param>
 /// <param name="Goals">Every goal, in the order they were set.</param>
 /// <param name="Finished">The items the goals count that were done inside last, grouped by goal.</param>
 /// <param name="Planned">The items expected in next, grouped by goal, No goal last.</param>
 /// <param name="PlannedEffort">The planned items' <c>effort:</c> added up; an item without one adds 0.</param>
-/// <param name="Capacity">The person's pace scaled to next's worked days, in whole points;
-/// null without a pace.</param>
+/// <param name="Capacity">The person's pace scaled to next's worked days, in whole points; null without a pace.</param>
 /// <param name="Impediments">Every open impediment, in the order they were raised.</param>
 /// <param name="ResolvedInLast">How many impediments were resolved inside last.</param>
 public sealed record StandUpDto(
@@ -73,18 +69,13 @@ public sealed record StandUpItemDto(
     DateOnly? DoneOn);
 
 /// <summary>One open impediment in the Impediments block.</summary>
-/// <param name="With">Who it is with: who handles it, else who it was reported to; null
-/// while it is New and nobody was told ("Not reported yet").</param>
+/// <param name="With">Who handles it, else who it was reported to; null while it is New and nobody was told.</param>
 /// <param name="DaysOpen">Its age: the worked days from the day it was raised through today, both included.</param>
-/// <param name="GoalId">The goal it holds back: of the first item linked that a goal
-/// counts, the first such goal in goal order; null for none.</param>
+/// <param name="GoalId">The first goal, in goal order, counting the first linked item any goal counts; null for none.</param>
 /// <param name="GoalTitle">That goal's title, or null.</param>
 /// <param name="Note">The impediment's note as stored, or null with none.</param>
-/// <param name="ReadyToResolve">Whether it reads Ready to resolve
-/// (<c>.devbook/domain/work/domain.md#ready-to-resolve</c>): it holds back at least one
-/// item and every one is settled. A reading only — never stored, and it moves nothing.</param>
-/// <param name="HoldsBack">Each item it holds back, in the order linked; empty when none
-/// is given.</param>
+/// <param name="ReadyToResolve">Whether it reads Ready to resolve (.devbook/domain/work/domain.md#ready-to-resolve); never stored.</param>
+/// <param name="HoldsBack">Each item it holds back, in the order linked; empty when none is given.</param>
 public sealed record StandUpImpedimentDto(
     Guid Id,
     string Title,

@@ -10,16 +10,9 @@ namespace Backlog.Modules.Inbox.Features.LinkToTask;
 public sealed record LinkToTaskCommand(Guid Id, Guid TaskId);
 
 /// <summary>
-/// The Inbox side only. The task is not rewritten: its source is fixed when it
-/// is made, and the decision being recorded is the Inbox's — this item needs no
-/// entry of its own because one exists.
-/// <para>
-/// With the task port, the task is looked up first: one that is gone or
-/// archived is refused and the item is left as it was, and the routing records
-/// the task's own repositories, which is where the work lives. A host without
-/// the port takes the id as given and records the item's repositories — the
-/// same trust the single route gives its target's answer.
-/// </para>
+/// The Inbox side only: the task is not rewritten, since its source is fixed when it is made. With the task
+/// port, a task gone or archived is refused and the routing records the task's own repositories; a host
+/// without the port takes the id as given and records the item's repositories.
 /// </summary>
 public sealed class LinkToTaskCommandHandler(
     IInboxItemRepository items,

@@ -9,22 +9,11 @@ public sealed record GhCliAccount(string Login, string Host, bool Active, string
 
 /// <summary>
 /// The <c>gh</c> CLI as a source of credentials rather than as a way of sending
-/// requests.
-/// <para>
-/// <c>gh api</c> has no per-call account selector — it has <c>--hostname</c> and
-/// nothing else — so the CLI can only ever speak as whoever it is currently
-/// switched to. That is the whole reason calls for one owner's repository used to
-/// leave carrying another owner's identity. What the CLI <em>can</em> do is hand
-/// over the token for a named login, including an inactive one, and the app can
-/// then send the request itself.
-/// </para>
-/// <para>
-/// <c>gh auth switch</c> is the alternative and is rejected: it rewrites
-/// <c>~/.config/gh/hosts.yml</c>, which the user's terminals, their editor, every
-/// other <c>gh</c> invocation and any second Backlog window all read. It would race
-/// with all of them and change state this app does not own.
-/// </para>
+/// requests: it hands over the token for a named login, including an inactive one,
+/// and the app sends the request itself. Never <c>gh auth switch</c>, which rewrites
+/// the <c>hosts.yml</c> every other <c>gh</c> user on the machine reads.
 /// </summary>
+/// <remarks>Decision: local ADR 0031 §2</remarks>
 public interface IGhCliAccountSource
 {
     /// <summary>Every login <c>gh</c> is signed in to. Feeds the Settings picker, so

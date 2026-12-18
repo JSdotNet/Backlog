@@ -9,30 +9,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.Notifications;
 
 /// <summary>
-/// The schedule the notification exchange needs on an owner desktop: a timer that runs
-/// <see cref="NotificationSyncSession.SyncAsync"/> every two minutes, so a question published
-/// here reaches the phone and a reply made there reaches the source that asked (local ADR 0039
-/// §4).
-/// <para>
-/// Two minutes is ADR 0039's fallback poll while a notification is open. The session keeps the
-/// "stay idle otherwise" half: a tick with nothing open and nothing new to push sends no
-/// request at all, so what a quiet desktop pays for this loop is one read of its own
-/// <c>backlog.db</c> every two minutes.
-/// </para>
-/// <para>
-/// The realtime nudge (ADR 0039 §4, <see cref="NotificationNudgeListener"/>) calls
-/// <see cref="RequestSync"/> on every "pull now" to run a full cycle at once, and says through
-/// <see cref="SetNudgeOpen"/> whether its socket is up. While it is, the tick still pushes what
-/// was published here but leaves the replies to the nudge; while it is down — or on a host
-/// with no Web PubSub — the tick polls them, which is the two-minute fallback.
-/// </para>
-/// <para>
-/// A sibling of <c>AnnotationSyncWorker</c>, copied rather than shared for the reasons that one
-/// records: the gates, the overlap guard, the resolve-per-cycle and the catch that keeps a tick
-/// from ending the process. It runs only while three gates are open — the <c>sync</c> feature,
-/// the <c>notifications</c> feature, and a paired device.
-/// </para>
+/// A timer that runs <see cref="NotificationSyncSession.SyncAsync"/> every two minutes on an owner
+/// desktop, while the <c>sync</c> and <c>notifications</c> features are on and the device is paired.
+/// <see cref="NotificationNudgeListener"/> asks for a cycle through <see cref="RequestSync"/> and
+/// reports its socket through <see cref="SetNudgeOpen"/>; while that is open, the tick still pushes
+/// but leaves the replies to the nudge.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 public sealed partial class NotificationSyncWorker : IDisposable, INotificationNudgeTarget
 {
     /// <summary>How long after the loop starts the first cycle runs, staggered behind the

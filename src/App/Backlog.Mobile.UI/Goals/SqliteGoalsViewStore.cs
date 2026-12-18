@@ -66,8 +66,8 @@ public sealed class SqliteGoalsViewStore : IGoalsViewStore
     private readonly SqliteViewStore<GoalsViewRow> _view;
 
     public SqliteGoalsViewStore(string databasePath) =>
-        // Kept as progress_view and progress_cursor until the context was renamed Goals
-        // (local ADR 0073 §10); a phone that still has them carries its rows and cursor over.
+        // A phone holding progress_view and progress_cursor carries its rows and cursor
+        // over (local ADR 0073 §10).
         _view = new SqliteViewStore<GoalsViewRow>(databasePath, "goals", Mapping, renamedFrom: "progress");
 
     public IReadOnlyList<GoalsViewRow> ReadRows() => _view.ReadRows();

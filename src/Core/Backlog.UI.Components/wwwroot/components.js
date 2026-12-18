@@ -358,7 +358,7 @@
     };
 
     /*
-        Hold the focus inside a region while it is open, and give it back when it
+        Hold the focus inside a region while it is open, and return it once it
         closes.
 
         `backlogFocusTrap` says both at once because for a region that stays in the
@@ -381,7 +381,7 @@
 
         Tabbables are read at keydown, not at arm time. The sheet's contents change
         as the reader pages through records, and a list captured on open would send
-        Tab to an element that is no longer there.
+        Tab to an element that has gone.
     */
     const backlogFocusTrapListeners = new Map();
     const backlogFocusReturns = new Map();
@@ -539,9 +539,9 @@
 
     /*
         Releasing by id rather than by element, because the caller that needs this
-        half on its own no longer has an element to hand: the listener was added
+        half on its own has no element to hand: the listener was added
         to a node that has since been torn out, and removing it from that node —
-        or not — makes no difference to a document that no longer holds it. What
+        or not — makes no difference to a document that has dropped it. What
         does matter is that the map entry goes, so nothing is left claiming the
         id is still contained.
     */
@@ -1174,8 +1174,8 @@
                 A move is a call that puts the box somewhere else: a step, a join,
                 a block opened, Escape, an undo or a redo. Until its render has
                 landed and focus is in the new place, the box on screen is still
-                the old block's — so a key typed into it now would be raised as
-                the old block's text and spliced over the new block's lines. Its
+                the moved block's — so a key typed into it now would be raised as
+                the moved block's text and spliced over the new block's lines. Its
                 keys are kept from it until the move ends, and focus leaving it is
                 not the reader leaving: the render took it away.
 
@@ -1350,7 +1350,7 @@
 
             // What the keys above cannot catch. The browser's own undo and redo —
             // the Edit menu, the context menu — are the document's too. A paste,
-            // a drop or an IME composition arriving in the old block's box
+            // a drop or an IME composition arriving in the moved block's box
             // mid-move is refused.
             const onBeforeInput = (event) => {
                 if (!isSource(event.target)) return;
@@ -1401,8 +1401,8 @@
             };
 
             /*
-                Tab onto another rendered block closes the open one: the caret is
-                no longer in it, and the block it left is read again as what it
+                Tab onto another rendered block closes the open one: the caret has
+                left it, and the block it left is read again as what it
                 now is. Only for keyboard focus — a press moves focus to the block
                 too, on its way to the click that opens it, and the click already
                 closes the open block first.
@@ -2026,24 +2026,12 @@
     // about where the pointer is now can change it, and this question has one
     // answer again.
     //
-    // It is worth saying why it is one answer, because the obvious extension is
-    // to make it two. An earlier version hit-tested a drop zone inside the row
-    // here and let that decide between reordering and linking, and the two states
-    // oscillated: entering the zone retracted the reorder preview, the retraction
-    // reflowed the list, the row the reader was aiming at moved out from under the
-    // pointer, the next pointermove hit-tested a different row and reported no
-    // zone, the preview came back — and which of the two the drop meant came down
-    // to the frame the release happened to land on. Deciding the mode at press
-    // time is what breaks that loop. Do not put a mode question back in here.
+    // Do not put a mode question in here: a drop zone hit-tested per move makes
+    // reorder and link oscillate as the preview reflows the list under the pointer.
     //
-    // One caller, and it is the pointermove that reports to C#. That is the second
-    // half of the same rule and it was learned the second time, the hard way: the
-    // link line used to ask this again for itself, so "which row is this gesture
-    // about" had two answers, they went out of step, and the line and the armed row
-    // told the reader different things about a drop that then wrote the row neither
-    // of them was still pointing at. Anything that needs to know which row a link
-    // drag is about reads it back off the DOM C# rendered — `--link-armed` — rather
-    // than asking here. This is a hit test, not a source of meaning.
+    // One caller, the pointermove that reports to C#. Anything else that needs to know
+    // which row a link drag is about reads `--link-armed` off the DOM C# rendered, so
+    // the line and the armed row cannot disagree. This is a hit test, not a source of meaning.
     function taskRowFromPoint(x, y) {
         const element = document.elementFromPoint(x, y);
         return element instanceof Element ? element.closest('.task-item[data-task-id]') : null;
@@ -2127,12 +2115,10 @@
     // already lit up. That disagreement is the defect this loop exists to close,
     // so the line asks again every frame instead of waiting to be told.
     //
-    // Coalescing is still what it always was — a fast mouse delivers several moves
-    // inside one frame, and each of them would otherwise measure the handle and
-    // rewrite a curve nobody sees. And the loop costs no round trips whatever: it
-    // reads DOM C# has already rendered. It is also why there is no longer a
-    // countdown waiting for the overlay to appear; the overlay is a render behind
-    // the press, and a frame that has none simply draws nothing and comes back.
+    // It coalesces — a fast mouse delivers several moves inside one frame, and each
+    // of them would otherwise measure the handle and rewrite a curve nobody sees. The
+    // loop costs no round trips: it reads DOM C# has already rendered. A frame with
+    // no overlay yet simply draws nothing and comes back.
     //
     // It stops with the gesture. `taskLinkClear` cancels the pending frame, and a
     // draw that runs once the drag has gone finds nothing to draw and schedules
@@ -2485,11 +2471,9 @@
     // second copy of it would let the two report the same row twice, or let one
     // miss a change the other had already swallowed.
     //
-    // Null is one of the answers, and reporting it is the whole point. This
-    // used to fall silent when the hit test found no row, which left C# holding
-    // the last row the pointer had crossed for the rest of the gesture: a link
-    // released over empty space wrote a dependency on a row the reader had left
-    // behind, and the row stayed lit while the line went quiet. So "over no
+    // Null is one of the answers, and reporting it is the whole point: silence
+    // would leave C# holding the last row crossed, and a link released over empty
+    // space would write a dependency on it. So "over no
     // row" is a value here rather than the absence of one, and the memo
     // stores it like any other — leaving a list reports once, coming back
     // reports once, and holding still off it reports nothing at all.
@@ -2684,8 +2668,8 @@
     // Home and End move the cursor and would otherwise scroll the page; Enter and
     // Space select from the keydown handler and would otherwise fire the button's
     // click as a second selection. The same reasoning as the tag picker's keys
-    // above: each of the three used to arm an `@onkeydown:preventDefault` flag
-    // from its handler, which applied to the key after the one that set it. And
+    // above: an `@onkeydown:preventDefault` flag armed from a handler applies to
+    // the key after the one that set it. And
     // the same contract: only the default is refused, the event keeps bubbling to
     // the hosts — ContextMenu, the Inbox bars — that listen above the list.
     const ROW_SWALLOWED_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', ' ', 'Enter']);
@@ -3289,9 +3273,7 @@
     // How wide each split's pane may get, measured per owner because two splits on
     // one page do not have the same room: a split nested inside another may only
     // take what its own box has left. A layout that is not mounted has nothing to
-    // measure, and the loop carries on to the next owner either way. The viewport
-    // used to report a pane capacity here too, for the desktop shell's side panes;
-    // those went when the Devbook took the whole screen.
+    // measure, and the loop carries on to the next owner either way.
     function backlogReportPaneBounds() {
         for (const key of backlogPaneOwners.keys()) backlogReportPaneBound(key);
     }
@@ -3349,9 +3331,8 @@
     };
 
     // The keys a separator handles have their default refused here, at the keydown,
-    // and no others. The component used to refuse every key's default, Tab and
-    // Shift+Tab with them, which held the focus on the separator; a refusal bound to
-    // .NET state is a key late. The sets are the keys SplitPane.OnKeyDownAsync acts
+    // and no others: refusing Tab and Shift+Tab would hold the focus on the
+    // separator, and a refusal bound to .NET state is a key late. The sets are the keys SplitPane.OnKeyDownAsync acts
     // on, per axis: the arrows along it, and the page and end keys in both.
     const BACKLOG_PANE_KEYS = {
         horizontal: new Set(['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']),
@@ -3539,15 +3520,10 @@
     // The drawing libraries are large and are not needed until a diagram is on
     // screen, so they load on demand. Mermaid ships with the library, pinned, under
     // wwwroot/lib/mermaid/ (its README says which version and how to move it), so a
-    // diagram draws with no network. It used to come from a CDN at a floating
-    // major version, which drew nothing offline and changed under releases nobody
-    // made. A host that serves its own copy still sets
+    // diagram draws with no network and does not change under releases nobody
+    // made. A host that serves its own copy sets
     // window.backlogDiagramLibrarySources before components.js runs; the entries
     // there replace the ones below and are tried in order.
-    //
-    // Earlier versions listed a '/vendor/...' path first. No host has ever served
-    // that path, so every diagram cost a guaranteed 404 before the real source.
-    // There is one default now, and it is a file the library ships.
     //
     // Resolved against this script's own URL rather than the page's: a host with
     // a non-root <base href> would otherwise send the import somewhere else.
@@ -3810,10 +3786,8 @@
         return backlogMermaidPromise;
     }
 
-    // The message and nothing else. It used to end with "Source is available
-    // below.", which was true while a diagram carried a source disclosure; there is
-    // no disclosure now, and a fallback that points a reader at something that is
-    // not there is worse than one that just says what went wrong.
+    // The message and nothing else: a diagram carries no source disclosure, so
+    // the fallback points the reader at nothing that is not there.
     function backlogRenderDiagramError(element, message) {
         element.innerHTML = `<div class="diagram-view__fallback" role="note">${backlogEscapeHtml(message)}</div>`;
     }
@@ -7584,7 +7558,7 @@
         },
 
         // Reachability is left as it is: the new source's first tile to load
-        // reports it, so an offline note over the old source comes down then.
+        // reports it, so an offline note over the previous source comes down then.
         setTiles(id, url) {
             const starting = backlogTileMapStarts.get(id);
             if (starting) {

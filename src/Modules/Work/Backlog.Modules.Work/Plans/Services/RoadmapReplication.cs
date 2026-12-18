@@ -5,31 +5,15 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Modules.Work.Plans.Services;
 
 /// <summary>
-/// The published <see cref="IRoadmapReplication"/> port: the plan and the pace as
-/// two whole documents, last write wins on each one's own stamp (local ADR 0018).
-/// <para>
-/// It decides by stamp and nothing else. A later copy is written through the store
-/// that holds the document, verbatim; an equal one is an echo and an older one is
-/// refused, both writing nothing — the same rule the task merge keeps, and the one
-/// the replica applies to a push. Whether a copy reads as the document it claims to
-/// be is the store's question, because the store is what knows the shape.
-/// </para>
-/// <para>
-/// <b>Local changes, and the one writer that is not one.</b> <see cref="Changed"/>
-/// forwards the plan's own change notice and the pace file's, so a sync loop hears
-/// every save a person makes. A copy taken from the replica raises both too — the
-/// plan's so the roadmap redraws, the pace file's because the file raises it on
-/// every write — and those are silenced for this port's listeners alone, by an
-/// asynchronous-local depth counter: the arrangement <c>TaskChangeSignal</c> uses,
-/// for the same reason. A person saving on the UI thread while a pull applies is
-/// still heard.
-/// </para>
-/// <para>
-/// A singleton over singletons: the stores, the plan's change notice and the pace
-/// settings all live as long as the host, so the subscriptions below are never
-/// what keeps something alive past its time.
-/// </para>
+/// The published <see cref="IRoadmapReplication"/> port: the plan and the pace as two whole
+/// documents, last write wins on each one's own stamp; an equal stamp is an echo and an older
+/// one is refused, both writing nothing. Whether a copy reads as its document is the store's question.
 /// </summary>
+/// <remarks>
+/// Decision: local ADR 0018. <see cref="Changed"/> forwards local saves; the notices a replica copy
+/// raises are silenced for this port's listeners alone by an async-local depth counter, as
+/// <c>TaskChangeSignal</c> does.
+/// </remarks>
 internal sealed class RoadmapReplication : IRoadmapReplication
 {
     private readonly Dictionary<RoadmapReplicaDocument, IRoadmapReplicaStore> _stores;
@@ -106,17 +90,12 @@ internal sealed class RoadmapReplication : IRoadmapReplication
 
     /// <summary>
     /// The stamp decision and the write, for the plan inside the plan's gate.
-    /// <para>
-    /// A plan writer loads the whole plan, awaits — the keep-up writer gathers the backlog —
-    /// and saves the whole plan. A pull written in between would be saved over from the copy
-    /// it loaded first, and the next push would carry the loss back to the device the edit
-    /// came from: not last write wins between devices, but a remote edit that had already
-    /// arrived lost to a stale read. So the read, the decision and the write wait for the
-    /// writer to finish, and the stamp is compared with what it saved. No plan writer
-    /// reaches this port while it holds the gate — the keep-up writer awaits the catch-up
-    /// before it enters — so the wait cannot close a circle.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// Inside the gate so a pull never lands between a plan writer's load and save and is saved
+    /// over from a stale read. No plan writer reaches this port while holding the gate, so the
+    /// wait cannot close a circle.
+    /// </remarks>
     private async Task<ReplicaOutcome> WriteAsync(
         RoadmapReplicaDocument document,
         IRoadmapReplicaStore store,

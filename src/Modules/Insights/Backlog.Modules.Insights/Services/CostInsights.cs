@@ -8,18 +8,10 @@ namespace Backlog.Modules.Insights.Services;
 /// Turns the assistants' personal spend reports into the cost parts.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Every provider is asked, and any one being unavailable is survivable: a part
-/// renders whichever answered and says nothing about the ones that did not,
-/// because a total labelled as a total while silently missing some of its inputs
-/// is the worst thing the Insights view could show. Only when none can answer does a
-/// part go unavailable, and then it carries every reason.
-/// </para>
-/// <para>
-/// Nothing here takes a <see cref="Backlog.Modules.Insights.Abstractions.InsightsScope"/>.
-/// No provider reports spend per repository, so there is no narrowing to
-/// honour — see <see cref="ICostInsights"/>.
-/// </para>
+/// Every provider is asked; a part renders whichever answered and goes unavailable,
+/// with every reason, only when none did. Nothing here takes a
+/// <see cref="Backlog.Modules.Insights.Abstractions.InsightsScope"/>: no provider reports spend per repository.
+/// Rule: .devbook/domain/insights/requirements.md#requirement-each-providers-spend-stands-alone
 /// </remarks>
 public sealed class CostInsights(
     IClaudeSpendSource claude,
@@ -208,18 +200,9 @@ public sealed class CostInsights(
     /// cache key of its own.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Copilot is not asked. Its billing reports a month as one entry, so the first
-    /// nineteen days of last month are not something it can answer, and a whole month
-    /// set beside nineteen days would be a comparison of two different things.
-    /// </para>
-    /// <para>
-    /// Its own key rather than the month key with an earlier window, though the shape is
-    /// the same: the prefix says what the entry is for, and the month parts and this one
-    /// are cleared together by <see cref="Invalidate"/> either way. A provider failing
-    /// here is an answer with no report, exactly as in <see cref="DeriveAsync{T}"/>,
-    /// and that costs the comparison and nothing else.
-    /// </para>
+    /// Copilot is not asked: it reports a month as one entry. A provider failing here
+    /// costs the comparison and nothing else; <see cref="Invalidate"/> clears this key too.
+    /// Rule: .devbook/domain/insights/requirements.md#requirement-spend-is-compared-with-the-same-days-of-last-month
     /// </remarks>
     private Task<IReadOnlyList<SpendAnswer>> LastMonthAsync(
         (DateOnly From, DateOnly To) window,
@@ -319,17 +302,9 @@ public sealed class CostInsights(
     /// The month day by day, across the providers that answered.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A day up to today is what the providers reported for it, added up. A day after
-    /// today is the providers' average daily spend added up — the same average
-    /// <see cref="SpendProjections"/> projects the month-end from, so the last
-    /// cumulative bar lands on the sum of the cards' projections.
-    /// </para>
-    /// <para>
-    /// The adding goes through <see cref="InsightsMoney"/>, which refuses two
-    /// currencies; the refusal reaches the part as its reason, as it does for every
-    /// other cost figure that would otherwise have to pick one.
-    /// </para>
+    /// A day up to today is what the providers reported; a later day is their average
+    /// daily spend, the one <see cref="SpendProjections"/> uses, so the last bar lands on
+    /// the cards' projections. <see cref="InsightsMoney"/> refuses two currencies.
     /// </remarks>
     private SpendByDayInsight ByDay(
         IReadOnlyList<SpendAnswer> answers,
@@ -376,17 +351,9 @@ public sealed class CostInsights(
     /// report by the day added up.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The weeks are the productivity series' own — <see cref="WeekBuckets"/> over the
-    /// twelve weeks back from today — so the brief's Cost block counts back from the same
-    /// last bucket as its other blocks.
-    /// </para>
-    /// <para>
-    /// Copilot is left out: it reports a month as one entry, which has no week. When it is
-    /// the only provider that answered there is nothing to draw, and the refusal is that
-    /// reason. Two currencies refuse through <see cref="InsightsMoney"/>, as everywhere
-    /// else here; <see cref="DeriveAsync{T}"/> turns either refusal into the part's reason.
-    /// </para>
+    /// The weeks are <see cref="WeekBuckets"/>', as the productivity series uses. Copilot,
+    /// which reports whole months, is left out; with it alone, or two currencies, the
+    /// part's reason is the refusal. Rule: .devbook/domain/insights/context.md#runtime
     /// </remarks>
     private SpendByWeekInsight ByWeek(
         IReadOnlyList<SpendAnswer> answers,

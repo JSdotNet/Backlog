@@ -4,28 +4,13 @@ namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
 /// Sends one GraphQL operation through an <see cref="IGitHubTransport"/> and reads
-/// the answer the way GraphQL means it.
-/// <para>
-/// A helper over the transport rather than a third transport, because GraphQL is
-/// one more POST to one more path and both transports already carry that: the token
-/// transport posts the body, and <c>gh api graphql --input -</c> is the CLI's own
-/// GraphQL route. What is different is the answer. GraphQL reports most refusals as
-/// a 200 with an <c>errors</c> array beside a <c>data</c> that may be partly
-/// filled, and a caller that only watched the status would read a refused merge as
-/// one that worked. So the errors are checked here, once, and become the same
-/// <see cref="GitHubException"/> every REST refusal already is.
-/// </para>
-/// <para>
-/// <b>The path names the repository</b> — <c>graphql#owner/name</c> — for routing
-/// only. <c>graphql</c> alone is one endpoint for every repository and so names
-/// nobody, and a call that names nobody goes out as this machine's default identity:
-/// in a workspace where the repository is bound to another account, that is the
-/// wrong person merging. <see cref="GitHubSettings.AccountForPath"/> reads the hint;
-/// both transports strip it through <see cref="ResourceOf"/>, so it is never sent.
-/// A fragment, because a fragment is by definition the part of an address a server
-/// never sees.
-/// </para>
+/// the answer the way GraphQL means it: a 200 with an <c>errors</c> array becomes the
+/// same <see cref="GitHubException"/> a REST refusal is, so a refused merge never reads
+/// as one that worked. The path <c>graphql#owner/name</c> names the repository in a
+/// fragment for <see cref="GitHubSettings.AccountForPath"/>; both transports strip it
+/// through <see cref="ResourceOf"/>, so it is never sent.
 /// </summary>
+/// <remarks>Decision: local ADR 0031 §1</remarks>
 internal static class GitHubGraphQl
 {
     /// <summary>The GraphQL resource, relative to the API root on github.com.</summary>
@@ -80,12 +65,8 @@ internal static class GitHubGraphQl
 
     /// <summary>
     /// Posts <paramref name="query"/> with <paramref name="variables"/> and returns
-    /// the <c>data</c> object.
-    /// <para>
-    /// Values always travel as variables. A repository name or a node id spliced
-    /// into the query text is an injection waiting for an unusual name, and a query
-    /// that is a constant is one GitHub can parse the same way every time.
-    /// </para>
+    /// the <c>data</c> object. Values always travel as variables, never spliced into
+    /// the query text, which would invite injection by an unusual name.
     /// </summary>
     /// <param name="tolerate">
     /// Given the <c>errors</c> entries and the <c>data</c> beside them, whether this

@@ -1,15 +1,10 @@
 namespace Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// A merged pull request as it is remembered across a restart: a settled fact
-/// (glossary), which cannot change again (local ADR 0042 §3). Where it went and when,
-/// what a reader draws it with, and what the pane finds its task and session by — the
-/// head branch and the issues it closed.
-/// <para>
-/// Deliberately without checks, reviews, auto-merge, mergeability or how far it is
-/// behind: those belong to an open pull request, and a stale one kept across a restart
-/// would offer a merge GitHub no longer allows.
-/// </para>
+/// A merged pull request as it is remembered across a restart, a settled fact (local ADR 0042 §3):
+/// where it went and when, what a reader draws it with, and the head branch and closing issues
+/// its task and session are found by. It carries no checks, reviews or mergeability: a stale one
+/// would offer a merge GitHub would now refuse.
 /// </summary>
 /// <param name="BaseRefName">The branch it merged into, or null where the read did not
 /// say.</param>

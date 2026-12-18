@@ -4,44 +4,14 @@ using Backlog.Modules.Inbox.DomainModels;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// The Relation Finder domain service: what one item already has to do with the
-/// rest of the backlog — other Inbox items that look like the same capture, and
-/// tasks that already carry it — each with the reason, in words.
-/// <para>
-/// Beside <see cref="InboxClassifier"/> and <see cref="DependencyProposal"/>, and
-/// like them only ever an answer: nothing here acts on a relation, and nothing
-/// is stored. Deterministic and pure, so the reason on screen is the whole
-/// reason.
-/// </para>
-/// <para>
-/// An <b>item</b> relates, strongest reason first, when it has —
-/// </para>
-/// <list type="number">
-/// <item><b>the same source link</b> (<see cref="InboxUrl.Key"/>): "Same link";</item>
-/// <item><b>a near-identical title</b> (<see cref="TitleSimilarity"/>): "Nearly
-/// the same title";</item>
-/// <item><b>the same site</b> (<see cref="InboxUrl.Site"/> — on GitHub and
-/// GitLab, the same repository): "Same site".</item>
-/// </list>
-/// <para>
-/// A near-identical title outranks a shared site: two issues in one repository
-/// are neighbours, while the same words captured twice are the same thought.
-/// </para>
-/// <para>
-/// A <b>task</b> relates, strongest first, when it —
-/// </para>
-/// <list type="number">
-/// <item><b>was made from this item</b>: it carries the item's id as its source
-/// or as its import id (<c>&lt;guid&gt;</c> or <c>&lt;guid&gt;/&lt;repo&gt;</c>),
-/// or the item's own routing names it: "Routed from this item";</item>
-/// <item><b>has the same source link</b>: "Same link";</item>
-/// <item><b>was filed as an issue the item's text names</b>
-/// (<see cref="IssueMention"/>): "Links issue owner/name#12".</item>
-/// </list>
-/// <para>
-/// One relation per item or task, its strongest reason; the item itself is never
-/// among them. Within a reason, the order they were handed in.
-/// </para>
+/// What one item already has to do with the rest of the backlog, each with its reason in words
+/// (.devbook/domain/inbox/features.md#related-items-and-tasks); deterministic, pure, and only ever an answer.
+/// An <b>item</b> relates, strongest first, by the same source link (<see cref="InboxUrl.Key"/>, "Same link"), a
+/// near-identical title (<see cref="TitleSimilarity"/>, "Nearly the same title"), or the same site
+/// (<see cref="InboxUrl.Site"/>, "Same site"). A <b>task</b> relates when it was made from this item — its source,
+/// its import id (<c>&lt;guid&gt;</c> or <c>&lt;guid&gt;/&lt;repo&gt;</c>) or the item's routing names it, "Routed from this
+/// item" — has the same source link, or was filed as an issue the text names (<see cref="IssueMention"/>).
+/// One relation per item or task, its strongest reason; never the item itself; within a reason, the order handed in.
 /// </summary>
 internal static class RelationFinder
 {

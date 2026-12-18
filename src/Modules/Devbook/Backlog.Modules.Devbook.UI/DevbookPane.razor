@@ -28,10 +28,7 @@
        row of height. *@
 
     @* The section strip is the shared Tabs component wearing this pane's
-       classes. It used to be a hand-rolled row of role="tab" buttons: correct
-       roles, but every one of them its own tab stop and no arrow-key movement,
-       which is the half of a tablist the component brings. The panels sit inside
-       the body next to the menu, so the strip is rendered bare. *@
+       classes, rendered bare: the panels sit inside the body next to the menu. *@
     <Tabs Bare="true"
           ListElement="nav"
           ListCssClass="devbook-stack__nav"
@@ -46,8 +43,7 @@
        because it qualifies all five of them at once — the same reason the update
        control outlives the section it was pressed on. *@
     <ListLeading>
-        @* The pane's title, only where it has something to qualify (local ADR 0027
-           §4): which devbook this is once there can be two. A pane reading one
+        @* The pane's title, only where it has something to qualify (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): which devbook this is once there can be two. A pane reading one
            repository with no Brain beside it keeps the strip it always had. On the
            strip rather than a row above it, for the reason the repository line was
            dropped — a row of height for one word. *@
@@ -267,7 +263,7 @@
             </AppButton>
         }
         @* The mode's control right of the tab strip, last so it sits at the far
-           right — the Brain's All / Work / Personal lens (local ADR 0076 §1). It
+           right — the Brain's All / Work / Personal lens (.devbook/domain/brain/features.md#life-lens). It
            narrows every tab and the search, so it is offered only on a Brain the
            pane can read. *@
         @if (BrainMode && _brainRoot is not null && _brainUnavailable is null)
@@ -508,7 +504,7 @@
     private string? _checkedRepositoryAlias;
 
     /// <summary>The repository scope to read knowledge for. Empty or null is the
-    /// Brain (local ADR 0027 §4) — both "the Brain is the anchor" and "nothing is
+    /// Brain (<c>.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane</c>) — both "the Brain is the anchor" and "nothing is
     /// pressed" arrive as the empty string — in a host that composes one; in a host
     /// that composes no Brain it is no scope, and the pane has nothing to read.</summary>
     [Parameter]
@@ -578,11 +574,11 @@
     private IReadOnlySet<string> _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>The Brain tabs a divider comes before: the first collection after
-    /// the areas (local ADR 0076 §3).</summary>
+    /// the areas (<c>.devbook/domain/brain/features.md#collections</c>).</summary>
     private IReadOnlySet<string> _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>The Brain's tabs by key, as the source listed them, so a tab the
-    /// mode draws whole — the Books shelf — is handed to it (local ADR 0076 §6).</summary>
+    /// mode draws whole — the Books shelf — is handed to it (<c>.devbook/domain/brain/features.md#books</c>).</summary>
     private IReadOnlyDictionary<string, DevbookTab> _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
 
     /// <summary>Whether the mode draws the tab on screen whole, with no chapter
@@ -632,24 +628,9 @@
     /// copies. The tabs are the folders the mode's source lists, in its order,
     /// keyed <see cref="DevbookMenu.PersonalTabKey"/> so that a Brain folder
     /// called <c>domain</c> meets none of the repository's own special cases.
-    /// <para>
-    /// The tabs are read here, because this render draws them. The conflict
-    /// copies are not: finding them walks the whole Brain, usually inside
-    /// OneDrive, and the menu has no reason to wait for it. The walk goes to the
-    /// pool and its answer arrives as a render of its own. A Brain re-read in
-    /// place keeps the copies it last found on screen until the new walk lands; a
-    /// Brain in another folder, or none, drops them at once.
-    /// </para>
-    /// <para>
-    /// The tabs are read on the pool too, and awaited: resolving the folder and
-    /// reading <c>CONVENTIONS.md</c> are disk reads, inside OneDrive more often
-    /// than not, and a press of the switch that waits on them on the renderer's
-    /// thread is a press that does not repaint (interaction-guidelines.md
-    /// #press-feedback). While they are out the pane says it is reading rather
-    /// than that the Brain cannot be read — see <see cref="RenderBrainSection"/>.
-    /// A read overtaken by a later one lands nothing, and says so: it returns
-    /// false, so a caller does not reload the menu over the areas from before it.
-    /// </para>
+    /// Tabs are read on the pool and awaited; the conflict walk runs on the pool
+    /// unawaited and lands as its own render. Returns false when a later read
+    /// overtook this one, so the caller does not reload the menu.
     /// </summary>
     private async Task<bool> ReadBrainAsync()
     {
@@ -913,14 +894,8 @@
 
     /// <summary>
     /// Raised with a request's <see cref="DevbookOpenRequest.Sequence"/> once the
-    /// pane has taken it, so whoever holds the request can drop it.
-    /// <para>
-    /// The pane remembers which request it followed only for as long as it is
-    /// mounted. A holder that kept handing the same request on would have it
-    /// followed again by the next pane it mounts — hiding the Devbook pane and
-    /// showing it again jumped back to the task's chapter. A request is a press,
-    /// and a press is followed once; the holder is told when, and forgets it.
-    /// </para>
+    /// pane has taken it, so whoever holds the request can drop it: the pane remembers
+    /// only while mounted, and a request is a press, followed once.
     /// </summary>
     [Parameter]
     public EventCallback<long> OnOpenReferenceFollowed { get; set; }
@@ -1237,32 +1212,11 @@
             : null;
 
     /// <summary>
-    /// A folder, a repository or the snapshot cache moved under the pane. Both
-    /// halves of what is on screen are read from settings that just changed —
-    /// which sections there are, and what the menu lists inside the one being
-    /// read — and neither the alias nor the visible-section fingerprint has moved,
-    /// so <see cref="RefreshMenuAsync"/> would skip it. <see cref="ReloadMenuAsync"/>
-    /// is what forgets that guard; the render it ends in re-reads the scope, which
-    /// is why the section strip needs nothing of its own here.
-    /// <para>
-    /// The whole body sits inside <c>InvokeAsync</c>, not just the re-render. Most
-    /// of what raises this arrives on the renderer's dispatcher, but a pull
-    /// announces itself from <c>DevbookUpdateService.PullAsync</c>, which resumes
-    /// on a threadpool continuation — and the reload writes <c>_menuTree</c>,
-    /// <c>_expandedMenuNodes</c> and <c>_selectedChapterPaths</c>, which the render
-    /// path reads and indexes into. Every other caller of
-    /// <see cref="ReloadMenuAsync"/> was already on the dispatcher, so this is the
-    /// one entry that has to say so.
-    /// </para>
-    /// <para>
-    /// The version answer goes with the folder it was asked about. Keeping it
-    /// would leave the pane reporting this clone three commits behind on the
-    /// strength of a check run against the directory that just stopped being the
-    /// one on screen — the staleness <see cref="ForgetUpdateStateOnScopeChange"/>
-    /// exists to prevent, arriving by the one route that never changes the alias.
-    /// A pull is the single case that gets here holding a fresh answer, and it
-    /// assigns that answer after this has run, so forgetting costs it nothing.
-    /// </para>
+    /// A folder, a repository or the snapshot cache moved under the pane:
+    /// <see cref="ReloadMenuAsync"/>, since <see cref="RefreshMenuAsync"/>'s guard
+    /// would skip it. Wholly inside <c>InvokeAsync</c> because a pull raises it off
+    /// the dispatcher. The version answer is forgotten with the folder it was about,
+    /// as <see cref="ForgetUpdateStateOnScopeChange"/> does on a scope change.
     /// </summary>
     private async void OnDevbookChanged() =>
         await InvokeAsync(async () =>
@@ -1341,16 +1295,9 @@
 
     /// <summary>
     /// Takes a new <see cref="OpenReference"/> as the reference the pane follows
-    /// next.
-    /// <para>
-    /// Parked as the pending chapter rather than selected here, because this runs
-    /// before the menu is refreshed for the parameters that came with it: the
-    /// request may name a chapter of a repository the pane is only now switching
-    /// to, and the containment check would ask the previous repository's menu. The
-    /// refresh follows a pending chapter when its load lands; the caller follows it
-    /// when no load was needed. The atlas and the search close, for the reason they
-    /// close when a chapter is followed out of them — the reader asked to read it.
-    /// </para>
+    /// next. Parked as the pending chapter, not selected: this runs before the menu
+    /// is refreshed, and the request may name a repository the pane is only now
+    /// switching to. The atlas and the search close.
     /// </summary>
     private void TakeOpenRequest()
     {
@@ -1383,17 +1330,9 @@
     /// <summary>
     /// The heading a followed reference named, brought into view once the chapter
     /// it is in is on screen — a chapter followed out of the atlas, a Brain note's
-    /// chip or an entry's reference all end here, so all of them land on it.
-    /// <para>
-    /// Here rather than in each panel, because every panel draws its chapter
-    /// through the same markdown view and none of them was told the heading: only a
-    /// scenario page was, for its parts, and an arc42 or design chapter opened at a
-    /// heading opened at its top. Asked once per request, so the reader scrolling
-    /// away is not pulled back by the next render, and only while the reading is on
-    /// screen — not under the pane's own atlas or search, nor before the menu that
-    /// decides the chapter has loaded. The script waits for the body to be read and
-    /// leaves a scenario part the page has already marked to that page.
-    /// </para>
+    /// chip or an entry's reference all end here. Asked once per request, so a reader
+    /// scrolling away is not pulled back, and only while the reading is on screen,
+    /// not under the atlas or search nor before the menu has loaded.
     /// </summary>
     private (string Anchor, string? Path)? HeadingToReveal()
     {
@@ -1442,16 +1381,9 @@
     private int _revealedFocusSequence;
 
     /// <summary>
-    /// The sections this scope shows, asked of the scope once per render.
-    /// <para>
-    /// The scope answers from settings — a lookup, a normalisation, a set and a
-    /// list — and this pane asks on the way to nearly everything: which section is
-    /// active, which chapter is selected, and through those, the class and the
-    /// selected state of every row in the menu, twice. That was a few hundred
-    /// identical answers per render. It is dropped after each render and on every
-    /// parameter set and folder change, which are the only moments the settings
-    /// behind it can have moved.
-    /// </para>
+    /// The sections this scope shows, asked of the scope once per render: every menu
+    /// row asks it. Dropped after each render and on every parameter set and folder
+    /// change, the only moments the settings behind it can move.
     /// </summary>
     private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : WithQuality(Scope.VisibleAreas(RepositoryAlias));
 
@@ -1529,24 +1461,9 @@
 
     /// <summary>
     /// The row that opens a whole devbook folder at once, above the chapters —
-    /// or nothing, for an area whose panel has no such reading.
-    /// <para>
-    /// Only the document-shaped folders, <c>.design</c> and <c>.ai</c>. Their
-    /// panel draws every file of the folder stacked, each subject's status beside
-    /// its own heading, and that is the reading such a folder is opened as a
-    /// folder for; the other areas draw one chapter, and a row promising a folder
-    /// view they do not have would go nowhere. The Domain
-    /// panel draws a folder whole too, but the folder it draws is a bounded
-    /// context — a row the tree already has.
-    /// </para>
-    /// <para>
-    /// It is the area root wearing a name that says what it opens. Carrying the
-    /// root's own path is the whole point: the path a reader selects is then a
-    /// real node of the tree, which is what stops
-    /// <see cref="EnsureSelectedChapter"/> replacing it with a chapter on the next
-    /// menu load. Its children are dropped so the row is a destination rather than
-    /// a second copy of the list below it.
-    /// </para>
+    /// or nothing, for an area whose panel has no such reading (only <c>.design</c>
+    /// and <c>.ai</c> draw a folder stacked). It is the area root, childless, so its
+    /// path is a real tree node that <see cref="EnsureSelectedChapter"/> keeps.
     /// </summary>
     private static DevbookMenuNode? AreaOverviewRow(DevbookMenuNode? root) =>
         root is { Available: true, AreaKey: "design" or "ai" } ? root with { Label = "All documents", Children = [] } : null;
@@ -1557,16 +1474,8 @@
         AreaOverviewRow(RootOf(node.AreaKey)) is { } overview
         && string.Equals(overview.Path, node.Path, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Whether the menu offers to open this scope's folder in an editor.
-    /// <para>
-    /// A branch snapshot says no. The folder behind it is an app-managed cache
-    /// the next fetch replaces wholesale, so opening it in an editor would be an
-    /// invitation to type into something that quietly disappears. A null
-    /// repository reads as yes so a fake that resolved a plain folder for an
-    /// unknown alias still gets the offer.
-    /// </para>
-    /// </summary>
+    /// <summary>Why the source field refused what was typed or could not load it; null when
+    /// it did neither.</summary>
     private string? _sourceError;
 
     /// <summary>What has been typed in the source field since it last committed,
@@ -1589,24 +1498,12 @@
     private void SetSourceQuery(string? text) => _sourceQuery = text;
 
     /// <summary>
-    /// A source was picked from the list or typed and entered.
-    /// <para>
-    /// Typed text naming no branch the pane knows of fetches the list first, when
-    /// it has not been fetched, and asks again — so a branch can be typed without
-    /// loading the list by hand, and is still checked against what GitHub says the
-    /// repository has. Text that still names nothing is refused, which puts the
-    /// field back to the source being read, and the reason goes beside it.
-    /// </para>
-    /// <para>
-    /// Only a pick or Enter goes that far. Leaving the field switches to what the
-    /// text already names and otherwise quietly puts the field back, and a blank
-    /// field is put back whichever way it was committed.
-    /// </para>
-    /// <para>
-    /// The load entry is refused too, once it has done its work: it is a request,
-    /// and the field should go on showing the source rather than the request.
-    /// </para>
+    /// A source was picked from the list or typed and entered. A refused commit puts
+    /// the field back to the source being read; the load entry is refused once it
+    /// has done its work, since it is a request and not a source.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-typed-branch-is-checked-before-it-is-refused,
+    /// .devbook/domain/devbook/requirements.md#requirement-leaving-the-field-mid-search-switches-nothing</remarks>
     private async Task CommitDevbookSourceAsync(ComboboxCommit commit)
     {
         _sourceQuery = null;
@@ -1685,21 +1582,11 @@
 
     /// <summary>
     /// The reader picked a source — or asked for the branch list, which is the
-    /// one entry that is a request rather than a source.
-    /// <para>
-    /// Nothing reloads the panels here. Writing the choice raises the settings
-    /// store's change event, which the folder source republishes, and every open
-    /// panel already reloads on that — the same path a folder being re-pointed
-    /// in Settings has always taken.
-    /// </para>
-    /// <para>
-    /// Nor does it announce the switch in a row of its own: a sentence under the
-    /// strip took a line of the pane for an information message. The source
-    /// field's tooltip says what is being read instead — the selection's own
-    /// summary, the same sentence the settings screen keeps under its copy of the
-    /// control, so the two surfaces cannot describe one source two ways.
-    /// </para>
+    /// one entry that is a request rather than a source. Nothing reloads the panels
+    /// here: writing the choice raises the settings store's change event, which every
+    /// open panel reloads on.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-switching-says-what-is-read</remarks>
     private async Task ChangeDevbookSourceAsync(string? value)
     {
         _sourceError = null;
@@ -2022,7 +1909,9 @@
     };
 
     /// <summary>The Brain is always a folder on this machine, so it always offers
-    /// the editor; a repository does unless its devbook is a branch snapshot.</summary>
+    /// the editor; a repository does unless its devbook is a branch snapshot, and
+    /// one that is not found reads as yes.</summary>
+    /// <remarks>Decision: local ADR 0008</remarks>
     private bool CanOpenActiveFolder => BrainMode
         ? PersonalSource is not null
         : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
@@ -2098,24 +1987,6 @@
         }
     }
 
-    /// <summary>
-    /// Opens the chapter a knowledge reference names, wherever in the pane it
-    /// lives.
-    /// <para>
-    /// A panel renders the reference and this pane holds the selection, so this is
-    /// the other half of following one. It is the same move a menu click makes —
-    /// the section, the chapter, and the folders opened down to it — because
-    /// arriving from a reference and arriving from the menu should leave the reader
-    /// in the same place, with the menu showing where they are.
-    /// </para>
-    /// <para>
-    /// A target the menu has never heard of is not followed. A reference is prose:
-    /// it can name a chapter that was renamed, or one in a section this repository
-    /// has turned off, and the menu tree is the only thing that knows. Selecting a
-    /// path with nothing behind it would empty the panel, which reads as the
-    /// reference having broken the pane rather than as the reference being stale.
-    /// </para>
-    /// </summary>
     /// <summary>The scopes the atlas offers: whichever sections this repository
     /// has turned on, and all of them together. Built from the same list the
     /// section strip is built from, so a folder switched off disappears from both
@@ -2388,29 +2259,10 @@
     /// <summary>
     /// A bounded context of <c>.domain</c>, which the panel can show whole — its
     /// documents stacked under the context's own name and status, with the row of
-    /// contexts above them — rather than one chapter at a time.
-    /// <para>
-    /// This is what makes that row reachable at all. The panel draws it when no
-    /// chapter is open, and until now nothing here could produce that state:
-    /// <see cref="EnsureSelectedChapter"/> assigns a chapter as soon as the menu
-    /// loads and every route through this pane only ever assigns another one. So
-    /// the context list — the names, the order and the statuses the knowledge
-    /// database answers with, and the drift check local ADR 0004 pairs with it —
-    /// was on screen only on the standalone Domain page.
-    /// </para>
-    /// <para>
-    /// A folder is already a row carrying its own path, so selecting the thing the
-    /// row names needs no new control and no state beside the selection: the path
-    /// is in the tree, which is what keeps <see cref="EnsureSelectedChapter"/> from
-    /// replacing it on the next menu reload.
-    /// </para>
-    /// <para>
-    /// Direct children of <c>.domain</c> only, and only where the folder is not
-    /// already a chapter: a directory holding an <c>index.md</c> reports that file
-    /// as its path and is opened as the chapter it is. Nothing deeper is offered
-    /// because the panel has no view of a sub-folder, and no other area is,
-    /// because a bounded context is the only folder any panel draws whole.
-    /// </para>
+    /// contexts above them — rather than one chapter at a time. The folder row's path
+    /// is the selection, which <see cref="EnsureSelectedChapter"/> keeps since it is in
+    /// the tree. Direct children of <c>.domain</c> only, and not a folder whose
+    /// <c>index.md</c> makes it a chapter.
     /// </summary>
     private static bool IsContextOverviewNode(DevbookMenuNode node) =>
         node.Kind == DevbookMenuNodeKind.Folder
@@ -2788,7 +2640,7 @@
         await scenarios;
     }
 
-    /// <summary>Drops the menu load still out, if any: its answer no longer lands
+    /// <summary>Drops the menu load still out, if any: its answer does not land
     /// and its walk stops.</summary>
     private void CancelMenuLoad()
     {
@@ -2892,14 +2744,8 @@
 
         return section switch
         {
-            @* Every section takes the same callback. Two of them used to, and the
-               difference was not a decision anybody made about Design, Technology
-               or Instructions — it was that those three grew a reference control
-               after this switch was written. A reader who can follow a reference
-               out of a domain chapter and not out of the design chapter beside it
-               is being told the two kinds of chapter are different things, and they
-               are not: the target is a repository path either way and the selection
-               this pane holds is the same selection. *@
+            @* Every section takes the same callback: the target is a repository
+               path either way and the selection this pane holds is the same. *@
             "design" => @<DesignDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("design", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "ai" => @<AiDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("ai", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter" />,

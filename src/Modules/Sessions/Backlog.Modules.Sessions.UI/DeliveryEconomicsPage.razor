@@ -212,7 +212,7 @@
                 else
                 {
                     @* Two reasons for no share, told apart: nothing priced the phase, or
-                       it was priced but the latest run no longer carries it, so it is not
+                       it was priced but the latest run does not carry it, so it is not
                        part of the flow's phase costs now. *@
                     var reason = phase.Median is null ? NotPricedReason : DroppedReason;
 

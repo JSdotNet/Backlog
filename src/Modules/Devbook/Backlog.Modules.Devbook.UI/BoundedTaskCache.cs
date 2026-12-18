@@ -70,13 +70,9 @@ internal sealed class BoundedTaskCache<T>(int capacity)
     }
 
     /// <summary>
-    /// Runs the read into its placeholder. A read that fails is dropped when
-    /// it fails, not when somebody next asks: every waiter may have left
-    /// already, and the next ask must not be handed the old failure. So the
-    /// entry goes before the failure is set, never after — a continuation on
-    /// the placeholder would run a thread-pool hop later, because the
-    /// placeholder runs its continuations asynchronously, and an ask in that
-    /// hop found the failure still cached.
+    /// Runs the read into its placeholder. A failed read's entry is dropped before the
+    /// failure is set, never after: the placeholder runs continuations asynchronously, so
+    /// an ask in that hop would otherwise be handed the stale failure.
     /// </summary>
     private async Task RunAsync(string key, TaskCompletionSource<T> placeholder, Func<Task<T>> read)
     {

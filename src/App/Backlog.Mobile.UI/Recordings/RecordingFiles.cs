@@ -11,15 +11,10 @@ public sealed record RecordingFile(Guid NoteId, Guid AttachmentId, int Part, str
 /// <summary>
 /// Where a meeting recording is written while it runs: <c>notes/recordings/</c> beside the
 /// database, one file a part, named so a file a killed app left behind still says which note
-/// it belongs to (<c>.devbook/arc42/06-runtime-view.md#meeting-recording</c>). A file leaves the
-/// folder when it is attached, into the talk notes' outbox folder.
+/// it belongs to: <c>&lt;noteId:N&gt;_&lt;attachmentId:N&gt;.aac</c>, a later part <c>…_p2.aac</c>,
+/// <c>.m4a</c> where the host records MPEG-4. A file leaves once its note names it.
 /// </summary>
-/// <remarks>
-/// A part is named <c>&lt;noteId:N&gt;_&lt;attachmentId:N&gt;.aac</c>, and a later one
-/// <c>…_p2.aac</c>; <c>.m4a</c> where the host records MPEG-4. A part is copied into the outbox
-/// and deleted from here only once its note names it, so a failure or a kill on the way leaves
-/// it here for <see cref="RecordingRecovery"/>.
-/// </remarks>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#meeting-recording</remarks>
 public sealed class RecordingFiles
 {
     private const string PartMarker = "_p";

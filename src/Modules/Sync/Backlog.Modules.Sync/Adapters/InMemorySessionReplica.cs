@@ -7,34 +7,12 @@ using Backlog.Modules.Sync.Ports;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// In-memory stand-in that the Cosmos-backed session replica replaces — the same
-/// status as <see cref="InMemoryTaskReplica"/> beside it, and no more permanent.
-/// Everything is lost on restart, which for the session replica means a device
-/// pulls the owner's session history again from the beginning.
-/// <para>
-/// It is what makes the sync service runnable with no emulator: a bare
-/// <c>dotnet run</c> and every endpoint test get this, because the Cosmos
-/// registration no-ops when there is no connection string and leaves the
-/// <c>TryAdd</c> here standing.
-/// </para>
-/// <para>
-/// Keyed by <see cref="OwnerId"/> at the outer level, and that nesting is doing
-/// real work rather than organising a dictionary: a record belonging to another
-/// owner is unreachable by construction here instead of by a predicate somebody
-/// could forget to write. The cross-owner tests .devbook/arc42/adr/0005 §Consequences
-/// asks for are only worth running against a store that could not have leaked in
-/// the first place — otherwise they assert that one <c>Where</c> clause exists.
-/// </para>
-/// <para>
-/// The change feed is a sequence number per owner, standing in for Cosmos's
-/// <c>_ts</c>: monotonic, assigned on write, and the only ordering either
-/// adapter promises. The continuation is that number as text, opaque to
-/// everything above — the pull handler wraps whatever it gets from here in a
-/// signed cursor through <c>ISyncCursorCodec</c>, so a cursor minted against
-/// this adapter is checked by the same code that checks one minted against
-/// Cosmos and the security tests exercise the real codec either way.
-/// </para>
+/// In-memory stand-in for the Cosmos-backed session replica, for a bare <c>dotnet run</c> and
+/// the endpoint tests with no emulator. Everything is lost on restart, so a device then pulls
+/// the owner's session history again from the beginning. A per-owner sequence number stands in
+/// for Cosmos's <c>_ts</c>, and the continuation is that number as text.
 /// </summary>
+/// <remarks>Decision: local ADR 0005 §Session records</remarks>
 public sealed class InMemorySessionReplica : ISessionReplica
 {
     private readonly ConcurrentDictionary<OwnerId, OwnerPartition> _byOwner = new();

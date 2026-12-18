@@ -128,16 +128,11 @@ public static class FactoryGates
 }
 
 /// <summary>
-/// A repository's factory configuration as the Factory map reads and edits it (local ADR 0081
-/// §2): the shared start and the lanes, each lane's steps in the order a run follows its forward
-/// edges, and every edit as the next configuration's JSON text.
-/// <para>
-/// It never decides validity: a configuration it writes is saved through
-/// <c>IFactoryConfigurations</c>, whose checker answers every refusal. It only keeps each edit
-/// inside the contract's shape where it can — every outcome keeps an edge, a gate goes in
-/// between two steps by rewiring the edge between them — and says what it can see is missing,
-/// such as a lane that takes no kind yet, which the checker reports only as <c>shape</c>.
-/// </para>
+/// A repository's factory configuration as the Factory map reads and edits it (local ADR 0081 §2):
+/// the shared start and the lanes, each lane's steps in forward-edge order, and every edit as the
+/// next configuration's JSON text. It never decides validity — the checker behind
+/// <c>IFactoryConfigurations</c> does — but keeps each edit inside the contract's shape where it
+/// can, and says what it can see is missing, such as a lane that takes no kind yet.
 /// </summary>
 public sealed partial class FactoryMap
 {

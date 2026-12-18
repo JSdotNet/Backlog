@@ -71,11 +71,7 @@ public sealed record NeedsYouItem(NeedsYouRule Rule, string Title, string Detail
 /// The Needs-you items for one scope, in rule order, and the sources that could not be
 /// read for them.
 /// </summary>
-/// <remarks>
-/// A source that is unavailable is skipped, never an error: its rule raises nothing and
-/// its reason is in <see cref="Skipped"/>, so an empty list over a skipped source can say
-/// it is a floor rather than an all-clear.
-/// </remarks>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-an-empty-list-says-nothing-needs-you</remarks>
 /// <param name="Items">What needs the person, rule by rule.</param>
 /// <param name="Skipped">Why each source that could not be read, or not read whole, was
 /// skipped or is a floor, in rule order. Empty when every source answered in full.</param>

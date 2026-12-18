@@ -9,7 +9,6 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 public interface ISyncAttachmentDownloads
 {
     /// <summary>The bytes of <paramref name="attachmentId"/>, or the transport's failure —
-    /// <see cref="ErrorType.NotFound"/> when the store no longer holds it, or never did for this
-    /// owner.</summary>
+    /// <see cref="ErrorType.NotFound"/> when the store holds no such file for this owner.</summary>
     Task<Result<byte[]>> FetchAsync(Guid attachmentId, CancellationToken cancellationToken = default);
 }

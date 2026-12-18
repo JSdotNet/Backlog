@@ -11,15 +11,10 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
 /// Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6) for the herdr mods'
-/// grant (<c>herdr:mods</c>, local ADR 0058 §4): <c>get_agent_limits</c> reads the budget
-/// beside today's spend, the kill switch and the paused repositories — what the top bar's
-/// meter draws — and <c>set_kill_switch</c> and <c>resume_repository</c> are the person's two
-/// acts on them. No dispatcher tool sets either: a dispatcher reads them in its
-/// <c>check_in</c> answer and is refused a claim they hold.
-/// <para>
-/// Its own group (<see cref="SessionsMcpTools.AgentLimits"/>) behind <c>session-requests</c>,
-/// the key that gates dispatching: with it off nothing is dispatched to hold back.
-/// </para>
+/// grant (<c>herdr:mods</c>, local ADR 0058 §4): <c>get_agent_limits</c> reads the budget,
+/// today's spend, the kill switch and the paused repositories; <c>set_kill_switch</c> and
+/// <c>resume_repository</c> are the person's acts. No dispatcher tool sets either.
+/// Its own group (<see cref="SessionsMcpTools.AgentLimits"/>) behind <c>session-requests</c>.
 /// </summary>
 /// <param name="store">What the person set.</param>
 /// <param name="reader">The limits as they stand.</param>

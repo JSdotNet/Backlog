@@ -85,16 +85,11 @@ public sealed class CloudSyncClient(HttpClient http)
     /// The bytes of one of this owner's attachments — a screenshot a notification opens with
     /// (local ADR 0039 §7) — fetched with the device's own credential, or null when the service
     /// does not hold it, refuses, cannot be reached, or sends more than
-    /// <paramref name="maxBytes"/>. A null is the picture's name shown in its place, never an
-    /// error on the page.
-    /// <para>
-    /// The body is read only after its headers, and never past <paramref name="maxBytes"/>: one
-    /// whose length says more is refused before a byte of it is read, and one that does not say
-    /// is cut off once it passes. The client's timeout does not reach a body read after the
-    /// headers, so it is applied to the whole fetch here; running out of it answers null, and
-    /// only <paramref name="ct"/> itself throws.
-    /// </para>
+    /// <paramref name="maxBytes"/>, read or declared. Running out of time answers null; only
+    /// <paramref name="ct"/> itself throws.
     /// </summary>
+    /// <remarks>The client's timeout does not reach a body read after the headers, so it is
+    /// applied to the whole fetch here.</remarks>
     public async Task<byte[]?> GetAttachmentAsync(Guid id, long maxBytes, CancellationToken ct = default)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -155,7 +150,7 @@ public sealed class CloudSyncClient(HttpClient http)
     /// <summary>One page of the owner's task feed from <paramref name="since"/>,
     /// or from the beginning when it is null — or <see cref="SyncUnavailableException"/>
     /// carrying the problem's code, which is how a caller tells a cursor the
-    /// service will no longer take from a network that is not there.</summary>
+    /// service will not take any more from a network that is not there.</summary>
     public async Task<PullTasksResponse> PullTasksAsync(string? since, CancellationToken ct = default)
     {
         // Escaped, not concatenated: the cursor is base64 of a signed payload, and

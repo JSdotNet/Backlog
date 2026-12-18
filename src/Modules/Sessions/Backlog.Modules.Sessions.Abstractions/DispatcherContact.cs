@@ -1,22 +1,15 @@
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// When a dispatcher last reached this application on its wait route — dispatcher
-/// contact (<c>.devbook/domain/sessions/domain.md#session-request-queue</c>, local ADR
-/// 0038 §4) — so the queue can warn that nobody is there to answer a request.
+/// When a dispatcher last reached this application on its wait route, so the queue can
+/// warn that nobody is there to answer a request (local ADR 0038 §4). A call held open
+/// counts as contact while it is held.
 /// <para>
-/// In memory, the shape <see cref="SessionPrompts"/> has: the MCP listener runs in this
-/// process (local ADR 0012), so the route and the screens share one instance, and a
-/// restart forgets it, which reads as "not heard since the application started". A live
-/// dispatcher calls again within one hold, so nothing is lost that persisting would keep.
-/// It records no dispatcher's name: the route is called with the bearer token alone.
-/// </para>
-/// <para>
-/// A call held open counts as contact for as long as it is held, because a dispatcher
-/// waiting on the long poll is there right now; once it lets go, its arrival or its
-/// reply is the last contact.
+/// In memory, as <see cref="SessionPrompts"/>: a live dispatcher calls again within one
+/// hold, so a restart loses nothing persisting would keep. Records no dispatcher's name.
 /// </para>
 /// </summary>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#dispatcher-contact</remarks>
 public sealed class DispatcherContact
 {
     /// <summary>How long without contact makes a dispatcher silent. Longer than the wait

@@ -11,26 +11,13 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The journeys of one repository's domain area, each with its last run and the state
-/// the dot shows: what the Devbook menu marks on a scenarios file, what a scenarios file
-/// shows above its body, and what a <c>scenario:&lt;scenarios file&gt;#&lt;label&gt;</c>
-/// image in any chapter resolves to.
-/// <para>
-/// Which journeys there are comes from devbook's committed register,
-/// <c>_meta/scenarios.json</c> (BL1), when the repository has one at schema version 2 —
-/// the domain folder's own, else the repository-wide rollup under <c>.devbook/_meta/</c>.
-/// A repository that commits no register is not left without: every scenarios file —
-/// <c>scenarios.md</c>, or a split <c>scenarios.&lt;name&gt;.md</c> — says so itself, in
-/// each journey's <c>type: scenario</c>, and the domain folder is read for them once per
-/// load. Either way each file is then read, because the state is computed rather than
-/// stored — the journey's signature now, by devbook's algorithm, against the one its
-/// committed <c>run.json</c> executed.
-/// </para>
-/// <para>
-/// One catalog per repository, kept until the folder source says the content moved:
-/// the menu, the panel and every image in the pane ask the same question of the same
-/// files, and answering it once is the point of keeping it here.
-/// </para>
+/// its dot shows, for the menu, a scenarios file's header and any
+/// <c>scenario:&lt;scenarios file&gt;#&lt;label&gt;</c> image. Journeys come from the committed
+/// <c>_meta/scenarios.json</c> at schema version 2, else from each scenarios file's
+/// <c>type: scenario</c> chapters; the state is computed, never stored. One catalog per
+/// repository, kept until the folder source says the content moved.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-run-that-proved-another-signature-is-stale</remarks>
 public sealed class DevbookScenarioStore
 {
     private readonly IDevbookFolderSource _source;
@@ -484,14 +471,9 @@ public sealed record DevbookScenarioShotResolution(
 
 /// <summary>
 /// The image source the pane cascades to every chapter: a <c>scenario:</c> or
-/// <c>shot:</c> image becomes the screenshot with its source line, and every other
-/// image keeps the chapter's own rule.
-/// <para>
-/// One instance per pane, cascaded as fixed, with the catalog swapped inside it. A
-/// cascaded value that is not fixed re-renders every chapter view under it on every
-/// render of the pane — a reference type always reads as possibly changed — and that
-/// took a remark being typed in a chapter away with it.
-/// </para>
+/// <c>shot:</c> image becomes the screenshot with its source line; every other image
+/// keeps the chapter's own rule. One fixed cascade per pane with the catalog swapped
+/// inside it: an unfixed cascade re-renders every chapter view, losing a remark being typed.
 /// </summary>
 public sealed class DevbookScenarioImages(DevbookScenarioStore? store) : IDevbookImageSource
 {

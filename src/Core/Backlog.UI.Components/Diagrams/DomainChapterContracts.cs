@@ -77,7 +77,7 @@ public sealed record DomainEventContract(
 }
 
 /// <summary>The technical half of a context's domain chapters: how each domain
-/// service runs and what each event carries (local ADR 0047 §6).</summary>
+/// service runs and what each event carries (<c>.devbook/domain/devbook/requirements.md#requirement-technical-detail-is-on-model-only</c>).</summary>
 public sealed record DomainChapterReading(IReadOnlyList<DomainServiceInvocation> Services, IReadOnlyList<DomainEventContract> Events)
 {
     /// <summary>What the context listens to from others, out of its dependency

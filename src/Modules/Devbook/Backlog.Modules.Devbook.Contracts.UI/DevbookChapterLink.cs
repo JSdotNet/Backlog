@@ -4,35 +4,16 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// Where a knowledge reference points, said in the terms the pane selects with.
-/// <para>
-/// A reference is authored as a repository path — <c>.devbook/domain/work/domain.md</c>
-/// — and a selection is remembered as a section plus a path beneath that section's
-/// folder. Those are the same fact spelled two ways, and the panel that renders the
-/// reference is not the thing holding the selection, so the translation has to
-/// travel between them. It is a record rather than a pair of strings because the
-/// section is what makes the path mean anything: the same <c>domain.md</c> exists
-/// under more than one folder, and a path without its section is a file name in
-/// search of an owner.
-/// </para>
-/// <para>
-/// Producing one is also the test of whether the reference is worth offering at
-/// all. <see cref="From(string?)"/> hands back nothing for a path whose folder is
-/// not a section this product reads, which is what lets a panel leave such a
-/// reference as text instead of drawing a control that goes nowhere.
-/// </para>
+/// Where a knowledge reference points, said in the terms the pane selects with: a
+/// section plus a path. <see cref="From(string?)"/> hands back nothing for a path whose
+/// folder is not a section this product reads, so a panel leaves it as text.
 /// </summary>
-/// <param name="AreaKey">The section holding the target, as the menu and the area
-/// catalog name it — <c>domain</c>, <c>arc42</c>, <c>tech</c>, <c>design</c>,
-/// <c>backlog</c>.</param>
-/// <param name="Path">The reference's own path: repository-relative, with forward
-/// slashes, and still carrying the area folder at the front.</param>
+/// <param name="AreaKey">The section holding the target, as the menu names it (<c>domain</c>,
+/// <c>arc42</c>, <c>tech</c>, <c>design</c>, <c>backlog</c>).</param>
+/// <param name="Path">Repository-relative, forward slashes, area folder at the front.</param>
 /// <param name="Anchor">The heading slug the reference named, or
-/// <see langword="null"/> when it addresses the file as a whole. Carried because it
-/// is part of what the author wrote. On a scenario page it names the part the pane
-/// marks and scrolls to; in a document folder — <c>ai/</c>, <c>design/</c> — the
-/// heading the opened file is scrolled to and focus moves to. The other sections
-/// still open their chapter at its top.</param>
+/// <see langword="null"/> for the file as a whole. A scenario page and a document
+/// folder (<c>ai/</c>, <c>design/</c>) scroll to it; other sections open at the top.</param>
 public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anchor)
 {
     /// <summary>The same file as the Devbook menu spells it: beneath the area's
@@ -43,15 +24,8 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
 
     /// <summary>
     /// Whether this names a view of the C4 model beside the chapters rather than a
-    /// chapter.
-    /// <para>
-    /// Worth telling apart at the point of use, because the two are followed
-    /// differently: a chapter is selected through the Devbook menu, and a C4 view
-    /// is not in the menu at all — it is one view of one workspace, selected inside
-    /// the panel that draws the architecture chapters. A caller that cannot follow
-    /// the second should render it as text rather than as a control that goes
-    /// nowhere.
-    /// </para>
+    /// chapter. A C4 view is not in the Devbook menu but selected inside the
+    /// architecture panel; a caller that cannot follow one renders it as text.
     /// </summary>
     public bool IsC4View => Path.EndsWith(".dsl", StringComparison.OrdinalIgnoreCase);
 
@@ -90,19 +64,9 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
         DevbookReference.Parse(link) is { } reference ? From(reference) : null;
 
     /// <summary>
-    /// The same reading of a reference something has already parsed.
-    /// <para>
-    /// Two things have to hold. The folder at the front must name a section, or
-    /// there is nowhere to send the reader; and the target must be something a
-    /// section can show — a markdown chapter, or a view of the C4 model kept beside
-    /// the chapters in <c>workspace.dsl</c>. Anything else resolves to nothing rather
-    /// than to a guess.
-    /// </para>
-    /// <para>
-    /// The C4 case is narrow on purpose: a <c>.dsl</c> anywhere else in a knowledge
-    /// folder is not a view of anything this app draws, and a reference naming one
-    /// should stay text.
-    /// </para>
+    /// The same reading of a reference something has already parsed: the folder must
+    /// name a section and the target be a markdown chapter or a C4 model file;
+    /// anything else, another <c>.dsl</c> included, resolves to nothing.
     /// </summary>
     public static DevbookChapterLink? From(DevbookReference reference)
     {

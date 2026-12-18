@@ -8,18 +8,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Sync;
 
 /// <summary>
-/// The Factory's answer to the factory configuration exchange's port (local ADR 0081 §1, local
-/// ADR 0074 §2), which now carries the autonomy record alone. A repository's lanes live in its own
-/// <c>.devbook/factory.json</c> and change only through a pull request, so no configuration is
-/// listed for a push and an arriving one is skipped.
-/// <para>
-/// The push lists the autonomy records changed here, in order of <c>UpdatedAt</c>, which the push
-/// watermark needs. A pulled one is read by <see cref="FactoryConfigurationReplicaDocuments"/> and
-/// merged under the autonomy store's lock by <see cref="AutonomyReplicas.Merge"/>: its settings
-/// when later, its level only when lower and set later, never raised. Nothing here reaches
+/// The Factory's answer to the factory configuration exchange's port (local ADR 0074 §2), which
+/// carries the autonomy record alone. The push lists the records changed here in order of
+/// <c>UpdatedAt</c>, as the push watermark needs; a pulled one is merged under the autonomy
+/// store's lock by <see cref="AutonomyReplicas.Merge"/>. Nothing here reaches
 /// <see cref="IAutonomyLevelChanges"/>.
-/// </para>
 /// </summary>
+/// <remarks>Rule: local ADR 0081 §1</remarks>
 public sealed partial class FactoryConfigurationReplication : IFactoryConfigurationReplication
 {
     private readonly IFactoryAutonomyStore _autonomy;

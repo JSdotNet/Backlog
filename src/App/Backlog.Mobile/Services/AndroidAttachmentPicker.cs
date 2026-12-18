@@ -5,20 +5,12 @@ namespace Backlog.Mobile.Services;
 /// <summary>
 /// <see cref="IAttachmentPicker"/> over the platform's own camera and pickers,
 /// through MAUI Essentials: <see cref="MediaPicker"/> for the camera and the
-/// photo picker, <see cref="FilePicker"/> for everything else.
+/// photo picker, <see cref="FilePicker"/> for everything else. A refused camera
+/// permission arrives as <see cref="PermissionException"/>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The pickers are activities, started and answered on the main thread, so
-/// every call goes through <see cref="MainThread"/>. <c>CAMERA</c> is declared
-/// in <c>AndroidManifest.xml</c>; MAUI raises the runtime prompt when the camera
-/// is first asked for, and a refusal arrives as <see cref="PermissionException"/>.
-/// </para>
-/// <para>
-/// Essentials hands back a <see cref="FileResult"/> without a size. On Android
-/// a picked item is copied into the app's cache first, so its path is a real
-/// file whose length can be read; when it is not, the stream is measured.
-/// </para>
+/// Every call goes through <see cref="MainThread"/>: the pickers are activities. A
+/// <see cref="FileResult"/> has no size, so the cached file's length is read, else the stream measured.
 /// </remarks>
 public sealed class AndroidAttachmentPicker : IAttachmentPicker
 {

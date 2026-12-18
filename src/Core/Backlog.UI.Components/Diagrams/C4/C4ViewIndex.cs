@@ -20,19 +20,14 @@ public enum C4ViewIndexGroup
     Other
 }
 
-/// <summary>
-/// One line of the views list on the architecture surface's left navigation: a view
-/// of the workspace, or a component's Code level.
-/// </summary>
-/// <param name="Label">What the line says: short and by level — "System context",
-/// "Containers", the container a components view is of, the component a Code level is
-/// of, the environment a deployment view draws.</param>
-/// <param name="Title">The view's full title, for the line's tooltip. The main area's
-/// heading says it too.</param>
+/// <summary>One line of the architecture surface's views list: a view of the workspace,
+/// or a component's Code level.</summary>
+/// <param name="Label">What the line says, short and by level — "Containers", the
+/// container a components view is of, the environment a deployment view draws.</param>
+/// <param name="Title">The view's full title, for the line's tooltip.</param>
 /// <param name="Detail">The right-hand column: how many containers or components the
-/// level opens onto, or "code". Null when there is nothing to add.</param>
-/// <param name="Depth">How far the line is indented within its group: one step per
-/// level of the chain.</param>
+/// level opens onto, or "code"; null when there is nothing to add.</param>
+/// <param name="Depth">How far the line is indented: one step per level of the chain.</param>
 /// <param name="ViewKey">The view the line opens; for a Code line, the components view
 /// the component is drawn on.</param>
 /// <param name="CodeComponentId">The component whose Code level the line opens, or null
@@ -56,21 +51,13 @@ public sealed record C4ViewIndexEntry(
 }
 
 /// <summary>
-/// The architecture surface's views list (local ADR 0046, the design's left
-/// navigation): the landscape and the zoom chain — a system's context, its containers,
-/// a components view per container and the Code level of each component that has one,
-/// one line per level and indented one step per level — then the flows, the
+/// The architecture surface's views list (local ADR 0046 §1): the landscape and the zoom
+/// chain, one indented line per level down to each Code level, then the flows, the
 /// deployments, and last any second view of a level the chain already shows.
 /// <para>
-/// The chain takes, per level and scope, the view the zoom bar opens, so the line
-/// and the bar never disagree about which view "Containers"
-/// is. A second view of the same level and scope is still listed, under Other views by
-/// its own title: it is a view somebody authored, and dropping it would hide it.
-/// </para>
-/// <para>
-/// Pure, so the order, the names and the counts are tested without a renderer. The
-/// counts are the elements a level opens onto — a system's containers, a container's
-/// components — not what the view happens to draw.
+/// The chain takes the view the zoom bar opens, so the two never disagree; a second view
+/// of the same level and scope is listed under Other views, never dropped. Counts are the
+/// elements a level opens onto, not what the view draws.
 /// </para>
 /// </summary>
 public static class C4ViewIndex

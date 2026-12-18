@@ -27,16 +27,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Work.Tasks.Extensions;
 
 /// <summary>
-/// The module's composition root. A host calls this once and gets every use case
-/// the Backlog context offers; it never registers a handler itself, and never
-/// sees the aggregate.
-/// <para>
-/// <see cref="ITaskRepository"/> is deliberately not registered here — it is
-/// an internal port, and which adapter implements it is the host's decision
-/// (today the file-system one, pointed at wherever the person keeps their
-/// backlog).
-/// </para>
+/// The module's composition root: a host calls this once and gets every use case
+/// the context offers, never registering a handler or seeing the aggregate.
 /// </summary>
+/// <remarks><see cref="ITaskRepository"/> is deliberately not registered here: which
+/// adapter implements that internal port is the host's decision.</remarks>
 public static class TasksModuleRegistration
 {
     public static IServiceCollection AddTasksModule(this IServiceCollection services)

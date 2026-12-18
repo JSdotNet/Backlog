@@ -77,7 +77,7 @@ public class GoalTasksTests
     }
 
     /// <summary>A goal's plan brings in what its roadmap item gathers by tag
-    /// (<c>.devbook/domain/roadmap/domain.md#roadmap-item-gathering</c>): an entry filed
+    /// (<c>.devbook/domain/work/domain.md#roadmap-item-gathering</c>): an entry filed
     /// before the sigil — or tagged <c>#slug</c>, which is stored bare — counts beside a
     /// <c>+slug</c> one, and a person named like the plan does not.</summary>
     [Fact]

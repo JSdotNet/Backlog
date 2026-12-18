@@ -7,21 +7,11 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Modules.Capture.Adapters.FileSystem;
 
 /// <summary>
-/// Keeps, per monitored target, the entries a capture run passed over, in a
-/// JSON file next to the capture sources it ran over.
-/// <para>
-/// Its own file rather than a section of <c>capture-runs.json</c>: the run log
-/// is for the reader and nothing the run does depends on it, while this is the
-/// one thing the run reads back. It grows with what the watched feeds have
-/// ever listed and was not delivered — a few hundred ids for a whole-site
-/// feed — and is never trimmed, for the reason the run gives.
-/// </para>
-/// <para>
-/// Recording never throws, for the reason <see cref="CaptureRunLogStore"/>
-/// gives: the in-memory ledger is updated first, so the session keeps it, and
-/// what a refused write loses is a second first look after a restart.
-/// </para>
+/// Keeps, per monitored target, the entries a capture run passed over, in <c>capture-targets.json</c>.
+/// Never trimmed, since the run reads it back. Recording never throws, as with
+/// <see cref="CaptureRunLogStore"/>: a refused write costs a second first look after a restart.
 /// </summary>
+/// <remarks>Term: .devbook/domain/capture/context.md#capture-sources</remarks>
 public sealed class CaptureTargetLedgerStore : ICaptureTargetLedger
 {
     private static readonly JsonSerializerOptions JsonOptions = new()

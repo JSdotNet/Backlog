@@ -5,16 +5,12 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
-/// A Claude transcript's events as the activity fold reads them: Claude's own
-/// <see cref="ClaudeTranscriptEvents"/> underneath, each <see cref="ClaudeTranscriptEvent"/>
-/// mapped onto an <see cref="ActivityEvent"/> and its refusal onto an
-/// <see cref="AgentLimitHit"/> (local ADR 0074 §1: the reader returns Claude's model, the
-/// adapter speaks the context's).
-/// <para>
-/// Events are only ever appended, so the mapped list is extended rather than rebuilt: a
-/// resumed read maps the new lines' events and no others.
-/// </para>
+/// A Claude transcript's events as the activity fold reads them: each
+/// <see cref="ClaudeTranscriptEvent"/> mapped onto an <see cref="ActivityEvent"/> and its
+/// refusal onto an <see cref="AgentLimitHit"/>. Events are only ever appended, so a resumed
+/// read maps the new lines' events and no others.
 /// </summary>
+/// <remarks>Decision: local ADR 0074 §1</remarks>
 internal sealed class ClaudeActivityFold : IActivityEventParser
 {
     private readonly ClaudeTranscriptEvents _transcript;

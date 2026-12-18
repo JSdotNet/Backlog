@@ -84,16 +84,11 @@ public sealed record Arc42FindHit(Arc42FindKind Kind, string Key, string Label, 
 }
 
 /// <summary>
-/// What the architecture surface (local ADR 0046, the design's every screen)
-/// reads from the arc42 folder and the C4 model, besides the model itself: the chapter
-/// list with its badges, the decision log and the debt list, the chapters that document
-/// the open view, an open chapter's right-hand panel, and the find field's hits.
-/// <para>
-/// Pure, over the catalogs the panel already holds, so every count is tested without a
-/// renderer. Nothing here is stored a second time: each answer is the chapters' own
-/// fields and the views map read another way round, as <see cref="C4ElementInspection"/>
-/// and <see cref="C4RecordPlacement"/> read them.
-/// </para>
+/// What the architecture surface (local ADR 0046) reads from the arc42 folder and the
+/// C4 model besides the model itself: the chapter list with its badges, the decision
+/// log and the debt list, the chapters that document the open view, an open chapter's
+/// right-hand panel, and the find field's hits. Pure over the panel's catalogs; nothing
+/// is stored a second time.
 /// </summary>
 public static class Arc42Surface
 {

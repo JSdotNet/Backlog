@@ -108,7 +108,7 @@ public sealed class BrainNoteWriterTests : IDisposable
         Assert.Equal("mine too", File.ReadAllText(Path.Combine(Brain, "_inbox", "standup-2.md")));
     }
 
-    // --- A target area (local ADR 0054 §2) ----------------------------------
+    // --- A target area (.devbook/domain/inbox/features.md#route-to-brain) ----------------------------------
 
     /// <summary>No folder named is the inbox area, as before the picker.</summary>
     [Fact]

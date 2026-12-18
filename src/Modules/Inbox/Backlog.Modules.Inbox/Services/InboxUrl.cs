@@ -22,19 +22,10 @@ internal static partial class InboxUrl
     private static readonly string[] TrackingParameters = ["fbclid", "gclid", "ref_src"];
 
     /// <summary>
-    /// How two links are compared: without case, without a fragment, without a
-    /// trailing slash, without a leading <c>www.</c>, with <c>http</c> read as
-    /// <c>https</c>, and without the tracking parameters a share adds
-    /// (<c>utm_*</c>, <c>fbclid</c>, <c>gclid</c>, <c>ref_src</c>) — so
-    /// <c>…/issues/12#issuecomment-3</c> and <c>…/issues/12/</c> both name issue
-    /// 12, and <c>…/issues/123</c> does not. Every other query parameter is kept,
-    /// in its order: <c>?v=abc</c> and <c>?v=xyz</c> are two videos.
-    /// <para>
-    /// The whole link is lower-cased, not only the scheme and host. A path can be
-    /// case-sensitive on some servers, but the links a person captures twice are
-    /// the same link retyped or re-shared, and GitHub — where most of them
-    /// point — ignores the case of an owner and a repository.
-    /// </para>
+    /// How two links are compared: lower-cased whole, without a fragment, a trailing slash, a leading
+    /// <c>www.</c> or the share tracking parameters (<c>utm_*</c>, <c>fbclid</c>, <c>gclid</c>, <c>ref_src</c>), with
+    /// <c>http</c> read as <c>https</c>; every other query parameter is kept in order. The path is lower-cased too:
+    /// a link captured twice is the same link retyped, and GitHub ignores the case of owner and repository.
     /// </summary>
     public static string Key(string url)
     {

@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// Offering to move a finished plan's project note to the Brain's archive (local ADR
-/// 0052 §5, <c>.devbook/domain/roadmap/features.md#archiving-a-finished-plans-project-note</c>),
+/// 0052 §5, <c>.devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note</c>),
 /// over a real stored plan and a real Brain folder: only the gathering is scripted, so
 /// a test says which plan is finished without writing its backlog.
 /// </summary>

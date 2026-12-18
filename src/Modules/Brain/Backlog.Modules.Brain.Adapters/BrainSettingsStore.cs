@@ -5,25 +5,10 @@ using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// The Brain folder setting (<c>brain-folder</c>), kept in its own per-user file
-/// beside the workspace's <c>settings.json</c>.
-/// <para>
-/// Beside it rather than inside it, and never in the Brain folder itself. Never in
-/// the folder, because local ADR 0026 says so: the app has to know the path before
-/// it can read the folder, the same reason <see cref="WorkspaceSettingsStore"/>
-/// keeps the backlog's own location out of the backlog. A file of its own rather
-/// than one more key in the workspace's, because that file is one decision — this
-/// folder, backed up to that repository — and the Brain is not part of it: moving
-/// the backlog must not move the Brain, and the Brain context owns the setting
-/// (local ADR 0040).
-/// </para>
-/// <para>
-/// No default value. <see cref="BrainFolder"/> is null until somebody picks a
-/// folder, and a file that cannot be read reads as that same nothing rather than
-/// stopping the app from opening.
-/// </para>
-/// </summary>
+/// <summary>The Brain folder setting (<c>brain-folder</c>), kept in its own per-user file beside the workspace's <c>settings.json</c>, never in the Brain folder.
+/// <see cref="BrainFolder"/> is null until somebody picks a folder, and a file that cannot be read reads as that same nothing.</summary>
+/// <remarks>Setting: .devbook/domain/brain/context.md#brain-folder (local ADR 0026). A file of its own because moving the backlog must not move the Brain,
+/// and the Brain context owns the setting (local ADR 0040).</remarks>
 // Not on JsonFileStore<T>: it creates its folder only when it saves, and a refused save names the exception in its message.
 public sealed class BrainSettingsStore : IBrainSettings
 {

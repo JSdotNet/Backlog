@@ -1,20 +1,16 @@
 namespace Backlog.UI.Components.Devbook;
 
 /// <summary>
-/// A cohesion graph laid out and ready to draw on <see cref="CohesionBoard"/>:
-/// usages as boxes on the stage lanes and the layer bands beneath them, the
-/// hand-offs and support links between them as orthogonal polylines, and the
-/// platforms the usages are built on. Every coordinate is the caller's — the
-/// board places nothing — so a host lays the graph out once and the board only
-/// decides what is lit.
+/// A cohesion graph laid out for <see cref="CohesionBoard"/>: usages as boxes on the stage
+/// lanes and layer bands, hand-offs and support links as orthogonal polylines, and the
+/// platforms. Every coordinate is the caller's; the board only decides what is lit.
 /// </summary>
 /// <param name="Width">The whole graph's width, in CSS pixels.</param>
 /// <param name="Height">The whole graph's height, the last band included.</param>
 /// <param name="LaneHeight">How far down the stage lanes run.</param>
-/// <param name="LaneHeaderHeight">The height of a lane's header, where its number
-/// and name sit and the pull-request marker stands.</param>
-/// <param name="PullRequestX">Where the pull-request marker stands, or null for
-/// none.</param>
+/// <param name="LaneHeaderHeight">A lane header's height, holding its number, name and the
+/// pull-request marker.</param>
+/// <param name="PullRequestX">Where the pull-request marker stands, or null for none.</param>
 /// <param name="Lanes">The stages, in path order.</param>
 /// <param name="Bands">The layers beneath the path, top to bottom.</param>
 /// <param name="Nodes">One box per usage, in reading order.</param>
@@ -80,11 +76,9 @@ public sealed record CohesionBand(string Key, string Name, double Y, double Heig
 /// <summary>One usage's box.</summary>
 /// <param name="Id">What identifies the usage on the board and to the host.</param>
 /// <param name="Name">The usage's own name.</param>
-/// <param name="Status">Its rung on the <c>.tech</c> ladder — adopted, trial,
-/// candidate, hold or retired — which styles the box; null draws a dashed box.</param>
+/// <param name="Status">Its rung on the <c>.tech</c> ladder, which styles the box; null draws dashed.</param>
 /// <param name="Scheduled">Whether a schedule runs it, drawn as a clock glyph.</param>
-/// <param name="Stage">The stage it sits at, from 1, or the column its band
-/// places it in.</param>
+/// <param name="Stage">The stage it sits at, from 1, or the column its band places it in.</param>
 /// <param name="Where">Where it sits, in words: its stage's name or its layer's.</param>
 /// <param name="OnPath">Whether it sits on the path rather than in a band.</param>
 /// <param name="Platforms">The ids of the platforms it is built on.</param>

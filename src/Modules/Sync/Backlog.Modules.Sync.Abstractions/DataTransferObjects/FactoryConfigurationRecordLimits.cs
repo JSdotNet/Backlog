@@ -2,21 +2,12 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
 /// What a <see cref="FactoryConfigurationChange"/> must be for the service to store it, and
-/// <see cref="WhyRefused"/>, the one rule both ends run — shared on
-/// <see cref="DevbookSubjectRecordLimits"/>'s precedent, so a change the desktop thinks fits
-/// never refuses every batch it is in.
-/// <para>
-/// The bounds keep one repository's record under Cosmos's document limit: at most
-/// <see cref="MaxVersions"/> versions of at most <see cref="ConfigurationLength"/> encoded
-/// bytes each. The Factory's store keeps no more versions than that, dropping the oldest, and refuses
-/// a longer configuration before it saves one.
-/// </para>
-/// <para>
-/// The autonomy record shares the container and these bounds: it travels as exactly one
-/// version, never a revert, whose text is the record as JSON. The service reads no further
-/// into it than into a configuration (local ADR 0081 §1).
-/// </para>
+/// <see cref="WhyRefused"/>, the one rule both ends run. The bounds keep one repository's record
+/// under Cosmos's document limit: at most <see cref="MaxVersions"/> versions of at most
+/// <see cref="ConfigurationLength"/> encoded bytes each. The autonomy record shares them, as
+/// exactly one version, never a revert.
 /// </summary>
+/// <remarks>Decision: local ADR 0081 §1</remarks>
 public static class FactoryConfigurationRecordLimits
 {
     /// <summary>The record kind of the lanes. Still a kind this rule reads, so a desktop that

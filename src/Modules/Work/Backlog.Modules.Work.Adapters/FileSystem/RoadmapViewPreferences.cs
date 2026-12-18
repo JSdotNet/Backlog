@@ -5,14 +5,9 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
 /// Answers Work's <see cref="IRoadmapViewPreferences"/> from the device's
-/// <see cref="ShellNavigationStore"/>, the file that already remembers how the reader
-/// last had the shell drawn. Per device and never synced, as the Hours switch and the
-/// folded bands are meant to be (local ADR 0019, §4).
-/// <para>
-/// A host that composed no such store — a test host, a harness drawing the roadmap alone
-/// — still resolves the port: the choice is then held for the life of this instance and
-/// forgotten on restart, with the switch on and no band folded until somebody says otherwise.
-/// </para>
+/// <see cref="ShellNavigationStore"/>; per device and never synced (local ADR 0019 §4).
+/// Without such a store the choice is held for this instance's life, starting with the
+/// switch on and no band folded.
 /// </summary>
 public sealed class RoadmapViewPreferences : IRoadmapViewPreferences
 {

@@ -4,15 +4,14 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The kind tokens of documents this build no longer keeps but may still find on the task
+/// The kind tokens of documents this build does not keep but may still find on the task
 /// feed: a replica holds what older builds pushed, and nothing deletes it there.
 /// <para>
-/// <c>sprint-series</c> was Goals' whole sprint series, one document per series. Local
-/// ADR 0035 retires sprints, so a desktop reads such a document and drops it — counted as
-/// nothing to do, never written, and never mistaken for a task. The phone's
-/// <c>TaskFold</c> skips the same token as a literal of its own.
+/// A desktop reads such a document and drops it: counted as nothing to do, never written,
+/// and never mistaken for a task. The phone's <c>TaskFold</c> skips the same tokens.
 /// </para>
 /// </summary>
+/// <remarks>Decision: local ADR 0035 §1</remarks>
 public static class RetiredReplicaDocuments
 {
     /// <summary>The kind token a retired sprint series document carries.</summary>

@@ -5,20 +5,11 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// How much work is open in the rows the repository scope leaves in view: the
-/// three numbers the filter bar's summary button says.
-/// <para>
-/// Its own record rather than read off a whole <see cref="OpenWorkReport"/>
-/// because the button is drawn on every render of the pane and the report is only
-/// wanted while it is open — and the report is the half that resolves
-/// dependencies.
-/// </para>
-/// <para>
-/// Open is "not ticked off", the same test the tag chips' open counts use. Points
-/// are summed over the open rows that carry an estimate — zero is one — and the
-/// rows with none are counted beside the total rather than silently as zero, which
-/// is the rule <c>.devbook/domain/work/features.plan.md#gathering-work-under-an-item-and-totalling-its-effort</c> sets for every effort total.
-/// </para>
+/// three numbers the filter bar's summary button says. Open is "not ticked off".
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/features.plan.md#gathering-work-under-an-item-and-totalling-its-effort.
+/// Its own record, not read off <see cref="OpenWorkReport"/>: the button draws on every
+/// render and the report resolves dependencies.</remarks>
 public sealed record OpenWorkTotals(int Open, int Points, int Unestimated)
 {
     public static OpenWorkTotals Of(IReadOnlyList<EntryRow> rows)
@@ -98,24 +89,12 @@ public sealed record OpenWorkTotals(int Open, int Points, int Unestimated)
 
 /// <summary>
 /// What the open work in scope adds up to, for the Tasks pane's "Open work" report.
-/// <para>
-/// A pure record built from what the pane hands it: the scoped rows, the reader's
-/// local date, and three questions the pane's state already answers — whether a
-/// row is ready, which repositories it resolves to, and what it waits on. No clock
-/// and no services, for the reason the pane reads the date and the state does not:
-/// "overdue" and "the last seven days" are arithmetic against one date, read in one
-/// place.
-/// </para>
-/// <para>
-/// Waiting work is totalled rather than listed: how much of the open work is
-/// held up, and what it weighs, is the report's question; which task waits on
-/// what is the pane's, where each row says so on its "Waiting for" line.
-/// </para>
 /// </summary>
-/// <param name="DoneLastSevenDays">Tasks ticked off in the window — a count, not
-/// points.</param>
-/// <param name="DonePointsLastSevenDays">The estimates on those same tasks, zero
-/// being one.</param>
+/// <remarks>Feature: .devbook/domain/work/features.task.md#open-work-report.
+/// A pure record with no clock: "overdue" and "the last seven days" are arithmetic
+/// against the one local date the pane hands in.</remarks>
+/// <param name="DoneLastSevenDays">Tasks ticked off in the window — a count, not points.</param>
+/// <param name="DonePointsLastSevenDays">The estimates on those same tasks, zero being one.</param>
 /// <param name="DoneUnestimatedLastSevenDays">Those of them with no estimate, said
 /// beside the points rather than folded into them.</param>
 public sealed record OpenWorkReport(

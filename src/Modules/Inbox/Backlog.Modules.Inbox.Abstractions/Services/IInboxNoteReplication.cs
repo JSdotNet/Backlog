@@ -4,18 +4,9 @@ namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
 /// The port the sync client moves notes through, both ways
-/// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>).
-/// <para>
-/// A note is the one Inbox item that syncs both ways: the phone creates and
-/// edits notes, and the desktop pushes its own edits back. Apart from
-/// <see cref="IInboxIntake"/>, which takes a capture in once and then tells the
-/// phone to forget it, because a note is never acknowledged away. The desktop's
-/// archive or delete of a note leaves through <see cref="IInboxCaptureOutbox"/>
-/// as the note's tombstone, like any other acknowledgement.
-/// </para>
-/// <para>
-/// A head without an inbox store, the phone, leaves it null, as it does the intake.
-/// </para>
+/// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>), apart from <see cref="IInboxIntake"/> because a note
+/// is never acknowledged away (<c>.devbook/domain/inbox/domain.md#note</c>). A note's tombstone leaves through
+/// <see cref="IInboxCaptureOutbox"/>. A head without an inbox store, the phone, leaves it null.
 /// </summary>
 public interface IInboxNoteReplication
 {

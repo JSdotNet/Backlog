@@ -6,28 +6,11 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// What a panel hands the editing surface: the chapter, and the chapter as it is
-/// on disk right now.
-/// <para>
-/// The two travel together because neither is any use without the other, and
-/// because "there is no chapter here" and "the chapter is empty" must never be
-/// the same state. A resolved ref with no text would open an editor on an empty
-/// buffer, and the first debounce would write that emptiness over the file — so
-/// a read that fails takes the ref down with it and the reader is offered no way
-/// in, which is the same answer the resolver gives for a selection it cannot
-/// place.
-/// </para>
-/// <para>
-/// Loaded per selection rather than carried by the stores. Four of the five
-/// areas parse their folder into a read model and none of them keeps the raw
-/// markdown; widening them to hold it would keep every chapter of every area in
-/// memory to serve the one on screen, so the file is read again here for the one
-/// that is.
-/// </para>
-/// <para>
-/// Public, with the one <see cref="LoadAsync(IServiceProvider, string, string?, string?, bool, CancellationToken)"/>
-/// overload, because another context's panel renders on Devbook's viewer and
-/// editor (local ADR 0040 §2): that overload is the hook it loads a file through.
-/// </para>
+/// on disk right now, read per selection.
+/// <para>A read that fails takes the ref down with it: a ref with no text would open an
+/// editor on an empty buffer whose first debounce writes that emptiness over the file.</para>
+/// <para>Public, with <see cref="LoadAsync(IServiceProvider, string, string?, string?, bool, CancellationToken)"/>,
+/// so another context's panel loads a file through it (local ADR 0040 §2).</para>
 /// </summary>
 public sealed record DevbookChapterContent(DevbookChapterRef? Chapter, string? Text)
 {

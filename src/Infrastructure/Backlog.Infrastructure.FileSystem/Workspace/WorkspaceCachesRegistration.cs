@@ -10,9 +10,8 @@ namespace Backlog.Infrastructure.FileSystem;
 /// (local ADR 0074 §2).
 /// </summary>
 /// <remarks>
-/// Here rather than beside the ports they answer: the GitHub adapter may never see
-/// this project (see <c>ModuleBoundaryTests</c>), and every folder below is one <see cref="WorkspaceSettingsStore"/> names. A host
-/// registers that store before calling this.
+/// Here because the GitHub adapter may never see this project (<c>ModuleBoundaryTests</c>).
+/// A host registers <see cref="WorkspaceSettingsStore"/>, which names every folder, first.
 /// </remarks>
 public static class WorkspaceCachesRegistration
 {

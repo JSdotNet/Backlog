@@ -4,7 +4,7 @@ namespace Backlog.SharedKernel.UnitTests;
 
 /// <summary>
 /// A context, <c>#@pc</c>, reads as the tag <c>@pc</c> in the preview, as the entry
-/// parser reads it (local ADR 0054 §5).
+/// parser reads it (<c>.devbook/domain/work/domain.md#context</c>).
 /// </summary>
 public sealed class MarkdownPreviewContextTagTests
 {

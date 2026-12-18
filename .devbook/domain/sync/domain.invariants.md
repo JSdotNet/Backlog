@@ -204,6 +204,19 @@ A subject's state is set and never deleted, so no tombstone takes part. A tie is
 
 Enforced at: `DevbookSubjectChangePrecedence.LaterStampWinsAlone` (`sync.change-precedence.devbook-subject-later-stamp-wins-alone`), checked in `DevbookSubjectChangePrecedence.Supersedes()`
 
+### Invariant: A knowledge event's later stamp wins alone
+
+```meta
+type: invariant
+related: [.devbook/domain/events/domain.md#knowledge-event]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemoryKnowledgeEventReplicaTests.Precedence_is_the_stamp_alone, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemoryKnowledgeEventReplicaTests.An_older_copy_pushed_after_a_later_one_does_not_replace_it, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemoryKnowledgeEventReplicaTests.The_same_version_twice_is_refused_and_does_not_move_in_the_feed, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemoryKnowledgeEventReplicaTests.A_later_copy_replaces_the_stored_one_whole_and_is_counted, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemoryKnowledgeEventReplicaTests.A_series_rides_the_same_feed_under_its_own_kind]
+```
+
+A pushed copy of a [knowledge event](../events/domain.md#knowledge-event) or an event series, or of the owner's `events` switch, replaces the stored one only when its device stamp is later, and a tie writes nothing.
+The rule compares no `deletedAt`: a removed event travels as a later write whose document says it was removed. A tie is the same version twice or two desktops nothing can order.
+
+Enforced at: structure — `KnowledgeEventChangePrecedence.Supersedes()`, a comparison with no branch, which both replica adapters call; its ordinary test is `InMemoryKnowledgeEventReplicaTests.Precedence_is_the_stamp_alone`
+
 ### Invariant: A push over the cap is refused whole
 
 ```meta

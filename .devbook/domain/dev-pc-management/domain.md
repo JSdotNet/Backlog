@@ -168,7 +168,7 @@ install), `to_version` (the version the run was taking it to), `outcome`
 ```meta
 type: value-object
 aliases: [DevToolApplication, DevToolMcpServer, catalog entry]
-related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/dev-pc-management/features.md#overview-tab]
+related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog, .devbook/domain/dev-pc-management/features.md#overview-tab, .devbook/domain/dev-pc-management/domain.invariants.md#machine-registry]
 ```
 
 One tool the repository's catalog declares. It holds:
@@ -189,6 +189,30 @@ Its invariants are:
   `download` existed reads as naming no page.
 - The Add tool path writes `download` only as an http or https address. A
   hand-edited value is kept as written and only ever linked when it is one.
+
+### Version Authority
+
+```meta
+type: enum
+aliases: [DevToolVersionAuthority]
+related: [.devbook/domain/dev-pc-management/domain.invariants.md#invariant-versions-are-compared-only-within-one-authority, .devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+```
+
+The source that a tool's update installs from, and that its installed or available
+version speaks for. Each of the two versions names its own, because
+[only versions from one authority are compared](domain.invariants.md#invariant-versions-are-compared-only-within-one-authority).
+An authority is not the command that read the version: two different lookups can speak
+for one source.
+
+| Member | The update installs from |
+|---|---|
+| `Unattributed` | A source nobody named. This is the default, and what every entry except a plugin has |
+| `ClaudeMarketplace` | Claude's copy of the marketplace |
+| `CopilotSource` | The default branch of the plugin's source repository |
+| `RepositoryMirror` | The app's own clone of a repository, for an entry that copies skills or canvases out of it |
+
+The available version of a Claude plugin is looked up in its source repository. It speaks
+for Claude's copy only once this check has refreshed that copy, and is unknown otherwise.
 
 ### Tool Baseline
 

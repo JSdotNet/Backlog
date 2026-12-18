@@ -19,7 +19,7 @@ public enum IntegrationProvider
     VsCode
 }
 
-/// <summary>What kind of thing a reference points at. Only used to pick a glyph:
+/// <summary>What kind of thing a reference points at. It picks the glyph alone:
 /// an open issue and an open pull request are the same state and the same word,
 /// and at Compact density the glyph is the only thing that separates them.</summary>
 public enum IntegrationLinkKind
@@ -31,18 +31,9 @@ public enum IntegrationLinkKind
 }
 
 /// <summary>
-/// The state of an issue or a pull request.
-/// <para>
-/// <see cref="Merged"/> is kept apart from <see cref="Closed"/> for the reason
-/// the product's own GitHub vocabulary already gives: for a pull request they
-/// mean opposite things, and a reader who saw one word for both would have to
-/// open the thing to find out which happened.
-/// </para>
-/// <para>
-/// <see cref="Unknown"/> is a state rather than a null. "We have not looked" and
-/// "it is closed" are different facts, and a reader is entitled to know which of
-/// the two they are being shown.
-/// </para>
+/// The state of an issue or a pull request. <see cref="Merged"/> stays apart from
+/// <see cref="Closed"/> because for a pull request they mean opposite things;
+/// <see cref="Unknown"/> is "not looked", never "closed".
 /// </summary>
 public enum IntegrationArtifactState
 {
@@ -55,14 +46,8 @@ public enum IntegrationArtifactState
 
 /// <summary>
 /// How a pull request's checks stand — the roll-up of every check on its head
-/// commit, as the host read it.
-/// <para>
-/// <see cref="None"/> is the default and draws nothing. It covers both "this
-/// repository runs no checks" and "nobody has read them", and the link has nothing
-/// true to say about either: a mark for "no checks" would be a mark on most
-/// references in a repository without CI, and one for "not read" is the host's
-/// freshness line's job rather than every link's.
-/// </para>
+/// commit, as the host read it. <see cref="None"/>, the default, draws nothing: it means
+/// either no checks or not read, and staleness is the host's freshness line's to say.
 /// </summary>
 public enum IntegrationCheckState
 {
@@ -255,34 +240,17 @@ public enum AiProposalState
 
 /// <summary>
 /// Whether the product can perform an act at all, and if not, why — the one
-/// primitive behind all four causes.
-/// <para>
-/// It exists so that <c>IntegrationAction</c> can have no <c>bool Disabled</c>
-/// parameter. Every other button in this library takes one, and that is why an
-/// unavailable integration looks different on every surface that has one: a
-/// greyed control says nothing about why, so each host invents its own tooltip,
-/// or its own hidden branch, or nothing at all. The rejected alternative was a
-/// <c>Disabled</c> plus an optional <c>DisabledReason</c>, which is the same
-/// shape with a nicer name — optional means a host can skip it, and every host
-/// eventually will. This record cannot be constructed without a cause, so the
-/// bare disabled integration button is not something a host can produce.
-/// </para>
-/// <para>
-/// No <c>EventCallback</c> on it. Callbacks live on components; keeping this a
-/// plain value record is what lets a host compare two readinesses, and lets the
-/// panel decide precedence without invoking anything.
-/// </para>
+/// primitive behind all four causes. Built only with a cause, so no host draws a bare
+/// disabled integration button (.devbook/design/interaction-guidelines.md#action-density-and-overflow).
+/// A plain value with no callback, so readinesses compare without invoking anything.
 /// </summary>
 /// <param name="Availability">The cause.</param>
 /// <param name="Subject">What is unavailable — "GitHub", "VS Code", "Copilot
-/// CLI". It reads into the default sentence, so a host that passes only a cause
-/// and a subject still gets a sentence rather than a bare disabled control.</param>
+/// CLI" — read into the default sentence.</param>
 /// <param name="Reason">The sentence, where the default one is not right for the
-/// surface. Optional on purpose: the default is always available, so the reason
-/// can never go missing the way an optional <c>DisabledReason</c> could.</param>
-/// <param name="RemedyLabel">What the way out is called. A remedy only renders
-/// where a component was also given a delegate to raise — a label with nothing
-/// behind it would be a button that refuses.</param>
+/// surface; null takes the default.</param>
+/// <param name="RemedyLabel">What the way out is called. Drawn only where a component
+/// was also given a delegate to raise.</param>
 public sealed record IntegrationReadiness(
     IntegrationAvailability Availability,
     string? Subject = null,
@@ -311,39 +279,28 @@ public sealed record IntegrationReadiness(
 }
 
 /// <summary>
-/// One outward act, as a value.
-/// <para>
-/// A surface adds an integration by adding a record to a list, not by adding
-/// markup — which is the only reason the same six acts can look the same on a
-/// backlog entry, a devbook chapter and a roadmap bar.
-/// </para>
+/// One outward act, as a value: a surface adds an integration by adding a record to a list,
+/// so the same acts look the same on every surface.
 /// </summary>
-/// <param name="Id">Stable across renders, and the identifier a host would log
-/// against. The domain's <c>Usage Event</c> — the audit record of a prompt copy
-/// or a hand-off — has no hook in this library yet, and this is where it attaches
-/// when it gets one.</param>
+/// <param name="Id">Stable across renders, and the identifier a host logs against
+/// (.devbook/domain/work/domain.task.md#usage-event).</param>
 /// <param name="Label">What it is called, in the imperative: "Create GitHub
 /// issue", not "GitHub issue".</param>
 /// <param name="Provider">Selects the mark. <see cref="IntegrationProvider.None"/>
 /// draws nothing at all.</param>
 /// <param name="Description">A longer sentence, for a title or a menu row.</param>
 /// <param name="Prominence">How it competes for the visible budget.</param>
-/// <param name="Readiness">Null means <see cref="IntegrationReadiness.Ready"/>.
-/// Nullable rather than defaulted to that static, because a record parameter
-/// default has to be a compile-time constant.</param>
+/// <param name="Readiness">Null means <see cref="IntegrationReadiness.Ready"/>; nullable
+/// because a record parameter default has to be a compile-time constant.</param>
 /// <param name="State">Where the act has got to. Owned by the host.</param>
 /// <param name="ConfirmLabel">Non-null makes the first press a confirmation
 /// rather than the act itself.</param>
 /// <param name="StatusMessage">The line a succeeded or failed act leaves behind.
 /// Null takes a default built from <paramref name="Label"/>.</param>
-/// <param name="CopyText">Non-null means this act is a clipboard copy, and a bar
-/// renders it with <c>CopyButton</c> rather than as an action. That component
-/// already owns the interop, the prerender and <c>JSException</c> swallowing, the
-/// <c>role="status"</c> line and the three-second clear; re-implementing any of
-/// it here is precisely the duplication this family exists to prevent.</param>
+/// <param name="CopyText">Non-null means this act is a clipboard copy, which a bar
+/// renders with <c>CopyButton</c>, the component that owns the clipboard interop.</param>
 /// <param name="Destructive">Colours the confirmation as a danger rather than a
-/// primary. It only reaches the confirm step: an idle destructive act still looks
-/// like an act.</param>
+/// primary; an idle destructive act still looks like an act.</param>
 public sealed record IntegrationActionSpec(
     string Id,
     string Label,
@@ -392,42 +349,30 @@ public sealed record IntegrationRepositoryRef(
 }
 
 /// <summary>
-/// A reference to something that lives outside the product.
-/// <para>
-/// Two nullable state fields on one flat record, with factories that make the
-/// wrong pairing unreachable — rather than a base record with three derived
-/// ones. That is the house pattern, and <c>MenuItem</c>'s own docs defend it: a
-/// flat record with a discriminator and a factory beats "a second type the
-/// caller has to reason about".
-/// </para>
+/// A reference to something that lives outside the product. One flat record whose
+/// factories make a wrong pairing of the two state fields unreachable.
 /// </summary>
 /// <param name="Id">The projection's <c>external_id</c>.</param>
 /// <param name="Provider">Selects the mark.</param>
 /// <param name="Kind">Selects the glyph for the states that have two of them.</param>
 /// <param name="Label">Short and scannable: "#128", "PR #74", "session 4a1c".</param>
 /// <param name="Title">The issue, pull request or session title. Dropped at
-/// Compact density, where there is no room for it.</param>
-/// <param name="Url">Where it is, if it is anywhere addressable. A Copilot CLI
-/// session is a local process with nothing to link to, so it arrives with no URL
-/// and renders as a button instead — which is why the tri-state renderer earns
-/// its keep here rather than being copied for symmetry.</param>
+/// Compact density.</param>
+/// <param name="Url">Where it is; null renders a button instead, as for a local Copilot
+/// CLI session.</param>
 /// <param name="ArtifactState">Set for an issue or a pull request.</param>
 /// <param name="SessionState">Set for a session.</param>
 /// <param name="Drift">How the artifact disagrees with local truth.</param>
 /// <param name="DriftNote">The host's own sentence about the disagreement, where
 /// the default is too general to act on.</param>
-/// <param name="Repository">Where it lives. Drives grouping, and only becomes a
-/// heading when there is more than one.</param>
+/// <param name="Repository">Where it lives. Drives grouping, and becomes a heading
+/// only when there is more than one.</param>
 /// <param name="Checks">A pull request's check roll-up, drawn as a small mark after
 /// the label. <see cref="IntegrationCheckState.None"/> draws nothing.</param>
-/// <param name="AutoMerge">Whether GitHub is holding the pull request to merge by
-/// itself once its requirements are met, drawn as a mark of its own after the
-/// checks. Last among the parameters, like <paramref name="Checks"/>, so every
-/// positional construction written before either existed still means what it
-/// did.</param>
+/// <param name="AutoMerge">Whether GitHub holds the pull request to merge by itself once
+/// its requirements are met, drawn as a mark after the checks.</param>
 /// <param name="Review">A pull request's review state, as GitHub decided it.
-/// <see cref="IntegrationReviewState.None"/> says nothing. Last among the
-/// parameters for the reason <paramref name="AutoMerge"/> is.</param>
+/// <see cref="IntegrationReviewState.None"/> says nothing.</param>
 public sealed record IntegrationLinkRef(
     string Id,
     IntegrationProvider Provider,
@@ -489,22 +434,13 @@ public sealed record IntegrationLinkRef(
 }
 
 /// <summary>
-/// What one deliberate read of external state produced.
-/// <para>
-/// State is read on demand and never polled, so a reading is an event with a
-/// time on it rather than a value that keeps itself true. That is why the record
-/// carries <paramref name="AsOf"/> at all: without it a chip would be claiming to
-/// be current, and nothing in this product makes it current.
-/// </para>
+/// What one deliberate read of external state produced. State is read on demand, never
+/// polled, so a reading carries <paramref name="AsOf"/> rather than claiming to be current.
 /// </summary>
-/// <param name="AsOf">Already formatted. What "4 minutes ago" is, and in what
-/// language, belongs to the host — the same division <c>MarkdownComment</c>
-/// already makes for its timestamps.</param>
+/// <param name="AsOf">Already formatted by the host.</param>
 /// <param name="InFlight">A read is happening now.</param>
-/// <param name="FailureReason">The last read did not finish. Still reported as a
-/// status and never as an alert: a read that could not reach GitHub is the same
-/// class of thing as being offline, which the design principles require be "a
-/// calm, persistent status — not an error modal".</param>
+/// <param name="FailureReason">The last read did not finish. Reported as a calm status,
+/// never an alert, like being offline (.devbook/design/interaction-guidelines.md#offline).</param>
 public sealed record IntegrationReading(
     string? AsOf = null,
     bool InFlight = false,
@@ -516,53 +452,25 @@ public sealed record IntegrationReading(
 }
 
 /// <summary>
-/// AI-written content held for review.
-/// <para>
-/// The act <em>starts</em> the work; the proposal <em>is</em> the result, and it
-/// outlives the act's lifecycle — which is why it is a record and a card of its
-/// own rather than a sixth state on <c>IntegrationActionSpec</c>.
-/// </para>
-/// <para>
-/// Three properties follow from what it carries. It is <b>attributable</b>: the
-/// card renders the provider, the model and the time, visibly and on the
-/// article's accessible name. It is <b>reversible</b>: <paramref name="Original"/>
-/// is what makes accept-or-reject a review rather than a gamble, and nothing is
-/// applied in place. And it is <b>durable</b>: accepting sets the state and keeps
-/// the attribution, because six months later "did a person write this paragraph"
-/// is a question the document has to be able to answer.
-/// </para>
-/// <para>
-/// The host's mapping onto the domain's AI Work Log needs no library knowledge of
-/// it: provider to <c>ai_tool</c>, kind to <c>activity_kind</c>, timestamp to
-/// <c>timestamp</c>, session to <c>session_id</c>, and an accepted proposal's id
-/// to <c>outcome_ref</c>.
-/// </para>
+/// AI-written content held for review, a record and a card of its own because it outlives
+/// the act that started it
+/// (.devbook/design/content-editing.md#ai-proposals-in-a-document).
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.task.md#ai-work-log — the host maps provider,
+/// kind, timestamp, session and an accepted proposal's id onto it.</remarks>
 /// <param name="Id">Unique within the view, and what a callback reports.</param>
 /// <param name="Kind">What accepting it would do.</param>
 /// <param name="Body">What is being suggested.</param>
-/// <param name="Provider">Who suggested it — named only when that is somebody
-/// outside this application, because a vendor mark is a passport stamp. A
-/// proposal written by the product's own AI carries
-/// <see cref="IntegrationProvider.None"/>: no mark is drawn and the card
-/// attributes it to "AI", full stop. "Ask AI", "Resolve comments with AI" and
-/// "Rewrite part with AI" are features of this product rather than errands run
-/// at a vendor, and stamping one with a model vendor's logo would tell a reader
-/// the paragraph left the building when it never did. A proposal that came back
-/// from a session this product forwarded work to carries the provider it came
-/// from, because that one did leave. Hence the default: unmarked, and a host has
-/// to say a provider out loud to brand a suggestion with one.</param>
+/// <param name="Provider">Who suggested it, named only when that is outside this
+/// application; the product's own AI carries <see cref="IntegrationProvider.None"/>, the
+/// default, and is attributed to "AI" alone.</param>
 /// <param name="Model">Which model, where the host knows.</param>
 /// <param name="SessionId">Lines up with the AI Work Log's <c>session_id</c>.</param>
 /// <param name="Timestamp">Already formatted, as everywhere else here.</param>
 /// <param name="Original">What it would replace. Optional, because an Answer
-/// replaces nothing — but without it a rewrite is a gamble rather than a review.</param>
+/// replaces nothing.</param>
 /// <param name="BlockIndex">Anchors a <see cref="AiProposalKind.Rewrite"/> to a
-/// block of the view. A block and not a character range, and that is forced
-/// rather than chosen: <c>MarkdownComment</c> records that a range survives
-/// nothing, because inserting a word above it moves every offset below. Which is
-/// why "rewrite part with AI" means rewrite this paragraph, and can never mean
-/// rewrite this sentence.</param>
+/// block of the view, never a character range.</param>
 /// <param name="CommentId">Anchors a <see cref="AiProposalKind.CommentResolution"/>
 /// to a comment, so it renders inside that comment rather than against the
 /// block.</param>

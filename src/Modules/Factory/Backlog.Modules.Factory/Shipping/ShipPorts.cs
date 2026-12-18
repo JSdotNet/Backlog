@@ -13,10 +13,7 @@ public interface IShipWatchStore
     void Save(ShipWatch watch);
 }
 
-/// <summary>
-/// A pull request as the ship flow reads it, from the state Backlog already reads (local ADR
-/// 0042): no title, body or branch name.
-/// </summary>
+/// <summary>A pull request as the ship flow reads it (local ADR 0042): no title, body or branch name.</summary>
 /// <param name="Url">Its address.</param>
 /// <param name="IsOpen">Neither merged nor closed.</param>
 /// <param name="IsMerged">Merged.</param>

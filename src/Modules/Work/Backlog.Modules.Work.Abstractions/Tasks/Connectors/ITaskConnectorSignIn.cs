@@ -2,18 +2,9 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 
 /// <summary>
 /// What a connector a person has to sign in to implements beside
-/// <see cref="ITaskConnector"/>, on the same instance.
-/// <para>
-/// Optional: a connector that reaches its source without a person — a token the
-/// host already holds — does not implement it. The settings screen asks each
-/// registered connector whether it does and offers Sign in and Sign out by its
-/// <see cref="ITaskConnector.Descriptor"/>, so it never names a connector.
-/// </para>
-/// <para>
-/// Credentials never pass through here. How the connector signs in — a browser, a
-/// device code — and where it keeps what it was given are its adapter's business;
-/// this answers only whether someone is signed in and as whom.
-/// </para>
+/// <see cref="ITaskConnector"/>, on the same instance; optional for a connector that reaches
+/// its source without a person. Credentials never pass through here: it answers only whether
+/// someone is signed in and as whom.
 /// </summary>
 public interface ITaskConnectorSignIn
 {

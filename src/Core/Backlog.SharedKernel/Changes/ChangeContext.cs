@@ -3,17 +3,9 @@ namespace Backlog.SharedKernel.Changes;
 /// <summary>
 /// The change set the current asynchronous flow writes under (local ADR 0071 §2).
 /// <para>
-/// Ambient, on an <see cref="AsyncLocal{T}"/>, because the writes it names reach the
-/// store through ports that carry no actor: each entry point opens a scope, and the
-/// store reads <see cref="Current"/> inside the same flow. A scope opened in an async
-/// method ends with that method, and its <see cref="Scope.Dispose"/> puts back the
-/// change set that was current before, so nested scopes unwind in order.
-/// </para>
-/// <para>
-/// The trap is the one the Tasks pane's self-write mark already has: work started
-/// inside a scope — a <see cref="Task.Run(Func{Task})"/>, a timer created on the
-/// writer's call — inherits it and would file its later writes under the gesture
-/// that happened to start it. Start such work under <see cref="Detach"/>.
+/// Ambient, because the ports the writes go through carry no actor; a disposed scope
+/// puts back the change set current before it. Work started inside a scope inherits
+/// it, so start background work (a <see cref="Task.Run(Func{Task})"/>, a timer) under <see cref="Detach"/>.
 /// </para>
 /// </summary>
 public static class ChangeContext

@@ -9,20 +9,9 @@ namespace Backlog.Modules.Events.Extensions;
 /// <summary>
 /// The module's composition root (guideline ADR 0005, local ADR 0050 §7). A host calls
 /// <see cref="AddEventsModule"/> once.
-/// <para>
-/// The module publishes two ports: <see cref="IKnowledgeEvents"/>, the contract the Inbox's To
-/// Event route reaches Events through, and the events read contract
-/// <see cref="IKnowledgeEventReader"/>: the decided events and their key dates, which the Tasks
-/// Calendar reads through a port of its own. The repositories,
-/// <see cref="IKnowledgeEventRepository"/> and <see cref="IEventSeriesRepository"/>, are the
-/// host's to register — today the <c>events_*</c> tables in <c>backlog.db</c> — as
-/// <c>INotificationRepository</c> is. Both are singletons there, so the contracts over them are
-/// too.
-/// </para>
-/// <para>
-/// It also publishes <see cref="IEventsPane"/>, the Events pane's port. That one is Scoped,
-/// one per window, because it holds Work's scoped port through <see cref="IEventTaskTarget"/>.
-/// </para>
+/// Registers <see cref="IKnowledgeEvents"/> and <see cref="IKnowledgeEventReader"/> as singletons, like the
+/// host's <see cref="IKnowledgeEventRepository"/> and <see cref="IEventSeriesRepository"/> they wrap, and
+/// <see cref="IEventsPane"/> scoped, since it holds Work's scoped port through <see cref="IEventTaskTarget"/>.
 /// </summary>
 public static class EventsModuleRegistration
 {

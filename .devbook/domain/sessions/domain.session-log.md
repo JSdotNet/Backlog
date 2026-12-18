@@ -82,7 +82,7 @@ survives, because what replicates is a record, not an authority:
 Of the whitelisted fields, these carry a rule a reading holds to:
 
 - **environment id:** Stamped by the sync service from the sender's token, never sent by the device.
-- **turn count:** Absent where the agent records none: absence is true of the record, zero is a claim.
+- **turn count:** The number of the session's [human turns](domain.md#human-turn). Absent where the agent records none: absence is true of the record, zero is a claim.
 - **duration:** For transport only. A reading derives it, so it never disagrees with the timestamps.
 - **human turns:** The instant of each [human turn](domain.md#human-turn), never its text (local ADR 0019). Work counts the person's hours from them on every paired machine.
 - **title:** It travels although the agent writes it from what the person typed. A session is recognised by its title on another machine and after its transcript is gone. A record from a device older than the field is headed by its session id.

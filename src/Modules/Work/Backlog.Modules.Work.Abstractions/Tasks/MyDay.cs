@@ -4,17 +4,11 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// Whether a task is in the reader's My Day — the one rule the desktop and the phone
 /// both read (local ADR 0032, §5; <c>.devbook/domain/work/domain.md#my-day</c>).
 /// <para>
-/// A task is in today's My Day while its <c>myday:</c> stamp is today. With Clear My
-/// Day overnight off, a task with an earlier stamp carries over until it is finished:
-/// it stays while unfinished, and on the day it is finished it stays, ticked. A stamp
-/// for a later day is never in today's list, and neither is a task with no stamp.
-/// </para>
-/// <para>
-/// Read time only. The switch changes how a stamp is read and never writes one, so
-/// turning it back on restores the overnight list at once. Pure and clock-free: the
-/// caller says what today is, so the two heads agree whenever they agree on the date.
+/// Read time only: the switch never writes a stamp. Pure and clock-free, so the two heads
+/// agree whenever they agree on the date.
 /// </para>
 /// </summary>
+/// <remarks>Rule: .devbook/domain/work/context.md#clear-my-day-overnight</remarks>
 public static class MyDay
 {
     /// <summary>Whether a task stamped <paramref name="stamp"/>, finished on

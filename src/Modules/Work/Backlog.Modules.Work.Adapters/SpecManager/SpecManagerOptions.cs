@@ -3,17 +3,9 @@ namespace Backlog.Modules.Work.Adapters.SpecManager;
 /// <summary>
 /// Which spec-manager installation the connector talks to.
 /// <para>
-/// One value, and never a token: what the sign-in is given is the token store's
-/// (<see cref="ISpecManagerTokenStore"/>), kept per base URL so pointing this at a
-/// second installation signs in there separately rather than sending one
-/// installation's token to another.
-/// </para>
-/// <para>
-/// <see cref="SectionName"/> names the section a host binds it from (ADR 0018 in
-/// <c>.devbook/arc42/adr/guidelines/</c>). Both desktop heads hand their configuration
-/// to the desktop composition, which binds this section, so <c>SpecManager__BaseUrl</c>
-/// in a harness's environment points it at a local spec-manager; with nothing set, the
-/// default below is what ships.
+/// Never a token: tokens are kept per base URL by <see cref="ISpecManagerTokenStore"/>.
+/// Bound from <see cref="SectionName"/> (ADR 0018 in <c>.devbook/arc42/adr/guidelines/</c>);
+/// with nothing set, the default below is what ships.
 /// </para>
 /// </summary>
 public sealed class SpecManagerOptions

@@ -3,22 +3,10 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Inbox.Abstractions;
 
 /// <summary>
-/// Maps the Inbox enums to and from the tokens the store and the wire carry
-/// (<c>unprocessed</c>, <c>claude-artifact</c>, <c>web_clipper</c>), the same
-/// way Work's <c>EnumMap</c> does for its own vocabulary and for the same
-/// reason: a database somebody opens should read as the domain reads, and an
-/// ordinal would silently change meaning the day a member is inserted.
-/// <para>
-/// It differs from <c>EnumMap</c> in one place, on purpose. A status token this
-/// build does not know still throws, because a status is a decision the module
-/// took and there is no honest default for one. A <em>kind</em> token it does
-/// not know is read as <see cref="ContentKind.Text"/> and the raw slug kept
-/// beside it, because a kind is a reading of the capture rather than a
-/// decision about it — a phone that learned a new kind before this desktop did
-/// should produce an item shown as its plain word, not an item that breaks the
-/// queue. The mechanism is the shared <see cref="WireTokenMap{TEnum}"/>; the
-/// difference is the fallback <see cref="ParseKind"/> hands it.
-/// </para>
+/// Maps the Inbox enums to and from the tokens the store and the wire carry (<c>unprocessed</c>,
+/// <c>claude-artifact</c>, <c>web_clipper</c>), as Work's <c>EnumMap</c> does, through <see cref="WireTokenMap{TEnum}"/>.
+/// An unknown status throws, as a status is a decision with no honest default; an unknown <em>kind</em> reads as
+/// <see cref="ContentKind.Text"/> with the slug kept beside it (<see cref="ParseKind"/>), as a kind is only a reading.
 /// </summary>
 public static class InboxEnumMap
 {
@@ -75,8 +63,8 @@ public static class InboxEnumMap
             [RoutingDomain.Archive] = "archive",
             [RoutingDomain.Events] = "events"
         },
-        // The wire token the member carried before the context was renamed; nothing
-        // routed there, but a row that did would still be readable rather than thrown on.
+        // "secondbrain" reads as Devbook, so a stored row carrying that token is
+        // read rather than thrown on.
         aliases: new Dictionary<string, RoutingDomain> { ["secondbrain"] = RoutingDomain.Devbook });
 
     public static string ToWire(InboxStatus value) => Statuses.ToWire(value);

@@ -510,7 +510,7 @@ A viewing window over the calendar that nobody creates or closes, shared by the 
 
 | Length | One window |
 |---|---|
-| Day | one working day of the person's [working week](#working-week) |
+| Day | [one worked day](domain.invariants.md#invariant-a-day-window-is-a-worked-day) of the person's [working week](#working-week) |
 | Week | [Monday to Friday](domain.invariants.md#invariant-a-week-runs-monday-to-friday) |
 | Two weeks | fourteen days from the [two-week start](context.md#two-week-start), or [a whole number of fourteen days](domain.invariants.md#invariant-two-week-windows-keep-to-their-start) before or after it |
 | Month | [one calendar month](domain.invariants.md#invariant-a-month-is-a-calendar-month) |
@@ -832,7 +832,13 @@ and [the title follows it until the person renames the task](requirements.task.m
 through the item's [Source State](#source-state), read through its
 [Connected Target](#connected-target)'s status map. A task the person finished
 [stays done](requirements.task.md#requirement-a-task-finished-here-stays-done), and
-the mismatch is flagged. Backlog owns every other field, and
+the mismatch is flagged.
+
+The source also feeds three fields the person shares with it:
+[the blocked mark](requirements.task.md#requirement-the-blocked-mark-follows-the-sources-moves),
+[the devbook references](requirements.task.md#requirement-the-sources-devbook-references-are-only-added)
+and [the dependencies between linked tasks](requirements.task.md#requirement-a-source-dependency-links-two-linked-tasks).
+Backlog owns every other field, and
 [what arrives with an item is copied once](requirements.task.md#requirement-what-arrives-with-an-item-is-copied-once).
 
 Its id is derived from the connector id and the item's external id, so
@@ -1090,7 +1096,8 @@ from its start, dates and overrides included. A **week** of the pace is the
 weekly pattern's total hours whatever the overrides, as
 [a measured pace](requirements.plan.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch)
 counts it. A day not worked, or one whose end is not after its start, adds no
-hours (ADR 0019).
+hours (ADR 0019), and a week with no hours at all
+[reads as the default week](requirements.plan.md#requirement-a-working-week-with-no-hours-reads-as-the-default-week).
 
 ### Day Override
 

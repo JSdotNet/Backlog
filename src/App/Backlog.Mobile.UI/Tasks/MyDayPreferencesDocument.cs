@@ -5,15 +5,11 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Tasks;
 
 /// <summary>
-/// The My Day preferences as the phone last pulled them: the document a desktop writes
-/// whole on the task feed (.devbook/arc42/adr/0032, §1 and §4), kept verbatim beside the
-/// rows. Read-only here — the phone has no switch and pushes nothing, so it only reads
-/// <see cref="ClearsOvernight"/> off it.
+/// The My Day preferences as the phone last pulled them, kept verbatim beside the rows.
+/// Read-only here: the phone only reads <see cref="ClearsOvernight"/> off it (local ADR 0032 §4).
 /// </summary>
 /// <param name="UpdatedAt">The document's own last-write-wins stamp.</param>
-/// <param name="ServerTimestamp">The replica's ordering stamp, which breaks a tie
-/// between two copies with the same <paramref name="UpdatedAt"/>, as it does for a task
-/// row.</param>
+/// <param name="ServerTimestamp">The replica's stamp, breaking a tie on <paramref name="UpdatedAt"/>.</param>
 /// <param name="Content">The document's JSON, verbatim, unknown keys included.</param>
 public sealed record MyDayPreferencesDocument(DateTimeOffset UpdatedAt, long ServerTimestamp, string Content)
 {

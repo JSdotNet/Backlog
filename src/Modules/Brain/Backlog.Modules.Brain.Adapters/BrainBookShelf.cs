@@ -5,25 +5,11 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers <see cref="IBrainBookShelf"/> over the Brain folder the person picked
-/// (local ADR 0076 §6): the third writer into notes already in the Brain, beside
-/// the capture writer and the link writer of ADR 0052, and like the link writer it
-/// writes only what <see cref="BrainBooks"/> edits.
-/// <para>
-/// The books are every note the Brain's database knows as <c>type: book</c>, every
-/// note in the Books collection's own top folder, and every note under
-/// <c>resources/books/</c> — where <b>Add book</b> writes, so a book just added is
-/// on the shelf before the database is rebuilt — each read from disk and kept only
-/// when its own block says <c>type: book</c>. Ignored folders are left out.
-/// </para>
-/// <para>
-/// An edit is read and written as bytes, as the link writer's is: strict UTF-8, the
-/// byte order mark kept aside, the new text written to a dot-file beside the note
-/// and moved over it, after a last look that the note did not change meanwhile.
-/// One edit runs at a time. After a write the source is told its content changed.
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainBookShelf"/> over the Brain folder the person picked, writing only what <see cref="BrainBooks"/> edits (<c>.devbook/domain/brain/features.md#books</c>).
+/// The books are the database's <c>type: book</c> notes, the Books collection's folder and <c>resources/books/</c>, each kept only when its own block
+/// says <c>type: book</c>; ignored folders are left out. After a write the source is told its content changed.</summary>
+/// <remarks><c>resources/books/</c> is where Add book writes, so a new book is on the shelf before the database is rebuilt. An edit is written as the link
+/// writer writes one: strict UTF-8 bytes, a dot-file moved over the note after a last look that it did not change, one edit at a time.</remarks>
 public sealed class BrainBookShelf : IBrainBookShelf
 {
     /// <summary>The folder under the Resources area that <b>Add book</b> writes into.</summary>

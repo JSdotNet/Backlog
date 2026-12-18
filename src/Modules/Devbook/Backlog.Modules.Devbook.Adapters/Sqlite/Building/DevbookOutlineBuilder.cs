@@ -6,24 +6,13 @@ using Backlog.Modules.Devbook.Chapters;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 
 /// <summary>
-/// A scope's reading outline, derived from the folder convention.
-///
-/// <para>A port of <c>buildOutlineDocument</c> and <c>readDirectory</c> in the
-/// devbook generator's <c>outline.mjs</c>, which is what
-/// <c>tools/devbook/build-database.mjs</c> imports. The name-only rules — the
-/// convention table, the root it names, filename numbers and the convention's
-/// slots — are <see cref="DevbookReadingConvention"/>, shared with the panels;
-/// this layers on what only a parse can say: a document's own
-/// <c>index: root</c>, which wins over the convention root, its
-/// <c>index: exclude</c>, which keeps it out of the outline, and its
-/// <c>number</c> field, which wins over the number in its filename. Nothing is
-/// authored per repository — local ADR 0016 retired <c>_reading-order.json</c>,
-/// and one left in a repository is ignored.</para>
-///
-/// <para>The areas of the repository scope come in the layout's fixed folder
-/// order (<see cref="DevbookBuildLayout.Folders"/>), as the generator's
-/// discovered folders do — a corpus profile's in the order the profile names
-/// them, with no folder convention applied below them where it has none.</para>
+/// A scope's reading outline, derived from the folder convention: a port of
+/// <c>outline.mjs</c>'s <c>buildOutlineDocument</c> and <c>readDirectory</c>. The
+/// name-only rules are <see cref="DevbookReadingConvention"/>'s; this adds a document's
+/// <c>index: root</c>, <c>index: exclude</c> and <c>number</c>. A written reading
+/// order is ignored (local ADR 0016).
+/// <para>Repository areas come in <see cref="DevbookBuildLayout.Folders"/>' order, a corpus
+/// profile's in its own.</para>
 /// </summary>
 internal static class DevbookOutlineBuilder
 {

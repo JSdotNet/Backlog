@@ -23,114 +23,41 @@ namespace Backlog.Desktop.UI.Extensions;
 /// The MCP server both hosts register: the tool classes
 /// <see cref="BacklogMcpTools"/> publishes, and the two filters that keep a tool
 /// whose feature is switched off out of reach.
-/// <para>
-/// <b>Why it is here.</b> It has to be somewhere both hosts can call, and there
-/// are exactly two: <c>src/App/Backlog.Desktop</c> (the MAUI head) and
-/// <c>src/Harness/Backlog.Desktop.WebHarness</c>. The harness cannot reference
-/// the MAUI head — it is a <c>WinExe</c> on a platform TFM — so the method
-/// cannot live there, and writing it twice is what local ADR 0012 §2 rules out
-/// when it says the two hosts keep "the tools one implementation with two
-/// hosts". This project is the only one both of them already reference that
-/// nothing on the <c>net11.0-android</c> path does: the mobile head reaches
-/// <c>ServiceDefaults</c>, <c>Backlog.Mobile.UI</c>,
-/// <c>Backlog.Modules.Sync.Adapters</c> and <c>Backlog.Modules.Work.Tasks</c>, and
-/// none of those reaches back here.
-/// </para>
-/// <para>
-/// <b>Why that is safe.</b> The package this file needs is
-/// <c>ModelContextProtocol</c> — the dependency-injection half of the SDK, whose
-/// nuspec declares <em>no</em> framework reference. <c>Microsoft.AspNetCore.App</c>
-/// arrives only with <c>ModelContextProtocol.AspNetCore</c>, which carries
-/// <c>MapMcp</c> and <c>WithHttpTransport</c> and is referenced by the two hosts
-/// and by nothing else — so §2's rule that the framework reference lives in
-/// <c>Backlog.Desktop.csproj</c> and nowhere else still holds literally.
-/// </para>
-/// <para>
-/// <b>The better home is <c>Backlog.Infrastructure.Mcp</c></b>, which already
-/// gives the same argument for holding <see cref="BacklogMcpTools"/> — "both
-/// hosts need it and neither owns it" — and which is a leaf nothing mobile
-/// references either. Taking <c>ModelContextProtocol</c> there would not put a
-/// framework reference on it. This file sits here instead because that project
-/// was being changed in parallel when this was written; moving it is a file move
-/// and one csproj line.
-/// </para>
 /// </summary>
+/// <remarks>
+/// Here because the desktop head and the web harness both reference this project and nothing
+/// on the mobile path does; it needs only <c>ModelContextProtocol</c>, which carries no
+/// framework reference (local ADR 0012 §2).
+/// </remarks>
 public static class BacklogMcpServerRegistration
 {
     /// <summary>
-    /// Where the endpoint is served from, under whichever address the host
-    /// listens on.
-    /// <para>
-    /// Shared by the two hosts rather than written twice, and that is the whole
-    /// of the reason: it has to match the path in the repository's
-    /// <c>.mcp.json</c>, and a harness that answered on a different path from
-    /// the installed app would be a harness that proved nothing about the app.
-    /// Local ADR 0012 §3 wants one server id in every registration so a skill
-    /// can name a tool without knowing which registration is in force; one path
-    /// is the same requirement one level down.
-    /// </para>
+    /// Where the endpoint is served from, under whichever address the host listens on; both
+    /// hosts share it so it matches the path in the repository's <c>.mcp.json</c>.
     /// </summary>
+    /// <remarks>Decision: local ADR 0012 §3.</remarks>
     public const string EndpointPath = "/mcp";
 
     /// <summary>
     /// The whole address, for a given port: loopback, that port, and
-    /// <see cref="EndpointPath"/>.
-    /// <para>
-    /// Here rather than at each call site because there are two of them and they
-    /// answer different questions about the same thing — the worker says where it
-    /// just bound, and the tools pane says where a registration should point —
-    /// and the day those two disagree is the day a row reports drift it caused
-    /// itself. The path was already shared for exactly that reason; the host and
-    /// the scheme are the rest of the same string.
-    /// </para>
-    /// <para>
-    /// <see cref="IPAddress.Loopback"/> rather than the literal, and never a
-    /// hostname: the request guard refuses a non-loopback <c>Origin</c>, and
-    /// <c>localhost</c> is a name that can resolve to <c>::1</c> on a machine
-    /// where the listener holds the v4 address.
-    /// </para>
+    /// <see cref="EndpointPath"/>. Shared so the worker's bound address and the tools pane's
+    /// expected one cannot disagree.
     /// </summary>
+    /// <remarks>
+    /// Never <c>localhost</c>: it can resolve to <c>::1</c> while the listener holds the v4
+    /// address, and the request guard refuses a non-loopback <c>Origin</c>.
+    /// </remarks>
     public static Uri EndpointUri(int port) =>
         new($"http://{IPAddress.Loopback}:{port.ToString(CultureInfo.InvariantCulture)}{EndpointPath}");
 
     /// <summary>
-    /// Registers the Backlog MCP server and its tools, without a transport.
-    /// <para>
-    /// The transport is the caller's: the desktop head adds
-    /// <c>WithHttpTransport()</c> on a Kestrel listener of its own, the harness
-    /// adds it on the pipeline it already has. Everything above the transport —
-    /// which tools exist, and which of them a given request may see — is the
-    /// same in both, which is the whole reason this method exists.
-    /// </para>
-    /// <para>
-    /// <see cref="McpServerOptions.ScopeRequests"/> is deliberately left at its
-    /// default of <c>true</c>, and that default is load-bearing rather than
-    /// incidental: it is what makes <c>request.Services</c> a per-request scope.
-    /// <c>ITaskItems</c> and <c>IRoadmapPlanning</c> are registered
-    /// <c>AddScoped</c>, so with it off every tool would resolve them from the
-    /// root provider — a captive dependency in a process that also runs the
-    /// panes off the same container.
-    /// </para>
-    /// <para>
-    /// <b>The transport both hosts add is stateless</b>, which is the SDK's own
-    /// default from 2.2.0 — SEP-2567 took <c>Mcp-Session-Id</c> out of the
-    /// <c>2026-07-28</c> revision and <c>HttpServerTransportOptions.Stateless</c>
-    /// followed it. So there is no long-lived session behind a client: every
-    /// request builds a fresh server context over a fresh request scope, which is
-    /// the arrangement the tools want anyway. Nothing here relies on it — the
-    /// tools make no server-to-client request, and none of sampling, elicitation
-    /// or roots is used — and
-    /// <c>McpEndpointGateTests.Two_tool_calls_in_a_row_both_answer</c> holds the
-    /// property that matters either way: a second call resolves out of a live
-    /// scope rather than the first call's disposed one.
-    /// </para>
+    /// Registers the Backlog MCP server, its tools and filters, without a transport: each host
+    /// adds <c>WithHttpTransport()</c> on its own pipeline.
     /// </summary>
+    /// <remarks><see cref="McpServerOptions.ScopeRequests"/> stays <c>true</c>, or the scoped <c>ITaskItems</c> would be captive to the root provider.</remarks>
     /// <param name="services">The host's container.</param>
-    /// <param name="caller">Who a call comes from when its principal names nobody, as the
-    /// audit log names it: <see cref="McpAudit.SharedTokenCaller"/> in the desktop app and
-    /// <see cref="McpAudit.HarnessCaller"/> in the web harness. A principal the host put on the
-    /// request names its own caller — a grant by its name and id (local ADR 0058 §3) — and the
-    /// record says that instead.</param>
+    /// <param name="caller">The audit caller when the request's principal names none
+    /// (<see cref="McpAudit.SharedTokenCaller"/> or <see cref="McpAudit.HarnessCaller"/>).</param>
     public static IMcpServerBuilder AddBacklogMcpServer(this IServiceCollection services, string caller)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -203,23 +130,11 @@ public static class BacklogMcpServerRegistration
     }
 
     /// <summary>
-    /// The two halves of local ADR 0012 §7, which are one rule and have to be
-    /// installed together.
-    /// <para>
-    /// The list filter is what makes a switched-off group <em>absent</em> from
-    /// <c>tools/list</c> rather than present and refusing, which is what
-    /// <c>08-crosscutting-concepts.md#feature-enablement</c> asks of every
-    /// switchable capability. The call filter is what makes that true: a client
-    /// caches the list it was given, so one taken at 9am still names a tool
-    /// switched off at 10, and a tool that is missing from the list but answers
-    /// the call anyway is not absent — it is merely undocumented.
-    /// </para>
-    /// <para>
-    /// Both read the flags per request rather than at startup, which is what lets
-    /// a person switch a feature and have the next <c>tools/list</c> say so
-    /// without restarting the app or the session.
-    /// </para>
+    /// Installs the list filter that leaves a switched-off group out of <c>tools/list</c> and the
+    /// call filter that refuses it, together: a client caches its list, so a missing tool that
+    /// still answered would only be undocumented. Both read the flags per request.
     /// </summary>
+    /// <remarks>Decision: local ADR 0012 §7; Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
     private static void ApplyFeatureGates(IMcpRequestFilterBuilder filters)
     {
         filters.AddListToolsFilter(next => async (request, cancellationToken) =>
@@ -260,17 +175,12 @@ public static class BacklogMcpServerRegistration
     private static readonly string SinglePurposeList = string.Join(" and ", McpScopes.SinglePurpose);
 
     /// <summary>
-    /// The scope half of local ADR 0058 §4: a call is dispatched only when the request's
-    /// principal passes the named policy of the tool's scope (<see cref="McpScopePolicies.ToolPolicy"/>),
-    /// and a tool no scope serves meets the fallback-deny policy. The principal is the one the
-    /// host put on the HTTP request — a grant's, a static token's, or the harness's.
-    /// <para>
-    /// <b>The tool list is left alone.</b> A scope decides who may call a listed tool; what
-    /// is listed is the feature flags' (§4, ADR 0012 §7), and those filters run first. The
-    /// tokenless caller of local ADR 0059 is the one exception, filtered by
-    /// <see cref="ListOnlyWhatTheUnauthenticatedCallerReaches"/>.
-    /// </para>
+    /// Dispatches a call only when the request's principal (a grant's, a static token's, or the
+    /// harness's) passes the named policy of the tool's scope (<see cref="McpScopePolicies.ToolPolicy"/>);
+    /// a tool no scope serves meets the fallback-deny policy. The tool list is left to the feature
+    /// gates, except for the tokenless caller (<see cref="ListOnlyWhatTheUnauthenticatedCallerReaches"/>).
     /// </summary>
+    /// <remarks>Decision: local ADR 0058 §4</remarks>
     private static McpRequestHandler<CallToolRequestParams, CallToolResult> ApplyScopePolicy(
         McpRequestHandler<CallToolRequestParams, CallToolResult> next) => async (request, cancellationToken) =>
         {

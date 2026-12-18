@@ -1,32 +1,10 @@
 namespace Backlog.Modules.Insights.Abstractions.Insights;
 
 /// <summary>
-/// One cell of the activity grid: one real hour of one real day, on this machine's
-/// local clock.
-/// <para>
-/// A dated day rather than a day of the week, and that is the decision worth stating
-/// because the obvious alternative was taken and then rejected. Folding every Tuesday
-/// in the window onto one row would make the grid a <em>profile</em> — "when can I
-/// generally get agents running" — and it would let the grid follow the period control
-/// like everything else on the surface. What it would stop being is a record of what
-/// actually happened, and that is what was asked for. So a row is Wednesday the 2nd,
-/// not Wednesdays, and a cell is an hour that happened once.
-/// </para>
-/// <para>
-/// <b>The grid is the last seven dated days and does not move with the period
-/// control.</b> Every other figure in the sessions part widens when the reader asks for
-/// twelve weeks instead of four; this one does not, because seven days of dated rows is
-/// the grid and twelve weeks of them would be eighty-four. That asymmetry is chosen
-/// rather than overlooked, and on this surface an unstated refusal is the exact failure
-/// mode the part is built to avoid — so it is said next to the grid, not only in the
-/// part's note.
-/// </para>
-/// <para>
-/// There is no cross-week aggregation anywhere in here. Every figure below is simply
-/// what happened in that hour, which is why none of them needs a sentence explaining
-/// which of two aggregations produced it.
-/// </para>
+/// One cell of the activity grid: one real hour of one dated day, on this machine's local
+/// clock. Nothing here is aggregated across weeks.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-hour-grid-draws-one-calendar-week</remarks>
 /// <param name="Day">Which day, as this machine's local clock dated it. Local rather
 /// than UTC because the question is about the reader's own working day, and it is the
 /// only figure on this surface drawn that way.</param>
@@ -46,17 +24,12 @@ namespace Backlog.Modules.Insights.Abstractions.Insights;
 /// on a prompt is open and is not producing. The gap between the two is the point of
 /// carrying both.
 /// </para>
-/// <para>
-/// A session goes quiet without ever resuming — abandoned, or the window simply closed —
-/// and is <em>not</em> open through that silence. Nothing records an end, so counting to
-/// the last thing that happened would keep an abandoned window open for days, which is
-/// the span-shaped overstatement this whole part exists to have stopped making.
-/// </para>
+/// <para>Rule: .devbook/domain/insights/requirements.md#requirement-a-session-that-went-quiet-is-not-on-the-go</para>
 /// </param>
 /// <param name="InWorkingHours">
 /// Whether any part of this hour falls inside the reader's own working hours for that day.
 /// <para>
-/// Carried rather than worked out where it is drawn, because it is no longer only a
+/// Carried rather than worked out where it is drawn, because it is more than a
 /// shade: the day counts beside the grid are split on the same question, and two places
 /// deciding what "in hours" means is two places for the outline and the count under it to
 /// disagree.
@@ -73,21 +46,9 @@ public sealed record ActivityHour(
 {
     /// <summary>
     /// The most agents a session had spawned and running at one instant in this hour.
-    /// <para>
-    /// A second population in the same cell, and the member name is the only warning a
-    /// reader gets, because the record's name is not going to give them one. It is not
-    /// comparable to <see cref="PeakSessions"/> and it is not a share of it: one session
-    /// can hold five of these at once, so the two are freely in any ratio and neither
-    /// bounds the other. The surface may draw them side by side; it may not divide them.
-    /// </para>
-    /// <para>
-    /// Here rather than in a record of its own so the three grids are the same 168 cells,
-    /// dated the same way and outlined by the same <see cref="InWorkingHours"/> answer.
-    /// A parallel record would be a second list of days and a second decision about what
-    /// "in hours" means — the exact defect that member's own note exists to have stopped.
-    /// </para>
-    /// <para>An init property rather than an eighth parameter; the fixtures construct
-    /// this positionally.</para>
+    /// A second population, neither bounded by nor a share of <see cref="PeakSessions"/>:
+    /// draw them side by side, never divide them. Kept on this record so every grid shares
+    /// the same cells and <see cref="InWorkingHours"/> answer.
     /// </summary>
     public int PeakAgents { get; init; }
 }
@@ -116,14 +77,8 @@ public sealed record ActivityHour(
 /// <param name="SessionsOutsideWorkingHours">Those of them that produced outside those
 /// hours.</param>
 /// <remarks>
-/// <para>
-/// <b>The two parts do not sum to the whole, and cannot.</b> A session that began at four
-/// and ran until eight produced both inside the working day and outside it, so it is
-/// counted in both — one session, two answers. Making them add up would mean picking a
-/// side for it, and every rule for picking one (where it started, where it spent longest)
-/// is an invention this record has no grounds for. The surface says so beside the
-/// columns rather than leaving a reader to find that three plus four is five.
-/// </para>
+/// The two parts need not sum to <paramref name="Sessions"/>.
+/// Rule: .devbook/domain/insights/requirements.md#requirement-a-session-across-the-edge-of-the-working-day-counts-on-both-sides
 /// </remarks>
 public sealed record ActivityDay(
     DateOnly Day,

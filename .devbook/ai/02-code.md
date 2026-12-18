@@ -148,12 +148,14 @@ detail, and the runtime facts sit in the `run` recipe and the `diagnose` procedu
 `.github/instructions/`, one for every host it supports.
 
 - **Used for** — the rules for shared component adoption, storybook authoring, naming,
-  context loading, MCP usage, and the devbook folders.
+  testing, code comments, context loading, MCP usage, and the devbook folders. How code
+  documents itself is `.agents/rules/code-comments.md`.
 - **Skills per host** — the Aspire and .NET agent skills reach both hosts the same way:
   one marketplace list, enabled in `.claude/settings.json` and in
   `.github/copilot/settings.json`, rather than skill files copied into each.
 - **Adopted by** — every session, on every matching file read.
-- **Evidence** — the wrappers under `.claude/rules/`; the two settings files.
+- **Evidence** — the wrappers under `.claude/rules/` and `.github/instructions/`; the two
+  settings files.
 - **Limits** — a rule fires on a read, so a file authored from scratch may not trigger it.
 
 ## Backlog as the delivery tracker

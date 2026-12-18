@@ -17,13 +17,11 @@ public sealed record FactoryConfigurationSyncSummary(int Pushed, int Pulled, int
     /// Records offered in a push the replica did not take, because it already held
     /// that version or a later one.
     /// <para>
-    /// Not a count of lost work. Most of it is a healthy echo: a record pulled from
-    /// another device is stamped past this device's push watermark, so the next
-    /// push offers it back, and the replica refuses it as the version it already
-    /// holds — on every ordinary two-device cycle. Only the rest is two devices
-    /// having saved one repository's configuration, the later stamp kept on both.
+    /// Not a count of lost work: most of it is the echo of a pulled record, which the next push
+    /// offers back and the replica refuses as the version it holds.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sync/domain.md#change-precedence</remarks>
     public int Refused { get; init; }
 
     /// <summary>Records left on this machine because the service would refuse
@@ -43,21 +41,12 @@ public sealed record FactoryConfigurationSyncSummary(int Pushed, int Pulled, int
 }
 
 /// <summary>
-/// One exchange with the factory configuration replica (local ADR 0081 §1): push what
-/// this device's Factory store changed, pull what other devices changed.
-/// <see cref="DevbookSubjects.DevbookSubjectSyncSession"/>'s loop over the factory feed —
-/// the watermark rules, the per-page cursor save, the once-only recovery from a
-/// retired cursor, the push filter by the service's own rule — kept as a copy for
-/// the reason that one is: the feeds fail separately and a shared loop would give
-/// them one error to report.
-/// <para>
-/// As there, a sync service that predates factory configurations
-/// answers a bare 404, with no problem code, for the route, and
-/// <see cref="SyncAsync"/> reads that — and only that — as "not yet" (<see cref="FactoryConfigurationSyncSummary.NotYetServed"/>) rather than a
-/// failure, so a desktop ahead of the deployed service neither reports an error
-/// every five minutes nor moves its progress.
-/// </para>
+/// One exchange with the factory configuration replica: push what this device's Factory store
+/// changed, pull what other devices changed. A bare 404 for the route, with no problem code, is
+/// <see cref="FactoryConfigurationSyncSummary.NotYetServed"/> rather than a failure, and moves no
+/// progress.
 /// </summary>
+/// <remarks>Decision: local ADR 0081 §1</remarks>
 public sealed partial class FactoryConfigurationSyncSession
 {
     /// <summary>How many changes go in one push: 5, half the service's cap of 10. A record
@@ -119,22 +108,14 @@ public sealed partial class FactoryConfigurationSyncSession
     }
 
     /// <summary>
-    /// Sends everything this device has changed since the watermark, in batches,
-    /// advancing the watermark per accepted batch and never into the middle of a
-    /// shared stamp. A record the service would refuse is left out of its batch
-    /// and named in a warning, and the watermark moves past it: none of its
-    /// faults mends without a new version, and saving one stamps it past the
-    /// watermark again.
-    /// <para>
-    /// The configurations go first, under <see cref="FactoryConfigurationSyncState.PushWatermark"/>.
-    /// The autonomy records follow in batches of their own, under
-    /// <see cref="FactoryConfigurationSyncState.AutonomyPushWatermark"/>: a service
-    /// older than kind <c>autonomy</c> refuses such a batch as invalid, and that
-    /// refusal holds the autonomy records back — their watermark stays, so they go
-    /// once the service knows the kind — without failing the exchange, so the
-    /// configurations still travel and the pull still runs.
-    /// </para>
+    /// Sends everything this device has changed since the watermarks, in batches, advancing per
+    /// accepted batch and never into the middle of a shared stamp. The autonomy records go last, under
+    /// <see cref="FactoryConfigurationSyncState.AutonomyPushWatermark"/>, so a service that refuses their
+    /// kind holds them back without failing the exchange.
     /// </summary>
+    /// <remarks>A record the service would refuse is left out and named in a warning, and the watermark
+    /// moves past it: only a new version mends it, and that stamps it past again.</remarks>
+    /// <remarks>Decision: local ADR 0081 §1</remarks>
     public async Task<Result<FactoryConfigurationSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
     {
         ReconcileIdentity();

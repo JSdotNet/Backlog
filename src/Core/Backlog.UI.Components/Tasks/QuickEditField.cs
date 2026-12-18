@@ -3,17 +3,12 @@ using Microsoft.JSInterop;
 namespace Backlog.UI.Components.Tasks;
 
 /// <summary>
-/// The two browser things a quick-edit field needs, in one place because two
-/// components need them: a row renaming itself, and the list's add row for a task
-/// that does not exist yet. Both are the same field doing the same job, so the
-/// second one having its own copy of this would be a second copy to get wrong.
+/// The two browser things a quick-edit field needs, shared by a row renaming itself
+/// and the list's add row, so neither keeps its own copy.
 /// </summary>
 /// <remarks>
-/// Nothing here is worth an error. Without scripting the field is still there and
-/// still typeable — the reader clicks into it and quick edit degrades to a rename
-/// whose Tab leaves the field, which is what Tab does everywhere else anyway. The
-/// row that a Tab was going to open is opened from C# regardless, because the
-/// chain is state and not a focus trick.
+/// Nothing here is worth an error: without scripting the field is still typeable, and
+/// the row a Tab opens is opened from C# regardless, because the chain is state.
 /// </remarks>
 internal static class QuickEditField
 {

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The source generator JSdotNet.Domain ships (local ADR 0079 §4): per assembly that declares
+    The source generator JSdotNet.Domain ships: per assembly that declares
     a rule, an IRuleCatalog listing every rule's id, declaring type and member, which the proof
     kit's coverage gate reads. Packed into the JSdotNet.Domain package under
     analyzers/dotnet/cs, so it is not a package of its own. A project that references

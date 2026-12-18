@@ -1,15 +1,9 @@
 namespace Backlog.Mobile.UI.TalkNotes;
 
 /// <summary>
-/// The talk note being written, held outside the page.
-/// <para>
-/// The Router remounts a page on every navigation, so a note kept in the Note
-/// page's own fields would be gone after a glance at the Inbox — and a talk does
-/// not pause while someone looks something up. Scoped: it lives as long as the app's circuit or
-/// web view, which on a phone includes time spent in the background. The picked
-/// files themselves are staged on disk by <see cref="TalkNoteFiles"/>; this holds
-/// where they are.
-/// </para>
+/// The talk note being written, held outside the page because the Router remounts a page on
+/// every navigation. Scoped: it lives as long as the app's circuit or web view, background
+/// included. The picked files are staged by <see cref="TalkNoteFiles"/>; this holds where they are.
 /// </summary>
 public sealed class TalkNoteDraft
 {

@@ -749,6 +749,29 @@ their lifecycles five different ways. `DevbookStatus`
 words onto one set of status tones. Review surface: storybook → *Badges*, and
 *Devbook* → **State**.
 
+### Devbook subject states
+
+```meta
+related: [".devbook/domain/devbook/domain.md#subject-state", ".devbook/domain/devbook/domain.md#subject-kind", ".devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store"]
+```
+
+The [state](../domain/devbook/domain.md#subject-state) of a decision, a debt record or a
+proposal stands beside the chapter's own status, so both take the
+[tone scale](#badge-and-chip-tones).
+
+| Subject | `quiet` | `live` | `settled` | `archived` |
+|---|---|---|---|---|
+| Decision | unset, proposed | | decided | declined |
+| Debt | unset, identified | planned, in-progress | resolved | |
+| Proposal | unset, draft | approved | accepted | |
+
+- **Approved is live, not settled:** an approved proposal is being built. Accepted is the
+  end of it.
+- **The kind decides with the word:** the same word may mean something else for another
+  subject, so a tone is never taken from the word alone.
+
+Review surface: storybook → *Chapter and file*.
+
 ### Impediment state tones
 
 ```meta

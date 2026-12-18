@@ -11,16 +11,12 @@ using RemoteInput = AndroidX.Core.App.RemoteInput;
 namespace Backlog.Mobile;
 
 /// <summary>
-/// Puts a pushed notification in the Android tray and takes it out again (local ADR 0039 §4).
-/// <para>
-/// Each entry is tagged with the notification's id, so the next push about the same
-/// notification replaces it, and a settled one is removed by the same tag. Its tap opens the
-/// notification's detail through <see cref="MainActivity"/>; its actions — the set answers, the
-/// inline reply — go to <see cref="NotificationActionReceiver"/>, which queues the reply. What
-/// the entry says and which actions it has is <see cref="PushTray"/>'s to decide; this class
-/// only draws it.
-/// </para>
+/// Puts a pushed notification in the Android tray and takes it out again, tagged with the
+/// notification's id so the next push replaces it and a settled one is removed by the same tag.
+/// Its tap goes to <see cref="MainActivity"/>, its actions to <see cref="NotificationActionReceiver"/>.
+/// What the entry says is <see cref="PushTray"/>'s to decide; this class only draws it.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/context.md#owner-screens (the tray), local ADR 0039 §4.</remarks>
 public sealed class PushTrayPresenter(Context context)
 {
     /// <summary>The intent action of a tap on an entry: <see cref="MainActivity"/> opens the

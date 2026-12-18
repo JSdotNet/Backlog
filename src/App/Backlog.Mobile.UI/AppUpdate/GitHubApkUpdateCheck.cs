@@ -13,18 +13,10 @@ public sealed record ApkUpdateCheck(AppUpdateCheckResult Result, ApkRelease? Rel
 /// Asks GitHub whether the channel has published an APK newer than the one installed.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Anonymous: the repository is public, and an on-demand check plus one quiet check
-/// every eight hours sits far under GitHub's sixty unauthenticated requests an hour.
-/// GitHub refuses a request with no <c>User-Agent</c>, so one is always sent.
-/// </para>
-/// <para>
-/// It never throws. Offline, a refused or rate-limited request, an answer that is
-/// not a release list, and no answer within ten seconds — the wait the desktop's
-/// update window allows its manifest — all come back as
-/// <see cref="AppUpdateAvailability.Failed"/>, logged at Warning as the desktop logs
-/// its own failed checks.
-/// </para>
+/// Anonymous: the repository is public and the checks stay far under GitHub's anonymous
+/// limit; a <c>User-Agent</c> is always sent because GitHub refuses a request without one.
+/// Never throws: offline, refused, malformed or slower than ten seconds all come back as
+/// <see cref="AppUpdateAvailability.Failed"/>, logged at Warning.
 /// </remarks>
 public sealed partial class GitHubApkUpdateCheck(
     HttpClient http,

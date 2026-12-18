@@ -4,17 +4,12 @@ using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
-/// <summary>
-/// A whole plan on My Day (local ADR 0072 §8; <c>.devbook/domain/work/features.task.md#my-day</c>).
-/// <para>
-/// The date lives on the plan's Roadmap Items on the plan side and rides the roadmap
-/// plan document on the task feed (ADR 0018); this state only reads it, through its own
-/// port (<see cref="IRoadmapTagSource.PlansOnMyDayAsync"/>), and reads it by exactly the
-/// rule a task's <c>myday:</c> stamp is read by (<see cref="MyDay.Includes"/>) under the
-/// same Clear My Day overnight switch. A plan counts as finished, for that rule, once every
-/// entry it gathers is ticked off.
-/// </para>
-/// </summary>
+/// <summary>A whole plan on My Day: the date on the plan's Roadmap Items, only read here
+/// (<see cref="IRoadmapTagSource.PlansOnMyDayAsync"/>), by the rule a task's <c>myday:</c>
+/// stamp is read by (<see cref="MyDay.Includes"/>). A plan counts as finished once every
+/// entry it gathers is ticked off.</summary>
+/// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-plan-is-in-my-day-by-the-task-rule
+/// (local ADR 0072 §8, local ADR 0018).</remarks>
 public sealed partial class TasksDesktopState
 {
     /// <summary>The plans put on My Day and the day each was picked for, by the roadmap's

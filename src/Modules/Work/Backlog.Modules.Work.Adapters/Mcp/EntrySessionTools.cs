@@ -12,37 +12,17 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 
 /// <summary>
 /// <c>start_session</c>: the Start session action of a backlog entry (local ADR 0038 §1), for the
-/// herdr mods' grant alone (<c>herdr:mods</c>, local ADR 0058 §4). It queues a session request
-/// on the same terms the Tasks pane's action does, and nothing a dispatcher could not have been
-/// handed by a click.
-/// <para>
-/// <b>The action's rules are <see cref="SessionStartRules"/>'s</b>, the same functions the pane's
-/// offer (<c>SessionStartOffer</c>) decides by: only a saved <c>prompt</c> entry starts a session;
-/// an entry whose plan tag a roadmap item carries is refused, because a plan is queued only as a
-/// whole (local ADR 0072 §4) — a <c>+tag</c> no roadmap item carries names no plan; the entry's
-/// repositories are resolved through <see cref="IRepositoryDirectory"/>, an archived one left
-/// out, and the session starts only in one whose clone folder this machine has
-/// (<see cref="IRegisteredClones"/>); an entry naming several asks which, so a call without
-/// <c>repository</c> is refused naming them.
-/// </para>
-/// <para>
-/// <b>Behind <c>session-requests</c></b>, the key that gates the Start session action, and
-/// refused as not available while <see cref="IEntrySessionRequests.IsOffered"/> is false — a host
-/// that composed no queue.
-/// </para>
-/// <para>
-/// <b>An instance per call</b>: <see cref="ITaskItems"/> is registered scoped, and the SDK builds
-/// this class out of the request's own scope. Nothing here may be held on a singleton.
-/// </para>
-/// </summary>
+/// herdr mods' grant alone (<c>herdr:mods</c>, local ADR 0058 §4), decided by
+/// <see cref="SessionStartRules"/> as the Tasks pane's offer is, and refused as not available
+/// while <see cref="IEntrySessionRequests.IsOffered"/> is false.</summary>
+/// <remarks>Rule: local ADR 0072 §4 (a plan is queued only as a whole).
+/// An instance per call: <see cref="ITaskItems"/> is registered scoped and the SDK builds this
+/// class out of the request's scope, so nothing here may be held on a singleton.</remarks>
 /// <param name="entries">The Tasks port, read for the entry.</param>
-/// <param name="repositories">Where an entry's <c>owner/name</c> becomes a repository this
-/// product knows. Resolved, never registered (ADR 0012 §4).</param>
+/// <param name="repositories">Resolves an entry's <c>owner/name</c>; never registers (local ADR 0012 §4).</param>
 /// <param name="requests">The Start session action's port over the Sessions queue.</param>
-/// <param name="roadmap">The roadmap's plan tags, read for whether the entry's plan tag names a
-/// plan.</param>
-/// <param name="clones">The clones registered on this machine, read for each repository's clone
-/// folder; null where the host composed none, and then no repository has one.</param>
+/// <param name="roadmap">The roadmap's plan tags, read for whether the entry's tag names a plan.</param>
+/// <param name="clones">The clones registered on this machine; null where the host composed none.</param>
 [McpServerToolType]
 public sealed class EntrySessionTools(
     ITaskItems entries,

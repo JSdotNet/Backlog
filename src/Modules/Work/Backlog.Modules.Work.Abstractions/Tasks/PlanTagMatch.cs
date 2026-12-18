@@ -4,27 +4,11 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
 /// Whether a task's stored tag carries a roadmap item's slug — the tag half of
-/// Roadmap Item Gathering (<c>.devbook/domain/work/domain.md#roadmap-item-gathering</c>).
-/// <para>
-/// One rule with two readers. The roadmap's rollup counts an item's work by it, and the
-/// Tasks list's "Open in Tasks" lists that work by it; while each kept its own copy, the
-/// roadmap counted entries the list could not find, and the list under a bar read
-/// "Nothing matches these filters" beside a bar that said it had tasks.
-/// </para>
-/// <para>
-/// A plan tag is stored as <c>+slug</c>, and an entry filed before the sigil existed
-/// carries the bare <c>slug</c>; both carry it, or every entry already on disk would drop
-/// off its item the day the sigil arrived (<c>.devbook/arc42/adr/0013</c>). What must not carry it is a person:
-/// <c>@release-q4</c> names somebody, and only one leading <c>+</c> is lifted before the
-/// compare, so it stays a mismatch.
-/// </para>
-/// <para>
-/// In Abstractions because both readers can reach it there: the plan side's rollup
-/// builder, which already takes its entries as Abstractions' <c>TaskDto</c>, and the
-/// Tasks list directly. The
-/// plan side does not need it — it holds the slug, not the entries.
-/// </para>
+/// Roadmap Item Gathering (.devbook/domain/work/domain.md#roadmap-item-gathering).
 /// </summary>
+/// <remarks>One rule for every reader (the roadmap's rollup, "Open in Tasks", the goal
+/// side), so their counts never disagree; in Abstractions so each can reach it.
+/// Rule: .devbook/domain/work/domain.invariants.md#invariant-a-plan-tag-matches-with-or-without-its-sigil</remarks>
 public static class PlanTagMatch
 {
     /// <summary>
@@ -48,16 +32,9 @@ public static class PlanTagMatch
     /// <summary>
     /// Every slug <paramref name="tags"/>, as an entry stores them, carry by
     /// <see cref="Carries"/>: each tag less one leading <c>+</c>, each once in any case, in
-    /// the order the entry lists them. A person tag carries none — no item's slug starts
-    /// with <c>@</c> — so <c>Carries(tag, slug)</c> holds exactly when the slug is here.
-    /// <para>
-    /// The third reader of the rule: a goal's attached plan counts what the roadmap item
-    /// of that tag gathers (<c>.devbook/domain/work/domain.goal.md#goal-attachment</c>).
-    /// The goal side reads no task code, so whoever hands it its tasks — the desktop's
-    /// task source, the Goals view's candidates, the phone's task fold — names the slugs
-    /// with this, and the goal side compares slugs alone. While it read only <c>+slug</c>, a
-    /// goal counted <c>0/0</c> for an item whose bar listed an entry tagged <c>#slug</c>.
-    /// </para>
+    /// the order the entry lists them; a person tag (<c>@</c>) carries none. What hands the
+    /// goal side its tasks names their slugs with this, as the goal side reads no task code
+    /// (.devbook/domain/work/domain.goal.md#goal-attachment).
     /// </summary>
     public static IReadOnlyList<string> SlugsCarried(IEnumerable<string?> tags)
     {

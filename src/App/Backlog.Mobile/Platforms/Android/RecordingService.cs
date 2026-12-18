@@ -16,24 +16,14 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Mobile;
 
 /// <summary>
-/// The microphone foreground service a meeting recording runs in
-/// (<c>.devbook/arc42/06-runtime-view.md#meeting-recording</c>): it keeps the process and the
+/// The microphone foreground service a meeting recording runs in: it keeps the process and the
 /// microphone alive with the app in the background, and shows the ongoing notification — a timer,
 /// Pause or Resume, and Stop — that drives the same <see cref="NoteRecordingSession"/> the note
-/// page does.
+/// page does. It records nothing itself.
 /// </summary>
-/// <remarks>
-/// <para>
-/// <see cref="Services.AndroidMeetingRecorder"/> starts it from the person's press on the visible
-/// note, before the microphone, and stops it when the recording ends; it records nothing itself.
-/// The <c>[Service]</c> attribute writes the manifest entry, with the microphone type Android 14
-/// requires; the manifest declares only the permissions.
-/// </para>
-/// <para>
-/// The notification is redrawn when the recording's state or note changes, not on every level
-/// tick: the timer is Android's chronometer, counted from a start that leaves the pauses out.
-/// </para>
-/// </remarks>
+/// <remarks>Runtime: .devbook/arc42/06-runtime-view.md#meeting-recording. Started and stopped by
+/// <see cref="Services.AndroidMeetingRecorder"/>. Redrawn on state or note changes, not per level
+/// tick: the timer is Android's chronometer.</remarks>
 [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMicrophone)]
 public sealed partial class RecordingService : Service
 {

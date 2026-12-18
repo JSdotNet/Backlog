@@ -4,18 +4,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Work.UI.Goals;
 
 /// <summary>
-/// Cascades the goal control to the screens outside Work
-/// (<c>.devbook/domain/work/features.goals.md#attaching-work-to-a-goal</c>): the pull
-/// requests pane, and the shared library's plan shelf and work links.
+/// Cascades the goal control to the screens outside Work: the pull requests pane, and the
+/// shared library's plan shelf and work links.
 /// </summary>
 /// <remarks>
-/// A root-level cascading value rather than a parameter threaded through each screen:
-/// those places are in the shared library and in screens that do not reference Work, and
-/// each of them asks only for a <see cref="GoalControlSlot"/>. Work's own screens draw
-/// <see cref="WorkGoalControl"/> in process instead (local ADR 0075 §3). The slot is
-/// offered while a goal port is composed, so a host without goals draws no empty wrapper.
-/// Goals are always on (local ADR 0035 §10), so nothing changes whether it is offered
-/// while the host runs.
+/// Feature: .devbook/domain/work/features.goals.md#attaching-work-to-a-goal
+/// A root-level cascading value because those screens cannot reference Work and ask only for a
+/// <see cref="GoalControlSlot"/>; Work's own screens draw <see cref="WorkGoalControl"/> (local ADR 0075 §3).
+/// Offered only while a goal port is composed, so a host without goals draws no empty wrapper.
 /// </remarks>
 public static class GoalControlRegistration
 {

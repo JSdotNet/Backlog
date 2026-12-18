@@ -3,16 +3,10 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Mobile.UI.Tasks;
 
 /// <summary>
-/// The task feed, folded into one row per task. No domain rules: which copy of a
-/// task wins is decided by its stamps and nothing else, the same whole-document
-/// last-write-wins the replica keeps (.devbook/arc42/adr/0005).
-/// <para>
-/// The fold is order-free, which is what lets a page arrive twice, or late: the
-/// later <see cref="TaskChange.UpdatedAt"/> wins, an equal stamp goes to the
-/// higher <see cref="TaskChangeRecord.ServerTimestamp"/> and then to the tombstone,
-/// and a deletion is kept as a hidden row rather than an absence — an absence
-/// would let the older copy behind it back in.
-/// </para>
+/// The task feed, folded into one row per task by whole-document last-write-wins
+/// (local ADR 0005). Order-free: the later <see cref="TaskChange.UpdatedAt"/> wins, a tie goes
+/// to the higher <see cref="TaskChangeRecord.ServerTimestamp"/> and then to the tombstone, and a
+/// deletion is kept as a hidden row so an older copy cannot come back.
 /// </summary>
 public static class TaskFold
 {

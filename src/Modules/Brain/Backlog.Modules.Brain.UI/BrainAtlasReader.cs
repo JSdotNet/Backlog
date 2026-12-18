@@ -16,21 +16,10 @@ internal static class BrainAtlasReader
     /// alias titleised. The same prefix Devbook's reader names a group by.</summary>
     private const string RepositoryFolderPrefix = "repo:";
 
-    /// <summary>
-    /// The Brain's atlas from its graph rows: the notes and the links between
-    /// them, and one node per repository chapter a <c>repo:</c> link names, the
-    /// link drawn to it as an edge labelled with the repository alias and dashed
-    /// where <paramref name="resolve"/> says this machine cannot follow it.
-    /// <para>
-    /// The builder stores a <c>repo:</c> link as an edge with no node behind its
-    /// target — <c>related</c> from a note's or chapter's <c>meta</c>,
-    /// <c>repo-link</c> from its prose (local ADR 0027 §6). Here each target gets
-    /// its node: one per alias and chapter, whichever layout's spelling a note
-    /// used and whatever case it wrote the alias in, grouped by alias so each
-    /// repository reads as one region of the map. A link that does not parse names
-    /// nothing to draw it to and is dropped.
-    /// </para>
-    /// </summary>
+    /// <summary>The Brain's atlas from its graph rows: the notes and their links, and one node per repository chapter a <c>repo:</c> link names, the edge
+    /// labelled with the alias and dashed where <paramref name="resolve"/> says this machine cannot follow it. A link that does not parse is dropped.</summary>
+    /// <remarks>The builder stores a <c>repo:</c> link as an edge with no node behind it (local ADR 0027 §6); here each target gets one node per alias and
+    /// chapter, whatever layout spelling or alias case the note used, grouped by alias.</remarks>
     public static DevbookAtlasGraph ReadBrain(
         DevbookAtlasScope scope,
         IReadOnlyList<DevbookAtlasSourceNode> sourceNodes,

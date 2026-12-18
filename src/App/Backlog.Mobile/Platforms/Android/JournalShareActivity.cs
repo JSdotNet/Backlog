@@ -7,21 +7,10 @@ namespace Backlog.Mobile;
 /// <summary>
 /// The <b>Journal</b> entry in the phone's share sheet, beside the capture one
 /// MainActivity's own filter puts there (.devbook/domain/inbox/features.md#share-to-journal).
+/// It takes text and a picture, draws nothing, hands the share to MainActivity marked for the
+/// journal, with the picture's read grant, and finishes.
 /// </summary>
-/// <remarks>
-/// <para>
-/// A share sheet lists one entry per activity that filters the share, under that
-/// activity's label, so a second target is a second activity. It draws nothing: it hands
-/// the share to MainActivity, marked for the journal, and finishes. MainActivity is
-/// SingleTask, so the share reaches the one instance the person sees and goes through
-/// the same receiver as a capture share — the receiver reads the mark.
-/// </para>
-/// <para>
-/// It takes text, which is what a browser or YouTube sends for a link, and a picture,
-/// which the capture target does not. A picture arrives as a content address only this
-/// activity was granted; the grant is passed on with the intent so MainActivity can read it.
-/// </para>
-/// </remarks>
+/// <remarks>A share sheet lists one entry per activity, so a second target is a second activity.</remarks>
 [Activity(Label = "Journal", Exported = true, NoHistory = true, ExcludeFromRecents = true, Theme = "@android:style/Theme.NoDisplay")]
 [IntentFilter(new[] { Intent.ActionSend }, Categories = new[] { Intent.CategoryDefault }, DataMimeType = "text/plain")]
 [IntentFilter(new[] { Intent.ActionSend }, Categories = new[] { Intent.CategoryDefault }, DataMimeType = "image/*")]

@@ -5,15 +5,11 @@ using Backlog.Modules.Sync.Ports;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// In-memory stand-in that a Cosmos-backed registry replaces — the same status
-/// as <see cref="InMemoryTaskReplica"/> beside it, and no more permanent than
-/// that. Everything is lost on restart, which for the device table means every
-/// paired device has to register again.
+/// In-memory stand-in that a Cosmos-backed registry replaces. Everything is lost on
+/// restart, so every paired device has to register again.
 /// <para>
-/// It scopes by owner where the port asks it to, so swapping the adapter is a
-/// change of storage and not a change of who can read what: the boundary is in
-/// the handlers and in this signature, not in whatever partitioning the real
-/// store happens to use.
+/// It scopes by owner where the port asks it to: the owner boundary is in the handlers
+/// and this signature, not in the real store's partitioning.
 /// </para>
 /// </summary>
 public sealed class InMemoryDeviceRegistry : IDeviceRegistry

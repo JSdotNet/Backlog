@@ -10,12 +10,8 @@ public sealed record StoredKnowledgeEvent(KnowledgeEvent Event, DateTimeOffset U
 /// What knowledge event replication needs of the store beside
 /// <see cref="IKnowledgeEventRepository"/>: the events saved since a watermark, and a write
 /// that keeps the stamp a copy from another desktop arrived with (local ADR 0050 §2, the
-/// latest write wins). Its own port rather than two more members on the repository, so the
-/// module's other services and their test doubles never see replication.
-/// <para>
-/// Not registered by <c>AddEventsModule()</c>: the host's adapter answers it beside the
-/// repository, as <c>IGoalReplicaStore</c> is answered beside <c>IGoalRepository</c>.
-/// </para>
+/// latest write wins). Its own port so the module's other services never see replication; the
+/// host registers it beside the repository.
 /// </summary>
 public interface IKnowledgeEventReplicaStore
 {

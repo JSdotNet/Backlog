@@ -5,24 +5,13 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 
 /// <summary>
 /// Which folders of a repository the builder indexes and how a path names its
-/// folder — the two things that differ between the layouts. Neither layout
-/// keeps an authored reading order any more (local ADR 0016); the outline is
-/// derived by <see cref="DevbookOutlineBuilder"/>.
-///
-/// <para>The devbook layout is what the devbook plugin's own generator serves,
-/// and the one <c>DevbookBuilderParityTests</c> compares against. The root layout
-/// (<c>.arc42</c>, <c>.domain</c>, … at the repository root) is served with the
-/// same rules and that layout's folder names, which is enough for a repository
-/// the app reads but this project does not control to be searchable; nothing
-/// holds it to the retired generator that used to index it.</para>
-///
-/// <para>A corpus profile (<see cref="DevbookCorpusProfile"/>) may name its own
-/// folders instead, in its own order, and a path's folder is then the first of
-/// them it lies under. Where the profile has no folder conventions, none applies
-/// to a profile's own folder — no root document by name, no
-/// <c>kind</c> fallback — even one that happens to be called <c>design</c>, which
-/// is what <see cref="ConventionFolderForPath"/> answers; the generator gets the
-/// same by knowing none of such a corpus's folders.</para>
+/// folder — the two things that differ between the devbook layout (what
+/// <c>DevbookBuilderParityTests</c> compares) and the root layout (<c>.arc42</c>, … at
+/// the root, same rules). The outline is derived by <see cref="DevbookOutlineBuilder"/>
+/// (local ADR 0016).
+/// <para>A <see cref="DevbookCorpusProfile"/> may name its own folders, in order, the first
+/// containing a path being its folder; with no folder conventions none applies to
+/// them, even one called <c>design</c> (<see cref="ConventionFolderForPath"/>).</para>
 /// </summary>
 internal sealed record DevbookBuildLayout(
     bool IsDevbookLayout,

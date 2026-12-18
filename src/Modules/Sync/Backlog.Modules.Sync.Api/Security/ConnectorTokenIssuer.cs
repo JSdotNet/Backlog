@@ -11,12 +11,9 @@ namespace Backlog.Modules.Sync.Api.Security;
 /// Mints the remote connector's access token (local ADR 0058 §8): HS256, for the <c>/mcp</c>
 /// resource, for 15 minutes by default.
 /// <para>
-/// Signed with a key derived from the device-token signing key —
-/// <c>HMACSHA256(signingKey, "backlog.sync.connector.v1")</c> — the way
-/// <see cref="HmacSyncCursorCodec"/> derives the cursor key. One secret to provision, and a
-/// connector token can never pass as a device token: its signature is invalid under the
-/// device key and its audience is not <c>backlog-sync</c>. The resource server that validates
-/// these tokens uses <see cref="AcceptedKeys"/>, so the two stay in this one place.
+/// Signed with <c>HMACSHA256(signingKey, "backlog.sync.connector.v1")</c>, like
+/// <see cref="HmacSyncCursorCodec"/>'s cursor key: one secret to provision, yet a connector token
+/// never passes as a device token. The resource server validates with <see cref="AcceptedKeys"/>.
 /// </para>
 /// </summary>
 internal sealed class ConnectorTokenIssuer(

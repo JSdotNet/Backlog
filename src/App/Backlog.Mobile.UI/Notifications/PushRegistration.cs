@@ -7,21 +7,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Mobile.UI.Notifications;
 
 /// <summary>
-/// Keeps the sync service holding this phone's push token (local ADR 0039 §4): the token goes
-/// to <c>PUT /api/sync/notifications/push</c> behind the device token, and the service tags its
-/// Notification Hubs installation with the owner and the device that token names.
-/// <para>
-/// Once per device and token. It registers when the app starts, when the phone is paired anew —
-/// a new device id is a new installation — and when Firebase issues a new token. A service with
-/// no hub answers "not registered", which is remembered like a success so the phone does not
-/// ask again; a refusal or no network is not, and the next of those occasions tries again.
-/// What it remembers is the process's: a cold start registers once more, which the service
-/// takes as an overwrite of the same installation.
-/// </para>
-/// <para>
-/// Never throws for a failed registration, and never logs the token.
-/// </para>
+/// Keeps the sync service holding this phone's push token, sent to
+/// <c>PUT /api/sync/notifications/push</c> behind the device token. Registers once per device
+/// and token: at start, on a new pairing and on a new Firebase token. "Not registered" (no hub)
+/// is remembered like a success; a refusal or no network retries on the next occasion. Never
+/// throws for a failed registration, and never logs the token.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 public sealed partial class PushRegistration : IDisposable
 {
     /// <summary>The most each outbound step of a registration may take — reading the token from

@@ -9,13 +9,8 @@ namespace Backlog.Modules.Devbook.Chapters;
 /// What the devbook panels' block readers take from
 /// <see cref="MarkdownPreview.ParseDocument"/> beyond its blocks: a heading's text as
 /// written, the <c>meta</c> fence under it, a list's items flat, and the source lines
-/// a block was read from.
-/// <para>
-/// The arc42 and the design and AI readers used to walk the lines themselves, each
-/// with its own idea of a list, a table and a fence. They now read the shared block
-/// tree and keep only their own view models; these are the few pieces of that
-/// mapping both make.
-/// </para>
+/// a block was read from — the pieces of that mapping the arc42, design and AI
+/// readers share.
 /// </summary>
 internal static partial class DevbookMarkdownBlocks
 {

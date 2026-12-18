@@ -62,16 +62,10 @@ public static class InboxBatchOrder
     }
 
     /// <summary>
-    /// Every loop among <paramref name="edges"/>, each as the items it goes
-    /// through in the direction of waiting — <c>A</c> waits on <c>B</c>, which
-    /// waits on <c>A</c> — starting at the one asked first, without repeating it.
-    /// <para>
-    /// One loop per knot of items that all wait on each other, and that one the
-    /// shortest way round from the first of them. A knot can hold several
-    /// loops; naming the shortest is enough to act on, because turning one of
-    /// its edges off either frees the knot or leaves the next loop to be named
-    /// the next time this is asked. Ordered by where each loop starts.
-    /// </para>
+    /// Every loop among <paramref name="edges"/>, each as the items it goes through in the direction of waiting,
+    /// starting at the one asked first, without repeating it; ordered by where each starts. One loop per knot of
+    /// items that all wait on each other, the shortest way round: turning off one of its edges frees the knot or
+    /// leaves the next loop to be named.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<Guid>> Loops(IReadOnlyList<Guid> items, IEnumerable<InboxBatchEdge> edges)
     {
@@ -96,18 +90,10 @@ public static class InboxBatchOrder
     }
 
     /// <summary>
-    /// <paramref name="dependencies"/> with a merge applied: every dependency
-    /// from an item folded into another (<paramref name="keptFor"/>, merged item
-    /// to the one kept) is the kept item's, and every dependency on one is on the
-    /// kept item — the same thought still waits on, and is waited on by, the same
-    /// things. One that would then run from the kept item to itself is dropped,
-    /// and each (item, target) pair is kept once, the first given. A carried
-    /// target keeps the title it was proposed with.
-    /// <para>
-    /// Published here for the reason the order is: the panel orders and checks
-    /// for loops with it, and the route does the same before sending, so the two
-    /// cannot disagree about what a merge does to the order.
-    /// </para>
+    /// <paramref name="dependencies"/> with a merge applied: every dependency from or on an item folded into another
+    /// (<paramref name="keptFor"/>, merged item to the one kept) becomes the kept item's. One that would run from the
+    /// kept item to itself is dropped, each (item, target) pair is kept once, the first given, and a carried target
+    /// keeps its proposed title. Published so the panel and the route cannot disagree about a merge.
     /// </summary>
     public static IReadOnlyList<ProposedDependency> Carry(
         IEnumerable<ProposedDependency> dependencies,

@@ -1,16 +1,9 @@
 namespace Backlog.Modules.Work.UI.Tasks;
 
-/// <summary>
-/// A reader asking, from an entry, to read one of the Devbook pages or chapters it
-/// points at.
-/// <para>
-/// The pane raises it and the shell answers it, because the entry belongs to Tasks
-/// and the chapter to Devbook, and this project may reference neither the Devbook
-/// screens nor their published surface — the same split
-/// <c>TasksPane.OnOpenSession</c> makes for a session. Two strings, so the shell can
-/// hand them on without either side learning the other's types.
-/// </para>
-/// </summary>
+/// <summary>A reader asking, from an entry, to read one of the Devbook pages or
+/// chapters it points at.</summary>
+/// <remarks>The pane raises it and the shell answers it: this project may not reference
+/// the Devbook screens, so the request is two strings.</remarks>
 /// <param name="RepositoryAlias">The repository whose devbook holds the reference:
 /// the entry's own, else the one the list is scoped to; null when there is
 /// neither.</param>

@@ -6,13 +6,10 @@ namespace Backlog.Desktop.UI.Shell;
 /// <summary>
 /// The Board's columns, kept per device in the shell's own navigation file beside the
 /// view it reopens on — the Tasks views' <see cref="ITasksViewPreferences"/>. The List
-/// layout keeps no Plans / Flat choice any more: it always draws the plan rail (local ADR
-/// 0072 §1), and a <c>tasksGrouping</c> an older build wrote is never read. The
-/// Calendar's range is kept beside them by <see cref="ShellCalendarViewPreferences"/>.
+/// layout keeps no grouping choice (local ADR 0072 §1).
 /// <para>
-/// The file keeps the choice by its enum member's name, below the module that owns the
-/// vocabulary. A name this build does not define — a newer build's, or a number — reads
-/// as the default, and is kept in the file by the store.
+/// Kept by enum member name; a name this build does not define reads as the default and
+/// is kept in the file by the store.
 /// </para>
 /// </summary>
 public sealed class ShellTasksViewPreferences(ShellNavigationStore store) : ITasksViewPreferences

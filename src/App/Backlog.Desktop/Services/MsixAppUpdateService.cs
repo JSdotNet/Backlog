@@ -16,17 +16,11 @@ using Windows.Management.Deployment;
 namespace Backlog.Desktop.Services;
 
 /// <summary>
-/// The real update path for the packaged Windows client. It talks to the MSIX
-/// deployment APIs to check the app's <c>.appinstaller</c> source and, when a
-/// newer version exists, applies it and restarts the app.
-/// <para>
-/// Everything here is defensive about package identity: calling
-/// <see cref="Package.Current"/> in an unpackaged process throws, and Debug runs
-/// this app unpackaged (<c>WindowsPackageType=None</c>) so Playwright can attach
-/// over WebView2 CDP. When identity is unavailable — unpackaged, non-Windows, or
-/// installed from a bare <c>.msix</c> with no update source — the service reports
-/// <see cref="AppUpdateAvailability.Unsupported"/> rather than crashing.
-/// </para>
+/// The update path for the packaged Windows client: checks the app's <c>.appinstaller</c>
+/// source through the MSIX deployment APIs and, when a newer version exists, applies it
+/// and restarts the app. Without package identity — unpackaged (every Debug run),
+/// non-Windows, or a bare <c>.msix</c> with no update source — it reports
+/// <see cref="AppUpdateAvailability.Unsupported"/> rather than throwing.
 /// </summary>
 public sealed partial class MsixAppUpdateService : IAppUpdateService
 {

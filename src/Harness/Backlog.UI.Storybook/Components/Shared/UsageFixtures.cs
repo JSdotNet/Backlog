@@ -7,23 +7,10 @@ namespace Backlog.UI.Storybook.Components.Shared;
 /// for a four-person team.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Written out by hand rather than taken from <c>Backlog.Infrastructure.Claude</c>,
-/// because this project references the component library and the service defaults
-/// and nothing else — that missing reference is what proves the library carries no
-/// domain. So the shapes are copied, not the types: token counts split four ways
-/// the way a messages usage report splits them, costs as an amount plus a currency
-/// code the way a cost report reports them, and per-actor rows the way Claude Code
-/// analytics returns them.
-/// </para>
-/// <para>
-/// The numbers are internally consistent on purpose. Every breakdown adds up to
-/// the same 412.4M tokens and the same 487.20 USD as the tiles, and the daily
-/// series sum to those totals too, so a reviewer reading the page can check the
-/// components against each other. A dashboard whose tiles and tables disagree is
-/// the most common way this kind of view is wrong, and fixture data that does not
-/// add up hides it.
-/// </para>
+/// Written out by hand rather than referencing <c>Backlog.Infrastructure.Claude</c>: the
+/// shapes of its usage, cost and analytics reports are copied, not its types. Every
+/// breakdown and daily series adds up to the tiles' 412.4M tokens and 487.20 USD, so the
+/// components can be checked against each other.
 /// </remarks>
 internal static class UsageFixtures
 {

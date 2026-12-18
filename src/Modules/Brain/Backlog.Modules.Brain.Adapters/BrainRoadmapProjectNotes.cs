@@ -3,18 +3,9 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers Work's <see cref="IRoadmapProjectNotes"/> over the Brain folder the
-/// person picked (local ADR 0052 §5): the areas are the ones the Brain's conventions
-/// declare, and the move is <see cref="IBrainNoteLinkWriter.ArchiveAsync"/>, which
-/// moves the file without reading or changing a byte of it.
-/// <para>
-/// A project note is one whose first path segment is the projects area's folder — the
-/// area named Projects, or the folder <c>projects</c> — and only while the Brain also
-/// has an archive area, the same one the link writer moves into. A Brain without one is
-/// never offered the move.
-/// </para>
-/// </summary>
+/// <summary>Answers Work's <see cref="IRoadmapProjectNotes"/> over the Brain folder (local ADR 0052 §5): the areas the conventions declare, and the move
+/// <see cref="IBrainNoteLinkWriter.ArchiveAsync"/> makes. A project note's first segment is the projects area's folder (the area named Projects, or
+/// <c>projects</c>), and only while the Brain has an archive area; a Brain without one is never offered the move.</summary>
 public sealed class BrainRoadmapProjectNotes : IRoadmapProjectNotes
 {
     private readonly BrainFolderSource _brain;

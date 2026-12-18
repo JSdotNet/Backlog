@@ -70,13 +70,8 @@
         }
 
         @* The nav shows whenever the overview below is what is on screen, which is
-           the same question the documents ask and so cannot disagree with them. It
-           used to ask whether a path had been handed in, and that made the whole
-           overview unreachable from the Devbook pane: the pane always hands one
-           in. A path naming the folder rather than a file in it is how the pane
-           asks for this view, and a path naming a document that has since been
-           renamed away lands here too — on the folder, which is a way out, rather
-           than on whichever file happened to be first. *@
+           the same question the documents ask. A path naming the folder asks for
+           this view, and a path naming a document that is gone lands here too. *@
         @if (SelectedFile is null)
         {
             <nav class="folder-devbook__nav" aria-label="@($"{Folder.DisplayName} documents")">
@@ -104,35 +99,11 @@
             @foreach (var file in VisibleFiles())
             {
                 <article class="folder-document" id="@FileAnchor(file)" aria-busy="@(_chapterBusyShown ? "true" : null)">
-                    @* Only the folder overview has a header now, and only because
-                       that is the one view where a document has to name itself:
-                       several of them are stacked and nothing else says which is
-                       which. A selected chapter is named by the file view below,
-                       and the file's own record goes in that view's header
-                       instead — a file-level block belongs beside the name, on
-                       the part of the surface that stays put while the body
-                       scrolls (.devbook/design/content-editing.md, "Devbook Metadata
-                       Blocks").
-
-                       Here in the overview this header *is* that surface's
-                       header, so the record is drawn in it, around the name
-                       rather than beside it. Fields off: the reader is looking
-                       at eight documents and what they want from each is whether
-                       it is current, and the fields printed back as rows are the
-                       fence again with the fence taken off.
-
-                       An empty block used to draw nothing at all, so the heading
-                       had to be drawn on its own rather than handed to a record
-                       that was going to stand down and take it off the page. It
-                       no longer does: `.design` states a status only while a
-                       guideline is unsettled, so an empty block is now the
-                       ordinary resting shape of a current one, and MetadataView
-                       draws the heading and a "No status" select for it. Handing
-                       every file to the record is what keeps clearing a status
-                       reversible here — the bare heading had no control on it,
-                       so a reader who cleared one could not set it again. In
-                       `.ai` a status is required, and the vocabulary says so:
-                       the same record then offers no "No status" row. *@
+                    @* Only the stacked overview names each document in a header of
+                       its own; a selected chapter is named by the file view below.
+                       Fields off; every file goes to the record, empty block included,
+                       so a cleared status can be set again.
+                       Rule: .devbook/design/content-editing.md#knowledge-metadata-blocks *@
                     @if (EditableChapter(file) is null)
                     {
                         <header class="folder-document__header">
@@ -149,21 +120,9 @@
                         </header>
                     }
 
-                    @* The summary paragraph went with the header. It was the
-                       file's own opening sentences lifted out of the file and
-                       printed above it, so a reader met the same prose twice
-                       before reaching anything else. *@
-
-                    @* The token strip is the folder overview's answer to not
-                       being able to see the file: a designer scanning eight
-                       documents still gets the values out of each one. With the
-                       chapter open the file is right there and its own tables are
-                       in it, so the strip was the summary's mistake in another
-                       shape — and a tall one, because it grows a row per token
-                       and would have taken the height the file view was capped
-                       to. Only a `.design` file has one — the strip asks for a
-                       Token column and no other folder writes one — so the
-                       branch is folder-blind and still draws nothing for `.ai`. *@
+                    @* The token strip is for the overview only: with the chapter open
+                       its own tables are in it. Only a `.design` file writes a Token
+                       column, so the branch is folder-blind. *@
                     @if (EditableChapter(file) is null && file.TokenTables.Any())
                     {
                         <section class="design-token-strip" aria-label="Design token highlights">
@@ -182,66 +141,14 @@
 
                     @if (EditableChapter(file) is { } chapter)
                     {
-                        @* One chapter, so the whole file including its meta fences:
-                           this text is written back over the source, and a buffer
-                           that had the parsed sections stitched back together
-                           would not be the file it came from. Shown through the
-                           same file view the rest of the product shows a file
-                           through, which is where the name, the path and the
-                           file's own metadata record live. The record used to sit
-                           above the view as a strip of its own; a file-level block
-                           belongs in the header of the surface reading the file,
-                           beside the name, and drawn twice it would read as two
-                           facts about one file.
-
-                           The view renders the read body itself, from Body, and
-                           that is the whole of what this branch got wrong before:
-                           an editor handed over as BodyContent is a body the view
-                           does not parse, so every chapter's block stayed the raw
-                           fence it was written as and the file's own block was
-                           drawn twice — once in the header, once as that fence at
-                           the top of the body. Parsed here, each `##` fence is
-                           folded into its own heading and the `#` one is drawn in
-                           the header alone, which is what .devbook/design/content-editing.md
-                           ("Devbook Metadata Blocks") asks for at both levels.
-                           Fields off for the reason the overview turns them off:
-                           the file is right there, and the fence is in it.
-
-                           No BodyContent at all, unlike the other Devbook panes:
-                           they draw the file view whatever the read returned and
-                           need a fallback for a chapter with no text. Here the
-                           chapter is the branch's own condition — EditableChapter
-                           is a readable chapter or nothing — so the unreadable case
-                           is the section list below, which is a better fallback
-                           than any this could pass: it keeps the per-chapter
-                           records instead of trading them for a re-render of what
-                           the parse already holds.
-
-                           The path a link in the body resolves against is handed
-                           over separately from the one printed beside the name:
-                           the model carries a bare file name, and a sibling link
-                           resolved against that lands in the repository root
-                           rather than in `.design`. Following one is a request
-                           to the host rather than a move, because the selection
-                           is the host's.
-
-                           Editing is a mode of the header rather than a surface
-                           mounted on arrival, so the reader who came to read gets
-                           the file and the reader who came to write asks for the
-                           buffer. CanEdit used to be unconditional here for the
-                           same reason BodyContent is absent — this branch only
-                           runs for a chapter that resolved. It is conditional now
-                           because resolving is no longer the whole question: a
-                           folder read from a repository branch resolves a real
-                           chapter that must not be written to, since the file
-                           behind it is a copy of a commit and the next fetch
-                           would take the edit with it.
-
-                           Asked to fill rather than given a height: the chapter is
-                           as long as it is, and a body that sized to its content
-                           pushed the pane past the section already scrolling it,
-                           which is how one file ended up with a scrollbar outside
-                           it instead of in it. *@
+                        @* One chapter, the whole file with its meta fences, since the
+                           buffer is written back over the source. Body is parsed by
+                           the view and no BodyContent is passed: an unreadable chapter
+                           falls to the section list below. DevbookDocumentPath is the
+                           repository path, so a sibling link resolves inside the folder.
+                           CanEdit is conditional: a branch snapshot is not the clone
+                           (local ADR 0008).
+                           Rule: .devbook/design/content-editing.md#knowledge-metadata-blocks *@
                         @if (IsRoot(file) && RootPicture is not null)
                         {
                             @RootPicture(_model.Files)
@@ -283,12 +190,7 @@
                             <section class="folder-section" id="@section.Anchor">
                                 @* A chapter's block folded into the chapter's own
                                    heading, status at the right edge of the line.
-                                   It used to be a badge in a header and a strip
-                                   under it — one subject, two answers, the second
-                                   of them the raw fence in another shape.
-
-                                   Empty means the heading on its own, for the
-                                   reason the document header above says: a record
+                                   Empty means the heading on its own: a record
                                    with nothing in it renders nothing, heading
                                    included. *@
                                 @if (section.Meta.IsEmpty)
@@ -415,16 +317,9 @@
     public string? SelectedPath { get; set; }
 
     /// <summary>
-    /// Raised when a reader follows a reference out of a document.
-    /// <para>
-    /// Which chapter is shown is <see cref="SelectedPath"/>, and that is the host's
-    /// — the pane holds one selection per section and this panel is one section's
-    /// screen. So following a reference is a request rather than a move: the panel
-    /// says which chapter was asked for and the host decides whether it exists. A
-    /// host that does not take the callback gets a reference that still reads
-    /// correctly and goes nowhere, which is what the standalone page has. The same
-    /// shape the Domain and arc42 panels already keep.
-    /// </para>
+    /// Raised when a reader follows a reference out of a document: a request, since
+    /// <see cref="SelectedPath"/> is the host's and the host decides whether the chapter
+    /// exists. Without a callback the reference goes nowhere.
     /// </summary>
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
@@ -570,7 +465,7 @@
     private bool StatusShown => _switches.StatusShown;
 
     /// <summary>A switch changed while the view was open: leave edit mode
-    /// through the path that flushes the editor when Edit is no longer offered,
+    /// through the path that flushes the editor when Edit is not offered,
     /// so nothing typed is lost with the control, then redraw.</summary>
     private async Task OnSwitchesChangedAsync()
     {
@@ -593,18 +488,9 @@
     }
 
     /// <summary>The configured folder moved, so every cached read is stale —
-    /// including the open chapter, which is why this goes through
-    /// <see cref="ReloadAsync"/> rather than re-reading the folder alone.
-    /// <para>
-    /// Inside <c>InvokeAsync</c>, because a pull announces itself off the
-    /// dispatcher — <c>DevbookUpdateService</c> raises the event after awaited git
-    /// work — and the reload writes fields the render path reads. Guarded,
-    /// because a folder moving mid-pull makes the provider's read throw, and
-    /// reached from the folder source there is no renderer pipeline underneath to
-    /// catch it: out of an <c>async void</c> it would end the process. The
-    /// documents that last read stay on screen, as they do on the instructions
-    /// panel, and the next change asks again.
-    /// </para></summary>
+    /// including the open chapter, hence <see cref="ReloadAsync"/>. Inside
+    /// <c>InvokeAsync</c> because a pull raises it off the dispatcher; guarded because
+    /// an <c>async void</c> that throws ends the process.</summary>
     private async void OnDevbookChanged() =>
         await InvokeAsync(async () =>
         {
@@ -650,7 +536,7 @@
         // Stamped from the alias the load was asked for, not the parameter after
         // the await: the provider reads off the renderer's thread, so a scope
         // switch can land while it is out, and a load stamped from the new
-        // parameter would label the old scope's documents as the new one's — and
+        // parameter would label the outgoing scope's documents as the new one's — and
         // the guard in OnParametersSetAsync would then never ask again. A load
         // the scope has moved on from is dropped; the switch's own load has it.
         var alias = RepositoryAlias;
@@ -660,7 +546,7 @@
         _model = model;
         _loadedRepositoryAlias = alias;
 
-        // The folder read, so an earlier failure no longer describes it. Cleared
+        // The folder read, so an earlier failure does not describe it. Cleared
         // here rather than only by ReloadOrReportAsync, because a folder change
         // reloads without it and the failure alert is drawn before the documents.
         _loadError = null;
@@ -668,35 +554,10 @@
     }
 
     /// <summary>
-    /// The open chapter off disk, and the editing mode kept or dropped with it.
-    /// <para>
-    /// A different file is read fresh, so nothing the last one was doing carries
-    /// over — the mode belongs to the file view's header now, and left set it
-    /// would open the next document straight into a textarea nobody asked for. A
-    /// re-read of the <em>same</em> file must not reset it: every keystroke's
-    /// debounce comes back through here after a save, and resetting there would
-    /// close the editor under the reader who is typing.
-    /// </para>
-    /// <para>
-    /// Read once per folder load and document. The host hands this view its
-    /// parameters again on every render of its own — every keystroke typed into a
-    /// task beside the pane — and each read is a file off disk and a parse of its
-    /// sync blocks. Guarded on reference identity, as the arc42 panel guards its
-    /// chapter: every load builds a new model, so a load always reads again, while
-    /// a parameter set that changed nothing hands back the very model and file
-    /// already read. The overview is a read too — of nothing — and is guarded the
-    /// same way. A reload passes <paramref name="force"/>, because a save, a
-    /// folder change or leaving the editor has changed the file whatever the
-    /// provider hands back. The guard is set as the read starts, so a parameter
-    /// set arriving while it is out starts no second read of the same document.
-    /// </para>
-    /// <para>
-    /// Only the latest read lands. Reads overlap whenever the selection moves, or
-    /// a reload starts, while a file is still coming off disk, and they can finish
-    /// out of order: a read of the chapter that was open finishing after the
-    /// reader picked the folder overview put that chapter's file view back inside
-    /// the overview.
-    /// </para>
+    /// The open chapter off disk, and the editing mode dropped when the file differs
+    /// (a same-file re-read is the editor's own save coming back). Read once per
+    /// folder load and document, guarded on reference identity, unless
+    /// <paramref name="force"/>; only the latest of overlapping reads lands.
     /// </summary>
     private async Task ReadChapterAsync(bool force = false)
     {
@@ -788,15 +649,9 @@
     private Task OnChapterSavedAsync() => ReloadAsync();
 
     /// <summary>
-    /// Into the editor, or back out of it.
-    /// <para>
-    /// Leaving flushes whatever the debounce still owes and re-reads the folder, so
-    /// the read view the reader lands back on is the file as it now is — the nav
-    /// link, the records beside the headings and the file's own record in the
-    /// header are all derived from the parse, and none of them would follow a save
-    /// on their own. The flush goes first, while the surface holding the pending
-    /// write is still on screen.
-    /// </para>
+    /// Into the editor, or back out of it. Leaving flushes what the debounce still
+    /// owes, first, while the editor is on screen, then re-reads the folder, since
+    /// the nav and the records are derived from the parse.
     /// </summary>
     private async Task OnEditingChangedAsync(bool editing)
     {
@@ -844,15 +699,8 @@
 
     /// <summary>
     /// A status picked anywhere in the open file, written to the fence it belongs
-    /// to.
-    /// <para>
-    /// The view reports the heading the control sat under, and that is what decides
-    /// the subject: the file's title is the file's own block, in the header, and
-    /// every other heading is a chapter of it. Both cases are real now that the
-    /// view renders the body — each `##` fence is a record with its own control, so
-    /// a handler that only knew the title would have quietly dropped every chapter's
-    /// pick and left the reader watching a select snap back.
-    /// </para>
+    /// to: the file's title is the file's own block, every other heading a chapter
+    /// of it.
     /// </summary>
     private async Task ChangeChapterStatusAsync(DocumentDevbookFile file, DevbookStatusChange change)
     {
@@ -997,19 +845,10 @@
             : "folder-devbook";
 
     /// <summary>The chapter as a buffer, and nothing else: no title, because the
-    /// file view's header above it already names the file, and Bare because that
-    /// header now carries the way in and out of editing too — the bar would put a
-    /// second Edit button directly under the first and render the chapter again
-    /// underneath the one already on screen. Only there while the reader is
-    /// writing.
-    ///
-    /// <para>The document path and the navigate callback go with it even so. Bare
-    /// holds this surface in its editing mode for as long as it is on screen, so
-    /// today the pair reaches nothing here — the read view a reference is followed
-    /// out of is the file view's, above. They stay because they are what this
-    /// surface needs the moment it draws a read view again, and because the three
-    /// areas that show a chapter through it rather than through a file view hand it
-    /// the same pair.</para></summary>
+    /// file view's header names the file, and Bare because that header carries the
+    /// way in and out of editing. Only there while the reader is writing. The path
+    /// and navigate callback reach nothing while Bare, and are passed as the other
+    /// areas pass them.</summary>
     private RenderFragment ChapterEditor(DevbookChapterRef chapter, DocumentDevbookFile file) =>
         @<DevbookChapterEditor @ref="_editor"
                                  Chapter="@chapter"
@@ -1047,14 +886,9 @@
 
     /// <summary>
     /// The chapter behind the document on screen, and its text, or
-    /// <see cref="DevbookChapterContent.None"/> when nothing is selected.
-    /// <para>
-    /// Resolved from the document on screen rather than from
-    /// <see cref="SelectedPath"/>, because the two can differ: a selection that
-    /// matches no file puts the folder overview on screen, and a chapter
-    /// resolved from the selection would then be pointing at a file nobody is
-    /// looking at — and offering to edit it.
-    /// </para>
+    /// <see cref="DevbookChapterContent.None"/> when nothing is selected. Resolved
+    /// from the document on screen, not <see cref="SelectedPath"/>, which may match
+    /// no file while the overview shows.
     /// </summary>
     private Task<DevbookChapterContent> LoadChapterAsync() =>
         _model is { IsAvailable: true } model && SelectedFile is { } file
@@ -1064,14 +898,8 @@
     /// <summary>
     /// The one document a selection puts on screen, or null while the folder
     /// overview is showing. The provider parses its folder <c>TopDirectoryOnly</c>, so a
-    /// file name is the whole relative path and the resolver needs nothing else.
-    /// <para>
-    /// Resolved against the folder rather than against whatever the overview would
-    /// render, so this and <see cref="VisibleFiles"/> answer in one direction: a
-    /// selection matching no file is no document, and no document is the overview.
-    /// A path the folder does not have is the ordinary case now rather than the
-    /// odd one — the Devbook pane names the folder itself to ask for this view.
-    /// </para>
+    /// file name is the whole relative path. A selection matching no file is no
+    /// document, which <see cref="VisibleFiles"/> reads as the overview.
     /// </summary>
     private DocumentDevbookFile? SelectedFile =>
         _model is null || string.IsNullOrWhiteSpace(SelectedPath)

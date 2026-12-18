@@ -4,50 +4,26 @@ using Backlog.Modules.Sync.DomainModels;
 namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
-/// Where an owner's notifications and the replies to them are kept while they travel between
-/// that person's devices (local ADR 0039). Declared here and implemented outside, so the module
-/// says what it needs of storage without naming Cosmos.
-/// <para>
-/// Two collections behind one port, because one rule joins them: a reply is stored only
-/// against a notification this owner's replica holds, addressed to the owner instance that
-/// notification names. The notification side is a relay with a change feed, like
-/// <see cref="IAnnotationReplica"/>; the reply side is a mailbox the owner instance empties —
-/// it lists what is addressed to it and deletes each reply once processed, so there is no
-/// cursor to keep.
-/// </para>
-/// <para>
-/// The owner of a notification is its owner instance — the publishing desktop's installation
-/// identity (ADR 0039 §1) — not the sync device it paired as. The replica remembers which sync
-/// device last wrote each notification, and that device speaks for the instance: it is the one
-/// that may list and delete the instance's replies. A desktop that pairs again pushes its open
-/// notifications under its new device and so takes its replies with it.
-/// </para>
-/// <para>
-/// Every method takes the owner from the caller's validated token, and nothing underneath
-/// re-checks it (.devbook/arc42/adr/0005 §Identity). That is what makes "a reply comes from a
-/// device under the same owner" true by construction: a reply is stored in the caller's own
-/// partition, against a notification found there, or not at all.
-/// </para>
+/// Where an owner's notifications and the replies to them are kept while they travel between that
+/// person's devices; implemented outside, so the module names no storage. Every method takes the
+/// owner from the caller's validated token, and nothing underneath re-checks it. The device that
+/// last wrote a notification speaks for its owner instance: it alone may list and delete that
+/// instance's replies.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §3</remarks>
+/// <remarks>Term: .devbook/domain/notifications/domain.md#owner-instance</remarks>
 public interface INotificationReplica
 {
     /// <summary>
-    /// Writes a batch of notifications. Each one is written when the replica does not hold it
-    /// yet, or holds it under the same owner instance and no later than this change; the
-    /// writing device is recorded as the one that speaks for that instance. A notification held
-    /// under another owner instance is not written and is named in
-    /// <see cref="NotificationUpsertResult.NotOwned"/>. A change older than the one held is
-    /// dropped and not counted.
-    /// <para>
-    /// A written change that the replica did not hold yet, or that moves the state it held, is
-    /// also named in <see cref="NotificationUpsertResult.Transitions"/>: those are the changes a
-    /// phone is pushed (ADR 0039 §4). A re-push in the state already held — the owner's
-    /// ten-minute presence refresh — is written and is no transition. A batch that faults part
-    /// way reports no transitions at all, and its retry finds the written ones in the state
-    /// already held: those phones are not pushed. Accepted, because a lost push costs a buzz and
-    /// never data — the phone finds the change on its next pull.
-    /// </para>
+    /// Writes each notification the replica does not hold yet, or holds under the same owner instance
+    /// and no later than this change, and records the writing device as the one that speaks for that
+    /// instance. One held under another owner instance is named in
+    /// <see cref="NotificationUpsertResult.NotOwned"/>; one older than the one held is dropped and not counted.
+    /// A written change that is new or moves its state is named in
+    /// <see cref="NotificationUpsertResult.Transitions"/>. A batch that faults part way reports none,
+    /// and its retry pushes nothing: a lost push costs a buzz, never data.
     /// </summary>
+    /// <remarks>Decision: local ADR 0039 §4</remarks>
     Task<NotificationUpsertResult> Upsert(OwnerScope scope, IReadOnlyList<NotificationChange> changes, CancellationToken cancellationToken = default);
 
     /// <summary>One page of this owner's notification feed, from <paramref name="cursor"/> or

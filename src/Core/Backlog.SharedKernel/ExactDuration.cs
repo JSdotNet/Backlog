@@ -4,12 +4,9 @@ namespace Backlog.SharedKernel;
 /// A duration as an exact decimal, counted from its ticks rather than converted from
 /// <see cref="TimeSpan.TotalHours"/>.
 /// <para>
-/// A tick count divides exactly in decimal: seven hours and eighteen seconds is 7.005
-/// hours. The double <see cref="TimeSpan.TotalHours"/> holds the nearest binary fraction
-/// instead, and since .NET 11 a <c>(decimal)</c> cast keeps every digit of it —
-/// 7.00499999… — where earlier runtimes kept fifteen and gave 7.005. A figure rounded to
-/// the hundredth then lands a cent below its midpoint. Rounding from these values
-/// rounds the duration itself, the same on every runtime.
+/// The double holds the nearest binary fraction (7.00499… for 7.005 hours), which a
+/// <c>(decimal)</c> cast keeps whole since .NET 11, so a figure rounded to the hundredth
+/// lands a cent low. Ticks divide exactly, the same on every runtime.
 /// </para>
 /// </summary>
 public static class ExactDuration

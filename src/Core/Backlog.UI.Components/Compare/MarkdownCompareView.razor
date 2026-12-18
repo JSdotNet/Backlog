@@ -174,17 +174,9 @@ else
     public string? Summary { get; set; }
 
     /// <summary>
-    /// How many blocks a fold has to hide before it is worth folding. A fold
-    /// that hides one paragraph replaces one paragraph with one line of chrome
-    /// and one click: it costs the reader more than it saves and makes the view
-    /// look busier than the document is.
-    /// <para>
-    /// The threshold is on the <em>hidden</em> count, not the run length, and
-    /// that one rule gives two thresholds: a run of unchanged blocks with a
-    /// change on both sides keeps one block of context at each end, so it folds
-    /// at four or more; a run at the start or end of a section is bounded on one
-    /// side only, keeps one block, and folds at three or more.
-    /// </para>
+    /// How many blocks a fold has to hide before it is worth folding. Counted on the
+    /// <em>hidden</em> blocks: a run keeps one block of context at each changed end, so
+    /// at the default an inner run folds at four or more, an edge run at three.
     /// </summary>
     [Parameter]
     public int MinimumHiddenBlocks { get; set; } = 2;
@@ -194,14 +186,8 @@ else
     /// state the header toggle produces.
     /// </summary>
     /// <remarks>
-    /// Off by default, because the request behind this view is "show me what
-    /// changed" — see the note on the fold rules further down. It exists for the
-    /// host that is not answering that question: a documentation page showing
-    /// what each state looks like, or a pane a reader has already told the app
-    /// they want to read as a document. Changing it re-seeds the toggle and
-    /// discards per-fold state, exactly as pressing the toggle does; reading it
-    /// back after the reader has pressed anything would be reading the host's
-    /// last instruction, not the view's state, so it is deliberately one-way.
+    /// One-way: changing it re-seeds the toggle and discards per-fold state, as pressing
+    /// the toggle does; it is never read back as the view's state.
     /// </remarks>
     [Parameter]
     public bool UnchangedExpanded { get; set; }
@@ -220,21 +206,9 @@ else
 
     /// <summary>
     /// Give up the frame: no card, no header, no scroll region of its own, for a
-    /// host that has already drawn all three.
-    /// <para>
-    /// The same bargain <c>CodeView.Bare</c> makes, and taken for the same reason
-    /// — FileView shows a file and then a comparison of that file in one pane,
-    /// and nesting this whole card inside that body would name the file twice and
-    /// put a second scroll container and a second tab stop inside the one the
-    /// reader can see.
-    /// </para>
-    /// <para>
+    /// host such as FileView that has already drawn all three. A bare view ignores
     /// <see cref="FileName"/>, <see cref="Path"/>, <see cref="MaxHeight"/> and
-    /// <see cref="Fill"/> are all the frame's, so a bare view ignores them: the
-    /// host is saying those things. What it keeps is the strip naming the two
-    /// versions and the fold toggle, which describe the comparison rather than
-    /// the file.
-    /// </para>
+    /// <see cref="Fill"/>, and keeps the strip naming the two versions and the fold toggle.
     /// </summary>
     [Parameter]
     public bool Bare { get; set; }
@@ -430,20 +404,9 @@ else
     /// The heading, decorated the same way a block is when it moved.
     /// </summary>
     /// <remarks>
-    /// Drawn as a <c>p</c> with <c>role="heading"</c> and <c>aria-level</c>, not
-    /// as an <c>h2</c> — MarkdownView's existing rule, and its reason applies
-    /// unchanged here: "Still a paragraph, so it never joins the host page's own
-    /// outline, but carrying its level so heading navigation works at all." A
-    /// compare pane inside a storybook page or a desktop workspace must not
-    /// inject headings into its host's outline. The <c>md-heading</c> stem is
-    /// reused so a heading is sized identically in the compare view and the read
-    /// view.
-    /// <para>
-    /// A Changed heading shows both texts, and only the "Now" line carries the
-    /// heading role: two roles would put one section into the outline twice and
-    /// leave a screen-reader user navigating by heading landing on a title that
-    /// is no longer there.
-    /// </para>
+    /// A <c>p</c> with <c>role="heading"</c> and <c>aria-level</c>, as MarkdownView draws
+    /// one, so it never joins the host page's outline. A Changed heading shows both texts;
+    /// only the "Now" line carries the role, so the outline holds the section once.
     /// </remarks>
     private RenderFragment RenderHeading(ComparedSection section, string key) =>
         @<div class="md-compare-section__head md-compare-section__head--@Slug(section.Kind)">
@@ -567,30 +530,14 @@ else
     };
 
     /// <summary>
-    /// One block, in up to four redundant channels: the gutter glyph (hidden
-    /// from assistive tech), the visible written label, the surface tint, and —
-    /// because the label is real DOM text and not an attribute — what the label
-    /// makes a screen reader say. A user hears "Added." and then the content,
-    /// state before substance, with nothing that can drift out of sync with what
-    /// is on screen.
+    /// One block, marked by the gutter glyph (hidden from assistive tech), a visible
+    /// written label a screen reader reads before the content, and the surface tint.
+    /// A Changed block shows both halves stacked under one mark and label.
     /// </summary>
     /// <remarks>
-    /// There is deliberately no <c>aria-label</c> on the wrapper: it would
-    /// either duplicate the visible label or, worse, override the content it
-    /// wraps.
-    /// <para>
-    /// A Changed block shows both halves, stacked, sharing one gutter mark and
-    /// one label. Without an intra-block text diff, showing only the "after" and
-    /// calling it Changed is an assertion this component cannot back up — the
-    /// reader is told something moved and given no way to see what, and for a
-    /// one-word edit in a long paragraph the after-only rendering looks
-    /// unchanged. Stacking lets the reader's eye do the only comparison
-    /// available. Side-by-side columns were rejected independently of scope:
-    /// rendered blocks have wildly different heights, so two columns
-    /// desynchronise after the first table or code fence, and at pane width they
-    /// halve the 72-90 character measure .devbook/design/typography-and-layout.md asks
-    /// for.
-    /// </para>
+    /// No <c>aria-label</c> on the wrapper: it would override the content it wraps.
+    /// Stacked, not side by side: columns desynchronise on uneven block heights and halve
+    /// the measure (.devbook/design/typography-and-layout.md#density).
     /// </remarks>
     private RenderFragment RenderBlock(ComparedBlock block) =>
         @<div class="md-compare-block md-compare-block--@Slug(block.Kind)">

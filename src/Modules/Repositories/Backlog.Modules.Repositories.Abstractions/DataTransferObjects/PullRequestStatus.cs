@@ -51,17 +51,12 @@ public sealed record PullRequestApprovals(PullRequestReviewDecision Decision, in
 public sealed record PullRequestHandle(string NodeId, string? HeadSha, PullRequestMergeMethod MergeMethod);
 
 /// <summary>
-/// One pull request as Repositories reports it to every reader — the pull
-/// requests pane, the session card, a task's row, Goals (local ADR 0042 §2): its
-/// identity and branches, its state and merge day, its checks, its approvals, whether
-/// it is mergeable, behind or held for auto-merge, and what the pane draws of it.
-/// <para>
-/// One record for every reader, so the same pull request gives the same verdict
-/// wherever it appears (<see cref="PullRequestVerdict"/>). The positional fields are
-/// the identity and the branches; the rest are init, so a fixture states only what it
-/// needs.
-/// </para>
+/// One pull request as Repositories reports it to every reader (local ADR 0042 §2), so the same
+/// pull request gives the same verdict wherever it appears (<see cref="PullRequestVerdict"/>).
+/// The positional fields are the identity and the branches; the rest are init, so a fixture
+/// states only what it needs.
 /// </summary>
+/// <remarks>Term: .devbook/domain/repositories/domain.md#pull-request-status</remarks>
 /// <param name="ViewerDidAuthor">Whether the account this repository is read as opened
 /// it — GitHub's own answer, per repository.</param>
 public sealed record PullRequestStatus(

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>Which list a book is on (local ADR 0076 §6): its <c>status</c>.</summary>
+/// <summary>Which list a book is on (<c>.devbook/domain/brain/features.md#books</c>): its <c>status</c>.</summary>
 public enum BrainBookStatus
 {
     /// <summary><c>status: wishlist</c>, or any status that is not <c>read</c>.</summary>
@@ -13,11 +13,7 @@ public enum BrainBookStatus
     Read,
 }
 
-/// <summary>
-/// A <c>book</c> note as the Books shelf shows it (local ADR 0076 §6): its title
-/// heading, its five fields and its body. Everything here is read from the note;
-/// nothing is kept anywhere else.
-/// </summary>
+/// <summary>A <c>book</c> note as the Books shelf shows it (<c>.devbook/domain/brain/features.md#books</c>), read from the note alone.</summary>
 /// <param name="Path">The note's path from the Brain's root, with <c>/</c>.</param>
 /// <param name="Title">Its title heading, or its file name without one.</param>
 /// <param name="Author">Its <c>author</c>; null when empty.</param>
@@ -27,9 +23,8 @@ public enum BrainBookStatus
 /// <param name="ReadMonths">Its <c>read</c> months, a scalar or a list, as written.</param>
 /// <param name="Rating">Its <c>rating</c>, 1 to 5; null when empty or out of range.</param>
 /// <param name="Note">Its body: the person's own note on the book.</param>
-/// <param name="Cover">Its <c>cover</c> as written when it is an http(s) URL or a
-/// path relative to the note; null when empty or anything else. Whether a relative
-/// path stays inside the Brain is the shelf's to check when it reads the image.</param>
+/// <param name="Cover">Its <c>cover</c> as written when it is an http(s) URL or a path relative to the note; null when empty or anything else.
+/// Whether a relative path stays inside the Brain is the shelf's to check when it reads the image.</param>
 public sealed record BrainBook(
     string Path,
     string Title,
@@ -107,7 +102,7 @@ public sealed record BrainUpNext(
         [.. New.Select(entry => entry.Book).Concat(Continue.Select(entry => entry.Book)).Concat(NotStarted).Distinct()];
 }
 
-/// <summary>A book to add (local ADR 0076 §6): what the shelf's <b>Add book</b>
+/// <summary>A book to add (<c>.devbook/domain/brain/features.md#books</c>): what the shelf's <b>Add book</b>
 /// asks for.</summary>
 /// <param name="Title">Its title; the note's heading and its file name.</param>
 /// <param name="Author">Who wrote it; null or blank for nobody yet.</param>
@@ -122,8 +117,7 @@ public sealed record BrainBookDraft(
     BrainBookStatus Status);
 
 /// <summary>
-/// Reads and edits a <c>book</c> note (local ADR 0076 §6,
-/// <c>.devbook/domain/brain/features.md#books</c>). Every edit lands in the note's
+/// Reads and edits a <c>book</c> note (<c>.devbook/domain/brain/features.md#books</c>). Every edit lands in the note's
 /// top <c>meta</c> block or its body, through <see cref="BrainNoteLinks"/>, so a
 /// note the shelf changed differs from the one it read only in the fields it set.
 /// </summary>

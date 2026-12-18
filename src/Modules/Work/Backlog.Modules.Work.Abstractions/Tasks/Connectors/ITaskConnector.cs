@@ -1,23 +1,11 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 
 /// <summary>
-/// The one contract every external task source is reached through — GitHub
-/// issues, a spec-manager product's backlog, and whatever comes after them.
-/// <para>
-/// Everything that differs between two systems sits behind it: how to fetch, what
-/// an item is called, how its status reads. Everything that is the same for every
-/// system — which task an item becomes, which fields the source owns, how a status
-/// maps — is the sync's, in the Work module, which never names a connector. See
-/// <c>.devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md</c>, §3.
-/// </para>
-/// <para>
-/// A connector holds no settings of its own. What a person connected — the
-/// repositories, the products, how each behaves — is an
-/// <see cref="IConnectedTargets"/> entry; the credentials it signs in with are the
-/// connector's adapter's business and never pass through here. A connector a person
-/// has to sign in to also implements <see cref="ITaskConnectorSignIn"/>.
-/// </para>
+/// The one contract every external task source is reached through. It holds no
+/// settings (those are <see cref="IConnectedTargets"/> entries) and no credentials;
+/// a connector a person signs in to also implements <see cref="ITaskConnectorSignIn"/>.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#task-connector (local ADR 0020 §3)</remarks>
 public interface ITaskConnector
 {
     /// <summary>What the source badge, the Source filter and the settings page are
@@ -43,14 +31,9 @@ public interface ITaskConnector
     /// <summary>
     /// What the settings page offers to pick a target from: each target in the
     /// spelling a <see cref="ConnectedTarget.Target"/> stores, with the name a person
-    /// knows it by — a spec-manager product's name over its slug. When the list
-    /// cannot be had, the answer says why in a sentence, and the page falls back to
-    /// typing the target.
-    /// <para>
-    /// Never throws for a refusal or an absent sign-in: those are answers. A default
-    /// body, offering <see cref="ListTargetsAsync"/>'s targets each named as itself,
-    /// so a connector whose targets need no name of their own says nothing more.
-    /// </para>
+    /// knows it by; when the list cannot be had, a sentence saying why. Never throws
+    /// for a refusal or an absent sign-in. By default, <see cref="ListTargetsAsync"/>'s
+    /// targets each named as itself.
     /// </summary>
     async Task<ConnectorTargetChoices> ListTargetChoicesAsync(CancellationToken cancellationToken)
     {
@@ -61,56 +44,30 @@ public interface ITaskConnector
     /// <summary>
     /// The statuses an item of <paramref name="target"/> can be in, each named as
     /// <see cref="SourceItem.SourceStateName"/> spells it and with the state it
-    /// normalises to, in the source's own order — what the settings page offers a
-    /// row of <see cref="ConnectedTarget.StatusMap"/> for (ADR 0020, §9).
-    /// <para>
-    /// Never throws for a refusal or an absent sign-in: the answer is then none, and
-    /// the page offers no rows. A default body, answering none, so a connector whose
-    /// statuses need no map of their own says nothing more.
-    /// </para>
+    /// normalises to, in the source's own order: the rows the settings page offers
+    /// for <see cref="ConnectedTarget.StatusMap"/>. None by default, and on a refusal
+    /// or an absent sign-in, which never throw.
     /// </summary>
     Task<IReadOnlyList<SourceStatus>> ListSourceStatusesAsync(string target, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SourceStatus>>([]);
 
     /// <summary>
     /// Every open item of <paramref name="target"/>, plus every item closed since
-    /// <paramref name="since"/>, each normalised to a <see cref="SourceItem"/>.
-    /// <para>
-    /// <paramref name="since"/> is null on a target's first sync, when only the open
-    /// items are wanted. The closed ones matter after that: an item that closed
-    /// between two runs has to be seen closed once, or its task would read as
-    /// vanished rather than finished.
-    /// </para>
-    /// <para>
-    /// A failure throws. The sync then writes nothing — in particular it archives
-    /// nothing as vanished, because an empty answer from a source that could not be
-    /// reached is not an empty source.
-    /// </para>
-    /// <para>
-    /// A failure the connector recognises — the target is not there, the account
-    /// may not read it, nobody is signed in — throws
-    /// <see cref="TaskConnectorFetchException"/> with a sentence the person can act
-    /// on. Anything else is reported as the source not being reached.
-    /// </para>
+    /// <paramref name="since"/>, each normalised to a <see cref="SourceItem"/>;
+    /// <paramref name="since"/> is null on a target's first sync, which wants only the
+    /// open ones. A failure throws, never answers empty: a failure the connector
+    /// recognises throws <see cref="TaskConnectorFetchException"/> with a sentence the
+    /// person can act on.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-failed-sync-writes-nothing-and-says-why</remarks>
     Task<IReadOnlyList<SourceItem>> FetchAsync(string target, DateTimeOffset? since, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Finishes <paramref name="item"/> at the source — GitHub closes the issue as
-    /// completed, spec-manager moves the item to the product's first end status.
-    /// Answers null when the source took it, and otherwise a sentence for the person
-    /// saying why not, which the task then shows.
-    /// <para>
-    /// Asked only of a connector whose <see cref="TaskConnectorCapabilities.CanComplete"/>
-    /// is set, and only for a target the person turned
-    /// <see cref="ConnectedTarget.CompleteAtSource"/> on for. A refusal is an answer,
-    /// not a failure, the way <see cref="ITaskConnectorSignIn.SignInAsync"/> answers;
-    /// a throw is read as a refusal with the exception's message.
-    /// </para>
-    /// <para>
-    /// A default body, refusing, so a connector that cannot write back need not say
-    /// so twice.
-    /// </para>
+    /// Finishes <paramref name="item"/> at the source. Answers null when the source took
+    /// it, else a sentence for the person saying why not; a throw is read as a refusal
+    /// with its message. Asked only when <see cref="TaskConnectorCapabilities.CanComplete"/>
+    /// is set and the target has <see cref="ConnectedTarget.CompleteAtSource"/> on;
+    /// refuses by default.
     /// </summary>
     Task<string?> CompleteAsync(SourceRef item, CancellationToken cancellationToken) =>
         Task.FromResult<string?>("This source cannot complete items.");
@@ -175,24 +132,15 @@ public sealed record TaskConnectorDescriptor(string Id, string DisplayName, stri
     public string? TargetHelp { get; init; }
 }
 
-/// <summary>
-/// What a source can do, read by the sync and the screens rather than assumed.
-/// </summary>
+/// <summary>What a source can do, read by the sync and the screens rather than assumed.</summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#task-connector</remarks>
 /// <param name="HasEffort">Items carry a size that maps to effort.</param>
 /// <param name="HasDependencies">Items say which other items they wait on.</param>
-/// <param name="CanSetStatus">The source accepts a status change — what write-back
-/// will need.</param>
+/// <param name="CanSetStatus">The source accepts a status change.</param>
 /// <param name="CanComment">The source accepts a comment on an item.</param>
-/// <param name="CanComplete">The source can finish an item through
-/// <see cref="ITaskConnector.CompleteAsync"/>, so the settings page offers
-/// "Complete at the source" for its targets.</param>
-/// <param name="TargetIsRepository">A target is a code repository, spelled
-/// <c>owner/name</c>, so the sync files each of its linked tasks under that
-/// repository — the one thing the sync learns from a target's name. Off for a
-/// source whose targets are anything else, such as a product.</param>
-/// <param name="HasQuestions">The source asks the person questions about its items,
-/// which reach them as notifications, so the settings page offers "Only questions
-/// assigned to me" for its targets.</param>
+/// <param name="CanComplete">The source can finish an item through <see cref="ITaskConnector.CompleteAsync"/>.</param>
+/// <param name="TargetIsRepository">A target is a code repository spelled <c>owner/name</c>, which the sync files its linked tasks under.</param>
+/// <param name="HasQuestions">The source asks the person questions about its items, which reach them as notifications.</param>
 public sealed record TaskConnectorCapabilities(
     bool HasEffort = false,
     bool HasDependencies = false,
@@ -268,18 +216,9 @@ public static class NormalisedSourceStates
     };
 }
 
-/// <summary>
-/// One item from a source, normalised.
-/// <para>
-/// The title, the state and the assignee are what the source goes on owning; the
-/// body, the labels, the effort and the due date are copied once, when the task is
-/// created, and the person owns them after that (ADR 0020, §4).
-/// </para>
-/// <para>
-/// <see cref="WaitsOn"/> becomes the task's <c>after:</c> dependencies where the
-/// waited-on item is a linked task too, and follows the source on every sync.
-/// </para>
-/// </summary>
+/// <summary>One item from a source, normalised. What the sync does with each value is the
+/// linked-task requirements', not the connector's.</summary>
+/// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0020 §4)</remarks>
 /// <param name="ExternalId">The source's stable id for the item.</param>
 /// <param name="DisplayKey">How a person names it, such as <c>#412</c>.</param>
 /// <param name="Title">The item's title.</param>
@@ -294,16 +233,12 @@ public static class NormalisedSourceStates
 /// <param name="Effort">Its size, when the source has one.</param>
 /// <param name="DueOn">The day it is due, when the source has one.</param>
 /// <param name="WaitsOn">The external ids of the items it waits on.</param>
-/// <param name="IsBlocked">Whether it cannot be worked on now. The source owns this
-/// by its moves, the way it owns the state: the task is marked blocked the day the
-/// source blocks the item and unmarked the day it unblocks it.</param>
+/// <param name="IsBlocked">Whether it cannot be worked on now.</param>
 /// <param name="BlockedReason">Why, when the source says.</param>
 /// <param name="References">The devbook pages and chapters the item points at,
-/// written <c>path</c> or <c>path#anchor</c>. Added to the task's own references on
-/// every sync and never taken away; one that names no page is skipped.</param>
-/// <param name="CompletedAt">When the source says the item was finished, if it says.
-/// The day the task is ticked off on when the item closes; today when this is
-/// null.</param>
+/// written <c>path</c> or <c>path#anchor</c>; one that names no page is skipped.</param>
+/// <param name="CompletedAt">When the source says the item was finished, or null when it
+/// does not say.</param>
 public sealed record SourceItem(
     string ExternalId,
     string DisplayKey,

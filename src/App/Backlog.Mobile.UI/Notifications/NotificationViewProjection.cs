@@ -10,20 +10,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 namespace Backlog.Mobile.UI.Notifications;
 
 /// <summary>
-/// The phone's notifications (local ADR 0039, <c>.devbook/domain/notifications/context.md</c>):
-/// the owner's notification feed folded into <see cref="INotificationViewStore"/>, read back as
-/// <see cref="PhoneNotification"/>s, and the one thing the phone writes — a reply: an answer to a
-/// question, or an alert's acknowledgement, which is a reply with nothing in it (local ADR 0039
-/// §2) — queued through the <see cref="DeviceOutbox"/> as a <see cref="ReplyOutboxKind"/> entry.
-/// <para>
-/// A viewer, never an owner: the phone decides nothing about a notification. A reply changes
-/// nothing here but the phone's own record of it, until the owner desktop has accepted or
-/// rejected it and the pull that follows brings its verdict back on the notification.
-/// </para>
-/// <para>
-/// One per device, a singleton, for the reason the task projection is one.
-/// </para>
+/// The phone's notifications: the owner's notification feed folded into
+/// <see cref="INotificationViewStore"/>, read back as <see cref="PhoneNotification"/>s, and the
+/// phone's one write, a reply (an acknowledgement is an empty one), queued through the
+/// <see cref="DeviceOutbox"/> as a <see cref="ReplyOutboxKind"/> entry. A viewer, never an owner.
+/// One per device, a singleton.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §2</remarks>
 public sealed class NotificationViewProjection : IDisposable
 {
     /// <summary>How long a settled notification stays on the phone after its owner last

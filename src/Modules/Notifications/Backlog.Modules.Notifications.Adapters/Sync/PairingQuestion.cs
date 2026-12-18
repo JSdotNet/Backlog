@@ -47,23 +47,14 @@ internal static class PairingQuestion
             Origin: NotificationOrigin.Fit(NotificationOrigins.Backlog, "Pairing"));
     }
 
-    /// <summary>
-    /// The alert raised when the person answered Refuse but did not confirm it with Windows
-    /// Hello (<see cref="PairingAnswers"/>): the device is still paired, and the way to refuse it
-    /// again is Revoke on its row in Settings → Devices. About no subject, so the pairing ending
-    /// does not close it; it stays until it is acknowledged.
-    /// <para>
-    /// Worded by <paramref name="code"/>, because each asks something different of the person:
-    /// cancelled, they refuse again; expired, a prompt still on screen no longer does anything;
-    /// unavailable, Revoke asks for Windows Hello too, so it has to be set up first.
-    /// </para>
-    /// </summary>
+    /// <summary>The alert raised when a Refuse was not confirmed with Windows Hello
+    /// (<see cref="PairingAnswers"/>): the device stays paired until Revoked in Settings → Devices.
+    /// About no subject, so it stays until acknowledged; worded by <paramref name="code"/>.</summary>
     /// <param name="pairingId">The pairing the refusal answered.</param>
     /// <param name="deviceId">The device that stays paired.</param>
     /// <param name="deviceName">Its name, or null when nothing here knows it.</param>
-    /// <param name="code">The step-up's code: <see cref="PairingRefusal.DeclinedCode"/>,
-    /// <see cref="PairingRefusal.ExpiredCode"/> or <see cref="PairingRefusal.UnavailableCode"/>. Any
-    /// other is worded as cancelled.</param>
+    /// <param name="code">The step-up's code: <see cref="PairingRefusal.DeclinedCode"/>, <see cref="PairingRefusal.ExpiredCode"/>
+    /// or <see cref="PairingRefusal.UnavailableCode"/>; any other is worded as cancelled.</param>
     /// <param name="reason">The step-up's own sentence: why nothing was sent.</param>
     internal static NotificationDraft NotRefused(Guid pairingId, Guid deviceId, string? deviceName, string code, string reason)
     {

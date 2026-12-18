@@ -30,14 +30,9 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// <see cref="WorkMcpTools.Work"/> is: the backlog is not switchable.
 /// </para>
 /// <para>
-/// <b>There is no delete tool, and its absence is a decision.</b>
-/// <see cref="ITaskItems.DeleteAsync"/> exists and is never reached from this
-/// assembly. A session that has misunderstood an instruction can undo a status
-/// change, a comment and a link by making the opposite request; a deleted entry
-/// is gone from every device the moment the tombstone replicates, and no
-/// sequence of tool calls brings it back — only a person restoring the change
-/// set in the Changes surface does. <c>TrackerToolsTests</c> holds the
-/// absence rather than leaving it to be noticed.
+/// <b>There is no delete tool, on purpose</b>
+/// (<c>.devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</c>):
+/// <see cref="ITaskItems.DeleteAsync"/> is never reached from this assembly.
 /// </para>
 /// <para>
 /// <b>An instance per call</b>, for the reason <see cref="WorkTools"/> states at
@@ -220,24 +215,11 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Moves an entry along the lifecycle, or explains why it stayed.
-    /// <para>
-    /// <b>A refusal is an answer.</b> It comes back as a
-    /// <see cref="TransitionPayload"/> carrying the status the entry kept and
-    /// where it may go instead, not as an <see cref="ModelContextProtocol.McpException"/>
-    /// — the same way an unknown repository is an ordinary answer. A jump the
-    /// lifecycle does not draw is not a malformed request or a broken tool; it is
-    /// the graph doing its job, and a session that meets it has a next move to
-    /// make rather than a failure to report.
-    /// </para>
-    /// <para>
-    /// <b>The graph is asked before anything is rewritten.</b> The save path
-    /// applies status through <c>TaskItem.SetStatus</c>, which walks past the
-    /// graph on purpose — a person's typed <c>!done</c> is an edit. So the refusal
-    /// is this tool's to make, and it has to be made first: a rewrite followed by
-    /// a check would have already written the entry it was about to refuse.
-    /// </para>
+    /// Moves an entry along the lifecycle, or explains why it stayed: a refusal comes back as a
+    /// <see cref="TransitionPayload"/> with the status kept and the legal moves, not as an
+    /// <see cref="ModelContextProtocol.McpException"/>.
     /// </summary>
+    /// <remarks>Rule: local ADR 0012 §5 (the graph is asked before the status token is rewritten).</remarks>
     [McpServerTool(Name = Transition, Title = "Move a backlog entry along its lifecycle", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
         "Moves one backlog entry to a status the lifecycle allows from where it stands. A move the lifecycle does "
@@ -289,29 +271,11 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Marks an entry blocked by hand, or unblocks it.
-    /// <para>
-    /// <b>This is the stored block, not the derived one.</b> The lifecycle is left
-    /// exactly where it was, and so is the Blocked readiness a chain of
-    /// <c>after:</c> tokens derives — that one is worked out from the other entries
-    /// and never stored (<c>.devbook/domain/work/domain.task.md#readiness</c>), where
-    /// this is a person or a session saying something outside the backlog is in
-    /// the way. So there is no graph to consult and no refusal to make: any entry
-    /// can be marked and any marked entry unblocked.
-    /// </para>
-    /// <para>
-    /// <b>Written through the grammar, like every other write here.</b> The mark is
-    /// a <c>blocked:</c> token on the metadata line, so the tool rewrites the text
-    /// and saves it through the same port <see cref="TransitionAsync"/> uses. The
-    /// day is the local date off the injected clock, the way a comment is dated.
-    /// </para>
-    /// <para>
-    /// <b>Idempotent in the sense the hint claims.</b> Asking for the state an
-    /// entry already has is a read: nothing is saved, and an entry already marked
-    /// keeps the day it was marked rather than being re-dated — "since when" would
-    /// otherwise mean "since a session last asked".
-    /// </para>
+    /// Marks an entry blocked by hand as of today's local date, or unblocks it. Only the stored block:
+    /// the status and the derived Blocked readiness are left alone, so nothing is refused. Asking for
+    /// the state the entry already has saves nothing, and a marked entry keeps its day.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.task.md#readiness</remarks>
     [McpServerTool(Name = SetBlocked, Title = "Mark a backlog entry blocked, or unblock it", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
         "Marks one backlog entry blocked as of today, or unblocks it. Use it when something outside the backlog is "
@@ -350,27 +314,10 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Appends a dated line to an entry's own prose, leaving its steps where they
-    /// are.
-    /// <para>
-    /// <b>The text is rebuilt rather than written through a note-scoped
-    /// helper.</b> <c>EntryTextParser.WithNote</c> was deliberately deleted, and
-    /// the comment standing in its place says why: a writer scoped to the note
-    /// region "would be a supported-looking way to discard half of" an entry
-    /// whose body is a block over the whole document. So <see cref="TaskComments"/> cuts the parent
-    /// block out with <c>GetParentText</c>, appends to that, and splices it back
-    /// with <c>ReplaceParentText</c> — the pair that is defined in terms of each
-    /// other and therefore cannot disagree about where the sub-items start.
-    /// <c>A_comment_keeps_every_sub_item</c> is the assertion, because the failure
-    /// this shape avoids is silent: the save succeeds and the steps are gone.
-    /// </para>
-    /// <para>
-    /// <b>The usage event is recorded after the save, not instead of it.</b>
-    /// Acceptance asks for both: the note is what a person reads, the usage event
-    /// is what the entry's history shows. Recording usage on a save that failed
-    /// would claim the entry was used for something it never was.
-    /// </para>
+    /// Appends a dated line to an entry's own prose, leaving its sub-items where they are, and records
+    /// a usage event on the entry once the save has succeeded.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/work/domain.task.md#usage-event</remarks>
     [McpServerTool(Name = Comment, Title = "Comment on a backlog entry", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Appends a dated line to one backlog entry's notes and records that the entry was used. Sub-items and "
@@ -409,24 +356,13 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Records that the work on an entry opened a pull request.
-    /// <para>
-    /// <b>Not idempotent, and the hint says so.</b>
-    /// <c>TaskItem.AddProjectionRef</c> appends without looking at what is
-    /// already there, so linking the same pull request twice leaves two identical
-    /// projections on the entry. The honest hint is the one that matches the
-    /// aggregate; claiming idempotency here would invite a client to retry a call
-    /// whose retry is a second row.
-    /// </para>
-    /// <para>
-    /// <b>The target type is <c>pull-request</c>, never <c>issue</c>.</b>
-    /// <c>TasksIssues.FindLink</c> filters projections on
-    /// <see cref="EntryProjectionDto.IssueTargetType"/>, so a pull request
-    /// recorded under that value would show the detail pane a GitHub issue number
-    /// that is a different object, and would take away its offer to file the
-    /// issue that was never filed.
-    /// </para>
+    /// Records the pull request an entry's work opened, as a projection of target type
+    /// <c>pull-request</c>, never <c>issue</c>, which the detail pane would read as a GitHub issue.
     /// </summary>
+    /// <remarks>
+    /// Not idempotent: <c>TaskItem.AddProjectionRef</c> appends, so a retry records a second row.
+    /// Term: .devbook/domain/work/domain.task.md#projection-ref
+    /// </remarks>
     [McpServerTool(Name = LinkChange, Title = "Link a pull request to a backlog entry", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Records the pull request one backlog entry's work produced, against that entry. Not idempotent: linking "
@@ -469,16 +405,9 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Records the AI session that is working on an entry, so the entry can open it.
-    /// <para>
-    /// <b>Idempotent, unlike <see cref="LinkChangeAsync"/>.</b> A session records
-    /// itself at the start of its work and may well be resumed, handed off or
-    /// re-pasted the same entry, and every one of those would otherwise stack a
-    /// second identical session on the entry. So the entry is read first and a
-    /// session it already names is answered with <c>AlreadyLinked</c> rather than
-    /// written again. Two different sessions on one entry are two links: an entry
-    /// worked across sessions was worked in each of them.
-    /// </para>
+    /// Records the AI session that is working on an entry, so the entry can open it. Idempotent: a
+    /// session the entry already names is answered with <c>AlreadyLinked</c>, not written again; two
+    /// different sessions on one entry are two links.
     /// </summary>
     [McpServerTool(Name = LinkSession, Title = "Link an AI session to a backlog entry", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
@@ -533,15 +462,10 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Moves the session request this link answers to Linked (local ADR 0038 §3): an
-    /// entry request on this entry, or a plan request for a plan the entry belongs to,
-    /// that a dispatcher reported as Started with this very session. A link already
-    /// recorded still tells the queue, because the request may have been reported
-    /// after the session first linked itself. A request is stored under the transcript id
-    /// once the dispatcher's report resolves to one, and under the Claude desktop app's id
-    /// (<c>local_…</c>) when it was reported before the desktop record named its session,
-    /// or before the transcript id was canonical, so the queue is told under every id the
-    /// session is known by, the canonical one first.
+    /// Moves the session request this link answers to Linked (local ADR 0038 §3): an entry request on
+    /// this entry, or a plan request for a plan it belongs to, reported Started with this session. A
+    /// link already recorded still tells the queue, since the request may have been reported later.
+    /// The queue is told under every id the session is known by, the canonical transcript id first.
     /// </summary>
     private async Task LinkSessionRequestsAsync(TaskItemDto entry, IReadOnlyList<string> aliases, CancellationToken cancellationToken)
     {
@@ -562,25 +486,11 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Files a new entry from a block of entry markdown.
-    /// <para>
-    /// <b>The text is the entry, so the text is the argument.</b> There is no
-    /// title parameter and no status parameter: <c>SaveFromTextAsync</c> with a
-    /// null id is the one way an entry is created in this product, and a tool
-    /// taking fields would be a second grammar for what an entry is — the exact
-    /// thing local ADR 0002 rules out. A block with no title comes back as the
-    /// module's own validation error, unaltered.
-    /// </para>
-    /// <para>
-    /// <b><paramref name="repository"/> is a default and not an override</b>,
-    /// which is the rule <c>ImportPlanCommand</c> already applies to the Import
-    /// dialog's target repository: it reaches an entry whose own text names no
-    /// <c>repo:</c>, and an entry that names one keeps what it says. A session
-    /// that pasted a plan item complete with its repository token should not have
-    /// that token rewritten by an argument it supplied for the entries that had
-    /// none.
-    /// </para>
+    /// Files a new entry from a block of entry markdown; a block with no title comes back as the
+    /// module's own validation error. <paramref name="repository"/> is a default, not an override: it
+    /// reaches only an entry whose own text names no <c>repo:</c>.
     /// </summary>
+    /// <remarks>The text is the only shape of an entry, so no field parameters (local ADR 0002).</remarks>
     [McpServerTool(Name = CreateItem, Title = "Create a backlog entry", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Files a new backlog entry from a block of entry markdown - a `# Title` line, an optional metadata line of "
@@ -641,28 +551,13 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Replaces the Devbook pages and chapters an entry points at, and answers
-    /// them resolved.
-    /// <para>
-    /// <b>The whole list, every time.</b> The list sent is the list the entry
-    /// keeps — an empty one clears it — so a session adds a reference by sending
-    /// the ones it read from <see cref="ListDevbookReferencesAsync"/> with the new
-    /// one appended. A tool per reference would make "the entry is about these"
-    /// a sequence of calls that can stop halfway.
-    /// </para>
-    /// <para>
-    /// <b>Existence is not checked on write</b>, by the module rather than by this
-    /// tool: a reference outlives a rename of the chapter it names. So the answer
-    /// is resolved after the write, and a broken reference comes back marked as
-    /// one in the same call rather than being refused or silently kept. A value
-    /// that names no page at all is the module's validation error, unaltered.
-    /// </para>
-    /// <para>
-    /// Idempotent: the same list twice is the same entry. Not destructive in the
-    /// hint's sense — nothing is deleted, and the list it replaced is one
-    /// <see cref="ListDevbookReferencesAsync"/> away before the call.
-    /// </para>
+    /// Replaces the Devbook pages and chapters an entry points at, and answers them resolved. The list
+    /// sent is the whole list the entry keeps; an empty one clears it.
     /// </summary>
+    /// <remarks>
+    /// Existence is not checked on write, since a reference outlives a rename of its chapter; a broken
+    /// reference comes back marked as one in the same answer.
+    /// </remarks>
     [McpServerTool(Name = SetDevbookReferences, Title = "Set the Devbook references of a backlog entry", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = true)]
     [Description(
         "Replaces the whole list of Devbook pages and chapters one backlog entry points at, and answers the list "
@@ -757,22 +652,12 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// The entry a write is about to rebuild, and the version that write is pinned to.
-    /// <para>
-    /// <b>The caller's version when it gave one.</b> A change built on an earlier
-    /// <c>read_item</c> is refused here, before anything is decided, once the entry has
-    /// moved on: the answer a no-op would otherwise give ("already there") would be an
-    /// answer about a version the caller never read. The save is pinned to it as well, so
-    /// a write landing after this check is refused there; a no-op, which writes nothing,
-    /// is decided on the entry read just after the check.
-    /// </para>
-    /// <para>
-    /// <b>Otherwise the version read here, before the entry.</b> The tool rebuilds the
-    /// text from its own read, and the save's handler reads again: pinning the save to
-    /// this read is what stops a write landing between the two from being overwritten.
-    /// Null only on a port that keeps no versions, where the save is unpinned.
-    /// </para>
+    /// The entry a write is about to rebuild, and the version that write is pinned to: the caller's
+    /// <paramref name="expectedUpdatedAt"/> when given, refused as stale once the entry has moved on;
+    /// otherwise the version read here before the entry. Null only on a port that keeps no versions,
+    /// where the save is unpinned.
     /// </summary>
+    /// <remarks>Rule: local ADR 0071 §7 (a save built on an older <c>updated_at</c> is refused).</remarks>
     private async Task<(TaskItemDto Entry, DateTimeOffset? Version)> ReadPinnedAsync(
         Guid id,
         DateTimeOffset? expectedUpdatedAt,
@@ -801,23 +686,13 @@ public sealed class TrackerTools(
             : entries.SaveFromTextAsync(entry.Id, rawText, entry.Order, cancellationToken: cancellationToken);
 
     /// <summary>
-    /// Exactly one selector, as a predicate over the backlog.
-    /// <para>
-    /// The count is checked before anything is read, and a request naming none or
-    /// two is refused with the rule spelled out rather than resolved by
-    /// precedence. A tool that preferred the id when both were given would answer
-    /// a question the caller did not ask, and would do it silently.
-    /// </para>
-    /// <para>
-    /// <paramref name="repoId"/> is compared against what the projection stored
-    /// rather than resolved through the directory, which is why it is a separate
-    /// argument from the <c>repository</c> filter. A projection records the
-    /// coordinate the link was made under; resolving it would refuse an
-    /// <c>owner/name</c> the registry has since forgotten while the entry still
-    /// names it, and then answer "no such entry" about an entry that is right
-    /// there.
-    /// </para>
+    /// Exactly one selector, as a predicate over the backlog; a request naming none or two is
+    /// refused with the rule spelled out, never resolved by precedence.
     /// </summary>
+    /// <remarks>
+    /// <paramref name="repoId"/> is compared with the coordinate the projection stored, not resolved
+    /// through the directory, so an entry naming a repository the registry has forgotten is still found.
+    /// </remarks>
     private static Func<TaskItemDto, bool> Selector(Guid? id, string? repoId, string? externalId, string? title)
     {
         var byId = id is not null;

@@ -14,47 +14,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The token broker of local ADR 0058 §3: a named pipe only the person's own Windows SID can
-/// open, which hands the <c>headersHelper</c> a grant token for the grant id it names. The OS
-/// has authenticated the caller by the time a byte arrives, so nobody is prompted.
-/// <para>
-/// <b>Wire format.</b> One UTF-8 JSON line each way per connection, then the connection
-/// ends. The request is <c>{"grant":"g_…"}</c>, at most <see cref="MaxRequestBytes"/>. The
-/// reply is <c>{"token":"…","expiresAt":"…"}</c>, or <c>{"error":"…"}</c> with
-/// <c>unknown-grant</c>, <c>revoked</c>, <c>pending</c>, <c>expired</c> (a delegated grant its
-/// granter did not renew), <c>bad-request</c> or <c>forbidden</c>.
-/// </para>
-/// <para>
-/// <b>Two requests more, for an agent registering itself</b> (local ADR 0058 §5), served when
-/// the broker has the access desk. <c>{"register":{"name":…,"scopes":[…],"folder":…,"parentPid":…}}</c>
-/// makes a pending grant and answers <c>{"grant":"g_…","request":"r_…","state":"pending"}</c>.
-/// <c>{"request":"g_…"}</c> brings that grant's request window forward and answers
-/// <c>{"opened":true|false}</c>. A refusal is <c>{"error":"…","message":"…"}</c>. Neither
-/// changes a grant that exists: no request on the pipe allows, declines or edits one.
-/// </para>
-/// <para>
-/// <b>Three defences, in order.</b> The pipe's ACL holds one rule, for the SID this process
-/// runs as, with inheritance cut, so no other account can open it (<see cref="CreatePipeSecurity"/>).
-/// The first instance is created with <see cref="PipeOptions.FirstPipeInstance"/>, so if
-/// another process already owns the name the broker stays down and says so rather than share
-/// it — the squatting defence on this side. And each client's SID is read again after its
-/// request and compared (<see cref="IsSameUser"/>), so an ACL that somehow admitted another
-/// account still mints it nothing.
-/// </para>
-/// <para>
-/// <b>One instance, served one connection at a time and reused.</b> A served connection is
-/// disconnected and the same instance waits again, so the name is never without its owner:
-/// a second instance would need the create-instance right in the ACL, and a gap between
-/// instances is a moment another process could take the name. A request is a few hundred
-/// bytes answered in microseconds, and a client that sends nothing, or never reads or closes,
-/// is cut off after <see cref="DefaultConnectionTimeout"/>.
-/// </para>
-/// <para>
-/// Started and stopped on the same terms as the MCP listener (local ADR 0012 §2, ADR 0043 §5):
-/// resolved and started after <c>Build()</c> by the desktop head alone, and disposed with the
-/// head's container. The web harness composes no broker (ADR 0058 §9).
-/// </para>
+/// The token broker: a named pipe only the person's own Windows SID can open, which hands the
+/// <c>headersHelper</c> a grant token for the grant id it names, without a prompt.
+/// Wire format: one UTF-8 JSON line each way per connection. <c>{"grant":"g_…"}</c> (at most
+/// <see cref="MaxRequestBytes"/>) answers <c>{"token":"…","expiresAt":"…"}</c> or
+/// <c>{"error":"…"}</c>; with the access desk, <c>{"register":{…}}</c> makes a pending grant and
+/// <c>{"request":"g_…"}</c> focuses its request window (local ADR 0058 §5). No request changes a grant.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §3. One reused first instance, so the name is never free to take; <see cref="IsSameUser"/> re-checks each SID.</remarks>
 public sealed partial class McpTokenBroker : IDisposable
 {
     /// <summary>The most a request may be, newline included.</summary>
@@ -332,19 +299,13 @@ public sealed partial class McpTokenBroker : IDisposable
 
     /// <summary>
     /// One connection: its request, its reply, then the instance is free again — and never
-    /// later than <see cref="_connectionTimeout"/>, whatever the client does.
-    /// <para>
-    /// The reply is not drained with <see cref="PipeStream.WaitForPipeDrain"/>, which blocks
-    /// without a timeout on a client that never reads. The broker reads instead until the client
-    /// closes its end — which a client does once it has the line — or the timeout passes, and
-    /// only then disconnects: disconnecting first would discard a reply still in the pipe.
-    /// </para>
-    /// <para>
-    /// Whatever goes wrong inside one connection ends that connection and nothing else: a store
-    /// that cannot be read, or a client that misbehaves, is logged by its type and the next
-    /// client is served. No token is ever in the log.
-    /// </para>
+    /// later than <see cref="_connectionTimeout"/>, whatever the client does. A failure ends this
+    /// connection alone, logged by its type, never with a token.
     /// </summary>
+    /// <remarks>
+    /// Not <see cref="PipeStream.WaitForPipeDrain"/>, which blocks without a timeout: it reads until
+    /// the client closes or the timeout passes, then disconnects, so no unread reply is discarded.
+    /// </remarks>
     [SupportedOSPlatform("windows")]
     private async Task ServeAsync(NamedPipeServerStream pipe, SecurityIdentifier own, CancellationToken cancellationToken)
     {

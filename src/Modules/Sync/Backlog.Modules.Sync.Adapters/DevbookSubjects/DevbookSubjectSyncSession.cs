@@ -18,13 +18,11 @@ public sealed record DevbookSubjectSyncSummary(int Pushed, int Pulled, int Appli
     /// States offered in a push the replica did not take, because it already held
     /// that version or a later one.
     /// <para>
-    /// Not a count of lost work. Most of it is a healthy echo: a state pulled from
-    /// another device is stamped past this device's push watermark, so the next
-    /// push offers it back, and the replica refuses it as the version it already
-    /// holds — on every ordinary two-device cycle. Only the rest is two devices
-    /// having set one subject, the later stamp kept on both.
+    /// Not a count of lost work: most of it is the echo of a pulled state, which the next push
+    /// offers back and the replica refuses as the version it holds.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/sync/domain.md#change-precedence</remarks>
     public int Refused { get; init; }
 
     /// <summary>States left on this machine because the service would refuse
@@ -40,18 +38,12 @@ public sealed record DevbookSubjectSyncSummary(int Pushed, int Pulled, int Appli
 
 /// <summary>
 /// One exchange with the devbook subject replica: push what this device's
-/// subject state store changed, pull what other devices changed.
-/// <see cref="Annotations.AnnotationSyncSession"/>'s loop over the subject feed —
-/// the watermark rules, the per-page cursor save, the once-only recovery from a
-/// retired cursor, the push filter by the service's own rule — kept as a copy for
-/// the reason that one is: the feeds fail separately and a shared loop would give
-/// them one error to report.
+/// subject state store changed, pull what other devices changed. A copy of
+/// <see cref="Annotations.AnnotationSyncSession"/>'s loop, so the feeds fail separately.
 /// <para>
-/// One thing more than its model: a sync service that predates subject state
-/// answers a bare 404, with no problem code, for the route, and
-/// <see cref="SyncAsync"/> reads that — and only that — as "not yet" (<see cref="DevbookSubjectSyncSummary.NotYetServed"/>) rather than a
-/// failure, so a desktop ahead of the deployed service neither reports an error
-/// every five minutes nor moves its progress.
+/// A bare 404 for the route, with no problem code, is read as
+/// <see cref="DevbookSubjectSyncSummary.NotYetServed"/> rather than a failure, so a desktop ahead
+/// of the deployed service neither reports an error nor moves its progress.
 /// </para>
 /// </summary>
 public sealed partial class DevbookSubjectSyncSession

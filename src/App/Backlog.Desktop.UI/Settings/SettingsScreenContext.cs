@@ -8,19 +8,10 @@ namespace Backlog.Desktop.UI.Shell;
 /// What the Settings pages share, owned by the <see cref="Settings"/> screen and
 /// handed to each page it mounts.
 /// <para>
-/// The pages were one component until they were split one file per page, and a
-/// few facts were read by more than one of them: who this machine reaches GitHub
-/// as (the AI page's usage card and the Repositories page), which logins the
-/// GitHub CLI holds (the Accounts page and every repository's account select),
-/// and that a feature was switched on the Features page (which pages are offered,
-/// and the Repositories page's drafts). Those live here, once, so a page that
-/// changes one through this class redraws every page that reads it, as it did
-/// when they were one.
-/// </para>
-/// <para>
-/// A reference-typed parameter is also what keeps the screen drawing as one: a
-/// page given it is redrawn whenever the screen is, the way the markup was when it
-/// sat in the screen's own file.
+/// The facts more than one page reads - who this machine reaches GitHub as, which logins
+/// the GitHub CLI holds, a feature switched on the Features page - live here once, so a
+/// page that changes one redraws every page that reads it. Being a reference-typed
+/// parameter, it redraws every page given it whenever the screen redraws.
 /// </para>
 /// </summary>
 public sealed class SettingsScreenContext

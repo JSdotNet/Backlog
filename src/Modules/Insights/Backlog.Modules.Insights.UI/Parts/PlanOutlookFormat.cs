@@ -23,16 +23,11 @@ public static class PlanOutlookFormat
 
     /// <summary>
     /// The outlook as the board's chip says it: <c>Done</c>, <c>On track</c>,
-    /// <c>Behind</c> or <c>Not started</c> (decisions Q8 and AC9).
-    /// <para>
-    /// Overdue reads Behind: both are work landing later than planned, in one tone. Any
-    /// item that is not late and has nothing done yet reads Not started, whatever its
-    /// outlook, whether it starts after today or started with nothing ticked off. Once
-    /// something is done, the outlooks the board has no word for (unsized, no pace,
-    /// placed by effort) read On track, the nearest, and keep their precise
-    /// <see cref="Word"/> for the tooltip and the sentence beside the bar.
-    /// </para>
+    /// <c>Behind</c> or <c>Not started</c>. Overdue reads Behind; an item not late with
+    /// nothing done reads Not started; once something is done, an outlook the board has no
+    /// word for reads On track and keeps its <see cref="Word"/> for the tooltip.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-behind-pace-counts-every-plan-the-same-way</remarks>
     public static string Chip(PlanItemInsight row)
     {
         ArgumentNullException.ThrowIfNull(row);

@@ -103,17 +103,7 @@
     /// <summary>
     /// A mark drawn at the head of a row, before its label, in the icon column:
     /// a row the host marks shows the mark in place of its folder or file icon.
-    /// <para>
-    /// A function returning a fragment rather than a <c>RenderFragment&lt;TreeNode&gt;</c>,
-    /// so a host can answer "nothing for this row" and have the row keep its own
-    /// icon. Half the rows in a Devbook menu are folders with no mark to draw.
-    /// </para>
-    /// <para>
-    /// It takes the library's own <see cref="TreeNode"/> and gives back markup the
-    /// host owns, which is the only shape that keeps this generic: the tree is used
-    /// by more than one folder and by more than one app vocabulary, so what a mark
-    /// means is never decided here.
-    /// </para>
+    /// Answering <c>null</c> for a row keeps its own icon; what a mark means is the host's.
     /// </summary>
     [Parameter]
     public Func<TreeNode, RenderFragment?>? NodeMark { get; set; }

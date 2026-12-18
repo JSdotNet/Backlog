@@ -9,14 +9,9 @@ namespace Backlog.Infrastructure.FileSystem;
 /// Keeps the change journal in <c>backlog.db</c> bounded (local ADR 0071 §6): once a
 /// day it deletes the revisions and change sets older than
 /// <see cref="WorkspaceSettingsStore.ChangeHistoryDays"/>, and on the person's word
-/// it deletes all of them.
-/// <para>
-/// Shaped on <see cref="BackupWorker"/>: a singleton with a timer of its own rather
-/// than a hosted service, because MAUI has no generic host to start one, and driven
-/// through a <see cref="TimeProvider"/> so a test can move the clock. The first prune
-/// runs <see cref="StartDelay"/> after start, so it does not race the app opening
-/// the database; a shorter period chosen in Settings prunes after the same delay.
-/// </para>
+/// it deletes all of them. A singleton with its own timer, because MAUI has no generic
+/// host; the first prune waits <see cref="StartDelay"/> so it does not race the app
+/// opening the database.
 /// </summary>
 public sealed partial class ChangeHistoryWorker : IDisposable
 {

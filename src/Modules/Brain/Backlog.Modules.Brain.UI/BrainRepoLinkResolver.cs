@@ -6,20 +6,10 @@ using Backlog.UI.Components.Devbook;
 
 namespace Backlog.Modules.Brain.UI;
 
-/// <summary>
-/// Whether a Brain note's <c>repo:</c> link can be followed on this machine
-/// (local ADR 0027 §6), asked of the configured repositories through
-/// <see cref="IDevbookFolderSource"/> — a clone or a branch snapshot, the same
-/// answer either way, since the pane reads both.
-/// <para>
-/// A link resolves when its alias names a repository configured here whose
-/// devbook shows the section the path lies in. Everything else is the dashed
-/// chip, never an error: the same Brain is read on machines with different
-/// repositories, and a link to one this machine has not got is ordinary. Asked
-/// only when a note holds a <c>repo:</c> link, so a Brain note with none never
-/// touches the repository source.
-/// </para>
-/// </summary>
+/// <summary>Whether a Brain note's <c>repo:</c> link can be followed on this machine, asked of the configured repositories through <see cref="IDevbookFolderSource"/>:
+/// it resolves when its alias names a repository configured here whose devbook shows the section the path lies in; anything else is the dashed chip, never an error.</summary>
+/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-an-unknown-alias-is-not-an-error, local ADR 0027 §6.
+/// Asked only when a note holds a <c>repo:</c> link, so a note with none never touches the repository source.</remarks>
 public sealed class BrainRepoLinkResolver(IDevbookFolderSource folders)
 {
     /// <summary>What an unresolved chip says when the alias is not configured

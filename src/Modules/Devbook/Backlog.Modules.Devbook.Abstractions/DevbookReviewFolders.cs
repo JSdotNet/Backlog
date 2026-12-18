@@ -6,12 +6,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// How a review folder (local ADR 0077 §2) is named to the folder source: by the key
 /// <c>review/&lt;path&gt;</c>, the same key its Devbook tab carries, so a caller
 /// resolves, lists and prepares one through <see cref="IDevbookFolderSource"/> as it
-/// does a section, with no member of its own.
-/// <para>
-/// The prefix is a stored value — the pane keeps its tab in navigation state — so a
-/// later rename has to migrate it. No section key starts with it: section keys are
-/// <c>instructions</c> and dotted folders such as <c>.arc42</c>.
-/// </para>
+/// does a section. The prefix is stored in navigation state, so never rename it.
 /// </summary>
 public static class DevbookReviewFolders
 {

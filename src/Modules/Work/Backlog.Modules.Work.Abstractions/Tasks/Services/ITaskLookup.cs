@@ -59,18 +59,13 @@ public interface ITaskLookup
     IReadOnlyList<TaskPullRequestLink> LinkedPullRequests();
 }
 
-/// <summary>
-/// One task as the lookup matches over it: plain values read off the window's task
-/// rows.
-/// </summary>
+/// <summary>One task as the lookup matches over it, read off the window's task rows.</summary>
 /// <param name="EntryId">The entry to open.</param>
 /// <param name="Title">What the answer calls the task.</param>
 /// <param name="PullRequests">The entry's <c>pull-request</c> projections.</param>
-/// <param name="LinkedIssue">The GitHub issue a GitHub-connector linked task follows,
-/// or null.</param>
-/// <param name="DisplayKey">The linked task's display key, whose parts after the first
-/// <c>·</c> name its keys in another system (Jira's <c>FIN-8428</c> in
-/// <c>#123 · FIN-8428</c>), or null.</param>
+/// <param name="LinkedIssue">The GitHub issue a GitHub-connector linked task follows, or null.</param>
+/// <param name="DisplayKey">The linked task's display key, or null; parts after the first <c>·</c>
+/// are its keys in another system.</param>
 /// <param name="SessionIds">The sessions the entry linked.</param>
 /// <param name="IsMine">Whether the task counts as one of mine for a "Mine" view.</param>
 public sealed record TaskLookupCandidate(

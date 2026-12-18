@@ -10,16 +10,12 @@ namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// How every client in this project turns an HTTP answer into a
-/// <see cref="Result{TValue}"/>.
-/// <para>
-/// Here rather than in each client because the convention is the thing that has
-/// to be identical: an expected 4xx becomes a failed result carrying the
+/// <see cref="Result{TValue}"/>: an expected 4xx becomes a failed result carrying the
 /// ProblemDetails <c>code</c> and <c>detail</c>, and anything that never reached
-/// the service becomes <see cref="DevicePairingClient.UnreachableCode"/>. A
-/// second copy would go on working while it drifted, and the drift would show up
-/// as one screen branching on a code another screen never produces.
-/// </para>
+/// the service becomes <see cref="DevicePairingClient.UnreachableCode"/>.
 /// </summary>
+/// <remarks>One copy for every client: a drifted second copy would have one screen
+/// branching on a code another screen never produces.</remarks>
 internal static class SyncHttp
 {
     /// <summary>
@@ -28,8 +24,8 @@ internal static class SyncHttp
     /// <para>
     /// Nothing here throws for an answer the service meant to give. A caller
     /// branches on <see cref="Error.Code"/>, and an exception would make the
-    /// ordinary outcomes — an expired pairing code, a cursor the store no longer
-    /// resumes from — the one shape a screen cannot handle without a catch.
+    /// ordinary outcomes — an expired pairing code, a cursor the store cannot
+    /// resume from — the one shape a screen cannot handle without a catch.
     /// </para>
     /// </summary>
     public static Task<Result<T>> SendAsync<T>(
@@ -75,9 +71,7 @@ internal static class SyncHttp
         // not HttpRequestException and not a cancellation: a call that hung
         // until the total timeout ends in TimeoutRejectedException, and a
         // circuit held open in BrokenCircuitException. A machine whose firewall
-        // drops the connection rather than refusing it lands here every cycle,
-        // and before this clause it landed in every worker's catch-all — the one
-        // sentence that names no cause.
+        // drops the connection rather than refusing it lands here every cycle.
         catch (TimeoutRejectedException)
         {
             return Result.Failure<T>(Error.Unexpected(

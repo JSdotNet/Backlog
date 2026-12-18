@@ -6,21 +6,11 @@ using Backlog.Modules.Devbook.Chapters;
 namespace Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 
 /// <summary>
-/// Writes an edited devbook chapter back over its source <c>.md</c> file.
+/// Writes an edited devbook chapter back over its source <c>.md</c> file, whole.
 /// <para>
-/// Whole-file, unlike the segment writes Tasks makes into a
-/// <c>.backlog</c> file: a devbook chapter is the file, and the editing surface
-/// holds all of it. What carries over from that writer is the care about a file it
-/// did not author — the line endings, the final newline and the byte-order mark
-/// are the file's, not the app's, so a chapter someone edited one line of does not
-/// arrive in the repository as a whole-file diff.
-/// </para>
-/// <para>
-/// The write is atomic — temp sibling, then a replacing swap. A torn status line
-/// is a bad afternoon; a torn chapter is lost work, and this surface saves on a
-/// debounce while somebody types, so the window is open far more often than the
-/// rating writer's is. <see cref="DevbookMarkdownRatingWriter"/> deliberately
-/// stays as it is: widening it is a separate change with its own tests.
+/// The line endings, final newline and byte-order mark are the file's, so a one-line edit
+/// is a one-line diff. The write is atomic (temp sibling, then a replacing swap): the
+/// surface saves on a debounce while somebody types, and a torn chapter is lost work.
 /// </para>
 /// </summary>
 public sealed class DevbookChapterWriter
@@ -35,12 +25,10 @@ public sealed class DevbookChapterWriter
     /// </summary>
     /// <param name="chapter">Which chapter, and the root it may not leave.</param>
     /// <param name="rawText">The whole chapter as the editor holds it.</param>
-    /// <param name="baseline">The status of every <c>meta</c> fence as the buffer
-    /// was loaded with them. It is what makes the merge decidable: without it,
-    /// "the buffer still says draft" and "the buffer was changed to draft" are the
-    /// same string.</param>
-    /// <returns>The text actually written and the statuses it carries, so the
-    /// caller can keep its buffer and its baseline in step with the file.</returns>
+    /// <param name="baseline">The status of every <c>meta</c> fence as the buffer was
+    /// loaded; without it "still says draft" and "changed to draft" are the same string.</param>
+    /// <returns>The text written and the statuses it carries, so the caller can keep its
+    /// buffer and baseline in step with the file.</returns>
     public async Task<DevbookChapterWriteResult> WriteAsync(
         DevbookChapterRef chapter,
         string rawText,
@@ -104,71 +92,14 @@ public sealed class DevbookChapterWriter
     }
 
     /// <summary>
-    /// Three-way merge on <c>status:</c>, and on nothing else — once per
-    /// <c>meta</c> fence in the chapter.
-    /// <para>
-    /// A pending body debounce and a status-selector change are two
-    /// read-modify-writes on one file with no lock between them, and the editor's
-    /// buffer holds the status lines as they were when the buffer was loaded. Left
-    /// alone, whichever wrote last would win the whole file and the status change
-    /// next door would be undone by the keystroke that followed it.
-    /// </para>
-    /// <para>
-    /// Per fence rather than per chapter because that is how the field is
-    /// addressed: the fence writers upsert under the heading they are given, and
-    /// the domain and technology panels do address headings inside the very file
-    /// the editor is holding — a domain section as <c>document.md#slug</c>, a
-    /// technology node as <c>.tech/layer.md#slug</c>. A merge that reconciled only
-    /// the chapter's own fence would leave every one of those changes to be
-    /// reverted by the next keystroke.
-    /// </para>
-    /// <para>
-    /// So for each fence three values are compared: the baseline, what the text
-    /// being written says, and what the file says now. Disk wins only when the text
-    /// is still carrying the baseline — that is, when nobody edited that fence
-    /// here. Otherwise the text wins, which is what keeps a status typed into the
-    /// raw markdown from being quietly reverted by a blunt "disk always wins".
-    /// This is per-field last-write-wins, sanctioned by
-    /// <c>.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync</c>.
-    /// </para>
-    /// <para>
-    /// Fences are paired between the two texts by the heading that owns them,
-    /// because a heading is what the fence writers address and because the body
-    /// around a fence may have been edited out of all recognition in the meantime.
-    /// Four cases follow from that pairing, and every one resolves in favour of the
-    /// buffer unless the buffer is still carrying the baseline:
-    /// </para>
-    /// <list type="bullet">
-    /// <item>A fence in the buffer that disk has none of is new here — a section
-    /// somebody just wrote — so there is nothing to reconcile it against.</item>
-    /// <item>A fence on disk whose heading exists in the buffer without one gets
-    /// the disk status inserted, but only while the buffer's baseline had none
-    /// either; a fence the user deleted stays deleted.</item>
-    /// <item>A fence on disk whose heading is not in the buffer at all — the
-    /// heading was renamed here while the status write landed on its old name — is
-    /// dropped. There is no anchor left to apply it to, and applying it positionally
-    /// would put somebody's status change on a different section, which is worse
-    /// than losing it: the buffer's own status for that heading is written instead,
-    /// and the renamed section keeps whatever it was carrying.</item>
-    /// <item>A fence on disk that states <em>no</em> status where the baseline had
-    /// one is a removal, and it wins exactly as a changed value does: the line comes
-    /// out of the buffer, and the fence stays. This case used to be skipped on the
-    /// grounds that no writer in the product removed the field, so an absent status
-    /// was far likelier to be a chapter that never had one. Contract 16 made that
-    /// false twice over — "No status" in the selector removes the line, and in the
-    /// three folders that rest at <c>active</c> so does picking <c>active</c> — and
-    /// a buffer still holding the old line would put it back on the next keystroke.
-    /// Only a fence disk still has counts: a heading gone from disk altogether is
-    /// the rename case above, seen from the other side, and is left alone.</item>
-    /// </list>
-    /// <para>
-    /// A status merged in goes through the folder's rules on the way, as the
-    /// devbook rules have them: <c>active</c> in a folder that rests by omission
-    /// is a removal rather than a line, and in <c>domain/</c> the decision record
-    /// that no longer stands beside the merged status comes out with it — otherwise
-    /// the buffer would write back the record a status change had just deleted.
-    /// </para>
+    /// Three-way merge on <c>status:</c> alone, per <c>meta</c> fence paired by owning
+    /// heading: a status write and a body debounce race on one file with no lock.
+    /// Disk wins a fence only while the text still carries the baseline; a disk fence
+    /// whose heading the buffer lacks (renamed here) is dropped, and a status disk removed
+    /// is removed from the buffer. A merged status goes through the folder's rules.
     /// </summary>
+    /// <remarks>Per-field last-write-wins: .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync
+    /// Folder rules: .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read</remarks>
     private static string MergeStatuses(string body, string onDisk, DevbookChapterStatus? baseline, DevbookFolder folder)
     {
         var onDiskStatuses = DevbookChapterStatus.Read(onDisk);
@@ -223,15 +154,8 @@ public sealed class DevbookChapterWriter
     /// The line ending the file is written in: whichever of the two it already
     /// uses for most of its lines.
     /// <para>
-    /// The majority rather than "any CRLF at all", because one line pasted from a
-    /// Windows editor into an otherwise line-feed chapter would otherwise decide
-    /// the ending of every other line in it — a whole-file diff to spare a single
-    /// line, which is the outcome this writer exists to avoid. The cost is that a
-    /// genuinely mixed file is normalized to its majority rather than left as it
-    /// was, and that is deliberate rather than overlooked: the editing surface
-    /// hands back a buffer whose newlines are already uniform, so there is no
-    /// mapping from its lines back to the endings the original lines had.
-    /// Normalizing the minority is the smallest diff available, not a free one.
+    /// The majority, so one pasted CRLF line does not turn a whole chapter over; a mixed file
+    /// is normalized to its majority, since the editor's buffer keeps no per-line endings.
     /// </para>
     /// </summary>
     private static string DominantNewline(string original)
@@ -265,13 +189,8 @@ public sealed class DevbookChapterWriter
     /// The text with the file's own habit about a final newline applied to it, and
     /// nothing else about its ending touched.
     /// <para>
-    /// Only the last newline is ever in question. A file that ends with one keeps
-    /// ending with one and gains one if the text has none; every trailing blank
-    /// line above it is the author's and is left exactly as typed. A file that ends
-    /// without one loses a single trailing newline, on the grounds that one is what
-    /// an editing surface adds on its own — but not two, because nobody gets two by
-    /// accident, and a chapter that grows a deliberate blank line at its end is
-    /// allowed to grow the newline that blank line implies.
+    /// A file ending with a newline keeps one; one ending without loses a single trailing
+    /// newline (what an editing surface adds), never two. Trailing blank lines are the author's.
     /// </para>
     /// </summary>
     private static string WithFinalNewlineConvention(string text, string newline, bool originalEndedWithNewline)
@@ -318,15 +237,9 @@ public sealed class DevbookChapterWriter
     }
 
     /// <summary>
-    /// Puts the temp file in the chapter's place.
-    /// <para>
-    /// <see cref="File.Replace(string, string, string)"/> rather than a moving
-    /// overwrite, because the destination survives as itself: its access control
-    /// list, its attributes and its creation time stay the chapter's own. These are
-    /// checked-in repository files that something other than this app may well have
-    /// opinions about, and a move would quietly give the chapter the temp file's
-    /// identity instead.
-    /// </para>
+    /// Puts the temp file in the chapter's place with <see cref="File.Replace(string, string, string)"/>
+    /// rather than a move, so the chapter keeps its own access control list, attributes and
+    /// creation time.
     /// </summary>
     private static void ReplaceInPlace(string tempPath, string filePath)
     {
@@ -355,19 +268,9 @@ public sealed record DevbookChapterWriteResult(string Text, DevbookChapterStatus
 /// The <c>status:</c> value of every <c>meta</c> fence in a chapter, keyed by the
 /// heading that owns it.
 /// <para>
-/// Per fence, because a chapter file holds more than the chapter's own metadata:
-/// the Domain view addresses a section as <c>document.md#slug</c> and the
-/// technology panel a node as <c>.tech/layer.md#slug</c>, and
-/// <see cref="DevbookMarkdownRatingWriter"/> upserts into the fence under
-/// whichever heading it was handed. A single value could not tell those apart, and
-/// the merge that keeps a status change from being reverted by the next keystroke
-/// needs to know which fence moved.
-/// </para>
-/// <para>
-/// Keyed by heading slug rather than by position because position is exactly what
-/// an edit destroys. The consequence is that renaming a heading in the buffer
-/// unanchors the status written against its old name — see the merge in
-/// <see cref="DevbookChapterWriter"/> for why that is the lesser loss.
+/// Per fence, because panels address sections inside a chapter (<c>document.md#slug</c>,
+/// <c>.tech/layer.md#slug</c>); keyed by heading slug, not position, because position is
+/// what an edit destroys.
 /// </para>
 /// </summary>
 public sealed class DevbookChapterStatus
@@ -414,21 +317,11 @@ public sealed class DevbookChapterStatus
 }
 
 /// <summary>
-/// Reading and rewriting the one metadata field a chapter write has to reason
-/// about.
-/// <para>
-/// The fence format, the heading a fence belongs to and the slug that names that
-/// heading are all <see cref="DevbookHeadingDocument"/>'s, and the slug is its
-/// <see cref="DevbookHeadingDocument.Slug"/> itself, because the two have to agree
-/// exactly: an anchor these two spelled differently would be a fence this merge could
-/// not find and that one had already written to.
-/// </para>
-/// <para>
-/// What <em>is</em> shared is the decision-record rule — which fields cannot stand
-/// beside a status, and how they are cut out of one fence — because that is a
-/// contract fact rather than a parsing habit, and the two writers disagreeing about
-/// it would have the merge write back a record a status change had just deleted.
-/// </para>
+/// Reading and rewriting the one metadata field a chapter write has to reason about.
+/// Fences, headings and slugs are <see cref="DevbookHeadingDocument"/>'s
+/// (<see cref="DevbookHeadingDocument.Slug"/>), so this merge finds the fence it wrote.
+/// The decision-record rule is shared with the fence writers, so a merge never writes
+/// back a record a status change deleted.
 /// </summary>
 internal static class DevbookChapterStatusText
 {
@@ -462,21 +355,13 @@ internal static class DevbookChapterStatusText
 
     /// <summary>
     /// The same text with <paramref name="status"/> in the <c>meta</c> fence under
-    /// <paramref name="heading"/>, inserting the line or the whole fence when there
-    /// is none — and changing nothing when the heading itself is gone.
-    /// <para>
-    /// Split and joined on <c>'\n'</c> only, which is exact — the caller has
-    /// already normalized to line feeds and translates back afterwards. Joining
-    /// with a different newline is the operation that loses a trailing newline,
-    /// and it is not this one.
-    /// </para>
-    /// <para>
-    /// Through the folder's rules, as the devbook rules have them: the resting
-    /// value in a folder that rests by omission is <see cref="WithoutStatus"/>
-    /// instead, and in <c>domain/</c> the decision record that cannot stand beside
-    /// <paramref name="status"/> leaves the fence with the old status.
-    /// </para>
+    /// <paramref name="heading"/>, inserting the line or the whole fence when there is none,
+    /// and changing nothing when the heading is gone. Split and joined on <c>'\n'</c> only:
+    /// the caller normalized to line feeds. A resting value is <see cref="WithoutStatus"/>
+    /// instead, and in <c>domain/</c> a decision record that cannot stand beside
+    /// <paramref name="status"/> leaves the fence.
     /// </summary>
+    /// <remarks>Folder rules: .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read</remarks>
     internal static string WithStatus(string lineFeedText, string heading, string status, DevbookFolder folder = DevbookFolder.Unknown)
     {
         if (DevbookSchema.IsResting(folder, status)) return WithoutStatus(lineFeedText, heading, folder);
@@ -573,16 +458,9 @@ internal static class DevbookChapterStatusText
     }
 
     /// <summary>
-    /// Every <c>meta</c> fence in the text, with the heading that owns it.
-    /// <para>
-    /// Owned by the nearest heading above it, and only the first fence under a
-    /// heading is ever reconciled, because that is the one the fence writers
-    /// address: they skip blank lines under the heading and upsert into what they
-    /// find there. Nothing but a <c>```meta</c> line opens a fence here either —
-    /// the same blind spot as <see cref="DevbookHeadingDocument.FindFence"/>'s,
-    /// and agreeing with it about which fence is which matters more than being
-    /// cleverer than it about a metadata block quoted inside a code sample.
-    /// </para>
+    /// Every <c>meta</c> fence in the text, with the heading that owns it: the nearest
+    /// above. Only the first fence under a heading counts and only a <c>```meta</c> line
+    /// opens one, agreeing with the fence writers and <see cref="DevbookHeadingDocument.FindFence"/>.
     /// </summary>
     private static List<MetaFence> MetaFences(IReadOnlyList<string> lines)
     {

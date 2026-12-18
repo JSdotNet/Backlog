@@ -3,43 +3,14 @@ using System.Text.Json;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The credential store over a platform's encrypted key-value store — on
-/// Android, the Keystore-wrapped preferences MAUI's <c>SecureStorage</c> fronts.
-/// This is the half that can be tested without a device: the JSON, the cache,
-/// the <see cref="Changed"/> discipline, and what an unreadable value turns into.
-/// The head contributes only the <see cref="ISecureValueStore"/> adapter.
-/// <para>
-/// The whole <see cref="DeviceCredential"/> goes under one key as camelCase JSON,
-/// the same shape <see cref="DpapiDeviceCredentialStore"/> seals inside its
-/// envelope. Nothing moves a credential between platforms, so that is a
-/// convenience for anyone reading both, not a contract.
-/// </para>
-/// <para>
-/// <b>The sync/async seam.</b> The platform store is asynchronous. The write
-/// side is too — <see cref="SaveAsync"/> awaits the platform's write, so the
-/// pairing screen is never held while the Keystore works. The read side is not:
-/// <see cref="IDeviceCredentialStore.Current"/> is synchronous, because the Inbox reads it
-/// synchronously on every render to decide whether to show the pairing box. So
-/// the value is read exactly once, here in the constructor, blocking on the
-/// platform's task, and served from the cache afterwards. Blocking is the
-/// simpler of the two choices and it is safe: MAUI's Android implementation runs
-/// the read on the thread pool rather than on the caller's dispatcher, the value
-/// is a few hundred bytes, and the head already pays comparable startup costs.
-/// The alternative — an <c>InitializeAsync</c> the head awaits after
-/// <c>Build()</c> — would add a second way to construct the store for a wait
-/// nobody would notice. The head still resolves the store eagerly after
-/// <c>Build()</c>, so the one blocking read happens at startup rather than
-/// under the Inbox's first render.
-/// </para>
-/// <para>
-/// A stored value this device cannot read — a half-written one, one from an
-/// earlier shape, a decryption the Keystore refused after a reinstall or a
-/// restored backup — is "not paired", and the key is removed so the next launch
-/// does not trip over it again. Pairing again is the only recovery, and it is
-/// what the unpaired screen already offers; nothing here logs, for the reason
-/// the DPAPI store gives.
-/// </para>
+/// The credential store over a platform's encrypted key-value store, such as MAUI's
+/// <c>SecureStorage</c> on Android: the whole <see cref="DeviceCredential"/> under one key, as
+/// camelCase JSON. A stored value this device cannot read is "not paired", and its key is removed.
 /// </summary>
+/// <remarks>The constructor blocks on the platform's read, because
+/// <see cref="IDeviceCredentialStore.Current"/> is synchronous; MAUI runs that read on the thread
+/// pool, so blocking is safe.</remarks>
+/// <remarks>Decision: local ADR 0030 §1</remarks>
 public sealed class SecureValueDeviceCredentialStore : IDeviceCredentialStore
 {
     /// <summary>The one key. Namespaced so a second secret this head ever keeps
@@ -74,17 +45,10 @@ public sealed class SecureValueDeviceCredentialStore : IDeviceCredentialStore
     public string StorePath { get; }
 
     /// <summary>
-    /// Writes the credential, then adopts it, in that order for the reason the
-    /// DPAPI store gives: a write that fails throws and leaves
-    /// <see cref="Current"/> and <see cref="Changed"/> exactly as they were.
-    /// The platform's write is awaited, not blocked on — there is no
-    /// justification here like the read's, because the caller is the pairing
-    /// client's own async flow rather than a synchronous getter.
-    /// Whatever the platform threw arrives at the pairing client as an
-    /// <see cref="IOException"/>, because that is what it catches and turns
-    /// into "could not be saved on this machine" — on Android the original is a
-    /// Java exception this project cannot name, and letting it through would
-    /// be an unhandled exception on the pairing screen instead of a message.
+    /// Writes the credential, then adopts it: a write that fails throws and leaves
+    /// <see cref="Current"/> and <see cref="Changed"/> as they were. Whatever the
+    /// platform threw arrives as an <see cref="IOException"/>, the one the pairing
+    /// client turns into a message; on Android the original is a Java exception.
     /// </summary>
     public async Task SaveAsync(DeviceCredential credential, CancellationToken cancellationToken = default)
     {

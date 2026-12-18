@@ -4,20 +4,11 @@ using Backlog.Modules.DevPc.Abstractions;
 namespace Backlog.Modules.DevPc;
 
 /// <summary>
-/// The Claude desktop app's own MCP server list, which is a file and not a CLI.
-///
-/// <para>The MSIX package declares no execution alias, so nothing of Claude
-/// Desktop's is ever on PATH, and the app's internal update channel can only
-/// change a server that is already registered — it structurally cannot add one.
-/// Editing <c>claude_desktop_config.json</c> is the whole mechanism.</para>
-///
-/// <para>Which makes this the one host whose registration is a document merge,
-/// and the one whose failure mode is losing something. The file is the app's
-/// entire settings store — preferences, the global shortcut, the Cowork files
-/// path, feature switches — so a writer that serialises its own idea of the
-/// document wipes all of it. Everything here reads the document it was given and
-/// puts one property back.</para>
+/// The Claude desktop app's own MCP server list, which is a file and not a CLI: nothing of
+/// Claude Desktop's is on PATH, so editing <c>claude_desktop_config.json</c> is the whole mechanism.
 /// </summary>
+/// <remarks>The file is the app's entire settings store, so everything here reads the document
+/// it was given and puts one property back; serialising a fresh document would wipe the rest.</remarks>
 public static class DevToolClaudeDesktopConfig
 {
     /// <summary>The file every path candidate below ends in.</summary>
@@ -26,25 +17,14 @@ public static class DevToolClaudeDesktopConfig
     /// <summary>Where the servers live in it.</summary>
     public const string ServersPropertyName = "mcpServers";
 
-    /// <summary>What has to happen before a change here is live.
-    ///
-    /// <para>The app reads this file once at startup and memoises it, with no
-    /// watch on it. Closing the window is not enough — the process stays in the
-    /// tray holding the old list — so a row that reported the server as running
-    /// after a write would be wrong until the person happened to reboot.</para></summary>
+    /// <summary>What has to happen before a change here is live: the app reads the file once at
+    /// startup, and closing the window leaves the process in the tray holding the list it started with.</summary>
     public const string RestartRequired = "Quit Claude Desktop from the tray and relaunch it for this to take effect.";
 
     /// <summary>
-    /// Where the config might be, best first.
-    ///
-    /// <para>Three, because the app has moved: the roaming path is where a
-    /// current install keeps it, the packaged <c>LocalCache</c> path is the MSIX
-    /// redirection of that same roaming folder, and <c>Claude-Data</c> is the
-    /// older layout. A machine that has been upgraded can have more than one of
-    /// them on disk, so the order is the answer rather than a preference.</para>
-    ///
-    /// <para>Takes the two roots as arguments so the order can be checked without
-    /// a Claude install to check it against.</para>
+    /// Where the config might be, best first: the roaming path, its MSIX <c>LocalCache</c>
+    /// redirection, then <c>Claude-Data</c>. A machine can have more than one on disk, so the
+    /// order is the answer. Takes the two roots so the order is testable without Claude installed.
     /// </summary>
     public static IReadOnlyList<string> ConfigPathCandidates(string appDataRoaming, string appDataLocal) =>
     [
@@ -54,11 +34,8 @@ public static class DevToolClaudeDesktopConfig
     ];
 
     /// <summary>
-    /// What the config says one server is, or nothing when it says nothing.
-    ///
-    /// <para>An absent <c>mcpServers</c> is zero servers and not a broken file:
-    /// the app omits the property entirely until the first server is registered,
-    /// so every machine that has never used one reads this way.</para>
+    /// What the config says one server is, or <see langword="null"/> when it says nothing. An
+    /// absent <c>mcpServers</c> is zero servers, not a broken file: the app omits it until the first one.
     /// </summary>
     public static DevToolClaudeDesktopServer? ReadServer(JsonNode? root, string name)
     {
@@ -85,19 +62,11 @@ public static class DevToolClaudeDesktopConfig
     }
 
     /// <summary>
-    /// Puts one server into the document and hands the whole document back.
-    ///
-    /// <para>The document, not a new one built from the servers: every other key
-    /// in it is the person's own settings, and the version of this that emitted
-    /// <c>{"mcpServers": …}</c> would be indistinguishable from a correct one
-    /// until somebody noticed their preferences had gone.</para>
-    ///
-    /// <para>Only <c>command</c>, <c>args</c> and <c>env</c> are written, and only
-    /// when there is something to write. The app's own validator takes stdio
-    /// servers and nothing else — no <c>type</c>, no <c>url</c>, no
-    /// <c>transport</c> — and silently strips whatever else it finds, so a
-    /// property added here would vanish without ever being reported.</para>
+    /// Puts one server into the document and hands the whole document back, every other key
+    /// in it being the person's own settings.
     /// </summary>
+    /// <remarks>Only <c>command</c>, <c>args</c> and <c>env</c> are written, and only when set: the
+    /// app's validator takes stdio servers alone and silently strips any other property.</remarks>
     public static JsonObject MergeServer(
         JsonObject root,
         string name,

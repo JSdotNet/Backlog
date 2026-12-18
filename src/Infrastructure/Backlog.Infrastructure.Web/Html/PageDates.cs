@@ -8,26 +8,13 @@ namespace Backlog.Infrastructure.Web.Html;
 public sealed record PageDateSpan(DateOnly Start, DateOnly End);
 
 /// <summary>
-/// The third step of reading an event page: dates in its text, when neither
-/// the page nor its registration link carried structured data.
-/// <para>
-/// Three shapes, months in English or Dutch, in full or abbreviated, in any
-/// case — the pages watched first are Dutch and Belgian, and their dates are
-/// written both ways: <c>27 November 2026</c>, one day; <c>26 - 28 OCT 2026</c>,
-/// a run inside one month; <c>30 sep - 2 okt 2026</c>, a run across two. Each
-/// shape is read month first too, the way English pages write it —
-/// <c>November 27, 2026</c>, <c>Oct 26-28, 2026</c>, <c>Oct 26 - Nov 2, 2026</c>
-/// — and a day may carry its English ordinal, <c>27th November 2026</c> or
-/// <c>November 27th, 2026</c>. The dash may be a hyphen, an en dash or an em
-/// dash, with or without spaces. A year is required: "May 12-13" on a page
-/// that has carried the same text for three years says nothing about which.
-/// </para>
-/// <para>
-/// A day is never read out of the tail of another number — the minutes of
-/// "18:30", the cents of a price, the second half of "1.27" or "11/27" — so
-/// "Inloop 18:30 - 27 november 2026" is the 27th, not a run from the 30th.
-/// </para>
+/// The third step of reading an event page: dates in its text, when neither the page nor
+/// its registration link carried structured data. One day (<c>27 November 2026</c>), a run
+/// in one month (<c>26 - 28 OCT 2026</c>) or across two (<c>30 sep - 2 okt 2026</c>), each
+/// also month first (<c>Oct 26-28, 2026</c>), with an optional English ordinal and any dash.
+/// A year is required, and a day is never read out of the tail of another number.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/capture/requirements.md#requirement-dutch-and-english-month-names-are-read-alike</remarks>
 public static partial class PageDates
 {
     /// <summary>Every date the text holds, in the order it holds them. A match
@@ -109,18 +96,12 @@ public static partial class PageDates
         year >= 1 && day >= 1 && day <= DateTime.DaysInMonth(year, month) ? new DateOnly(year, month, day) : null;
 
     /// <summary>
-    /// Day first, or month first. Day first: a day, an optional start month
-    /// and a dash with an end day, an optional "of", the month, a year. Month
-    /// first: the month, a day, an optional dash with an optional end month and
-    /// an end day, a comma or a space, a year. A start month is only read with
-    /// a dash after it, so "30 sep okt 2026" is no date. Longest month names
-    /// first, and none followed by a letter, so <c>mar</c> is not read out of
-    /// "market" nor <c>jun</c> out of "juni"; a month-first month is not
-    /// preceded by a letter either. A day is one or two ASCII digits, with no
-    /// digit after it, and not preceded by a letter, a digit, or the
-    /// punctuation that joins one number to another — <c>:</c>, <c>.</c>,
-    /// <c>/</c> — or by a currency sign. ASCII digits only, for the invariant
-    /// parse after it.
+    /// Day first (a day, an optional start month and a dash with an end day, an optional
+    /// "of", the month, a year) or month first (the month, a day, an optional dash with an
+    /// optional end month and an end day, a comma or a space, a year). A start month needs a
+    /// dash after it. Longest month names first, none touching a letter, so <c>mar</c> is not
+    /// read out of "market". A day is one or two ASCII digits, not touching a letter, a digit,
+    /// <c>:</c>, <c>.</c>, <c>/</c> or a currency sign.
     /// </summary>
     [GeneratedRegex(
         DayFirst + "|" + MonthFirst,

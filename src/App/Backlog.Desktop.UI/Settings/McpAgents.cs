@@ -10,16 +10,12 @@ using Backlog.UI.Components.Settings;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What the MCP server page's Agents card says about a grant (local ADR 0058 §3 and §4): the
-/// scopes it offers as switches and the line each one carries, the roles that fill those
-/// switches in, the line under an agent's name, and the registration a new agent is given.
-/// Words and shapes only, so the page and its tests agree on them without rendering.
-/// <para>
-/// <b>A role is a preset, not a stored fact.</b> The grant stores scopes; the row names the
-/// role whose preset the scopes equal, and Custom when none does — so trimming one switch
-/// turns a Coding agent into Custom, exactly as it would have in the Add agent form.
-/// </para>
+/// What the MCP server page's Agents card says about a grant: the scopes it offers as
+/// switches and their lines, the roles that fill them in, the line under an agent's name,
+/// and a new agent's registration. Words and shapes only, so page and tests agree on them.
+/// A role is a preset: the row names the role whose preset the stored scopes equal, else Custom.
 /// </summary>
+/// <remarks>Decision: local ADR 0058 §3</remarks>
 public static class McpAgents
 {
     /// <summary>What a grant made on the Agents card records as its creator, so its row can

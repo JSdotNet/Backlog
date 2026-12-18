@@ -15,13 +15,9 @@ public interface IChangeRestore
     /// <summary>
     /// Restores <paramref name="changeSetId"/> under a new change set, actor
     /// <see cref="ChangeActor.Person"/>, labelled "Restore of &lt;label&gt;", and points
-    /// the restored change set's <c>undone_by</c> at it.
-    /// <para>
-    /// Each document is checked again as it is written: one whose stamp no longer
-    /// matches what the change set left is a conflict, kept as it is unless
-    /// <paramref name="restoreAnyway"/> names it. A document the change set created is
-    /// tombstoned; any other gets its prior content back, stamped now.
-    /// </para>
+    /// the restored change set's <c>undone_by</c> at it (local ADR 0071 §4). A document
+    /// whose stamp moved since is a conflict, kept unless <paramref name="restoreAnyway"/>
+    /// names it.
     /// </summary>
     Task<RestoreOutcome> RestoreAsync(
         Guid changeSetId,
@@ -80,10 +76,8 @@ public sealed record RestorePlan(Guid ChangeSetId, string? Label, Guid? UndoneBy
 /// nothing and so recorded none.</param>
 /// <param name="Label">That change set's label.</param>
 /// <param name="Restored">Documents written back or tombstoned.</param>
-/// <param name="Kept">Documents left as they are by design: conflicts kept, including a
-/// document saved between the check and the write, and kinds a restore cannot
-/// write.</param>
-/// <param name="Failed">Documents a restore meant to write and could not: the write
-/// threw. Left as they are too, but not by design, so the person is told apart from
-/// <paramref name="Kept"/>.</param>
+/// <param name="Kept">Documents left as they are by design: conflicts, including one
+/// saved between the check and the write, and kinds a restore cannot write.</param>
+/// <param name="Failed">Documents whose write threw; told apart from
+/// <paramref name="Kept"/> because they were not left by design.</param>
 public sealed record RestoreOutcome(Guid? RestoreChangeSetId, string Label, int Restored, int Kept, int Failed);

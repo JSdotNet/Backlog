@@ -6,21 +6,11 @@ using System.Text.Json.Nodes;
 namespace Backlog.Modules.Sessions.UI;
 
 /// <summary>
-/// The Claude Code settings block that points its OpenTelemetry logs exporter at this
-/// app — what the Settings page shows to paste.
-/// <para>
-/// The logs signal's own variables rather than the generic ones: a person who already
-/// exports metrics somewhere keeps doing so. Protobuf, because it is the OTLP default and
-/// the smaller of the two encodings the endpoint reads, and because Claude Code applies an
-/// <c>otelHeadersHelper</c>'s headers to the HTTP protocols alone.
-/// </para>
-/// <para>
-/// <b>No token in it.</b> Since the shared tokens were retired (local ADR 0058, Phase 1) the
-/// block names a command, <c>otelHeadersHelper</c>, that asks the app's token broker for a
-/// short-lived token for the Telemetry grant — so the block is no secret, and a copy of it on
-/// another machine grants nothing there.
-/// </para>
+/// The Claude Code settings block that points its OpenTelemetry logs exporter at this app, for
+/// the person to paste. It holds no token, so the block is no secret. HTTP protobuf, because
+/// Claude Code applies <c>otelHeadersHelper</c>'s headers to HTTP alone.
 /// </summary>
+/// <remarks>Decision: local ADR 0024 §5</remarks>
 public static class ClaudeCodeTelemetrySnippet
 {
     /// <summary>The path OTLP/HTTP fixes for logs, relative to a listener's root.</summary>

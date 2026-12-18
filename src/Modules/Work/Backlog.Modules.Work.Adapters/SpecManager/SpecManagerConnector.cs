@@ -12,22 +12,11 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Work.Adapters.SpecManager;
 
 /// <summary>
-/// A spec-manager product's backlog as linked tasks (local ADR 0020). A target is a
-/// product slug; signing in is through the person's browser.
-/// <para>
-/// <b>What a fetch asks for.</b> The first sync of a target reads the backlog
-/// without the archive and keeps what is not finished. Every sync after it reads
-/// the same list whole — an item missing from it has vanished — keeping the
-/// finished items only when they changed since the last sync, and adds the archive's
-/// changes since then, each of them Dropped. "Since the last sync" reaches back
-/// <see cref="ClockSkewAllowance"/> further, because the last sync's moment is this
-/// machine's clock and the change stamps are the server's.
-/// </para>
-/// <para>
-/// <b>The status and label names are cached per product</b> for an hour, and read
-/// again sooner when an item names one the cache does not have — a status added
-/// since is otherwise an item read as Open under no name.
-/// </para>
+/// A spec-manager product's backlog as linked tasks (local ADR 0020); a target is a product
+/// slug. A first sync keeps the unfinished items without the archive. Later syncs read the
+/// list whole (a missing item has vanished), keep finished items changed since the last
+/// sync less <see cref="ClockSkewAllowance"/>, and add the archive's changes as Dropped.
+/// Status and label names are cached per product for an hour, re-read on an unknown name.
 /// </summary>
 internal sealed partial class SpecManagerConnector :ITaskConnector, ITaskConnectorSignIn
 {
@@ -117,11 +106,8 @@ internal sealed partial class SpecManagerConnector :ITaskConnector, ITaskConnect
     /// The product's backlog as items — see the class remarks for what a first and
     /// a later sync ask for.
     /// <para>
-    /// A refusal is said as what it means for the person, through
-    /// <see cref="TaskConnectorFetchException"/>: nobody signed in, a product
-    /// spec-manager does not have — most often a slug typed as something else — and
-    /// a product the account may not read. A server error or a network that did not
-    /// answer is left as it was thrown.
+    /// A refusal throws <see cref="TaskConnectorFetchException"/> in the person's words (local
+    /// ADR 0020 §3); a server error or a network failure is rethrown as is.
     /// </para>
     /// </summary>
     public async Task<IReadOnlyList<SourceItem>> FetchAsync(string target, DateTimeOffset? since, CancellationToken cancellationToken)
@@ -153,8 +139,8 @@ internal sealed partial class SpecManagerConnector :ITaskConnector, ITaskConnect
     /// <summary>
     /// What a status spec-manager refused a read with means for the person, or null
     /// for one this connector has no reading of. A 401 here has already been
-    /// retried with a refreshed token, so it is a sign-in spec-manager no longer
-    /// honours.
+    /// retried with a refreshed token, so it is a sign-in spec-manager has stopped
+    /// honouring.
     /// </summary>
     private static TaskConnectorFetchException? Classify(HttpRequestException failure, string product) => failure.StatusCode switch
     {
@@ -216,18 +202,11 @@ internal sealed partial class SpecManagerConnector :ITaskConnector, ITaskConnect
 
     /// <summary>
     /// Moves the item to the product's first end status, by the product's order —
-    /// "Klaar" on a board that ends there. Every refusal is answered in words: nobody
-    /// is signed in, the product has no end status, or spec-manager said no, with
-    /// the status it said it with and its own reason when it gave one. A product
-    /// whose agent switch is off refuses an agent's token this way.
+    /// "Klaar" on a board that ends there. Every refusal is answered in words.
     /// <para>
-    /// The item's status at the source is not read first: the REST interface has no
-    /// read of one item, and the backlog read is the whole list. What guards against
-    /// moving an item that is already finished — or one closed another way, which
-    /// this would move to the end status — is the held state alone: the handler asks
-    /// only while the last sync saw the item open. An item finished at the source
-    /// since that sync is moved to the first end status, which may not be the one it
-    /// was finished in.
+    /// The source status is not read first (REST has no single-item read): the guard is the
+    /// held state alone, so an item finished there since the last sync moves to the first
+    /// end status, which may not be the one it finished in.
     /// </para>
     /// </summary>
     public async Task<string?> CompleteAsync(SourceRef item, CancellationToken cancellationToken)
@@ -271,11 +250,8 @@ internal sealed partial class SpecManagerConnector :ITaskConnector, ITaskConnect
     /// The products the signed-in account can see, to pick from: each stored as its
     /// slug and shown by its name, the slug standing in for a name that is blank.
     /// <para>
-    /// The app's agent token sees only the products in which MCP is on, so a
-    /// product left out here is one whose backlog would refuse it too. A list that
-    /// cannot be had is an answer, never a throw into the page: nobody signed in, or
-    /// spec-manager refusing or failing the list. Either way the sentence says to
-    /// type the product's slug instead.
+    /// The agent token sees only products with MCP on. A list that cannot be had is an
+    /// answer, never a throw: the sentence says to type the product's slug instead.
     /// </para>
     /// </summary>
     public async Task<ConnectorTargetChoices> ListTargetChoicesAsync(CancellationToken cancellationToken)
@@ -307,13 +283,8 @@ internal sealed partial class SpecManagerConnector :ITaskConnector, ITaskConnect
     /// <summary>
     /// The product's statuses in its own order, each by the name an item's
     /// <see cref="SourceItem.SourceStateName"/> carries and with the state the fetch
-    /// normalises it to — the product's normalisation, unchanged, so each row's
-    /// default on the settings page is what the sync gives without a map. Read
-    /// through the same cached catalog a fetch reads.
-    /// <para>
-    /// None when nobody is signed in or spec-manager refuses or fails the read: the
-    /// page then offers no rows, and the target syncs by the fixed map.
-    /// </para>
+    /// normalises it to, unchanged, from the catalog a fetch reads. None when nobody is
+    /// signed in or the read fails, so the target syncs by the fixed map.
     /// </summary>
     public async Task<IReadOnlyList<SourceStatus>> ListSourceStatusesAsync(string target, CancellationToken cancellationToken)
     {

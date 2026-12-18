@@ -82,32 +82,18 @@ public sealed class GitHubSettings
 
     /// <summary>
     /// Every rename the registry remembers, oldest first: the coordinates a
-    /// configured repository used to be known by.
-    /// <para>
-    /// Part of the shared registry rather than of this machine, because the
-    /// entries that still name an old coordinate are not all on this machine.
-    /// The registry travels by the workspace folder and the entries by the sync
-    /// service, and nothing orders the two — so a device that receives the
-    /// renamed row before the re-pointed entries would, without this record,
-    /// read the old id as a repository nobody has and register it back as a
-    /// ghost. With it, the old id resolves to the row it became, whichever half
-    /// arrives first.
-    /// </para>
+    /// configured repository was known by before. Shared with the registry, because
+    /// the entries that still name a former coordinate are not all on this machine.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/repositories/domain.md#rename-record (local ADR 0021 §1)</remarks>
     public List<RepositoryRename> Renames { get; init; } = [];
 
     /// <summary>
-    /// Every alias move the registry remembers, oldest first: the labels a
-    /// configured repository used to answer to (local ADR 0060 §2).
-    /// <para>
-    /// Shared for the reason <see cref="Renames"/> is. An old alias stays written in
-    /// places nothing rewrites — a Brain link, a plan's repository list, a session
-    /// record — and in stores a lagging device has not re-keyed yet, so it has to
-    /// keep resolving on every device. One edit writes its moves with one
-    /// <see cref="AliasMove.At"/>, which is what lets a swap be applied as one
-    /// mapping.
-    /// </para>
+    /// Every alias move the registry remembers, oldest first: the labels a configured
+    /// repository answered to before. One edit writes its moves with one
+    /// <see cref="AliasMove.At"/>, which lets a swap be applied as one mapping.
     /// </summary>
+    /// <remarks>Term: .devbook/domain/repositories/domain.md#repository-alias (local ADR 0060 §2)</remarks>
     public List<AliasMove> AliasMoves { get; init; } = [];
 
     /// <summary>
@@ -129,37 +115,15 @@ public sealed class GitHubSettings
         && Removals.Any(r => string.Equals(r.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The repository a name refers to, or null when nothing configured answers
-    /// to it.
-    /// <para>
-    /// Dispatches on shape, and is the single seam every alias lookup in the app
-    /// funnels through — <c>GitHubIntegration.ResolveRepository</c> included — so
-    /// it carries the same rule <c>IRepositoryDirectory.Resolve</c> applies. A
-    /// name containing a <c>/</c> is an <c>owner/name</c> identity and is matched
-    /// against <see cref="GitHubRepositoryRef.FullName"/> without regard to case;
-    /// anything else is an alias and is matched exactly, both sides having been
-    /// through the same normalization.
-    /// </para>
-    /// <para>
-    /// It used to try alias first and fall back to full name for every input.
-    /// Dispatching instead of falling back is what stops an alias that happens
-    /// to read like half a coordinate from shadowing a real one, and it is the
-    /// reason an id can now be stored on an entry: the stored value resolves by
-    /// the branch that is about identity rather than by luck.
-    /// </para>
-    /// <para>
-    /// An id no row carries is looked up in <see cref="Renames"/> before it is
-    /// given up on: a coordinate the registry remembers renaming answers with the
-    /// row it became, through however many renames it has been through since. A
-    /// configured row always wins over a record, so a repository re-created under
-    /// a name that was once renamed away is that new repository, not the old one.
-    /// </para>
-    /// <para>
-    /// An alias no row carries is followed through <see cref="AliasMoves"/> the same
-    /// way (local ADR 0060 §2), and a row that carries it wins over a move for the
-    /// same reason. A caller that keys data by the answer keys it by the returned
-    /// row's own alias, never by the alias it asked with.
-    /// </para></summary>
+    /// The repository a name refers to, or null when nothing configured answers to it.
+    /// A name containing a <c>/</c> is an <c>owner/name</c> identity, matched against
+    /// <see cref="GitHubRepositoryRef.FullName"/> without regard to case; anything else
+    /// is an alias, matched exactly after normalization. An id no row carries is followed
+    /// through <see cref="Renames"/>, an alias through <see cref="AliasMoves"/>, and a
+    /// configured row always wins over either. Key data by the returned row's own alias.
+    /// Dispatches on shape, so an alias that reads like half a coordinate shadows nothing.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.md#rename-record (local ADR 0060 §2)</remarks>
     public GitHubRepositoryRef? Find(string? alias)
     {
         if (string.IsNullOrWhiteSpace(alias)) return null;
@@ -232,28 +196,12 @@ public sealed class GitHubSettings
         Repositories.FirstOrDefault(r => string.Equals(r.FullName, id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The alias a repository about to be added may take: the one asked for, or a
-    /// distinct one when a <em>different</em> repository already answers to it.
-    /// <para>
-    /// Aliases have to stay unique for two reasons: a repository list is judged
-    /// invalid on a duplicate alias (<see cref="ParseText"/>), and
-    /// <c>RepositoryColours.Resolve</c> keys its answer on the alias, so two rows
-    /// sharing one would share a hue and a filter selection.
-    /// </para>
-    /// <para>
-    /// Another repository's alias is never taken to make room: that would be the app
-    /// changing a label somebody chose for a repository nobody touched. The newcomer
-    /// takes the compound <c>owner-name</c> form instead, then a counter. Here rather
-    /// than in any caller — a plan import registering a repository, a host seeding
-    /// one, a rename relabelling its own repository — so they cannot pick
-    /// differently.
-    /// </para>
-    /// <para>
-    /// A repository's own rename may relabel it (local ADR 0060 §1), which is no
-    /// longer the orphaning it once was: the registry records the move, and what is
-    /// keyed by the old alias follows it.
-    /// </para>
+    /// The alias a repository about to be added may take: the one asked for, or, when a
+    /// <em>different</em> repository already answers to it, the compound
+    /// <c>owner-name</c> form, then a counter. Another repository's alias is never taken
+    /// to make room. Here rather than in any caller, so callers cannot pick differently.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.md#repository-alias (local ADR 0060 §1)</remarks>
     public string UniqueAlias(string alias, GitHubRepositoryRef repository)
     {
         ArgumentNullException.ThrowIfNull(repository);
@@ -300,20 +248,10 @@ public sealed class GitHubSettings
 
     /// <summary>
     /// The hues the surfaces may draw: <see cref="Colours"/> when the visualization is
-    /// on, and nothing at all when it is off.
-    /// <para>
-    /// The gate is here, beside the answer, for the reason the answer is here: a surface
-    /// that decided for itself whether to draw its hue would be deciding for itself what
-    /// the identity of a repository looks like, and five surfaces deciding separately is
-    /// exactly what <c>.devbook/design/color-scheme.md#band-identity-tokens</c> forbids. One
-    /// place answers "which hue", so one place answers "and is it shown".
-    /// </para>
-    /// <para>
-    /// Empty rather than a dictionary of nulls, because empty is a shape every caller
-    /// already handles: a repository missing from the map is one that gets no mark, which
-    /// is precisely the presentation the off state wants.
-    /// </para>
+    /// on, and an empty map when it is off, a repository missing from the map getting no
+    /// mark. The gate sits beside the answer so no surface decides for itself.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/color-scheme.md#band-identity-tokens</remarks>
     public IReadOnlyDictionary<string, int> VisibleColours() =>
         ShowRepositoryColours ? Colours() : ReadOnlyDictionary<string, int>.Empty;
 
@@ -333,48 +271,22 @@ public sealed class GitHubSettings
             : Accounts.FirstOrDefault(a => GitHubAccount.IsSameLogin(a.Login, login));
 
     /// <summary>
-    /// Whether this machine is configured to reach GitHub with a token at all.
-    /// <para>
-    /// A different question from "which credential authenticates this path", and
-    /// keeping the two apart is the whole point. This one is asked once, by the
-    /// availability probe, and means "is there any token anywhere". The other is
-    /// asked per call by <see cref="AccountForPath"/>, and is never permitted to
-    /// borrow a credential across repositories — that borrowing is the defect.
-    /// </para>
-    /// <para>
-    /// Pasted tokens only. Whether <c>gh</c> can produce a token for a CLI-backed
-    /// account is a subprocess away and this is a synchronous predicate; a machine
-    /// whose only credential is <c>gh</c> is answered by the CLI transport, which
-    /// probes it properly.
-    /// </para>
+    /// Whether this machine is configured to reach GitHub with a token at all, asked by
+    /// the availability probe; it never picks the credential for a call, which is
+    /// <see cref="AccountForPath"/>. Pasted tokens only: asking <c>gh</c> is a subprocess
+    /// and this is synchronous, so the CLI transport probes that itself.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §1</remarks>
     public bool HasAnyCredential => HasRepositoryToken || Accounts.Any(a => a.HasToken);
 
     /// <summary>
-    /// Which identity a call on one API path has to go out as.
-    /// <para>
-    /// Monotone in specificity, evaluated per call:
-    /// </para>
-    /// <list type="number">
-    /// <item>Bound to an account — that account's credential, and no other. A
-    /// binding this machine cannot satisfy fails naming it rather than falling
-    /// through, because falling through is how a call for one owner's repository
-    /// left carrying another owner's credential and came back a 404.</item>
-    /// <item>Unbound, and the repository carries a token of its own — that token.
-    /// Unchanged from today, and the token control in Settings already calls itself
-    /// a fallback.</item>
-    /// <item>Anything else — the default: whatever this machine is signed in as.
-    /// That is today's behaviour, which is what makes this change invisible to
-    /// somebody who never opens the Accounts panel.</item>
-    /// </list>
-    /// <para>
-    /// Handles every path shape the clients actually send, not just <c>repos/</c>:
-    /// the organization and user shapes the Copilot and billing clients build used
-    /// to fall past the repository lookup entirely and take the arbitrary first
-    /// token in the list, and the <c>search/</c> shape names its subject in the
-    /// query rather than in the path.
-    /// </para>
+    /// Which identity a call on one API path has to go out as: a bound account's
+    /// credential and no other (an unsatisfied binding fails naming it), else the
+    /// repository's own token, else the default. Reads <c>repos/</c>, GraphQL,
+    /// <c>orgs/</c>, <c>organizations/</c>, <c>users/</c> and <c>search/</c> paths; any
+    /// other path takes the default.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §1</remarks>
     public GitHubAccountChoice AccountForPath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return GitHubAccountChoice.Default;
@@ -419,23 +331,13 @@ public sealed class GitHubSettings
     }
 
     /// <summary>
-    /// The token already in hand for one API path, or null.
-    /// <para>
-    /// It used to hand a path with no token of its own the first token in the list,
-    /// wherever in the list that was. That fallback is deleted: it is how a call for
-    /// one owner's repository left carrying another owner's credential and came back
-    /// a 404, and it was reachable for every path this lookup could not read as a
-    /// repository, which was every organization and user path the Copilot and
-    /// billing clients send.
-    /// </para>
-    /// <para>
-    /// Null does not mean "no way to authenticate". A CLI-backed account's token
-    /// does not exist until somebody goes and fetches it, which is why the transport
-    /// asks <see cref="IGitHubCredentialResolver"/> rather than this, and why the
-    /// availability probe asks <see cref="HasAnyCredential"/> rather than calling
-    /// this with no path.
-    /// </para>
+    /// The token already in hand for one API path, or null; never another repository's.
+    /// Null does not mean "no way to authenticate": a CLI-backed account's token is
+    /// fetched on demand, which is why the transport asks
+    /// <see cref="IGitHubCredentialResolver"/> and the availability probe asks
+    /// <see cref="HasAnyCredential"/>.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §1</remarks>
     public string? TokenForPath(string? path) => AccountForPath(path).Token;
 
     private GitHubAccountChoice ChoiceForRepository(string owner, string name)
@@ -473,21 +375,12 @@ public sealed class GitHubSettings
     }
 
     /// <summary>
-    /// The identity a search has to go out as, taken from the scope qualifier in
-    /// its <c>q=</c> parameter.
-    /// <para>
-    /// The first scope qualifier wins, and there is normally only one: a query
-    /// naming repositories under two owners is a query no single credential is
-    /// guaranteed to satisfy, which is why the baseline client splits those into
-    /// separate queries rather than relying on a rule here.
-    /// </para>
-    /// <para>
-    /// <c>org:</c> and <c>user:</c> both route through <see cref="ChoiceForOwner"/>
-    /// rather than <see cref="ChoiceForLogin"/>. In search they name whose
-    /// repositories to look in, not whose account the report is about — the
-    /// opposite of what <c>users/{login}</c> in a billing path means.
-    /// </para>
+    /// The identity a search has to go out as, taken from the first scope qualifier in
+    /// its <c>q=</c> parameter. <c>org:</c> and <c>user:</c> route through
+    /// <see cref="ChoiceForOwner"/>, not <see cref="ChoiceForLogin"/>: in search they name
+    /// whose repositories to look in, not whose account a report is about.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §1</remarks>
     private GitHubAccountChoice ChoiceForSearch(string path)
     {
         if (QueryValue(path, "q") is not { } query) return GitHubAccountChoice.Default;
@@ -611,53 +504,14 @@ public sealed record AliasMove(string OldAlias, string NewAlias, string Reposito
 public sealed record RepositoryRemoval(string Id, DateTimeOffset At);
 
 /// <summary>
-/// Reads and writes <see cref="GitHubSettings"/> across the two files a
-/// repository is configured in, and is the single façade over both.
-/// <para>
-/// A repository has a shared half and a machine half. Its identity — the
-/// <c>owner/name</c> an entry files itself against, the alias somebody types and
-/// reads, and the identity hue it wears — is workspace data: it belongs in the
-/// backlog folder, which is the thing that gets synced, so the same repository
-/// means the same thing on every install. Its clone directory and its token are
-/// machine data: a path off another machine's <c>D:</c> reads as corruption
-/// rather than as difference, and a token has no business travelling with a
-/// synced folder.
-/// </para>
-/// <para>
-/// So <c>{RootDirectory}/config/repos.json</c> holds the identity rows, and the
-/// per-user <c>github.json</c> holds an overlay keyed on the id plus the two
-/// settings that are about this install rather than about any repository — the
-/// API endpoint, and whether the hues are drawn at all. Composing them happens
-/// here rather than in a second injectable store, because every one of the
-/// thirty-odd consumers asks the same question it always did and none of them
-/// should have to learn that the answer now comes from two places.
-/// </para>
-/// <para>
-/// The overlay keys on the id and not on the alias, deliberately. The alias is a
-/// mutable label now; keying machine data on it would let a rename orphan a
-/// clone directory or, worse, re-point a token at a different repository.
-/// </para>
-/// <para>
-/// Follows the house rule of no save button: callers commit a whole value and it
-/// is persisted immediately.
-/// </para>
-/// <para>
-/// The registry and the account identities also travel between paired devices as
-/// two stamped documents (local ADR 0021); the replica half of this class is in
-/// <c>GitHubSettingsStore.Replica.cs</c>.
-/// </para>
-/// <para>
-/// The two secrets <c>github.json</c> holds — an account's pasted personal access
-/// token and a repository's token — are bearer credentials that work from
-/// anywhere, so they are not written in the clear (local ADR 0030). Each
-/// <c>token</c> value is a DPAPI envelope sealed under the signed-in Windows user,
-/// and every other field stays legible. A token an earlier release wrote in
-/// plaintext is read as it is and sealed on that first read; one this user cannot open reads as no token, which Settings shows as
-/// an empty token field to fill in again. The envelope is the local file's alone:
-/// neither shared document carries a token in any form, and sealing one is not an
-/// identity change, so it never restamps the accounts.
-/// </para>
+/// Reads and writes <see cref="GitHubSettings"/> as the single façade over two files:
+/// <c>{RootDirectory}/config/repos.json</c> holds the shared identity rows, the per-user
+/// <c>github.json</c> an overlay keyed on the id (clone directory, token) plus the API
+/// endpoint and whether hues are drawn. Callers commit a whole value and it is persisted
+/// at once. The overlay keys on the id, never the mutable alias, so a relabel cannot
+/// orphan a clone directory or re-point a token.
 /// </summary>
+/// <remarks>Decision: local ADR 0021 §1 (replica half in <c>GitHubSettingsStore.Replica.cs</c>)</remarks>
 public sealed partial class GitHubSettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -667,10 +521,8 @@ public sealed partial class GitHubSettingsStore
     };
 
     /// <summary>The message a shared-file write is refused with while the
-    /// registry cannot be read. It names the registry rather than the repository
-    /// because that is the honest answer: "that repository is no longer
-    /// configured" would be a guess, when the list of what is configured is
-    /// exactly the thing that could not be read.</summary>
+    /// registry cannot be read. It names the registry rather than the repository,
+    /// because the list of what is configured is what could not be read.</summary>
     private const string RegistryUnreadable =
         "The repository registry couldn't be read, so repositories can't be changed right now.";
 
@@ -729,17 +581,11 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// The composed form: a fixed per-user file, and the workspace root the
-    /// shared registry sits under, read per call.
-    /// <para>
-    /// A <see cref="Func{TResult}"/> rather than the workspace store itself, for
-    /// the reason the architecture leaves no alternative:
-    /// <c>Backlog.Infrastructure.FileSystem</c> references this project, so
-    /// taking <c>WorkspaceSettingsStore</c> here would cycle. It is also the
-    /// pattern both hosts already use twice for <c>RootedSqliteTaskRepository</c>
-    /// and the roadmap plan — read the root per call, so pointing the app at a
-    /// different folder takes effect without restarting it.
-    /// </para>
+    /// The composed form: a fixed per-user file, and the workspace root the shared
+    /// registry sits under, read per call so pointing the app at another folder takes
+    /// effect without a restart. A <see cref="Func{TResult}"/> rather than
+    /// <c>WorkspaceSettingsStore</c>, because <c>Backlog.Infrastructure.FileSystem</c>
+    /// references this project and taking that store here would cycle.
     /// </summary>
     /// <param name="clock">What stamps a rename record; the system clock when
     /// nothing else is given, a fixed one in a test that reads the stamp
@@ -761,19 +607,13 @@ public sealed partial class GitHubSettingsStore
     public event Action? Changed;
 
     /// <summary>
-    /// Raised after a local edit relabelled one or more repositories and was saved —
-    /// a rename, a merge, the list, or <see cref="RelabelRenamedRepositories"/> — with
-    /// exactly the moves that edit recorded, all sharing one
-    /// <see cref="AliasMove.At"/> (local ADR 0060 §3).
-    /// <para>
-    /// The device that made the edit is the one that re-keys the replicated
-    /// alias-keyed stores, so this is never raised for a registry taken from another
-    /// device, nor by <see cref="Reload"/>: those reach a listener as
-    /// <see cref="Changed"/> and carry their moves in <see cref="GitHubSettings.AliasMoves"/>.
-    /// Not raised either when the save failed: a re-key keyed to an alias the next
-    /// start may not know would orphan the data it moved.
-    /// </para>
+    /// Raised after a local edit relabelled one or more repositories and was saved, with
+    /// exactly the moves that edit recorded, all sharing one <see cref="AliasMove.At"/>.
+    /// Never for a registry taken from another device, nor by <see cref="Reload"/>
+    /// (those reach a listener as <see cref="Changed"/>), nor when the save failed: a
+    /// re-key to an alias the next start may not know would orphan the data it moved.
     /// </summary>
+    /// <remarks>Decision: local ADR 0060 §3</remarks>
     public event Action<IReadOnlyList<AliasMove>>? AliasesMoved;
 
     public GitHubSettings Current { get; private set; }
@@ -810,7 +650,7 @@ public sealed partial class GitHubSettingsStore
     /// Wired to the workspace's <c>RootChanged</c> by both hosts. Moving the
     /// backlog folder moves the registry with it, exactly as it moves the task
     /// database and the roadmap plan, so the repositories on screen have to
-    /// become the new workspace's repositories rather than stay the old one's.
+    /// become the new workspace's repositories rather than stay the earlier one's.
     /// </para>
     /// </summary>
     public void Reload()
@@ -820,24 +660,15 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Replaces the configured repositories. Returns an <see cref="Error"/> when it
-    /// was refused or persisting failed; a write that failed still updates the in-memory value
-    /// so the session works, while an unreadable registry refuses the change
-    /// before it reaches memory at all. <see cref="AddRepository"/> is the form
-    /// that keeps nothing it could not save.
-    /// <para>
-    /// Rows are continued by id and by id alone. A line that kept a configured
-    /// alias and changed its <c>owner/name</c> is a new repository beside a
-    /// removed one, not a rename — the text box cannot tell a rename from a
-    /// replacement, and guessing from the alias went wrong for every line
-    /// written without one, whose alias <em>is</em> its name. Renaming is
-    /// <see cref="RenameRepository"/>, which is asked for by name.
-    /// </para>
+    /// Replaces the configured repositories, continued by id alone; renaming is
+    /// <see cref="RenameRepository"/>. Fails when refused or not persisted; a failed write
+    /// still updates memory so the session works, while an unreadable registry refuses
+    /// before memory changes. <see cref="AddRepository"/> keeps nothing it could not save.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-a-name-changed-in-the-list-is-a-removal-beside-a-new-repository</remarks>
     /// <param name="rememberRemovals">Whether a repository the new list drops is
-    /// remembered as removed. True for a person editing the list; false for a
-    /// host that seeds a fixed list at start-up, whose reset is not somebody
-    /// removing whatever was there before.</param>
+    /// remembered as removed: true for a person editing the list, false for a host
+    /// seeding a fixed list at start-up.</param>
     public Result SetRepositories(IEnumerable<GitHubRepositoryRef> repositories, bool rememberRemovals = true)
     {
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
@@ -865,19 +696,11 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Adds one repository to the configured list, keeping it only if it was
-    /// saved. Returns the store's <see cref="Error"/> when it was not, exactly as
-    /// <see cref="SetRepositories"/> would.
-    /// <para>
-    /// The difference from <see cref="SetRepositories"/> is what a failed save
-    /// leaves behind. That method keeps the change in memory so the person
-    /// editing the list can carry on this session; this one puts the store back
-    /// as it was, in memory and, as far as it can, on disk. It exists for a
-    /// caller that files other data against the answer (a plan import
-    /// registering a repository its entries will name), for which a row that is
-    /// gone after a restart is worse than no row: a later lookup would find it
-    /// and report it as configured.
-    /// </para>
+    /// Adds one repository to the configured list, keeping it only if it was saved;
+    /// fails as <see cref="SetRepositories"/> would. Unlike that method, a failed save
+    /// puts the store back, in memory and as far as it can on disk, for a caller that
+    /// files other data against the answer, such as a plan import: a row gone after a
+    /// restart is worse than no row.
     /// </summary>
     public Result AddRepository(GitHubRepositoryRef repository)
     {
@@ -905,35 +728,13 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Makes sure one repository is configured, leaving every other row alone.
-    /// Returns the store's <see cref="Error"/> when a write was refused or failed,
-    /// exactly as the method it went through would.
-    /// <para>
-    /// For a host that seeds a repository at start-up — the web harness seeding its
-    /// own checkout. That seed used to be <see cref="SetRepositories"/> with a list
-    /// of one, which replaced every row of the shared registry: every other
-    /// repository and its account binding went, the registry was restamped, and
-    /// the loss travelled to every paired device (local ADR 0021). Upserting is the
-    /// only shape that cannot do that, because the other rows are never in the
-    /// write's hands.
-    /// </para>
-    /// <para>
-    /// A row with the same id is somebody's configuration, so it keeps its alias,
-    /// hue, account, knowledge source and folder choices; only the clone directory
-    /// follows the seed, since which checkout this host runs from is the one thing
-    /// the seed knows better. And only when it actually moved: a start that finds
-    /// the row as it left it writes nothing and announces nothing. The clone
-    /// directory is machine data, so even a move is no new version of the
-    /// registry.
-    /// </para>
-    /// <para>
-    /// A row that is absent is added through <see cref="AddRepository"/>. When
-    /// another repository already answers to the alias asked for, that row keeps
-    /// it and this one takes a free alias by <see cref="GitHubSettings.UniqueAlias"/>,
-    /// so a caller that needs the alias afterwards reads it off the row, by id.
-    /// A repository somebody removed is added again too, and deliberately: the
-    /// host needs the row, which is what the seed this replaced did as well.
-    /// </para>
+    /// Makes sure one repository is configured, for a host that seeds one at start-up;
+    /// fails as the method it went through would. An existing row keeps its configuration
+    /// and follows the seed's clone directory only when it moved; an absent one, even one
+    /// somebody removed, is added by <see cref="AddRepository"/> under a free alias from
+    /// <see cref="GitHubSettings.UniqueAlias"/>, so read the alias back off the row by id.
+    /// An upsert, never a list replace: other rows are never in the write's hands, and a
+    /// replace would travel to every paired device (local ADR 0021 §1).
     /// </summary>
     public Result EnsureRepository(GitHubRepositoryRef repository)
     {
@@ -957,30 +758,15 @@ public sealed partial class GitHubSettingsStore
     public const string RenameNotACoordinate = "Write the new name as owner/repo.";
 
     /// <summary>
-    /// Moves a configured repository to a new <c>owner/name</c>, keeping
-    /// everything decided about it, and remembers the move.
-    /// <para>
-    /// The store settles its own half here: the row keeps its machine data and
-    /// its identity choices under the new id, the old id is written to neither
-    /// file as a row, and the registry records the move so that the old id keeps
-    /// resolving — here and on every install that shares the registry. What the
-    /// store cannot settle is the entries that filed themselves against the old
-    /// id, which live in other modules' stores; <paramref name="rename"/> is what
-    /// lets the caller carry those across straight away rather than leaving them
-    /// to the next start's reconcile pass.
-    /// </para>
-    /// <para>
-    /// Refused, with an <see cref="Error"/> whose message is the sentence to show,
-    /// when the new name is not a coordinate or is the name the repository already has.
-    /// </para>
-    /// <para>
-    /// A new name another configured repository already has merges the two:
-    /// the renamed row goes, the other is kept exactly as it is configured, and
-    /// the record points the old id at it. That is how a placeholder a plan
-    /// import registered is folded into the real repository it meant. The other
-    /// row's settings win, because it is the one somebody configured on purpose.
-    /// </para>
+    /// Moves a configured repository to a new <c>owner/name</c>, keeping everything
+    /// decided about it, and records the move so its former id keeps resolving on every
+    /// install that shares the registry. <paramref name="rename"/> lets the caller
+    /// re-point the entries other modules filed against the former id at once. Refused,
+    /// with the sentence to show, when the new name is not a coordinate or is unchanged.
+    /// A new name another configured repository has merges the two: that row is kept as
+    /// configured and the renamed one goes.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/features.md#following-a-repository-rename</remarks>
     public Result RenameRepository(string alias, string newFullName, out RepositoryRename? rename)
     {
         rename = null;
@@ -1007,7 +793,7 @@ public sealed partial class GitHubSettingsStore
 
         // A merge always moves the renamed alias onto the kept one, custom or not,
         // because the renamed row goes; a plain rename relabels only an alias that
-        // is still the old name (local ADR 0060 §1).
+        // is still its former name (local ADR 0060 §1).
         var newAlias = into?.Alias ?? RelabelledAlias(target, parsed);
         List<AliasMove> moves = string.Equals(newAlias, target.Alias, StringComparison.Ordinal)
             ? []
@@ -1028,16 +814,12 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// The alias a repository answers to once it is called <paramref name="renamed"/>:
-    /// the new name's own alias when its alias was still its old name, and its alias
-    /// as it is otherwise (local ADR 0060 §1).
-    /// <para>
-    /// A change of owner alone, or of case alone, normalizes to the alias it already
-    /// has, so it keeps it — and is decided before <see cref="GitHubSettings.UniqueAlias"/>
-    /// is asked, which would read the row's own current alias as another
-    /// repository's, since the row still carries its old id. Another repository
-    /// holding the new name sends this one to the <c>owner-name</c> form.
-    /// </para>
+    /// the new name's own alias when its alias was still its former name, and its alias
+    /// as it is otherwise. A change of owner or case alone keeps the alias, decided before
+    /// <see cref="GitHubSettings.UniqueAlias"/>, which would read the row's own alias as
+    /// another repository's while the row still carries its former id.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name</remarks>
     private string RelabelledAlias(GitHubRepositoryRef repository, GitHubRepositoryRef renamed)
     {
         if (!RenameRelabelsOnlyAnOldNameAlias.Check(repository)) return repository.Alias;
@@ -1049,29 +831,15 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Relabels, once, every repository a rename made before renames relabelled
-    /// (local ADR 0060 §5), and returns the moves it recorded — empty when there was
-    /// nothing to do, the registry cannot be read, or the relabel could not be saved.
-    /// <para>
-    /// A row qualifies when a Rename Record leads to it, its alias is still the
-    /// normalized old name of that record, and no alias move names that alias. It
-    /// takes its own name as its alias, by <see cref="GitHubSettings.UniqueAlias"/>,
-    /// as a rename would now. The move it records is the last condition's answer,
-    /// so a second run finds nothing — and so does a person who relabelled back
-    /// afterwards. Every move shares one time, is saved, and is announced through
-    /// <see cref="AliasesMoved"/> like any relabel this device made.
-    /// </para>
-    /// <para>
-    /// Only a record from before the decision counts. A rename or merge made since
-    /// writes its own alias move for the repository at the record's time whenever
-    /// the alias changed, so a record with a move for its new id at or after its
-    /// time has been followed already — which is what keeps a merge's kept row,
-    /// whose custom alias can equal the merged row's old name, from being relabelled.
-    /// A merge made <em>before</em> the decision left nothing to tell it from a plain
-    /// rename, so its kept row is relabelled when its alias is that old name; a
-    /// relabel back is final.
-    /// </para>
+    /// Relabels, once, every repository a rename left on its former name's alias, and
+    /// returns the moves it recorded: empty when there was nothing to do, the registry
+    /// cannot be read, or the relabel could not be saved. Its moves share one time, are
+    /// saved, and are announced through <see cref="AliasesMoved"/>. A rename record with
+    /// an alias move for its new id at or after its time has been followed already, which
+    /// keeps a merge's kept row from being relabelled; the move this records is what makes
+    /// a second run find nothing.
     /// </summary>
+    /// <remarks>Decision: local ADR 0060 §5</remarks>
     public IReadOnlyList<AliasMove> RelabelRenamedRepositories()
     {
         if (_registryState is RegistryState.Unreadable) return [];
@@ -1198,16 +966,11 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// Records which identity hue a repository wears, or clears the choice so the hue
-    /// falls back to the repository's position. Follows the house rule of no save
-    /// button: the choice is persisted as it is made.
-    /// <para>
-    /// A shared write, because the hue is part of what a repository <em>is</em>:
-    /// <c>RepositoryColours.Resolve</c> takes an unchosen hue from list position,
-    /// so the answer already depends on the shared ordered list, and a hue that
-    /// differed per install would be exactly the several-answers-to-one-question
-    /// that <c>.devbook/design/color-scheme.md#band-identity-tokens</c> forbids.
-    /// </para>
+    /// falls back to the repository's position; persisted as it is made. A shared write:
+    /// an unchosen hue depends on the shared list order, so a hue that differed per
+    /// install would give one repository two identities.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/color-scheme.md#band-identity-tokens</remarks>
     public Result SetRepositoryColour(string alias, int? colour)
     {
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
@@ -1228,17 +991,10 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Shows or hides the repository identity hues across the whole app. Follows the
-    /// house rule of no save button: the choice is persisted as it is made, and the
-    /// in-memory value changes either way so a workspace whose settings file could not
-    /// be written still does what was asked of it for the rest of the session.
-    /// <para>
-    /// Local, unlike the hue itself. It is not a property of any repository — the
-    /// shared schema is a list of repositories — so it sits beside the API
-    /// endpoint. The asymmetry is worth saying out loud: the hue a repository
-    /// wears is its identity and is shared; the decision to draw hues at all is
-    /// this install's own.
-    /// </para>
+    /// Shows or hides the repository identity hues across the whole app; persisted as it
+    /// is made, and applied in memory either way so a failed write still holds for the
+    /// session. Local, unlike the hue: whether hues are drawn is this install's own
+    /// choice, so it sits beside the API endpoint.
     /// </summary>
     public Result SetShowRepositoryColours(bool show) =>
         Save(new GitHubSettings
@@ -1250,27 +1006,15 @@ public sealed partial class GitHubSettingsStore
         });
 
     /// <summary>
-    /// Chooses where a repository's knowledge is read from: one of its branches,
-    /// or the local clone.
-    /// <para>
-    /// One call for both halves because it is one choice to the person making it,
-    /// even though the two halves live in different files — the branch is shared,
-    /// the decision to read the clone instead is this machine's. Writing them
-    /// together keeps a partial answer off disk.
-    /// </para>
-    /// <para>
-    /// The branch is remembered when the clone is selected, rather than cleared.
-    /// Switching to the clone for an afternoon's editing and back should not cost
-    /// somebody the branch they had picked.
-    /// </para>
+    /// Chooses where a repository's knowledge is read from: a branch or the local clone.
+    /// One call for both halves (the branch shared, the clone choice local) so a partial
+    /// answer never lands on disk; selecting the clone keeps the branch remembered.
     /// </summary>
-    /// <param name="branch">The branch to read, or null for the repository's own
-    /// default branch. Ignored when it is blank and a branch is already
-    /// remembered.</param>
-    /// <param name="useLocalFolder">True to read the clone instead. A repository
-    /// with no clone directory still resolves to the branch — see
-    /// <see cref="GitHubRepositoryRef.DevbookSource"/> — so this is a stated
-    /// preference, not a promise.</param>
+    /// <param name="branch">The branch to read, or null for the repository's default
+    /// branch; ignored when blank and a branch is already remembered.</param>
+    /// <param name="useLocalFolder">True to read the clone instead; a stated preference,
+    /// since a repository with no clone directory still resolves to the branch (see
+    /// <see cref="GitHubRepositoryRef.DevbookSource"/>).</param>
     public Result SetDevbookSource(string alias, string? branch, bool useLocalFolder)
     {
         if (Find(alias) is not { } target) return NotConfiguredError;
@@ -1294,24 +1038,10 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Points one of a repository's devbook folders somewhere else, or turns it
-    /// off.
-    /// <para>
-    /// Local, and the whole list stays local rather than being split down the
-    /// middle. <c>DevbookFolderSetting</c> is Devbook's published language
-    /// and the shared registry has to stay a Repositories artifact; and
-    /// splitting one row across two files would make this a two-file write whose
-    /// partial failure leaves an inconsistent row.
-    /// </para>
-    /// <para>
-    /// This used to rest on a third argument — that a shared <c>enabled</c> would
-    /// have no shared consequence, because every repository knowledge resolution
-    /// was gated on the clone directory. That is no longer true: knowledge now
-    /// resolves against a branch snapshot on a machine with no clone at all, so
-    /// these settings do have a consequence where nothing was cloned. The two
-    /// reasons above still hold and are why the list stays here; the third is
-    /// recorded as withdrawn rather than deleted, so nobody re-derives it.
-    /// </para>
+    /// Points one of a repository's devbook folders somewhere else, or turns it off.
+    /// Local, the whole list: <c>DevbookFolderSetting</c> is Devbook's published language
+    /// and the shared registry stays a Repositories artifact, and splitting one row
+    /// across two files would let a partial write leave it inconsistent.
     /// </summary>
     public Result SetDevbookFolder(string alias, string key, bool enabled, string? path)
     {
@@ -1359,16 +1089,11 @@ public sealed partial class GitHubSettingsStore
         });
 
     /// <summary>
-    /// Records how this machine satisfies one account: through the <c>gh</c> CLI,
-    /// or with a pasted personal access token.
-    /// <para>
-    /// A CLI-backed account is stored with no token at all, whatever was passed.
-    /// <c>gho_</c> tokens are OAuth tokens <c>gh</c> rotates, so one written into
-    /// the settings file would be a stale secret in a file — and the invariant is
-    /// enforced here, at the one door every account write comes through, rather
-    /// than trusted to each caller.
-    /// </para>
+    /// Records how this machine satisfies one account: through the <c>gh</c> CLI, or
+    /// with a pasted personal access token. A CLI-backed account is stored with no
+    /// token, whatever was passed, enforced here at the one door every account write uses.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §2</remarks>
     public Result SetAccountCredential(string login, GitHubCredentialKind credential, string? token)
     {
         if (Current.Account(login) is not { } target) return NotAnAccountError(login);
@@ -1416,17 +1141,11 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Forgets one account on this machine.
-    /// <para>
-    /// The repositories bound to it are deliberately left alone. The binding is
-    /// workspace data and this is a machine act; rewriting the shared registry
-    /// because somebody removed a local credential would let one install erase the
-    /// other's configuration. What it leaves behind is an unsatisfied binding,
-    /// which is a real state with a name — "this workspace expects that login and
-    /// this machine has no credential for it" — and is reported rather than guessed
-    /// around.
-    /// </para>
+    /// Forgets one account on this machine. The repositories bound to it are left alone:
+    /// the binding is workspace data and this is a machine act, so what remains is an
+    /// unsatisfied binding, reported rather than guessed around.
     /// </summary>
+    /// <remarks>Decision: local ADR 0021 §3</remarks>
     public Result RemoveAccount(string login)
     {
         if (Current.Account(login) is not { } target) return NotAnAccountError(login);
@@ -1442,15 +1161,10 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// Records which account a repository is worked as, or clears the binding so it
-    /// falls back to whatever this machine's default is.
-    /// <para>
-    /// A shared write, and it mirrors <see cref="SetRepositoryColour"/> exactly,
-    /// because the binding is the same kind of fact: part of what a repository
-    /// <em>is</em> in this workspace rather than something about this machine. It is
-    /// refused while the registry is unreadable for the same reason every other
-    /// shared write is.
-    /// </para>
+    /// falls back to this machine's default. A shared write, like
+    /// <see cref="SetRepositoryColour"/>, so it is refused while the registry is unreadable.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §1</remarks>
     public Result SetRepositoryAccount(string alias, string? login)
     {
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadableError;
@@ -1479,15 +1193,10 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// Narrows a repository's pull requests list to the ones carrying any of
-    /// <paramref name="labels"/>, or clears the filter with none. Follows the house
-    /// rule of no save button: the choice is persisted as it is made.
-    /// <para>
-    /// A shared write, like <see cref="SetRepositoryColour"/>: the filter is in the
-    /// registry row and travels with it, so it is refused while the registry is
-    /// unreadable. Labels are trimmed, blanks dropped, and a second spelling of a
-    /// label already given — GitHub compares label names without regard to case — is
-    /// dropped too, the first spelling kept.
-    /// </para>
+    /// <paramref name="labels"/>, or clears the filter with none; persisted as it is
+    /// made. A shared write, refused while the registry is unreadable. Labels are
+    /// trimmed, blanks dropped, and a second spelling of a label already given is
+    /// dropped too, since GitHub compares label names without regard to case.
     /// </summary>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     public Result SetPullRequestLabels(string alias, IEnumerable<string>? labels)
@@ -1508,14 +1217,11 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// Sets where a repository's published evidence is read from: the ref, and the
-    /// folder inside it. Follows the house rule of no save button.
-    /// <para>
-    /// A shared write, like <see cref="SetPullRequestLabels"/>: the source is in the
-    /// registry row and travels with it. A null ref goes back to devbook's default; an
-    /// empty one turns the evidence source off. <see cref="EvidenceSourceSetting"/>
-    /// says what is refused, and a refused value saves nothing.
-    /// </para>
+    /// folder inside it; persisted as it is made, as a shared write. A null ref goes back
+    /// to devbook's default; an empty one turns the evidence source off.
+    /// <see cref="EvidenceSourceSetting"/> says what is refused; a refused value saves nothing.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-an-empty-evidence-branch-turns-the-source-off</remarks>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     public Result SetEvidenceSource(string alias, string? evidenceRef, string? prefix)
     {
@@ -1539,15 +1245,11 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Adds a review folder to a repository (local ADR 0077 §1), spelled as
-    /// <see cref="ReviewFolderPath"/> saves it, or says why it is refused and saves
-    /// nothing. Follows the house rule of no save button.
-    /// <para>
-    /// A shared write, like <see cref="SetPullRequestLabels"/>: the list is in the
-    /// registry row and travels with it, so it is refused while the registry is
-    /// unreadable.
-    /// </para>
+    /// Adds a review folder to a repository, spelled as <see cref="ReviewFolderPath"/>
+    /// saves it, or says why it is refused and saves nothing; persisted as it is made.
+    /// A shared write, refused while the registry is unreadable.
     /// </summary>
+    /// <remarks>Decision: local ADR 0077 §1</remarks>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     /// <param name="path">The folder as the person typed it.</param>
     public Result AddReviewFolder(string alias, string? path)
@@ -1607,17 +1309,11 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Archives a repository, or brings an archived one back (local ADR 0029). Follows
-    /// the house rule of no save button: the choice is persisted as it is made.
-    /// <para>
-    /// Changes the flag and nothing else, so Unarchive restores everything only
-    /// because Archive never touched it. A shared write, like
-    /// <see cref="SetPullRequestLabels"/>: the flag is in the registry row, so it is
-    /// refused while the registry is unreadable. Archiving the last active repository
-    /// is refused too, because the default repository and every single-repository
-    /// setup need one to fall back to.
-    /// </para>
+    /// Archives a repository, or brings an archived one back; persisted as it is made.
+    /// Changes the flag and nothing else, so Unarchive restores everything. A shared
+    /// write, refused while the registry is unreadable and for the last active repository.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.invariants.md#invariant-the-last-active-repository-cannot-be-archived (local ADR 0029 §1)</remarks>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     public Result SetRepositoryArchived(string alias, bool archived)
     {
@@ -1727,23 +1423,11 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Applies a whole value in memory, then persists it: the shared registry
-    /// first, then the local file.
-    /// <para>
-    /// Both are attempted even when the first fails, and the one existing error
-    /// (<see cref="SaveFailedCode"/>) is returned when either did. That keeps today's contract verbatim — the
-    /// change takes effect for this session and the person is told it may not
-    /// survive a restart — and it avoids the worse outcome of skipping the second
-    /// write, which would leave the two files describing different configurations
-    /// for no gain.
-    /// </para>
-    /// <para>
-    /// Every mutator comes through here, so every save writes both files even when
-    /// only one half changed. The routing table in the design says which half a
-    /// mutator <em>changes</em>, not which file it touches: rewriting identical
-    /// identity rows costs one small file and removes the class of bug where a
-    /// mutator forgets which file its field lives in.
-    /// </para>
+    /// Applies a whole value in memory, then persists it: the shared registry first,
+    /// then the local file. Both are attempted even when the first fails, and
+    /// <see cref="SaveFailedCode"/> is returned when either did, so the two files never
+    /// describe different configurations. Every save writes both files, so no mutator
+    /// can forget which file its field lives in.
     /// </summary>
     private Result Save(GitHubSettings settings)
     {
@@ -1803,7 +1487,7 @@ public sealed partial class GitHubSettingsStore
     /// <see cref="Save"/> for an edit that relabels: records its moves, saves, and
     /// announces them through <see cref="AliasesMoved"/> once the save held. The
     /// moves are recorded even when it did not, as the rest of the change is, so
-    /// the old aliases keep resolving for this session.
+    /// the moved-from aliases keep resolving for this session.
     /// </summary>
     private Result SaveMoving(GitHubSettings settings, IReadOnlyList<AliasMove> moves)
     {
@@ -1961,22 +1645,11 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// The local rows: an id, and whatever this machine knows about that
-    /// repository. Identity lives in the shared registry alone.
-    /// <para>
-    /// A repository this machine knows nothing about gets no row at all. That is
-    /// the ordinary shape of a repository somebody registered on another install,
-    /// and an id-only row would claim otherwise.
-    /// </para>
-    /// <para>
-    /// Rows for ids that are no longer configured are simply not written, which is
-    /// the pruning <see cref="SetRepositories"/> and <see cref="RemoveRepository"/>
-    /// owe: a token is a secret, and leaving one behind after the repository it
-    /// belongs to is gone is worse than losing the clone path beside it. The one
-    /// exception is an unreadable registry, where the in-memory list is not a
-    /// statement about what is configured and pruning against it would delete
-    /// tokens for repositories that are perfectly fine.
-    /// </para>
+    /// The local rows: an id, and whatever this machine knows about that repository;
+    /// identity lives in the shared registry alone. A repository this machine knows
+    /// nothing about gets no row. Rows for ids not configured are not written, so a token
+    /// never outlives its repository, except while the registry is unreadable, when the
+    /// in-memory list says nothing about what is configured.
     /// </summary>
     private List<RepositoryDto> LocalRowsFor(GitHubSettings settings)
     {
@@ -2202,15 +1875,11 @@ public sealed partial class GitHubSettingsStore
             IdOf(row) is { } id && string.Equals(id, identity.Id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The local row this machine kept under an id the registry has since renamed
-    /// to <paramref name="identity"/>, when no row is keyed on the new id yet.
-    /// <para>
-    /// A rename made here moves the row itself. A rename made on another device
-    /// arrives as a registry that names only the new id (local ADR 0021), and this
-    /// is what keeps the clone directory, token and folder overrides this machine
-    /// had for the old one: the next write files them under the new id. An old id
-    /// that is itself configured again keeps its own row.
-    /// </para>
+    /// The local row this machine kept under an id the registry has since renamed to
+    /// <paramref name="identity"/>, when no row is keyed on the new id yet. A rename made
+    /// on another device arrives naming only the new id (local ADR 0021 §1); this keeps
+    /// this machine's clone directory, token and folder overrides for it. An id that is
+    /// itself configured again keeps its own row.
     /// </summary>
     private static RepositoryDto? FindRenamedOverlay(
         List<RepositoryDto> localRows,
@@ -2342,25 +2011,11 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// Carries the machine half of a repository across a re-typed list, keyed on
-    /// the id.
-    /// <para>
-    /// It used to match alias-or-full-name, which meant an alias rename preserved
-    /// a clone directory by luck. Keying on the id preserves it by definition, and
-    /// only a changed <c>owner/name</c> — a genuinely different repository, or a
-    /// rename typed into the box instead of asked for — starts from nothing. It
-    /// briefly matched on a kept alias as well, to read such a line as a rename;
-    /// that guess was wrong for every line written without an alias of its own,
-    /// so a rename is now <see cref="RenameRepository"/> and nothing here guesses.
-    /// </para>
-    /// <para>
-    /// The account binding is carried the same way the hue is, and for a reason
-    /// worth stating plainly: <see cref="SetRepositories"/> rebuilds every row from
-    /// parsed text, and the grammar has no account in it. Anything this method does
-    /// not carry across is destroyed the moment somebody edits the repositories text
-    /// box — for the binding that would mean silently sending the next call out as
-    /// the wrong identity, which is exactly the failure the binding exists to stop.
-    /// </para>
+    /// Carries the machine half of a repository across a re-typed list, keyed on the
+    /// id, so only a changed <c>owner/name</c> starts from nothing. The hue and the
+    /// account binding are carried too: <see cref="SetRepositories"/> rebuilds every row
+    /// from parsed text whose grammar has no account, and a binding not carried would
+    /// send the next call out as the wrong identity.
     /// </summary>
     private GitHubRepositoryRef PreserveExistingRepositorySettings(GitHubRepositoryRef repository)
     {
@@ -2423,18 +2078,12 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// The repositories as they are stored and served, with every alias distinct.
-    /// <para>
-    /// The text box refuses a duplicate alias, but a registry replicated from
-    /// another device, or a placeholder a plan registered beside the real
-    /// repository, can still state one. Every consumer keys on the alias — the
-    /// Repositories tab's subpages, the hues, the filters — so a later row sharing
-    /// one takes the compound <c>owner-name</c> form, then a counter, as
-    /// <see cref="GitHubSettings.UniqueAlias"/> would. The first row keeps the label
-    /// somebody chose, and so does every row whose alias nobody else claimed: those
-    /// are reserved before any free alias is handed out.
-    /// </para>
+    /// The repositories as they are stored and served, with every alias distinct. A
+    /// replicated registry or a plan's placeholder can still state a duplicate; a later
+    /// row sharing one takes a free alias as <see cref="GitHubSettings.UniqueAlias"/>
+    /// would, after every alias nobody else claimed is reserved.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.md#repository-alias</remarks>
     private static List<GitHubRepositoryRef> NormalizeRepositories(IEnumerable<GitHubRepositoryRef> repositories)
     {
         var rows = repositories.ToList();
@@ -2525,16 +2174,10 @@ public sealed partial class GitHubSettingsStore
     private static int? CleanColour(int? colour) => RepositoryColours.IsSanctioned(colour) ? colour : null;
 
     /// <summary>
-    /// A branch name as it is stored: trimmed, and null rather than blank, where
-    /// null means the repository's own default branch.
-    /// <para>
-    /// A leading <c>refs/heads/</c> is folded away because the two forms name the
-    /// same branch and only one of them can be pasted into an archive URL. What
-    /// is deliberately <em>not</em> done is validating the name against git's
-    /// rules: this app is not the authority on what the repository calls its
-    /// branches, and a name it wrongly rejected would be a branch somebody could
-    /// see on GitHub and not select here.
-    /// </para>
+    /// A branch name as it is stored: trimmed, and null rather than blank, where null
+    /// means the repository's own default branch. A leading <c>refs/heads/</c> is folded
+    /// away. Not validated against git's rules: a name wrongly rejected would be a branch
+    /// visible on GitHub and not selectable here.
     /// </summary>
     private static string? CleanBranch(string? branch)
     {
@@ -2602,19 +2245,12 @@ public sealed partial class GitHubSettingsStore
 
         /// <summary>
         /// A stored row read as an identity, or null when its <c>id</c> is not a
-        /// repository coordinate.
-        /// <para>
-        /// Dropped rather than repaired, which is the tolerance the local file has
-        /// always had for a row missing its owner or name. The id is one string in
-        /// the file on purpose — the registry is the authority on the value
-        /// <c>repo_ids</c> stores, so it stores that value byte for byte — and
-        /// owner and name derive from the single <c>/</c> it has to contain.
-        /// </para>
+        /// repository coordinate: dropped, not repaired. The id is stored byte for byte
+        /// as <c>repo_ids</c> stores it; owner and name derive from its single <c>/</c>.
         /// </summary>
-        /// <param name="account">The login the repository is worked as. A label
-        /// rather than a coordinate, so it is carried through as it was written and
-        /// nothing is validated at read time: an account this machine has no row for
-        /// is an unsatisfied binding to report, not a corrupt row to drop.</param>
+        /// <param name="account">The login the repository is worked as, carried as
+        /// written: an account this machine has no row for is an unsatisfied binding to
+        /// report, not a corrupt row to drop.</param>
         public static RegistryRow? From(string? id, string? alias, int? colour, string? account = null, string? devbookBranch = null)
         {
             if (string.IsNullOrWhiteSpace(id)) return null;
@@ -2826,18 +2462,10 @@ public sealed partial class GitHubSettingsStore
         public List<DevbookFolderDto>? DevbookFolders { get; set; }
 
         /// <summary>
-        /// Whether the devbook is read out of <see cref="CloneDirectory"/> rather
-        /// than out of a branch snapshot. Machine-local, because it is only
-        /// answerable where the clone is.
-        /// <para>
-        /// Nullable, and that is the migration. Absent means nobody has chosen,
-        /// which resolves to the clone when there is one and to the branch when
-        /// there is not — so every install written before branch loading existed
-        /// keeps reading and editing the folder it was reading and editing, and
-        /// only a repository with no clone takes the new path. A plain
-        /// <c>false</c> default would have turned every existing configured
-        /// repository read-only on upgrade.
-        /// </para>
+        /// Whether the devbook is read out of <see cref="CloneDirectory"/> rather than out
+        /// of a branch snapshot; machine-local. Null means nobody has chosen, which resolves
+        /// to the clone when there is one and to the branch when there is not; a
+        /// <c>false</c> default would turn every configured repository read-only.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? UseLocalDevbookFolder { get; set; }
@@ -2853,21 +2481,12 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
-    /// One account row of the per-user file.
-    /// <para>
-    /// The credential kind is stored as its name rather than its ordinal, so
-    /// reordering the enum cannot silently re-point every account at a different
-    /// kind, and a name this build does not know reads as the CLI rather than
-    /// refusing to open the file.
-    /// </para>
-    /// <para>
-    /// <see cref="Token"/> is only ever written for
-    /// <see cref="GitHubCredentialKind.PersonalAccessToken"/>, and sealed when it
-    /// is (local ADR 0030). A token the <c>gh</c> CLI produced is never written
-    /// down at all — it is rotated by <c>gh</c>, so a copy here would be a stale
-    /// secret in a file.
-    /// </para>
+    /// One account row of the per-user file. The credential kind is stored by name, so
+    /// reordering the enum cannot re-point an account, and an unknown name reads as the
+    /// CLI. <see cref="Token"/> is written only for
+    /// <see cref="GitHubCredentialKind.PersonalAccessToken"/>, and sealed.
     /// </summary>
+    /// <remarks>Decision: local ADR 0031 §2</remarks>
     private sealed class AccountDto
     {
         public string? Login { get; set; }

@@ -6,25 +6,13 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// <summary>
 /// Keeps the change journal bounded (local ADR 0071 §6): drops the revisions and
 /// change sets older than the retention period, or all of them when the person
-/// clears the history.
-/// <para>
-/// A change set goes whole: its revisions are deleted together once the newest of
-/// them is older than the cutoff, and the change set with them. One that went on
-/// joining writes past the cutoff keeps every revision until the last ages out, so a
-/// restore never meets a change set missing part of what it replaced.
-/// </para>
-/// <para>
-/// Deleting leaves the freed pages inside the file. So a purge that deleted anything
-/// is followed by <c>VACUUM</c> and a truncating checkpoint, and the live file on disk
-/// shrinks. A backup is not what it shrinks: the backup's copy already leaves the
-/// journal out (local ADR 0071 §6).
-/// </para>
-/// <para>
-/// A database file that is not there yet is left alone: there is no history in it,
-/// and creating one to delete nothing would put an empty backlog where the person
-/// expects none.
-/// </para>
+/// clears the history, then vacuums so the live file shrinks. A database file that
+/// is not there yet is left alone.
 /// </summary>
+/// <remarks>
+/// A change set goes whole, once its newest revision is past the cutoff, so a restore
+/// never meets a change set missing part of what it replaced.
+/// </remarks>
 public static class SqliteChangeHistory
 {
     /// <summary>Deletes every change set whose newest revision was recorded before
@@ -80,13 +68,9 @@ public static class SqliteChangeHistory
     /// <summary>
     /// Empties the journal in a <em>copy</em> of the database and vacuums it, so the
     /// file shrinks by what the journal held — what the backup worker does to its
-    /// temporary copy before reading the bytes (local ADR 0071 §6).
-    /// <para>
-    /// Unlike <see cref="ClearAsync"/> it runs no schema setup and pools no
-    /// connection: a copy of a database that never had a journal is left as it is,
-    /// and the file is free to read and delete the moment this returns. The tables
-    /// and their triggers stay, so a restored copy journals again at its next write.
-    /// </para>
+    /// temporary copy before reading the bytes (local ADR 0071 §6). Runs no schema setup
+    /// and pools no connection, so the file is free the moment this returns; the tables
+    /// and triggers stay, so a restored copy journals again at its next write.
     /// </summary>
     public static async Task<ChangeHistoryPurge> ClearCopyAsync(
         string copyPath,

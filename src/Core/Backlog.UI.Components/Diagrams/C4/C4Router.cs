@@ -4,23 +4,11 @@ using System.Text;
 namespace Backlog.UI.Components.Diagrams.C4;
 
 /// <summary>
-/// Finds a way between two cards that goes round the others rather than through them.
+/// Finds a way between two cards that goes round the others rather than through them:
+/// the last resort when no one-bend curve from <see cref="C4LayoutEngine"/> misses every card.
 /// <para>
-/// The curved detours in <see cref="C4LayoutEngine"/> handle the ordinary case — a card
-/// or two in the way, cleared by an arc over the top or a bow out to the side — and they
-/// read better than anything with corners in it. What they cannot do is weave. A cubic
-/// has one bend in it, so an edge that has to pass a row, then a column, then another
-/// row has no curve available to it that misses everything, and the layered layout puts
-/// components in a grid where exactly that is normal rather than exotic.
-/// </para>
-/// <para>
-/// So this is the last resort, and it gives up the curve to buy the clearance: a path
-/// along the gaps between the cards, turning only where it must. The gaps are already
-/// there — a grid of cards is mostly the space around them — and the corridor between
-/// two rows crosses the corridor between two columns at a point a line can turn on. That
-/// grid of crossings is small, a dozen or so each way, so the route is a shortest path
-/// over a few hundred points: nothing to compute, and it gives the shortest way round
-/// with the fewest corners rather than the first one that happens to work.
+/// A shortest path, fewest corners, over the crossings of the corridors between rows and
+/// columns — a few hundred points, so cheap.
 /// </para>
 /// </summary>
 internal static class C4Router

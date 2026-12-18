@@ -3,20 +3,10 @@ using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
-/// Everything a host may do to the plan, in one port.
-/// <para>
-/// The use cases themselves are feature slices with their own handlers (ADR
-/// 0009); this is the service contract ADR 0005 asks a module to publish, and it
-/// is a plain delegation to those handlers — the same shape as
-/// <c>IBacklogEntries</c>. A screen that reads the plan and reschedules on it
-/// would otherwise take a handler per gesture.
-/// </para>
-/// <para>
-/// Note what is not here: no plan object, no repository, and no way to set a
-/// field. Every method is something a person does to a plan, and each one comes
-/// back as a <see cref="Result"/> when it can fail for a reason worth showing —
-/// a cycle, an unknown node, dates that do not make a window.
-/// </para>
+/// Everything a host may do to the plan, in one port: a plain delegation to the
+/// feature-slice handlers, so a screen does not take a handler per gesture. Each method
+/// is something a person does to a plan, answered as a <see cref="Result"/> where it can
+/// fail for a reason worth showing — a cycle, an unknown node, dates that make no window.
 /// </summary>
 public interface IRoadmapPlanning
 {
@@ -51,14 +41,9 @@ public interface IRoadmapPlanning
 
     /// <summary>
     /// Writes an edited item back — title, window, priority, repositories, lane, link
-    /// and notes, all of them, every time.
-    /// <para>
-    /// Every field is sent even when it did not change, because a partial update
-    /// cannot say the difference between "leave this alone" and "clear this", and the
-    /// field that loses that argument is whichever one somebody just emptied on
-    /// purpose. Dependencies are not here: they are the one thing that can be refused
-    /// for a reason outside the item, so they keep their own operations.
-    /// </para>
+    /// and notes, all of them, every time, because a partial update cannot tell "leave
+    /// this alone" from "clear this". Dependencies, refusable for reasons outside the
+    /// item, keep their own operations.
     /// </summary>
     Task<Result<RoadmapItemDto>> UpdateItemAsync(
         Guid itemId,
@@ -171,19 +156,13 @@ public interface IRoadmapPlanning
 
     /// <summary>
     /// Lays plan-level entries out on the plan: one item per tag, created or found
-    /// again, and placed from <paramref name="gatheredEffort"/> (ADR 0013, rulings 2,
-    /// 4 and 5). All or nothing — a refused dependency leaves the plan as it was.
-    /// <para>
-    /// Every door into an imported plan comes through here — a roadmap document, the
-    /// Import dialog's "Lay out on the roadmap", and the shelf of plans whose tasks
-    /// arrived first — so none of them can place an item by a rule the others do not
-    /// follow.
-    /// </para>
+    /// again, and placed from <paramref name="gatheredEffort"/>. All or nothing — a
+    /// refused dependency leaves the plan as it was. Every door into an imported plan
+    /// comes through here, so none places an item by a rule the others do not follow.
     /// </summary>
-    /// <param name="gatheredEffort">Per tag, what the tasks under it registered; a tag
-    /// no entry names re-lengthens its effort-placed item.</param>
-    /// <param name="createIfMissing">Entries laid out only when no item carries their
-    /// tag yet.</param>
+    /// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0013 §2, §4, §5)</remarks>
+    /// <param name="gatheredEffort">Per tag, what the tasks under it registered; a tag no entry names re-lengthens its effort-placed item.</param>
+    /// <param name="createIfMissing">Entries laid out only when no item carries their tag yet.</param>
     Task<Result<PlanImportResultDto>> ImportPlanItemsAsync(
         IReadOnlyList<PlanImportEntryDto> entries,
         IReadOnlyList<PlanTagEffortDto>? gatheredEffort = null,
@@ -192,20 +171,14 @@ public interface IRoadmapPlanning
 
     /// <summary>
     /// Lays every item the import sized by its effort out again from its unfinished work,
-    /// part by part from <paramref name="today"/>, and stores each window that moved — the
-    /// keep-up projection (ADR 0013, ruling 5 as amended on 2026-09-27 and 2026-10-07).
-    /// <para>
-    /// Asked for when the roadmap opens and when a task changes; never on a pace change or
-    /// a plan pulled from another PC, which redraw through the same rule and store nothing
-    /// (local ADR 0018). A due-date, hand-placed, pinned or finished item is never written.
-    /// Idempotent within a day: when nothing moved nothing is saved and
-    /// <see cref="Changed"/> is not raised; otherwise it is raised once.
-    /// </para>
+    /// part by part from <paramref name="today"/>, and stores each window that moved; a
+    /// due-date, hand-placed, pinned or finished item is never written. Idempotent within
+    /// a day: when nothing moved nothing is saved and <see cref="Changed"/> is not raised;
+    /// otherwise it is raised once.
     /// </summary>
-    /// <param name="today">The day open work is placed from — the caller's own, so what is
-    /// stored and what it draws agree.</param>
-    /// <returns>Each window it moved, carrying the window it replaced; empty when nothing
-    /// moved.</returns>
+    /// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time</remarks>
+    /// <param name="today">The day open work is placed from — the caller's own, so what is stored and what it draws agree.</param>
+    /// <returns>Each window it moved, carrying the window it replaced; empty when nothing moved.</returns>
     Task<IReadOnlyList<RoadmapItemScheduledDto>> KeepUpWithWorkAsync(
         DateOnly today,
         CancellationToken cancellationToken = default);

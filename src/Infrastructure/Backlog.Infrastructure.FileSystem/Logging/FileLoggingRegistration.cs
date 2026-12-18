@@ -13,16 +13,10 @@ public sealed record AppLogLocation(string Directory);
 public static class FileLoggingRegistration
 {
     /// <summary>
-    /// The daily file, with the two filters that decide what reaches it.
-    /// <para>
-    /// The app's own categories from <see cref="LogLevel.Information"/>: the
-    /// sync workers log a cycle that did not complete there, on purpose, and
-    /// that line — with the service's code and sentence — is the one a person
-    /// opens the file for. Everything else from <see cref="LogLevel.Warning"/>:
-    /// the framework narrates every HTTP request and every component render at
-    /// Information, and a file that carried all of it would bury the failure
-    /// it exists to keep.
-    /// </para>
+    /// The daily file, with the two filters that decide what reaches it: the app's own
+    /// categories from <see cref="LogLevel.Information"/>, where the sync workers log a
+    /// cycle that did not complete, and everything else from <see cref="LogLevel.Warning"/>,
+    /// so the framework's per-request chatter does not bury it.
     /// </summary>
     public static ILoggingBuilder AddFileLogging(this ILoggingBuilder logging, string directory)
     {

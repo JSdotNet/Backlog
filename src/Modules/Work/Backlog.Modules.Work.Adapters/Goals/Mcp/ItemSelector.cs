@@ -6,18 +6,11 @@ namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 /// <summary>
 /// The one plan, task or pull request a tool's selectors name — <c>planTag</c>, or
 /// <c>taskId</c>, or <c>repository</c> and <c>number</c> together — or the refusal saying why
-/// there is not exactly one, with the rule and the codes <c>find_item</c> uses, so a session
-/// learns one. Shared by the goal tools and the impediment tools, each turning the item into
-/// its own port's words.
+/// there is not exactly one, with the codes <c>find_item</c> uses.
 /// <para>
-/// A pull request's repository is resolved through the registry, and the registered
-/// <c>owner/name</c> is what is stored, so <c>jsdotnet/backlog</c> and
-/// <c>JSdotNet/Backlog</c> name one pull request. A write that adds an item refuses a
-/// repository the registry does not know, before anything is stored. One that takes an item
-/// away does not (<c>registeredOnly</c> false): a pull request may be held in a repository
-/// since removed from the registry, and refusing would leave it there for good. Such a name
-/// is passed on as given, and taking away what is not held changes nothing. The registry is
-/// never registered in (see <see cref="RepositoryScope"/>).
+/// A pull request's repository is stored as the registry spells it. Adding refuses an
+/// unregistered repository; taking away does not (<c>registeredOnly</c> false), so a pull
+/// request in a since-removed repository can still be taken off.
 /// </para>
 /// </summary>
 internal static class ItemSelector

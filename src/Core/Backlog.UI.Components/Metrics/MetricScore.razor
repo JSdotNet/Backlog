@@ -122,7 +122,7 @@
     }
 
     @* See MetricTile: a card that asked for the hint does not get the paragraph
-       back when it has no score to explain. *@
+       back if it has no score to explain. *@
     @if (!FootnoteAsHint && !string.IsNullOrWhiteSpace(Footnote))
     {
         <p class="@(Part("footnote"))">@Footnote</p>
@@ -222,21 +222,9 @@
     /// The rows, with their points apportioned so that they add up to the score
     /// printed above them.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Rounding each contribution on its own does not preserve the total: four inputs
-    /// contributing 29.17, 17.50, 19.32 and 9.13 round to points summing to 50.1 under
-    /// a score that rounds to 50. A tenth is a small lie, but this is the one component
-    /// on the page whose entire purpose is that the reader can check the number against
-    /// its parts, and a table that does not add up is the fastest way to lose them.
-    /// </para>
-    /// <para>
-    /// So the tenths are apportioned by largest remainder, the standard fix for
-    /// exactly this problem: every row is floored, and the tenths left over go to the
-    /// rows that lost the most in the flooring. Ties go to the earlier row, so the
-    /// same inputs always produce the same table.
-    /// </para>
-    /// </remarks>
+    /// <remarks>Rounding each contribution alone can sum to 50.1 under a score of 50, so
+    /// tenths go by largest remainder: every row floored, the leftovers to the rows that
+    /// lost most, ties to the earlier row so the same inputs give the same table.</remarks>
     private IReadOnlyList<Row> Rows
     {
         get

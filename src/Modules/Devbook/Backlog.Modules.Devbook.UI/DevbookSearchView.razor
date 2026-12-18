@@ -234,7 +234,7 @@
     private Func<string, bool>? BrainFilter => AppliesNoteFilter ? _mode?.NoteFilter : null;
 
     /// <summary>Whether the mode's note filter narrows the Brain's results: on
-    /// while the pane shows the Brain (local ADR 0076 §1).</summary>
+    /// while the pane shows the Brain (<c>.devbook/domain/brain/features.md#life-lens</c>).</summary>
     [Parameter]
     public bool AppliesNoteFilter { get; set; }
 

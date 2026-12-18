@@ -25,16 +25,12 @@ public enum InboxRelationKind
 }
 
 /// <summary>
-/// What the selected item already has to do with the rest of the backlog: the
-/// other Inbox items that look like the same capture, and the tasks that
-/// already carry it. Read only — the Inbox never acts on a relation; the person
-/// does, through "Archive as duplicate of…" or "Link to task…".
+/// What the selected item already has to do with the rest of the backlog
+/// (.devbook/domain/inbox/features.md#related-items-and-tasks). Read only: the person acts on a relation.
 /// </summary>
 /// <param name="ItemId">The item asked about.</param>
-/// <param name="Items">Every other item that relates to it, strongest reason
-/// first, then in the inbox's order.</param>
-/// <param name="Tasks">Every task that relates to it, strongest reason first,
-/// then in the backlog's order. Archived tasks are never among them.</param>
+/// <param name="Items">Every other item that relates to it, strongest reason first, then in the inbox's order.</param>
+/// <param name="Tasks">Every task that relates to it, strongest reason first, then in the backlog's order; never an archived task.</param>
 public sealed record InboxRelationsDto(
     Guid ItemId,
     IReadOnlyList<InboxRelatedItemDto> Items,

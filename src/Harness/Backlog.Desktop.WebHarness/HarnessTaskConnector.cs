@@ -8,36 +8,12 @@ namespace Backlog.Desktop.WebHarness;
 /// <summary>
 /// A connector that exists only in this harness, so the linked-task screens —
 /// the source badge, its flags, the Source filter, the Connectors settings page —
-/// can be driven before a real connector ships.
-/// <para>
-/// Nothing arrives until a target is connected on the Connectors page; every
-/// target then answers the same five open items, chosen so each screen has
-/// something to show: one assigned to the harness account, one the source says is
-/// blocked, one carrying two plan labels and assigned to somebody else — so its
-/// plan reaches the roadmap's shelf — one assigned to nobody that waits on the
-/// first, and one the source refuses to complete. The links go to
-/// <c>example.com</c>, which opens harmlessly.
-/// </para>
-/// <para>
-/// <b>Completing at the source.</b> The harness can, so the Connectors page offers
-/// the switch. With it on, finishing a task completes its item here — the item
-/// reads as Done on every fetch after, for as long as the harness runs, so the sync
-/// the write-back asks for brings the source's Done in — except item 5, which is
-/// always refused, so the refusal flag can be seen on its task.
-/// </para>
-/// <para>
-/// <b>A failing target.</b> A target whose name contains <c>fail</c> fails every
-/// fetch as a target the source does not have, so the card's last-sync error and
-/// "Sync now"'s failure message can be seen. The field's label and placeholder are
-/// left at the descriptor's neutral defaults.
-/// </para>
-/// <para>
-/// <b>Picking a target.</b> The harness offers three targets to pick, named apart
-/// from their stored spelling as a spec-manager product's name is from its slug —
-/// the last of them the failing one. The installed GitHub and spec-manager
-/// connectors show the typed fallback: GitHub with no repository configured, and
-/// spec-manager signed out.
-/// </para>
+/// can be driven without a real one. Every connected target answers the same five
+/// open items: one assigned to the harness account, one blocked, one with two plan
+/// labels assigned to somebody else, one unassigned that waits on the first, and
+/// one the source refuses to complete (item 5). Completing at the source holds
+/// Done for as long as the harness runs. A target whose name contains <c>fail</c>
+/// fails every fetch as a target the source does not have.
 /// </summary>
 internal sealed class HarnessTaskConnector : ITaskConnector
 {

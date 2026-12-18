@@ -2,26 +2,10 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// The convention the app ships for a new Brain: the <c>README.md</c> and
-/// <c>CONVENTIONS.md</c> that <b>Create conventions</b> writes, and the areas the
-/// second one declares.
-/// <para>
-/// Local ADR 0026 puts the convention in the folder, so a second machine reading
-/// the synced folder sees the same areas; this is only where a Brain's first copy
-/// comes from. Both files are embedded in the assembly rather than built from
-/// strings here, so what lands in the person's folder can be read and reviewed as
-/// the Markdown it is (<c>Brain/Templates/</c>).
-/// </para>
-/// <para>
-/// <c>CONVENTIONS.md</c> declares its areas as a table under an <c>## Areas</c>
-/// heading — one row per area, in tab order, with <c>Area</c>, <c>Folder</c> and
-/// <c>Holds</c> columns. Reading it back is <see cref="BrainConventions"/>'s, the
-/// one reader the database builder and the Brain folder source use too;
-/// <see cref="ReadDeclaredAreas"/> asks it, and a file that declares none falls
-/// back to <see cref="ParaAreas"/>, the PARA set the ADR names.
-/// </para>
-/// </summary>
+/// <summary>The convention the app ships for a new Brain: the <c>README.md</c> and <c>CONVENTIONS.md</c> that <b>Create conventions</b> writes, and the
+/// areas the second declares; reading it back is <see cref="BrainConventions"/>'s.</summary>
+/// <remarks>Rule: local ADR 0026 §2. Both files are embedded (<c>Brain/Templates/</c>) rather than built from strings, so what lands in the person's
+/// folder can be reviewed as the Markdown it is.</remarks>
 public static class BrainConventionTemplate
 {
     /// <summary>The file that marks the Brain's root, with <c>index: root</c>.</summary>
@@ -59,18 +43,10 @@ public static class BrainConventionTemplate
             .Select(fileName => (fileName, ReadResource(NoteTemplatesFolder + "." + fileName)))
     ];
 
-    /// <summary>
-    /// The areas a <c>CONVENTIONS.md</c> declares, in the order it declares them,
-    /// or <see cref="ParaAreas"/> when it declares none — <see cref="BrainConventions.Parse"/>.
-    /// The Markdown alone: no folder on disk is discovered and nothing is ignored,
-    /// since this is what <b>Create conventions</b> scaffolds.
-    /// <para>
-    /// Deliberately forgiving: a row whose folder is not one plain folder name —
-    /// empty, nested, rooted, or climbing out with <c>..</c> — is skipped rather
-    /// than refused, because the file is the person's to edit and a half-typed row
-    /// must not cost them the rest. A folder declared twice counts once.
-    /// </para>
-    /// </summary>
+    /// <summary>The areas a <c>CONVENTIONS.md</c> declares, in its order, or <see cref="ParaAreas"/> when it declares none (<see cref="BrainConventions.Parse"/>):
+    /// the Markdown alone, with no folder discovered and nothing ignored.</summary>
+    /// <remarks>A row that is not one plain folder name is skipped, not refused, so a half-typed row does not cost the rest
+    /// (.devbook/domain/brain/domain.invariants.md#invariant-an-area-is-one-plain-folder-declared-once).</remarks>
     public static IReadOnlyList<BrainArea> ReadDeclaredAreas(string? conventionsMarkdown) =>
         BrainConventions.Parse(conventionsMarkdown);
 

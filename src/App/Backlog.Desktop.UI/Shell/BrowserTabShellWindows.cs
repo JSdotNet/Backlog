@@ -3,27 +3,14 @@ using Microsoft.JSInterop;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// <see cref="IShellWindows"/> for a surface served as a web page (local ADR 0043 §7):
-/// a browser has tabs rather than OS windows, so a pop-out opens
-/// <c>/window/{surfaceId}</c> in a new tab, and a window's own title and close are
-/// its tab's. Both the desktop app's served pages and the web harness register it;
-/// the harness opens no tab under a window key, so it is never asked to close or
-/// retitle one there.
-/// <para>
-/// Scoped, one per circuit, because it speaks through that circuit's
-/// <see cref="IJSRuntime"/>. Every call but <see cref="OpenAsync"/> is fire and forget:
-/// a page still prerendering has no browser to speak to yet, and a tab already gone
-/// has none left, and neither is a failure anyone could act on.
-/// </para>
-/// <para>
-/// The window keys the interface passes are ignored: a circuit is one tab, and the
-/// only window it can retitle or close is its own.
-/// </para>
-/// <para>
-/// A tab is never remembered to reopen at start, nor kept on top (local ADR 0043 §5): it
-/// keeps the interface's answers that it cannot be, so its page draws neither toggle.
-/// </para>
+/// <see cref="IShellWindows"/> for a surface served as a web page: a pop-out opens
+/// <c>/window/{surfaceId}</c> in a new tab, and a window's title and close are its tab's.
+/// The window keys passed in are ignored: a circuit is one tab. A tab is never reopened at
+/// start nor kept on top. Scoped, one per circuit, for its <see cref="IJSRuntime"/>; every
+/// call but <see cref="OpenAsync"/> is fire and forget, as a prerendering page or a closed
+/// tab has no browser to speak to.
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §7</remarks>
 public sealed class BrowserTabShellWindows(IJSRuntime js) : IShellWindows
 {
     private const string AppTitle = "Backlog";

@@ -7,25 +7,12 @@ using Backlog.SharedKernel.Metadata;
 namespace Backlog.Modules.Devbook.Chapters;
 
 /// <summary>
-/// The devbook generator's Markdown parse, ported: headings, the <c>meta</c>
-/// block under each, and the slug a heading is addressed by
-/// (<see cref="HeadingAnchor"/>, shared with every other reader).
-///
-/// <para>A port of <c>parseDocument</c> and <c>parseMetaBody</c>
-/// in the devbook plugin's <c>metadata.mjs</c>, which is what
-/// <c>tools/devbook/build-database.mjs</c> imports. Local ADR 0015 made the app
-/// the writer and accepted a second implementation of this parse; what keeps the
-/// two agreeing is <c>DevbookBuilderParityTests</c>, which builds this
-/// repository's own corpus both ways and compares the tables. So this file is
-/// deliberately literal rather than idiomatic: where JavaScript and .NET disagree
-/// on what "whitespace" or "trim" means, it takes JavaScript's answer, because
-/// that is the side the rows are compared against.</para>
-///
-/// <para>It tracks fences when it looks for headings, as the generator does from
-/// devbook 1.19, so a <c>#</c> line inside a diagram or a Markdown sample is
-/// content and starts no chapter. The fence rule is the generator's, which is
-/// looser than CommonMark's: any indentation, and a closing marker may carry
-/// text after it.</para>
+/// The devbook generator's Markdown parse, ported: headings, the <c>meta</c> block under
+/// each, and the slug (<see cref="HeadingAnchor"/>). A port of <c>parseDocument</c> and
+/// <c>parseMetaBody</c> in <c>metadata.mjs</c>, held to it by <c>DevbookBuilderParityTests</c>
+/// (local ADR 0015): where JavaScript and .NET disagree on whitespace or trim, it takes
+/// JavaScript's answer. A <c>#</c> line inside a fence starts no chapter, by the generator's
+/// fence rule: any indentation, and text after a closing marker.
 /// </summary>
 internal static partial class DevbookMarkdown
 {

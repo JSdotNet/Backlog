@@ -7,25 +7,10 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// Between the annotation store and the read view: a stored remark as the
 /// <see cref="MarkdownComment"/> the view draws, and back to the id the store
-/// knows it by.
-/// <para>
-/// Both panels that show remarks map them the same way, and this is the one
-/// place they do. The author is a machine's label — <see cref="Environment.MachineName"/>
-/// on the device that wrote it — and reads as "You" when it is this machine's,
-/// because a person's own remark on their own device is theirs, and as the
-/// other machine's name when it came from there, which is what tells a reader
-/// where a remark was left. The timestamp is formatted here rather than by the
-/// view, which is the division <see cref="MarkdownComment"/> asks for. A tool's
-/// slug author (<c>claude/chapter-review</c>) is passed through unchanged: the view
-/// reads it as a name, keeping the slug on its title (<c>MarkdownCommentAuthor</c>).
-/// </para>
-/// <para>
-/// A stored body holding folded replies is split here, through
-/// <see cref="DevbookNoteReplies.Split"/> — the one reader of that shape — so the
-/// view draws the note's own text and a thread, and never parses the fold. Each
-/// reply's author reads by the same "You" rule as the note's.
-/// </para>
+/// knows it by. A tool's slug author (<c>claude/chapter-review</c>) passes through
+/// unchanged; folded replies are split through <see cref="DevbookNoteReplies.Split"/>.
 /// </summary>
+/// <remarks>Rule: the author reads as "You" on the machine that wrote it (local ADR 0011).</remarks>
 public static class DevbookAnnotationComments
 {
     /// <summary>What a remark made on this machine is signed as, and what

@@ -18,17 +18,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What the takeover surfaces read from the window they are shown in, answered by the
-/// host from that window's own state (local ADR 0043 §1, §3, §5): the repository scope,
+/// What the takeover surfaces read from the window they are shown in: the repository scope,
 /// the hues, the entries a session or a pull request names, a pull request's chip, the
-/// repository each notification is about, and the Inbox's Capture.
-/// <para>
-/// One set per window, with the window's view state, built from the window's
-/// <see cref="TasksDesktopState"/> and navigator — so a surface draws the same in the
-/// main window and in a window of its own, and its jumps land in the window they were
-/// pressed in.
-/// </para>
+/// repository each notification is about, and the Inbox's Capture. One set per window, built
+/// from its <see cref="TasksDesktopState"/> and navigator, so jumps land in that window.
 /// </summary>
+/// <remarks>Decision: local ADR 0043 §3</remarks>
 public static class ShellSurfaceWiring
 {
     public static IServiceCollection AddShellSurfaceWiring(this IServiceCollection services, ServiceLifetime windowStateLifetime)

@@ -19,12 +19,8 @@ namespace Backlog.Desktop.UI.Review;
 /// (<c>.devbook/domain/work/features.goals.md#the-weekly-review</c>): the window's Inbox
 /// and task list, the Brain's notes, links and review dates, the roadmap's finished
 /// project notes and the goals, read in Work's words; and each line's action,
-/// carried out in this window.
-/// <para>
-/// Every source but the task list is optional, so a host that composes no Brain, no
-/// Inbox or no goals still draws the review, and the checklist says which part it left
-/// out. One per window, with the window's view state.
-/// </para>
+/// carried out in this window. One per window. Every source but the task list is optional;
+/// the checklist says which part a host left out.
 /// </summary>
 public sealed class ShellWeeklyReviewSource : IWeeklyReviewSource, IDisposable
 {

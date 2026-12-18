@@ -4,10 +4,10 @@ namespace Backlog.Mobile.UI.Notifications;
 
 /// <summary>
 /// The data message the sync service sends this phone through Notification Hubs when one of its
-/// owner's notifications is published or changes state (local ADR 0039 §4), read off the FCM
-/// data map. It never carries a body: only <c>id</c> and <c>state</c> are certain, and the
-/// preview fields are absent when the owner sent none.
+/// owner's notifications is published or changes state, read off the FCM data map. Only
+/// <c>id</c> and <c>state</c> are certain; the preview fields are absent when the owner sent none.
 /// </summary>
+/// <remarks>Decision: local ADR 0039 §4</remarks>
 /// <param name="Id">The notification's id.</param>
 /// <param name="State">One of <see cref="NotificationStates"/>.</param>
 /// <param name="Kind">One of <see cref="NotificationKinds"/>, or null.</param>

@@ -2,27 +2,11 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>
-/// Answers <see cref="IBrainMeetings"/> over the Brain folder the person picked
-/// (<c>.devbook/domain/brain/features.md#meetings</c>).
-/// <para>
-/// The meetings are every note the Brain's database knows as
-/// <c>type: meeting-note</c>, every note in the inbox area — where <b>New meeting</b>
-/// writes and where a meeting waits, so one just added or just synced in shows
-/// before the database is rebuilt — and every note in the Meetings collection's own
-/// top folder. Each is read from disk and kept only when its own block says
-/// <c>type: meeting-note</c>. One under a deeper ignored folder such as
-/// <c>archive/processed</c>, which the database lists as it lists one for a
-/// collection tab, is kept marked hidden for <b>Show hidden</b>. A top folder the
-/// Brain ignores, such as <c>_templates</c>, and every dot-folder are left out.
-/// </para>
-/// <para>
-/// To process is the inbox area the clarify queue reads, picked the same way
-/// (<see cref="BrainNoteText.InboxArea"/>). The one write is a new file, created
-/// never over another, named by the rule filing names by
-/// (<see cref="BrainInbox.FreeName"/>). After it the source is told its content changed.
-/// </para>
-/// </summary>
+/// <summary>Answers <see cref="IBrainMeetings"/> over the Brain folder the person picked (<c>.devbook/domain/brain/features.md#meetings</c>). The meetings are
+/// the database's <c>type: meeting-note</c> notes, the inbox area and the Meetings collection's folder, each kept only when its own block says so; one under
+/// a deeper ignored folder is kept marked hidden, and an ignored top folder or dot-folder is left out.</summary>
+/// <remarks>The inbox area, picked as <see cref="BrainNoteText.InboxArea"/> picks it, is read from disk so a meeting just added or synced in shows before the
+/// rebuild. The one write is a new file, never over another, named as <see cref="BrainInbox.FreeName"/> names one.</remarks>
 public sealed class BrainMeetingStore : IBrainMeetings
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);

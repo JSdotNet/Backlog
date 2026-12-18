@@ -11,26 +11,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.Devbook.Extensions;
 
 /// <summary>
-/// Wires the Devbook context's own services: the area providers and stores the
-/// panels read, the menu, scope and source selection the pane is built on, the
-/// chapter writer, the instruction-source discovery, and the two consumers of the
-/// Copilot launcher.
+/// Wires the Devbook context's own services: area providers and stores, the menu, scope
+/// and source selection, the chapter writer, instruction-source discovery, and the two
+/// consumers of the Copilot launcher.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Both desktop heads used to register these line by line, and the two copies had
-/// drifted (issue #738). What genuinely differs between the heads is a parameter
-/// here, never a branch: which Copilot launcher the host may start, and how long
-/// one reader's domain store lives.
-/// </para>
-/// <para>
-/// The adapters behind the module's ports are the host's to compose, not this
-/// project's: a host registers <see cref="IDevbookFolderSource"/>,
-/// <see cref="GitHubSettingsStore"/>, <see cref="IAppFeatureSettings"/> and an
-/// <see cref="IFolderEditorLauncher"/> before resolving anything registered here.
-/// <c>AddDesktopComposition</c> does that for both desktop heads and calls this.
-/// </para>
-/// </remarks>
+/// <remarks>What differs between the desktop heads is a parameter, never a branch. The
+/// host registers the module's adapters first, such as <see cref="IDevbookFolderSource"/>,
+/// <see cref="GitHubSettingsStore"/>, <see cref="IAppFeatureSettings"/> and <see cref="IFolderEditorLauncher"/>.</remarks>
 public static class DevbookModuleRegistration
 {
     /// <param name="services">The container to register into.</param>

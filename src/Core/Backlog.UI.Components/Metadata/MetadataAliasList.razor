@@ -10,8 +10,8 @@
     record.
 
     Followable where a host can resolve one, and only then. This is the split against
-    MetadataValueList, which is where an alias used to be drawn: that component takes
-    no href and no handler on purpose, because an `alternatives` entry names something
+    MetadataValueList, which takes no href and no handler on purpose, because an
+    `alternatives` entry names something
     that was rejected and so was never written up. An alias is different — the term it
     names *is* modelled somewhere, and a host holding a naming index can say where. So
     the resolver is asked per alias, and the tri-state is Badge's: an address makes it

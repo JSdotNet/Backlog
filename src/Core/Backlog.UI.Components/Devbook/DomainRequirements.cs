@@ -364,18 +364,13 @@ public static partial class DomainRequirements
     }
 
     /// <summary>
-    /// The units whose rules the group's requirements rest on, each with the
-    /// rules the page shows in place. What the group, its requirements or its
-    /// feature name in <c>related</c>, and each invariants link in the group's
-    /// text, is first asked of <paramref name="catalog"/> for the rules about it
-    /// (<see cref="DomainRuleCatalog.About(string)"/>). A reference no rule is
-    /// about still reaches a unit with rules, all of them shown: the aggregate
-    /// it names, a whole split file being its one aggregate, else the innermost
-    /// holding the chapter it names. A link into
-    /// <c>domain.&lt;name&gt;.invariants.md</c> is the aggregate of
-    /// <c>domain.&lt;name&gt;.md</c>; one into <c>domain.invariants.md</c> the
-    /// aggregate its anchor or its rule's <c>related</c> names.
+    /// The units whose rules the group's requirements rest on, each with the rules shown
+    /// in place, asked of <paramref name="catalog"/> by what the group names in
+    /// <c>related</c> and its invariants links. A reference no rule is about still reaches
+    /// a unit, all its rules shown; <c>domain.&lt;name&gt;.invariants.md</c> is the
+    /// aggregate of <c>domain.&lt;name&gt;.md</c>.
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-features-rules-show-under-it</remarks>
     private static IReadOnlyList<DomainAlwaysTrueLink> AlwaysTrue(
         DomainChapterFile page,
         DomainChapter group,

@@ -7,13 +7,9 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 
 /// <summary>
 /// One scenarios file, read: a bounded context's <c>scenarios.md</c>, or a split
-/// <c>scenarios.&lt;name&gt;.md</c>, whose <c>##</c> chapters are its journeys.
-/// <para>
-/// A port of devbook's <c>parseScenariosFile</c> (<c>.devbook/_tools/scenarios/parse.mjs</c>),
-/// line for line where it decides anything the signature hashes: the signature is only
-/// worth comparing because every implementation reads a journey the same way, and
-/// <c>scenario-page.vector.json</c> beside that file is what proves this one does.
-/// </para>
+/// <c>scenarios.&lt;name&gt;.md</c>, whose <c>##</c> chapters are its journeys. A port of
+/// devbook's <c>parseScenariosFile</c> (<c>.devbook/_tools/scenarios/parse.mjs</c>), line for
+/// line where the signature depends on it; <c>scenario-page.vector.json</c> proves it agrees.
 /// </summary>
 /// <param name="Meta">The file's own block, under its <c>#</c> title.</param>
 /// <param name="Journeys">Every <c>##</c> chapter, in file order, whether or not its

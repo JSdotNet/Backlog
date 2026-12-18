@@ -4,21 +4,14 @@ namespace Backlog.Desktop.Services;
 
 /// <summary>
 /// Decides which of the head's own requests are module scripts it must serve
-/// itself, and with which headers.
-/// <para>
-/// MAUI's Windows BlazorWebView reads app files from disk and types them from a
-/// private copy of the extension table, and that copy has no <c>.mjs</c> entry:
-/// a module script goes out as <c>application/octet-stream</c>, which WebView2
-/// refuses to run, so the vendored Mermaid never loads. ASP.NET Core's own table
-/// maps <c>.mjs</c> to <c>text/javascript</c>, which is why the web harnesses and
-/// the Android head never showed it. Remove this, and its hook in
-/// <c>MainPage</c>, once a MAUI release maps <c>.mjs</c>.
-/// </para>
-/// <para>
-/// It names only <c>.mjs</c>, so every other file keeps MAUI's answer, and it
-/// takes no MAUI or WebView2 type, so a test project can compile it from source.
-/// </para>
+/// itself, and with which headers. It names only <c>.mjs</c>, so every other file
+/// keeps MAUI's answer.
 /// </summary>
+/// <remarks>
+/// MAUI's Windows BlazorWebView types <c>.mjs</c> as <c>application/octet-stream</c>, which
+/// WebView2 refuses to run. Remove this, and its hook in <c>MainPage</c>, once a MAUI release
+/// maps <c>.mjs</c>. Takes no MAUI or WebView2 type, so a test can compile it from source.
+/// </remarks>
 internal static class ModuleScriptResponses
 {
     private const string ModuleExtension = ".mjs";

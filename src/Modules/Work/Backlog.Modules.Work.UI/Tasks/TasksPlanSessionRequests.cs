@@ -7,15 +7,10 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// The filter bar's view of plan session requests (local ADR 0038 §2): which plan is
 /// waiting for a session, the plan chip's queue icon press and Cancel, and the
 /// repositories each plan is filed under, which the icon's offer is made from.
-/// <para>
-/// The requests move where the pane cannot hear it, so while the action is offered they
-/// are read again every <see cref="PollInterval"/>, and <see cref="Changed"/> is raised
-/// only when the answer differs — <see cref="TasksSessionRequests"/>' terms, kept by the
-/// library's <see cref="PolledSnapshot{TKey, TValue}"/>. The plan's
-/// repositories change only when the roadmap is edited, so they are read once and again
-/// on the port's <see cref="IPlanTagSessionRequests.PlanChanged"/>, not on the poll.
-/// </para>
 /// </summary>
+/// <remarks>Requests are polled every <see cref="PollInterval"/> while offered, raising
+/// <see cref="Changed"/> only on a difference; repositories are re-read only on
+/// <see cref="IPlanTagSessionRequests.PlanChanged"/>.</remarks>
 public sealed class TasksPlanSessionRequests : IDisposable
 {
     /// <summary>How often the open requests are read again while the action is offered.</summary>

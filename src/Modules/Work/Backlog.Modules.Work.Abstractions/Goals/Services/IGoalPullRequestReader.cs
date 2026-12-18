@@ -6,13 +6,9 @@ namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 /// The state, merge day, checks and approvals of the pull requests goals count and
 /// attached tasks link (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>).
 /// <para>
-/// Goals reaches a pull request by its repository and number, and reads what GitHub
-/// says about it through Repositories' contract, the one every reader of a
-/// pull request shares (local ADR 0042 §5, <c>.devbook/domain/work/dependencies.md</c>);
-/// Goals itself never names that module. Until a host registers an adapter,
-/// the module's own answer reads every pull request as
-/// <see cref="LinkedPullRequestState.Unknown"/> with no checks and no approvals, so a
-/// task is then done by its status alone.
+/// Read by repository and number through Repositories' contract (local ADR 0042 §5). With no
+/// adapter registered, every pull request reads <see cref="LinkedPullRequestState.Unknown"/>
+/// with no checks and no approvals, so a task is done by its status alone.
 /// </para>
 /// </summary>
 public interface IGoalPullRequestReader

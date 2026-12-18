@@ -94,11 +94,7 @@ public sealed record MeetingRecordingPart(
 /// What a start or a stop came to: the parts written, a reason in words, or both — a stop
 /// after a failure still hands back what reached the disk.
 /// </summary>
-/// <remarks>
-/// A failure is a result for the reason <see cref="AudioRecording"/> gives: a denied
-/// microphone, a busy one, a full disk or a host that cannot record are ordinary answers the
-/// screen puts into words.
-/// </remarks>
+/// <remarks>A failure is a result, not an exception, for the reason <see cref="AudioRecording"/> gives.</remarks>
 /// <param name="Parts">The finished parts in order; empty on a start.</param>
 /// <param name="Error">A message fit to show a person, or <c>null</c>.</param>
 public sealed record MeetingRecorderResult(IReadOnlyList<MeetingRecordingPart> Parts, string? Error)
@@ -116,24 +112,12 @@ public sealed record MeetingRecorderResult(IReadOnlyList<MeetingRecordingPart> P
 }
 
 /// <summary>
-/// The phone's microphone as a meeting recording sees it (local ADR 0048): long, pausable, and
-/// written to part files as it goes, so a killed app loses nothing it had.
+/// The phone's microphone as a meeting recording sees it: long, pausable, and written to part
+/// files from <see cref="MeetingRecordingTarget.NewPart"/> as it goes. One recording at a time.
+/// An ordinary failure never throws: start and stop answer a <see cref="MeetingRecorderResult"/>,
+/// and a failure while recording sets <see cref="Fault"/> and raises <see cref="Changed"/>.
 /// </summary>
-/// <remarks>
-/// <para>
-/// One implementation per host. The Android head records AAC in ADTS through
-/// <c>MediaRecorder</c> into a pipe whose read end goes through <see cref="AdtsPartWriter"/>,
-/// so a part rolls over at 24 MiB with no gap. The browser harness records <c>audio/mp4</c>
-/// into one <c>.m4a</c> file, with no rollover. Each asks <see cref="MeetingRecordingTarget.NewPart"/>
-/// for its files.
-/// </para>
-/// <para>
-/// One recording at a time. Nothing here throws for an ordinary failure: start and stop answer
-/// a <see cref="MeetingRecorderResult"/>, and a failure while recording sets <see cref="Fault"/>,
-/// stops capturing and raises <see cref="Changed"/>; <see cref="StopAsync"/> then hands back what
-/// was written.
-/// </para>
-/// </remarks>
+/// <remarks>Decision: local ADR 0048</remarks>
 public interface IMeetingRecorder : IAsyncDisposable
 {
     MeetingRecorderState State { get; }

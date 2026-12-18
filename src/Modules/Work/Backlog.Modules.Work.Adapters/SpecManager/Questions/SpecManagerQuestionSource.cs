@@ -10,40 +10,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Work.Adapters.SpecManager.Questions;
 
 /// <summary>
-/// What brings spec-manager's questions into Backlog on the desktop, while it is signed in
-/// to an installation and a spec-manager product is connected: it holds the installation's
-/// notification stream and pulls the questions (<see cref="SpecManagerQuestionSync"/>), and
-/// after them the person's other notifications as alerts
-/// (<see cref="SpecManagerNotificationSync"/>), whenever there may be news. Each of the two
-/// pulls fails on its own: one that throws is logged and the other still runs.
-/// <list type="bullet">
-/// <item>A pull on every <c>changed</c> event, a whole pull each time the stream (re)opens
-/// unless one came within <see cref="WholePullFreshFor"/>, and one every
-/// <see cref="BackupInterval"/> while it is open, in case an event was lost.</item>
-/// <item>While the stream cannot be opened, or has dropped, a pull every
-/// <see cref="FallbackInterval"/>.</item>
-/// <item>The stream is opened again after <see cref="FirstRetryDelay"/>, the wait doubling
-/// up to <see cref="MaxRetryDelay"/> while it keeps failing, and back to the first once a
-/// stream stayed open for <see cref="StableConnection"/> — one a proxy closes as soon as it
-/// opens counts as failing, so it is not reopened, and pulled whole, every five seconds.</item>
-/// <item>Changing a product's "Only questions assigned to me" pulls whole at once, so the
-/// questions it now leaves out close and the ones it now lets in arrive.</item>
-/// </list>
-/// <para>
-/// After a pull, while an answer waits on a sign-in (<see cref="SpecManagerSignIn.Notice"/>),
-/// the waiting answers are handed over again (<see cref="INotificationAnswerReplay"/>), so
-/// an answer given while signed out reaches spec-manager once the person signs back in.
-/// </para>
-/// <para>
-/// It owns the listener that marks a notification read in spec-manager once its alert is
-/// acknowledged here (<see cref="SpecManagerNotificationReads"/>): started with it, stopped
-/// when it is disposed.
-/// </para>
-/// <para>
-/// A plain singleton the heads resolve once, like the sync workers: the MAUI head has no
-/// generic host to start a hosted service.
-/// </para>
+/// Brings spec-manager's questions (<see cref="SpecManagerQuestionSync"/>) and other
+/// notifications (<see cref="SpecManagerNotificationSync"/>) into Backlog while signed in;
+/// each pull fails on its own. Pulls on each <c>changed</c> event, every
+/// <see cref="BackupInterval"/> while the stream is open and <see cref="FallbackInterval"/>
+/// while not; reopening backs off from <see cref="FirstRetryDelay"/> to <see cref="MaxRetryDelay"/>.
+/// After a pull, answers waiting on a sign-in are handed over again.
 /// </summary>
+/// <remarks>Rule: .devbook/domain/notifications/context.md#inbound-dependents-known. A plain
+/// singleton rather than a hosted service: the MAUI head has no generic host.</remarks>
 public sealed partial class SpecManagerQuestionSource : IDisposable
 {
     /// <summary>How often a pull runs while the stream is open, in case an event went
@@ -260,7 +235,7 @@ public sealed partial class SpecManagerQuestionSource : IDisposable
         _running = null;
         _pulls.Writer.TryComplete();
 
-        // The stopped run's stream no longer counts, whatever its loop is still unwinding.
+        // The stopped run's stream stops counting, whatever its loop is still unwinding.
         if (Interlocked.Exchange(ref _open, 0) == 1) Changed?.Invoke();
     }
 

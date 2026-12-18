@@ -3,35 +3,21 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// Everything the pane may do to the inbox, in one port — the service contract
-/// ADR 0005 asks a module to publish, a plain delegation to the feature slices
-/// behind it, exactly as <c>ITaskItems</c> is for Tasks.
-/// <para>
-/// Note what is not here. Receiving a capture from the replica is
-/// <see cref="IInboxIntake"/>, because the caller is the sync client and not a
-/// screen; draining acknowledgements is <see cref="IInboxCaptureOutbox"/> for
-/// the same reason. And there is no "mark triaged": in this product triage
-/// <em>is</em> routing, deferring or archiving, so an item becomes
-/// <see cref="InboxStatus.Triaged"/> as part of <see cref="RouteToBacklogAsync"/>
-/// and never on its own.
-/// </para>
+/// Everything the pane may do to the inbox, in one port (guideline ADR 0005), a plain delegation to the feature slices.
+/// Receiving captures is <see cref="IInboxIntake"/> and draining acknowledgements <see cref="IInboxCaptureOutbox"/>,
+/// since their caller is the sync client. There is no "mark triaged": an item becomes <see cref="InboxStatus.Triaged"/>
+/// only by routing (.devbook/domain/inbox/domain.invariants.md#invariant-status-follows-the-lifecycle).
 /// </summary>
 public interface IInboxItems
 {
     /// <summary>Every item, list and group, in one read.</summary>
     Task<InboxSnapshotDto> GetSnapshotAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Captures a thought typed straight into the desktop. The one
-    /// path into the inbox that involves no other device, and therefore the one
-    /// a person can use offline. <paramref name="notes"/> is what was written
-    /// beneath the title and becomes the item's body; null or blank is a bare
-    /// one-line capture. <paramref name="channel"/> is the capture source it is
-    /// filed under and defaults to the domain's word for "by hand".
-    /// <paramref name="sourceUrl"/> is the link the capture is about when the
-    /// caller names one — an assistant's <c>capture_to_inbox</c> does; null reads
-    /// it off the title. Fails with <c>inbox.item.needs_title</c> for a blank
-    /// title and <c>inbox.capture.source_not_a_link</c> for a link that is no
-    /// http or https address.</summary>
+    /// <summary>Captures a thought typed straight into the desktop (.devbook/domain/inbox/domain.md#capture-manual).
+    /// <paramref name="notes"/> becomes the item's body; null or blank is a bare one-line capture.
+    /// <paramref name="channel"/> is the capture source, by default the word for "by hand". <paramref name="sourceUrl"/>
+    /// is the link the capture is about when the caller names one; null reads it off the title. Fails with
+    /// <c>inbox.item.needs_title</c> for a blank title and <c>inbox.capture.source_not_a_link</c> for a non-http link.</summary>
     Task<Result<InboxItemDto>> CaptureAsync(
         string title,
         string? notes = null,
@@ -79,7 +65,7 @@ public interface IInboxItems
     /// <summary>Records that the item is already the task
     /// <paramref name="taskId"/> — "Link to task…": the item is routed to that
     /// task and nothing is created. Only an open item. Fails with
-    /// <c>inbox.link.task_not_found</c> for a task the backlog no longer has.</summary>
+    /// <c>inbox.link.task_not_found</c> for a task the backlog does not have.</summary>
     Task<Result> LinkToTaskAsync(Guid id, Guid taskId, CancellationToken cancellationToken = default);
 
     /// <summary>What the item already has to do with the rest of the backlog:
@@ -109,11 +95,11 @@ public interface IInboxItems
     /// the session undo history is the one caller.</summary>
     Task<Result> RestoreAsync(Guid id, CancellationToken cancellationToken = default);
 
-    /// <summary>Takes a route back: the item is unprocessed again and no longer
+    /// <summary>Takes a route back: the item is unprocessed again and not
     /// routed. With <paramref name="deleteTasks"/> the entries the route made are
     /// deleted first — all or none, refused with
     /// <c>inbox.undo.task_started</c> ("Can't undo — <i>title</i> has started")
-    /// when any of them is no longer a draft or ready, which leaves the item
+    /// when any of them is past draft or ready, which leaves the item
     /// routed. Without it — undoing "Link to task…" — the task is left alone.
     /// Only a routed item; the session undo history is the one caller.</summary>
     Task<Result> ReturnToInboxAsync(Guid id, bool deleteTasks, CancellationToken cancellationToken = default);
@@ -163,23 +149,11 @@ public interface IInboxItems
         IReadOnlyList<Guid> ids,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Turns the item into backlog entries — one per assigned
-    /// repository, or one untargeted entry — and records where they went. An
-    /// item routes exactly once.
-    /// <para>
-    /// <paramref name="entryType"/> is the kind of entry to make: one of
-    /// <see cref="InboxEntryTypes.All"/>, compared case-insensitively,
-    /// or null for a task. Any other word fails with
-    /// <c>inbox.route.unknown_entry_type</c> before the backlog is asked. The
-    /// captures archived as the item's duplicates go with it, title and link,
-    /// written on every entry it becomes.
-    /// </para>
-    /// <para>
-    /// <paramref name="schedule"/>, when it sets anything, gives every entry
-    /// the due date it names and puts every entry in today's My Day when it
-    /// asks; null or empty leaves the entries exactly as a plain route makes
-    /// them.
-    /// </para></summary>
+    /// <summary>Turns the item into backlog entries — one per assigned repository, or one untargeted entry — and
+    /// records where they went; an item routes exactly once. <paramref name="entryType"/> is one of
+    /// <see cref="InboxEntryTypes.All"/>, case-insensitive, or null for a task; any other word fails with
+    /// <c>inbox.route.unknown_entry_type</c>. The item's archived duplicates go with it, title and link, on every entry.
+    /// <paramref name="schedule"/> gives every entry its due date and My Day; null or empty is a plain route.</summary>
     Task<Result<InboxRoutedDto>> RouteToBacklogAsync(
         Guid id,
         string? entryType = null,
@@ -229,36 +203,14 @@ public interface IInboxItems
     Task<Result<InboxEventRoutedDto>> RouteToEventAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult<Result<InboxEventRoutedDto>>(InboxErrors.EventsUnavailable);
 
-    /// <summary>Routes several items as one batch — one plan import whose
-    /// entries share a new plan tag. It overloads the single route by name, but
-    /// unlike the selection acts above it does not run the single-item command
-    /// once per item: Tasks is asked once, for one document.
-    /// <para>
-    /// Items already routed or archived, or gone, are refused before Tasks is
-    /// asked, and named. So is any item the backlog side cannot put into the
-    /// document — notes that would split it, a repository the workspace does not
-    /// know — with its own reason, while the rest still go. The ones sent go
-    /// together or, when Tasks refuses the document, not at all, each named with
-    /// <c>inbox.batch.refused</c>. An item whose entries were made but which
-    /// could not be saved as routed is named with <c>inbox.batch.save_failed</c>
-    /// and those entries.
-    /// </para>
-    /// <para>
-    /// With <paramref name="listId"/> the tag is the list's name
-    /// (<c>+reading-1a2b3c4d</c>), otherwise <c>+inbox-batch-…</c>; the list is
-    /// only where the name comes from, and is left as it is. With
-    /// <paramref name="planTitle"/> — a plan the person named — the tag is the
-    /// title's, ahead of the list's. Fails whole only when
-    /// <paramref name="listId"/> names no list.
-    /// </para>
-    /// <para>
-    /// <paramref name="choices"/> are the "Before you route" panel's: the tag
-    /// <see cref="ProposeBatchAsync"/> minted, a repository per item, and the
-    /// dependencies left on, which become <c>after:</c> tokens and put the
-    /// document in dependency order. A set of dependencies that loops fails the
-    /// whole batch with <c>inbox.batch.dependency_loop</c> before Tasks is asked.
-    /// Without choices the batch goes as it always did.
-    /// </para></summary>
+    /// <summary>Routes several items as one batch — one plan import whose entries share a new plan tag
+    /// (.devbook/domain/inbox/requirements.md#route-a-batch-to-tasks); Tasks is asked once, for one document. Items
+    /// refused first are named; when Tasks refuses the document each is named with <c>inbox.batch.refused</c>, and an
+    /// item whose entries were made but not saved as routed with <c>inbox.batch.save_failed</c>.
+    /// The tag comes from <paramref name="planTitle"/>, else the list's name (<c>+reading-1a2b3c4d</c>), else
+    /// <c>+inbox-batch-…</c>; the list is left as it is. Fails whole only when <paramref name="listId"/> names no list.
+    /// <paramref name="choices"/> are the "Before you route" panel's (<see cref="ProposeBatchAsync"/>); a loop among the
+    /// dependencies fails the batch with <c>inbox.batch.dependency_loop</c> before Tasks is asked.</summary>
     Task<Result<InboxBatchRoutedDto>> RouteToBacklogAsync(
         IReadOnlyList<Guid> ids,
         Guid? listId = null,

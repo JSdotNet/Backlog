@@ -14,16 +14,13 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Notifications;
 
 /// <summary>
-/// The notification replica, in Cosmos DB (local ADR 0039): notifications in the
+/// The notification replica, in Cosmos DB (local ADR 0039 §3): notifications in the
 /// <c>notifications</c> container and the replies to them in <c>notificationReplies</c>, both
 /// partitioned on <c>/ownerId</c>.
 /// <para>
-/// The notification side is <see cref="Annotations.CosmosAnnotationReplica"/>'s arrangement,
-/// kept as a copy: whole documents in and out, read-compare-write against the etag, the
-/// stream change feed's 304 as the only drained signal. One rule is its own: a notification
-/// already held is written again only by a push naming the same owner instance, and the device
-/// that pushed it last speaks for that instance. The reply side is a mailbox — point writes, a
-/// query for the replies addressed to one instance, and deletes.
+/// The notification side is <see cref="Annotations.CosmosAnnotationReplica"/>'s arrangement, kept
+/// as a copy, plus the one-writer rule (local ADR 0039 §1): a held notification is written again
+/// only by a push naming its owner instance. The reply side is a mailbox (local ADR 0039 §2).
 /// </para>
 /// </summary>
 internal sealed partial class CosmosNotificationReplica :INotificationReplica

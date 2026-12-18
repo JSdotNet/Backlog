@@ -5,19 +5,12 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;
 
 /// <summary>
-/// Brings back every deleted task a connected target brought in — the settings
-/// page's "Restore deleted tasks", behind a confirmation the person has given.
-/// <para>
-/// Every one, however it went: deleted with its source, which the sync would bring
-/// back by itself only while the item is still among what it fetches, and deleted
-/// on its own, which the sync never brings back — the confirmation says so. Each is
-/// restored through <see cref="DomainModels.TaskItem.Restore"/>, so the live copy is
-/// the later version on every device, and loses
-/// <see cref="LinkedTaskFlags.DeletedWithSource"/>, which has nothing left to say.
-/// Nothing is fetched or written back: the next sync refreshes the tasks from the
-/// source, and archives one whose item has gone by its usual rule.
-/// </para>
+/// Brings back every deleted task a connected target brought in, however it was deleted,
+/// through <see cref="DomainModels.TaskItem.Restore"/>, dropping
+/// <see cref="LinkedTaskFlags.DeletedWithSource"/>. Nothing is fetched or written back; the
+/// next sync refreshes the tasks from the source.
 /// </summary>
+/// <remarks>Term: .devbook/domain/work/domain.md#linked-task</remarks>
 public sealed record RestoreDeletedLinkedTasksCommand(string ConnectorId, string Target)
 {
     public const string NotConnectedCode = "linked_tasks.target_not_connected";

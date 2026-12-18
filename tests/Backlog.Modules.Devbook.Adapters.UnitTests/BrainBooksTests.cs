@@ -4,8 +4,7 @@ using Backlog.Modules.Brain.Abstractions;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// A <c>book</c> note as the Books shelf reads and edits it (local ADR 0076 §6,
-/// <c>.devbook/domain/brain/features.md#books</c>): its fields come from its top
+/// A <c>book</c> note as the Books shelf reads and edits it (<c>.devbook/domain/brain/features.md#books</c>): its fields come from its top
 /// <c>meta</c> block, its note is its body, and every edit lands in one of the two,
 /// leaving every other line as it was read. Edited notes are read back through the
 /// devbook's own parse, because "the block still parses" is a claim about it.

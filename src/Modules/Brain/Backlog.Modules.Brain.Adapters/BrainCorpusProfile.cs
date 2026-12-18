@@ -46,8 +46,8 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
 
     /// <summary>The tag, and with it the profile's version: changing it rebuilds
     /// every Brain database once, so a field the profile starts storing reaches
-    /// notes nobody touched. <c>-2</c> added <c>life</c> (local ADR 0076 §1);
-    /// <c>-3</c> gave a lens folder's notes its life whatever its name (§2).</summary>
+    /// notes nobody touched. <c>-2</c> added <c>life</c> (<c>.devbook/domain/brain/features.md#life-lens</c>);
+    /// <c>-3</c> gave a lens folder's notes its life whatever its name.</summary>
     public override string? FingerprintTag => "brain-3";
 
     private readonly Lock _lensGate = new();
@@ -81,18 +81,10 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     /// before any file under it does.</summary>
     public override IEnumerable<string> ExtraInputs(string root) => [BrainConventions.FileName];
 
-    /// <summary>
-    /// A note's <c>para</c> — its folder unless the block names one, and then the
-    /// block's, so a block naming an empty one gets none rather than the folder; a
-    /// heading carries one only when its block says so — and the <c>repos</c> and
-    /// <c>tasks</c> it names — and, on a file, the <c>review</c> date its top block
-    /// names (local ADR 0054 §6), kept as written: whether it reads as a date is
-    /// <see cref="BrainReviewDateReader"/>'s question, which reports one that does
-    /// not as a warning, so the build never refuses it — and, on a file, its
-    /// <c>life</c> (<see cref="BrainLife.Of(string, string, IReadOnlyList{BrainLensFolder})"/>),
-    /// resolved from the field, the lens folder the Brain's <c>CONVENTIONS.md</c>
-    /// lists or the folders, when any gives one.
-    /// </summary>
+    /// <summary>A note's <c>para</c> (its folder unless the block names one, an empty one giving none), the <c>repos</c> and <c>tasks</c> it names,
+    /// and on a file its <c>review</c> date, as written, and its <c>life</c> (<see cref="BrainLife.Of(string, string, IReadOnlyList{BrainLensFolder})"/>).</summary>
+    /// <remarks>Rules: .devbook/domain/brain/domain.invariants.md#knowledge-note. The review date is not checked here, so the build never refuses one:
+    /// <see cref="BrainReviewDateReader"/> warns on one that is no date.</remarks>
     public override void ApplyNodeFields(IDevbookNodeFields node, string? folder)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -112,7 +104,7 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
             node.AddAttribute(BrainReviewDate.Field, [review]);
         }
 
-        // A file's life, its field else its folders (local ADR 0076 §1), stored
+        // A file's life, its field else its folders (.devbook/domain/brain/features.md#life-lens), stored
         // resolved so the lens asks the database one question per note.
         if (node.IsFile && BrainLife.Of(node.Scalar(BrainLife.Field), node.Path, LensOf(node.Root)) is { } life)
         {

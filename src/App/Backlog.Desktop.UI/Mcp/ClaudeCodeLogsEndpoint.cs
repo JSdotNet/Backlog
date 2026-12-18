@@ -8,17 +8,8 @@ namespace Backlog.Desktop.UI.Mcp;
 /// The OTLP/HTTP logs endpoint beside the MCP one (local ADR 0024): where Claude Code's
 /// OpenTelemetry exporter posts its events, of which the <c>claude_code.api_request</c>
 /// ones are kept in the app's local database through <see cref="IClaudeApiRequestStore"/>.
-/// <para>
-/// On the MCP listener and behind exactly its guard — loopback only, the <c>Origin</c>
-/// check and, in the desktop head, the bearer token — for the reason
-/// <see cref="BacklogTelemetryEndpoint"/> gives: a local session reporting on itself
-/// to the application that serves its tools is one trust boundary, and a second port
-/// would be a second thing to register for no second question answered.
-/// </para>
-/// <para>
-/// Here rather than in either head because both heads map it, and the handling is the
-/// part worth testing; each head maps the route and writes the <see cref="Reply"/>.
-/// </para>
+/// Behind <c>/mcp</c>'s guard, as <see cref="BacklogTelemetryEndpoint"/> is; each head maps the
+/// route and writes the <see cref="Reply"/>.
 /// </summary>
 public static class ClaudeCodeLogsEndpoint
 {
@@ -55,19 +46,12 @@ public static class ClaudeCodeLogsEndpoint
     }
 
     /// <summary>
-    /// Reads one export request and stores the api_request events in it.
-    /// <list type="bullet">
-    /// <item>200 with an empty response when it was read, whether or not anything in
-    /// it was kept — dropping the other events is this endpoint's job, not a
-    /// failure.</item>
-    /// <item>415 for an encoding that is neither OTLP/JSON nor OTLP/protobuf.</item>
-    /// <item>400 for a body that does not read in the encoding it claimed.</item>
-    /// <item>413 for one over <see cref="MaxBodyBytes"/>.</item>
-    /// <item>503 with a <c>Retry-After</c> when the database could not take the batch:
-    /// OTLP/HTTP retries a 503 and not a 500, and storing is idempotent by
-    /// <c>request_id</c>, so the retry is safe and the batch is not lost.</item>
-    /// </list>
+    /// Reads one export request and stores the api_request events in it. Answers 200 with an
+    /// empty response once read, kept or not; 415 for an encoding neither OTLP/JSON nor
+    /// OTLP/protobuf; 400 for a body unreadable in its claimed encoding; 413 over
+    /// <see cref="MaxBodyBytes"/>; 503 with <c>Retry-After</c> when the database refused the batch.
     /// </summary>
+    /// <remarks>503, not 500, because OTLP/HTTP retries only the former; storing is idempotent (local ADR 0024 §4).</remarks>
     public static async Task<Reply> AcceptAsync(
         Stream body,
         long? contentLength,
