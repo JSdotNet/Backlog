@@ -87,7 +87,7 @@ public enum C4CodeRole
     /// <c>Entity&lt;T&gt;</c>.</summary>
     Entity,
 
-    /// <summary>A value object: <c>IValueObject</c> or <c>ValueObject</c>, or a record with a
+    /// <summary>A value object: a record or record struct with no marker, read as one by its
     /// static <c>Create</c> that returns <c>Result&lt;T&gt;</c> (local ADR 0079 §11).</summary>
     ValueObject
 }

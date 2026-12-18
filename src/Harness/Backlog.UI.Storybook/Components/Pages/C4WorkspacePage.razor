@@ -688,8 +688,9 @@ That behaviour is the whole safeguard. This reader is a second implementation of
         <C4CodeView Level="@level" />
 
         // The reader marks each type's part from its base list: IAggregateRoot or
-        // AggregateRoot<T> a root, IEntity or Entity<T> an entity, IValueObject a
-        // value object. A field, a property or a positional parameter is a Holds use.
+        // AggregateRoot<T> a root, IEntity or Entity<T> an entity. A value object has
+        // no marker: a record or record struct with a static Create : Result<Self> is one.
+        // A field, a property or a positional parameter is a Holds use.
         new C4CodeType(id, name, kind, stereotype, files, publicMembers, allMembers)
         {
             Namespace = "Shop.Orders",
@@ -775,11 +776,11 @@ That behaviour is the whole safeguard. This reader is a second implementation of
             ShopType("Shop.Customers.Customer", "sealed class", "«sealed class» : IAggregateRoot", C4CodeRole.Root,
                 ["+ Name : string", "+ Address : Address", "+ Credit : Money"],
                 ["- _orders : int"]),
-            ShopType("Shop.Customers.Address", "sealed record", "«sealed record» : IValueObject", C4CodeRole.ValueObject,
+            ShopType("Shop.Customers.Address", "sealed record", "«sealed record»", C4CodeRole.ValueObject,
                 ["+ Street : string", "+ City : string"]),
-            ShopType("Shop.Kernel.Money", "readonly record struct", "«readonly record struct» : IValueObject", C4CodeRole.ValueObject,
+            ShopType("Shop.Kernel.Money", "readonly record struct", "«readonly record struct»", C4CodeRole.ValueObject,
                 ["+ Amount : decimal", "+ Currency : string"]),
-            ShopType("Shop.Kernel.Coupon", "sealed record", "«sealed record» : IValueObject", C4CodeRole.ValueObject,
+            ShopType("Shop.Kernel.Coupon", "sealed record", "«sealed record»", C4CodeRole.ValueObject,
                 ["+ Code : string", "+ Discount : decimal"]),
             ShopType("Shop.Application.OrderService", "sealed class", "«sealed class»", C4CodeRole.None,
                 ["+ PlaceAsync(OrderId id, CancellationToken ct) : Task"],
