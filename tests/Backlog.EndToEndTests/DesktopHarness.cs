@@ -212,9 +212,9 @@ internal sealed partial class DesktopHarness
     }
 
     /// <summary>Picks the All status. The List draws the plans bar, whose status
-    /// tabs are <c>flat-status-tab</c> (local ADR 0072 §1); only the Board's chip
-    /// bar still draws <c>#status-filter-all</c>, so the first of the two present
-    /// is the one in force.</summary>
+    /// tabs are <c>flat-status-tab</c> (local ADR 0072 §1); the Board's chip bar
+    /// draws <c>#status-filter-all</c>. Only one bar is drawn at a time, so the
+    /// first of the two present is the one in force.</summary>
     private Task ShowEveryStatusAsync()
     {
         var all = Page.Locator("[data-testid='flat-status-tab'][data-status=''], #status-filter-all").First;
