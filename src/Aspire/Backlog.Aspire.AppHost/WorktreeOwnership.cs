@@ -7,17 +7,25 @@ namespace Backlog.Aspire.AppHost;
 ///
 /// <para>The herdr orchestrator starts each session in a worktree of its own and hands it that
 /// worktree's path as <c>BACKLOG_WORKTREE</c> (local ADR 0080 §1). Once the session's pull
-/// request merged or closed and its tab ended, the orchestrator's Clean Up removes the Docker
-/// resources labelled <c>backlog.worktree=&lt;path&gt;</c> with that path, and nothing else — so
-/// an <c>aspire start --isolated</c> run in such a worktree labels its containers here. Outside
-/// an orchestrator session the variable is unset and no label is added.</para>
+/// request merged or closed and its tab ended, the project manager's release (local ADR 0080 §2
+/// item 9) removes the containers labelled <c>backlog.worktree=&lt;path&gt;</c> with that path,
+/// together with their anonymous volumes (<c>docker rm -v</c>) and the worktree's Aspire network
+/// once no container uses it, and nothing else — so an <c>aspire start --isolated</c> run in such
+/// a worktree labels its containers here. Only containers carry the label: Aspire gives its
+/// persistent network no label, and the emulators use anonymous volumes only, so both are
+/// removed by ownership rather than by label. Outside an orchestrator session the variable is
+/// unset and no label is added.</para>
+///
+/// <para><c>WorktreeLabelTests</c> (<c>tests/Backlog.Aspire.EndToEndTests</c>) proves the label
+/// closed-box: it starts the app model with the variable set and reads the label back off the
+/// containers with the Docker CLI.</para>
 /// </summary>
 internal static class WorktreeOwnership
 {
     /// <summary>The environment variable the orchestrator sets to the session's worktree.</summary>
     public const string EnvironmentVariable = "BACKLOG_WORKTREE";
 
-    /// <summary>The Docker label Clean Up selects a worktree's resources by.</summary>
+    /// <summary>The Docker label the project manager's release selects a worktree's containers by.</summary>
     public const string Label = "backlog.worktree";
 
     /// <summary>The <c>docker run</c> arguments that label a container with the worktree, or none

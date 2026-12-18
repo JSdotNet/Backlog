@@ -90,6 +90,19 @@ public sealed class GateAdapterTests
         PullRequestCheckState checks, PullRequestReviewDecision decision, int approvals, bool approvingReview, bool cleared) =>
         Assert.Equal(cleared, BacklogGateFacts.Checks(2271, checks, decision, approvals, approvingReview).Cleared);
 
+    /// <summary>Checks still running have not answered: the reading holds, as pending, so a project
+    /// manager's approval is told to try again rather than that a check failed.</summary>
+    [Theory]
+    [InlineData(PullRequestCheckState.Pending, true)]
+    [InlineData(PullRequestCheckState.Failing, false)]
+    [InlineData(PullRequestCheckState.None, false)]
+    public void Pull_request_checks_still_running_hold_as_pending(PullRequestCheckState checks, bool pending)
+    {
+        var reading = BacklogGateFacts.Checks(2271, checks, PullRequestReviewDecision.None, 0, approvingReview: false);
+
+        Assert.Equal((false, pending), (reading.Cleared, reading.Pending));
+    }
+
     [Fact]
     public void A_waiting_questions_reply_maps_onto_approve_decline_or_revise()
     {

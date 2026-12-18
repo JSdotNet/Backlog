@@ -30,7 +30,7 @@ public sealed class AgentLimitToolsTests
     {
         _store = new InMemoryAgentLimitStore(_clock);
         _queue = new InMemorySessionRequestStore(_clock);
-        _reader = new AgentLimitsReader(_store, new FakeDeliveryRunSource(new DeliveryRunCatalog(_runs, [])), _queue, new StubSessionSource(), _clock);
+        _reader = new AgentLimitsReader(_store, new FakeDeliveryRunSource(new DeliveryRunCatalog(_runs, [])), _queue, new StubSessionSource(), clock: _clock);
     }
 
     private AgentLimitTools Tools() => new(_store, _reader);

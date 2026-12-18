@@ -33,6 +33,9 @@
     <PackageVersion Include="Aspire.Hosting.DevTunnels" Version="17.0.1" />
     <!-- AddDotnetProject: registers a project resource by path (Aspire 17, org ADR 0002). -->
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <!-- DistributedApplicationTestingBuilder: a closed-box test starts the AppHost's app model
+         with it (https://aspire.dev/testing/overview/); it moves with Aspire.Hosting.AppHost. -->
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
     <!--
       The sync service's Azure sign-in: its managed identity, deployed, reads
       the signing key and the named secrets from Key Vault (local ADR 0058).

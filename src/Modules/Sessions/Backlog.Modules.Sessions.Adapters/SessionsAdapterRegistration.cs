@@ -115,6 +115,7 @@ public static class SessionsAdapterRegistration
                     sp.GetService<IDeliveryRunSource>(),
                     sp.GetService<ISessionRequestStore>(),
                     sp.GetRequiredService<IAgentSessionSource>(),
+                    sp.GetService<IAgentSessionRecordStore>(),
                     sp.GetService<TimeProvider>(),
                     sp.GetService<ILogger<AgentLimitsReader>>())
                 : new NoAgentLimits(sp.GetService<TimeProvider>()));

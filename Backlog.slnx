@@ -144,6 +144,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Backlog.ArchitectureTests/Backlog.ArchitectureTests.csproj" />
+    <Project Path="tests/Backlog.Aspire.EndToEndTests/Backlog.Aspire.EndToEndTests.csproj" />
     <Project Path="tests/Backlog.Aspire.ServiceDefaults.UnitTests/Backlog.Aspire.ServiceDefaults.UnitTests.csproj" />
     <Project Path="tests/Backlog.Desktop.UI.UnitTests/Backlog.Desktop.UI.UnitTests.csproj" />
     <Project Path="tests/Backlog.EndToEndTests/Backlog.EndToEndTests.csproj" />

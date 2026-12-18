@@ -1,7 +1,8 @@
 <!-- Browser end-to-end tests against the Aspire-hosted harnesses. Their global
      setup (E2EAppHost) starts the AppHost with an isolated, detached `aspire start`
-     and drives it through the Aspire CLI rather than referencing it: no test
-     project may reference the AppHost (see AspireAppModelTests). Every test skips
+     and drives it through the Aspire CLI rather than referencing it, so its setup is the
+     one a person runs; Backlog.Aspire.EndToEndTests starts the AppHost through
+     Aspire.Hosting.Testing instead (.agents/rules/testing.md). Every test skips
      unless BACKLOG_E2E=1, and the setup then starts nothing, so the solution-wide
      `dotnet test` and CI build this project and run nothing.
      README.md beside this file says how to run them. -->

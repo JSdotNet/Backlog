@@ -6,10 +6,10 @@ namespace Backlog.Modules.Sessions;
 
 /// <summary>
 /// Reads Backlog's limits from this app's stores: the settings the person set, the delivery
-/// runs' recorded usage, and the dispatched session requests with their sessions.
-/// Settings are read on every call, so a kill switch holds at once; the rest is kept for
+/// runs' recorded usage, and the dispatched session requests with their sessions and session
+/// records. Settings are read on every call, so a kill switch holds at once; the rest is kept for
 /// <see cref="InputsFor"/>. Runs, requests or sessions that cannot be read count as none, which
-/// holds nothing back.
+/// holds nothing back; without the session records a usage-limit stop counts as a failure.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#agent-limits</remarks>
 internal sealed partial class AgentLimitsReader(
@@ -17,6 +17,7 @@ internal sealed partial class AgentLimitsReader(
     IDeliveryRunSource? runs,
     ISessionRequestStore? requests,
     IAgentSessionSource? sessions,
+    IAgentSessionRecordStore? records = null,
     TimeProvider? clock = null,
     ILogger? logger = null) : IAgentLimitsReader
 {
@@ -32,12 +33,12 @@ internal sealed partial class AgentLimitsReader(
     {
         var set = await settings.GetAsync(cancellationToken).ConfigureAwait(false);
         var now = _clock.GetUtcNow();
-        var inputs = await InputsAsync(now, cancellationToken).ConfigureAwait(false);
+        var inputs = await InputsAsync(now, set.ResumedAt, cancellationToken).ConfigureAwait(false);
 
-        return AgentLimits.Read(set, inputs.Runs, inputs.Requests, inputs.Sessions, now);
+        return AgentLimits.Read(set, inputs.Runs, inputs.Requests, inputs.Sessions, now, inputs.Activity);
     }
 
-    private async Task<Inputs> InputsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<Inputs> InputsAsync(DateTimeOffset now, IReadOnlyDictionary<string, DateTimeOffset> resumedAt, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -45,11 +46,14 @@ internal sealed partial class AgentLimitsReader(
         {
             if (_inputs is { } kept && now - kept.ReadAt < InputsFor && now >= kept.ReadAt) return kept;
 
+            var dispatched = await RequestsAsync(cancellationToken).ConfigureAwait(false);
+            var known = await SessionsAsync(cancellationToken).ConfigureAwait(false);
             var read = new Inputs(
                 now,
                 await RunsAsync(cancellationToken).ConfigureAwait(false),
-                await RequestsAsync(cancellationToken).ConfigureAwait(false),
-                await SessionsAsync(cancellationToken).ConfigureAwait(false));
+                dispatched,
+                known,
+                await ActivityAsync(AgentLimits.CountedTowardThePause(dispatched, resumedAt), known, cancellationToken).ConfigureAwait(false));
 
             _inputs = read;
 
@@ -106,11 +110,42 @@ internal sealed partial class AgentLimitsReader(
         }
     }
 
+    /// <summary>
+    /// The folded activity of the sessions the failure pause counts: those of the requests
+    /// dispatched since their repository was last resumed, found by session id. Never by when
+    /// their record was last written — a Linked request's session was started before it, so its
+    /// record may have been written before the request was made. The kept inputs live for
+    /// <see cref="InputsFor"/>; a Resume inside it only narrows what counts.
+    /// </summary>
+    private async Task<IReadOnlyList<AgentSessionActivity>> ActivityAsync(
+        IEnumerable<SessionRequest> counted,
+        IReadOnlyList<AgentSession> known,
+        CancellationToken cancellationToken)
+    {
+        if (records is null) return [];
+
+        var ids = counted.SelectMany(request => AgentLimits.SessionIdsOf(request, known)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (ids.Count == 0) return [];
+
+        try
+        {
+            var found = await Task.Run(() => records.OfSessions(ids), cancellationToken).ConfigureAwait(false);
+
+            return [.. found.Select(record => record.Activity).OfType<AgentSessionActivity>()];
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            RecordsUnreadable(_logger, exception);
+            return [];
+        }
+    }
+
     private sealed record Inputs(
         DateTimeOffset ReadAt,
         IReadOnlyList<DeliveryRun> Runs,
         IReadOnlyList<SessionRequest> Requests,
-        IReadOnlyList<AgentSession> Sessions);
+        IReadOnlyList<AgentSession> Sessions,
+        IReadOnlyList<AgentSessionActivity> Activity);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The delivery runs could not be read; today's spend reads unavailable and no repository pauses.")]
     private static partial void RunsUnreadable(ILogger logger, Exception exception);
@@ -120,6 +155,9 @@ internal sealed partial class AgentLimitsReader(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The sessions could not be read; a session that ended without finishing its run counts no failure.")]
     private static partial void SessionsUnreadable(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The session records could not be read; a session stopped on a usage limit counts as a failure.")]
+    private static partial void RecordsUnreadable(ILogger logger, Exception exception);
 }
 
 /// <summary>The limits of a host that keeps no settings for them: nothing set, nothing spent,

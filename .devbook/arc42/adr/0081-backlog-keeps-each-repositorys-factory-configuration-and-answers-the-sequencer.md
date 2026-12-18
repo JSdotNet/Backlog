@@ -1,7 +1,7 @@
 # ADR 0081: Backlog keeps each repository's factory configuration and answers the delivery sequencer
 
 ```meta
-date: 2026-12-16
+date: 2026-12-17
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
 c4: [backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
@@ -264,7 +264,8 @@ and `approval` for a step of that work only when every check of local ADR 0080 �
 and sends the gate to the person otherwise. It answers in a fresh context that never saw
 the build, on the provider and model the person configures as the record's reviewer. The
 run records the answer `by: stand-in`, naming the project manager, as delegated under the
-person's queueing.
+person's queueing. A project manager's `decide_gate` names the provider and model that judged
+the gate, its own session's when it names none, and the run records them with the decision.
 
 ### 6. A session may start without a click in two cases
 
@@ -426,6 +427,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-17 | §5: a project manager's gate decision names the provider and model that judged it, its own session's by default, and the run records them. | Local ADR 0080 §3 has the approval judged on a configured provider and model, and nothing recorded which one judged it. Plan `orchestrator-pm-roles`'s final check. |
 | 2026-12-16 | Status: the amendment of §1 to §5 and §7 is built, in PR #2617. The versioned store and the configuration's replication are retired. The embedded contract is delivery 1.46.0's, whose rules are 1.45.0's. §8 stays not built. No decision changed. | PR #2617 merged, and the Status still called the amendment unbuilt. |
 | 2026-12-16 | §1 rewritten and retitled: the repository commits `.devbook/factory.json`; Backlog reads it from the clone or the default branch on GitHub, checks it, and proposes edits as pull requests; a refused edit stays a local draft; the store is a cache and draft holder, and git history replaces versions and Revert. The configuration's replication retires and the autonomy record keeps its own. The file holds limits, switches, reviewer and `autoMerge`; the record keeps the level and the protected paths; a committed level is refused. A one-time export opens a pull request per stored configuration. §2 maps the file and its pending pull request, and with the flag off the runner walks the file. §3 splits the record. §4 narrows `get_configuration` and `start_run` to the commit, and §5 adds the `pause` gate. §7 reads `autoMerge` from the file. Consequences and Rejected follow. Decided, not built. | Devbook's sequencer decision, amended in JSdotNet/devbook#489, commits the configuration in the repository; its contract ships in JSdotNet/devbook#490 (delivery 1.45.0). |
 | 2026-12-16 | Proposed, §8 added: a herdr session binds `backlog-herdr:sequencer`, which forwards the six operations to Backlog's tools under the Backlog delivery grant while the repository's project manager has ticked within 40 minutes, with Backlog holding each gate for one tick (local ADR 0080 §3), and answers `{ unavailable: true, reason }` otherwise, so the runner walks `.devbook/factory.json`; it writes and decides nothing. The Context reads delivery 1.46.0's binding shapes in place of the retired `delivery-backlog` proxy, and the tracker's move to `{ "provider": "mcp", "server": "backlog" }`. Devbook's decision now commits the configuration as `.devbook/factory.json`, where §1 and §2 keep it in the Factory's store: left open for a later decision. | Delivery 1.46.0 names no sequencer provider, and herdr has no request-and-answer transport into a session, so a herdr run reaches its project manager through Backlog. |

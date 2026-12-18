@@ -41,7 +41,12 @@ public enum DispatchedSessionOutcome
     Failed,
 
     /// <summary>Its run was cancelled: counts neither way.</summary>
-    Cancelled
+    Cancelled,
+
+    /// <summary>It stopped on a usage limit — the last thing its transcript records is a
+    /// refusal for one — and waits for the limit to reset to be resumed: counts neither way
+    /// and does not reset the count.</summary>
+    StoppedOnALimit
 }
 
 /// <summary>A repository the failure pause holds (local ADR 0080 §5).</summary>
@@ -240,14 +245,20 @@ public static class AgentLimits
     /// <summary>
     /// What came of the session a dispatcher reported for <paramref name="request"/>, on
     /// <see cref="DispatchedSessionOutcome"/>'s terms: the latest run that session drove
-    /// decides; with none finished, an ended session failed and a live or unknown one is
-    /// undecided.
+    /// decides; with none finished, an ended session failed unless it stopped on a usage limit,
+    /// and a live or unknown one is undecided.
     /// </summary>
     /// <param name="request">A Started or Linked request with its session id.</param>
     /// <param name="runs">Every run.</param>
     /// <param name="sessions">Every session; a desktop session matches on its desktop id, the
     /// id its dispatcher reports, a herdr agent on its transcript id.</param>
-    public static DispatchedSessionOutcome OutcomeOf(SessionRequest request, IReadOnlyList<DeliveryRun> runs, IReadOnlyList<AgentSession> sessions)
+    /// <param name="activity">What the sessions' transcripts were folded into, matched on the
+    /// transcript id; where it is absent no session reads as stopped on a usage limit.</param>
+    public static DispatchedSessionOutcome OutcomeOf(
+        SessionRequest request,
+        IReadOnlyList<DeliveryRun> runs,
+        IReadOnlyList<AgentSession> sessions,
+        IReadOnlyList<AgentSessionActivity>? activity = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(runs);
@@ -255,13 +266,8 @@ public static class AgentLimits
 
         if (string.IsNullOrWhiteSpace(request.SessionId)) return DispatchedSessionOutcome.Undecided;
 
-        var reported = request.SessionId.Trim();
-        var session = sessions.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, reported, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(candidate.DesktopSessionId, reported, StringComparison.OrdinalIgnoreCase));
-        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { reported };
-
-        if (session is not null) ids.Add(session.Id);
+        var session = SessionOf(request.SessionId.Trim(), sessions);
+        var ids = SessionIdsOf(request, sessions);
 
         var latest = runs
             .Where(run => run.SessionIds.Any(ids.Contains))
@@ -278,43 +284,104 @@ public static class AgentLimits
                 return DispatchedSessionOutcome.Cancelled;
         }
 
-        return session?.State == AgentSessionState.Finished
-            ? DispatchedSessionOutcome.Failed
-            : DispatchedSessionOutcome.Undecided;
+        if (session?.State != AgentSessionState.Finished) return DispatchedSessionOutcome.Undecided;
+
+        // A session refused for a usage limit has not failed its work: ADR 0080 §1 resumes it
+        // once the limit resets, so it waits rather than ends.
+        return activity?.Any(folded => ids.Contains(folded.Id) && StoppedOnAUsageLimit(folded)) == true
+            ? DispatchedSessionOutcome.StoppedOnALimit
+            : DispatchedSessionOutcome.Failed;
+    }
+
+    /// <summary>
+    /// The ids <paramref name="request"/>'s session goes by: the id its dispatcher reported and,
+    /// where the session list knows it by its desktop id, its transcript id — the id its runs and
+    /// its folded activity are matched on. Empty for a request with no session.
+    /// </summary>
+    public static IReadOnlySet<string> SessionIdsOf(SessionRequest request, IReadOnlyList<AgentSession> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(sessions);
+
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(request.SessionId)) return ids;
+
+        var reported = request.SessionId.Trim();
+        ids.Add(reported);
+        if (SessionOf(reported, sessions) is { } session) ids.Add(session.Id);
+
+        return ids;
+    }
+
+    private static AgentSession? SessionOf(string reported, IReadOnlyList<AgentSession> sessions) =>
+        sessions.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, reported, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(candidate.DesktopSessionId, reported, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The requests the failure pause counts (local ADR 0080 §5): dispatched — Started or
+    /// Linked, with a session — after the person last resumed their repository.
+    /// </summary>
+    public static IEnumerable<SessionRequest> CountedTowardThePause(
+        IEnumerable<SessionRequest> requests,
+        IReadOnlyDictionary<string, DateTimeOffset> resumedAt)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        ArgumentNullException.ThrowIfNull(resumedAt);
+
+        return requests
+            .Where(request => request.State is SessionRequestState.Started or SessionRequestState.Linked)
+            .Where(request => !string.IsNullOrWhiteSpace(request.SessionId))
+            .Where(request => ResumedAtOf(resumedAt, request.Repository.Trim()) is not { } resumed || request.CreatedAt > resumed);
+    }
+
+    /// <summary>
+    /// Whether the last thing <paramref name="activity"/> records is a refusal for a usage
+    /// limit: it holds one, and no run started and no human turn came after the latest. A
+    /// session resumed after its refusal and then ended is judged by what came after.
+    /// </summary>
+    public static bool StoppedOnAUsageLimit(AgentSessionActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+
+        if (activity.LimitHits.Count == 0) return false;
+
+        var refusedAt = activity.LimitHits.Max(hit => hit.At);
+
+        return activity.Runs.All(run => run.StartedAt <= refusedAt)
+            && activity.HumanTurns.All(turn => turn <= refusedAt);
     }
 
     /// <summary>
     /// The repositories the failure pause holds (local ADR 0080 §5): per repository, the
     /// dispatched requests — Started or Linked, with a session — requested after the person
     /// last resumed it, oldest first; the failures since the last one that landed, an
-    /// undecided or cancelled one passed over; paused at <see cref="FailuresToPause"/>.
+    /// undecided, cancelled or usage-limit-stopped one passed over; paused at
+    /// <see cref="FailuresToPause"/>.
     /// </summary>
     public static IReadOnlyList<PausedRepository> PausedRepositories(
         IEnumerable<SessionRequest> requests,
         IReadOnlyList<DeliveryRun> runs,
         IReadOnlyList<AgentSession> sessions,
-        IReadOnlyDictionary<string, DateTimeOffset> resumedAt)
+        IReadOnlyDictionary<string, DateTimeOffset> resumedAt,
+        IReadOnlyList<AgentSessionActivity>? activity = null)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(resumedAt);
 
         var paused = new List<PausedRepository>();
 
-        foreach (var repository in requests
-            .Where(request => request.State is SessionRequestState.Started or SessionRequestState.Linked)
-            .Where(request => !string.IsNullOrWhiteSpace(request.SessionId))
+        foreach (var repository in CountedTowardThePause(requests, resumedAt)
             .GroupBy(request => request.Repository.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            var resumed = ResumedAtOf(resumedAt, repository.Key);
             var failures = 0;
             DateTimeOffset? since = null;
 
             foreach (var request in repository
-                .Where(request => resumed is null || request.CreatedAt > resumed)
                 .OrderBy(request => request.CreatedAt)
                 .ThenBy(request => request.Id))
             {
-                switch (OutcomeOf(request, runs, sessions))
+                switch (OutcomeOf(request, runs, sessions, activity))
                 {
                     case DispatchedSessionOutcome.Landed:
                         failures = 0;
@@ -339,13 +406,15 @@ public static class AgentLimits
         return [.. paused.OrderBy(pause => pause.Repository, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>The reading over what the stores answered.</summary>
+    /// <summary>The reading over what the stores answered; <paramref name="activity"/> is what
+    /// the sessions' transcripts were folded into, for the usage-limit stops.</summary>
     public static AgentLimitsReading Read(
         AgentLimitSettings settings,
         IReadOnlyList<DeliveryRun> runs,
         IReadOnlyList<SessionRequest> requests,
         IReadOnlyList<AgentSession> sessions,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReadOnlyList<AgentSessionActivity>? activity = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(runs);
@@ -356,7 +425,7 @@ public static class AgentLimits
             settings,
             SpentOn(runs, day),
             SpentByEntry(runs),
-            PausedRepositories(requests, runs, sessions, settings.ResumedAt),
+            PausedRepositories(requests, runs, sessions, settings.ResumedAt, activity),
             day);
     }
 

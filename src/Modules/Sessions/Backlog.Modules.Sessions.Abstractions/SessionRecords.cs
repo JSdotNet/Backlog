@@ -32,6 +32,18 @@ public interface IAgentSessionRecordStore
     /// that can skip what was last written before the bound overrides it.</summary>
     IReadOnlyList<AgentSessionRecord> AmendedSince(DateTimeOffset from) => All();
 
+    /// <summary>The records of the sessions whose id is one of <paramref name="sessionIds"/>,
+    /// whenever they were last written, in no promised order. By default it filters
+    /// <see cref="All"/>; a store that can find a record by its session id overrides it.</summary>
+    IReadOnlyList<AgentSessionRecord> OfSessions(IReadOnlyCollection<string> sessionIds)
+    {
+        ArgumentNullException.ThrowIfNull(sessionIds);
+
+        var wanted = new HashSet<string>(sessionIds, StringComparer.OrdinalIgnoreCase);
+
+        return wanted.Count == 0 ? [] : [.. All().Where(record => wanted.Contains(record.Session.Id))];
+    }
+
     /// <summary>Amends each reading into the record it belongs to, or starts one.
     /// Never removes a record and never replaces one whole: see
     /// <see cref="AgentSessionRecords.Amend"/>. Answers how many records were started

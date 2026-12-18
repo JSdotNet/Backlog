@@ -32,6 +32,9 @@ public sealed class AgentSessionRecordStore(Func<string> root) : IAgentSessionRe
     /// "keep what the record held" — so this is bumped only for a change of meaning.</summary>
     private const int CurrentVersion = 1;
 
+    // Session ids compare ignoring case everywhere, so the lookup does too, on any file system.
+    private static readonly EnumerationOptions ByName = new() { MatchCasing = MatchCasing.CaseInsensitive };
+
     private readonly Func<string> _root = root ?? throw new ArgumentNullException(nameof(root));
     private readonly Lock _gate = new();
 
@@ -41,6 +44,39 @@ public sealed class AgentSessionRecordStore(Func<string> root) : IAgentSessionRe
     /// before <paramref name="from"/> holds nothing folded in after it: it is skipped
     /// unread, by its write time alone.</summary>
     public IReadOnlyList<AgentSessionRecord> AmendedSince(DateTimeOffset from) => ReadFiles(from.UtcDateTime);
+
+    /// <summary>A record's file is named for its session id (<see cref="PathFor"/>), so only the
+    /// files whose name starts with an asked id's readable part are read; the id each holds is
+    /// then checked, as a readable part may be shared or cut short.</summary>
+    public IReadOnlyList<AgentSessionRecord> OfSessions(IReadOnlyCollection<string> sessionIds)
+    {
+        ArgumentNullException.ThrowIfNull(sessionIds);
+
+        var wanted = new HashSet<string>(sessionIds.Where(id => !string.IsNullOrWhiteSpace(id)), StringComparer.OrdinalIgnoreCase);
+        var folder = _root();
+
+        if (wanted.Count == 0 || !Directory.Exists(folder)) return [];
+
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var id in wanted)
+        {
+            // Safe answers "<readable>-<digest>", or the digest alone where nothing is readable.
+            var safe = CachePaths.Safe(id);
+            var pattern = safe.Length > 9 && safe[^9] == '-' ? safe[..^9] + "-*.json" : "*.json";
+
+            foreach (var file in Directory.EnumerateFiles(folder, pattern, ByName)) files.Add(file);
+        }
+
+        var records = new List<AgentSessionRecord>();
+
+        foreach (var file in files)
+        {
+            if (Read(file) is { } record && wanted.Contains(record.Session.Id)) records.Add(record);
+        }
+
+        return records;
+    }
 
     private List<AgentSessionRecord> ReadFiles(DateTime? from)
     {
