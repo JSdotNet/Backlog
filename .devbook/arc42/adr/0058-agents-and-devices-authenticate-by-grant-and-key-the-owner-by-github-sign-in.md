@@ -1,8 +1,8 @@
 # ADR 0058: Agents and devices authenticate by grant and key, the owner by GitHub sign-in
 
 ```meta
-date: 2026-12-14
-related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/design/settings-pages.md"]
+date: 2026-12-19
+related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, github, claude]
 ```
@@ -255,6 +255,14 @@ grant is never made or changed again. Local ADR 0081 §4 adds `factory:sequence`
 delivery grant the same way: a grant still holding the preset, or the preset with those two
 scopes, gains it once.
 
+*Project manager grants built 2026-12-15 by plan `orchestrator-pm-roles` entry 2
+(`pm-grant-checkin`).* Each repository's project manager (local ADR 0080 §2) calls under a grant
+of its own, **Project manager · owner/name**. The app makes one on start for each registered
+repository and records it under `mcpServer.grants.projectManagers`. The grant names its
+repository in the grant store, and the listener reads the name there, never from the token. §4
+lists the tools it reaches. A repository registered later gets its grant on the next start, and
+a revoked one is never made again.
+
 The Dev PC `backlog` row carries `${BACKLOG_MCP_HEADERS_HELPER}`, not a token. When the
 row registers, the desktop app fills it with the installed headers helper and `--grant`
 with the delivery grant's id. That id is all the Tools pane reads of a grant. The rewrite
@@ -280,10 +288,10 @@ old name a grant, a token or a request still carries reads as its new one.
 | `devbook:write` | `resolve_annotation`, `devbook_post_note`, `devbook_resolve_note`, `devbook_set_state` to `draft` | coding agents |
 | `devbook:decide` | approve, accept, a decided or declined state | never an agent (§7) |
 | `runs:write` | the delivery surface tools, `link_*`, `list_run_usage` | delivery flows |
-| `factory:sequence` | `get_configuration`, `next_step`, `complete_step`, `wait_gate`, `decide_gate` (local ADR 0081 §4) | the Backlog delivery grant alone; never delegated, never on the Unauthenticated row |
+| `factory:sequence` | `get_configuration`, `next_step`, `complete_step`, `wait_gate`, `decide_gate` (local ADR 0081 §4) | the Backlog delivery grant alone; never delegated, never on the Unauthenticated row. A project manager's grant reaches `decide_gate` by its own list, below |
 | `notify:ask` | `notify`, `ask`, `get_answer`, `close`; a call with images also needs `runs:write` (ADR 0039 §8) | coding agents, the question hook |
 | `ui:open` | `open_window` and its link tokens | coding agents |
-| `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041); for the app's own Manager grant alone, also `list_needs_you`, `list_sessions`, `start_session`, and `answer_question` on a session's own question, for a project manager (ADR 0080 §2) | the Manager grant alone, never the delivery grant (§3) |
+| `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041); for the app's own Manager grant alone, also `list_needs_you`, `list_sessions`, `start_session`, and `answer_question` on a session's own question | the Manager grant alone, never the delivery grant (§3) |
 | `telemetry:write` | the OTLP logs route (ADR 0024) | the telemetry exporter |
 | `inbox:capture` | `capture_to_inbox` | personal assistants, the remote connector (§8) |
 | `agents:grant` | `list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent` | none (§5) |
@@ -310,6 +318,24 @@ and Backlog's repositories — and `devbook_post_note`, and nothing else, no rou
 not held by the `BACKLOG_MCP_TOKEN` escape hatch. A diff-line annotation route a later entry adds
 requires it too. Only the app gives the scope: the Agents card draws it locked, and an agent can
 neither ask for it nor be granted it.
+
+*Project manager tools built 2026-12-15 by plan `orchestrator-pm-roles` entries 2, 3 and 17.* A
+project manager's grant reaches a fixed list in place of its scopes, which are `work:read` and
+`devbook:read`. It holds no `start_session`: only the person queues work. A call is refused
+unless what it reaches is the grant's own repository's:
+
+| Tools | What must be the repository's own |
+| --- | --- |
+| `list_entries`, `list_knowledge_chapters`, `read_knowledge_chapter`, `list_needs_you`, `list_sessions`, `list_held_gates`, `record_digest`, `list_digest` | the `repository` named |
+| `find_item` | the entry, or the repository named |
+| `read_item`, `comment`, `transition` | the entry |
+| `get_plan_items` | every entry of the plan |
+| `answer_question` | the session that asked about itself |
+| `decide_gate` | the run |
+| `list_runs`, `get_run` | every run and session of the worktree |
+| `notify` | the name its title opens with, and any session it names |
+| `check_in` | the repository, as kind `project-manager` |
+| `list_goals` | nothing: goals are the person's, across repositories |
 
 **A pop-out link is minted under `ui:open`.** This amends ADR 0043 §7. The cookie a
 link buys now expires after 8 idle hours, and the app logs every link
@@ -462,8 +488,10 @@ declined, are human actions. This amends ADR 0044 §6:
 - Every other decision-group write over MCP, such as a note, is stamped
   **agent via MCP**, never with the person's author name.
 
-Answering an agent's question stays a person's action too: only the person answers,
-in the app (ADR 0041). A herdr mod's `answer_question` answers as this desktop, the person's own
+Answering an agent's question stays a person's action too: the person answers,
+in the app (ADR 0041). The one agent that may answer is a repository's project manager. Under its
+own grant it answers its repository's sessions and decides their gates inside work the person
+queued (ADR 0080 §3), never a devbook decision. A herdr mod's `answer_question` answers as this desktop, the person's own
 screen in another window, under the Herdr mods grant, which no person or agent path can give
 an agent (§4).
 
@@ -596,6 +624,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-19 | §3, §4 and §7: each repository's project manager has a grant of its own, bound to that repository, with a fixed tool list and no `start_session`. It may answer its sessions' questions and decide their gates. The `sessions:dispatch` row no longer names the project manager. | Local ADR 0080 §2 gives it that grant, built in plan `orchestrator-pm-roles` entries 2, 3 and 17, and this record still had it calling under the Manager grant. The plan's final check found the gap. |
 | 2026-12-14 | §4: reading a decision's or debt's workflow state, `devbook_get_state`, is on the Herdr mods grant's fixed list of reads. It stays `devbook:read` and reads only; setting a state is not on the list. | The herdr Devbook tab's ADR view draws a record's status track from its workflow state. PR #2466 added the tool to the grant without a row; plan `herdr-devbook-tab` entry 20 records it. |
 | 2026-12-08 | §4: `clear_notifications`, which settles the owner desktop's open notifications older than a cutoff on the person's request, is placed under `work:admin` as a bulk change, so §6's Windows Hello asks on every call. No scope is added. | An agent could not clean up older notifications for the person. Flow-code run `run-mxf3m052-z86q7l`. |
 | 2026-12-08 | §4: a read-only `list_repositories` tool answers each configured repository's owner/name, alias, local clone folder and whether it is archived, never a token or account. It is `work:read`, and on the Herdr mods grant's fixed list of reads. | The herdr IDE's New session view offers Backlog's repositories as its project select. Flow-code run `run-mxdzrfhv-7hqzcs`, PR #2347. |
