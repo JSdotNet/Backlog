@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/notifications/scenarios.md#answer-an-agents-question",
+  "signature": "f33ce1da",
+  "ranAt": "2026-12-19T09:32:38.749Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "An agent's question waits in the centre",
+      "anchor": "an-agents-question-waits-in-the-centre",
+      "outcome": "passed",
+      "durationMs": 525
+    },
+    {
+      "title": "An answer given in the centre stays in view",
+      "anchor": "an-answer-given-in-the-centre-stays-in-view",
+      "outcome": "passed",
+      "durationMs": 330
+    },
+    {
+      "title": "A reply from the phone settles the question",
+      "anchor": "a-reply-from-the-phone-settles-the-question",
+      "outcome": "passed",
+      "durationMs": 142094
+    },
+    {
+      "title": "A question the agent withdraws reads Closed",
+      "anchor": "a-question-the-agent-withdraws-reads-closed",
+      "outcome": "passed",
+      "durationMs": 239816
+    }
+  ],
+  "shots": {
+    "question-in-centre": {
+      "file": "question-in-centre.png",
+      "part": "an-agents-question-waits-in-the-centre",
+      "ranAt": "2026-12-19T09:32:38.749Z",
+      "signature": "f33ce1da"
+    },
+    "answered-in-centre": {
+      "file": "answered-in-centre.png",
+      "part": "an-answer-given-in-the-centre-stays-in-view",
+      "ranAt": "2026-12-19T09:32:38.749Z",
+      "signature": "f33ce1da"
+    },
+    "answered-from-phone": {
+      "file": "answered-from-phone.png",
+      "part": "a-reply-from-the-phone-settles-the-question",
+      "ranAt": "2026-12-19T09:32:38.749Z",
+      "signature": "f33ce1da"
+    },
+    "question-closed": {
+      "file": "question-closed.png",
+      "part": "a-question-the-agent-withdraws-reads-closed",
+      "ranAt": "2026-12-19T09:32:38.749Z",
+      "signature": "f33ce1da"
+    }
+  }
+}

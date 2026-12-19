@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence",
+  "signature": "de19f666",
+  "ranAt": "2026-12-19T09:31:06.524Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The scenarios page shows the published run",
+      "anchor": "the-scenarios-page-shows-the-published-run",
+      "outcome": "passed",
+      "durationMs": 3082
+    },
+    {
+      "title": "A screenshot names the evidence commit it came from",
+      "anchor": "a-screenshot-names-the-evidence-commit-it-came-from",
+      "outcome": "failed",
+      "durationMs": 60002,
+      "failureShot": "fail.a-screenshot-names-the-evidence-commit-it-came-from.png",
+      "failure": {
+        "step": 1,
+        "message": "Timeout 60000ms exceeded.\nCall log:\n  - waiting for Locator(\"#repository-devbook-pane\").GetByTestId(\"devbook-scenario-page\").Filter(new() { Has = Locator(\"[data-testid='devbook-scenario-part'][data-anchor='the-scenarios-page-shows-the-published-run']\") }).Locator(\"[data-testid='devbook-scenario-shot'][data-kind='shown']\").First"
+      }
+    },
+    {
+      "title": "A requirement shows how far its proof reached",
+      "anchor": "a-requirement-shows-how-far-its-proof-reached",
+      "outcome": "passed",
+      "durationMs": 7280
+    },
+    {
+      "title": "A finished run's screenshots outlive its worktree",
+      "anchor": "a-finished-runs-screenshots-outlive-its-worktree",
+      "outcome": "passed",
+      "durationMs": 4514
+    }
+  ],
+  "shots": {
+    "published-run": {
+      "file": "published-run.png",
+      "part": "the-scenarios-page-shows-the-published-run",
+      "ranAt": "2026-12-19T09:31:06.524Z",
+      "signature": "de19f666"
+    },
+    "proof-mark": {
+      "file": "proof-mark.png",
+      "part": "a-requirement-shows-how-far-its-proof-reached",
+      "ranAt": "2026-12-19T09:31:06.524Z",
+      "signature": "de19f666"
+    },
+    "verify-stage-evidence": {
+      "file": "verify-stage-evidence.png",
+      "part": "a-finished-runs-screenshots-outlive-its-worktree",
+      "ranAt": "2026-12-19T09:31:06.524Z",
+      "signature": "de19f666"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off",
+  "signature": "f268ea9c",
+  "ranAt": "2026-12-19T09:28:21.523Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The selected plan shows its work left",
+      "anchor": "the-selected-plan-shows-its-work-left",
+      "outcome": "passed",
+      "durationMs": 1822
+    },
+    {
+      "title": "A new entry joins the plan",
+      "anchor": "a-new-entry-joins-the-plan",
+      "outcome": "passed",
+      "durationMs": 560
+    },
+    {
+      "title": "The new entry gets its first step",
+      "anchor": "the-new-entry-gets-its-first-step",
+      "outcome": "passed",
+      "durationMs": 1300
+    },
+    {
+      "title": "Ticking an entry off finishes it",
+      "anchor": "ticking-an-entry-off-finishes-it",
+      "outcome": "passed",
+      "durationMs": 547
+    },
+    {
+      "title": "Unticking a done entry puts it back",
+      "anchor": "unticking-a-done-entry-puts-it-back",
+      "outcome": "passed",
+      "durationMs": 287
+    }
+  ],
+  "shots": {
+    "plan-selected": {
+      "file": "plan-selected.png",
+      "part": "the-selected-plan-shows-its-work-left",
+      "ranAt": "2026-12-19T09:28:21.523Z",
+      "signature": "f268ea9c"
+    },
+    "entry-joins-plan": {
+      "file": "entry-joins-plan.png",
+      "part": "a-new-entry-joins-the-plan",
+      "ranAt": "2026-12-19T09:28:21.523Z",
+      "signature": "f268ea9c"
+    },
+    "step-typed": {
+      "file": "step-typed.png",
+      "part": "the-new-entry-gets-its-first-step",
+      "ranAt": "2026-12-19T09:28:21.523Z",
+      "signature": "f268ea9c"
+    },
+    "entry-ticked-off": {
+      "file": "entry-ticked-off.png",
+      "part": "ticking-an-entry-off-finishes-it",
+      "ranAt": "2026-12-19T09:28:21.523Z",
+      "signature": "f268ea9c"
+    },
+    "entry-unticked": {
+      "file": "entry-unticked.png",
+      "part": "unticking-a-done-entry-puts-it-back",
+      "ranAt": "2026-12-19T09:28:21.523Z",
+      "signature": "f268ea9c"
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone",
+  "signature": "4a037558",
+  "ranAt": "2026-12-19T09:25:21.336Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The phone joins the desktop's backlog",
+      "anchor": "the-phone-joins-the-desktops-backlog",
+      "outcome": "passed",
+      "durationMs": 1650
+    },
+    {
+      "title": "A step added on the desktop is on the phone",
+      "anchor": "a-step-added-on-the-desktop-is-on-the-phone",
+      "outcome": "passed",
+      "durationMs": 38913
+    },
+    {
+      "title": "A step ticked on the phone is done on the desktop",
+      "anchor": "a-step-ticked-on-the-phone-is-done-on-the-desktop",
+      "outcome": "passed",
+      "durationMs": 18211
+    },
+    {
+      "title": "Two edits made apart end on the later one",
+      "anchor": "two-edits-made-apart-end-on-the-later-one",
+      "outcome": "passed",
+      "durationMs": 32014
+    }
+  ],
+  "shots": {
+    "phone-paired": {
+      "file": "phone-paired.png",
+      "part": "the-phone-joins-the-desktops-backlog",
+      "ranAt": "2026-12-19T09:25:21.336Z",
+      "signature": "4a037558"
+    },
+    "step-on-phone": {
+      "file": "step-on-phone.png",
+      "part": "a-step-added-on-the-desktop-is-on-the-phone",
+      "ranAt": "2026-12-19T09:25:21.336Z",
+      "signature": "4a037558"
+    },
+    "step-done-on-desktop": {
+      "file": "step-done-on-desktop.png",
+      "part": "a-step-ticked-on-the-phone-is-done-on-the-desktop",
+      "ranAt": "2026-12-19T09:25:21.336Z",
+      "signature": "4a037558"
+    },
+    "later-edit-kept": {
+      "file": "later-edit-kept.png",
+      "part": "two-edits-made-apart-end-on-the-later-one",
+      "ranAt": "2026-12-19T09:25:21.336Z",
+      "signature": "4a037558"
+    }
+  }
+}

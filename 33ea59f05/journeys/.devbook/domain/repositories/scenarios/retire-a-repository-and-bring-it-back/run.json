@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "journey": ".devbook/domain/repositories/scenarios.md#retire-a-repository-and-bring-it-back",
+  "signature": "a90730b5",
+  "ranAt": "2026-12-19T09:28:27.882Z",
+  "profile": "default",
+  "effectiveConfig": {
+    "tenant": "local",
+    "flags": {},
+    "settings": {},
+    "data": []
+  },
+  "parts": [
+    {
+      "title": "The repository reads archived",
+      "anchor": "the-repository-reads-archived",
+      "outcome": "passed",
+      "durationMs": 3455
+    },
+    {
+      "title": "Its chip leaves the scope",
+      "anchor": "its-chip-leaves-the-scope",
+      "outcome": "passed",
+      "durationMs": 1830
+    },
+    {
+      "title": "Show archived offers it marked Archived",
+      "anchor": "show-archived-offers-it-marked-archived",
+      "outcome": "passed",
+      "durationMs": 492
+    },
+    {
+      "title": "Its devbook reads without remarks",
+      "anchor": "its-devbook-reads-without-remarks",
+      "outcome": "passed",
+      "durationMs": 2629
+    },
+    {
+      "title": "Unarchived, its devbook takes remarks again",
+      "anchor": "unarchived-its-devbook-takes-remarks-again",
+      "outcome": "passed",
+      "durationMs": 3730
+    }
+  ],
+  "shots": {
+    "row-archived": {
+      "file": "row-archived.png",
+      "part": "the-repository-reads-archived",
+      "ranAt": "2026-12-19T09:28:27.882Z",
+      "signature": "a90730b5"
+    },
+    "chip-gone": {
+      "file": "chip-gone.png",
+      "part": "its-chip-leaves-the-scope",
+      "ranAt": "2026-12-19T09:28:27.882Z",
+      "signature": "a90730b5"
+    },
+    "chip-archived": {
+      "file": "chip-archived.png",
+      "part": "show-archived-offers-it-marked-archived",
+      "ranAt": "2026-12-19T09:28:27.882Z",
+      "signature": "a90730b5"
+    },
+    "devbook-read-only": {
+      "file": "devbook-read-only.png",
+      "part": "its-devbook-reads-without-remarks",
+      "ranAt": "2026-12-19T09:28:27.882Z",
+      "signature": "a90730b5"
+    },
+    "devbook-remarks-back": {
+      "file": "devbook-remarks-back.png",
+      "part": "unarchived-its-devbook-takes-remarks-again",
+      "ranAt": "2026-12-19T09:28:27.882Z",
+      "signature": "a90730b5"
+    }
+  }
+}
