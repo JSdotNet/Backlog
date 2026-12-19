@@ -55,7 +55,7 @@ public sealed class TaskViewProjection : IDisposable
 
     /// <summary>
     /// Clear My Day overnight, as a desktop last set it (.devbook/arc42/adr/0032). On
-    /// when no desktop has sent the preferences — the rule as it always was. The phone
+    /// when no desktop has sent the preferences. The phone
     /// only reads it: it has no switch and pushes no preferences.
     /// </summary>
     public bool ClearsOvernight

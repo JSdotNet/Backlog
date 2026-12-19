@@ -10,14 +10,11 @@ using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Features.RouteBatchToBacklog;
 
-/// <summary>Routes several items to the backlog as one batch: one plan import
-/// whose entries share a new plan tag, named after <paramref name="ListId"/>'s
-/// list when the batch is a list's open items and <c>inbox-batch</c> when it is
-/// a selection — or after <paramref name="PlanTitle"/>, ahead of both, when the
-/// batch is a plan the person named. <paramref name="Choices"/> are what the
-/// person decided in the panel first — the tag the proposal minted, a
-/// repository per item, the dependencies left on — and a batch routed without
-/// them is routed as it always was.</summary>
+/// <summary>Routes several items to the backlog as one batch. <paramref name="ListId"/> is the list whose
+/// open items they are, or null for a selection; <paramref name="PlanTitle"/> is the plan the person named,
+/// or null; <paramref name="Choices"/> is what the person decided in the panel, or null to route with a new
+/// tag, each item's own repositories, and no merges or dependencies.</summary>
+/// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-a-batch-is-one-plan</remarks>
 public sealed record RouteBatchToBacklogCommand(
     IReadOnlyList<Guid> Ids,
     Guid? ListId = null,
@@ -25,9 +22,8 @@ public sealed record RouteBatchToBacklogCommand(
     string? PlanTitle = null);
 
 /// <summary>
-/// Routes the items as one import: those that cannot go are named and the rest still do, while a refused
-/// import or a dependency loop routes nothing. A dependency on an item that is not going is dropped. The loop
-/// is checked here again because the command does not take the panel's word for it.
+/// Routes the batch's items as one plan import and records on each item only the entries made for it.
+/// The loop is checked here again because the command does not take the panel's word for it.
 /// </summary>
 /// <remarks>Rules, merges included: .devbook/domain/inbox/requirements.md#route-a-batch-to-tasks</remarks>
 public sealed partial class RouteBatchToBacklogCommandHandler(

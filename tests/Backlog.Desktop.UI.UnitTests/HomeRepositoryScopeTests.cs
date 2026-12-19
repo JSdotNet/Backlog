@@ -176,7 +176,7 @@ public sealed class HomeRepositoryScopeTests
         Chips(component)[1].Click();
         Assert.Equal(["docs"], state.SelectedRepositoryAliases);
 
-        // And pressing the one that is alone in the scope clears it, as it always did.
+        // And pressing the one that is alone in the scope clears it.
         Chips(component)[1].Click();
         Assert.Empty(state.SelectedRepositoryAliases);
     }

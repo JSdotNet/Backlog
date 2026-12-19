@@ -169,7 +169,7 @@ related: [.devbook/domain/capture/features.md#run-capture-now, .devbook/domain/c
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.The_first_look_at_a_target_delivers_its_newest_entries_and_passes_over_the_rest, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_later_run_delivers_only_what_the_target_added_since, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Each_target_gets_its_own_first_look, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_target_that_gave_no_entries_has_not_had_its_first_look]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.The_first_look_at_a_target_delivers_its_newest_entries_and_passes_over_the_rest, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_later_run_delivers_only_what_the_target_added_since, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Each_target_gets_its_own_first_look, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_target_that_gave_no_entries_has_not_had_its_first_look, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.The_first_look_takes_the_newest_by_date_whatever_order_the_feed_lists_them]
 ```
 
 The first look at a target SHALL deliver at most its five newest entries, taken in the source's own order where it gives no dates, and pass the rest over for good.
@@ -200,6 +200,12 @@ The first look at a target SHALL deliver at most its five newest entries, taken 
 - **And** the website now has a feed of 8 entries
 - **When** the person presses Run capture now
 - **Then** the Inbox gets the 5 newest
+
+#### Scenario: The first look takes the newest by date whatever order the feed lists them
+
+- **Given** a newly added website whose feed lists its 8 entries oldest first
+- **When** the person presses Run capture now
+- **Then** the Inbox gets the 5 with the latest dates
 
 ### Requirement: A later run takes at most twenty new entries from one target
 

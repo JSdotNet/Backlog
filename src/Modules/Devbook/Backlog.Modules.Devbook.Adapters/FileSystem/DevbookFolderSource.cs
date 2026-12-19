@@ -696,8 +696,8 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         tree ??= DevbookDiskFileTree.Instance;
 
         // An unconfigured folder is looked for under .devbook/ first and at its
-        // legacy root spot second, so a repository still on the root layout
-        // reads as it always did. The copy of the setting the location carries
+        // legacy root spot second, so a repository on the root layout still
+        // reads. The copy of the setting the location carries
         // names the folder actually found, which is what the fetch selection,
         // the chapter prefixes and the settings row all go on to read.
         var missing = new List<string>();

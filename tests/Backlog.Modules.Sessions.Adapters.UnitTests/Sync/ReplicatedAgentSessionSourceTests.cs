@@ -1,5 +1,6 @@
 using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
@@ -160,9 +161,23 @@ public sealed class ReplicatedAgentSessionSourceTests
 
         Assert.Empty((await source.GetSessionsAsync(TestContext.Current.CancellationToken)).Sessions);
 
-        _ = features.SetEnabled("session-sync", true);
+        _ = features.SetEnabled(SyncFeatures.Sync, true);
 
         Assert.Single((await source.GetSessionsAsync(TestContext.Current.CancellationToken)).Sessions);
+    }
+
+    [Fact]
+    public async Task Sync_is_turned_off()
+    {
+        var store = new InMemoryReplicatedSessionStore(SessionRecords.Entry(Laptop));
+        var features = new StubFeatureSettings(enabled: true);
+        var source = new ReplicatedAgentSessionSource(store, features, new FakeTimeProvider(Noon));
+
+        Assert.Single((await source.GetSessionsAsync(TestContext.Current.CancellationToken)).Sessions);
+
+        _ = features.SetEnabled(SyncFeatures.Sync, false);
+
+        Assert.Empty((await source.GetSessionsAsync(TestContext.Current.CancellationToken)).Sessions);
     }
 
     /// <summary>
@@ -188,8 +203,8 @@ public sealed class ReplicatedAgentSessionSourceTests
     /// <summary>
     /// The store retains more than the inventory shows — everything inside the
     /// history as well as the newest hundred — and the inventory's shape is cut back
-    /// to the cap here, per environment per agent, so the pane sees the same list it
-    /// always did. The cut is counted into Discovered on the same principle as the
+    /// to the cap here, per environment per agent, so the pane sees no more than the
+    /// cap. The cut is counted into Discovered on the same principle as the
     /// store's own drops.
     /// </summary>
     [Fact]

@@ -78,7 +78,7 @@ public sealed record ActivityHour(
 /// hours.</param>
 /// <remarks>
 /// The two parts need not sum to <paramref name="Sessions"/>.
-/// Rule: .devbook/domain/insights/requirements.md#requirement-a-session-across-the-edge-of-the-working-day-counts-on-both-sides
+/// Rule: .devbook/domain/insights/requirements.md#requirement-the-in-hours-and-outside-counts-do-not-sum-to-the-days-sessions
 /// </remarks>
 public sealed record ActivityDay(
     DateOnly Day,

@@ -117,7 +117,7 @@ public sealed class SettingsRepositoryColourTests
 
         // Named rather than left implicit, because it is the whole of acceptance
         // criterion 4: the app-wide visualization is off here and the picker behaves
-        // exactly as it always did.
+        // as it does with no visualization at all.
         Assert.False(settings.GitHub.Current.ShowRepositoryColours);
         Assert.Contains("Default", settings.Component.Find("[data-testid='repo-colour-status']").TextContent);
 

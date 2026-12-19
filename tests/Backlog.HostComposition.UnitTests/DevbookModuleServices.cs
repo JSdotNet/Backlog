@@ -11,10 +11,9 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// Every service type the two desktop heads registered in their inline Devbook blocks
-/// before issue #738 moved them behind <c>AddDevbookModule</c>. Diffed from both blocks:
-/// the heads registered the same set, and differed only in how two of them were built
-/// and how long one of them lived.
+/// Every Devbook service type the two desktop heads need from <c>AddDevbookModule</c>.
+/// The heads need the same set, and differ only in how two of them are built
+/// and how long one of them lives.
 /// </summary>
 internal static class DevbookModuleServices
 {

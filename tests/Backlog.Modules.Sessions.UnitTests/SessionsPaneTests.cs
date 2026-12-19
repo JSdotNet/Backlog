@@ -1822,7 +1822,7 @@ public sealed class SessionsPaneTests
     /// <summary>
     /// In Open, a Finished open row wears the quiet Idle badge in place of the Finished
     /// chip, and Finished stays in its title and its screen-reader text; a Running open
-    /// row keeps its chip. In All the same Finished row is drawn as it always was.
+    /// row keeps its chip. In All the same Finished row keeps the Finished chip.
     /// </summary>
     [Fact]
     public void An_open_finished_row_reads_idle_in_open_and_finished_everywhere_else()
@@ -1967,7 +1967,7 @@ public sealed class SessionsPaneTests
     /// <summary>
     /// A capped reading that lists open sessions past its cap names them apart: they
     /// are not among the most recent, and counting them there would make the number a
-    /// lie. Without any, the subtitle reads as it always did.
+    /// lie. Without any, the subtitle names none.
     /// </summary>
     [Fact]
     public void A_capped_subtitle_names_the_older_open_sessions_apart()

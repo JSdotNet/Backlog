@@ -948,6 +948,22 @@ public sealed class MarkdownCommentTests
     }
 
     [Fact]
+    public void A_remark_that_looks_like_a_list()
+    {
+        using var context = new BunitContext();
+        const string Listish = "- first\n- second";
+
+        var view = Render(context, p => p
+            .Add(v => v.Blocks, Blocks)
+            .Add(v => v.Comments, new MarkdownComment[] { new("c1", 1, Listish) }));
+
+        var body = view.Find(".md-comment__body");
+
+        Assert.Empty(body.QuerySelectorAll("ul, ol, li"));
+        Assert.Equal(Listish, body.TextContent);
+    }
+
+    [Fact]
     public void An_image_in_a_remark_shows_as_its_alt_text()
     {
         using var context = new BunitContext();

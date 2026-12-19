@@ -353,7 +353,7 @@ public sealed class DomainViewFilePageTests : IDisposable
     }
 
     /// <summary>An anchor no part has, or none, marks nothing and scrolls nowhere —
-    /// and the journey draws as it always did.</summary>
+    /// and the journey still draws all its parts.</summary>
     [Theory]
     [InlineData("no-such-part")]
     [InlineData(null)]

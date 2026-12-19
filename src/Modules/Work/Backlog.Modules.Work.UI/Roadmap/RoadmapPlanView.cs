@@ -732,7 +732,7 @@ public static class RoadmapPlanView
     }
 
     /// <summary>
-    /// The first row of a lane is <c>group::lane</c>, as it always was; the rows stacked
+    /// The first row of a lane is <c>group::lane</c>; the rows stacked
     /// under it add their position, <c>group::lane::2</c> and on.
     /// </summary>
     private static string LaneRowId(string groupId, string lane, int stack) =>

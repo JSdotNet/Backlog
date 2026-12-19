@@ -92,8 +92,8 @@ public sealed class SplitPaneScriptTests
         Assert.Equal("initialize=0 reports=14,9 disconnected=true", result);
     }
 
-    /// <summary>A side-by-side split is measured as it always was: at initialize, and
-    /// on the window's resize, with no observer of its own.</summary>
+    /// <summary>A side-by-side split is measured at initialize and on the window's
+    /// resize, with no observer of its own.</summary>
     [Fact]
     public void A_side_by_side_split_is_measured_as_before()
     {

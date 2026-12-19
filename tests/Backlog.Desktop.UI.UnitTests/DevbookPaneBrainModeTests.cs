@@ -434,7 +434,7 @@ public sealed class DevbookPaneBrainModeTests
         component.WaitForAssertion(() => Assert.Equal(2, component.FindAll(".devbook-menu__item--file").Count));
     }
 
-    /// <summary>A repository anchor is the pane as it always was, a Brain composed
+    /// <summary>A repository anchor shows the plain repository pane, a Brain composed
     /// beside it or not: no badge, no title, the branch picker in its place.</summary>
     [Fact]
     public async Task A_repository_anchor_shows_that_repository_unchanged()

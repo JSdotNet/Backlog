@@ -342,7 +342,7 @@ A key the reader recognises and deliberately drops never arrives here. `order` a
     private static readonly MetadataRecord ExtMetadata = MetadataReader.Parse(ExtBlock);
 
     private const string TypeCode = """
-        @* A field of the record, drawn as it always was: a plain value under its
+        @* A field of the record, drawn as a plain value under its
            own label. *@
         @if (!string.IsNullOrWhiteSpace(Metadata.Type))
         {

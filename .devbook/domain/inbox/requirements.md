@@ -1188,10 +1188,10 @@ related: [.devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/dom
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_selection_routes_as_one_inbox_batch_and_each_item_keeps_only_its_own_entries, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_list_route_is_tagged_with_the_list_name_and_leaves_the_list_standing, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.Every_batch_is_a_new_plan, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.The_list_confirm_says_the_deferred_items_stay_when_there_are_any, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_batch_is_one_document_whose_entries_parse_back_with_the_tag_the_id_and_the_repository]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_selection_routes_as_one_inbox_batch_and_each_item_keeps_only_its_own_entries, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_list_route_is_tagged_with_the_list_name_and_leaves_the_list_standing, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.Every_batch_is_a_new_plan, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.The_list_confirm_says_the_deferred_items_stay_when_there_are_any, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_batch_is_one_document_whose_entries_parse_back_with_the_tag_the_id_and_the_repository, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_plan_title_names_the_tag_when_no_choices_were_made]
 ```
 
-The system SHALL route a batch through one plan import whose entries share a new plan tag: `+inbox-batch-` and eight hex digits for a selection, the list's name and eight hex digits for a list.
+The system SHALL route a batch through one plan import whose entries share a new plan tag: eight hex digits after the plan's name when one was given, else the list's name, else `inbox-batch`.
 
 #### Scenario: Moving a selection
 
@@ -1212,6 +1212,13 @@ The system SHALL route a batch through one plan import whose entries share a new
 - **When** the reader opens Move list to backlog
 - **Then** the confirmation says its 1 deferred item stays with the list
 - **And** confirming routes only the two open items
+
+#### Scenario: A plan title names the tag when no choices were made
+
+- **Given** the list "Reading List" holds one open item
+- **And** the plan is named "Tasks sync polish"
+- **When** the batch is routed with no choices made
+- **Then** the entry is tagged `+tasks-sync-polish-` and eight hex digits
 
 ### Requirement: Each item keeps its own routing
 
@@ -1318,6 +1325,36 @@ The system SHALL refresh the Tasks pane once after a batch is routed, however ma
 - **Given** five picked items
 - **When** they are routed as a batch
 - **Then** the Tasks pane reloads once and shows all their entries
+
+### Requirement: A dependency on an item not going is dropped
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_dependency_on_an_item_that_is_not_going_is_dropped
+```
+
+The system SHALL drop every dependency on an item that is not going, because it was refused or already routed, and route the item that named it without that dependency.
+
+#### Scenario: A dependency on an item that is not going is dropped
+
+- **Given** a batch where B waits on A and A was already routed
+- **When** the batch is routed
+- **Then** B is routed with no dependency on A
+
+### Requirement: A dependency loop refuses the batch
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_loop_among_the_confirmed_dependencies_refuses_the_batch_and_names_it_by_titles
+```
+
+The system SHALL route nothing when the confirmed dependencies of a batch form a loop, and name the loop's items by title, whatever the panel allowed.
+
+#### Scenario: A loop among the confirmed dependencies refuses the batch and names it by titles
+
+- **Given** a batch where A waits on B and B waits on A
+- **When** the batch is routed
+- **Then** nothing is routed and the refusal names A and B
 
 ### Requirement: A merge sends only the kept item
 
@@ -1493,6 +1530,37 @@ The system SHALL propose a dependency from a title only when that title has at l
 #### Scenario: Part of a longer word
 
 - **Given** "Set up the pipe" and an item whose notes say "we set up the pipeline"
+- **When** the panel opens
+- **Then** no dependency is proposed
+
+### Requirement: One dependency per pair, with the first rule's reason
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.One_dependency_per_pair_with_the_first_rules_reason, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.An_item_linking_to_another_items_source_comes_after_it_with_the_link_as_written, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.An_item_naming_another_items_title_comes_after_it_with_the_matched_text, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.An_open_tasks_pull_request_or_source_link_names_it_with_the_link_as_written, seam:dotnet:Backlog.Modules.Inbox.UnitTests.ProposeBatchTests.A_link_and_a_title_both_match_and_the_one_dependency_quotes_the_link]
+```
+
+The system SHALL propose at most one dependency per pair, quoting the text the first matching rule found, in this order: the other item's source link, its title, an open task's issue, an open task's link.
+
+#### Scenario: A link and a title both match and the one dependency quotes the link
+
+- **Given** an item whose notes carry both another item's source link and its title
+- **When** the panel opens
+- **Then** one dependency is proposed, quoting the link
+
+### Requirement: An issue number names a task only in the item's repositories
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.An_issue_number_in_one_of_the_items_repositories_names_the_task_filed_as_it, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.An_issue_number_is_not_the_tasks_when_the_item_is_not_in_its_repository, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests.A_github_issue_url_names_the_task_whatever_the_items_repositories, seam:dotnet:Backlog.Modules.Inbox.UnitTests.ProposeBatchTests.An_issue_number_in_another_repository_proposes_no_dependency]
+```
+
+The system SHALL read `#123` as an open task's issue only when that issue's repository is one of the waiting item's, and an issue's GitHub URL as that task wherever it lives.
+
+#### Scenario: An issue number in another repository proposes no dependency
+
+- **Given** an item for `backlog` whose notes say "after #123"
+- **And** an open task filed as issue 123 in `website`
 - **When** the panel opens
 - **Then** no dependency is proposed
 
