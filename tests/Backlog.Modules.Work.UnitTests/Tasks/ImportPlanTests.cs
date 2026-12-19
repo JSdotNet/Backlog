@@ -961,7 +961,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>An import that names only active repositories says nothing about
-    /// archiving: the report reads as it always did.</summary>
+    /// archiving: the report names no archived repository.</summary>
     [Fact]
     public async Task An_import_naming_only_active_repositories_reports_no_archived_repository()
     {

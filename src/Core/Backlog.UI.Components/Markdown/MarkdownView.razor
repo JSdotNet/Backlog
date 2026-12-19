@@ -30,7 +30,7 @@
 @* Inline, outside the view's own box: the header tops the remarks, which follow
    their blocks. Only drawn with a remark to count — or right after Remove
    resolved took the last ones, see _emptiedDocument — so a view with none
-   renders exactly what it always did. *@
+   renders no header. *@
 @if (DrawsRemarksHeader && !DrawsMargin)
 {
     @RenderRemarksHeader()
@@ -128,7 +128,7 @@
                (backlogMarginNotes): positioned in the cell, it overflows down
                into the rows below instead of stretching this one, and is pushed
                below the stack before it when the two would meet. Without the
-               script it is an ordinary box and the row grows as it always did.
+               script it is an ordinary box and the row grows to hold it.
 
                Only drawn when there is something in it. A positioned box takes
                the pointer even when it is empty, and an empty stack sat on top of
@@ -916,8 +916,8 @@
             }
         </text>;
 
-    /// <summary>A remark card's classes. Unresolved and anchored, exactly the
-    /// string it always was.</summary>
+    /// <summary>A remark card's classes. Unresolved and anchored, just
+    /// <c>md-comment</c> and a space.</summary>
     private static string CommentClass(MarkdownComment comment, bool approximate) =>
         $"md-comment {(comment.Resolved ? "md-comment--resolved" : string.Empty)}{(approximate ? " md-comment--approximate" : string.Empty)}";
 
@@ -1811,7 +1811,7 @@
     /// knowledge document — see <see cref="InlineTarget"/> for why two. It is also
     /// what turns an <c>annotation</c> fence into a review note: every chapter
     /// view in the product says one of them, and an entry's body says neither, so
-    /// a fence there stays the fenced block it always was.</summary>
+    /// a fence there stays a fenced block.</summary>
     private bool IsDevbookDocument =>
         RenderDevbookMetadata || !string.IsNullOrWhiteSpace(DevbookDocumentPath);
 

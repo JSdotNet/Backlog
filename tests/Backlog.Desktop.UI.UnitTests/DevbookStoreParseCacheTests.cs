@@ -15,9 +15,9 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// reference-identity guards key off, so identity is the property that matters
 /// to them rather than a proxy for it.</para>
 ///
-/// <para>The cache itself, <c>DevbookFileCache</c>, moved to
-/// <c>Backlog.Modules.Devbook.Adapters</c> with the index reader that also keeps one
-/// (issue #738), and its own tests went with it.</para>
+/// <para>The cache itself, <c>DevbookFileCache</c>, lives in
+/// <c>Backlog.Modules.Devbook.Adapters</c> with the index reader that also keeps one,
+/// and its own tests are there.</para>
 /// </summary>
 public sealed class DevbookStoreParseCacheTests : IDisposable
 {

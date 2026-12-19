@@ -7,39 +7,10 @@ using Backlog.Modules.Inbox.DomainModels;
 namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
-/// The Dependency Proposal domain service: the dependencies a batch's items
-/// <em>state</em> — between each other, and on open tasks the backlog already
-/// holds — each with the text that stated it.
-/// <para>
-/// Only ever proposals, as <see cref="InboxClassifier"/>'s suggestions are. A
-/// dependency is a Tasks fact; this reads text and says what it names, the
-/// person turns each one on or off in the panel, and nothing here is stored.
-/// Deterministic and pure, so the reason on screen is the whole reason.
-/// </para>
-/// <para>
-/// Tier one only (<see cref="DependencyTier.Stated"/>): item <c>A</c> comes after
-/// <c>B</c> when <c>A</c>'s title or notes carry, in this order of rules —
-/// </para>
-/// <list type="number">
-/// <item><b>B's source link</b>, for <c>B</c> in the batch. The reason is the
-/// link as <c>A</c> wrote it.</item>
-/// <item><b>B's title</b>, for <c>B</c> in the batch. The reason is the text that matched.</item>
-/// <item><b>An issue an open task was filed as</b>: <c>#123</c> when the task's
-/// repository is one of <c>A</c>'s, or the issue's GitHub URL wherever it
-/// lives. The reason is the text that matched.</item>
-/// <item><b>An open task's link</b>: its issue or pull request URL, or the
-/// source link it was captured from. The reason is the link as written.</item>
-/// </list>
-/// <para>
-/// One dependency per pair; the first rule to match gives the reason. When none is proposed:
-/// .devbook/domain/inbox/requirements.md#before-you-route
-/// </para>
-/// <para>
-/// Beneath the tier-one rules sit the <see cref="Hints"/> — same list, same
-/// repository, capture order, setup first, duplicates — which are said and never
-/// proposed: they are <see cref="OrderingHint"/>s, a type no route or order reads.
-/// </para>
+/// The Dependency Proposal domain service: the dependencies a batch's items state, between each other
+/// and on open tasks, each with the text that stated it. Pure, and stores nothing.
 /// </summary>
+/// <remarks>Rules: .devbook/domain/inbox/requirements.md#before-you-route</remarks>
 internal static partial class DependencyProposal
 {
     /// <summary>The fewest words a title needs before an item naming it counts; a shorter one would match ordinary words.</summary>
@@ -178,6 +149,7 @@ internal static partial class DependencyProposal
     /// (a setup-shaped item, <see cref="IsSetupShaped"/>, ordered behind one that is not); <b>Same list</b> and
     /// <b>same repository</b> (shared by two or more, not every item); <b>Capture order</b> (only when it differs).
     /// <paramref name="dependencies"/> give the proposed order; <paramref name="listNames"/> name the lists.
+    /// Never proposed: an <see cref="OrderingHint"/> is a type no route or order reads.
     /// </summary>
     public static IReadOnlyList<OrderingHint> Hints(
         IReadOnlyList<InboxItem> batch,

@@ -71,9 +71,9 @@ internal sealed record NotificationDocument(
         notification.Answer,
         notification.AnswerDeliveredAt,
         notification.Origin,
-        // Written only when there are some, so a document without actions reads as it always did.
+        // Written only when there are some, so a document without actions carries no actions field.
         notification.Actions.Count == 0 ? null : notification.Actions,
-        // Likewise the screenshots: a document without them reads as it always did.
+        // Likewise the screenshots: a document without them carries no screenshots field.
         notification.Images.Count == 0 ? null : notification.Images,
         // Written only once an alert is acknowledged; an older row reads as not recorded.
         notification.AcknowledgedFromDeviceId);

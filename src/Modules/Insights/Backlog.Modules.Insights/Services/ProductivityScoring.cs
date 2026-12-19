@@ -45,9 +45,8 @@ internal static class ProductivityScoring
     /// </remarks>
     private const decimal GrowthHeadroom = 1.25m;
 
-    /// <summary>Where a change stops being one somebody can hold in their head. In
-    /// the label as well as here, because that is what makes it arguable on screen —
-    /// the same reason every other number in this file reaches the card.</summary>
+    /// <summary>The most changed lines a merged pull request may have and still count as small, inclusive; shown in the input's label.</summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-score-counts-a-change-of-400-lines-as-small</remarks>
     private const int SmallChangedLines = 400;
 
     /// <summary>And how many files that same change touches.</summary>
@@ -160,7 +159,7 @@ internal static class ProductivityScoring
                 synced.Count,
                 1m),
             new(
-                $"Merged under {SmallChangedLines} changed lines",
+                $"Merged at {SmallChangedLines} changed lines or fewer",
                 sized.Count(pr => pr.ChangedLines <= SmallChangedLines),
                 sized.Count,
                 1m),

@@ -6,7 +6,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// Whether the repository chapter viewer offers Edit and shows status is asked of
 /// Devbook's scope, which answers from the two feature switches — and a host that
-/// composed no scope gets the viewer as it always was.
+/// composed no scope gets the viewer with Edit offered and the status shown.
 /// </summary>
 public sealed class DevbookScopeViewerSwitchesTests : IDisposable
 {

@@ -68,7 +68,7 @@ public sealed class McpManagerAccessTests : IDisposable
     public async Task No_caller_without_a_manager_grant_token_is_admitted(string tool)
     {
         // This list admits none of them; a tool's own scope still may (list_sessions' runs:write is
-        // the delivery grant's and offerable to an unauthenticated caller, as it always was).
+        // the delivery grant's and offerable to an unauthenticated caller).
         Assert.False(McpManagerAccess.Admits(Static("Backlog delivery", McpTokenRetirement.DeliveryScopes), tool));
         Assert.False(McpManagerAccess.Admits(McpScopePolicies.SharedTokenCaller, tool));
         Assert.False(McpManagerAccess.Admits(McpScopePolicies.Unauthenticated(McpScopes.UnauthenticatedOfferable), tool));

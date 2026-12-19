@@ -1,9 +1,8 @@
 namespace Backlog.Modules.Capture.Abstractions.Services;
 
 /// <summary>
-/// What the run remembers per monitored target: that it has had its first look, and the capture ids
-/// of the entries passed over there. It does not hold what was delivered; delivery decides by id
-/// what is already known.
+/// Per monitored target: whether it has had its first look, and the capture ids passed over there.
+/// It holds nothing delivered; delivery tells known entries by id.
 /// </summary>
 /// <remarks>Term: .devbook/domain/capture/context.md#capture-sources</remarks>
 public interface ICaptureTargetLedger

@@ -112,7 +112,7 @@ public sealed class NotificationScreenshotCardTests : IDisposable
     }
 
     /// <summary>Without the hook — every other Markdown view — the scheme is refused as an image
-    /// source and the alt text stands, as it always did.</summary>
+    /// source and the alt text stands.</summary>
     [Fact]
     public void A_markdown_view_without_the_hook_shows_the_name_and_requests_nothing()
     {

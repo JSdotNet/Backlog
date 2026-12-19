@@ -3,8 +3,8 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
 /// The instructions panel's read of a file the menu picked that discovery did not
-/// list. It used to open the file itself; it asks the adapter now (issue #738), and
-/// these hold the read to what the panel did: inside the root, inside one of the
+/// list. The panel asks the adapter, and these hold the read to the panel's limits:
+/// inside the root, inside one of the
 /// agent folders, and <c>.agent/</c> falling back to <c>.agents/</c>.
 /// </summary>
 public sealed class InstructionDocumentReadTests : IDisposable

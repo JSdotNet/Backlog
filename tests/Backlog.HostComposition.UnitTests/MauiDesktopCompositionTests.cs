@@ -822,8 +822,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     /// <summary>What <c>MauiProgram</c> registers beside the shared composition: the
     /// MCP endpoint the tools adapter reads, the notification centre's request channel,
     /// the pop-out pages' link tokens, and the cost client. There is no Devbook
-    /// block here any more: <c>AddDesktopComposition</c> calls <c>AddDevbookModule</c>
-    /// (issue #738), so neither the head nor this restatement of it registers one.</summary>
+    /// block here: <c>AddDesktopComposition</c> calls <c>AddDevbookModule</c>,
+    /// so neither the head nor this restatement of it registers one.</summary>
     private static void AddMauiHeadRegistrations(IServiceCollection services)
     {
         // DesktopMcpEndpointSource over McpServerWorker is the head's own; the

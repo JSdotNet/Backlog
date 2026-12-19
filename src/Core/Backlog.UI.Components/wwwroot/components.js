@@ -603,7 +603,7 @@
         does not know it is there: Android's Back went one page back — from the
         Inbox with a capture open to whichever tab came before — and left the sheet
         to be torn down with the page. The Android head asks this first, and only
-        when it answers false does Back walk the history as it always did.
+        when it answers false does Back walk the history.
 
         The topmost open layer is a native `dialog` when one is open: it is shown
         in the top layer, above every sheet wherever it sits in the document, and
@@ -2330,7 +2330,7 @@
 
         // A generic list's item, by its grip — see the note on `backlogListReorder`. Its
         // own branch, ahead of everything the task rows ask, so a task row's press is
-        // decided exactly as it always was.
+        // decided by the task rows' own rules alone.
         const reorderGrip = target.closest('[data-reorder-grip]');
         if (reorderGrip) {
             const item = reorderGrip.closest('[data-reorder-item][data-draggable="true"]');
@@ -2482,9 +2482,8 @@
     // one, because "which row is the pointer over" is one question with one
     // answer and one place it is answered. A second entry point would be a
     // second thing to keep in step with this one, and — worse — would let a
-    // stale script report entering a row while never reporting leaving one,
-    // which is exactly the state the defect lived in. A stale script that has
-    // never heard of null simply reports as it always did.
+    // cached script report entering a row while never reporting leaving one.
+    // A script that never sends null still reports every row it enters.
     //
     // The dragged row is still reported by id. C# knows which row it handed
     // out and turns it into "no target" itself, so the rule that a link cannot
@@ -8016,8 +8015,8 @@
     // stack back in flow; that is read here as "not positioned", and every
     // offset, clearance and the tail are cleared.
     //
-    // Without this file the attribute is never set and the rows stretch as they
-    // always did.
+    // Without this file the attribute is never set and the rows stretch to hold
+    // their stacks.
     //
     // Above the calendar's section on purpose: that section is held to running
     // no frame loop of its own, and a test reads it from its first line to the
@@ -8227,7 +8226,7 @@
     // view that only edits remarks attaches nothing: Enter keeps the remark and
     // closes the box (MarkdownView's OnEditorKeyDownAsync), so its newline is
     // cancelled here before it lands in the text. Shift+Enter, and Enter while an
-    // IME is composing, still type what they always did.
+    // IME is composing, still type a newline or the composed text.
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
         if (event.target instanceof Element && event.target.matches('.md-comment__edit textarea')) {

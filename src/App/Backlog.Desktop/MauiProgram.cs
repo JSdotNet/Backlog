@@ -196,7 +196,7 @@ public static partial class MauiProgram
         });
 
         // The Devbook - its adapters and AddDevbookModule - is in the composition
-        // above since issue #738: its domain store is scoped to a window like the
+        // above: its domain store is scoped to a window like the
         // rest of the window's state, and its Copilot offers start the CLI through
         // the launcher handed in there.
 

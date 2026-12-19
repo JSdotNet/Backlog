@@ -34,7 +34,7 @@ public interface IQuestionRelay
     /// Closes an open question with <paramref name="reason"/> — answered in the session with
     /// <paramref name="answers"/>, one per question; timed out; or session ended. On a question
     /// Backlog already answered, answered in the session withdraws a delivery no dispatcher has
-    /// claimed, and session ended any unsent one (local ADR 0041 §3, amended 2026-12-07).
+    /// claimed, and session ended any unsent one (local ADR 0041 §3).
     /// </summary>
     Task<QuestionRelayResult> CloseAsync(
         Guid id,

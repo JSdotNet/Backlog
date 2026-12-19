@@ -191,8 +191,8 @@ if (fakeEventMap)
 // the Connectors settings page; see HarnessTaskConnector.
 builder.Services.AddTaskConnector<HarnessTaskConnector>();
 
-// The Devbook - its adapters and AddDevbookModule - is in the composition above
-// since issue #738. The two things this harness did differently arrive through
+// The Devbook - its adapters and AddDevbookModule - is in the composition above.
+// The two things this harness does differently arrive through
 // its options there: the domain store is scoped with the rest of a circuit's
 // state, and the Copilot offers take the unavailable
 // launcher, so pressing one says this host cannot start a CLI.

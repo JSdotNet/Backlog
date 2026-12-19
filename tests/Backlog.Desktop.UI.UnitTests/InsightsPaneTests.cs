@@ -1410,8 +1410,8 @@ public class InsightsPaneTests
         var note = Squashed(pane.Find("[data-testid='dashboard-sessions-note']").TextContent);
 
         Assert.Contains(
-            "The grid below is the last 7 days on this machine's local clock, whichever period is "
-            + "selected, and every other figure here is UTC.",
+            "The grid below is one calendar week, Monday to Sunday on this machine's local clock, "
+            + "whichever period is selected, and every other figure here is UTC.",
             note,
             StringComparison.Ordinal);
     }
@@ -2272,7 +2272,7 @@ public class InsightsPaneTests
 
         Assert.Contains(
             "The two 'at once' figures follow the period like the other tiles; the grid is "
-            + "the same 7 days whichever count it shows.",
+            + "the same calendar week whichever count it shows.",
             note,
             StringComparison.Ordinal);
 
@@ -2594,7 +2594,7 @@ public class InsightsPaneTests
                     new ProductivityScoreInput("First review within a day", 40m, 50m, 2m),
                     new ProductivityScoreInput("Merged without post-review churn", 30m, 50m, 1m),
                     new ProductivityScoreInput("Merged without a conflicted sync", 60m, 132m, 1m),
-                    new ProductivityScoreInput("Merged under 400 changed lines", 20m, 44m, 1m),
+                    new ProductivityScoreInput("Merged at 400 changed lines or fewer", 20m, 44m, 1m),
                     new ProductivityScoreInput("Merged touching 10 files or fewer", 24m, 44m, 1m)
                 ]))
         {

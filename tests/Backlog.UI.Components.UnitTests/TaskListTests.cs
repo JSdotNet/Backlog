@@ -2734,10 +2734,8 @@ public sealed class TaskListTests
         Assert.Contains("Out of view, unfinished", waiting.TextContent, StringComparison.Ordinal);
     }
 
-    /// <summary>Left unset, a list resolves exactly as it always did — against
-    /// the rows it was handed and nothing wider. The parameter is additive, and
-    /// every list rendered before it existed must keep reading the way it always
-    /// has.</summary>
+    /// <summary>Left unset, a list resolves against the rows it was handed and
+    /// nothing wider.</summary>
     [Fact]
     public void With_no_universe_supplied_a_dependency_outside_tasks_is_unknown()
     {

@@ -108,11 +108,9 @@ public sealed class RouteToBacklogCommandHandler(
     private async Task<IReadOnlyList<InboxAttachedDuplicateDto>> AttachedAsync(InboxItem kept, CancellationToken cancellationToken) =>
         AttachedTo(kept.Id, await items.ListAsync(cancellationToken).ConfigureAwait(false));
 
-    /// <summary>
-    /// The captures archived as duplicates of <paramref name="keptId"/>, at any distance, oldest capture first.
-    /// Walked down from the root, since a kept item archived later keeps its own duplicates pointing at it;
-    /// a seen-set stops a loop only a hand-edited store could hold, and a link to a task is not followed.
-    /// </summary>
+    /// <summary>The captures archived as duplicates of <paramref name="keptId"/>, at any distance, oldest capture first;
+    /// a duplicate of a task is not followed. A seen-set stops a loop only a hand-edited store could hold.</summary>
+    /// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-archived-duplicates-go-with-the-item</remarks>
     internal static IReadOnlyList<InboxAttachedDuplicateDto> AttachedTo(Guid keptId, IReadOnlyList<InboxItem> all)
     {
         var children = all

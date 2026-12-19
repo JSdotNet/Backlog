@@ -66,6 +66,39 @@ public sealed class ProposeBatchTests
     }
 
     [Fact]
+    public async Task A_link_and_a_title_both_match_and_the_one_dependency_quotes_the_link()
+    {
+        var store = new InMemoryInboxStore();
+        var article = new InboxItem(Guid.CreateVersion7(), "Read the design doc", string.Empty, "https://example.com/design", Items.Noon, Items.Noon,
+            ContentKind.Text, new InboxSource(InboxEnumMap.ManualChannel, null), replicaBacked: false);
+        var follow = new InboxItem(Guid.CreateVersion7(), "Summarise it", "Read the design doc at https://example.com/design.", null, Items.Noon, Items.Noon,
+            ContentKind.Text, new InboxSource(InboxEnumMap.ManualChannel, null), replicaBacked: false);
+        store.Seed(article);
+        store.Seed(follow);
+
+        var result = await Propose(store, [article.Id, follow.Id]);
+
+        var dependency = Assert.Single(Assert.IsType<Ok<InboxBatchProposalDto>>(result.Value).Value.Dependencies);
+        Assert.Equal((follow.Id, article.Id), (dependency.From, dependency.To.Id));
+        Assert.Equal("https://example.com/design", dependency.Reason);
+    }
+
+    [Fact]
+    public async Task An_issue_number_in_another_repository_proposes_no_dependency()
+    {
+        var store = new InMemoryInboxStore();
+        var item = new InboxItem(Guid.CreateVersion7(), "Follow up", "Do this after #123.", null, Items.Noon, Items.Noon,
+            ContentKind.Text, new InboxSource(InboxEnumMap.ManualChannel, null), replicaBacked: false);
+        item.SetRepoIds(["a/backlog"]);
+        store.Seed(item);
+        var task = new InboxTaskReferenceDto(Guid.CreateVersion7(), null, "Fix the login flow", ["a/website"], [new("a/website", 123)], []);
+
+        var result = await Propose(store, [item.Id], references: new FakeTaskReferences(task));
+
+        Assert.Empty(Assert.IsType<Ok<InboxBatchProposalDto>>(result.Value).Value.Dependencies);
+    }
+
+    [Fact]
     public async Task Without_the_task_port_only_the_batchs_own_dependencies_are_proposed()
     {
         var store = new InMemoryInboxStore();

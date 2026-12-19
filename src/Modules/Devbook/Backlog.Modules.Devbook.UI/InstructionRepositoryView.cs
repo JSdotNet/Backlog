@@ -19,8 +19,8 @@ public sealed record InstructionRepositoryView(
     bool CanEdit = true);
 
 /// <summary>
-/// Discovery over the configured repositories. The reading is the adapter's
-/// (issue #738); the adapter does not know the GitHub settings' repository record,
+/// Discovery over the configured repositories. The reading is the adapter's;
+/// the adapter does not know the GitHub settings' repository record,
 /// so this maps each repository in and its listing back out.
 /// </summary>
 public static class InstructionRepositoryDiscovery

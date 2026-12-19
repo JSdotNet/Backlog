@@ -37,7 +37,7 @@ public sealed record C4SvgOptions(
     /// card. A card named here with a decision count draws an <c>n ADR</c> chip; with an
     /// open-debt count it draws an <c>n TDR</c> chip and is drawn on the debt surface
     /// (<c>c4-diagram__node--debt</c>). A count of zero draws nothing, and a card not
-    /// named here is drawn as it always was. Null, the default, is no overlay.
+    /// named here is drawn with no chip. Null, the default, is no overlay.
     /// </summary>
     public IReadOnlyDictionary<string, C4CardRecords>? RecordChips { get; init; }
 }

@@ -128,13 +128,10 @@ public sealed class RunCaptureCommandHandler(
     }
 
     /// <summary>
-    /// One monitored target's entries, newest first, against what the ledger
-    /// says the run passed over there. The first look hands over the newest
-    /// <see cref="FirstLookCount"/>; a later run hands over everything not
-    /// passed over until <see cref="MaxNewPerTarget"/> of them were new. What
-    /// was not handed over is passed over for good. Answers the target's note,
-    /// or null when everything it had was handed over.
+    /// Delivers one monitored target's entries, newest by date first, within the run's limits, and
+    /// records what it passed over. Answers the target's note, or null when everything was handed over.
     /// </summary>
+    /// <remarks>Rules: .devbook/domain/capture/requirements.md#run-capture-now</remarks>
     private async Task<string?> DeliverTargetAsync(
         CaptureSourceKind kind,
         string target,

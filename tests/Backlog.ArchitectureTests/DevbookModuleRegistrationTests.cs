@@ -4,14 +4,12 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// The Devbook module's registration, its path helper and its file IO, each pinned
-/// where issue #738 put it.
+/// where it lives.
 ///
 /// <para>
-/// The two desktop heads used to register some twenty Devbook services line by line,
-/// each its own copy, and the copies had drifted: the harness built the Copilot
-/// launcher's two consumers by hand and held the domain store per circuit, the MAUI
-/// head did neither. <c>AddDevbookModule</c> in the Devbook UI project is the one copy
-/// now, called from <c>AddDesktopComposition</c> with what each head does differently
+/// <c>AddDevbookModule</c> in the Devbook UI project is the one copy of the Devbook
+/// registrations, because a copy per head drifts. It is called from
+/// <c>AddDesktopComposition</c> with what each head does differently
 /// as parameters. Whether every service still resolves in each head is
 /// <c>Backlog.HostComposition.UnitTests</c>' to prove; this is the text rule that keeps
 /// the heads from growing a copy again, the same shape and the same limits as
@@ -130,8 +128,8 @@ public sealed partial class DevbookModuleRegistrationTests
     }
 
     /// <summary>
-    /// Where each piece the Devbook UI project gave up lives now (issue #738, then
-    /// local ADR 0074 §3). The chapter format is Devbook's language, so its parser,
+    /// Where each Devbook piece outside the UI project lives (local ADR 0074 §3).
+    /// The chapter format is Devbook's language, so its parser,
     /// heading helpers, chapter reference, sync reading and write guard sit in the
     /// module's <c>Chapters/</c>, with the remark alert rules in <c>Remarks/</c>. What reads
     /// or writes a technology sits in the adapters, in a folder named for it: the
