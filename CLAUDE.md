@@ -108,10 +108,11 @@ its own worktree whose whole prompt is the same fixed brief, a plan brief mapped
 `/backlog-herdr:execute-plan` with its tag and landing kept, so it too is no flow and adds no path beside the gate.
 `project-manager` (`backlog-herdr`) is started by the person once per repository, as
 `/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2), and changes no
-file and queues nothing: it answers its own sessions' waiting questions through Backlog, never a
-gate, steers a stuck session of its repository with a message that never answers a gate or changes
-its brief, follows up a blocked run with a proposal to the person and moves merged entries to Done,
-so it is no flow and adds no path beside the gate.
+repository file and queues nothing: it answers its own sessions' waiting questions through Backlog,
+never a gate, steers a stuck session of its repository with a message that never answers a gate or
+changes its brief, follows up a blocked run with a proposal to the person, moves merged entries to
+Done and releases the worktree, tab and labelled Docker resources of its repository's finished
+sessions, so it is no flow and adds no path beside the gate.
 `sequencer` (`backlog-herdr`) is invoked by delivery's flow-runner, once per operation, where a
 repository binds it as its `delivery.sequencer` provider; it relays the operation to Backlog and
 returns the answer, writes nothing and is no flow: it answers inside a flow already past the gate.
@@ -268,7 +269,8 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   worktree; started by the person under `/loop`, no flow.
 - `plugins/backlog-herdr/skills/project-manager/SKILL.md` — one repository's project manager
   in herdr: answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10, steers
-  a stuck session, follows up a blocked run and closes merged entries; it queues nothing; started
+  a stuck session, follows up a blocked run, closes merged entries and releases what its finished
+  sessions used; it queues nothing; started
   by the person under `/loop`, no flow.
 - `plugins/backlog-herdr/skills/execute-plan/SKILL.md` — runs a whole plan in herdr, each
   prompt entry a child session of the plan's tab in its own worktree; user-invoked only.

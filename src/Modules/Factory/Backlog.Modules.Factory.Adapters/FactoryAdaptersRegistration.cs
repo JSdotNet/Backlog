@@ -124,6 +124,9 @@ public static class FactoryAdaptersRegistration
             sp.GetService<IDeliverySurfaceLifecycle>(),
             sp.GetService<IServiceScopeFactory>(),
             () => sp.GetService<IAgentSessionSource>()));
+        // The spend a project manager's approval is checked against (§3, §4), through Sessions'
+        // limits, resolved when asked; a host without them approves nothing a project manager asks.
+        services.TryAddSingleton<IAgentSpendLimits>(sp => new SessionAgentSpendLimits(() => sp.GetService<IAgentLimitsReader>()));
         services.TryAddSingleton(sp => new FactorySequencing(
             sp.GetRequiredService<IFactoryConfigurations>(),
             sp.GetRequiredService<IFactoryAutonomy>(),
@@ -140,7 +143,8 @@ public static class FactoryAdaptersRegistration
             openPullRequests: sp.GetRequiredService<IOpenPullRequestCount>(),
             pauseNotices: sp.GetService<IMergeQueueNotices>(),
             projectManagers: sp.GetRequiredService<IProjectManagerGates>(),
-            files: sp.GetService<IFactoryConfigurationFiles>()));
+            files: sp.GetService<IFactoryConfigurationFiles>(),
+            spend: sp.GetRequiredService<IAgentSpendLimits>()));
         services.TryAddSingleton(sp => new ParkedRunWatch(
             sp.GetRequiredService<FactorySequencing>(),
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(FactoryFeatures.Factory) == true,

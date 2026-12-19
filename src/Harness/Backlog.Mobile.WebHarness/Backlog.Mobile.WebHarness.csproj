@@ -26,6 +26,9 @@
          follows the SDK patch; why is at its PackageVersion in
          Directory.Packages.props. -->
     <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" PrivateAssets="all" />
+    <!-- The photo downscaler's native on Linux, where the e2e job hosts this
+         harness; why is at its PackageVersion in Directory.Packages.props. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 
   <ItemGroup>

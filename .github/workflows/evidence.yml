@@ -167,6 +167,14 @@ jobs:
       - name: Build
         run: dotnet build Backlog.WithoutAppHeads.slnf --no-restore --configuration Release
 
+      # SurfaceWindowPagesTests drives the pages circuit in headless Chromium and
+      # skips without it; this runner has no Playwright browser of its own. A failed
+      # download only leaves that one test skipped, never the night unpublished.
+      - name: Install Playwright Chromium
+        continue-on-error: true
+        shell: pwsh
+        run: ./tests/Backlog.HostComposition.UnitTests/bin/Release/net11.0/playwright.ps1 install chromium
+
       - name: Download the e2e evidence
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
@@ -176,6 +184,17 @@ jobs:
 
       # A failing test is evidence, not a reason to publish nothing: the trace
       # flags it, and from testing level 2 the check fails the job after the push.
+      # pwsh, as nightly-tests.yml runs it, not bash: Git Bash switches the backup
+      # privilege on for every process it starts, which an elevated runner holds, so
+      # the suite would read past folder permissions the product never can.
+      - name: Run the tests
+        shell: pwsh
+        run: |
+          dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build --configuration Release `
+            --results-directory .evidence/tests --report-trx
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::Some tests failed; the trace flags them." }
+          exit 0
+
       # The e2e suite skips on this runner, so its TRX is replaced by the e2e job's
       # (ADR 0084). The push below replaces evidence/main whole: so the journey runs
       # it last published are carried forward, every <short-sha>/journeys/ tree
@@ -186,8 +205,6 @@ jobs:
       - name: Produce the evidence
         shell: bash
         run: |
-          dotnet test --solution Backlog.WithoutAppHeads.slnf --no-build --configuration Release \
-            --results-directory .evidence/tests --report-trx || echo "::warning::Some tests failed; the trace flags them."
           rm -f .evidence/tests/Backlog.EndToEndTests_*.trx
           if compgen -G ".evidence/linux/tests/*.trx" > /dev/null; then
             cp .evidence/linux/tests/*.trx .evidence/tests/

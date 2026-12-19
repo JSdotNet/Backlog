@@ -197,7 +197,10 @@ sequenceDiagram
   `Backlog.Infrastructure.GitHub` is the seam. For a call that names no account,
   `gh api user` answers the first question and `gh auth token` the second.
   `GhCliTransport`, one `gh api` process per call, is the fallback when `gh`
-  holds no github.com token or points at another host. The clients above the seam
+  holds no github.com token or points at another host. It is also the route when
+  `gh` runs on an app installation's token, such as a workflow's `GITHUB_TOKEN`:
+  `gh api user` then answers 403 "Resource not accessible by integration", which
+  counts as signed in with no login. The clients above the seam
   (issues, activity, billing, identity) never see a token.
 - **Why** — it reuses the developer's authenticated GitHub session and is already
   the mandated tool for GitHub operations in this repository.

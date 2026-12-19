@@ -205,6 +205,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Harness/Backlog.Mobile.WebHarness` | **Test harness, not shipped** — Blazor Server host of `Backlog.Mobile.UI` at phone width |
 | `src/Harness/Backlog.UI.Storybook` | **Test harness, not shipped** — the shared control library rendered on its own, with each page's governing `.devbook/design` rule beside it |
 | `tests/Backlog.SharedKernel.UnitTests` | Unit tests for the shared kernel — the shared paths, the JSON file store, the Markdown preview, the surface catalog and the wire tokens |
+| `tests/Backlog.Aspire.EndToEndTests` | Closed-box tests that start the AppHost through `Aspire.Hosting.Testing` and observe it from outside — the worktree label on its containers; skipped unless `BACKLOG_E2E=1` |
 | `tests/Backlog.Aspire.ServiceDefaults.UnitTests` | Unit tests for the service defaults — how a clone, a worktree and a detached head are told apart |
 | `tests/Backlog.HostComposition.UnitTests` | Unit tests for how the hosts compose — the MCP server, the MCP and telemetry endpoint gates, and the web harness host |
 | `tests/Backlog.Modules.Inbox.UnitTests` | Unit tests for the Inbox module — the item and organizer aggregates, capture and intake, attachments, triage, and routing to the backlog |
@@ -220,7 +221,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `tests/Backlog.Modules.Repositories.Adapters.UnitTests` | Unit tests for the Repositories adapters — the GitHub pull-request source and status mapping, and the environments file store |
 | `tests/Backlog.Modules.Notifications.UnitTests` | Unit tests for the Notifications module — one or more per notification and reply invariant, answer delivery and replay, and the startup subject probes |
 | `tests/Backlog.Modules.Events.UnitTests` | Unit tests for the Events module — one or more per knowledge event, value object and event series invariant, the restore from storage, and `AddEventsModule` |
-| `tests/Backlog.Modules.Factory.UnitTests` | Unit tests for the Factory module — the checker against devbook's conformance vectors (`tests/Fixtures/factory-conformance/`), the configuration use case: seed, versions, drafts and revert, and the Factory tab: the map's edits held to the checker and its screens in bUnit |
+| `tests/Backlog.Modules.Factory.UnitTests` | Unit tests for the Factory module — the checker against devbook's conformance vectors (`tests/Fixtures/factory-conformance/`), the configuration use case: the committed `.devbook/factory.json` read from the clone or the default branch, the built-in order without one, an edit that passes the checker proposed as a pull request and one it refuses kept as a draft on this device, and the export of a stored configuration into the file; the sequencer against devbook's walk vectors (`tests/Fixtures/factory-walks/`), its lane walk and the gates it holds; the autonomy policy, levels and replicas; the ship flow, merge queue and pauses; and the Factory tab: the map's edits held to the checker and its screens in bUnit |
 | `tests/Backlog.Modules.Calendar.Adapters.UnitTests` | Unit tests for the Calendar adapters — each layer's join over its source's published surface and `AddCalendarAdapters` |
 | `tests/Backlog.Modules.Calendar.UnitTests` | Unit tests for the Calendar module — when the Plans and Events layers read, what a failed read leaves, the shelf start, and `AddCalendarModule` |
 | `tests/Backlog.Modules.DevPc.UnitTests` | Unit tests for the Dev PC Management module — the tools pane and its tabs, overview, run states and rail layout, the tool output parsers, the catalog and command specs, and MCP endpoint expansion |
@@ -424,6 +425,10 @@ skip unless `BACKLOG_E2E=1`. With Docker running and this worktree's AppHost sto
 $env:BACKLOG_E2E = '1'
 dotnet test --project tests\Backlog.EndToEndTests
 ```
+
+`tests/Backlog.Aspire.EndToEndTests` starts the AppHost through `Aspire.Hosting.Testing` instead,
+behind the same `BACKLOG_E2E=1`, and reads what it started from outside — the Docker CLI — never
+the AppHost's own types; it removes the persistent containers it started.
 
 [`tests/Backlog.EndToEndTests/README.md`](tests/Backlog.EndToEndTests/README.md) covers:
 

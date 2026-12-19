@@ -1,7 +1,7 @@
 # ADR 0068: Tests keep hand-written doubles, in-memory replicas and C# Playwright
 
 ```meta
-date: 2026-12-10
+date: 2026-12-17
 related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md", ".devbook/tech/testing.md", ".devbook/ai/03-test.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 ```
@@ -72,9 +72,15 @@ is not built.
    when it is built, not a second suite in TypeScript.
 
 **How the browser suite runs.** Every test lives under `tests/`, as org ADR 0010 asks. Unit,
-architecture and integration tests run without Aspire. The browser suite,
-`tests/Backlog.EndToEndTests`, is the only one that runs through it, from its global setup
-(`E2EAppHost`, an xUnit assembly fixture):
+architecture and integration tests run without Aspire. Two closed-box levels start the AppHost.
+`tests/Backlog.Aspire.EndToEndTests` starts its app model through `Aspire.Hosting.Testing`'s
+`DistributedApplicationTestingBuilder` ([aspire.dev/testing](https://aspire.dev/testing/overview/)),
+behind the same `BACKLOG_E2E=1`, and reads what it started from outside, through the Docker CLI
+or a resource's endpoint. `WorktreeLabelTests` is its first test, and it removes the persistent
+containers it starts. A test may start the AppHost but never tests it: no assertion reads the
+AppHost's types or annotations. The browser suite, `tests/Backlog.EndToEndTests`, runs through
+the Aspire CLI, as a person runs the app, from its global setup (`E2EAppHost`, an xUnit
+assembly fixture):
 
 | Step | What the setup does |
 | --- | --- |
@@ -127,5 +133,6 @@ architecture and integration tests run without Aspire. The browser suite,
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-17 | How the browser suite runs: closed-box tests may start the AppHost through `Aspire.Hosting.Testing`, in `tests/Backlog.Aspire.EndToEndTests` behind `BACKLOG_E2E=1`, and never assert on its types or annotations; the browser suite still starts it through the Aspire CLI. | The person chose Aspire's own testing builder for closed-box tests: a test must not test the AppHost project, but may start it. Plan `orchestrator-pm-roles`'s final check needed one to prove the worktree label. |
 | 2026-12-10 | How the browser suite runs through Aspire moves here from chapter 8's **Testing**, which goes. | Devbook contract 46 keeps chapter 8 to concepts applied alike across contexts, and the owner placed testing with its decision record. |
 | 2026-11-25 | Proposed: keep hand-written doubles, in-memory replicas and the C# Playwright suite; devbook journeys wait for a C# runner. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0010 differences as XL and L with no local decision. |

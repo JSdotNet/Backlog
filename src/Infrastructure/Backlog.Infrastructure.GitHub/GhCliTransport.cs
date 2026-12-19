@@ -29,7 +29,8 @@ public sealed partial class GhCliTransport : IGitHubTransport
     internal string Executable => _executable;
 
     /// <summary>Who <c>gh</c> is signed in as, once availability has been
-    /// checked. Null when it isn't signed in.</summary>
+    /// checked. Null when it isn't signed in, and when it is signed in with an app
+    /// installation's token, which has no login.</summary>
     public string? Account { get; private set; }
 
     /// <summary>Forgets the cached availability result, so a fresh
@@ -52,8 +53,12 @@ public sealed partial class GhCliTransport : IGitHubTransport
             var result = await RunAsync(["api", "user"], input: null, cancellationToken).ConfigureAwait(false);
             if (result.ExitCode != 0)
             {
-                _available = false;
-                return false;
+                // An installation token — a workflow's GITHUB_TOKEN in GH_TOKEN —
+                // authenticates as an app, which GitHub refuses `GET /user` by naming
+                // the integration. The credential works; it has no login, so no token
+                // is borrowed for it and every call goes through `gh api`.
+                _available = IsInstallationToken(result.StandardError);
+                return _available.Value;
             }
 
             using var document = JsonDocument.Parse(result.StandardOutput);
@@ -145,6 +150,13 @@ public sealed partial class GhCliTransport : IGitHubTransport
         var status = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
         return Enum.IsDefined(typeof(HttpStatusCode), status) ? (HttpStatusCode)status : null;
     }
+
+    /// <summary>Whether <c>gh api user</c> failed the way an app installation's token
+    /// does: a 403 whose message names the integration. Any other 403 — a rate limit,
+    /// an SSO the token was not authorised for — is a credential that cannot be used.</summary>
+    private static bool IsInstallationToken(string standardError) =>
+        StatusFrom(standardError) == HttpStatusCode.Forbidden
+        && standardError.Contains("Resource not accessible by integration", StringComparison.Ordinal);
 
     [GeneratedRegex(@"(?:\(|^gh: )HTTP (\d{3})", RegexOptions.Multiline)]
     private static partial Regex HttpStatusLine();

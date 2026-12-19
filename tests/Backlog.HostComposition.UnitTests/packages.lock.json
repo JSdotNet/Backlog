@@ -871,7 +871,8 @@
           "Backlog.Aspire.ServiceDefaults": "[1.0.0, )",
           "Backlog.Mobile.UI": "[1.0.0, )",
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.158.0, )"
         }
       },
       "backlog.modules.brain": {
@@ -1629,6 +1630,12 @@
           "SkiaSharp.NativeAssets.Win32": "4.158.0",
           "SkiaSharp.NativeAssets.macOS": "4.158.0"
         }
+      },
+      "SkiaSharp.NativeAssets.Linux.NoDependencies": {
+        "type": "CentralTransitive",
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "LKlvs3hQ5i3YlrWnXZEbDaC45BmglLDCH5CQJ3CeAzRiYmrAzw9+86yykh2yrLiKtRhVhdEgcmb+E8b8yRHksQ=="
       },
       "System.Security.Cryptography.ProtectedData": {
         "type": "CentralTransitive",

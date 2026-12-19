@@ -298,6 +298,25 @@ public sealed class ResolvingGitHubTransportTests : IDisposable
             exception.Message);
     }
 
+    /// <summary>A <c>gh</c> signed in with an installation token has no login to borrow
+    /// a token for, so an unbound call goes through <c>gh api</c> — never "no way to
+    /// reach GitHub", which is what a CI runner's evidence reads came back as.</summary>
+    [Fact]
+    public async Task An_unbound_call_on_an_installation_token_goes_through_gh_api()
+    {
+        // The stub answers every `gh api` alike, so the call itself fails as the probe
+        // did; what is pinned is the way it left.
+        using var gh = new GhStub().Fails(1, "gh: Resource not accessible by integration (HTTP 403)");
+        var handler = new RecordingHandler();
+        var transport = Resolving(Store(), gh.Transport(), NoToken(handler), accounts: gh.Source());
+
+        await Assert.ThrowsAsync<GitHubException>(() =>
+            transport.SendAsync(HttpMethod.Get, "repos/octo/demo", cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, handler.RequestCount);
+        Assert.Contains(gh.Calls, call => call.Contains("repos/octo/demo"));
+    }
+
     [Fact]
     public async Task Availability_is_true_when_either_one_can_answer_and_false_when_neither_can()
     {

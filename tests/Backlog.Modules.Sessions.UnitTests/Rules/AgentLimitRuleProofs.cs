@@ -17,4 +17,8 @@ public sealed class AgentLimitRuleProofs
     [ProofFact("sessions.agent-limits.three-failures-in-a-row-pause-a-repository")]
     public void Three_failed_sessions_in_a_row_pause_the_repository() =>
         new AgentLimitsTests().Three_failed_sessions_in_a_row_pause_the_repository();
+
+    [ProofFact("sessions.agent-limits.three-failures-in-a-row-pause-a-repository")]
+    public void A_session_stopped_on_a_usage_limit_neither_fails_nor_resets_the_count() =>
+        new AgentLimitsTests().A_session_stopped_on_a_usage_limit_neither_fails_nor_resets_the_count();
 }

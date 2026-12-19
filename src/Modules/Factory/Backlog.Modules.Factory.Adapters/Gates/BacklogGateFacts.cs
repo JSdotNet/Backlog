@@ -175,7 +175,7 @@ public sealed class BacklogGateFacts(
             && string.Equals(open.HeadRefName, branch, StringComparison.Ordinal));
 
         return pullRequest is null
-            ? FactReading.Holds($"No open pull request has the head {branch} yet.")
+            ? FactReading.Waiting($"No open pull request has the head {branch} yet.")
             : Checks(pullRequest.Number, pullRequest.Checks, pullRequest.Approvals.Decision, pullRequest.Approvals.Approvals, request.ApprovingReview);
     }
 
@@ -183,13 +183,17 @@ public sealed class BacklogGateFacts(
     /// review approves it.</summary>
     internal static FactReading Checks(int number, PullRequestCheckState checks, PullRequestReviewDecision decision, int approvals, bool approvingReview)
     {
+        if (checks == PullRequestCheckState.Pending)
+        {
+            return FactReading.Waiting($"Pull request #{number}'s checks are still running.");
+        }
+
         if (checks != PullRequestCheckState.Passing)
         {
             return FactReading.Holds(checks switch
             {
                 PullRequestCheckState.None => $"Pull request #{number} has no checks, which is no pass.",
-                PullRequestCheckState.Failing => $"Pull request #{number} has a failing check.",
-                _ => $"Pull request #{number}'s checks are still running.",
+                _ => $"Pull request #{number} has a failing check.",
             });
         }
 

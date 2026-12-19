@@ -13,7 +13,7 @@ wrapper's goal.
 ## Source
 
 Invoke `app-defaults:c4-code` over the solution, restored first, with the domain markers
-`IAggregateRoot`, `IEntity`, `IValueObject`, and `IDomainEvent` unless this repository names
+`IAggregateRoot`, `IEntity`, and `IDomainEvent` unless this repository names
 its own. When that skill is not in the skill list, skip this level and say `app-defaults` is
 not installed.
 

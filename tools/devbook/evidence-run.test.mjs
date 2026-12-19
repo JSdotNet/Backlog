@@ -12,7 +12,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { collectJourneys, dotnetLinks, isJourneyRun, isResultFile, journeyItems, mapResults, outcomeOf, parseTrx, selects, staleReason } from './evidence-run.mjs';
+import { collectJourneys, dotnetLinks, isJourneyRun, journeyEntries, isResultFile, journeyItems, mapResults, outcomeOf, parseTrx, selects, staleReason } from './evidence-run.mjs';
 import { parseScenariosFile } from '../../.devbook/_tools/scenarios/parse.mjs';
 import { journeySignature } from '../../.devbook/_tools/scenarios/signature.mjs';
 import { validateManifest } from '../../.devbook/_tools/devbook-meta/evidence-manifest.mjs';
@@ -78,6 +78,39 @@ test('only dotnet links of chapters are read from the graph', () => {
   };
   graph.scopes['.devbook/domain'] = graph.scopes['.'];
   assert.deepEqual(dotnetLinks(graph), [{ claim: 'a.md#x', selector: 'Shop.Tests.CartTests' }], 'a chapter in two scopes counts once');
+});
+
+test("a journey class's derived e2e entry is left to the journey's run, and every other dotnet link is read", () => {
+  const graph = {
+    scopes: {
+      '.': {
+        graph: {
+          elements: {
+            nodes: [
+              { data: { id: 'a.md#x', type: 'chapter', tests: ['integration:dotnet:Shop.Tests.CartTests', 'e2e:dotnet:Shop.E2E.Journeys.BuyJourney', 'e2e:dotnet:Shop.E2E.CartPageTests'] } },
+            ],
+            edges: [],
+          },
+        },
+      },
+    },
+  };
+  assert.deepEqual(dotnetLinks(graph, new Set(['e2e:dotnet:Shop.E2E.Journeys.BuyJourney'])), [
+    { claim: 'a.md#x', selector: 'Shop.Tests.CartTests' },
+    { claim: 'a.md#x', selector: 'Shop.E2E.CartPageTests' },
+  ]);
+});
+
+test('the derived journey entries are the [Journey] classes under the root, build output left out', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'evidence-journeys-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const journey = 'namespace Shop.E2E.Journeys;\n\n[Journey(".devbook/domain/shop/scenarios.md#buy", "0123abcd")]\npublic sealed class BuyJourney { }\n';
+  await mkdir(join(root, 'tests', 'Shop.E2E', 'Journeys'), { recursive: true });
+  await writeFile(join(root, 'tests', 'Shop.E2E', 'Journeys', 'BuyJourney.cs'), journey);
+  await mkdir(join(root, 'tests', 'Shop.E2E', 'obj'), { recursive: true });
+  await writeFile(join(root, 'tests', 'Shop.E2E', 'obj', 'Copy.cs'), journey.replace('BuyJourney', 'CopyJourney'));
+  await writeFile(join(root, 'tests', 'Shop.E2E', 'CartPageTests.cs'), 'namespace Shop.E2E;\npublic sealed class CartPageTests { }\n');
+  assert.deepEqual([...(await journeyEntries(root))], ['e2e:dotnet:Shop.E2E.Journeys.BuyJourney']);
 });
 
 test('results fold into one item per claim, file and outcome, a failure kept beside a pass, and unanswered links are named', () => {

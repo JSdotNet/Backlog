@@ -96,6 +96,7 @@
       "src\\Modules\\Sync\\Backlog.Modules.Sync\\Backlog.Modules.Sync.csproj",
       "src\\Modules\\Sync\\Backlog.Modules.Sync.UI\\Backlog.Modules.Sync.UI.csproj",
       "tests\\Backlog.ArchitectureTests\\Backlog.ArchitectureTests.csproj",
+      "tests\\Backlog.Aspire.EndToEndTests\\Backlog.Aspire.EndToEndTests.csproj",
       "tests\\Backlog.Aspire.ServiceDefaults.UnitTests\\Backlog.Aspire.ServiceDefaults.UnitTests.csproj",
       "tests\\Backlog.Desktop.UI.UnitTests\\Backlog.Desktop.UI.UnitTests.csproj",
       "tests\\Backlog.EndToEndTests\\Backlog.EndToEndTests.csproj",

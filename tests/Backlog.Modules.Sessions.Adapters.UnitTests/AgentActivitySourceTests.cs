@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.AccessControl;
-using System.Security.Principal;
 
 namespace Backlog.Modules.Sessions.Adapters.UnitTests;
 
@@ -482,17 +480,9 @@ public sealed class AgentActivitySourceTests : IDisposable
             lastWrite: Noon);
 
         var projects = Directory.CreateDirectory(Path.Combine(ClaudeHome, "projects"));
-        var denial = new FileSystemAccessRule(
-            WindowsIdentity.GetCurrent().User!,
-            FileSystemRights.ListDirectory,
-            AccessControlType.Deny);
 
-        Deny(projects, denial);
-
-        try
+        using (ListingDenial.Deny(projects))
         {
-            ListingDenial.SkipUnlessItHolds(projects);
-
             var log = await ReadAsync();
 
             Assert.Equal(["Claude"], log.Unreadable);
@@ -501,10 +491,6 @@ public sealed class AgentActivitySourceTests : IDisposable
             // saying which half, rather than none of it.
             var session = Assert.Single(log.Sessions);
             Assert.Equal("still-fine", session.Id);
-        }
-        finally
-        {
-            Allow(projects, denial);
         }
     }
 
@@ -1197,25 +1183,12 @@ public sealed class AgentActivitySourceTests : IDisposable
         var folder = new DirectoryInfo(
             Path.Combine(ClaudeHome, "projects", "D--Repos-Backlog", "denied", "subagents"));
 
-        var denial = new FileSystemAccessRule(
-            WindowsIdentity.GetCurrent().User!,
-            FileSystemRights.ListDirectory,
-            AccessControlType.Deny);
-
-        Deny(folder, denial);
-
-        try
+        using (ListingDenial.Deny(folder))
         {
-            ListingDenial.SkipUnlessItHolds(folder);
-
             var log = await ReadAsync();
 
             Assert.Equal("visible", Assert.Single(log.Subagents).Id);
             Assert.Empty(log.Unreadable);
-        }
-        finally
-        {
-            Allow(folder, denial);
         }
     }
 
@@ -1665,24 +1638,6 @@ public sealed class AgentActivitySourceTests : IDisposable
 
     private static string Stamp(DateTimeOffset at) =>
         at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
-
-    private static void Deny(DirectoryInfo folder, FileSystemAccessRule rule)
-    {
-        if (!OperatingSystem.IsWindows()) return;
-
-        var security = folder.GetAccessControl();
-        security.AddAccessRule(rule);
-        folder.SetAccessControl(security);
-    }
-
-    private static void Allow(DirectoryInfo folder, FileSystemAccessRule rule)
-    {
-        if (!OperatingSystem.IsWindows()) return;
-
-        var security = folder.GetAccessControl();
-        security.RemoveAccessRule(rule);
-        folder.SetAccessControl(security);
-    }
 
     public void Dispose() => _temp.Dispose();
 

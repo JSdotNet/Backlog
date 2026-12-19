@@ -484,7 +484,8 @@ public sealed class C4DevbookCodeTests : IDisposable
     }
 
     /// <summary>A marker is matched by its name alone: type arguments, a namespace and
-    /// <c>global::</c> taken off, and the root wins over the others.</summary>
+    /// <c>global::</c> taken off, and the root wins over the others.
+    /// <c>IValueObject</c> and <c>ValueObject</c> name no part.</summary>
     [Theory]
     [InlineData(C4CodeRole.Root, "IAggregateRoot")]
     [InlineData(C4CodeRole.Root, "AggregateRoot<OrderId>")]
@@ -495,8 +496,9 @@ public sealed class C4DevbookCodeTests : IDisposable
     [InlineData(C4CodeRole.Entity, "IEntity")]
     [InlineData(C4CodeRole.Entity, "IEntity<string>")]
     [InlineData(C4CodeRole.Entity, "Shop.Kernel.Entity<Guid>")]
-    [InlineData(C4CodeRole.ValueObject, "IValueObject")]
-    [InlineData(C4CodeRole.ValueObject, "ValueObject")]
+    [InlineData(C4CodeRole.None, "IValueObject")]
+    [InlineData(C4CodeRole.None, "ValueObject")]
+    [InlineData(C4CodeRole.Entity, "IValueObject", "IEntity")]
     [InlineData(C4CodeRole.None, "IEquatable<Money>")]
     [InlineData(C4CodeRole.None, "AggregateRootFactory")]
     [InlineData(C4CodeRole.None)]

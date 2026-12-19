@@ -69,6 +69,36 @@ public sealed class SequencerToolsTests
         Assert.Equal(["repository"], held.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
     }
 
+    /// <summary><c>decide_gate</c> takes the provider and model that judged a project manager's
+    /// decision as two optional arguments (local ADR 0080 §3), named nowhere as required.</summary>
+    [Fact]
+    public void Decide_gate_takes_an_optional_provider_and_model()
+    {
+        var schema = Schema(SequencerTools.DecideGate);
+
+        Assert.Equal(
+            ["runId", "gate", "decision", "note", "provider", "model"],
+            schema.GetProperty("properties").EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["runId", "gate", "decision"], schema.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
+    /// <summary>The provider and model are a project manager's to name; the session records the
+    /// person's words, which no model judged, and omitted they stay unnamed.</summary>
+    [Fact]
+    public void The_provider_and_model_are_kept_for_a_project_managers_decision_only()
+    {
+        var bound = new ClaimsPrincipal(new ClaimsIdentity([new Claim(McpGrantClaims.Repository, "JSdotNet/Backlog")], "grant"));
+
+        var judged = SequencerTools.DeciderOf(bound, " openai ", "gpt-6");
+        Assert.Equal(("JSdotNet/Backlog", "openai", "gpt-6"), (judged.ProjectManagerOf, judged.Provider, judged.Model));
+
+        var unnamed = SequencerTools.DeciderOf(bound, null, " ");
+        Assert.Equal(((string?)null, (string?)null), (unnamed.Provider, unnamed.Model));
+
+        var session = SequencerTools.DeciderOf(null, "openai", "gpt-6");
+        Assert.Equal((false, (string?)null, (string?)null), (session.IsProjectManager, session.Provider, session.Model));
+    }
+
     private static JsonElement Schema(string name) => Tool(name).InputSchema;
 
     private static ModelContextProtocol.Protocol.Tool Tool(string name) =>

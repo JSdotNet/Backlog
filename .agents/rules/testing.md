@@ -24,7 +24,14 @@ paths:
 | App seam / component | grey | a use case on the shared doubles; a component through bUnit |
 | Integration | grey | `WebApplicationFactory`, real SQLite, in-memory replicas; never the AppHost; may sit in a `*.UnitTests` project |
 | End-to-end journey | black | `tests/Backlog.EndToEndTests`, run as `.agents/rules/context-loading.md` says |
+| Closed-box app model | black | `tests/Backlog.Aspire.EndToEndTests`: starts the AppHost through `Aspire.Hosting.Testing`'s `DistributedApplicationTestingBuilder` ([aspire.dev/testing](https://aspire.dev/testing/overview/)) and observes from outside |
 | Exploratory | black | the `qa:qa` agent's walk of the running app (`.devbook/ai/03-test.md`) |
+
+A test may start the AppHost — at the black-box levels, through `DistributedApplicationTestingBuilder`
+or the Aspire CLI — but never tests the AppHost project itself: no assertion on its types or
+annotations, only on what the running app does, read through its endpoints, its resource states,
+or the Docker CLI. Below the black-box levels, no project references or starts the AppHost;
+`Backlog.ArchitectureTests` only reads its source files as text.
 
 ## Expected
 
@@ -53,6 +60,8 @@ Proposed, records where Backlog differs, and this rule follows it as it stands:
   through `WaitUntilAsync` in `tests/Shared/Polling.cs`.
 - End-to-end is C# `Microsoft.Playwright` under xUnit, behind `BACKLOG_E2E=1`, starting its own
   `aspire start --isolated`; local ADR 0068 keeps C# Playwright, pending its acceptance.
+- A closed-box test of the app model sits behind the same `BACKLOG_E2E=1` and starts the AppHost
+  through `Aspire.Hosting.Testing`; a persistent container it starts is removed by the test.
 
 ## Allowed, gated, not decided
 

@@ -199,10 +199,10 @@ public sealed partial class C4DevbookCode(CSharpCodeReader reader, IFolderEditor
     /// The part a base list names a type for, read from the markers' names alone —
     /// <c>IAggregateRoot</c>, <c>AggregateRoot&lt;TId&gt;</c> or
     /// <c>ImmutableAggregateRoot&lt;TSelf, TId&gt;</c> a root, <c>IEntity</c>,
-    /// <c>IEntity&lt;TId&gt;</c> or <c>Entity&lt;TId&gt;</c> an entity, <c>IValueObject</c> or
-    /// <c>ValueObject</c> a value object — with type arguments, a namespace and
-    /// <c>global::</c> taken off, since syntax cannot say which marker type is meant.
-    /// A root marker wins over the others.
+    /// <c>IEntity&lt;TId&gt;</c> or <c>Entity&lt;TId&gt;</c> an entity — with type arguments,
+    /// a namespace and <c>global::</c> taken off, since syntax cannot say which marker type is
+    /// meant. A root marker wins over the others. A value object carries no marker, so no
+    /// base name reads as one; <see cref="RoleOf(CodeType)"/> infers it from the type.
     /// </summary>
     public static C4CodeRole RoleOf(IEnumerable<string> baseList)
     {
@@ -215,7 +215,6 @@ public sealed partial class C4DevbookCode(CSharpCodeReader reader, IFolderEditor
             {
                 "IAggregateRoot" or "AggregateRoot" or "ImmutableAggregateRoot" => C4CodeRole.Root,
                 "IEntity" or "Entity" => C4CodeRole.Entity,
-                "IValueObject" or "ValueObject" => C4CodeRole.ValueObject,
                 _ => C4CodeRole.None
             };
 

@@ -2,8 +2,9 @@
 
 Browser end-to-end tests that drive the Aspire-hosted harnesses with Playwright. The suite
 **starts its own AppHost** (org ADR 0010 Testing, `JSdotNet/app-defaults`
-`defaults/arc42/adr/0010-testing.md`) and reaches it through the Aspire CLI — no test
-project may reference the AppHost (`AspireAppModelTests`). `E2EAppHost`, an xUnit assembly
+`defaults/arc42/adr/0010-testing.md`) and reaches it through the Aspire CLI, the way a person
+runs it; a closed-box test of the app model alone starts it through `Aspire.Hosting.Testing`
+in `tests/Backlog.Aspire.EndToEndTests` (`.agents/rules/testing.md`). `E2EAppHost`, an xUnit assembly
 fixture, is the global setup:
 
 | When | From the CLI |
@@ -98,8 +99,11 @@ names that evidence commit, a requirement carries a *passed* proof mark from the
 table there, and a finished delivery run whose worktree was deleted draws its Verify
 screenshots *From evidence @… on evidence/main*. It reads this journey's own previous run,
 so its first walk in a repository fails parts 1, 2 and 4 until that walk is published
-(`.agents/skills/journey-run.md`, `.agents/skills/publish-evidence.md`). A failed part is
-recorded and the walk goes on; the test fails after the run is written.
+(`.agents/skills/journey-run.md`, `.agents/skills/publish-evidence.md`). The harness reads
+that evidence from GitHub through `gh`, so it needs a `gh` that can read `backlog`: a
+signed-in login, or, as the nightly's e2e job gives it, a `GH_TOKEN` holding the
+workflow's own token. A failed part is recorded and the walk goes on; the test fails after
+the run is written.
 
 `TabsKeyboardTests` — the shared Tabs strip under a real keyboard on the storybook's
 Layout page (`ui-storybook`, `/layout`). It needs only `ui-storybook` and writes nothing:

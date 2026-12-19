@@ -3,6 +3,8 @@ using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Tasks;
 
+using Backlog.Tests;
+
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Mobile.UI.UnitTests;
@@ -168,7 +170,7 @@ public sealed class CaptureSheetTests
     }
 
     [Fact]
-    public void A_photo_goes_to_the_inbox_with_the_capture()
+    public async Task A_photo_goes_to_the_inbox_with_the_capture()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
         host.Picker.Next = AttachmentPick.Of([host.Picker.File("slide.gif", "image/gif", "GIF89a slide"u8.ToArray())]);
@@ -178,7 +180,10 @@ public sealed class CaptureSheetTests
         app.Find("[data-testid='capture-sheet-photo']").Click();
         app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='attachment-tile']")));
 
-        app.Find("[data-testid='capture-sheet-save']").Click();
+        // Found and pressed in one turn of the renderer: the pick's handler draws the
+        // tile a render before it ends, and the render after redraws the sheet under
+        // new handler ids (RaceSafeTestHelpers).
+        await app.ClickAsync("[data-testid='capture-sheet-save']");
 
         app.WaitForAssertion(() =>
         {
@@ -191,7 +196,7 @@ public sealed class CaptureSheetTests
     }
 
     [Fact]
-    public void A_photo_cannot_go_with_a_task_for_today()
+    public async Task A_photo_cannot_go_with_a_task_for_today()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
         host.Picker.Next = AttachmentPick.Of([host.Picker.File("slide.gif", "image/gif", "GIF89a slide"u8.ToArray())]);
@@ -201,7 +206,8 @@ public sealed class CaptureSheetTests
         app.Find("[data-testid='capture-sheet-photo']").Click();
         app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='attachment-tile']")));
 
-        app.Find("[data-testid='capture-sheet-target-today']").Click();
+        // In one renderer turn, as in A_photo_goes_to_the_inbox_with_the_capture.
+        await app.ClickAsync("[data-testid='capture-sheet-target-today']");
 
         app.WaitForAssertion(() =>
         {

@@ -24,7 +24,9 @@
       Gates/       BacklogGateFacts, NotificationGateNotices, FactoryGateAnswers and
                    ParkedRunWatch: the fact gates read through Work and Repositories, an inform,
                    an ask and a parked gate's question through Notifications and the question
-                   relay, and the watch that resumes a parked run once its fact cleared
+                   relay, and the watch that resumes a parked run once its fact cleared;
+                   SessionAgentSpendLimits: the budget and cap a project manager's approval is
+                   checked against, through Sessions' limits (local ADR 0080 §3)
       Sessions/    SessionRequestResumer: the resume request queued for a parked run (§6), and
                    SessionShipQueue: a ship request queued for a run a session request started
       Mcp/         SequencerTools: five delivery.sequencer@1 tools behind factory and
