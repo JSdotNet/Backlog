@@ -9,5 +9,5 @@ The blocks whose whitebox has a file of its own. Chapter 05 holds the landscape 
 the edges between blocks, and links here for these.
 
 - **[JSdotNet.Domain](jsdotnet-domain.md)** — results and errors, entities and named rules;
-  built here first, becoming an external package.
+  five packages from `JSdotNet/app-defaults`.
 
