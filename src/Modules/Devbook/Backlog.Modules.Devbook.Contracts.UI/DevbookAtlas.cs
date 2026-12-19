@@ -96,7 +96,7 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
     /// them. Only the graphs: the atlas is a reading of the generated index,
     /// not of the chapters, so no chapter is fetched to draw it. A repository
     /// that does not commit its <c>_meta</c> folder has nothing here to fetch,
-    /// and the read then says the index has not been written, as it always did.
+    /// and the read then says the index has not been written.
     /// </summary>
     private async Task PrepareGraphsAsync(DevbookAtlasScope scope, string? repositoryAlias, CancellationToken cancellationToken)
     {

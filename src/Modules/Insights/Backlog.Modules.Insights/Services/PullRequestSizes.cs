@@ -7,8 +7,7 @@ namespace Backlog.Modules.Insights.Services;
 /// The size buckets merged pull requests are cut into by changed lines, and the cut.
 /// </summary>
 /// <remarks>
-/// The edges are exclusive ceilings, kept beside their labels so a bucket cannot drift from
-/// what it says it holds. <see cref="ProductivityScoring"/> has its own mark, not shared here.
+/// The edges are exclusive ceilings, kept beside their labels so a bucket cannot drift from what it says it holds.
 /// Rule: .devbook/domain/insights/requirements.md#requirement-merged-pull-requests-are-cut-into-five-sizes
 /// </remarks>
 internal static class PullRequestSizes

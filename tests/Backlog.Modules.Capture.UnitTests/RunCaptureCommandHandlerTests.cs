@@ -584,6 +584,17 @@ public sealed class RunCaptureCommandHandlerTests
         Assert.Equal(5, delivery.Delivered.Count);
     }
 
+    [Fact]
+    public async Task The_first_look_takes_the_newest_by_date_whatever_order_the_feed_lists_them()
+    {
+        var delivery = new FakeDelivery();
+        var website = new RecordingAdapter(CaptureSourceKind.Website, [.. Feed(Site, 8).Reverse()]);
+
+        await Run(Website(Site), delivery, new FakeLedger(), website);
+
+        Assert.Equal(["Entry 0", "Entry 1", "Entry 2", "Entry 3", "Entry 4"], delivery.Delivered.Select(item => item.Title).ToArray());
+    }
+
     private const string Site = "https://www.example.org";
 
     private static MonitoredSource Website(params string[] targets) => new(CaptureSourceKind.Website, true, targets);

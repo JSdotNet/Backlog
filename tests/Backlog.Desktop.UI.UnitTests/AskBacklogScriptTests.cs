@@ -154,7 +154,7 @@ public sealed class AskBacklogScriptTests : IDisposable
 
     /// <summary>
     /// Away: one ask, nothing printed, so the dialog opens at once beside the notification
-    /// Backlog publishes (local ADR 0041 §1, amended 2026-12-07). The hook never waits for
+    /// Backlog publishes (local ADR 0041 §1). The hook never waits for
     /// Backlog's answer — that comes back as a delivery — and keeps the id for post and end.
     /// </summary>
     [Fact]

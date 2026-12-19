@@ -7,11 +7,10 @@ using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// Which repository each notification is about, worked out at read time: the configured alias
-/// the header scope is written in, or null for the Brain's. A notification whose repository
-/// could not be worked out is left out of the answer, so a caller can tell it from the Brain's.
+/// Which repository each notification is about, worked out at read time: the configured alias, null for
+/// the Brain's, and absent when it could not be worked out.
 /// </summary>
-/// <remarks>Rules: .devbook/domain/notifications/context.md#owner-screens</remarks>
+/// <remarks>Rules: .devbook/domain/notifications/requirements.md#answering-on-the-owner-desktop</remarks>
 /// <param name="aliasOf">The configured alias for a repository named as <c>owner/name</c> or by
 /// its alias, archived ones included; null for one this workspace does not know.</param>
 /// <param name="sessions">The session catalog; null leaves session questions unresolved.</param>

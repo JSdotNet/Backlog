@@ -732,6 +732,7 @@ public sealed class SessionInsights(
                     .OrderBy(group => group.Key)
                     .Select(group =>
                     {
+                        // Rule: .devbook/domain/insights/requirements.md#requirement-the-in-hours-and-outside-counts-do-not-sum-to-the-days-sessions
                         var all = new HashSet<string>(StringComparer.Ordinal);
                         var inHours = new HashSet<string>(StringComparer.Ordinal);
                         var outside = new HashSet<string>(StringComparer.Ordinal);

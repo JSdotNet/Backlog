@@ -797,6 +797,25 @@ public class ProductivityInsightsTests
     }
 
     [Fact]
+    public async Task A_merge_of_exactly_400_lines_is_small_to_the_score_and_xl_among_the_sizes()
+    {
+        var source = new StubActivitySource
+        {
+            Report = new ActivityReport([Merged(1, reviewed: true, churned: false, lines: 400)], [])
+        };
+
+        var insights = Insights(source);
+        var score = (await insights.GetScoreAsync(InsightsScope.Default, TestContext.Current.CancellationToken)).Value!;
+        var rework = (await insights.GetReworkAsync(InsightsScope.Default, TestContext.Current.CancellationToken)).Value!;
+
+        var small = Assert.Single(score.Quality.Inputs, input => input.Label == "Merged at 400 changed lines or fewer");
+        Assert.Equal((1m, 1m), (small.Value, small.Max));
+
+        var landed = Assert.Single(rework.BySize, size => size.PullRequestsMerged > 0);
+        Assert.Equal("XL", landed.Label);
+    }
+
+    [Fact]
     public async Task The_five_size_buckets_come_out_in_order_with_the_empty_ones_kept()
     {
         var source = new StubActivitySource

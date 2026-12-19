@@ -9,7 +9,7 @@ namespace Backlog.UI.Components.UnitTests;
 /// history from under it: a capture open on the Inbox, Back, and the phone was on the tab
 /// before. The Android head now asks this first. It hands the topmost open layer Escape —
 /// the key each one already closes on — and answers true, or answers false with nothing
-/// open so Back walks the history as it always did. bUnit has no document to query, so
+/// open so Back walks the history. bUnit has no document to query, so
 /// these run the script in Node against a stand-in one.
 /// </para>
 /// </summary>

@@ -2686,7 +2686,7 @@ public sealed class InboxDesktopState : IDisposable
     }
 
     /// <summary>A batch with nothing to order. A selection of one routes on
-    /// the press, as it always did; a list never routes unasked, so it gets
+    /// the press; a list never routes unasked, so it gets
     /// the list's plain confirm.</summary>
     private async Task<InboxBulkOutcome> RouteOneOrAskAsync(IReadOnlyList<InboxItemDto> picked, Guid? listId)
     {

@@ -363,7 +363,7 @@ public sealed class TagMultiSelectTests
         var option = Assert.Single(select.FindAll("[role='option']"));
         Assert.Equal("Tasks", option.TextContent);
 
-        // The label still matches as it always did.
+        // The label still matches.
         select.Find("input").Input("decis");
         Assert.Equal(["Decisions"], select.FindAll("[role='option']").Select(found => found.TextContent));
     }

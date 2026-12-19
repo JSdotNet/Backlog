@@ -3,11 +3,8 @@ using Backlog.UI.Components.Devbook;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The screen's half of <see cref="DevbookSyncReading"/>. The reading moved into
-/// Backlog.Modules.Devbook beside the heading helpers it is built on (issue
-/// #738), and the one member that built a UI type stayed here, so the adapter names
-/// no component library type and the panels' <c>sync.Scope(...)</c> calls read as
-/// they did.
+/// The screen's half of <see cref="DevbookSyncReading"/>: the one member that builds a UI type,
+/// kept here so the reading in Backlog.Modules.Devbook names no component library type.
 /// </summary>
 public static class DevbookSyncReadingScopes
 {

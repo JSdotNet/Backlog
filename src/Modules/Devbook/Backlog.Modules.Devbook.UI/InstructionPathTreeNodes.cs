@@ -5,8 +5,8 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// The repository as the comparison's path picker draws it: the rows
 /// <see cref="InstructionPathTree"/> read, as the tree control's nodes. The read is
-/// the adapter's (issue #738), and the adapter references no UI project, so the
-/// mapping onto <see cref="TreeNode"/> is the screen's.
+/// the adapter's, and the adapter references no UI project, so the mapping onto
+/// <see cref="TreeNode"/> is the screen's.
 /// </summary>
 public static class InstructionPathTreeNodes
 {

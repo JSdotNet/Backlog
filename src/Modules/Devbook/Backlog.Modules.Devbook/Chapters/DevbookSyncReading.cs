@@ -77,7 +77,7 @@ public sealed class DevbookSyncReading
     /// hold. <see cref="DevbookSync.Address"/> turns it into the map's address.
     /// <para>The screen's <c>DevbookSyncScope</c> is built from this and
     /// <see cref="Describe"/> by a <c>Scope</c> extension in the Devbook UI project,
-    /// so this adapter names no UI type (issue #738).</para>
+    /// so this adapter names no UI type.</para>
     /// </summary>
     public string ItemPath(string documentPath, DevbookMetadataLevel level, string? heading) =>
         Find(level, heading) is { Block.Level: > 1 } chapter

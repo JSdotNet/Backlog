@@ -436,7 +436,7 @@ public sealed class DeliveryRunStagesTests
     }
 
     /// <summary>Without a published manifest — or with one nothing resolves — the
-    /// panel names the files as it always did and asks no evidence ref for them.</summary>
+    /// panel names the files and asks no evidence ref for them.</summary>
     [Fact]
     public void A_stage_without_published_evidence_names_its_files_as_before()
     {

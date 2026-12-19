@@ -417,31 +417,22 @@
     {
         get
         {
-            // "on this machine" was true until session records began replicating, and
-            // the machine breakdown behind More has listed several ever since — a note
-            // naming one machine above a table naming three is the kind of stale
-            // sentence a reader trusts and should not.
-            //
-            // The working-time sentence is the other half of that: replication widened
-            // what can be counted and not what can be parsed, so the two figures beside
-            // each other now cover different sets of machines. Saying which is cheaper
-            // than letting a reader read a count of three machines' sessions against one
-            // machine's hours.
+            // Working time is this machine's alone while the session records come from every machine that reported, so the note says which set each figure covers.
             var basis = $"Read from what Claude and Copilot leave on the machines that have reported, over {Scope.Weeks} weeks. "
                 + "Claude records no repository, so its sessions are placed only by a working folder inside "
                 + "a registered clone; filtering the tiles by repository would drop the rest rather than "
                 + "narrow the part, so the repository filter reaches only the chart, when it is cut by repository. "
                 + "Working time is this machine's alone — a session another machine reported arrives as "
                 + "a record, not as a transcript to read it from. "
-                + "The grid below is the last 7 days on this machine's local clock, whichever period is "
-                + "selected, and every other figure here is UTC. "
+                + "The grid below is one calendar week, Monday to Sunday on this machine's local clock, "
+                + "whichever period is selected, and every other figure here is UTC. "
 
                 // Windowed tiles above a fixed grid is a mixture, and a surface may do
-                // that only if it says so. The grid's own caption says it where the thing
-                // that will not move is; this says it once about the whole part, because
+                // that only if it says so; this says it once about the whole part, because
                 // the peaks behind More and the grid are too far apart to read together.
+                // Rule: .devbook/domain/insights/requirements.md#requirement-the-hour-grid-draws-one-calendar-week
                 + "The two 'at once' figures follow the period like the other tiles; the grid is the same "
-                + "7 days whichever count it shows. "
+                + "calendar week whichever count it shows. "
 
                 // The absence somebody will otherwise read as a fault in the figure. Most
                 // sessions spawn nothing, and none of them is missing from anything.
@@ -1033,6 +1024,7 @@
     /// part. The column on the end counts sessions, so it is not the row's total.
     /// </para>
     /// </summary>
+    /// <remarks>Rule: .devbook/domain/insights/requirements.md#requirement-the-in-hours-and-outside-counts-do-not-sum-to-the-days-sessions</remarks>
     private string ByHourNote =>
         $"Your local clock, {GridWeekSentence}. "
         + "A cell in the error colour is an hour Claude had walled you out for the 5-hour limit — from the refusal to the hour the window reset — "
