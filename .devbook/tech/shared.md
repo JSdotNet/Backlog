@@ -508,6 +508,27 @@ The logging abstraction, plus the debug provider on the two MAUI heads.
   package there would raise NU1510.
 - **Why** — it is the abstraction OpenTelemetry's log pipeline consumes.
 
+## JSdotNet Domain Packages
+
+```meta
+rating: adopted
+type: package
+version: "1.0.23"
+depends-on: [".devbook/tech/shared.md#net-runtime"]
+related: [".devbook/arc42/building-blocks/jsdotnet-domain.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/tech/tooling.md#nuget"]
+```
+
+Five packages from `JSdotNet/app-defaults` on nuget.org, released at one shared version:
+`JSdotNet.Results`, `JSdotNet.Domain`, `JSdotNet.Domain.Testing`, `JSdotNet.Validation` and
+`JSdotNet.Validation.Blazor`.
+
+- **Used for** — results and errors, the entity bases and named rules, their knockout proofs,
+  and a rule's error on a form or an API answer. The root `Directory.Build.props` references
+  `JSdotNet.Domain` and `JSdotNet.Results`, with their analyzers, on every project that does
+  not opt out.
+- **Why** — domain rules are named and return a `Result`
+  ([local ADR 0079](../arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)).
+
 ## YamlDotNet
 
 ```meta

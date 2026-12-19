@@ -2,6 +2,21 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
+      "JSdotNet.Domain": {
+        "type": "Direct",
+        "requested": "[1.0.23, )",
+        "resolved": "1.0.23",
+        "contentHash": "BleroyeTdSZWdPz8ZvZrJprOZ3yH3Tvgta3RnsA0Y44jpHy2h1QWE4NXKh+yIMmxNF5gRaH2l+N5tTk/G9AuUA==",
+        "dependencies": {
+          "JSdotNet.Results": "1.0.23"
+        }
+      },
+      "JSdotNet.Results": {
+        "type": "Direct",
+        "requested": "[1.0.23, )",
+        "resolved": "1.0.23",
+        "contentHash": "fs+TsLNNCbPIcSN/iH9BtKHoLjzmAdwADoY41dvv2itmFmLdRpcRnOf9+vOYucaDcOXl2GO/s79Eti6Z+bSXpw=="
+      },
       "Microsoft.AspNetCore.Mvc.Testing": {
         "type": "Direct",
         "requested": "[11.0.1, )",
@@ -729,7 +744,9 @@
           "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )",
-          "Backlog.Modules.Work.Adapters": "[1.0.0, )"
+          "Backlog.Modules.Work.Adapters": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.desktop.ui": {
@@ -774,6 +791,8 @@
           "Backlog.Modules.Work.UI": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )",
           "Microsoft.IdentityModel.JsonWebTokens": "[8.25.0, )",
           "ModelContextProtocol": "[2.4.1, )"
@@ -799,6 +818,8 @@
           "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "ModelContextProtocol.AspNetCore": "[2.4.1, )"
         }
       },
@@ -818,6 +839,8 @@
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Extensions.Logging": "[11.0.1, )",
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
@@ -826,6 +849,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
@@ -835,6 +860,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "ModelContextProtocol.Core": "[2.4.1, )"
         }
       },
@@ -842,6 +869,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Microsoft.Extensions.Logging": "[11.0.1, )"
         }
@@ -859,6 +888,8 @@
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
@@ -872,6 +903,8 @@
           "Backlog.Mobile.UI": "[1.0.0, )",
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.158.0, )"
         }
       },
@@ -882,13 +915,17 @@
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.brain.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.brain.adapters": {
@@ -903,7 +940,9 @@
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.brain.ui": {
@@ -916,6 +955,8 @@
           "Backlog.Modules.Devbook.Contracts.UI": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -923,13 +964,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Calendar.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.calendar.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.calendar.adapters": {
@@ -938,7 +983,9 @@
           "Backlog.Modules.Calendar.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.calendar.ui": {
@@ -946,6 +993,8 @@
         "dependencies": {
           "Backlog.Modules.Calendar.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -953,13 +1002,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Capture.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.capture.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.capture.adapters": {
@@ -970,6 +1023,8 @@
           "Backlog.Modules.Capture": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )"
         }
@@ -979,6 +1034,8 @@
         "dependencies": {
           "Backlog.Modules.Capture.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -986,13 +1043,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.devbook.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.devbook.adapters": {
@@ -1007,6 +1068,8 @@
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )"
         }
@@ -1016,6 +1079,8 @@
         "dependencies": {
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )"
         }
       },
@@ -1027,6 +1092,8 @@
           "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -1040,6 +1107,8 @@
           "Backlog.Modules.Devbook.Contracts.UI": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )"
         }
@@ -1048,13 +1117,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.devpc.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.devpc.adapters": {
@@ -1064,7 +1137,9 @@
           "Backlog.Modules.DevPc": "[1.0.0, )",
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.devpc.ui": {
@@ -1073,6 +1148,8 @@
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -1080,13 +1157,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.events.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.events.adapters": {
@@ -1097,6 +1178,8 @@
           "Backlog.Modules.Events": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
@@ -1107,6 +1190,8 @@
         "dependencies": {
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -1114,13 +1199,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.factory.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.factory.adapters": {
@@ -1133,7 +1222,9 @@
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.factory.ui": {
@@ -1141,6 +1232,8 @@
         "dependencies": {
           "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -1149,13 +1242,17 @@
         "dependencies": {
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.inbox.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.inbox.adapters": {
@@ -1168,7 +1265,9 @@
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.inbox.ui": {
@@ -1178,6 +1277,8 @@
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )"
         }
@@ -1186,13 +1287,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.insights.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.insights.adapters": {
@@ -1204,7 +1309,9 @@
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.insights.ui": {
@@ -1214,6 +1321,8 @@
           "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -1221,13 +1330,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.notifications.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.notifications.adapters": {
@@ -1238,7 +1351,9 @@
           "Backlog.Modules.Notifications": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.notifications.ui": {
@@ -1246,6 +1361,8 @@
         "dependencies": {
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -1253,13 +1370,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.repositories.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.repositories.adapters": {
@@ -1269,7 +1390,9 @@
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.sessions": {
@@ -1278,13 +1401,17 @@
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.sessions.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.sessions.adapters": {
@@ -1302,7 +1429,9 @@
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.sessions.ui": {
@@ -1311,13 +1440,17 @@
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.sync.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.sync.adapters": {
@@ -1325,6 +1458,8 @@
         "dependencies": {
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "Polly.Core": "[8.9.1, )",
@@ -1339,6 +1474,8 @@
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
@@ -1347,13 +1484,17 @@
         "dependencies": {
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.work.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.work.adapters": {
@@ -1370,6 +1511,8 @@
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "Polly.Core": "[8.9.1, )",
@@ -1384,7 +1527,9 @@
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
-          "JSdotNet.Validation.Blazor": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Validation.Blazor": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Validation": "[11.0.1, )"
@@ -1393,37 +1538,38 @@
       "backlog.sharedkernel": {
         "type": "Project",
         "dependencies": {
-          "JSdotNet.Domain": "[1.0.0, )"
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.ui.components": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
-      "jsdotnet.domain": {
-        "type": "Project",
+      "JSdotNet.Validation": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.23, )",
+        "resolved": "1.0.23",
+        "contentHash": "UwGBs3CkfYui6HgcDEyiVLhmaTq0JO9oEVxLoysWeHw6W+FfJvoq2G7DwHkISkmfn9m7vqsgkzS+oM3kwlPB0A==",
         "dependencies": {
-          "JSdotNet.Results": "[1.0.0, )"
+          "JSdotNet.Domain": "1.0.23",
+          "Microsoft.Extensions.Validation": "11.0.0"
         }
       },
-      "jsdotnet.results": {
-        "type": "Project"
-      },
-      "jsdotnet.validation": {
-        "type": "Project",
+      "JSdotNet.Validation.Blazor": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.23, )",
+        "resolved": "1.0.23",
+        "contentHash": "lyJFM6WHpP09PchUttFF6+FiFKqbaAP41wxcKDFeB2FwyCQkpTRoJN6MS/J+U42RoQ1oVG8ccNobe93TklBHJA==",
         "dependencies": {
-          "JSdotNet.Domain": "[1.0.0, )",
-          "Microsoft.Extensions.Validation": "[11.0.1, )"
-        }
-      },
-      "jsdotnet.validation.blazor": {
-        "type": "Project",
-        "dependencies": {
-          "JSdotNet.Validation": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Forms": "[11.0.1, )"
+          "JSdotNet.Validation": "1.0.23",
+          "Microsoft.AspNetCore.Components.Forms": "11.0.0",
+          "Microsoft.Extensions.Validation": "11.0.0"
         }
       },
       "Microsoft.AspNetCore.Components.Web": {
