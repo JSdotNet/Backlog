@@ -5,8 +5,8 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <summary>
 /// The sentence an import reports, both halves of it (ADR 0013, ruling 3).
 /// <para>
-/// The task half reads exactly as it always did, so an ordinary task-level import
-/// says nothing new. The roadmap half follows only when something crossed, and it
+/// The task half stands alone for an ordinary task-level import. The roadmap half
+/// follows only when something crossed, and it
 /// says what the roadmap refused or could not place — a cycle leaves the tasks
 /// written, and the reader has to learn that from here rather than from a roadmap
 /// that simply did not change.

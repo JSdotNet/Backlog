@@ -5319,7 +5319,7 @@ button.brain-note-chip__label:focus-visible {
    still a column, and there is no width at which a 240px pane has one to spare.
 
    What the status does not lose is the heading it belongs to. The headline is
-   the same row it always was — heading first, status held at its trailing edge
+   one row — heading first, status held at its trailing edge
    (.devbook/design/content-editing.md#knowledge-metadata-blocks) — and it was already
    drawn at the block's full width, reaching back over the reservation. Only the
    prose beneath it changes: it stops at the pane's edge instead of at a rule
@@ -5819,9 +5819,9 @@ button.brain-note-chip__label:focus-visible {
    One markup, two layouts. The margin cell is always emitted and simply follows
    its block until the grid picks it up, so the two cannot drift apart.
 
-   18rem and not the 16rem this was, because the column now pays for its own
-   furniture: a rule and the padding either side of it, which is the 2rem. The
-   remark inside is the width it always was, and one width everywhere — a gutter
+   18rem, because the column pays for its own furniture: a rule and the padding
+   either side of it, which is 2rem of it. The remark inside is 16rem, and one
+   width everywhere — a gutter
    that were wider in the file pane than on a document page would be the same
    thing drawn two sizes, and the remark inside it would change size as a reader
    moved between two surfaces that both call it a margin.
@@ -6524,7 +6524,7 @@ button.task-panel__check:focus-visible {
    button — is laid over the second, straight after the title's last word. Both are
    on row 1, so the pencil sits on the title's line and not on the metadata line
    under it. Everything around the pencil is still the button, so a press anywhere
-   else on the line opens the row as it always did.
+   else on the line opens the row.
 
    The status track collapses to nothing on a row with no status, so a checklist of
    sub-items lays out exactly as it did before statuses existed. */
@@ -8459,7 +8459,7 @@ button.task-panel__check:focus-visible {
    A group flows its own rows left to right too, and wraps. That is what turns a
    group of three rows from three lines into one, and it is also what keeps the
    narrow case working with nothing said about it: at a width that holds one row,
-   every row wraps and the band is the stack it always was.
+   every row wraps and the band is a stack.
 
    And a row is as tall as its label. The 2rem floor is there so the column
    shape's rows make a comfortable target stacked down a panel; a strip is

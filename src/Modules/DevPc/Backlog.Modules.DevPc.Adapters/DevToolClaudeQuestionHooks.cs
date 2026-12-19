@@ -39,8 +39,8 @@ public static partial class DevToolClaudeQuestionHooks
     }
 
     /// <summary>The five hooks. Every mode returns at once: <c>pre</c> registers the question and
-    /// lets the dialog open, never holding it for an answer from Backlog (local ADR 0041 §1,
-    /// amended 2026-12-07), so an earlier install's 8-hour timeout is corrected to 10 seconds.</summary>
+    /// lets the dialog open, never holding it for an answer from Backlog (local ADR 0041 §1),
+    /// so an earlier install's 8-hour timeout is corrected to 10 seconds.</summary>
     public static IReadOnlyList<Entry> Entries { get; } =
     [
         new("PreToolUse", "AskUserQuestion", "pre", 10),

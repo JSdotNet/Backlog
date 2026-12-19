@@ -8,13 +8,9 @@ namespace Backlog.ArchitectureTests;
 /// allows — but it may not <em>be</em> one: no file in it opens a file, walks a
 /// folder or starts a process.
 ///
-/// <para>Nothing asked this of every module until issue #741. The reference
-/// rules read csproj files, and a screen that does its own IO needs no reference
-/// to do it, so three modules grew their adapters inside their UI projects
-/// without any rule noticing. Sessions and Dashboard moved theirs out (#737,
-/// #739) and Devbook has started to (#738); this is the rule that keeps the next
-/// module from starting down the same road, and the one list of what is still
-/// left to move.</para>
+/// <para>The reference rules read csproj files, and a screen that does its own IO
+/// needs no reference to do it, so only this rule sees an adapter grown inside a UI
+/// project. It is also the one list of what is still left to move.</para>
 /// </summary>
 public sealed partial class ModuleUiIoTests
 {
@@ -24,18 +20,13 @@ public sealed partial class ModuleUiIoTests
     /// entry may leave as its class moves behind a port answered in
     /// <c>src/Infrastructure</c>, and none may join.
     ///
-    /// <para>This is the one list. The Devbook ratchet issue #738 left in
-    /// <see cref="DevbookModuleRegistrationTests"/> is folded into it rather than
-    /// kept beside it, so the two cannot drift.</para>
+    /// <para>This is the one list: <see cref="DevbookModuleRegistrationTests"/> keeps
+    /// no ratchet of its own, so the two cannot drift.</para>
     /// </summary>
     internal static readonly string[] AllowedUiIo =
     [
-        // Devbook: the readers, writers and walkers #738 has not moved yet. The
-        // index reader and its parse cache, the chapter readers and writers, and
-        // the instruction-source readers (with the instructions panel's file read)
-        // went to the Devbook adapters (Backlog.Modules.Devbook.Adapters since local ADR 0074) in its first three slices, and the
-        // design/ai document provider with the sync reader and writer in its
-        // fourth; the later slices move the rest.
+        // Devbook: the readers, writers and walkers still to move to
+        // Backlog.Modules.Devbook.Adapters.
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/Arc42Devbook.cs",
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/C4Devbook.cs",
         // The atlas reader moved to the pane's published surface (local ADR 0073 §9)

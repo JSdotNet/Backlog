@@ -553,7 +553,7 @@
     /// <summary>The devbook another context supplies beside the repositories'
     /// (local ADR 0040 §2), when the host composes one. Resolved rather than
     /// injected, as the optional stores are: a host without one draws the
-    /// repository pane as it always has. Its source resolves, lists and watches
+    /// repository pane alone. Its source resolves, lists and watches
     /// the folder; what it draws of its own, it draws through the mode.</summary>
     private IDevbookPaneMode? _mode;
 
@@ -2383,7 +2383,7 @@
         }
         catch (Exception)
         {
-            // The full load still lands and seeds as it always did.
+            // The full load still lands and seeds regardless.
             return;
         }
 
@@ -2426,7 +2426,7 @@
         {
             // The overview answers a failure as a list carrying the reason; a
             // throw here is nothing the picker could act on, and it keeps working
-            // without the list as it always did.
+            // without the list.
             return;
         }
 
@@ -2480,8 +2480,8 @@
         }
 
         // A pull replaces the files the menu was built from and says so on the
-        // folder source, which is where the menu hears it now — the same way the
-        // panels always did, and the reason nothing here reaches into any of them.
+        // folder source, which is where the menu hears it — the same way the
+        // panels do, and the reason nothing here reaches into any of them.
         // Rebuilding it here as well would walk every enabled folder a second time
         // for one press. The announcement is on the success path only, which is
         // also the only path that changed a file, so nothing is left unreloaded.

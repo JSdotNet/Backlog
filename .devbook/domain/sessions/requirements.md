@@ -20,7 +20,7 @@ related: [.devbook/domain/sessions/features.md#sessions-from-another-machine, .d
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Nothing_is_answered_while_the_feature_is_off, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentActivitySourceTests.Nothing_is_answered_while_the_feature_is_off]
+tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Nothing_is_answered_while_the_feature_is_off, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentActivitySourceTests.Nothing_is_answered_while_the_feature_is_off, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Sync_is_turned_off]
 ```
 
 The system SHALL leave other machines' sessions out of every reading while the `sync` flag is off.

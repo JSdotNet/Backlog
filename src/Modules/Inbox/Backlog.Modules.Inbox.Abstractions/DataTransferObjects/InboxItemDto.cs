@@ -25,8 +25,8 @@ public sealed record InboxItemDto(
     DateOnly? DeferredUntil)
 {
     /// <summary>The files the capture arrived with, in the order it named them.
-    /// A member rather than a positional parameter so every caller that builds an
-    /// item without files — most of them — builds it as it always did.</summary>
+    /// A member rather than a positional parameter so a caller that builds an
+    /// item without files — most of them — need not name it.</summary>
     public IReadOnlyList<InboxAttachmentDto> Attachments { get; init; } = [];
 
     /// <summary>The item this one was archived as a duplicate of, or null. A

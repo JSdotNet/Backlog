@@ -1051,6 +1051,33 @@ public class SessionInsightsTests
         Assert.NotEqual(day.Sessions, day.SessionsInWorkingHours + day.SessionsOutsideWorkingHours);
     }
 
+    [Fact]
+    public async Task The_in_hours_and_outside_counts_are_not_shares_of_the_sessions_that_day()
+    {
+        // The Monday inside the grid's seven days, worked 09:00 to 17:30 by the default week.
+        var morning = new DateTimeOffset(2026, 8, 17, 10, 0, 0, TimeSpan.Zero);
+        var evening = new DateTimeOffset(2026, 8, 17, 16, 0, 0, TimeSpan.Zero);
+
+        var insights = Insights(
+            new StubAssistantSessionSource
+            {
+                Report = Report(
+                    Session(Tower, "Claude", morning, morning.AddHours(2), "one"),
+                    Session(Tower, "Claude", evening, evening.AddHours(4), "two"))
+            },
+            Activity(
+                Ran("one", Tower, "Claude", (morning, morning.AddHours(2))),
+                Ran("two", Tower, "Claude", (evening, evening.AddHours(4)))),
+            zone: TimeZoneInfo.Utc);
+
+        var value = await ValueOf(insights, InsightsScope.Default);
+
+        var day = value.ActivityByDay.Single(entry => entry.Day == new DateOnly(2026, 8, 17));
+
+        Assert.Equal((2, 2, 1), (day.Sessions, day.SessionsInWorkingHours, day.SessionsOutsideWorkingHours));
+        Assert.NotEqual(day.Sessions, day.SessionsInWorkingHours + day.SessionsOutsideWorkingHours);
+    }
+
     /// <summary>A day the reader does not work has every hour outside it, so nothing is
     /// outlined and nothing counts as in hours.</summary>
     [Fact]

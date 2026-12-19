@@ -19,7 +19,8 @@ related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers]
 ```
 
 > The order of the dashboard's tabs, the one the pane opens on, how a tab stands
-> when its source fails, the size buckets, and what the hour grid counts.
+> when its source fails, the size buckets, the score's size mark, and what the hour
+> grid counts.
 
 ### Requirement: The tabs come in a fixed order
 
@@ -165,6 +166,22 @@ The system SHALL put each merged pull request whose size was read in one bucket 
 - **When** the Productivity tab cuts the merged pull requests by size
 - **Then** it is in no bucket and counted as left out
 
+### Requirement: The score counts a change of 400 lines as small
+
+```meta
+type: requirement
+related: [.devbook/domain/insights/requirements.md#requirement-merged-pull-requests-are-cut-into-five-sizes]
+tests: seam:dotnet:Backlog.Modules.Insights.UnitTests.ProductivityInsightsTests.A_merge_of_exactly_400_lines_is_small_to_the_score_and_xl_among_the_sizes
+```
+
+The Quality score SHALL count a merged pull request of 400 changed lines or fewer as small, an inclusive ceiling.
+
+#### Scenario: A merge of exactly 400 lines is small to the score and XL among the sizes
+
+- **Given** the only merged pull request in the window changed exactly 400 lines
+- **When** the Productivity tab scores and sizes it
+- **Then** the score's changed-lines measure counts it as small and the sizes put it in XL
+
 ### Requirement: The hour grid draws one calendar week
 
 ```meta
@@ -206,6 +223,22 @@ The system SHALL count a session in hours when it produced in any clock hour the
 - **Given** the working day ends at 17:30 and the day's only session produced from 17:35 to 17:55
 - **When** the hour grid counts that day's sessions
 - **Then** it shows 1 in hours and none outside
+
+### Requirement: The in-hours and outside counts do not sum to the day's sessions
+
+```meta
+type: requirement
+related: [.devbook/domain/insights/requirements.md#requirement-a-session-across-the-edge-of-the-working-day-counts-on-both-sides]
+tests: seam:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_in_hours_and_outside_counts_are_not_shares_of_the_sessions_that_day
+```
+
+The system SHALL show a day's in-hours and outside session counts as two overlapping sets rather than shares of its sessions, so together they can exceed the day's count and never fall short of it.
+
+#### Scenario: The in-hours and outside counts are not shares of the sessions that day
+
+- **Given** one session produced from 10:00 to 12:00 and another from 16:00 to 20:00 on Monday 5 October
+- **When** the hour grid counts that day's sessions
+- **Then** it shows 2 sessions, 2 in hours and 1 outside
 
 ### Requirement: A session that went quiet is not on the go
 

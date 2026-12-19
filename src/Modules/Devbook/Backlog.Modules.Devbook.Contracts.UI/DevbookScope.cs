@@ -111,7 +111,7 @@ public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolde
     /// <see cref="EditOffered"/> for a panel that resolved the scope optionally.
     /// <para>
     /// No scope means a host that composed none — the storybook, a test rendering
-    /// a panel for an unrelated reason — and it gets the viewer as it always was,
+    /// a panel for an unrelated reason — and it gets Edit offered,
     /// so only the real catalog's default changes what a person sees. One rule,
     /// stated here, rather than a <c>?? true</c> each panel has to remember.
     /// </para>

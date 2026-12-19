@@ -1510,11 +1510,9 @@ public static class DevToolConfiguration
     /// The key a tool is addressed by, minted in one place so the prefixes
     /// <see cref="ParseKey"/> reads are the prefixes callers write.
     ///
-    /// <para>Every kind is spelled out and there is no catch-all, which is the
-    /// point: the arm this replaced minted an <c>mcp:</c> key for any kind it had
-    /// not been told about, and <see cref="ParseKey"/> then resolved it against
-    /// the wrong array — silently, and for exactly as long as it took somebody to
-    /// add an enum member. A member added now fails to compile here instead.</para>
+    /// <para>Every kind is spelled out and there is no catch-all, so a kind added to the enum
+    /// fails to compile here rather than minting a key <see cref="ParseKey"/> resolves against
+    /// the wrong array.</para>
     /// </summary>
     public static string KeyFor(DevToolKind kind, string id) => kind switch
     {
@@ -1741,9 +1739,8 @@ public static class DevToolConfiguration
         if (id.Length == 0)
         {
             // Spelled out for every kind, and with no catch-all, for the reason
-            // KeyFor gives: the arm this replaced answered for any kind it had not
-            // been told about, so a new one told the person to name a package id
-            // for something that has none.
+            // KeyFor gives: a catch-all would tell the person to name a package id
+            // for a new kind that has none.
             throw new InvalidOperationException(draft.Kind switch
             {
                 DevToolKind.Plugin => "A plugin needs a name.",

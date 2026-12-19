@@ -148,8 +148,7 @@ public sealed record InboxBatchProposalDto(
 {
     /// <summary>The ordering hints — tier two, said and never written. Empty
     /// for a batch of fewer than two items. A member rather than a positional
-    /// parameter so every caller that builds a proposal without hints builds it
-    /// as it always did.</summary>
+    /// parameter so a caller that builds a proposal without hints need not name it.</summary>
     public IReadOnlyList<OrderingHint> Hints { get; init; } = [];
 }
 

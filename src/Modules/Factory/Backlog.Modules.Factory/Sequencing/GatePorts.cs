@@ -148,8 +148,8 @@ public sealed class SilentGateNotices : IGateNotices
 }
 
 /// <summary>
-/// Queues the session that resumes a parked run once its fact cleared (local ADR 0081 §6, ADR
-/// 0038 §1 as amended 2026-12-04): an entry request with the entry request's own fixed brief,
+/// Queues the session that resumes a parked run once its fact cleared (local ADR 0081 §6,
+/// local ADR 0038 §1): an entry request with the entry request's own fixed brief,
 /// made only for an entry a session request started — the click that queued the run covers it.
 /// </summary>
 public interface IRunResumer

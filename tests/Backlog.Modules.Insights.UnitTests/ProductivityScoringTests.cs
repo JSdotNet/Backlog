@@ -105,7 +105,7 @@ public class ProductivityScoringTests
             [
                 "First review within a day",
                 "Merged without post-review churn",
-                "Merged under 400 changed lines",
+                "Merged at 400 changed lines or fewer",
                 "Merged touching 10 files or fewer"
             ],
             quality.Select(input => input.Label));
@@ -248,7 +248,7 @@ public class ProductivityScoringTests
 
         // The thresholds are in the labels, because that is what makes them arguable
         // on screen rather than only in this file.
-        Assert.Equal("Merged under 400 changed lines", lines.Label);
+        Assert.Equal("Merged at 400 changed lines or fewer", lines.Label);
         Assert.Equal("Merged touching 10 files or fewer", files.Label);
     }
 

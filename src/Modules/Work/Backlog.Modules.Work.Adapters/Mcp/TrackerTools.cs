@@ -12,58 +12,18 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Work.Adapters.Mcp;
 
 /// <summary>
-/// The operations a session performs on the tracker: find the entry it is about
-/// to work on, read it, move it along the lifecycle, mark it blocked or unblock
-/// it, leave a note on it, record the pull request its work produced, file a new
-/// one, and say which Devbook pages and chapters it is about.
-/// <para>
-/// <b>A second class rather than six more methods on <see cref="WorkTools"/>.</b>
-/// That class's own doc says what it is: "one read: the entries, narrowed two
-/// ways". These are not a narrowing of anything and four of them write, so
-/// putting them there would make its description false about half its surface —
-/// and a tool class's description is what a model reads to decide what it is
-/// looking at.
-/// </para>
-/// <para>
-/// <b>Their own group, behind no key.</b> These are registered as their own
-/// <see cref="McpToolGroup"/>, always listed as
-/// <see cref="WorkMcpTools.Work"/> is: the backlog is not switchable.
-/// </para>
-/// <para>
-/// <b>There is no delete tool, on purpose</b>
-/// (<c>.devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</c>):
-/// <see cref="ITaskItems.DeleteAsync"/> is never reached from this assembly.
-/// </para>
-/// <para>
-/// <b>An instance per call</b>, for the reason <see cref="WorkTools"/> states at
-/// length: <c>ITaskItems</c> is registered <c>AddScoped</c> and the SDK builds
-/// this class out of the request's own scope on every invocation. Nothing here
-/// may be held on a singleton.
-/// </para>
+/// The operations a session performs on the tracker: find, read, transition, block or unblock, comment on,
+/// link a change or session to, and create an entry, and set or list its Devbook references.
+/// One instance per call: <c>ITaskItems</c> is scoped, so nothing here may be held on a singleton.
 /// </summary>
-/// <param name="entries">The Tasks port. Every write in this class goes through
-/// it, and every one of those goes through the text grammar — local ADR 0002 put
-/// the whole use-case surface behind one grammar, so a tool that set a field
-/// would be a second place an entry is decided.</param>
-/// <param name="repositories">Where an <c>owner/name</c> becomes a repository
-/// this product knows. Resolved, never registered (ADR 0012 §4).</param>
-/// <param name="devbookReferences">What an entry's Devbook references point at,
-/// resolved in the repository a call names. Work's own port, so this class still
-/// sees no Devbook type.</param>
-/// <param name="clock">Where "today" comes from when a comment is dated.
-/// Defaulted rather than required because the solution registers no
-/// <see cref="TimeProvider"/> in the container the tools are built from — the
-/// one registration that exists is <c>TryAddSingleton</c> inside the Cosmos
-/// replica wiring, which a desktop without sync never runs. The default is the
-/// shape every other adapter here uses for the same reason (
-/// <c>DevbookAnnotationStore</c>, <c>GhCliAccountSource</c>,
-/// <c>GitHubSettingsStore</c>): optional, so a test can pin the date, and
-/// <see cref="TimeProvider.System"/> when nobody does.</param>
-/// <param name="sessionRequests">The session request queue (local ADR 0038), which
-/// <c>link_session</c> tells that a session picked its entry up. Optional, like
-/// <paramref name="clock"/>, so a host without the queue still links sessions.</param>
-/// <param name="features">The feature switches; the queue is told only while
-/// <c>session-requests</c> is on. Null reads as on, for a test that passes a queue.</param>
+/// <remarks>Rules: .devbook/domain/work/context.md#over-mcp</remarks>
+/// <param name="entries">The Tasks port, through which every write goes as entry text (local ADR 0002).</param>
+/// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0012 §4).</param>
+/// <param name="devbookReferences">Resolves an entry's Devbook references in the repository a call names.</param>
+/// <param name="clock">Dates a comment; null for <see cref="TimeProvider.System"/>, because the container the tools are built from registers no <see cref="TimeProvider"/>.</param>
+/// <param name="sessionRequests">The session request queue (local ADR 0038 §3) <c>link_session</c> tells; null skips telling it.</param>
+/// <param name="features">The feature switches; the queue is told only while <c>session-requests</c> is on. Null reads as on.</param>
+/// <param name="sessions">The session list <c>link_session</c> resolves a Claude desktop app id through; null keeps every id as given.</param>
 [McpServerToolType]
 public sealed class TrackerTools(
     ITaskItems entries,

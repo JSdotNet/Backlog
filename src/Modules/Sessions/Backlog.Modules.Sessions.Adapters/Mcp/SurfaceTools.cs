@@ -362,11 +362,11 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface, IDeliveryRun
     }
 
     /// <summary>
-    /// A delivery-run rule's refusal as the exception this edge published before the port
-    /// returned a result: the <see cref="ArgumentException"/> on the argument the rule
+    /// A delivery-run rule's refusal as the exception this edge publishes for it:
+    /// the <see cref="ArgumentException"/> on the argument the rule
     /// judged, with the rule's message — an <see cref="ArgumentOutOfRangeException"/> where
     /// the argument is an index, carrying the value refused. The SDK answers either with
-    /// "An error occurred invoking '&lt;tool&gt;'.", as it always did; a rule id is the code
+    /// "An error occurred invoking '&lt;tool&gt;'."; a rule id is the code
     /// inside the domain only (local ADR 0079 §3), so it does not cross. An error no
     /// delivery-run rule raised is no argument's fault, and crosses as an
     /// <see cref="McpFailure"/>.

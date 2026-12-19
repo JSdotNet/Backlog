@@ -62,7 +62,7 @@ public sealed class MarkdownContinuationTests
     public void Prose_at_the_item_s_own_indent_still_ends_the_list()
     {
         // Only text written *into* the item continues it. A line that starts
-        // where the marker starts is a new paragraph, as it always was.
+        // where the marker starts is a new paragraph.
         var blocks = MarkdownPreview.ParseDocument("- An item\nprose after the list");
 
         Assert.Equal(2, blocks.Count);
