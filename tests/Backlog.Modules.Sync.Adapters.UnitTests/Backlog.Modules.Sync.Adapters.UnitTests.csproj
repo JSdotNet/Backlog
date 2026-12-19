@@ -25,7 +25,7 @@
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- The proof kit (local ADR 0079 §4): the Devbook rules the sync sessions keep are proved
          here (Rules/), and the coverage gates fail a rule of this assembly without a proof. -->
-    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
+    <PackageReference Include="JSdotNet.Domain.Testing" />
   </ItemGroup>
 
   <ItemGroup>

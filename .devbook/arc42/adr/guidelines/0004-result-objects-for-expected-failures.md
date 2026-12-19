@@ -30,7 +30,7 @@ human-readable message, and optionally validation detail.
 
 ## How Backlog applies it
 
-- `JSdotNet.Results`, in `src/Libraries/JSdotNet.Domain/`, holds `Result`,
+- `JSdotNet.Results`, a package from `JSdotNet/app-defaults`, holds `Result`,
   `Result<T>`, `Ok`, `Failure`, and `Error`
   ([local ADR 0079](../0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)).
   Module handlers return them; the desktop and mobile hosts branch on them.

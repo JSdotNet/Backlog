@@ -138,6 +138,7 @@ flowchart LR
         MexDiscovery["Microsoft.Extensions.ServiceDiscovery"]:::adopted
         MexLogging["Microsoft.Extensions.Logging"]:::adopted
         Polly["Polly"]:::adopted
+        JSdotNetDomain["JSdotNet Domain Packages"]:::adopted
         YamlDotNet["YamlDotNet"]:::hold
         CopilotUsage["GitHub Copilot Usage APIs"]:::candidate
     end
@@ -264,6 +265,7 @@ flowchart LR
     MexDiscovery --> Aspire
     MexLogging --> DotNet
     Polly --> DotNet
+    JSdotNetDomain --> DotNet
     YamlDotNet --> DotNet
     CopilotUsage --> GitHubPlatform
 

@@ -107,6 +107,8 @@ The package manager for .NET dependencies.
   nuget.org alone, with `minPublishAgeHours="72"` (org ADR 0001).
   - `dotnet package add` and `dotnet package update` never pick a version
     younger than 72 hours; restoring a floating version fails with NU1020.
+  - The owner's own packages, `JSdotNet.*`, are the only exception: they may be
+    taken the moment they are published.
   - Restore does not check an exact version's age, so the reviewed pin in
     `Directory.Packages.props` guards the rest.
   - The pull request and nightly runs restore with `--locked-mode` against the

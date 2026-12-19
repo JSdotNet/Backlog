@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\JSdotNet.Results\JSdotNet.Results.csproj" />
-  </ItemGroup>
-
-</Project>
