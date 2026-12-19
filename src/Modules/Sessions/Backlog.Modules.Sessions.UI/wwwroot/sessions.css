@@ -655,6 +655,18 @@
     box-shadow: inset 0 0 0 2px var(--color-border-strong);
 }
 
+/* The day the digest is of, between the steps to the day before and after it. */
+.sessions-loop__day {
+    display: flex;
+    gap: var(--spacing-xs);
+    align-items: center;
+}
+
+.sessions-loop__day-name {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+}
+
 .sessions-loop__work {
     display: flex;
     flex-direction: column;

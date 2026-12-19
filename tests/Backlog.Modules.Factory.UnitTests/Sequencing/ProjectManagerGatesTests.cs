@@ -200,6 +200,36 @@ public sealed class ProjectManagerGatesTests
         Assert.Equal("sequencer.hold_ended", refusal.Code);
     }
 
+    /// <summary>The hold runs from the run's arrival at the gate, not from the first look at it: a
+    /// decision no wait or list came before is held to the same hold (local ADR 0080 §3).</summary>
+    [Fact]
+    public async Task A_decision_after_the_hold_is_refused_though_nothing_had_looked_at_the_gate()
+    {
+        _managers.Ticks[Repository] = Tick;
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        await WalkToValidationAsync();
+
+        _time.Advance(Tick);
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, GateDecider.ProjectManager(Repository), Cancellation));
+
+        Assert.Equal("sequencer.hold_ended", refusal.Code);
+        Assert.Empty(_records.Recorded);
+    }
+
+    /// <summary>A gate no project manager was checked in for is the person's, looked at or not.</summary>
+    [Fact]
+    public async Task A_decision_with_no_project_manager_checked_in_is_refused_though_nothing_had_looked_at_the_gate()
+    {
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        await WalkToValidationAsync();
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, GateDecider.ProjectManager(Repository), Cancellation));
+
+        Assert.Equal("sequencer.hold_ended", refusal.Code);
+    }
+
     /// <summary>With every check the app can know passing — the run's own checks, the pull
     /// request's, no protected path or decision record, the spend inside budget and cap — the
     /// approval is recorded as delegated, with the provider and model that judged it.</summary>
