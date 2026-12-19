@@ -30,7 +30,7 @@
   <ItemGroup>
     <!-- The proof kit (local ADR 0079 §4): the Notifications rule this project's Sync/ declares is
          proved in Rules/, and the coverage gate fails a rule of the adapters without a proof. -->
-    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
+    <PackageReference Include="JSdotNet.Domain.Testing" />
   </ItemGroup>
 
   <ItemGroup>

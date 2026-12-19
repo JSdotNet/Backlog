@@ -50,6 +50,10 @@ updates:
       mcp:
         patterns:
           - ModelContextProtocol*
+      # The domain packages from JSdotNet/app-defaults share one version.
+      jsdotnet:
+        patterns:
+          - JSdotNet.*
     ignore:
       # MauiVersion in Directory.Build.props owns these; they move in lockstep with the workload.
       - dependency-name: Microsoft.Maui.*

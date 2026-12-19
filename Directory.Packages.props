@@ -103,6 +103,18 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 
     <!--
+      The domain packages (local ADR 0079), published from JSdotNet/app-defaults at one
+      shared version: move the five together, as Dependabot's jsdotnet group does. The
+      root Directory.Build.props references JSdotNet.Domain and JSdotNet.Results on
+      every project that does not opt out.
+    -->
+    <PackageVersion Include="JSdotNet.Domain" Version="1.0.23" />
+    <PackageVersion Include="JSdotNet.Domain.Testing" Version="1.0.23" />
+    <PackageVersion Include="JSdotNet.Results" Version="1.0.23" />
+    <PackageVersion Include="JSdotNet.Validation" Version="1.0.23" />
+    <PackageVersion Include="JSdotNet.Validation.Blazor" Version="1.0.23" />
+
+    <!--
       Pinned to the version Aspire.Azure.Storage.Blobs above resolves
       transitively, for the reason Microsoft.Azure.Cosmos below is: the blob
       adapter stages and commits blocks through the SDK's own types, and naming a
