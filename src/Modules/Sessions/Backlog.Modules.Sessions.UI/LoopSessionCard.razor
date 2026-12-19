@@ -1,5 +1,6 @@
 @using global::Backlog.UI.Components.Overlays
 @using global::Backlog.UI.Components.Metrics
+@using System.Globalization
 
 @*
     A loop session's card in the Sessions detail panel (local ADR 0051 §3, §4; the
@@ -200,12 +201,26 @@
 
         @if (checkIn.Kind is LoopKind.ProjectManager)
         {
-            @* What its tick did for the person today (local ADR 0080 §2–§3): each answer, each
-               gate decided under the person's queue approval or passed to the person, each
-               steer, review verdict and follow-up. *@
+            @* What its tick did for the person on the day shown, today at first (local ADR 0080
+               §2–§3): each answer, each gate decided under the person's queue approval or passed
+               to the person, each steer, review verdict and follow-up. *@
+            @if (OnDigestDay.HasDelegate)
+            {
+                <div class="sessions-loop__day" role="group" aria-label="Day of the digest" data-testid="sessions-loop-digest-day">
+                    <IconButton AriaLabel="Previous day"
+                                TestId="sessions-loop-digest-previous"
+                                OnClick="() => StepDigestAsync(-1)">&#8592;</IconButton>
+                    <span class="sessions-loop__day-name" aria-live="polite">@DigestDayName</span>
+                    <IconButton AriaLabel="Next day"
+                                Disabled="@(DigestDay is null)"
+                                TestId="sessions-loop-digest-next"
+                                OnClick="() => StepDigestAsync(1)">&#8594;</IconButton>
+                </div>
+            }
+
             @if (Digest is { Count: > 0 } digest)
             {
-                <ol class="sessions-loop__work" aria-label="What it did today" data-testid="sessions-loop-digest">
+                <ol class="sessions-loop__work" aria-label="@(DigestDay is null ? "What it did today" : $"What it did on {DigestDayName}")" data-testid="sessions-loop-digest">
                     @foreach (var entry in digest)
                     {
                         <li class="sessions-loop__item" data-testid="sessions-loop-digest-entry" data-kind="@ProjectManagers.WireName(entry.Kind)" title="@Moment(entry.At)">
@@ -216,7 +231,11 @@
             }
             else if (Digest is not null)
             {
-                <p class="sessions-detail__note" data-testid="sessions-loop-digest-empty">Nothing answered, decided, steered or reviewed today.</p>
+                <p class="sessions-detail__note" data-testid="sessions-loop-digest-empty">Nothing answered, decided, steered or reviewed @(DigestDay is null ? "today" : $"on {DigestDayName}").</p>
+            }
+            else if (OnDigestDay.HasDelegate)
+            {
+                <p class="sessions-detail__note" data-testid="sessions-loop-digest-unavailable">The digest of @(DigestDay is null ? "today" : DigestDayName) could not be read.</p>
             }
         }
 
@@ -285,11 +304,20 @@
     [Parameter]
     public IReadOnlyList<LoopWorkItem>? Work { get; set; }
 
-    /// <summary>A project manager's digest for the person's day: each answer, gate decision,
+    /// <summary>A project manager's digest for <see cref="DigestDay"/>: each answer, gate decision,
     /// gate passed to the person, steer, verdict and follow-up (local ADR 0080 §2–§3); null where
     /// none was read.</summary>
     [Parameter]
     public IReadOnlyList<ProjectManagerDigestEntry>? Digest { get; set; }
+
+    /// <summary>The earlier day <see cref="Digest"/> is of, in <see cref="Zone"/>; null for today.</summary>
+    [Parameter]
+    public DateOnly? DigestDay { get; set; }
+
+    /// <summary>Asks for the digest of another day; null for today. No delegate where the host
+    /// keeps no digest, and the card then shows none.</summary>
+    [Parameter]
+    public EventCallback<DateOnly?> OnDigestDay { get; set; }
 
     /// <summary>The zone the digest's times read in; the machine's when null.</summary>
     [Parameter]
@@ -324,6 +352,18 @@
     /// delegate where the window offers no such place.</summary>
     [Parameter]
     public EventCallback OnSeeUsage { get; set; }
+
+    private DateOnly Today => ProjectManagers.DayOf(Now, Zone);
+
+    private string DigestDayName => DigestDay is { } day ? day.ToString("ddd d MMM yyyy", CultureInfo.InvariantCulture) : "Today";
+
+    /// <summary>Moves the digest by <paramref name="days"/>, never past today.</summary>
+    private Task StepDigestAsync(int days)
+    {
+        var day = (DigestDay ?? Today).AddDays(days);
+
+        return OnDigestDay.InvokeAsync(day >= Today ? null : day);
+    }
 
     private bool _confirmStop;
 

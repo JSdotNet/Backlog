@@ -453,10 +453,145 @@ public sealed class SessionsPaneAgentsTests
             Assert.Equal("Nothing answered, decided, steered or reviewed today.", pane.Find("[data-testid='sessions-loop-digest-empty']").TextContent.Trim()));
     }
 
-    /// <summary>A digest held in memory, read by instant and repository.</summary>
+    /// <summary>The digest is kept per day (local ADR 0080 §3): the card steps back to any earlier
+    /// day, says one with nothing in it, and never steps past today.</summary>
+    [Fact]
+    public async Task A_project_managers_card_steps_back_to_an_earlier_days_digest_and_forward_to_today()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
+        var digest = new ListedDigest();
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.Answer, Noon.AddMinutes(-30), "Today's question?", "Yes", null), TestContext.Current.CancellationToken);
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.Answer, Noon.AddDays(-2), "An earlier question?", "No", null), TestContext.Current.CancellationToken);
+        context.Digest = digest;
+        var today = ProjectManagers.DayOf(Noon, TimeZoneInfo.Utc);
+        string Name(int daysAgo) => today.AddDays(-daysAgo).ToString("ddd d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+        var pane = context.Render();
+
+        pane.WaitForAssertion(() => Assert.Contains("Today's question?", pane.Find("[data-testid='sessions-loop-digest']").TextContent, StringComparison.Ordinal));
+        Assert.Contains("Today", pane.Find("[data-testid='sessions-loop-digest-day']").TextContent, StringComparison.Ordinal);
+        Assert.True(pane.Find("[data-testid='sessions-loop-digest-next']").HasAttribute("disabled"));
+
+        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        pane.WaitForAssertion(() => Assert.Equal(
+            $"Nothing answered, decided, steered or reviewed on {Name(1)}.",
+            pane.Find("[data-testid='sessions-loop-digest-empty']").TextContent.Trim()));
+
+        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Contains(Name(2), pane.Find("[data-testid='sessions-loop-digest-day']").TextContent, StringComparison.Ordinal);
+            Assert.Contains("An earlier question?", Assert.Single(pane.FindAll("[data-testid='sessions-loop-digest-entry']")).TextContent, StringComparison.Ordinal);
+        });
+
+        // The pane's own re-read keeps the day the person moved to.
+        var reads = digest.Reads;
+        context.Advance(SessionsPane.LoopRefreshInterval);
+        pane.WaitForAssertion(() => Assert.True(digest.Reads > reads));
+        pane.WaitForAssertion(() => Assert.Contains("An earlier question?", pane.Find("[data-testid='sessions-loop-digest']").TextContent, StringComparison.Ordinal));
+
+        await pane.Find("[data-testid='sessions-loop-digest-next']").ClickAsync(new());
+        await pane.Find("[data-testid='sessions-loop-digest-next']").ClickAsync(new());
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Contains("Today's question?", pane.Find("[data-testid='sessions-loop-digest']").TextContent, StringComparison.Ordinal);
+            Assert.True(pane.Find("[data-testid='sessions-loop-digest-next']").HasAttribute("disabled"));
+        });
+    }
+
+    /// <summary>While an earlier day is still being read, the card keeps the day it shows: a
+    /// day's name never stands above another day's entries.</summary>
+    [Fact]
+    public async Task A_day_still_being_read_leaves_the_digest_shown_and_its_day_as_they_were()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
+        var digest = new ListedDigest();
+        await digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), "JSdotNet/Backlog", ProjectManagerDigestKind.Answer, Noon.AddMinutes(-30), "Today's question?", "Yes", null), TestContext.Current.CancellationToken);
+        context.Digest = digest;
+
+        var pane = context.Render();
+        pane.WaitForAssertion(() => Assert.Contains("Today's question?", pane.Find("[data-testid='sessions-loop-digest']").TextContent, StringComparison.Ordinal));
+
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        digest.Held = held.Task;
+        var step = pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        pane.Render();
+
+        Assert.Contains("Today", pane.Find("[data-testid='sessions-loop-digest-day']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Today's question?", pane.Find("[data-testid='sessions-loop-digest']").TextContent, StringComparison.Ordinal);
+
+        held.SetResult();
+        await step;
+        pane.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Today", pane.Find("[data-testid='sessions-loop-digest-day']").TextContent, StringComparison.Ordinal);
+            Assert.Empty(pane.FindAll("[data-testid='sessions-loop-digest-entry']"));
+        });
+    }
+
+    /// <summary>Each project manager's card keeps its own day.</summary>
+    [Fact]
+    public async Task A_step_on_one_project_managers_card_leaves_anothers_on_its_own_day()
+    {
+        const string OtherId = "project-manager-2";
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"), Session(OtherId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
+        context.CheckIn(OtherId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/devbook");
+        context.Digest = new ListedDigest();
+        var pane = context.Render();
+        pane.WaitForElement("[data-testid='sessions-loop-digest-day']");
+        string Day() => pane.Find("[data-testid='sessions-loop-digest-day']").TextContent;
+        string Card() => pane.Find("[data-testid='sessions-loop']").TextContent;
+        Task SelectAsync(int row) => pane.FindAll("[data-testid='sessions-row']")[row].ClickAsync(new());
+
+        await SelectAsync(0);
+        var first = Card();
+        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        pane.WaitForAssertion(() => Assert.DoesNotContain("Today", Day(), StringComparison.Ordinal));
+        var stepped = Day();
+
+        await SelectAsync(1);
+        pane.WaitForAssertion(() => Assert.Contains("Today", Day(), StringComparison.Ordinal));
+        Assert.NotEqual(first, Card());
+        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        pane.WaitForAssertion(() => Assert.NotEqual(stepped, Day()));
+
+        await SelectAsync(0);
+        pane.WaitForAssertion(() => Assert.Equal(stepped, Day()));
+    }
+
+    /// <summary>A day that cannot be read says so, and the stepper stays, so the person can leave it.</summary>
+    [Fact]
+    public async Task A_day_that_cannot_be_read_says_so_and_keeps_the_stepper()
+    {
+        using var context = new Harness(Session(ManagerId, "📋 PROJECT MANAGER"));
+        context.CheckIn(ManagerId, LoopKind.ProjectManager, heartbeatMinutes: 10, at: Noon.AddSeconds(-40), repository: "JSdotNet/Backlog");
+        var digest = new ListedDigest();
+        context.Digest = digest;
+        var pane = context.Render();
+        pane.WaitForElement("[data-testid='sessions-loop-digest-empty']");
+
+        digest.Held = Task.FromException(new IOException("The database is locked."));
+        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        pane.WaitForElement("[data-testid='sessions-loop-digest-unavailable']");
+
+        digest.Held = Task.CompletedTask;
+        await pane.Find("[data-testid='sessions-loop-digest-next']").ClickAsync(new());
+        pane.WaitForElement("[data-testid='sessions-loop-digest-empty']");
+    }
+
+    /// <summary>A digest held in memory, read by instant and repository; a read waits on <see cref="Held"/>.</summary>
     private sealed class ListedDigest : IProjectManagerDigest
     {
         private readonly List<ProjectManagerDigestEntry> _entries = [];
+        private int _reads;
+
+        public int Reads => Volatile.Read(ref _reads);
+
+        public Task Held { get; set; } = Task.CompletedTask;
 
         public Task AppendAsync(ProjectManagerDigestEntry entry, CancellationToken cancellationToken = default)
         {
@@ -464,12 +599,17 @@ public sealed class SessionsPaneAgentsTests
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ProjectManagerDigestEntry>>(
+        public async Task<IReadOnlyList<ProjectManagerDigestEntry>> ListAsync(string? repository, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default)
+        {
+            await Held;
+            Interlocked.Increment(ref _reads);
+
+            return
             [
                 .. _entries.Where(entry => entry.At >= from && entry.At < until
                     && (repository is null || string.Equals(entry.Repository, repository, StringComparison.OrdinalIgnoreCase))),
-            ]);
+            ];
+        }
     }
 
     /// <summary>A project manager quiet past its heartbeat plus ten minutes, its session still

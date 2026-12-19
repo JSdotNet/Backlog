@@ -876,7 +876,9 @@ else
                                  Now="@_loopsReadAt"
                                  Capacity="@_capacity"
                                  Work="@_loopWork"
-                                 Digest="@DigestOf(loop)"
+                                 Digest="@DigestOf(loop, row.Key)"
+                                 DigestDay="@PastDigestOf(row.Key)?.Day"
+                                 OnDigestDay="@DigestDayStep(row.Key)"
                                  Zone="@_clock.LocalTimeZone"
                                  Busy="@_commanding"
                                  Error="@_commandError"
@@ -1175,7 +1177,20 @@ else
     /// <summary>The requests and deliveries a dispatcher works through, or null where the
     /// host composed no queue.</summary>
     private IReadOnlyList<LoopWorkItem>? _loopWork;
+
+    /// <summary>Today's digest, every project manager's, as the loops' last read had it.</summary>
     private IReadOnlyList<ProjectManagerDigestEntry>? _digest;
+
+    /// <summary>The earlier day's digest each card was stepped to, by row key, which only another
+    /// step on that card replaces. A card with none shows today.</summary>
+    private readonly Dictionary<string, PastDigest> _pastDigests = new(StringComparer.Ordinal);
+
+    /// <summary>Counts each card's steps, so only the last one asked for is taken in.</summary>
+    private readonly Dictionary<string, int> _digestSteps = new(StringComparer.Ordinal);
+
+    /// <param name="Day">The day, in the person's zone.</param>
+    /// <param name="Entries">Every project manager's entries of the day; null where they could not be read.</param>
+    private sealed record PastDigest(DateOnly Day, IReadOnlyList<ProjectManagerDigestEntry>? Entries);
 
     /// <summary>How many session requests wait for a dispatcher, or null where the host
     /// composed no queue.</summary>
@@ -1554,19 +1569,9 @@ else
         // while one is listed; every repository's, each card keeping its own.
         IReadOnlyList<ProjectManagerDigestEntry>? digest = null;
 
-        if (loops.Values.Any(loop => loop.Loop.CheckIn.Kind is LoopKind.ProjectManager)
-            && Services.GetService<IProjectManagerDigest>() is { } digests)
+        if (loops.Values.Any(loop => loop.Loop.CheckIn.Kind is LoopKind.ProjectManager))
         {
-            try
-            {
-                // The person's own day, as the dispatcher's count of today's runs reads it.
-                var (from, until) = ProjectManagers.DayBounds(ProjectManagers.DayOf(now, _clock.LocalTimeZone), _clock.LocalTimeZone);
-                digest = await digests.ListAsync(null, from, until);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                digest = null;
-            }
+            digest = await ReadDigestAsync(ProjectManagers.DayOf(now, _clock.LocalTimeZone));
         }
 
         CapacityReading? capacity = null;
@@ -1598,10 +1603,48 @@ else
             digest);
     }
 
-    /// <summary>Today's digest of <paramref name="loop"/>'s repository when it is a project
+    /// <summary>Every project manager's digest of <paramref name="day"/> — the person's own day,
+    /// as the dispatcher's count of today's runs reads it; null where none can be read.</summary>
+    private async Task<IReadOnlyList<ProjectManagerDigestEntry>?> ReadDigestAsync(DateOnly day)
+    {
+        if (Services.GetService<IProjectManagerDigest>() is not { } digests) return null;
+
+        try
+        {
+            var (from, until) = ProjectManagers.DayBounds(day, _clock.LocalTimeZone);
+            return await digests.ListAsync(null, from, until);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    private EventCallback<DateOnly?> DigestDayStep(string rowKey) =>
+        Services.GetService<IProjectManagerDigest>() is null
+            ? default
+            : EventCallback.Factory.Create<DateOnly?>(this, day => ShowDigestDayAsync(rowKey, day));
+
+    private PastDigest? PastDigestOf(string rowKey) => _pastDigests.GetValueOrDefault(rowKey);
+
+    /// <summary>Shows the digest of <paramref name="day"/>, or of today when null, on the card of
+    /// <paramref name="rowKey"/>. The day and its entries change together, once read.</summary>
+    private async Task ShowDigestDayAsync(string rowKey, DateOnly? day)
+    {
+        var step = _digestSteps[rowKey] = _digestSteps.GetValueOrDefault(rowKey) + 1;
+        var past = day is { } earlier ? new PastDigest(earlier, await Task.Run(() => ReadDigestAsync(earlier))) : null;
+
+        if (_disposed || step != _digestSteps[rowKey]) return;
+
+        if (past is null) _pastDigests.Remove(rowKey);
+        else _pastDigests[rowKey] = past;
+    }
+
+    /// <summary>The shown day's digest of <paramref name="loop"/>'s repository when it is a project
     /// manager; null for any other loop, or where no digest was read.</summary>
-    private IReadOnlyList<ProjectManagerDigestEntry>? DigestOf(LoopSessionReading? loop) =>
-        loop?.Loop.CheckIn is { Kind: LoopKind.ProjectManager, Repository: { Length: > 0 } repository } && _digest is { } digest
+    private IReadOnlyList<ProjectManagerDigestEntry>? DigestOf(LoopSessionReading? loop, string rowKey) =>
+        loop?.Loop.CheckIn is { Kind: LoopKind.ProjectManager, Repository: { Length: > 0 } repository }
+        && (PastDigestOf(rowKey) is { } past ? past.Entries : _digest) is { } digest
             ? [.. digest.Where(entry => string.Equals(entry.Repository, repository, StringComparison.OrdinalIgnoreCase))]
             : null;
 

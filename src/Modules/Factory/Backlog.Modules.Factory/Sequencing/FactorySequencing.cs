@@ -588,6 +588,13 @@ public sealed class FactorySequencing(
                     "sequencer.not_queued_work",
                     "A project manager decides a gate only inside work the person queued; this run's session was started from no entry or plan request — a fixer's, a ship block's, or nobody's — so its gate is the person's.");
 
+            // A gate nothing has waited on or listed yet has no hold read: read it now, so a
+            // decision that comes first is held to the same tick (local ADR 0080 §3).
+            if (LaneWalker.GateKind(RequireGate(asked, gate)) is SequencerSteps.PersonalValidation or SequencerSteps.Approval or SequencerSteps.NotificationAsk)
+            {
+                await HeldForProjectManagerAsync(asked, gate, cancellationToken).ConfigureAwait(false);
+            }
+
             // Read before the lock too — git, GitHub and the run files are slow — and thrown under
             // it, once the gate is known to be undecided and still held for the project manager.
             if (decision == SequencerSteps.Approve)
@@ -776,7 +783,8 @@ public sealed class FactorySequencing(
 
     /// <summary>Whether the gate's hold for the project manager has been read for this visit and
     /// is over — it ran out, or none was set because no project manager was checked in — so the
-    /// gate has gone to the person. A visit not looked at yet has not been routed anywhere.</summary>
+    /// gate has gone to the person. Read only after <see cref="HeldForProjectManagerAsync"/> has
+    /// looked at the visit.</summary>
     private bool HoldEnded(SequencerRun run) =>
         run.ProjectManagerHoldFor == HoldKey(run)
         && (run.ProjectManagerHoldUntil is not { } until || until <= _clock.GetUtcNow());
