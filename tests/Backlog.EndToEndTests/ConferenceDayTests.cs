@@ -311,10 +311,12 @@ public sealed class ConferenceDayTests
             // 7. Offline: an Inbox capture with a photo, a plain one and a task for
             //    today wait on the phone, then go — the upload first — once sync
             //    is back, and the desktop has all three.
-            //    Loaded before sync goes: a page loaded from the address pulls
-            //    while it prerenders, and with the service away that pull waits
-            //    out its timeout. From here on the phone moves by its tabs.
+            //    The sheet is opened before sync goes: it opens at its own
+            //    address, and a page loaded from its address pulls while it
+            //    prerenders, which with the service away waits out its timeout.
+            //    From here on the phone moves by its tabs.
             await phone.ReloadAsync("", "Today");
+            await phone.OpenCaptureAsync();
             syncStopped = true;
             offlineFrom = await appHost.LastLogIdAsync(cancellationToken);
             await appHost.StopAsync(Sync, cancellationToken);
@@ -323,7 +325,6 @@ public sealed class ConferenceDayTests
             var offlinePhoto = $"Offline photo {token}";
             var offlineCapture = $"Offline capture {token}";
             var offlineTask = $"Offline task {token}";
-            await phone.OpenCaptureAsync();
             await phone.CaptureAsync("inbox", offlinePhoto, Fixture("slide-photo.jpg"));
             await phone.CaptureAsync("inbox", offlineCapture);
             await phone.CaptureAsync("today", offlineTask);
