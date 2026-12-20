@@ -86,6 +86,7 @@ public static class DevToolStatus
         DevToolHosts.Copilot => "copilot",
         DevToolHosts.Claude => "claude",
         DevToolHosts.ClaudeDesktop => "claude desktop",
+        DevToolHosts.Herdr => "herdr",
         DevToolHosts.Default => "shared",
         _ => "none"
     };

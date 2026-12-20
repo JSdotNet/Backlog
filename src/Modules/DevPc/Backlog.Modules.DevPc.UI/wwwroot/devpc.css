@@ -992,6 +992,14 @@
     white-space: nowrap;
 }
 
+/* A host the row's list leaves off: still named, so the row says which hosts it
+   is for, but struck through so it never reads as one that is outstanding. */
+.tools-inventory__hosts--off {
+    border-style: dashed;
+    color: var(--color-text-secondary);
+    text-decoration: line-through;
+}
+
 /* The label a cell carries for itself, for the widths where the heading row is not
    there to carry it. Drawn as the heading it stands in for, so a stacked row reads
    as the same four things in a column rather than as a new vocabulary. Hidden by
@@ -1101,6 +1109,18 @@
    status. Several of these are the only reason a row reads the way it does — a
    version that legitimately reads backwards, a probe that is a heuristic — and
    run together with the status they read as part of the finding. */
+/* What the list says about a row's setup run, its Claude rules and earlier names:
+   one quiet line of label-value pairs under the status. */
+.tools-inventory__list-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.75rem;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
 .tools-inventory__note {
     display: block;
     color: var(--color-text-secondary);

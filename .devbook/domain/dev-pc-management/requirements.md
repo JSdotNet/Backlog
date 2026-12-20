@@ -746,6 +746,105 @@ After creating a catalog from this machine, the system tools pane SHALL say what
 - **When** the reader creates the catalog from this machine
 - **Then** the pane says the project plugin was left out
 
+## Tool list format
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+```
+
+> The requirements of reading and writing the maintained tool list's format.
+
+### Requirement: A row is on for the hosts its list names
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.Enabled_is_yes_no_or_the_hosts_it_names, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFormatTests.A_list_whose_enabled_names_hosts_loads, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFormatTests.A_row_on_only_for_a_host_it_is_not_for_offers_nothing_to_install, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_host_the_row_is_off_for_is_no_reason_to_install, integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneListFormatTests.A_host_the_list_leaves_off_reads_off_on_the_rows_chip]
+```
+
+The system tools pane SHALL treat a row as on for every host it is for when its `enabled` is yes, for the hosts it names when `enabled` is a list of hosts, and for none when it is no.
+
+#### Scenario: A plugin on for Claude only
+
+- **Given** a plugin for Copilot and Claude whose `enabled` names Claude
+- **When** the reader opens the Plugins tab
+- **Then** the row's Copilot chip reads off and nothing offers to install it for Copilot
+
+### Requirement: A list newer than the app is refused
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_newer_format_is_refused_naming_both_numbers, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_newer_format_written_as_text_or_a_decimal_is_refused_too, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFormatTests.A_list_newer_than_this_app_is_refused_naming_both_numbers]
+```
+
+The system tools pane SHALL refuse a tool list whose format number is higher than the one the app reads, with a message naming both numbers; a list with no number is format 1.
+
+#### Scenario: A list from a newer app
+
+- **Given** a tool list stamped with a format this app does not know
+- **When** the reader checks the tools
+- **Then** the pane names the list's format and the app's
+
+### Requirement: No list the app reads or writes holds a secret
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_secret_anywhere_in_a_list_is_found_by_its_path, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_reference_to_a_secret_is_not_a_secret, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_name_that_only_contains_a_credential_word_is_not_a_credential, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_refusal_names_the_path_and_never_the_value, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFormatTests.A_list_holding_a_secret_is_not_read]
+```
+
+The system tools pane SHALL refuse to read, import or write a tool list that holds a literal secret, naming where it sits and never its value; a reference to an environment variable is not a secret.
+
+#### Scenario: A token in a server's environment
+
+- **Given** a tool list whose MCP server carries a literal API token in its environment
+- **When** the reader checks the tools
+- **Then** the pane names the server's environment entry and shows no part of the token
+
+### Requirement: A row's script stays in the list's scripts folder
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFormatTests.A_list_whose_script_climbs_out_of_its_folder_is_not_read, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_script_resolves_only_inside_the_lists_scripts_folder, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.A_list_whose_script_leaves_its_folder_is_refused]
+```
+
+The system tools pane SHALL read a row's `script` as a path inside the `scripts` folder beside the list, and refuse a list whose script is rooted or leaves that folder.
+
+#### Scenario: A script that climbs out
+
+- **Given** a row whose script is `../escape.ps1`
+- **When** the reader checks the tools
+- **Then** the pane refuses the list, naming the row and the script
+
+### Requirement: A write stops when the list changed since it was read
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFormatTests.A_write_stops_when_the_list_changed_since_it_was_loaded
+```
+
+The system tools pane SHALL read the tool list again before writing it and stop, with a message, when it changed since the pane loaded it.
+
+#### Scenario: Edited by hand meanwhile
+
+- **Given** a tool list edited by hand after the pane loaded it
+- **When** the reader adds a tool
+- **Then** the add stops with a message to check again
+
+### Requirement: herdr reads the account folders this machine names
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFormatTests.A_herdr_row_reads_the_account_folders_of_this_pc_and_never_those_of_the_list, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolListFieldsTests.Herdrs_account_folders_round_trip_through_this_pcs_file]
+```
+
+The system tools pane SHALL read herdr's account folders from this machine's own settings and never from the tool list.
+
+#### Scenario: A list naming other folders
+
+- **Given** a tool list naming herdr account folders this machine does not name
+- **When** the reader checks the tools
+- **Then** a herdr row says this PC has no account folders set
+
 ## Local tool enablement and updates
 
 ```meta

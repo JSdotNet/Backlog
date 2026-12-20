@@ -35,7 +35,11 @@ public enum DevToolKind
     /// both "software this PC should have" and are installed two entirely
     /// different ways. So this is the one kind whose mechanism is declared rather
     /// than implied, in the entry's own <see cref="DevToolProvider"/>.</para></summary>
-    Application
+    Application,
+
+    /// <summary>A command-line tool from the list's <c>cliTools</c> array, installed through npm,
+    /// as a .NET tool or by its own script. Listed and switched on or off; not installed here yet.</summary>
+    CliTool
 }
 
 /// <summary>
@@ -157,6 +161,7 @@ public sealed record DevToolCommandSpec(
     /// exception the field exists for: it writes UTF-16LE with no BOM, and a UTF-8
     /// reader turns <c>WSL</c> into <c>W\0S\0L\0</c> — output that parses as
     /// nothing at all rather than as an error anyone could see.</para></summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public Encoding OutputEncoding => ReadEncoding(Encoding);
 
     /// <summary>Names an encoding, falling back to UTF-8 rather than throwing.
@@ -346,6 +351,10 @@ public sealed record DevToolMcpServer(
     /// <inheritdoc cref="DevToolInfo.Hosts" />
     public DevToolHosts Hosts { get; init; } = DevToolHosts.Default;
 
+    /// <summary>The hosts among <see cref="Hosts"/> the entry is on for, as
+    /// <see cref="DevToolConfiguration.EnabledHosts"/> reads <c>enabled</c>.</summary>
+    public DevToolHosts EnabledHosts { get; init; } = DevToolHosts.Default;
+
     /// <summary>The <c>mechanism</c> string exactly as the catalog spelled it, or
     /// empty when it said nothing — which is the ordinary case, because the
     /// entry's own shape already answers it.</summary>
@@ -400,6 +409,12 @@ public enum DevToolHosts
     /// restart before a change to either takes effect.</summary>
     ClaudeDesktop = 4,
 
+    /// <summary>herdr, which runs Claude Code under account folders of its own. Its plugins are
+    /// read from the account folders this machine names, never from the list; opt-in like
+    /// <see cref="ClaudeDesktop"/>.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-herdr-reads-the-account-folders-this-machine-names</remarks>
+    Herdr = 8,
+
     /// <summary>What an entry means by saying nothing.
     ///
     /// <para>Deliberately not every host. This is the value silence parses to, and
@@ -440,6 +455,10 @@ public sealed record DevToolHostState(
     /// are often prose; defaults to false.
     /// </summary>
     public bool RegistrationDrifted { get; init; }
+
+    /// <summary>Whether this build installs and updates on this host; false for a host it only
+    /// reads, such as herdr, so the row offers no Install or Update for it. Defaults to true.</summary>
+    public bool Runnable { get; init; } = true;
 
     /// <summary>Whether the two version columns may be compared: true when they share an authority or
     /// either is <see cref="DevToolVersionAuthority.Unattributed" />.</summary>
@@ -489,6 +508,28 @@ public sealed record DevToolInfo(
     /// the single values when it is not, so an old-shaped row behaves exactly as
     /// it always did.</para></summary>
     public IReadOnlyList<DevToolHostState> HostStates { get; init; } = [];
+
+    /// <summary>The hosts the row is on for, when its list names them in <c>enabled</c>;
+    /// <see langword="null"/> means every host in <see cref="Hosts"/>.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names</remarks>
+    public DevToolHosts? EnabledOn { get; init; }
+
+    /// <summary>The hosts the row is on for here: none when it is switched off, else
+    /// <see cref="EnabledOn"/> or, when that is unset, <see cref="Hosts"/>.</summary>
+    public DevToolHosts EnabledHosts => ConfiguredEnabled ? EnabledOn ?? Hosts : DevToolHosts.None;
+
+    /// <summary>The host states an Install or Update acts on: the hosts the row is on for that this build runs.</summary>
+    private IEnumerable<DevToolHostState> ActionableStates =>
+        HostStates.Where(state => state.Runnable && (EnabledOn is not { } on || (on & state.Host) is not DevToolHosts.None));
+
+    /// <summary>What the row says about its setup step, or <see langword="null"/> when it says nothing.</summary>
+    public DevToolSetupStep? Setup { get; init; }
+
+    /// <summary>The Claude permission rules a plugin row brings, or <see langword="null"/>.</summary>
+    public DevToolClaudePermissions? ClaudePermissions { get; init; }
+
+    /// <summary>The names a marketplace was known by before; empty for every other row.</summary>
+    public IReadOnlyList<string> PreviousNames { get; init; } = [];
 
     /// <summary>Which heading the row files under, or <see langword="null"/> for the ungrouped rest.
     /// A property of the entry rather than of array order, which a hand edit does not keep.</summary>
@@ -547,7 +588,7 @@ public sealed record DevToolInfo(
     /// press acts on every host the entry targets, so a Claude plugin that is a
     /// version behind is worth a button even when the Copilot copy is current.</summary>
     public bool CanUpdate => Installable && ConfiguredEnabled && (HostStates.Count > 0
-        ? HostStates.Any(state => state.Installed && state.ReportsUpdate)
+        ? ActionableStates.Any(state => state.Installed && state.ReportsUpdate)
         : Installed && UpdateAvailable);
 
     /// <summary>
@@ -555,7 +596,7 @@ public sealed record DevToolInfo(
     /// offer that repairs it, which is to make it again. Not folded into <see cref="CanUpdate"/>,
     /// which is gated on <see cref="Installable"/> and so never holds for an HTTP or command server.
     /// </summary>
-    public bool CanReRegister => ConfiguredEnabled && HostStates.Any(state => state.Installed && state.RegistrationDrifted);
+    public bool CanReRegister => ConfiguredEnabled && ActionableStates.Any(state => state.Installed && state.RegistrationDrifted);
 
     /// <summary>A tool this machine is configured to have and does not.
     ///
@@ -568,7 +609,7 @@ public sealed record DevToolInfo(
     /// <para>Missing on any one targeted host counts. A plugin Copilot already has
     /// and Claude has not is still a plugin this machine is short of.</para></summary>
     public bool CanInstall => Installable && ConfiguredEnabled && (HostStates.Count > 0
-        ? HostStates.Any(state => !state.Installed)
+        ? ActionableStates.Any(state => !state.Installed)
         : !Installed);
 
     /// <summary>Whether a lookup answered with an available version that may be compared with the
@@ -879,6 +920,10 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
     public string LastRunPath =>
         Path.Combine(Path.GetDirectoryName(PcConfigPath) ?? Environment.CurrentDirectory, LastRunFileName);
 
+    /// <summary>The folder a row's <c>script</c> is relative to: <c>scripts</c> beside the list.</summary>
+    public string ScriptsFolder =>
+        Path.Combine(Path.GetDirectoryName(CatalogPath) ?? Environment.CurrentDirectory, DevToolConfiguration.ScriptsFolderName);
+
     /// <summary>
     /// Where this machine's choices were kept before its folder was keyed by
     /// <see cref="Machine"/> (local ADR 0073 §7): the folder named after the machine's
@@ -969,9 +1014,17 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
     }
 }
 
-public sealed record DevToolConfigurationDocument(JsonNode Root, bool PcConfigExists, string CatalogPath, string PcConfigPath);
+public sealed record DevToolConfigurationDocument(JsonNode Root, bool PcConfigExists, string CatalogPath, string PcConfigPath)
+{
+    /// <summary>The <see cref="DevToolConfiguration.StampOf"/> of the list as it was read; empty when unknown.</summary>
+    public string Stamp { get; init; } = string.Empty;
 
-public static class DevToolConfiguration
+    /// <summary>The herdr account folders this machine names in its per-PC file, environment
+    /// variables expanded; empty when it names none.</summary>
+    public IReadOnlyList<string> HerdrAccounts { get; init; } = [];
+}
+
+public static partial class DevToolConfiguration
 {
     /// <summary>
     /// A machine's choices and last run follow its <see cref="MachineId"/>, so a rename keeps
@@ -1291,8 +1344,11 @@ public static class DevToolConfiguration
             return null;
         }
 
-        return new DevToolMcpServer(id, idName, mechanism, GetBool(entry, "enabled"))
+        var hosts = ParseHosts(entry);
+
+        return new DevToolMcpServer(id, idName, mechanism, IsEnabled(entry))
         {
+            EnabledHosts = EnabledHosts(entry, hosts),
             PackageId = packageId,
             Name = name,
             Command = command,
@@ -1302,7 +1358,7 @@ public static class DevToolConfiguration
             Headers = ReadHeaders(entry["headers"]),
             HeadersHelper = GetString(entry, HeadersHelperPropertyName).Trim(),
             Download = GetOptionalString(entry, DownloadPropertyName),
-            Hosts = ParseHosts(entry),
+            Hosts = hosts,
             DeclaredMechanism = declared,
             MechanismRecognised = declared.Length == 0
                 || McpMechanismName(mechanism).Equals(declared, StringComparison.OrdinalIgnoreCase)
@@ -1519,7 +1575,8 @@ public static class DevToolConfiguration
         DevToolKind.Plugin => $"plugin:{id}",
         DevToolKind.McpServer => $"mcp:{id}",
         DevToolKind.Marketplace => $"marketplace:{id}",
-        DevToolKind.Application => $"app:{id}"
+        DevToolKind.Application => $"app:{id}",
+        DevToolKind.CliTool => $"cli:{id}"
     };
 
     /// <summary>The <c>provider</c> string a <see cref="DevToolProvider"/> is
@@ -1598,7 +1655,7 @@ public static class DevToolConfiguration
             id,
             name.Length == 0 ? id : name,
             provider,
-            GetBool(entry, "enabled"))
+            IsEnabled(entry))
         {
             Group = GetOptionalString(entry, "group"),
             Note = GetOptionalString(entry, "note"),
@@ -1709,6 +1766,7 @@ public static class DevToolConfiguration
             }
 
             var root = seed ?? EmptyCatalog();
+            root[DevToolListFormat.PropertyName] ??= DevToolListFormat.Current;
 
             // The two arrays every reader expects are there even when the machine
             // had nothing of one kind, so the seeded file reads like the empty one
@@ -1731,7 +1789,13 @@ public static class DevToolConfiguration
     /// <exception cref="InvalidOperationException">There is no catalog yet, the
     /// draft is missing something the entry cannot be written without, or the id
     /// is already taken for that kind.</exception>
-    public static async Task AddToCatalogAsync(DevToolConfigurationPaths paths, DevToolDraft draft, CancellationToken ct = default)
+    public static Task AddToCatalogAsync(DevToolConfigurationPaths paths, DevToolDraft draft, CancellationToken ct = default) =>
+        AddToCatalogAsync(paths, draft, expectedStamp: null, ct);
+
+    /// <inheritdoc cref="AddToCatalogAsync(DevToolConfigurationPaths, DevToolDraft, CancellationToken)" />
+    /// <param name="expectedStamp">The list's <see cref="StampOf"/> when it was loaded; the write stops when the
+    /// file differs. <see langword="null"/> skips the check.</param>
+    public static async Task AddToCatalogAsync(DevToolConfigurationPaths paths, DevToolDraft draft, string? expectedStamp, CancellationToken ct = default)
     {
         var id = draft.Id?.Trim() ?? string.Empty;
         var source = draft.Source?.Trim() ?? string.Empty;
@@ -1757,7 +1821,8 @@ public static class DevToolConfiguration
                     DevToolMcpMechanism.Command or DevToolMcpMechanism.Manual => "An MCP server registered by a command needs a name."
                 },
                 DevToolKind.Marketplace => "A marketplace needs a name.",
-                DevToolKind.Application => "An application needs an id."
+                DevToolKind.Application => "An application needs an id.",
+                DevToolKind.CliTool => "A command-line tool needs a name."
             });
         }
 
@@ -1828,6 +1893,7 @@ public static class DevToolConfiguration
                 throw new InvalidOperationException($"There is no tool catalog at {paths.CatalogPath} yet. Create it first.");
             }
 
+            EnsureUnchanged(paths.CatalogPath, expectedStamp);
             var root = await ReadCatalogAsync(paths.CatalogPath, ct).ConfigureAwait(false);
             var (arrayName, idName, _) = ParseKey(KeyFor(draft.Kind, id));
             var array = GetOrCreateArray(root, arrayName);
@@ -1889,6 +1955,17 @@ public static class DevToolConfiguration
                 WriteIfPresent(entry, DownloadPropertyName, download);
                 entry["enabled"] = true;
                 array.Add(entry);
+
+                await WriteCatalogAsync(paths.CatalogPath, root, ct).ConfigureAwait(false);
+                return;
+            }
+
+            if (draft.Kind is DevToolKind.CliTool)
+            {
+                WriteIfPresent(entry, "npmPackage", source);
+                entry["enabled"] = true;
+                array.Add(entry);
+                DevToolListFormat.Raise(root);
 
                 await WriteCatalogAsync(paths.CatalogPath, root, ct).ConfigureAwait(false);
                 return;
@@ -1969,6 +2046,10 @@ public static class DevToolConfiguration
             WriteHosts(entry, draft.Hosts);
             entry["enabled"] = true;
             array.Add(entry);
+            if (draft.Hosts.HasFlag(DevToolHosts.Herdr))
+            {
+                DevToolListFormat.Raise(root);
+            }
 
             await WriteCatalogAsync(paths.CatalogPath, root, ct).ConfigureAwait(false);
         }
@@ -1981,7 +2062,12 @@ public static class DevToolConfiguration
     /// <summary>Drops one entry from the catalog.</summary>
     /// <exception cref="InvalidOperationException">Nothing in the catalog
     /// answers to that key.</exception>
-    public static async Task RemoveFromCatalogAsync(DevToolConfigurationPaths paths, string key, CancellationToken ct = default)
+    public static Task RemoveFromCatalogAsync(DevToolConfigurationPaths paths, string key, CancellationToken ct = default) =>
+        RemoveFromCatalogAsync(paths, key, expectedStamp: null, ct);
+
+    /// <inheritdoc cref="RemoveFromCatalogAsync(DevToolConfigurationPaths, string, CancellationToken)" />
+    /// <param name="expectedStamp">As on <see cref="AddToCatalogAsync(DevToolConfigurationPaths, DevToolDraft, string?, CancellationToken)"/>.</param>
+    public static async Task RemoveFromCatalogAsync(DevToolConfigurationPaths paths, string key, string? expectedStamp, CancellationToken ct = default)
     {
         var (arrayName, idName, idValue) = ParseKey(key);
 
@@ -1993,6 +2079,7 @@ public static class DevToolConfiguration
                 throw new InvalidOperationException($"There is no tool catalog at {paths.CatalogPath}.");
             }
 
+            EnsureUnchanged(paths.CatalogPath, expectedStamp);
             var root = await ReadCatalogAsync(paths.CatalogPath, ct).ConfigureAwait(false);
             var array = FindArray(root, arrayName);
             var entry = array is null ? null : FindEntry(array, arrayName, idName, idValue);
@@ -2048,7 +2135,12 @@ public static class DevToolConfiguration
     /// The per-PC file is left alone: its overrides for dropped entries go inert.
     /// </summary>
     /// <exception cref="InvalidOperationException">The text is not a catalog; thrown before the catalog file is opened.</exception>
-    public static async Task ImportCatalogAsync(DevToolConfigurationPaths paths, string json, CancellationToken ct = default)
+    public static Task ImportCatalogAsync(DevToolConfigurationPaths paths, string json, CancellationToken ct = default) =>
+        ImportCatalogAsync(paths, json, expectedStamp: null, ct);
+
+    /// <inheritdoc cref="ImportCatalogAsync(DevToolConfigurationPaths, string, CancellationToken)" />
+    /// <param name="expectedStamp">As on <see cref="AddToCatalogAsync(DevToolConfigurationPaths, DevToolDraft, string?, CancellationToken)"/>.</param>
+    public static async Task ImportCatalogAsync(DevToolConfigurationPaths paths, string json, string? expectedStamp, CancellationToken ct = default)
     {
         if (!TryReadCatalog(json, out var root, out var error))
         {
@@ -2058,6 +2150,8 @@ public static class DevToolConfiguration
         await CatalogWriteLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            EnsureUnchanged(paths.CatalogPath, expectedStamp);
+
             if (File.Exists(paths.CatalogPath))
             {
                 File.Copy(paths.CatalogPath, paths.CatalogPath + ".bak", overwrite: true);
@@ -2107,13 +2201,20 @@ public static class DevToolConfiguration
         var servers = document["mcpServers"] as JsonArray;
         var marketplaces = FindArray(document, MarketplacesPath);
         var applications = document[ApplicationsArrayName] as JsonArray;
+        var cliTools = document[CliToolsArrayName] as JsonArray;
 
         // Marketplaces and applications count as content on their own: a machine
         // being set up adds its marketplace, and checks its software, before it
         // has a single plugin.
-        if (plugins is null && servers is null && marketplaces is null && applications is null)
+        if (plugins is null && servers is null && marketplaces is null && applications is null && cliTools is null)
         {
-            error = "A tool catalog needs a \"plugins\", an \"mcpServers\", a \"claude.marketplaces\" or an \"applications\" array.";
+            error = "A tool catalog needs a \"plugins\", an \"mcpServers\", a \"claude.marketplaces\", an \"applications\" or a \"cliTools\" array.";
+            return false;
+        }
+
+        if (ListRefusal(document, "imported") is { } refusal)
+        {
+            error = refusal;
             return false;
         }
 
@@ -2131,7 +2232,8 @@ public static class DevToolConfiguration
             || !EveryEntryCarriesAnId(servers, McpServersArrayName, out error, [.. McpServerAddressNames])
             || !EveryHttpServerCarriesAName(servers, out error)
             || !EveryEntryCarriesAnId(marketplaces, MarketplacesPath, out error, "name")
-            || !EveryEntryCarriesAnId(applications, ApplicationsArrayName, out error, ApplicationIdName))
+            || !EveryEntryCarriesAnId(applications, ApplicationsArrayName, out error, ApplicationIdName)
+            || !EveryEntryCarriesAnId(cliTools, CliToolsArrayName, out error, "name"))
         {
             return false;
         }
@@ -2168,18 +2270,29 @@ public static class DevToolConfiguration
 
     public static async Task<DevToolConfigurationDocument> ReadAsync(DevToolConfigurationPaths paths, CancellationToken ct = default)
     {
-        await using var catalogStream = File.OpenRead(paths.CatalogPath);
-        var root = await JsonNode.ParseAsync(catalogStream, cancellationToken: ct).ConfigureAwait(false)
+        // One read of the bytes, so the stamp is of exactly the list that was parsed.
+        var bytes = await File.ReadAllBytesAsync(paths.CatalogPath, ct).ConfigureAwait(false);
+        var stamp = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        // A list saved with a byte-order mark parses as the stream reader did; the stamp stays of every byte.
+        var json = bytes.AsSpan();
+        var root = JsonNode.Parse(json.StartsWith(Utf8ByteOrderMark) ? json[Utf8ByteOrderMark.Length..] : json)
             ?? throw new InvalidOperationException("Tool catalog is empty.");
+
+        if (ListRefusal(root, "read") is { } refusal)
+        {
+            throw new InvalidOperationException(refusal);
+        }
 
         if (!File.Exists(paths.PcConfigPath))
         {
-            return new DevToolConfigurationDocument(root, false, paths.CatalogPath, paths.PcConfigPath);
+            return new DevToolConfigurationDocument(root, false, paths.CatalogPath, paths.PcConfigPath) { Stamp = stamp };
         }
 
         await using var pcStream = File.OpenRead(paths.PcConfigPath);
         var pcRoot = await JsonNode.ParseAsync(pcStream, cancellationToken: ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("PC tool config is empty.");
+
+        MergeArray(root, pcRoot, CliToolsArrayName, "name");
 
         MergeArray(root, pcRoot, "plugins", "name");
 
@@ -2217,7 +2330,11 @@ public static class DevToolConfiguration
         // edit the other.
         MergeArray(root, pcRoot, MarketplacesPath, "name");
 
-        return new DevToolConfigurationDocument(root, true, paths.CatalogPath, paths.PcConfigPath);
+        return new DevToolConfigurationDocument(root, true, paths.CatalogPath, paths.PcConfigPath)
+        {
+            Stamp = stamp,
+            HerdrAccounts = HerdrAccountsOf(pcRoot)
+        };
     }
 
     /// <exception cref="InvalidOperationException"><paramref name="key" /> names a
@@ -2449,6 +2566,11 @@ public static class DevToolConfiguration
             names.Add("claude-desktop");
         }
 
+        if (hosts.HasFlag(DevToolHosts.Herdr))
+        {
+            names.Add("herdr");
+        }
+
         entry["hosts"] = names;
     }
 
@@ -2597,6 +2719,11 @@ public static class DevToolConfiguration
             return (ApplicationsArrayName, ApplicationIdName, key["app:".Length..]);
         }
 
+        if (key.StartsWith("cli:", StringComparison.OrdinalIgnoreCase))
+        {
+            return (CliToolsArrayName, "name", key["cli:".Length..]);
+        }
+
         throw new ArgumentException("Unknown tool key.", nameof(key));
     }
 
@@ -2626,11 +2753,17 @@ public static class DevToolConfiguration
             return DevToolKind.Application;
         }
 
+        if (key.StartsWith("cli:", StringComparison.OrdinalIgnoreCase))
+        {
+            return DevToolKind.CliTool;
+        }
+
         throw new ArgumentException("Unknown tool key.", nameof(key));
     }
 
     private static JsonObject EmptyCatalog() => new()
     {
+        [DevToolListFormat.PropertyName] = DevToolListFormat.Current,
         ["plugins"] = new JsonArray(),
         ["mcpServers"] = new JsonArray()
     };
@@ -2707,19 +2840,30 @@ public static class DevToolConfiguration
     private static string ArticleFor(string word) =>
         word.Length > 0 && "aeiou".Contains(char.ToLowerInvariant(word[0])) ? "an" : "a";
 
+    /// <summary>The list as it is on disk, to change and write back; refused when it is newer than
+    /// this build, which would drop what it cannot read.</summary>
     private static async Task<JsonObject> ReadCatalogAsync(string path, CancellationToken ct)
     {
         await using var stream = File.OpenRead(path);
-        return (await JsonNode.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false))?.AsObject()
+        var root = (await JsonNode.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false))?.AsObject()
             ?? throw new InvalidOperationException("Tool catalog is empty.");
+
+        return DevToolListFormat.Refusal(root) is { } refusal ? throw new InvalidOperationException(refusal) : root;
     }
 
     /// <summary>
     /// Writes the whole catalog through a temp file and moves it into place, so a failure part-way
     /// leaves the catalog as it was rather than truncated.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The list would hold a secret or a script outside its
+    /// folder; nothing is written.</exception>
     private static async Task WriteCatalogAsync(string catalogPath, JsonNode root, CancellationToken ct)
     {
+        if (ListRefusal(root, "written") is { } refusal)
+        {
+            throw new InvalidOperationException(refusal);
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(catalogPath) ?? Environment.CurrentDirectory);
 
         var tempPath = catalogPath + ".tmp";
