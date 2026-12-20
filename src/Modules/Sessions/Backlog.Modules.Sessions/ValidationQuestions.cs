@@ -212,9 +212,11 @@ internal static partial class ValidationQuestions
     /// the hold ended with the gate undecided, with the handoff and links the held report carried.
     /// Asks nothing when no question is held, the gate is no longer in progress, or the run's
     /// approval was decided since the hold began — by the project manager, the stand-in or the
-    /// desktop. Writes what it did into <paramref name="run"/>, which the caller saves.
+    /// desktop. Writes what it did into <paramref name="run"/>, which the caller saves. Answers
+    /// whether the held question is settled — asked, or nothing held any more — or false while it
+    /// is still held, as after a publish that failed or a pull request read as ended.
     /// </summary>
-    internal static Task AskHeldAsync(
+    internal static async Task<bool> AskHeldAsync(
         JsonObject run,
         string worktree,
         string runId,
@@ -225,23 +227,34 @@ internal static partial class ValidationQuestions
         TimeProvider? clock = null,
         CancellationToken cancellationToken = default)
     {
-        if (run[Key] is not JsonObject asked || !Flag(asked, "armed") || Instant(Text(asked, "heldAt")) is not { } heldAt) return Task.CompletedTask;
+        if (!StillHeld(run, out var asked, out var heldAt)) return true;
 
         var decided = Decided(run) is { } decision && !string.Equals(decision, "pending", StringComparison.Ordinal);
-        if (decided && DecidedAt(run) is { } decidedAt && decidedAt >= heldAt) return Task.CompletedTask;
+        if (decided && DecidedAt(run) is { } decidedAt && decidedAt >= heldAt) return true;
 
         var gate = (run["stages"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(stage =>
             DeliveryRunStageResolution.IsGate(Text(stage, "name"))
             && string.Equals(Text(stage, "status"), DeliveryStageStatuses.InProgress, StringComparison.Ordinal));
-        if (gate is null) return Task.CompletedTask;
+        if (gate is null) return true;
 
         var links = (asked["heldLinks"] as JsonArray ?? []).OfType<JsonObject>()
             .Select(link => new DeliveryStageLink(Text(link, "label"), Text(link, "url"), Text(link, "description")))
             .ToList();
 
-        return OnStageAsync(
+        await OnStageAsync(
             run, Text(gate, "name")!, DeliveryStageStatuses.InProgress, DeliveryStageStatuses.InProgress, Text(asked, "heldHandoff"), links,
-            worktree, runId, notifications, logger, repositories, pullRequests, clock, heldUntil: null, cancellationToken);
+            worktree, runId, notifications, logger, repositories, pullRequests, clock, heldUntil: null, cancellationToken).ConfigureAwait(false);
+
+        return !StillHeld(run, out _, out _);
+    }
+
+    /// <summary>Whether the run keeps an armed question held back for the project manager.</summary>
+    private static bool StillHeld(JsonObject run, out JsonObject asked, out DateTimeOffset heldAt)
+    {
+        asked = run[Key] as JsonObject ?? [];
+        heldAt = Instant(Text(asked, "heldAt")) ?? default;
+
+        return Flag(asked, "armed") && Instant(Text(asked, "heldAt")) is not null;
     }
 
     /// <summary>

@@ -406,6 +406,8 @@ public interface IDeliverySurfaceLifecycle
     /// back while the gate was held for the project manager, now that the hold ended undecided
     /// (local ADR 0080 §3), with the handoff and links that report carried. Asks nothing when no
     /// question is held, the gate moved on, or the run's approval was decided meanwhile.</summary>
+    /// <returns>Whether the held question is settled — asked, or nothing held any more — or false
+    /// while it is still held, as after a publish that failed, so the caller asks again later.</returns>
     /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</remarks>
-    Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
+    Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 }

@@ -85,8 +85,10 @@ public interface IRunRecords
 
     /// <summary>Asks the person the run's Personal Validation question its stage report held back
     /// for the project manager, now that the hold ended undecided (local ADR 0080 §3). Asks nothing
-    /// when no question is held or the run's approval was decided meanwhile.</summary>
-    Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
+    /// when no question is held or the run's approval was decided meanwhile. Answers whether the
+    /// held question is settled — asked, or nothing held any more — or false while it is still
+    /// held, as after a publish that failed.</summary>
+    Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Moves a Backlog entry along its lifecycle, as the Work context allows.</summary>

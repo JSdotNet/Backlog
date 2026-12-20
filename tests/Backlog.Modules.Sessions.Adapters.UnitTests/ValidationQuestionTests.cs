@@ -1255,7 +1255,7 @@ public sealed class ValidationQuestionTests : IDisposable
         Assert.Null((await File(two))["validationQuestion"]);
     }
 
-    /// <summary>Gap 2: while the sequencer holds the gate for the project manager (local ADR
+    /// <summary>While the sequencer holds the gate for the project manager (local ADR
     /// 0080 §3), the report that carries the handoff asks the person nothing, and the attempt
     /// stays armed for when the hold ends.</summary>
     [Fact]
@@ -1335,6 +1335,36 @@ public sealed class ValidationQuestionTests : IDisposable
         await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
 
         Assert.Empty(_notifications.Published);
+    }
+
+    /// <summary>A held question whose publish failed stays held and says so, and the next ask
+    /// publishes it.</summary>
+    [Fact]
+    public async Task A_held_question_whose_publish_failed_stays_held_and_is_asked_by_the_next_call()
+    {
+        var sequencer = new HoldingSequencer { Until = Noon + TimeSpan.FromMinutes(5) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+        sequencer.Until = null;
+
+        _notifications.Fails = new HttpRequestException("The notification store could not be reached.");
+        var failed = await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+        _notifications.Fails = null;
+        var asked = await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+
+        Assert.Equal((false, true), (failed, asked));
+        Assert.Single(_notifications.Published);
+    }
+
+    /// <summary>Nothing held, or a gate decided, is settled: there is nothing left to ask.</summary>
+    [Fact]
+    public async Task With_nothing_held_the_ask_is_settled()
+    {
+        var surface = Surface(clock: new FakeTimeProvider(Noon));
+        var run = await Start(surface);
+
+        Assert.True(await surface.AskHeldValidationAsync(Worktree, run, Cancellation));
     }
 
     /// <summary>A project manager's revise sends the run back; its next visit of the gate asks

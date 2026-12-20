@@ -217,7 +217,7 @@ internal sealed class FakeDeliverySurfaceLifecycle(
         return Task.FromResult(run);
     }
 
-    public Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult(true);
 }
 
 /// <summary>Sessions with the fields these tests are about and defaults for the

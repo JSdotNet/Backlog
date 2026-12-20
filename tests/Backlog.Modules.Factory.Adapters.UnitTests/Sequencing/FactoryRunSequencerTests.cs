@@ -200,7 +200,7 @@ public sealed class FactoryRunSequencerTests
 
         public Task RecordApprovalAsync(string worktree, string runId, string approval, string note, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult(true);
     }
 
     private sealed class NoEntries : IEntryStatusMover

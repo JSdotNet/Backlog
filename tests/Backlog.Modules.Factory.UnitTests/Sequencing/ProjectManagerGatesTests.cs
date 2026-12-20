@@ -104,7 +104,7 @@ public sealed class ProjectManagerGatesTests
         Assert.Null(await _sequencing.PersonalValidationHoldAsync("run-unknown", Cancellation));
     }
 
-    /// <summary>Gap 2: the person's "Approve or revise" question held back for the project
+    /// <summary>The person's "Approve or revise" question held back for the project
     /// manager is asked once its hold ends with the gate undecided, and only once.</summary>
     [Fact]
     public async Task Personal_validation_whose_hold_ended_undecided_is_asked_of_the_person_once()
@@ -167,6 +167,24 @@ public sealed class ProjectManagerGatesTests
         Assert.Equal(0, await _sequencing.ReleaseHeldValidationsAsync(Cancellation));
         await WaitAsync("personal-validation");
         Assert.Single(_records.AskedHeld);
+    }
+
+    /// <summary>An ask the run's record could not settle — its publish failed — is asked again at
+    /// the next look, and no more once it settled.</summary>
+    [Fact]
+    public async Task A_held_question_whose_ask_did_not_settle_is_asked_again_at_the_next_look()
+    {
+        _managers.Ticks[Repository] = Tick;
+        _records.UnsettledAsks = 1;
+        await WalkToValidationAsync();
+        await _sequencing.PersonalValidationHoldAsync("run-1", Cancellation);
+        _time.Advance(Tick);
+
+        Assert.Equal(0, await _sequencing.ReleaseHeldValidationsAsync(Cancellation));
+        Assert.Equal(1, await _sequencing.ReleaseHeldValidationsAsync(Cancellation));
+        await WaitAsync("personal-validation");
+
+        Assert.Equal(2, _records.AskedHeld.Count);
     }
 
     [Fact]

@@ -117,10 +117,16 @@ internal sealed class FakeRunRecords : IRunRecords
     /// <summary>Every held Personal Validation question the sequencer asked to be put to the person.</summary>
     public List<(string Worktree, string RunId)> AskedHeld { get; } = [];
 
-    public Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+    /// <summary>How many asks to answer unsettled, as a publish that fails leaves the question held.</summary>
+    public int UnsettledAsks { get; set; }
+
+    public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default)
     {
         AskedHeld.Add((worktree, runId));
-        return Task.CompletedTask;
+        if (UnsettledAsks <= 0) return Task.FromResult(true);
+
+        UnsettledAsks--;
+        return Task.FromResult(false);
     }
 }
 

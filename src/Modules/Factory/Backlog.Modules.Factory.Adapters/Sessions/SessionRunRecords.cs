@@ -30,6 +30,6 @@ public sealed class SessionRunRecords(IDeliverySurfaceLifecycle surface) : IRunR
         surface.SetRunContextAsync(worktree, runId, approval: approval, approvalNote: note, cancellationToken: cancellationToken);
 
     /// <inheritdoc />
-    public Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
+    public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
         surface.AskHeldValidationAsync(worktree, runId, cancellationToken);
 }

@@ -89,7 +89,7 @@ public sealed partial class ParkedRunWatch : IDisposable
     [LoggerMessage(Level = LogLevel.Information, Message = "Queued {Count} session(s) to resume runs whose parked gate cleared.")]
     private static partial void ResumesQueued(ILogger logger, int count);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Asked the person {Count} Personal Validation question(s) held for a project manager whose hold ended.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Settled {Count} Personal Validation question(s) held for a project manager whose hold ended.")]
     private static partial void HeldValidationsAsked(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The parked-run watch could not look at the parked runs.")]

@@ -889,7 +889,7 @@ public sealed class FactorySequencing(
     /// <summary>
     /// The parked-run watch's backstop for a session that stopped waiting: asks the person each
     /// Personal Validation question held back for a project manager whose hold ended undecided.
-    /// Answers how many it asked.
+    /// Answers how many the run records settled.
     /// </summary>
     public async Task<int> ReleaseHeldValidationsAsync(CancellationToken cancellationToken = default)
     {
@@ -923,8 +923,9 @@ public sealed class FactorySequencing(
     /// <summary>
     /// Asks the person the Personal Validation question held back while the gate was held for the
     /// project manager, once per gate visit, when that hold ended with no decision recorded; a
-    /// gate the project manager decided asks nothing (local ADR 0080 §3). Answers whether it asked.
-    /// The ask goes through the run's record outside the lock; a failed ask is tried again later.
+    /// gate the project manager decided asks nothing (local ADR 0080 §3). Answers whether the run's
+    /// record settled the question — asked it, or holds none any more. The ask goes through the
+    /// run's record outside the lock; one that did not settle is tried again at the next look.
     /// </summary>
     private async Task<bool> ReleaseHeldValidationAsync(SequencerRun run, string gate, CancellationToken cancellationToken)
     {
@@ -940,12 +941,10 @@ public sealed class FactorySequencing(
             _gate.Release();
         }
 
-        var asked = await BestEffortAsync(async () =>
-        {
-            await records.AskHeldValidationAsync(run.Worktree, run.RunId, cancellationToken).ConfigureAwait(false);
-            return true;
-        }).ConfigureAwait(false);
-        if (!asked) return false;
+        // Stamped only once the question is settled: a publish that failed leaves it held, and
+        // the next wait or watch tick asks again.
+        var settled = await BestEffortAsync(() => records.AskHeldValidationAsync(run.Worktree, run.RunId, cancellationToken)).ConfigureAwait(false);
+        if (!settled) return false;
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try

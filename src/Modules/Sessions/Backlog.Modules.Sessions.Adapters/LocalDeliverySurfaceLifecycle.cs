@@ -586,19 +586,21 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         return new DeliveryStageUpdated(runId, stageIndex, status, doneCount, SessionTitle(run));
     }
 
-    public async Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+    public async Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default)
     {
         using var held = await HoldAsync(worktree, runId, cancellationToken).ConfigureAwait(false);
 
-        if (await _store.ReadAsync(worktree, runId, cancellationToken).ConfigureAwait(false) is not { } run) return;
+        if (await _store.ReadAsync(worktree, runId, cancellationToken).ConfigureAwait(false) is not { } run) return true;
 
         var before = run.ToJsonString();
-        await ValidationQuestions.AskHeldAsync(run, worktree, runId, _notifications, _logger, _repositories, _pullRequests, _clock, cancellationToken).ConfigureAwait(false);
+        var settled = await ValidationQuestions.AskHeldAsync(run, worktree, runId, _notifications, _logger, _repositories, _pullRequests, _clock, cancellationToken).ConfigureAwait(false);
 
         if (!string.Equals(before, run.ToJsonString(), StringComparison.Ordinal))
         {
             await SaveAsync(worktree, runId, run, cancellationToken).ConfigureAwait(false);
         }
+
+        return settled;
     }
 
     /// <summary>
