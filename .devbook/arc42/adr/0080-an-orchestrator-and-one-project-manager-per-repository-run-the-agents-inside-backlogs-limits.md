@@ -52,17 +52,15 @@ plugin.
 | §5 | A session stopped on a usage limit counts neither way | App (#2667) |
 | §7 | The accounts, the Account chip, the launcher's two arguments | `backlog-herdr` plugin |
 
-Three things are not built or not proved. Each is an open entry of the `orchestrator-pm-roles` plan:
+This repository is set up for gate approval since 2026-12-20: it binds `backlog-herdr:sequencer`
+and commits `.devbook/factory.json` (ADR 0081 §8). Three limits remain:
 
-- **Gate approval is unused in this repository.** No run here reaches a gate Backlog holds, because
-  the repository binds no `delivery.sequencer` and commits no `.devbook/factory.json`
-  (`bind-backlog-sequencer`).
-- **A delegated approval needs delivery 1.47.0.** From that version the engine takes one at
-  Personal Validation from an effective Assisted up (`engine-delegated-approval`), and Backlog
-  answers in its shape (`send-delegated-approval`). With an older delivery plugin the run parks
-  below Factory.
-- **Nothing has run live from end to end.** Unit, component and script tests are the only proof
-  (`live-orchestration-check`).
+- **It needs the `factory` flag on in the app.** It is off by default, and without it Backlog holds
+  no gate (ADR 0081 §2).
+- **A delegated approval needs delivery 1.47.0 on the machine that runs the session.** With an older
+  delivery plugin the run parks below Factory.
+- **Nothing has run live from end to end.** Unit, component and script tests are the only proof. The
+  live run is an open entry of the `orchestrator-pm-roles` plan (`live-orchestration-check`).
 
 A **local** decision. Every bare ADR number below means the local one. It amends ADR 0038 §4 and
 ADR 0041 §1, as [Amends](#amends) names them; the rest of both records stands. Autonomy levels per
@@ -233,7 +231,7 @@ herdr's tab close and the Docker CLI, for its own repository's worktrees alone.
 | A question the plan, the entry or the repository's chapters settle | The project manager |
 | A question that crosses projects: budget, a cap, capacity, a paused repository | The orchestrator |
 | Personal Validation of a step inside work the person queued, from an effective Assisted up, every check below passing | The project manager, recorded as delegated |
-| Anything else: an `approval` gate or a notification `ask`, any gate at Manual, a gate a check fails, every fixer's gate, a merge, a decision record, a protected path, a change of scope or budget | The person, as a notification |
+| Anything else: an `approval` gate or a notification `ask`, any gate at Manual, a gate a check fails, every fixer's gate, the merge of a pull request no project manager approved, a decision record, a protected path, a change of scope or budget | The person, as a notification |
 
 While a project manager has checked in for the repository, Backlog holds a session's waiting
 question and each Personal Validation it reaches for one of the project manager's ticks before
@@ -259,9 +257,25 @@ the request the run was started from — the one whose session runs it, or for a
 plan request whose session still runs the plan, queued before the run started. An older request
 for the same entry approves no later run of it. A
 check that fails sends the gate to the person with the reason, and the session waits. Every
-fixer's gate, every merge, a decision record, a protected path, and a change of scope or budget go
+fixer's gate, a decision record, a protected path, and a change of scope or budget go
 to the person whatever the checks say. Each approval runs in a fresh context that never saw the
 build, on a provider and model the person configures (ADR 0081 §5).
+
+**An approved pull request may merge without the person.** Once a project manager approves a run's
+Personal Validation, that run takes a pull request that targets `main` out of draft. This repository's
+`.github/workflows/auto-merge.yml` merges every pull request that is not a draft once its required
+checks pass, so it may then merge this one. The workflow merges into `main`, never an agent.
+
+**Such a change reaches `main` unseen by a person.** Only the checks above, the fresh-context
+judge and the required checks stand before it, and the digest names it afterwards. A commit pushed
+after the approval, such as a branch update or a check fix, has only the required checks before it.
+
+Every other merge into `main` stays the person's:
+
+- a pull request no project manager approved, including one whose approval Backlog refused;
+- a stacked pull request whose base moved to `main` after its approval, because the approval judged
+  another head commit;
+- a plan's closing pull request from its `plan/` branch.
 
 Backlog holds the checks it can know itself. It refuses a project manager's `approve` through
 `decide_gate`, saying to pass the gate on, with one of these codes:
@@ -408,9 +422,9 @@ Positive:
 
 Negative:
 
-- **A wrong approval lands a step the person did not look at.** The checks bound it and the digest
-  names the line that settled it, but no one re-checks it before the next step builds on it; the
-  person still merges.
+- **A wrong approval reaches `main` with no person having looked.** The checks bound it and the
+  digest names the line that settled it, but no one re-checks it before auto-merge lands it and the
+  next step builds on it. Undoing it is a revert.
 - **A project manager's message is its own text.** Unlike a delivery, a steering message is not
   built from a stored question and answer; the grant limits it to its own repository's sessions.
 - **A wrong answer from a project manager costs a session.** It is visible in the run and the
@@ -444,8 +458,10 @@ Negative:
 - **A project manager queues from goals and chapters.** It would start work nobody asked for.
   Choosing work from the vision is a scout's, at Dark, in a later record; until then only the
   person's click queues.
-- **A project manager answers every gate.** A merge, a decision record, a protected path and a
+- **A project manager answers every gate.** A decision record, a protected path and a
   change of scope or budget were never in what queueing the work approved.
+- **An approved pull request stays in draft until the person merges it.** The person declined it on
+  2026-12-20: every queued step would still wait on them.
 - **A project manager stops a session or changes its brief.** A steer would then decide what the
   person queued; a message leaves the session its brief and its gate.
 - **A spot-check of the project manager's approvals.** Each approval rests on checks the digest
@@ -477,6 +493,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §3 amended: a pull request whose Personal Validation a project manager approved leaves draft, and this repository's auto-merge workflow may merge it into `main` without the person. Every other merge stays the person's, and no agent merges. Status: this repository binds the sequencer and commits `.devbook/factory.json`, so gate approval is set up. | The person decided it, in their words "Start with auto-merge"; §3 sent every merge to the person, which an approved pull request leaving draft would have broken. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
 | 2026-12-20 | §3, proposed and built: a project manager decides Personal Validation alone, from an effective Assisted up. An `approval` gate, a notification `ask` and every gate at Manual go to the person without a hold, and its decision there is refused. Its approval is also refused when its own session worked on the run. | The delivery engine takes a delegated answer at that gate only, and leaves the judge's independence to Backlog (ADR 0081 §5). Plan `orchestrator-pm-roles`, item `send-delegated-approval`. |
 | 2026-12-20 | Status brought level with what landed: every section is built, by section and pull request, and what is not built or not proved is named. §2 points at ADR 0058 §4 for the tools a project manager's grant reaches, where it kept a shorter list. No decision changes. | The code entries of plan `orchestrator-pm-roles` left this record to one closing pass, item `close-devbook-status`. |
 | 2026-12-17 | Partly built, and §1, §2 item 9, §3 and §5 now say how. §1: Docker labels go on containers only; the room left is worked out in the orchestrator's code, less the working fixers and the plans' child sessions, and a mend starts at most two fixers a tick; the orchestrator's Clean up step is gone. §2 item 9 is the `project-manager` skill's Release step: containers go with their anonymous volumes (`docker rm -v`), the worktree's Aspire network goes by name once unused, an unlabelled container in the worktree is warned about and never removed, nothing is released while the kill switch is on or the limits are unread, and a resumed session is never touched before its new terminal is recorded. §3: Backlog refuses a project manager's `approve` with `checks_not_green` at Personal Validation, and with `protected_path`, `decision_record`, `limit_reached` or `unread_fact` at any gate; `checks_pending` is retried on the next tick within the hold; `decide_gate` records the judge's provider and model. §5: a session stopped on a usage limit counts neither way. | Plan `orchestrator-pm-roles`'s final check found release still with the orchestrator, §3's checks left to the project manager alone, and usage-limit stops pausing repositories. |

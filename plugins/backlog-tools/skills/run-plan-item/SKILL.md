@@ -31,6 +31,7 @@ Read `../import-plan/assets/backlog-import-grammar.md`: `## Plan item marker` an
    - Read every `Read first:` reference — each path at its `#anchor`, each URL with the host's tool for it (an artifact by the artifact tool) — and the Devbook chapters `read_item` lists.
    - Then its `#brain:` references per `resources/brain-notes.md`. Name any you could not open; stop when the step needs it.
    - Then the `Setup:` sub-items in order, then the instructions, the way the repository's own instructions say work is done there — the flow its gate names, with its review and validation; this skill adds no execution path.
+   - When the environment variable `BACKLOG_UNATTENDED` is `plan` or `orchestrator`, a gate `.devbook/config.json` lists, such as `create-pr`, follows its `unattended` value instead of asking. Personal Validation and every gate the sequencer answers stay as they are: this approves neither.
    - Tick `- [ ]` lines as they land; a sub-item's status line has no connector tool, so it stays for the person.
 6. **Answer the notes** the change leaves open, with the connector, per `resources/close.md#notes`.
 7. **Close.**
