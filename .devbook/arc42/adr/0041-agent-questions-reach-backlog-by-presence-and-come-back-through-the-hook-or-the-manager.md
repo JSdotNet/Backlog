@@ -1,8 +1,8 @@
 # ADR 0041: Agent questions reach Backlog by presence and come back through the hook or the Manager
 
 ```meta
-date: 2026-12-17
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere"]
+date: 2026-12-20
+related: [".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/context.md", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere"]
 ```
 
 A question a Claude session asks is registered with Backlog through MCP `ask`, as a
@@ -213,7 +213,9 @@ in the session.
 The hook script is shipped and served by the Backlog desktop app, which writes it to
 its own folder on every start, so it updates with the app. The hooks are installed
 only at the user scope of the `backlog` MCP server registration of ADR 0012 §3, by
-the Dev PC catalog's `backlog` row. A repository that registers the server in its
+the Dev PC catalog's `backlog` row. [ADR 0103](0103-dev-pcs-is-a-second-app-in-this-repository.md)
+amends this, proposed and not yet built: Backlog writes the registration and the hooks from
+its own Settings, and the tool list holds no `backlog` row. A repository that registers the server in its
 own `.mcp.json`, as this one does, lists no hooks in its project settings. User-scope
 hooks already fire in every repository on the machine, so repository entries only
 run each hook twice. They would also fire for every contributor, CI run and
@@ -344,6 +346,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §4 amended by ADR 0103, proposed: Backlog writes its hooks and its `backlog` server registration from its own Settings, not from a Dev PC catalog row. | Dev PCs becomes an app of its own, and the hooks point at a script inside the installed Backlog app. |
 | 2026-12-17 | The Decision diagram draws every question starting InSession, published once its escalate at passes, and answerable there by a project manager. The diagram drew an away question going straight to Notified, which the code never did. | Plan `code-comments-vs-devbook` entry 17, PR #2678: the Waiting Question's diagram was corrected to the code, and this record still drew the old flow. |
 | 2026-12-07 | Proposed, §1 to §3 amended: the dialog always opens, because the `PreToolUse` hook registers the question and returns at once. Every answer from Backlog is a delivery, which ends a dialog still open first. An answer in the session, or the session ending, withdraws an unsent delivery. The dialog wait setting and its timeout are retired. | The person: the relay must be additive, never replace the in-session dialog. |
 | 2026-11-26 | Proposed, §3 amended: an answer goes back through the deliver operation of ADR 0038's session-host port, which must start a turn in an idle session; a refused or failed delivery stays pending and is handed out again until one is accepted or the question closes. The record names no host. | Dispatch moves between hosts, and the answer path must not depend on one (plan `agent-factory`, item `adr-session-host-port`). |
