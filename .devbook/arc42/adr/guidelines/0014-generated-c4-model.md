@@ -39,8 +39,6 @@ The app keeps these inputs:
 
 ## Deviations and gaps
 
-- **The CI job pins the tool under its former name**, `JSdotNet.AppDefaults.C4`. Upstream renamed the
-  package to `JSdotNet.Generators.C4` on 2026-12-17.
 - Seven contexts name no `code`, and the Factory module has no context. Plan step
   `r9-contexts-name-modules` of `backlog-solution-refactor` closes both.
 - Seven production projects have a `<Description>`
