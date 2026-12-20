@@ -158,7 +158,7 @@ date: 2026-12-20
 ```
 
 The repository owner looks at the change and approves it in the session before any pull
-request opens or any flow is marked complete. For code, the owner gets the running
+request is marked ready or any flow is marked complete. For code, the owner gets the running
 application and the review links; for documentation, a summary of the changed chapters.
 
 - **Used for** — every flow, documentation and code alike.

@@ -113,7 +113,7 @@ its own worktree whose whole prompt is the same fixed brief, a plan brief mapped
 `/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2), and changes no
 repository file and queues nothing: it answers its own sessions' waiting questions through Backlog,
 approves a step's gate Backlog holds for it only inside work the person queued and when every check
-passes, judged in a fresh context, after which that pull request leaves draft and
+passes, judged in a fresh context, after which that pull request, when it targets `main`, leaves draft and
 `.github/workflows/auto-merge.yml` may merge it without the person, and passes every other gate to
 the person (local ADR 0080 §3),
 steers a stuck session of its repository with a message that never answers a gate or changes its

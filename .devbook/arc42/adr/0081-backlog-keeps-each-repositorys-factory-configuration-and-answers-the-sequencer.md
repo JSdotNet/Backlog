@@ -51,8 +51,9 @@ stand-in at Personal Validation for work the person queued is the repository's p
 Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
 the herdr session's provider, which reaches Backlog's tools only while the repository's project
 manager is checked in, and the Context reads delivery 1.46.0's binding shapes. Built, in PR #2613;
-this repository binds it and commits `.devbook/factory.json` since 2026-12-20. The same day's
-amendment of §1 and §2 moves the configuration into
+this repository binds it and commits `.devbook/factory.json` since 2026-12-20, the version the app
+kept: the default lanes, with the Feature lane's Review reading each slice while Implement builds
+the next. The 2026-12-16 amendment of §1 and §2 moves the configuration into
 `.devbook/factory.json`, as devbook's decision now commits it.
 
 ## Context
@@ -291,12 +292,12 @@ Validation from an effective Assisted up. `wait_gate` and `decide_gate` answer i
   devbook change goes to the person. Local ADR 0080 §3 lists both with their codes.
 
 The runner echoes the answer onto the run's record with a note opening `by: stand-in, delegated`,
-which never reads as the person's answer. An approval takes the pull request out of draft, and the
-repository's own auto-merge workflow may then merge it (local ADR 0080 §3).
+which never reads as the person's answer. An approval takes a pull request that targets `main`
+out of draft, and the repository's own auto-merge workflow may then merge it (local ADR 0080 §3).
 
 **A gate in `.devbook/config.json` is not one of these.** The engine holds it beside its phase, on a
 lane as in the built-in order, and Backlog never sees it. This repository's `create-pr` gate, with
-`unattended: proceed`, asks the person in an attended run and lets a queued one go on. It stays out
+`unattended: proceed`, asks the person in an attended run and lets an unattended one go on. It stays out
 of the lanes: as a lane's `approval` gate it would hold every queued run for the person.
 
 ### 6. A session may start without a click in two cases
@@ -337,8 +338,8 @@ reads neither this section's limits nor `autoMerge`, and may merge what a projec
 (local ADR 0080 §3).
 
 Its other two limits stop the repository's factory at an effective Factory or Dark; below it the
-person, or a project manager inside work they queued, approves every run. A merge only lowers the count of open pull requests, so that limit is held
-where a pull request starts: `start_run` refuses while the repository's open and draft pull
+person, or a project manager inside work they queued, approves every run. A merge only lowers the
+count of open pull requests, so that limit is held where a pull request starts: `start_run` refuses while the repository's open and draft pull
 requests, together with its runs at an effective Factory or Dark under way — not done, not blocked
 — that have not yet opened theirs, are at the limit, or while the pull requests cannot be counted.
 A run that stops blocked pauses the repository once its runs pinned at Factory or Dark that ended
