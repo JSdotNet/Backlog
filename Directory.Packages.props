@@ -24,18 +24,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <!-- AddAzureApplicationInsights: the sync tier's component in the published model, and
          the exception alert that watches it (org ADR 0002). Publish mode only. -->
-    <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.CosmosDB" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.DevTunnels" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.CosmosDB" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.DevTunnels" Version="17.0.2" />
     <!-- AddDotnetProject: registers a project resource by path (Aspire 17, org ADR 0002). -->
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <!-- DistributedApplicationTestingBuilder: a closed-box test starts the AppHost's app model
          with it (https://aspire.dev/testing/overview/); it moves with Aspire.Hosting.AppHost. -->
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
     <!--
       The sync service's Azure sign-in: its managed identity, deployed, reads
       the signing key and the named secrets from Key Vault (local ADR 0058).
@@ -60,7 +60,7 @@
       Backlog.Infrastructure.Cosmos resolves. It moves with the hosting packages
       above for the same reason they move with each other.
     -->
-    <PackageVersion Include="Aspire.Microsoft.Azure.Cosmos" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Microsoft.Azure.Cosmos" Version="17.0.2" />
 
     <!--
       The client-side half of the attachment store (local ADR 0014): it reads the
@@ -68,7 +68,7 @@
       the BlobContainerClient that Backlog.Modules.Sync.Api.Adapters/BlobStorage resolves.
       Moves with the hosting packages above, like the Cosmos one.
     -->
-    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.2" />
 
     <!--
       The client-side half of the realtime nudge (local ADR 0039 §4): it registers the
@@ -76,7 +76,7 @@
       URLs and publishes "pull now" through, with the managed identity as its
       credential. Moves with the hosting packages above, like the Cosmos one.
     -->
-    <PackageVersion Include="Aspire.Azure.Messaging.WebPubSub" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Messaging.WebPubSub" Version="17.0.2" />
 
     <!--
       The Android push (local ADR 0039 §4): the Notification Hubs data-plane client that
