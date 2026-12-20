@@ -224,7 +224,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.herdrPlugin.reviews -> backlog.herdrPlugin.launcher "Starts or resumes the pull request's review session in a background tab, marked as a review session"
         backlog.herdrPlugin.reviews -> herdr "Sends the second skill, interrupts and ends the review session" "hc CLI"
         backlog.herdrPlugin.menu -> backlog.herdrPlugin.launcher "Opens the long-running agents and the project managers in pinned tabs"
-        backlog.herdrPlugin.sessionViews -> backlog.desktop.mcp "Reads the session's entry and questions; answers a question" "HTTP on loopback, Herdr mods grant"
+        backlog.herdrPlugin.sessionViews -> backlog.desktop.mcp "Reads the session titles and questions; answers a question" "HTTP on loopback, Herdr mods grant"
         backlog.herdrPlugin.sessionViews -> backlog.herdrPlugin.launcher "Starts a new session"
         backlog.herdrPlugin.sessionViews -> herdr "Reads and writes to the session's terminal" "hc read, hc send"
         backlog.herdrPlugin.toolPanes -> backlog.desktop.mcp "Reads the default branch's chapters when a session has no devbook of its own, note counts, the entries behind the Building state, devbook_get_state and delivery runs; posts Devbook notes" "HTTP on loopback, Herdr mods grant"
