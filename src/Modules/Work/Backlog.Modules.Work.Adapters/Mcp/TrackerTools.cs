@@ -569,7 +569,7 @@ public sealed class TrackerTools(
         + "last run; acceptance counts them and says proved when every part passed on a current signature. "
         + "Proved never changes the entry's status. A reference written #brain:<path>[#heading] is a note in the "
         + "person's own Brain, never looked up in the repository: it carries scope #brain and path, the note's path "
-        + "from the Brain's root - read it with read_knowledge_chapter, repository #brain and that path as chapterPath; "
+        + "from the Brain's root - read it with devbook_read_chapter, repository #brain and that path as chapterPath; "
         + "page or chapter when this device's Brain holds it, unknown-page or unknown-heading when it does not, "
         + "unverified where no Brain is readable here. Read-only.")]
     public async Task<DevbookReferencesPayload> ListDevbookReferencesAsync(

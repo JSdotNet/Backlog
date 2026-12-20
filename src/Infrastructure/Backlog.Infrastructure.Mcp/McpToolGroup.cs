@@ -58,4 +58,10 @@ public sealed record McpToolSet(
     /// <summary>The tools served under no scope that a requester may call
     /// (local ADR 0093 §12).</summary>
     public IReadOnlyList<string> RequesterTools { get; init; } = [];
+
+    /// <summary>Each former tool name that still answers, and the tool of this set it runs: a
+    /// caller written against the old name keeps working, while <c>tools/list</c> names the
+    /// tool once.</summary>
+    /// <remarks>Decision: local ADR 0085 §4</remarks>
+    public IReadOnlyDictionary<string, string> FormerNames { get; init; } = new Dictionary<string, string>();
 }

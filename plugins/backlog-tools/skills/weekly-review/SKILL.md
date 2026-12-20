@@ -13,12 +13,12 @@ No `backlog` server in the live tool list → say so, stop.
 
 - **Today**: the argument's day, else today; **this week**: today and the six days after.
 - **Repositories**: the argument's, else the git remote's `owner/name`. **Open**: not `done` or `archived`.
-- **Brain**: `list_knowledge_contexts` with `repository: "#brain"` says whether one is set and readable, never where.
+- **Brain**: `devbook_list_contexts` with `repository: "#brain"` says whether one is set and readable, never where.
   - Its folder: the argument's `brain:<path>`, else the working directory when `CONVENTIONS.md` sits at its root;
     neither → the note-listing lines read "Brain folder not given", and `list_brain_reviews` still answers.
   - Areas: those its `CONVENTIONS.md` declares, else the PARA default (`_inbox`, `projects`, `areas`, `someday`, …).
     List an area's notes by globbing its folder; read only `projects/` and `areas/` notes, with
-    `read_knowledge_chapter` (`repository: "#brain"`, `review: true`), for their `tasks` and `roadmap` fields.
+    `devbook_read_chapter` (`repository: "#brain"`, `review: true`), for their `tasks` and `roadmap` fields.
   - Brain unreadable → its lines read "Brain unavailable"; the rest goes on.
 
 ## Gather

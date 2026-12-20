@@ -33,7 +33,7 @@ public class McpToolNameSetTests
 
         // Devbook: chapters and notes, the Brain's capture and reviews, the decision
         // operations and the sync directions.
-        "list_knowledge_contexts", "list_knowledge_chapters", "read_knowledge_chapter", "list_annotations", "resolve_annotation",
+        "devbook_list_contexts", "devbook_list_chapters", "devbook_read_chapter", "list_annotations", "resolve_annotation",
         "capture_note", "list_brain_reviews",
         "devbook_get_state", "devbook_set_state", "devbook_list_notes", "devbook_post_note", "devbook_resolve_note",
         "devbook_remove_resolved_notes",
@@ -87,6 +87,23 @@ public class McpToolNameSetTests
         Assert.Equal(
             BacklogMcpTools.ToolNames.Count,
             BacklogMcpTools.ToolNames.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    /// <summary>The former names an installed plugin may still call (local ADR 0085 §4): each
+    /// stands for a pinned tool and is no tool of its own.</summary>
+    [Fact]
+    public void The_channel_answers_exactly_the_pinned_former_names_and_publishes_none_of_them()
+    {
+        var pinned = new Dictionary<string, string>
+        {
+            ["list_knowledge_contexts"] = "devbook_list_contexts",
+            ["list_knowledge_chapters"] = "devbook_list_chapters",
+            ["read_knowledge_chapter"] = "devbook_read_chapter",
+        };
+
+        Assert.Equivalent(pinned, BacklogMcpTools.Catalog.FormerNames, strict: true);
+        Assert.Empty(BacklogMcpTools.ToolNames.Intersect(pinned.Keys, StringComparer.OrdinalIgnoreCase));
+        Assert.All(pinned.Values, name => Assert.Contains(name, Pinned));
     }
 
     /// <summary>The scope table names every pinned tool but <c>request_access</c>, which no

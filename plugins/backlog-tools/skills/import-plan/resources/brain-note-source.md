@@ -8,7 +8,7 @@ description: How import-plan reads a Brain project note given as its source and 
 A project note in the person's Brain (local ADR 0092 §1), given as `#brain:projects/<note>.md`; the
 address is the grammar's `## Brain note address` (local ADR 0092 §13).
 
-- **Read it through the app.** Call the `backlog` MCP server's `read_knowledge_chapter` with
+- **Read it through the app.** Call the `backlog` MCP server's `devbook_read_chapter` with
   `repository` `#brain` and `chapterPath` the path without its prefix (`projects/<note>.md`). The
   Brain is no repository, so look it up nowhere else. Without the server, or when no Brain is set,
   say so and ask for the note's text inline; it is then inline notes, with no address.

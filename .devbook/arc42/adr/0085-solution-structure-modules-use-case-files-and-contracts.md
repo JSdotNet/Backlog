@@ -126,7 +126,7 @@ read contracts and own no state. The MCP server is a **channel**. The agent gran
 SQLite tables, sync document kinds and MCP tool names that carried an old context name are
 renamed. Each rename ships with a migration and a compatibility read of the old value, which
 stays until no paired device can still send it. A renamed MCP tool keeps its old name as an
-alias.
+alias, which the tool list may leave out.
 
 **A code move renames nothing stored.** These are literal strings, named after what the owner
 stores, and they survive every project, folder and namespace move:
@@ -458,6 +458,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §4: an alias a renamed MCP tool keeps may be left out of the tool list. The MCP tools `list_knowledge_contexts`, `list_knowledge_chapters` and `read_knowledge_chapter` are renamed `devbook_list_contexts`, `devbook_list_chapters` and `devbook_read_chapter`, and the `backlog-tools` and `backlog-herdr` plugins switched. Each old name still answers, under the same scope and grants, but `tools/list` leaves it out, unlike `get_roadmap`. Carried from main, where it amended ADR 0073 §10. | The tools serve the devbook, and their siblings already say so. An old name in the list would offer an agent the same tool twice. |
 | 2026-12-20 | One record for the solution structure, merging ADRs 0067, 0073, 0074 and 0078. New: `Domain/` folders, one file per use case, `.Contracts`, no façades, a response per use case, the handler pipeline, and `.Adapters` folded into each module but Sync, which replaces 0074 §4. | Plan `backlog-solution-refactor`, after the inherited ADRs were imported again on 2026-12-20. |
 | 2026-12-03 | One participant port per owning context carries the owner's decisions, and the wire payloads live in Sync's contracts (was ADR 0078). Copy-ordering rules stay in Sync. | Sync still called five owners' services directly. |
 | 2026-12-03 | Goals merged into Work, reversing ADR 0073 §4 ([ADR 0075](0075-goals-merge-into-work-and-the-roadmap-draws-them.md)). | A goal is drawn and planned beside the work it holds. |

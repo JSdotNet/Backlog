@@ -102,6 +102,9 @@ public static class BacklogMcpServerRegistration
             // gates and the argument check below throw, as well as what the tool
             // answered.
             .WithRequestFilters(filters => filters.AddCallToolFilter(next => McpCallAudit.Filter(next, caller)))
+            // Inside the audit, so a record keeps the name the caller sent, and before every
+            // check, so each one reads the published name.
+            .WithRequestFilters(filters => filters.AddCallToolFilter(AnswerFormerNames))
             .WithRequestFilters(ApplyFeatureGates)
             // After the gates, so a switched-off tool is unknown whatever the caller holds,
             // and before the argument check, so a call no scope admits reads nothing.
@@ -129,6 +132,26 @@ public static class BacklogMcpServerRegistration
             // id, and last, so a refused call opens none (local ADR 0086 §8).
             .WithRequestFilters(filters => filters.AddCallToolFilter(next => McpChangeSetFilter.Filter(next, caller)));
     }
+
+    /// <summary>
+    /// Runs a call to a tool's former name (<see cref="McpToolCatalog.FormerNames"/>) as a call
+    /// to the tool itself. The SDK matches the tool before any filter runs, so the match is
+    /// made again here.
+    /// </summary>
+    /// <remarks>Decision: local ADR 0085 §4</remarks>
+    private static McpRequestHandler<CallToolRequestParams, CallToolResult> AnswerFormerNames(
+        McpRequestHandler<CallToolRequestParams, CallToolResult> next) => (request, cancellationToken) =>
+        {
+            if (request.Params is { } call
+                && BacklogMcpTools.Catalog.FormerNames.TryGetValue(call.Name, out var current)
+                && request.Server.ServerOptions.ToolCollection?.TryGetPrimitive(current, out var tool) == true)
+            {
+                call.Name = current;
+                request.MatchedPrimitive = tool;
+            }
+
+            return next(request, cancellationToken);
+        };
 
     /// <summary>
     /// Installs the list filter that leaves a switched-off group out of <c>tools/list</c> and the

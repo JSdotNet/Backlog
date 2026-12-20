@@ -322,7 +322,7 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 
 | A project manager's tools | What must be the repository's own |
 | --- | --- |
-| `list_entries`, `list_knowledge_chapters`, `read_knowledge_chapter`, `list_needs_you`, `list_sessions`, `list_held_gates`, `record_digest`, `list_digest` | The `repository` named |
+| `list_entries`, `devbook_list_chapters`, `devbook_read_chapter`, `list_needs_you`, `list_sessions`, `list_held_gates`, `record_digest`, `list_digest` | The `repository` named |
 | `find_item`, `read_item`, `comment`, `transition` | The entry, or for `find_item` the repository named |
 | `get_plan_items` | Every entry of the plan |
 | `answer_question` | The session that asked about itself |
@@ -590,6 +590,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | The project manager's list names `devbook_list_chapters` and `devbook_read_chapter`; the old names still answer as aliases (ADR 0085 §4). | The tools were renamed for the devbook. |
 | 2026-12-20 | One record for the MCP server, merging ADRs 0012, 0024, 0058, 0059 and 0069. | Plan `backlog-solution-refactor`. |
 | 2026-12-19 | Each repository's project manager has a grant of its own, bound to that repository. | It called under the Manager grant, which reaches every repository. |
 | 2026-12-04 | `factory:sequence` joins the delivery grant. | The sequencer's tools record a person's answer. |

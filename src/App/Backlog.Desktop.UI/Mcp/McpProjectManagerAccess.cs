@@ -63,8 +63,8 @@ public static class McpProjectManagerAccess
         ["read_item"] = Reach.Entry,
         ["get_plan_items"] = Reach.Plan,
         ["list_goals"] = Reach.None,
-        ["list_knowledge_chapters"] = Reach.RepositoryArgument,
-        ["read_knowledge_chapter"] = Reach.RepositoryArgument,
+        ["devbook_list_chapters"] = Reach.RepositoryArgument,
+        ["devbook_read_chapter"] = Reach.RepositoryArgument,
         // Its sessions, their questions and gates, and the move to Done.
         ["list_needs_you"] = Reach.RepositoryArgument,
         ["list_sessions"] = Reach.RepositoryArgument,

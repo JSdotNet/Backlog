@@ -43,9 +43,9 @@ public class McpToolCreationTests
         ChangeTools.ListChangeSets,
         RoadmapTools.GetPlannedWork,
         RoadmapTools.GetRoadmap,
-        DevbookTools.ListKnowledgeContexts,
-        DevbookTools.ListKnowledgeChapters,
-        DevbookTools.ReadKnowledgeChapter,
+        DevbookTools.ListContexts,
+        DevbookTools.ListChapters,
+        DevbookTools.ReadChapter,
         DevbookTools.ListAnnotations,
         BrainTools.ListBrainReviews,
         DecisionTools.GetState,
@@ -316,9 +316,9 @@ public class McpToolCreationTests
 
         Assert.Equal(["repository"], schemas["get_planned_work"]);
         Assert.Equal(["repository"], schemas["get_roadmap"]);
-        Assert.Equal(["repository"], schemas["list_knowledge_contexts"]);
-        Assert.Equal(["repository"], schemas["list_knowledge_chapters"]);
-        Assert.Equal(["repository", "chapterPath", "review"], schemas["read_knowledge_chapter"]);
+        Assert.Equal(["repository"], schemas["devbook_list_contexts"]);
+        Assert.Equal(["repository"], schemas["devbook_list_chapters"]);
+        Assert.Equal(["repository", "chapterPath", "review"], schemas["devbook_read_chapter"]);
         Assert.Equal(["repository", "chapterPath"], schemas["list_annotations"]);
         Assert.Equal(["repository", "note", "sessionId"], schemas["resolve_annotation"]);
         Assert.Equal(["title", "body", "sessionId"], schemas["capture_note"]);
