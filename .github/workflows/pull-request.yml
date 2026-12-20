@@ -43,6 +43,11 @@ concurrency:
 # runs every *.test.mjs. It runs when a pull request touches that plugin or a file
 # its tests read -- plugins/backlog-tools' shared assets, the components stylesheet
 # the theme is generated from, this workflow -- by the same job-level `if`.
+#
+# The node-plugins job runs every *.test.mjs of plugins/backlog-tools and
+# plugins/backlog-desktop. Those tests also read the other plugins' skills, the MCP
+# headers helper under tools/mcp, and the C# source of the desktop app's MCP server,
+# so a pull request that changes only one of those runs the job too.
 jobs:
   changes:
     name: Detect code changes
@@ -54,12 +59,15 @@ jobs:
       code: ${{ steps.detect.outputs.code }}
       scope: ${{ steps.detect.outputs.scope }}
       herdr: ${{ steps.detect.outputs.herdr }}
+      node_plugins: ${{ steps.detect.outputs.node_plugins }}
     steps:
       # scope is 'devbook' when every changed file is under .devbook/, 'plugin'
       # when every one is under .devbook/, plugins/ or .claude-plugin/ or is
       # CLAUDE.md, and 'code' otherwise; code is 'false' for the first two. A
       # manual run, an empty file list, or anything else answers 'code'. herdr
-      # is 'false' only when a listed file set holds none the herdr job reads.
+      # is 'false' only when a listed file set holds none the herdr job reads, and
+      # node_plugins when it holds none the node-plugins job reads. A renamed file
+      # counts under both its names: moving a file away is a change to where it was.
       - name: List the changed files
         id: detect
         env:
@@ -70,14 +78,21 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             echo "scope=code" >> "$GITHUB_OUTPUT"
             echo "herdr=true" >> "$GITHUB_OUTPUT"
+            echo "node_plugins=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
           herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/backlog-herdr/|plugins/backlog-tools/|src/Core/Backlog\.UI\.Components/wwwroot/components\.css$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$herdr_files" -gt 0 ]; then
             echo "herdr=true" >> "$GITHUB_OUTPUT"
           else
             echo "herdr=false" >> "$GITHUB_OUTPUT"
+          fi
+          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|tools/mcp/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+\.Adapters/(.+/)?Mcp/|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Abstractions/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          if [ -z "$files" ] || [ "$node_plugin_files" -gt 0 ]; then
+            echo "node_plugins=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "node_plugins=false" >> "$GITHUB_OUTPUT"
           fi
           outside_devbook=$(printf '%s\n' "$files" | grep -v '^\.devbook/' | grep -c . || true)
           outside_plugin=$(printf '%s\n' "$files" | grep -v -E '^(\.devbook/|plugins/|\.claude-plugin/|CLAUDE\.md$)' | grep -c . || true)
@@ -560,3 +575,30 @@ jobs:
 
       - name: Run the tests
         run: node --test '**/*.test.mjs'
+
+  # Like the herdr job, it runs unless detection answered 'false', and a test that
+  # holds only on Windows skips with its reason. plugins/backlog-desktop's *.test.ts
+  # import claude-code/testing, which only `claude plugin test` provides, so they do
+  # not run here.
+  node-plugins:
+    name: Test the tools and desktop plugins
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.node_plugins != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+
+      - name: Run the backlog-tools tests
+        run: node --test 'plugins/backlog-tools/**/*.test.mjs'
+
+      # Runs even when the step above failed, so one run reports both plugins.
+      - name: Run the backlog-desktop tests
+        if: ${{ !cancelled() }}
+        run: node --test 'plugins/backlog-desktop/**/*.test.mjs'
