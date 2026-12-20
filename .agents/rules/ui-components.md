@@ -22,7 +22,6 @@ the library. A hand-rolled copy in a screen does not pay it at all.
 component. It does not write its own version of one.**
 
 This holds regardless of how small the copy is or how exactly it matches today.
-Exactly is how a copy starts; matching is what it stops doing.
 
 The rule applies to both shapes a copy takes:
 
@@ -31,9 +30,6 @@ The rule applies to both shapes a copy takes:
 - a **plain element wearing a component's own class** — a `div`, `span`, or `p`
   carrying `save-indicator`, `badge`, `empty-state`, `card`, or any other class a
   library component draws.
-
-The second is the easier one to write by accident, because nothing about a
-`<span>` looks wrong.
 
 ## Making a component fit
 
