@@ -387,7 +387,7 @@ run, and an unreadable dashboard folder is named beside the unreadable agents.
 ```meta
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions]
-related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/sessions/requirements.md#record-a-run-as-it-happens]
+related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/requirements.md#record-a-run-as-it-happens]
 ```
 
 Let a session report its delivery run to this product while it runs, so the pane shows
@@ -451,7 +451,7 @@ run lacks them ([requirements](requirements.md#what-a-run-cost-reported-by-the-s
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/sessions/context.md]
+related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
 tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.The_default_window_is_the_last_seven_days_by_start, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.A_run_carries_its_totals_and_its_uncached_figure, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.Models_are_read_from_the_requests_claude_code_reported_while_the_run_was_open, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.A_request_belongs_to_one_run_and_an_abandoned_run_ends_where_the_next_began, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.Runs_are_placed_in_a_repository_by_what_named_one]
 ```
 
@@ -591,7 +591,7 @@ zero.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.md#claude-api-request-log, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md, .devbook/domain/sessions/context.md]
+related: [.devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.md#claude-api-request-log, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests]
 ```
 
@@ -910,7 +910,7 @@ The area has one switch, because "should this product show me sessions at all" i
 ```meta
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#session-requests
-related: [.devbook/domain/sessions/scenarios.md#start-a-session-on-an-entry, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/requirements.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#popover-button, .devbook/design/interaction-guidelines.md#drag-and-drop-reordering, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/features.task.md#plans-view, .devbook/domain/sessions/context.md]
+related: [.devbook/domain/sessions/scenarios.md#start-a-session-on-an-entry, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/requirements.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#popover-button, .devbook/design/interaction-guidelines.md#drag-and-drop-reordering, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/features.task.md#plans-view, .devbook/domain/sessions/context.md]
 ```
 
 Press the queue icon on a prompt entry, or on a plan, to have a coding session start in
@@ -930,7 +930,7 @@ in the person's order, and can be paused ([requirements](requirements.md#start-a
 
 ```meta
 type: feature
-related: [.devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md, .devbook/domain/sessions/domain.md#question-relay, .devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/notifications/features.md#answering-from-another-device]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#question-relay, .devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/notifications/features.md#answering-from-another-device]
 ```
 
 When a Claude session waits on the person and they are away from the keyboard, its
@@ -950,11 +950,11 @@ that opens in the session while the person is away is not built yet.
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#sessions-area
 depends-on: [.devbook/domain/sessions/features.md#delivery-runs-beside-their-sessions]
-related: [.devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/domain/sessions/domain.md#schedule-register, .devbook/domain/sessions/requirements.md#schedules-and-their-runs, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/sessions/domain.md#scheduled-run-state]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#schedule-register, .devbook/domain/sessions/requirements.md#schedules-and-their-runs, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/sessions/domain.md#scheduled-run-state]
 ```
 
 A page in the Sessions takeover lists every schedule this machine runs, with the state
-its latest run left it in, and puts the ones that need the person first: someone keeping
+its latest run left it in, and puts the ones that need the person first. Someone keeping
 forty schedules across seven repositories has no time to read every run's session to
 find the two that need them.
 
@@ -991,7 +991,7 @@ cadence, what holds it and its recent runs beside the table.
 ```meta
 type: feature
 feature-flag: .devbook/domain/sessions/context.md#sessions-area
-related: [.devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/domain/sessions/domain.md#loop-register, .devbook/domain/sessions/requirements.md#loop-sessions, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/domain.md#loop-state]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.md#loop-register, .devbook/domain/sessions/requirements.md#loop-sessions, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/domain.md#loop-state]
 ```
 
 The Sessions list says whether each loop session is still doing its job. A loop session

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// How much of a delivery run a repository hands over (local ADR 0081 §3), lowest first, so a
+/// How much of a delivery run a repository hands over (local ADR 0094 §24), lowest first, so a
 /// comparison of two levels is a comparison of autonomy.
 /// </summary>
 public enum AutonomyLevel
@@ -22,7 +22,7 @@ public enum AutonomyLevel
     Dark = 3,
 }
 
-/// <summary>The limits that stop a repository's factory (local ADR 0081 §1). The budgets are the
+/// <summary>The limits that stop a repository's factory (local ADR 0094 §22). The budgets are the
 /// person's text, such as <c>2M tokens</c>; null is unset.</summary>
 /// <param name="DailyBudget">What a day may spend, or null when no budget is set — which keeps
 /// Factory and Dark from switching on.</param>
@@ -55,7 +55,7 @@ public sealed record AutonomyLimits(
 
 /// <summary>
 /// The switches that send a change to the person at Factory and Dark although the stand-in
-/// could answer it (local ADR 0081 §1). All on by default.
+/// could answer it (local ADR 0094 §22). All on by default.
 /// </summary>
 /// <param name="ProtectedAreas">A change under a protected path waits for the person.</param>
 /// <param name="DevbookChanges">Every devbook change waits for the person.</param>
@@ -95,7 +95,7 @@ public sealed record AutonomyReviewer(
 /// reviewer, whether the merge queue merges at Factory, and the protected paths. Only the person's
 /// click raises <see cref="Level"/>, through <see cref="IAutonomyLevelChanges"/>.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1 and §3</remarks>
+/// <remarks>Rule: local ADR 0094 §22 and §24</remarks>
 /// <param name="Id"><see cref="FactoryConfigurationIds.For"/> of its alias and
 /// <see cref="FactoryConfigurationIds.AutonomyKind"/>.</param>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
@@ -157,7 +157,7 @@ public sealed record AutonomyRecord(
 }
 
 /// <summary>What a repository has to have before a level may be raised to a target (local ADR
-/// 0081 §3).</summary>
+/// 0094 §24).</summary>
 public enum AutonomyPrecondition
 {
     /// <summary>The committed <c>policy["autonomy.ceiling"]</c> allows the target.</summary>
@@ -200,7 +200,7 @@ public sealed record AutonomyPreconditions(
 }
 
 /// <summary>The facts a raise depends on that the record does not hold, read from the default
-/// branch on GitHub (local ADR 0081 §3); null is a fact that could not be read.</summary>
+/// branch on GitHub (local ADR 0094 §24); null is a fact that could not be read.</summary>
 /// <param name="Ceiling">The committed <c>policy["autonomy.ceiling"]</c> in
 /// <c>.devbook/config.json</c> — <see cref="AutonomyLevel.Assisted"/> when absent — or null when
 /// the branch could not be read.</param>

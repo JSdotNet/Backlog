@@ -1,0 +1,849 @@
+# ADR 0094: Agent sessions: requests, dispatch, questions, loops and limits
+
+```meta
+date: 2026-12-20
+related: [".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
+c4: [backlog.desktop.sessions, backlog.desktop.factory]
+c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
+```
+
+Only a person's click queues work for an agent. A dispatcher claims the request and starts a
+session on a fixed brief. Backlog holds the queue, the questions, the gates, the limits and the
+kill switch. One project manager per repository answers its sessions first and passes the rest to
+the person. Each repository commits the order its delivery runs follow, and Backlog answers the
+engine from it.
+
+## Status
+
+```meta
+```
+
+Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except what this section
+names. §15 to §28 and some later changes to §2 to §9 were still proposed in the records they come
+from, and this record takes them over as built.
+
+| Not built, or not proved | Where |
+| --- | --- |
+| No stand-in reviewer on another provider is registered, so at Factory and Dark a Personal Validation waits for the person | §26 |
+| The map draws no work in the lanes | §23 |
+| This repository binds no `delivery.sequencer` and commits no `.devbook/factory.json`, so no run here reaches a gate Backlog holds | §17, §25 |
+| A delegated approval needs delivery 1.47.0; with an older plugin the run parks below Factory | §26 |
+| Nothing has run live from end to end; unit, component and script tests are the only proof | §15 to §21 |
+
+A **local** decision. Every bare ADR number below means the local one.
+
+## Context
+
+```meta
+```
+
+This record merges ADR 0038 (session requests and their dispatcher), 0041 (questions), 0051
+(scheduled runs and loops), 0080 (the orchestrator and the project managers) and 0081 (the factory
+configuration and the sequencer).
+
+**A person wants a button that starts the work.** An entry knows its repository, and this machine
+knows that repository's clone folder. Only the program that hosts sessions can start one with a
+worktree and permission prompts, and the host changes.
+
+**The MCP server never pushes.** A session that waits for work has to ask, and asking on a timer
+costs a model turn each time.
+
+**Entry text is not trusted.** It arrives through sync, imports and capture. A queue that started
+sessions from what an entry says would let anyone who writes an entry run instructions here.
+
+**A session that asks stops while the person is away.** No hook reaches a question dialog once it is
+open, and only a new message wakes an idle session.
+
+**Unattended work fails in silence.** A scheduled run that needs the person, or a loop that hangs,
+says so only in its own session. Claude Desktop's schedule and run files are private and change
+between releases.
+
+**Unattended work spends without a ceiling,** and stopping all of it took several moves.
+
+**The delivery engine asks for its order.** Devbook's `delivery.sequencer@1`
+(`JSdotNet/devbook:.devbook/arc42/adr/0099-sequencer.md`) lets a provider answer which step a run
+takes next and who decides each gate. A run without one walks the committed
+`.devbook/factory.json`, or the engine's built-in order.
+
+## Decision
+
+```meta
+```
+
+```mermaid
+flowchart LR
+  Person([Person])
+  Backlog[("Backlog: queue, questions, gates,<br/>limits, kill switch")]
+  Disp["Dispatcher<br/>(the orchestrator in herdr)"]
+  PM["Project manager<br/>one per repository"]
+  S["Sessions"]
+  Person -->|"click: queue, answer, stop"| Backlog
+  Disp -->|"wait, claim, check in"| Backlog
+  Disp -->|"start, deliver, resume"| S
+  S -->|"question, gate, run report"| Backlog
+  Backlog -->|"first, for one tick"| PM
+  PM -->|"answer, approve, steer, release"| S
+  PM -->|"crosses repositories"| Disp
+  Backlog -->|"otherwise"| Person
+```
+
+| § | Decides |
+| --- | --- |
+| 1 to 7 | How a click becomes a running session |
+| 8 to 10 | How a session's question reaches the person and comes back |
+| 11 to 14 | How scheduled runs and loops report, and what raises an alert |
+| 15 to 21 | Who runs the agents, and inside which limits |
+| 22 to 28 | The order a delivery run follows, its gates and its merges |
+
+### 1. A session request is a Backlog record a click creates
+
+```meta
+```
+
+A request lives in the app's local database. It carries the entry id or the plan tag, the repository
+as `owner/name` and its clone folder here. No title, body or note is copied into it.
+
+**Only a click creates one:** in the app, or through `start_session` on the same terms under a grant
+the app made itself, Herdr mods or Manager (ADR 0093 §10). No other tool, no other grant, and no
+import, sync or capture creates one.
+
+Four starts make no new click, and each rests on an earlier one:
+
+| Start | Rests on |
+| --- | --- |
+| A resume or a ship request the app queues itself (§2) | The click that queued the run |
+| A fixer (§6) | The person's start of the dispatcher |
+| A plan's hand-off to another repository (§7) | The click that queued the plan |
+| A follow-up entry filed by **Approve + follow-up** | The person's answer at the gate |
+
+The follow-up is one ready prompt entry in the gated entry's plan and repository, `after:` that
+entry ([Tasks](../../domain/work/features.task.md#filing-a-follow-up-after-an-entry)). A running
+`execute-plan` picks it up. It creates no session request.
+
+### 2. Each kind of request has a fixed brief
+
+```meta
+```
+
+| Kind | Created on | Brief |
+| --- | --- | --- |
+| Entry | A prompt entry | `` /backlog-tools:run-plan-item entry `<id>`: `` |
+| Plan | A plan's roadmap item | `/backlog-tools:execute-plan +<tag> branch` |
+| Resume | A run parked on a fact gate whose fact cleared | The entry brief, for the run's pinned entry |
+| Ship | A run at Dark whose pull request's checks failed, that conflicts, or that a trusted person commented on | The block's `/delivery:` skill, the repository, the number and the head commit |
+
+**No entry text ever becomes a brief.** The dispatcher builds it from the kind and the id. A pull
+request's title, body, branch name, logs and comments never reach it either. The new session reads
+the entry through `run-plan-item`, as an item to check. Both skills check what already landed, so a
+second dispatch does no harm.
+
+- **A ship watch has limits.** It runs at most seven days, which the configuration may only shorten,
+  and gets three rounds each for checks, branch updates and comments unless `ship.<event>.budget`
+  says otherwise. A spent limit stops it and alerts the person. A trusted person is no bot and has
+  write, maintain or admin permission on the repository.
+- **The app queues a resume or a ship request only for a run a session request started.** It joins
+  the queue like any other, so a paused queue holds it and the person orders and cancels it.
+- **A plan brief ends in its landing mode, `branch`.** Entries land on the plan's integration branch,
+  and `execute-plan` runs unattended: each entry parks at its gate as a draft pull request.
+- **A host's own `execute-plan` may replace the shared one,** with the tag and the landing kept, as
+  herdr's does.
+
+### 3. Five states, a lease on the claim, no expiry
+
+```meta
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Requested: a click
+  Requested --> Claimed: a dispatcher claims it
+  Claimed --> Requested: the 2-minute lease runs out, for every other dispatcher
+  Claimed --> Started: the holder reports the session
+  Started --> Linked: the session calls link_session
+  Requested --> Cancelled: cancelled, or its work is finished
+  Claimed --> Cancelled: the person cancels it
+  Started --> Cancelled: cancelled, or its work is finished
+  Linked --> [*]
+  Cancelled --> [*]
+```
+
+- **A claim on anything but a Requested request is refused,** so two dispatchers never hold one.
+- **The holder's late report still counts.** Starting a session can outlast the lease. The report is
+  accepted until another dispatcher claims the request. Answer deliveries (§9) follow the same rule.
+- **Requests never expire.** One waits until a dispatcher runs or the person cancels it.
+- **Cancelling stops no session,** and a later `link_session` links nothing.
+- **The app closes a Requested or Started request whose work is finished:** its entry is Done or
+  Archived, or every entry of its plan is. It sweeps at start and after every local task write. A
+  plan with no entries is not finished.
+- **`link_session` matches both ids:** the one the host gave the session and its transcript id. A
+  plan request is Linked when its session links any entry of the plan.
+
+### 4. A dispatcher waits on a long poll and acts through a session-host port
+
+```meta
+```
+
+**The wait is an HTTP route,** `GET /session-requests/wait`, on the MCP listener behind the same
+checks (ADR 0093 §1). It answers the request at the head of the queue, or holds the call for up to
+50 seconds and answers `204`. Waiting costs no model turn. Claiming and reporting are MCP tools, which
+take a request id and a session id and never a brief.
+
+**A dispatcher is a role, not a host.** It claims with the Manager grant (ADR 0093 §10) and touches a
+session only through five operations:
+
+| Operation | Does |
+| --- | --- |
+| Start | Starts a session in a new worktree of the clone folder, on the fixed brief |
+| Report id | Answers the id the host gave it |
+| List | Lists the sessions the host runs, with id and name |
+| Read state | Answers working, waiting or idle |
+| Deliver | Sends one message, and starts a turn in an idle session |
+
+Each host is an **adapter** behind the port. Host skills ship in a plugin per host,
+`backlog-desktop` and `backlog-herdr`, beside the shared `backlog-tools`. A person starts the
+dispatcher by hand in a long-running session, one per machine, and it holds nothing a restart would
+lose.
+
+**The person pauses and orders the queue.**
+
+- **Paused, every claim is refused** in the claim's own transaction, and the route hands out no
+  request. Claims already held still report, and answer deliveries still flow.
+- **Requested requests have one order,** across kinds and repositories, and a new one joins at the
+  end. No tool reorders them. The popover moves a row with buttons and Alt+Arrow, not by dragging,
+  which departs from the
+  [reordering rules](../../design/interaction-guidelines.md#drag-and-drop-reordering).
+- **Pausing is the person's act,** in the app or in a herdr mod through `set_dispatch_paused`. The
+  state and the order stay in the local database and never sync.
+
+**The app notes when a dispatcher last waited,** in memory. The session queue warns when a request
+waits and none has been heard for two minutes.
+
+### 5. Session requests sit behind the flag `session-requests`
+
+```meta
+```
+
+The flag is off by default ([Feature Enablement](../08-crosscutting-concepts.md#feature-enablement)).
+Off, the Start session action is not shown, the route answers `404` and the tools leave the endpoint.
+
+### 6. The dispatcher mends pull requests nobody watches
+
+```meta
+```
+
+With the queue empty, not paused, and room left, the dispatcher starts a **fixer** session.
+
+| Fixer | For | Named | Cap |
+| --- | --- | --- | --- |
+| Red checks | A bot's pull request, not a draft, whose checks settled and failed | `CI fix <owner/name>#<number>` | Two per pull request |
+| Update | An open pull request, drafts included, that GitHub reads as behind or in conflict | `Update <owner/name>#<number>` | Two per pull request for each head of the default branch |
+
+- **Never a fork's.** Anyone can open one, and the fixer would build its code here.
+- **Never one that a session or another fixer still works on.**
+- **The brief is fixed,** from the repository, the number and the head commit alone. The fixer works
+  on the pull request's own branch, through the repository's gate. It stops at Personal Validation,
+  opens no second pull request and never merges.
+- **Its gate is the person's** (§17).
+- **At most two start in one tick.**
+- **Only the orchestrator starts update fixers,** in the project manager's merge order, else oldest
+  first.
+
+### 7. The dispatcher starts the hand-off of a plan session it started
+
+```meta
+```
+
+A plan session hands another repository's entries to a session there
+([handoff](../../../plugins/backlog-tools/resources/execute-plan/assets/handoff.md)). Claude Desktop
+refuses a start from a session that another session started, so the plan session writes one line in
+its report:
+
+```text
+handoff <owner/repo> <absolute clone folder> /backlog-tools:execute-plan +<tag> <landing>
+```
+
+The dispatcher reads the reports of its own plan sessions only, and starts each line once. It refuses
+a line when its prompt has another shape, its tag is not the plan it started that session for, or its
+folder is no main checkout whose `origin` is that repository. A paused queue starts no hand-off. It then follows the plan read-only
+through `get_plan_items`.
+
+### 8. A question is registered through `ask`, and presence decides when Backlog publishes it
+
+```meta
+```
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> InSession: the session asks
+  InSession --> Notified: escalate at passes
+  InSession --> Answered: in the session or by a project manager
+  Notified --> Answered: in the session or in Backlog
+  InSession --> Closed: the session ends
+  Notified --> Closed: the session ends
+  Answered --> [*]
+  Closed --> [*]
+```
+
+A question dialog, or a question in prose at the end of a turn, becomes a
+[Waiting Question](../../domain/sessions/domain.md#waiting-question). **The session always shows it
+too:** Backlog is a second place to answer.
+
+- **Away,** the question becomes a notification at once. Away means no input for 10 minutes, or a
+  locked screen.
+- **At the keyboard,** it is published only if still unanswered after 15 minutes.
+- **Both spans are desktop settings,** and the caller never passes a route.
+- **Coming back takes no question back.** Opening Backlog to answer is input too.
+- **A dialog's one to four questions** are one notification each. The dialog is answered once all are.
+
+`ask` without a session asks a plain question (ADR 0039). `get_answer` holds a call for at most 55
+seconds. With the `notifications` flag off, `ask` says notifications are unavailable and the question
+stays in the session. A session with an open question reads
+[Waiting](../../domain/sessions/domain.session-log.md#session-state), which does not count as working.
+
+### 9. An answer from Backlog comes back as a delivery, and the first answer wins
+
+```meta
+```
+
+```mermaid
+sequenceDiagram
+  participant S as Session
+  participant H as Question hook
+  participant B as Backlog
+  participant D as Dispatcher
+  S->>H: AskUserQuestion (pre)
+  H->>B: ask(session, questions)
+  H-->>S: no output, so the dialog opens
+  alt answered in the session
+    S->>H: post
+    H->>B: close(answered in the session)
+    Note over B: withdraws a delivery not yet claimed
+  else answered in Backlog
+    D->>B: GET /session-requests/wait
+    B-->>D: delivery: session, question, answer
+    D->>S: end an open dialog, then send the answer as a message
+  end
+```
+
+- **A delivery comes before any session request** on the wait route, under the same two-minute lease.
+- **Deliver must start a turn.** It ends a dialog still open as the person's own interrupt would.
+  Then it sends `You asked: <question>. The answer from Backlog: <answer>`.
+- **A refused or failed delivery stays pending** and is handed out again until one is accepted or the
+  question closes. The session ending withdraws one not yet sent.
+- **The dispatcher never answers a question itself.**
+- **An answer counts only from a device paired now** (ADR 0093 §16). Any other is dropped and audited.
+
+### 10. The desktop app ships the question hook
+
+```meta
+```
+
+The app writes the hook script to its own folder on every start, so it updates with the app. The Dev
+PC catalog's `backlog` row installs the hooks at user scope, beside the server's registration. A
+repository lists no hooks of its own, where they would run twice and fail on a machine without
+Backlog. The hook holds the **Question hook** grant, which reaches `notify`, `ask`, `get_answer` and
+`close` alone.
+
+### 11. Scheduled runs report themselves, and Backlog reads seven states
+
+```meta
+```
+
+The app never reads Claude Desktop's schedule or run files. A `backlog-tools` hook pair reports each
+run's start, with the schedule's id, title, repository and cron, and its finish, with the verdict and
+any Needs-you lines. No schedule prompt carries a reporting step, because
+`delivery-schedule:update` rewrites them. Backlog knows a schedule from its first report on.
+
+| State | When | Alerts |
+| --- | --- | --- |
+| Needs you | It reported Needs-you lines, and its session is not archived | Yes |
+| Held | It skipped itself because an earlier run is unarchived | Yes, once per schedule |
+| Failed | It reported a failure | Yes |
+| Missed | Enabled, 30 minutes past its due time, and no start report | Yes |
+| Review ready | It reported work to review, and its session is not archived | Row only |
+| Handled | Its session is archived, or it failed and a later run finished Review ready | Closes the alert |
+| No summary yet | A start and no finish | No |
+
+A schedule's state is its latest run's. Archiving a run's session is how the person marks it done,
+and Backlog never archives one.
+
+### 12. Loop sessions check in, and the answer says what the app wants
+
+```meta
+```
+
+A loop calls `check_in` on every tick with its state, its heartbeat and its limits. The answer carries
+`pause`, `resume` or `stop` as the person set it, the work waiting and the room (§13). Backlog never
+stops a session itself. A call to the wait route counts as a check-in too.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Listening: checks in
+  Listening --> Holding: work waits and a limit is reached
+  Holding --> Listening: room again, or the heartbeat passed
+  Listening --> Stalled: alive, silent past heartbeat + 10 min
+  Holding --> Stalled: alive, silent past heartbeat + 10 min
+  Stalled --> Listening: checks in again
+  Listening --> NotRunning: no process, or archived
+  Holding --> NotRunning: no process, or archived
+  Stalled --> NotRunning: no process, or archived
+  NotRunning --> Listening: checks in again
+```
+
+- **Backlog's own reading decides Holding,** and the loop's word counts only where the reading cannot.
+- **The dispatcher, the Brain tender and the project managers check in.** The goal tracker does not:
+  it has no queue, and its proposals already reach the person as questions.
+
+### 13. The app measures capacity
+
+```meta
+```
+
+Backlog measures working dispatched sessions, plan usage from its own
+[Weekly Usage](../../domain/sessions/domain.md#weekly-usage) estimate, CPU over the last 30 seconds
+and free memory. A dispatcher's check-in answer carries them as `capacity`, with `hasRoom` and the
+limits that hold it in `heldBy`.
+
+| Limit the loop sends | Default | Refused when |
+| --- | --- | --- |
+| `maxSessions` | 3 | Below 1 |
+| `maxUsagePercent` | 80% | 0 or below, or above 100 |
+| `maxCpuPercent` | 80% | 0 or below, or above 100 |
+| `minFreeMemoryGb` | 4 GB | Negative |
+
+A figure Backlog cannot measure is `null` and holds nothing back. The dispatcher counts each start
+since the answer, and measures a figure itself only where the answer lacks it.
+
+### 14. Alerts use the notification centre, and the screens sit in Sessions
+
+```meta
+```
+
+Six causes raise an **Alert** (ADR 0039): Needs you, Held, Failed, Missed, Stalled, and Not running
+while work waits. Each alerts once and closes when its cause clears. A paused queue's requests are no
+waiting work.
+
+**Schedules** is a page inside the Sessions takeover, with a badge on its header button. An **Agents**
+section always leads the Sessions list, and a waiting row shows its question with an Answer link. All
+of it sits behind the `sessions` flag.
+
+### 15. The orchestrator is the dispatcher in herdr, and works across repositories
+
+```meta
+```
+
+It is the dispatcher of §4 and §6, and the only agent that starts a session from a request. It adds:
+
+- **Routing.** It settles what Backlog's limits answer about a budget, a cap, capacity, a pause or a
+  plan across repositories, and passes the rest to the person.
+- **A red default branch first.** It starts none of that repository's requests while its default branch
+  fails, and starts the branch's fixer before anything else. That fixer's brief is fixed too: the
+  repository, the branch and its head commit.
+- **Resuming.** A session stopped on a usage limit resumes once the limit resets, in its own worktree.
+  No session that ended another way is resumed.
+- **Claiming.** It creates the session's worktree and tab, and every container the session starts
+  carries the label `backlog.worktree=<path>`.
+- **Flagging** a session idle for 30 minutes where no project manager runs.
+- **Reporting** what started, held, failed and paused, with an early warning when the day's spend rate
+  would reach the budget.
+
+It writes no brief, entry or answer of its own, releases nothing and stops no running session.
+
+### 16. Each repository has one project manager
+
+```meta
+```
+
+A project manager is a loop the person starts, at most one per repository on this machine. It queues
+nothing and starts no session. Each tick it:
+
+1. **Checks in,** and reads the kill switch and its repository's pause.
+2. **Answers** its sessions' questions (§17) from the entry, its plan, Backlog's goals and arc42
+   chapters 1, 2 and 10. There is no separate vision file.
+3. **Approves** a step's gate when every check of §17 passes.
+4. **Watches** its sessions. One with no transcript activity for 30 minutes is stalled, or the span the
+   person sets.
+5. **Steers** a stuck session with a message, which never answers a gate, stops the session or changes
+   its brief.
+6. **Follows up** a blocked session by proposing a retry, a split or a drop to the person.
+7. **Reviews** open pull requests at each new head: fit, readiness and overlap. It records a verdict
+   note and a merge order, and posts nothing to GitHub.
+8. **Moves** entries whose pull request merged to Done.
+9. **Releases** what a finished session used, once its pull request merged or closed and its tab ended.
+10. **Records** each answer, steer and gate decision in a digest, with the line that settled it.
+
+**Releasing is careful.** It removes the worktree, the tab, the containers, volumes and networks with
+the worktree's label, and the worktree's own Aspire network. It skips a worktree with uncommitted
+changes, only warns about an unlabelled container, and never runs `docker system prune`. It releases
+nothing while the kill switch is on or the limits cannot be read. It leaves a resumed session alone
+until the orchestrator recorded its new terminal. Where no project manager runs,
+nothing is released.
+
+Its grant is bound to its repository and has no `start_session` (ADR 0093 §11).
+
+### 17. A question or a gate goes to the project manager first
+
+```meta
+```
+
+| The question or gate | Who answers |
+| --- | --- |
+| A question the plan, the entry or the chapters settle | The project manager |
+| A question across projects: budget, cap, capacity, a pause | The orchestrator |
+| Personal Validation inside work the person queued, from an effective Assisted up, every check passing | The project manager, recorded as delegated |
+| Everything else | The person, as a notification |
+
+While a project manager is checked in, Backlog holds each waiting question and each such Personal
+Validation for one of its ticks. After that tick it is the person's, and a late answer is refused. An
+`approval` gate, an `ask` gate and every gate at Manual go to the person at once. With no project
+manager, §8 applies unchanged.
+
+**Queueing is the approval.** The click approves the entries, their acceptance criteria and their
+budget. Inside it the project manager approves a gate only when:
+
+- the change stays inside the entry's scope and acceptance criteria;
+- its evidence is present, and its review findings are closed;
+- its checks are green;
+- it touches no protected path and no decision record;
+- its spend is within the budget and the cap (§18).
+
+The approval names the request the run started from, and an older request approves no later run. It is
+judged in a fresh context that never saw the build, on a provider and model the person configures. A
+failed check sends the gate to the person with the reason. **A fixer's gate, a merge, a decision
+record, a protected path and a change of scope or budget are always the person's.**
+
+Backlog refuses the approval itself where it can know better:
+
+| Code | When |
+| --- | --- |
+| `sequencer.judge_not_independent` | The project manager's own session worked on the run |
+| `sequencer.checks_not_green` | The merge checks or the pull request's checks are not green |
+| `sequencer.checks_pending` | They still run, or no pull request is open; it may try again within its hold |
+| `sequencer.protected_path` | The change touches a protected path |
+| `sequencer.decision_record` | The change touches a decision record or chapter under `.devbook/` |
+| `sequencer.limit_reached` | The day's budget or the entry's cap is spent |
+| `sequencer.unread_fact` | One of these facts cannot be read |
+
+It refuses only an approval, never a revise or a decline. Scope, evidence and the repository's own
+`protected` globs stay the project manager's to judge.
+
+### 18. Backlog holds a daily token budget and a per-item cap
+
+```meta
+```
+
+The person sets both in Backlog, and every start is checked against them: a request, a fixer, a
+hand-off, a resume.
+
+- **Daily budget.** Once the day's sessions spent it, nothing starts until the next day or until the
+  person raises it.
+- **Per-item cap.** Once an entry's sessions spent it, the entry gets no further session, and the
+  person is asked what to do.
+
+Both count uncached tokens, and the day is the UTC day. A reached limit stops no running session. How many run at once is the orchestrator's own policy,
+passed when the person starts it: `sessions`, 10 by default, with fixers and a plan's child sessions
+counted, and `plans`, 2 by default.
+
+### 19. A repository pauses after three failed sessions in a row
+
+```meta
+```
+
+A dispatched session failed when its run finished `blocked`, or when it ended without finishing its
+run. A run that ends `done` or `parked` resets the count. A session the person cancelled, or one
+stopped on a usage limit, counts neither way. At three, the orchestrator starts none of the
+repository's requests until the person resumes it. No agent can.
+
+### 20. One kill switch stops every orchestrating agent
+
+```meta
+```
+
+While it is on, the orchestrator and every project manager stop at their next check-in. They start,
+resume, steer, deliver, answer, approve and release nothing. Running sessions finish their turn and
+then wait. Only the person sets or clears it, in the app or in a herdr mod.
+
+### 21. Each start runs under the Claude account set for it
+
+```meta
+```
+
+An **account** is a Claude config folder (`CLAUDE_CONFIG_DIR`) with an id, a name and a provider. The
+person keeps them in the herdr Backlog settings, in
+`<herdr app home>/backlog/agent-settings.json`. **Default** is `~/.claude`. Every start takes the first
+that is set:
+
+| Start | Runs under |
+| --- | --- |
+| A long-running agent | Its own account; the long-running agents'; Default |
+| A project manager | Its repository's account; the long-running agents'; Default |
+| A dispatched session or fixer | Its repository's account; the entry sessions'; Default |
+| A plan entry | The plan repository's account; the plan session's own; the entry sessions'; Default |
+| New session | The account picked on its chip; else as a dispatched session |
+
+The launcher takes the account as an argument, keeps it in the resume command, and refuses a folder
+that does not exist. Setting a folder up is the person's: the login, the plugins, the `backlog` server
+and the telemetry settings (ADR 0093 §8), so its spend counts against §18.
+
+### 22. The repository commits its factory configuration, and Backlog keeps the autonomy record
+
+```meta
+```
+
+| What | Lives in | Changed by |
+| --- | --- | --- |
+| Lanes, ship flow, `limits`, `switches`, `reviewer`, `autoMerge` | `.devbook/factory.json` | A merged pull request |
+| The person's `level` with `levelSetAt`, and the protected paths | The autonomy record, per repository | The person, on the Factory tab |
+| An edit the checker refuses | A local draft in Backlog | The person, until it passes |
+
+- **Backlog reads the file** from the repository's clone, or from its default branch on GitHub, and
+  checks it against devbook's schema. Without a file the tab shows the built-in order.
+- **An edit is a pull request** on a new branch. The map shows it until it merges or closes.
+- **A run pins what it started with:** the commit, the file's text, the lane, the target branch and the
+  level. Only a lower level reaches a run in flight, at its next gate.
+- **Only the autonomy record replicates,** by ADR 0089 §14's rules, as kind `autonomy` in the
+  `factoryConfigurations` container. A sync service older than the kind refuses it, and it waits.
+- **A pulled level applies only when it is lower** and was set later than this desktop's. A higher one
+  is shown as the other device's.
+- **A configuration from Backlog's earlier store is exported once,** as a pull request that adds the
+  file.
+
+### 23. The Factory tab is one page per repository
+
+```meta
+```
+
+The `factory` surface (ADR 0043 §1) is a takeover behind the flag `factory`, off by default. It shows
+the selected repository's lanes as a map or a grid, an edit's pending pull request, the editor for
+lanes, steps, gates and autonomy, and four figures against their limits: tokens today, runs under way,
+blocked runs in a row and open pull requests.
+
+Its settings panel collapses to a rail, remembered per device. The map lists no open notifications,
+which are about running work and not the configuration. With the flag off, the sequencer tools leave the
+endpoint too.
+
+### 24. Only the person raises a level, and the ceiling caps it
+
+```meta
+```
+
+- **Raising is a click in the desktop app with Windows Hello,** asked every time (ADR 0093 §17).
+- **One level at a time, and only when the repository is ready.** The committed ceiling must allow the
+  target. Factory and Dark also need a daily budget, required pull-request checks, a protected default
+  branch and at least one protected path. The raise is refused before Windows Hello while one is
+  missing, and a fact that cannot be read counts as missing.
+- **Lowering is one click,** and takes effect at the next gate of every run in flight.
+- **Nothing else raises one:** no tool, import, sync pull, phone answer or settings file. The checker
+  refuses a `level` in the committed file.
+- **The ceiling wins.** A run applies the lower of the person's level and the repository's committed
+  `policy["autonomy.ceiling"]` in `.devbook/config.json`. Absent means `assisted`.
+
+### 25. The sequencer tools need `factory:sequence`
+
+```meta
+```
+
+The scope admits `get_configuration`, `next_step`, `complete_step`, `wait_gate`, `decide_gate` and
+`list_held_gates`, and only the Backlog delivery grant holds it. `start_run` stays under `runs:write`.
+
+- **`get_configuration` takes `repository` and `commit`** and answers the file at that commit, with the
+  person's level merged in. A commit without the file answers `{ none: true }`, and the run follows the
+  built-in order.
+- **Backlog's walk answers each of devbook's walk vectors** exactly as delivery's own sequencer does.
+- **`wait_gate` holds a call for at most 50 seconds,** and the runner calls it again.
+
+### 26. Gates reuse what Backlog already asks and watches
+
+```meta
+```
+
+| Gate | Answered by | Reaches the engine as |
+| --- | --- | --- |
+| `personal-validation`, `approval` | The Personal Validation question ([Asking from the contexts](../../domain/notifications/requirements.md#asking-from-the-contexts)); the first also by a stand-in | `approve`, `approve` with `followUpEntryId`, `revise` with its text, or `decline` |
+| `notification` · `ask` | A waiting question (§8) | `approve` or `decline` |
+| `notification` · `inform` | A notification that holds nothing | Nothing: the run continues |
+| `pr-checks` | Pull-request state (ADR 0042 §2) | `cleared`, or `parked` at its timeout |
+| `dependencies`, `no-impediment`, `in-iteration` | Work's own state | `cleared`, or `parked` at its timeout |
+| `pause` | Pause and Resume on the Factory map; never in the file | `cleared` once resumed |
+
+The first answer wins, from chat or from a paired device, and only one given after the run reached
+the gate counts. The run records who answered: the person, the
+session or a stand-in. A fact gate that times out parks the run and asks the person whether to
+continue.
+
+**Two stand-ins may answer Personal Validation, and no other gate.** At Factory and Dark it is a
+reviewer on another provider, with every merge check. For work the person queued, it is the project
+manager (§17).
+
+**A project manager's decision is a delegated answer,** `by: stand-in`, with the judge's `provider` and
+`model`:
+
+| Field | Holds | Example |
+| --- | --- | --- |
+| `delegated.to` | Always `project-manager` | `project-manager` |
+| `delegated.queued` | What the person queued | `entry`, or `plan +checkout` |
+| `delegated.at` | When they queued it, ISO 8601 with its offset | `2026-12-20T03:15:02.0000000+01:00` |
+
+No other answer carries `delegated`. A decision whose judge is unknown is refused with
+`sequencer.judge_unknown`. One at a gate that is the person's is refused with
+`sequencer.gate_is_the_persons`.
+
+### 27. Backlog's merge queue merges, and no agent does
+
+```meta
+```
+
+At Dark, and at Factory once the file turns `autoMerge` on, the queue merges a pull request when:
+
+- the stand-in passed its Personal Validation;
+- its checks are green, and `pr-merge-ready` scored its head `merge-ready`;
+- the target branch's checks are green.
+
+It reads the head again just before the merge. It merges one at a time per target branch, with the
+repository's own merge method, up to the repository's merges per day.
+
+**It watches the target's checks for two hours.** When they turn red it reverts the newest merge
+through a pull request, and pauses the repository until the target is green again.
+
+**Two more limits stop a repository's runs at an effective Factory or Dark:**
+
+- **Open pull requests.** `start_run` refuses at the limit, or while they cannot be counted. Runs that
+  have yet to open theirs count too.
+- **Failures in a row.** Runs that end blocked pause the repository at the limit, and only the person's
+  Resume lifts it. Only runs pinned at Factory or Dark count; a lower one neither counts nor breaks
+  the row. A red target's pause sits beneath this one and never replaces it.
+
+**At Factory the ship flow queues no session.** A failing check, a conflict or a trusted comment stops
+the watch and goes to the person. The **spot-check share** asks the person **Looks right** or
+**Revert** for a sample of the merges.
+
+### 28. In herdr, a run reaches the sequencer through `backlog-herdr:sequencer`
+
+```meta
+```
+
+A herdr session binds `{ "provider": "backlog-herdr:sequencer" }`. The skill relays each operation to
+Backlog's tool of the same name and returns the answer as it stands.
+
+| Case | Answer |
+| --- | --- |
+| The project manager's heartbeat ticked within the last 40 minutes | Backlog's answer, under the delivery grant |
+| No heartbeat that fresh, no grant, a refused grant, or Backlog not answering | `{ unavailable: true, reason }` |
+| The tool itself refuses | The tool's error, never `unavailable` |
+
+On `unavailable` the runner walks the committed file and asks every gate in the session. The skill
+decides nothing and adds no path beside the delivery gate.
+
+## Why
+
+```meta
+```
+
+- **Trust sits in the click.** Every brief is fixed and built from ids, so no text that arrives by sync
+  or from a pull request can steer an agent.
+- **The queue never depends on the host.** A new host is a new adapter in its own plugin.
+- **Asking elsewhere adds to the session.** The person may always answer where the question was asked.
+- **A report is a contract, and another app's files are not.**
+- **What raises autonomy stays the person's own act.** What lowers it costs nothing.
+
+## Rejected
+
+```meta
+```
+
+Starting and dispatching:
+
+- **Reading requests from chat or entry text.** Whoever writes an entry could start a session.
+- **Only a direct launch from the app.** It starts no hosted session with a worktree.
+- **A cloud routine per request.** It has neither the plugins nor the loopback listener.
+- **Naming the host in this record, or one plugin with every host's skills.** Each change of host would
+  reach everybody.
+- **Waiting through an MCP tool, or a self-paced loop.** Both spend model turns while nothing changes.
+- **Requests that expire.** One would be lost without the person knowing.
+- **A plan session queueing its own hand-off.** It needs a tool that creates requests.
+- **Two update fixers per pull request in total.** A long-lived one would stop being kept level.
+
+Questions:
+
+- **Holding the dialog shut for Backlog's answer.** The question never showed in the session.
+- **A wake-up hook, a held `Stop` hook, or Claude polling `get_answer`.** None fills an open dialog, and
+  a poll is a model turn.
+- **A question store of the relay's own.** Notifications already keeps questions and answers.
+- **The hook in the `backlog-tools` plugin.** It must reach every session and update with the app.
+
+Reports and loops:
+
+- **A reporting step in each schedule prompt.** The next `delivery-schedule:update` removes it.
+- **Watching the loop's process alone.** A hung loop keeps its process.
+- **An alert per skipped run.** One held schedule would alert every week.
+
+Orchestration:
+
+- **A project manager that starts sessions, or queues from the goals.** Two agents would start work, and
+  one would start work nobody asked for.
+- **A project manager that answers every gate.** A merge or a decision record was never in what the
+  click approved.
+- **The orchestrator answering every question, watching progress or releasing resources.** It knows no
+  repository's plan.
+- **A spot-check of delegated approvals.** It asks again for what the click approved.
+- **A kill switch that stops sessions mid-turn.** It leaves a half-written worktree.
+- **Resuming a paused repository on a timer.** It repeats the same failure with nobody looking.
+- **Choosing an account by its remaining limits.** A repository's transcripts would scatter over
+  folders.
+
+The factory:
+
+- **The configuration in `.devbook/config.json`, or in Backlog's own store.** The first mixes lanes into
+  every flow's settings, and the second is shared by no team.
+- **A committed level, or one raised by a tool, an import or a sync pull.** Whoever can write there would
+  take the person out of the gate.
+- **The sequencer tools under `runs:write` or the Manager grant.** The first would hand the order to
+  every surface caller, and the second is for dispatching alone.
+- **An agent that merges.** It can merge what no one validated.
+- **A herdr session bound to Backlog's server directly.** Backlog would then hold gates with no project
+  manager running to answer them.
+
+## Consequences
+
+```meta
+```
+
+- **Someone has to run the loops.** With no dispatcher, requests and answers wait, and the session queue
+  says so.
+- **Every adapter must answer all five operations.** A host that cannot wake an idle session is no
+  dispatcher's host yet.
+- **A session outside any host gets no answer from Backlog.** Its question is published, and the answer
+  waits for the person in the session.
+- **A hand-off in Claude Desktop waits for a turn the person started,** because that host refuses a start
+  on any other.
+- **Red-check fixers are counted by session name.** A renamed one no longer counts.
+- **A schedule that never ran is invisible,** and one disabled after its last report reads Missed once.
+- **A wrong delegated approval lands a step the person did not see.** The checks bound it, and the digest
+  names the line that settled it.
+- **A steer is the project manager's own text.** Its grant keeps it inside one repository.
+- **A wide plan fills the sessions** and holds back single entries.
+- **A second account without telemetry settings slips past the daily budget.**
+- **An edit to the factory configuration reaches runs only once merged.**
+- **The merge queue needs the app running,** and resumes a merge's watch on start.
+- **A raised level does not follow the person to another device.** Each desktop raises its own.
+
+## History
+
+```meta
+```
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-20 | One record for agent sessions, merging ADRs 0038, 0041, 0051, 0080 and 0081. | Plan `backlog-solution-refactor`. |
+| 2026-12-20 | A project manager decides Personal Validation alone; an update fixer's cap counts per default-branch head. | The engine takes a delegated answer at that gate only. |
+| 2026-12-16 | The factory configuration moves into `.devbook/factory.json`, and herdr gets its own sequencer provider. | A team shares one order through git. |
+| 2026-12-15 | A project manager approves gates inside queued work, and only the person queues. | Plan `orchestrator-pm-roles`. |
+| 2026-12-07 | The dialog always opens, and every answer from Backlog is a delivery. | The relay adds to the session and never replaces it. |
+| 2026-12-04 | The orchestrator and project managers (was ADR 0080), and the factory configuration and sequencer (was ADR 0081). | Unattended work had no ceiling, and the engine asked for its order. |
+| 2026-11-26 | The dispatcher acts through a session-host port, and starts a plan's hand-off. | Dispatch moves between hosts. |
+| 2026-11-18 | The person pauses and orders the queue, and a finished request leaves it. | Started rows stayed for days. |
+| 2026-11-11 | Scheduled runs and loops report over MCP (was ADR 0051). | Unattended work stopped with nobody noticing. |
+| 2026-10-27 | Questions reach Backlog by presence (was ADR 0041). | A session that asked stopped until the person was back. |
+| 2026-10-22 | A click queues a session request (was ADR 0038). | A person wants a button that starts the work. |

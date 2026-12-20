@@ -14,7 +14,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// "Approve an agent once" (local ADR 0058 §5): an agent registers itself into a pending grant
+/// "Approve an agent once" (local ADR 0093 §12): an agent registers itself into a pending grant
 /// that mints no token, asks for more through <c>request_access</c> without its grant changing,
 /// and only the person — through Allow with Windows Hello, or Decline — answers. Each limit and
 /// refusal is held here, and the pending-to-granted path end to end over the real file stores,
@@ -205,7 +205,7 @@ public sealed class McpAccessDeskTests : IDisposable
         Assert.True(_requests.Find(registered.Request.Id)!.IsOpen);
     }
 
-    /// <summary>Allow must be a prompt UI automation cannot pass (local ADR 0058 §5), so a
+    /// <summary>Allow must be a prompt UI automation cannot pass (local ADR 0093 §12), so a
     /// confirmation the person gave a moment ago does not answer it.</summary>
     [Fact]
     public async Task Allow_asks_Hello_even_within_a_remembered_confirmation()

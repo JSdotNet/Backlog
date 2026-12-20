@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite;
 
 /// <summary>
-/// The waiting questions in <c>backlog.db</c> (local ADR 0041): a question comes back as it
+/// The waiting questions in <c>backlog.db</c> (local ADR 0094 §9): a question comes back as it
 /// went in, a second register for the same session and tool use returns the first, and a
 /// transition is written only when it succeeds.
 /// </summary>

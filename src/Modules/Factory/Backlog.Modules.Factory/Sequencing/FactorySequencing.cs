@@ -10,7 +10,7 @@ namespace Backlog.Modules.Factory.Sequencing;
 
 /// <summary>How long <c>wait_gate</c> holds one call, and how often it looks again.</summary>
 /// <param name="MaxWait">At most this long per call; 50 seconds, as the session-request wait
-/// route holds (local ADR 0081 §4).</param>
+/// route holds (local ADR 0094 §25).</param>
 /// <param name="Poll">How often the answers are read again while waiting.</param>
 /// <param name="ReviewEvery">How often the stand-in reviewer is asked again while its answer
 /// leaves the gate waiting — the draft's checks still running.</param>
@@ -27,7 +27,7 @@ public sealed record SequencerWaitOptions(TimeSpan MaxWait, TimeSpan Poll, TimeS
 /// fall.
 /// </summary>
 /// <remarks>
-/// Rule: local ADR 0081 §4 to §7 for the gates, the resumes and the limits; local ADR 0080 §3
+/// Rule: local ADR 0094 §2, §25, §26 and §27 for the gates, the resumes and the limits; local ADR 0094 §17
 /// for the project manager's hold on a decision gate.
 /// </remarks>
 public sealed class FactorySequencing(
@@ -100,7 +100,7 @@ public sealed class FactorySequencing(
     /// <summary>
     /// <c>get_configuration</c>: the repository's committed <c>.devbook/factory.json</c> at
     /// <paramref name="commit"/>, with the person's level merged into its <c>autonomy</c>;
-    /// <c>{ none: true }</c> where that commit holds no file or cannot be read. Read-only (local ADR 0081 §4).
+    /// <c>{ none: true }</c> where that commit holds no file or cannot be read. Read-only (local ADR 0094 §25).
     /// </summary>
     /// <param name="repositoryAlias">The repository's registry alias.</param>
     /// <param name="commit">The commit to read the file at, or null for the tip.</param>
@@ -206,7 +206,7 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// <c>start_run</c>'s sequencing half: pins the file's text at <paramref name="version"/>, the
-    /// target branch, the entry and the effective level (local ADR 0081 §1 and §3), and answers the
+    /// target branch, the entry and the effective level (local ADR 0094 §22 and §24), and answers the
     /// pinned facts with the first step. A run already pinned answers what it pinned.
     /// </summary>
     /// <param name="worktree">The worktree the run works in.</param>
@@ -220,7 +220,7 @@ public sealed class FactorySequencing(
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <exception cref="SequencerRefusal">The path is not the file's; the commit holds no file Backlog
     /// can read, or one the checker refuses; the repository is paused; or the open pull requests limit
-    /// holds (local ADR 0081 §7).</exception>
+    /// holds (local ADR 0094 §27).</exception>
     public async Task<JsonObject> StartAsync(
         string worktree,
         string runId,
@@ -265,7 +265,7 @@ public sealed class FactorySequencing(
             var parsed = RequireAccepted(pinnable, repositoryAlias);
 
             // A paused repository starts no run until its target reads green again, or — paused
-            // for failures in a row — until the person resumes it (local ADR 0081 §7); a run
+            // for failures in a row — until the person resumes it (local ADR 0094 §27); a run
             // already pinned reattaches above.
             if (pauses?.Find(repository) is { } paused)
             {
@@ -328,7 +328,7 @@ public sealed class FactorySequencing(
     }
 
     /// <summary>
-    /// The open pull requests limit (§7): at Factory and Dark no run starts while the repository's
+    /// The open pull requests limit (§27): at Factory and Dark no run starts while the repository's
     /// open pull requests, and its runs at Factory or Dark still under way that have not opened
     /// theirs yet, are as many as its limit — a merge only lowers the count, so the limit is held
     /// here — nor while the count cannot be read. Called under the sequencer's lock, so two
@@ -453,7 +453,7 @@ public sealed class FactorySequencing(
     }
 
     /// <summary>
-    /// The failures in a row limit (§7): when a run at an effective Factory or Dark reports
+    /// The failures in a row limit (§27): when a run at an effective Factory or Dark reports
     /// <c>blocked</c> and the repository's runs pinned at Factory or Dark that ended since its last
     /// resume, newest first, end in as many blocked runs as its limit, the repository pauses
     /// until the person resumes it. Runs pinned below Factory never count: the person drove them.
@@ -531,7 +531,7 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// <c>decide_gate</c> as <paramref name="decider"/> gives it. The session records the person's
-    /// words, <c>by: session</c>. A project manager (local ADR 0080 §3) decides only a gate of its
+    /// words, <c>by: session</c>. A project manager (local ADR 0094 §17) decides only a gate of its
     /// own repository's run that carries the person's queue approval — never a fixer's, a ship
     /// block's or work nobody queued, which stay the person's and are refused with
     /// <c>sequencer.not_queued_work</c> — and only Personal Validation, from an effective Assisted
@@ -540,7 +540,7 @@ public sealed class FactorySequencing(
     /// <c>by: stand-in</c> with <c>delegated</c>. It decides only while the gate is held for it:
     /// once the hold has ended the gate is the person's, and its decision is refused with
     /// <c>sequencer.hold_ended</c>, saying to pass the gate on. It approves only with every check
-    /// of §3 Backlog can know passing — its session worked on no part of the run, the run's own
+    /// of §17 Backlog can know passing — its session worked on no part of the run, the run's own
     /// checks and its pull request's green, no protected path or decision record touched, the day's
     /// budget and the entry's cap not spent — and an approval is refused, saying to pass the gate
     /// on, with <c>sequencer.judge_not_independent</c>, <c>sequencer.checks_not_green</c>, <c>sequencer.protected_path</c>,
@@ -600,7 +600,7 @@ public sealed class FactorySequencing(
             if (notPassed is null && askedKind == SequencerSteps.PersonalValidation)
             {
                 // A gate nothing has waited on or listed yet has no hold read: read it now, so a
-                // decision that comes first is held to the same tick (local ADR 0080 §3).
+                // decision that comes first is held to the same tick (local ADR 0094 §17).
                 await HeldForProjectManagerAsync(asked, gate, cancellationToken).ConfigureAwait(false);
 
                 // Read before the lock too — git, GitHub and the run files are slow — and thrown under
@@ -631,7 +631,7 @@ public sealed class FactorySequencing(
 
             if (kind is not (SequencerSteps.PersonalValidation or SequencerSteps.Approval or SequencerSteps.NotificationAsk))
             {
-                // A fact gate is never decided: only its fact clears it (§5).
+                // A fact gate is never decided: only its fact clears it (§26).
                 throw new SequencerRefusal("sequencer.not_a_decision", $"The gate '{gate}' is a {kind} gate, which Backlog does not take a decision on.");
             }
 
@@ -654,7 +654,7 @@ public sealed class FactorySequencing(
                 }
             }
 
-            // The project manager is asked first for one tick (local ADR 0080 §3): once that hold
+            // The project manager is asked first for one tick (local ADR 0094 §17): once that hold
             // has ended the gate has gone to the person, and a decision now would race theirs.
             if (approval is not null && HoldEnded(run))
             {
@@ -699,10 +699,10 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// Why a project manager may not approve <paramref name="run"/>'s gate, or null when every
-    /// check of local ADR 0080 §3 that Backlog can know passes: the project manager's
+    /// check of local ADR 0094 §17 that Backlog can know passes: the project manager's
     /// <paramref name="session"/> worked on no part of the run, the run's own merge checks and its
     /// pull request's checks (ADR 0042) are green, no protected path or decision record is in the
-    /// change, and the day's budget and the entry's cap are not spent (§4). A fact that cannot be read refuses:
+    /// change, and the day's budget and the entry's cap are not spent (§18). A fact that cannot be read refuses:
     /// an approval is never given on a guess. The project manager's own protected globs stay its
     /// own to check.
     /// </summary>
@@ -759,7 +759,7 @@ public sealed class FactorySequencing(
 
     /// <summary>Why the gate is never a project manager's to decide, or null where it may be: the
     /// engine takes a delegated answer at Personal Validation alone, from an effective Assisted up
-    /// (local ADR 0081 §5), and reads any other as no answer.</summary>
+    /// (local ADR 0094 §26), and reads any other as no answer.</summary>
     private SequencerRefusal? NotDelegable(SequencerRun run, string gate, string kind)
     {
         // A fact gate is nobody's to decide, which the caller says in its own words.
@@ -796,7 +796,7 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// <c>list_held_gates</c>: the Personal Validation gates <paramref name="repository"/>'s runs stand at
-    /// that are held for its project manager now (local ADR 0080 §3) — undecided, inside the hold
+    /// that are held for its project manager now (local ADR 0094 §17) — undecided, inside the hold
     /// — each with the queue approval it carries, or null where a project manager may not decide
     /// it: <c>{ gates: [{ runId, gate, kind, entryId, reachedAt, heldUntil, approval }] }</c>.
     /// </summary>
@@ -856,7 +856,7 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// Whether the Personal Validation gate the run stands at is held for the repository's project manager
-    /// now (local ADR 0080 §3). The first look of a visit asks whether one is checked in and, if
+    /// now (local ADR 0094 §17). The first look of a visit asks whether one is checked in and, if
     /// one is, holds the gate for its tick from the run's arrival; later looks read what was kept.
     /// A project manager that cannot be read holds nothing.
     /// </summary>
@@ -933,7 +933,7 @@ public sealed class FactorySequencing(
         }
 
         // Personal Validation goes to the repository's project manager first, held for one of its
-        // ticks (local ADR 0080 §3): nothing routes it onward meanwhile. Every other decision gate
+        // ticks (local ADR 0094 §17): nothing routes it onward meanwhile. Every other decision gate
         // is the person's, so it is never held.
         var heldForManager = kind == SequencerSteps.PersonalValidation && await HeldForProjectManagerAsync(run, gate, cancellationToken).ConfigureAwait(false);
 
@@ -948,7 +948,7 @@ public sealed class FactorySequencing(
             if (run.Done || run.Current != gate) return null;
             if (run.Decisions.TryGetValue(gate, out var answered)) return DecisionAnswer(gate, answered);
 
-            // Both decision gates take the person's answer on the run's record (§5); only
+            // Both decision gates take the person's answer on the run's record (§26); only
             // Personal Validation has a stand-in.
             var record = await records.ReadAsync(run.Worktree, run.RunId, cancellationToken).ConfigureAwait(false);
             if (PersonAnswer(record?.Approval, run.GateReachedAt) is { } person) return Record(run, gate, person);
@@ -984,8 +984,8 @@ public sealed class FactorySequencing(
     }
 
     /// <summary>
-    /// An <c>ask</c> (§5): the first look asks the waiting question, routed by presence (ADR
-    /// 0041); each later look reads its reply, which answers the gate as the person's. Null while
+    /// An <c>ask</c> (§26): the first look asks the waiting question, routed by presence (ADR
+    /// 0094 §8); each later look reads its reply, which answers the gate as the person's. Null while
     /// nobody has answered — through the question or <c>decide_gate</c>.
     /// </summary>
     private async Task<JsonObject?> AskAnswerAsync(SequencerRun run, string gate, JsonObject gateObject, CancellationToken cancellationToken)
@@ -1044,7 +1044,7 @@ public sealed class FactorySequencing(
     }
 
     /// <summary>
-    /// A fact gate (§5): reads the fact, and answers <c>cleared</c> once it holds no more. While
+    /// A fact gate (§26): reads the fact, and answers <c>cleared</c> once it holds no more. While
     /// it holds and the gate's <c>timeout</c> since the run reached it has run out, the run parks
     /// and a question asks the person whether to continue anyway — asked again at a later look
     /// when it could not be asked. A parked gate is cleared by its fact or by the person's
@@ -1149,7 +1149,7 @@ public sealed class FactorySequencing(
         new(run.RunId, run.Worktree, run.Repository, run.EntryId, gate, kind, parked.Note ?? $"The {kind} gate parked the run.", run.GateReachedAt);
 
     /// <summary>
-    /// The parked-run watch (§6): looks again at every run parked on a fact gate, clears one
+    /// The parked-run watch (§2): looks again at every run parked on a fact gate, clears one
     /// whose fact cleared — or whose person said continue — and queues the session that resumes
     /// it, once per gate visit. A resume the queue could not take yet is asked again at the next
     /// look; one it refuses for good is noted on the run. One run that cannot be read never stops
@@ -1342,7 +1342,7 @@ public sealed class FactorySequencing(
 
 
     /// <summary>
-    /// The pause that holds <paramref name="run"/> at <c>next_step</c> (local ADR 0081 §7): its
+    /// The pause that holds <paramref name="run"/> at <c>next_step</c> (local ADR 0094 §27): its
     /// repository's, while the run is under way — one that ended, or stopped blocked, is held by
     /// nothing. Null when it runs on.
     /// </summary>
@@ -1471,8 +1471,8 @@ public sealed class FactorySequencing(
     }
 
     /// <summary>
-    /// A person's answer on the run's record, mapped onto the engine's decisions (local ADR 0081
-    /// §5): Approve and Approve + follow-up to approve, Revise to revise, Reject to decline. Only
+    /// A person's answer on the run's record, mapped onto the engine's decisions (local ADR 0094
+    /// §26): Approve and Approve + follow-up to approve, Revise to revise, Reject to decline. Only
     /// an answer decided since the run reached the gate counts — an earlier round's does not —
     /// and a stand-in's answer the runner echoed onto the record, opening <c>by: stand-in</c> or
     /// <c>by: stand-in, delegated</c>, is no person's.
@@ -1529,7 +1529,7 @@ public sealed class FactorySequencing(
         answer["followUpEntryId"] = decision.FollowUpEntryId?.ToString("D");
         answer["by"] = decision.By;
 
-        // The engine's shape for a delegated answer (local ADR 0081 §5): it has no `by` for a
+        // The engine's shape for a delegated answer (local ADR 0094 §26): it has no `by` for a
         // project manager. One recorded without its queueing cannot claim the delegation.
         if (decision is { By: SequencerSteps.ByProjectManager, Queued: { } queued })
         {

@@ -10,7 +10,7 @@ using Backlog.Modules.Work.Adapters.Sqlite;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite;
 
 /// <summary>
-/// The Claude Code api_request events in <c>backlog.db</c> (local ADR 0024): every
+/// The Claude Code api_request events in <c>backlog.db</c> (local ADR 0093 §9): every
 /// field comes back as it went in, an unknown figure stays unknown, and storing the
 /// same request twice stores it once.
 /// </summary>

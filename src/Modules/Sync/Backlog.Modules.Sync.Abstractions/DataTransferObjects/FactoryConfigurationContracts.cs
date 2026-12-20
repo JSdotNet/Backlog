@@ -3,7 +3,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// <summary>
 /// The kinds of factory record the wire knows. Kind <see cref="Configuration"/>, the lanes,
 /// does not replicate: they live in the repository's <c>.devbook/factory.json</c>
-/// (local ADR 0081 §1), so the service takes none on a push and hands none out on a pull, and a
+/// (local ADR 0094 §22), so the service takes none on a push and hands none out on a pull, and a
 /// document already stored under it is left in place, unread. Kind <see cref="Autonomy"/>
 /// travels through the container and route.
 /// </summary>
@@ -31,7 +31,7 @@ public static class FactoryRecordKinds
 /// the contract grows later must reach the other desktop untouched.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 /// <param name="Version">The version's number, from 1, rising by one per version.</param>
 /// <param name="Configuration">The configuration as JSON text.</param>
 /// <param name="By">Who saved it, as a display name — never an identity.</param>
@@ -51,7 +51,7 @@ public sealed record FactoryConfigurationVersionPayload(
 /// <see cref="FactoryRecordKinds"/>. No owner and no device id: both come from the caller's
 /// validated token.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
 /// <param name="Kind">The record kind: <c>autonomy</c>; <c>configuration</c> is retired.</param>
 /// <param name="Versions">Every valid version this device keeps, oldest first.</param>

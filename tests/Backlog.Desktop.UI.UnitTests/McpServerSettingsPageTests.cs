@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Settings screen's MCP server page (local ADR 0012): whether this machine's
+/// The Settings screen's MCP server page (local ADR 0093 §1): whether this machine's
 /// MCP server holds its port, the address a client registers, the worker's own
 /// sentence when it could not bind and a Retry for it, the port, the agents and
 /// their grants (McpServerAgentsCardTests), and the audit log - and

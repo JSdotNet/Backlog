@@ -2,7 +2,7 @@
 
   <!--
     The Capture module's public surface — everything a host or another module is
-    allowed to see (inherited ADR 0003):
+    allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md):
       DataTransferObjects/  what a caller receives: the monitored sources and a run's result
       Services/             ICaptureRunner, the one port a host calls, and
                             ICaptureSourceSettings, the port the settings screen writes

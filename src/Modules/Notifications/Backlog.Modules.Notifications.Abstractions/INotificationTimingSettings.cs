@@ -2,7 +2,7 @@ namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
 /// The two timings the Notifications settings page edits for the question relay (local ADR
-/// 0041): how long without input makes the person away, and how long a question asked at the
+/// 0094 §8): how long without input makes the person away, and how long a question asked at the
 /// keyboard waits before it is published. Machine-local; never travels.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#presence</remarks>

@@ -7,10 +7,10 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
-/// A gate goes to the project manager first (local ADR 0080 §3): while one is checked in for the
+/// A gate goes to the project manager first (local ADR 0094 §17): while one is checked in for the
 /// run's repository, Personal Validation is held for one of its ticks — the stand-in not yet
 /// asked — and unanswered it routes as before. The project manager decides it only inside the
-/// person's queue approval, answered as a stand-in's delegated answer (local ADR 0081 §5); a
+/// person's queue approval, answered as a stand-in's delegated answer (local ADR 0094 §26); a
 /// fixer's gate, which no queued work carries, and every other gate are refused.
 /// </summary>
 public sealed class ProjectManagerGatesTests
@@ -171,7 +171,7 @@ public sealed class ProjectManagerGatesTests
         AssertDelegated(answer, "approve", "entry");
     }
 
-    /// <summary>The project manager is asked first for one tick (local ADR 0080 §3): once the hold
+    /// <summary>The project manager is asked first for one tick (local ADR 0094 §17): once the hold
     /// has ended the gate is the person's, so a late decision is refused, saying to pass it on, and
     /// the gate still takes the person's answer.</summary>
     [Fact]
@@ -210,7 +210,7 @@ public sealed class ProjectManagerGatesTests
     }
 
     /// <summary>The hold runs from the run's arrival at the gate, not from the first look at it: a
-    /// decision no wait or list came before is held to the same hold (local ADR 0080 §3).</summary>
+    /// decision no wait or list came before is held to the same hold (local ADR 0094 §17).</summary>
     [Fact]
     public async Task A_decision_after_the_hold_is_refused_though_nothing_had_looked_at_the_gate()
     {

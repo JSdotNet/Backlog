@@ -11,7 +11,7 @@ namespace Backlog.Modules.Factory.Adapters.Gates;
 /// gate as a notification question. A handle names where its question lives, <c>relay:</c> or
 /// <c>notification:</c> and its id. Every call is best effort: a refusal reads as nothing asked.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §5</remarks>
+/// <remarks>Rule: local ADR 0094 §26</remarks>
 /// <param name="notifications">The notifications this host publishes, or null on one without them.</param>
 /// <param name="relay">The question relay, or null on a host that composes none.</param>
 /// <param name="surface">The delivery surface, read for the run's session.</param>
@@ -94,7 +94,7 @@ public sealed class NotificationGateNotices(
         if (Parse(handle, RelayHandle) is { } questionId)
         {
             // Read as the dialog's hook would, so the answer comes back here and the Manager does
-            // not also deliver it to the session (ADR 0041 §2).
+            // not also deliver it to the session (ADR 0094 §8).
             if (relay() is not { } questions
                 || await questions.WaitAsync(questionId, TimeSpan.Zero, cancellationToken).ConfigureAwait(false) is not { State: WaitingQuestionState.Answered } question
                 || question.Answers.FirstOrDefault() is not { } reply)

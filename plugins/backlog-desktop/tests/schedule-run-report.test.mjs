@@ -1,4 +1,4 @@
-// The schedule-run report hooks (local ADR 0051 §1): what they decide, and the hook process run
+// The schedule-run report hooks (local ADR 0094 §11): what they decide, and the hook process run
 // for real against a stand-in for the app's /schedule-runs route. They spawn processes, which
 // `claude plugin test`'s sandbox cannot, so they run under
 //   node --test plugins/backlog-desktop/tests/schedule-run-report.test.mjs

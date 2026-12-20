@@ -7,7 +7,7 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Repositories.Adapters.Mcp;
 
 /// <summary>
-/// Backlog's repositories for the herdr New session view (local ADR 0058 §4):
+/// Backlog's repositories for the herdr New session view (local ADR 0093 §11):
 /// <c>list_repositories</c> answers each configured repository's owner/name, alias, local clone
 /// folder and archived flag, in the registry's order. It reads the settings store the
 /// repository registry is kept in and copies four fields out of each row, so a token or an

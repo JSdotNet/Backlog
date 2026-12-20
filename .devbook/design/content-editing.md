@@ -383,11 +383,11 @@ although neither is saved yet and so neither has a real `task_id`:
   - Writing `myday:` with the same date keeps the pair; any other date, or none,
     removes it.
 - **An agenda time is set on the desktop, or by the phone's quick add:** words
-  typed into Today's quick add that name a clock time, such as `call Sam at 3pm`,
-  add the task to today's My Day with that start and the default 30 minutes, per
-  `.devbook/domain/work/domain.task.md#agenda-time`. The phone edits no agenda
-  time on an existing task. Moving a task to tomorrow on the phone drops it, as
-  any change to `myday:` does.
+  typed into Today's quick add may name a clock time, such as `call Sam at 3pm`.
+  They add the task to today's My Day with that start and the default 30 minutes,
+  per `.devbook/domain/work/domain.task.md#agenda-time`. The phone edits no
+  agenda time on an existing task. Moving a task to tomorrow on the phone drops
+  it, as any change to `myday:` does.
 - **A path is taken as written:** separators, drive letters and spaces all
   survive. Nothing is checked against the disk. A path is meaningful on the
   machine that wrote it. An entry read elsewhere may name a place that is not

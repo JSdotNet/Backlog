@@ -9,12 +9,12 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
-/// <c>check_in</c>, the two-way check-in of local ADR 0051 §3: a loop session (the Manager
+/// <c>check_in</c>, the two-way check-in of local ADR 0094 §12: a loop session (the Manager
 /// under <c>dispatch-sessions</c>, the Brain tender under <c>tend-brain</c>) says on every
 /// tick what it is doing and its limits, and the answer carries the pause, resume or stop
 /// the person last set on it and the work waiting for it.
 /// <para>
-/// A dispatcher's answer also carries the room the app measured (local ADR 0051 §4). The
+/// A dispatcher's answer also carries the room the app measured (local ADR 0094 §13). The
 /// tool never stops a session: it says what the person asked, and the loop obeys.
 /// </para>
 /// </summary>
@@ -27,7 +27,7 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// dispatcher's waiting work; null where the host composed no relay.</param>
 /// <param name="capacity">Measures a dispatcher's room; null where the host measures none,
 /// and then the answer carries no capacity and the loop's own word decides Holding.</param>
-/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6),
+/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0094 §18–§20),
 /// carried on a dispatcher's answer; null where the host reads none, and then nothing is
 /// held.</param>
 [McpServerToolType]
@@ -137,7 +137,7 @@ public sealed class LoopTools(
         {
             // A project manager starts nothing, so it has no queue to count and no room to
             // measure; it obeys the kill switch and its own repository's pause (local ADR
-            // 0080 §2, §5, §6), and reads the budget it approves a gate within (§3).
+            // 0094 §16, §19 and §20), and reads the budget it approves a gate within (§17).
             var limitsReading = await LimitsAsync(cancellationToken).ConfigureAwait(false);
 
             heldBack = limitsReading is null ? null : AgentLimitsPayload.ForRepository(limitsReading, repository!.Trim());
@@ -268,8 +268,8 @@ public sealed class LoopTools(
 /// <param name="Waiting">The work waiting for a dispatcher; null for the Brain tender, which
 /// has no queue.</param>
 /// <param name="Capacity">The room the app measured for a dispatcher against its limits
-/// (local ADR 0051 §4); null for the Brain tender and where the host measures none.</param>
-/// <param name="Limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6), for
+/// (local ADR 0094 §13); null for the Brain tender and where the host measures none.</param>
+/// <param name="Limits">Backlog's limits on the orchestrating agents (local ADR 0094 §18–§20), for
 /// a dispatcher and a project manager; null for the Brain tender and where the host reads
 /// none.</param>
 /// <param name="Repository">The repository a project manager checked in for; null for the other kinds.</param>
@@ -301,7 +301,7 @@ public sealed record LoopCheckInPayload(
     /// <summary>The answer for <paramref name="loop"/> as it now stands: its capacity is the
     /// reading kept with its latest check-in. While <paramref name="limits"/> has the kill
     /// switch on, the command is <c>stop</c> whatever the person set on the loop itself
-    /// (local ADR 0080 §6).</summary>
+    /// (local ADR 0094 §20).</summary>
     public static LoopCheckInPayload From(LoopSession loop, LoopWaitingPayload? waiting, AgentLimitsPayload? limits = null)
     {
         ArgumentNullException.ThrowIfNull(loop);
@@ -336,7 +336,7 @@ public sealed record LoopCheckInPayload(
 /// <param name="Deliveries">Answer deliveries reading Pending, a lapsed claim included.</param>
 public sealed record LoopWaitingPayload(int SessionRequests, int Deliveries);
 
-/// <summary>A dispatcher's room at its check-in (local ADR 0051 §4,
+/// <summary>A dispatcher's room at its check-in (local ADR 0094 §13,
 /// <c>.devbook/domain/sessions/domain.md#capacity-reading</c>): four figures beside the
 /// loop's limits. A null figure is one the app could not measure, and holds nothing back.</summary>
 /// <param name="HasRoom">Whether no limit is reached.</param>
@@ -382,7 +382,7 @@ public sealed record LoopCapacityPayload(
     };
 }
 
-/// <summary>The limits a dispatcher starts no more sessions at (local ADR 0051 §4).</summary>
+/// <summary>The limits a dispatcher starts no more sessions at (local ADR 0094 §13).</summary>
 /// <param name="Sessions">Dispatched sessions working at once.</param>
 /// <param name="UsagePercent">Plan usage, in percent of the weekly limit.</param>
 /// <param name="CpuPercent">CPU busy, in percent.</param>

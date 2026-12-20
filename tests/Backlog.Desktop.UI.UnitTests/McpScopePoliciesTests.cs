@@ -14,7 +14,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The named scope policies and the fallback-deny behind them (local ADR 0058 §4), asked
+/// The named scope policies and the fallback-deny behind them (local ADR 0093 §11), asked
 /// through the authorization service the hosts compose: one allowed and one refused caller
 /// per scope, the routes' policies, the static callers' scopes, and <c>devbook:decide</c> in
 /// no policy, no token and no grant. The call filter that asks these per tool is
@@ -208,7 +208,7 @@ public sealed class McpScopePoliciesTests
     }
 
     /// <summary>The <c>BACKLOG_MCP_TOKEN</c> escape hatch stands in for no particular agent
-    /// (local ADR 0058, Phase 1), yet it is a static secret: it holds every grantable scope but
+    /// (local ADR 0093 §10), yet it is a static secret: it holds every grantable scope but
     /// the telemetry route's, granting and the herdr mods', so a leaked one neither feeds the
     /// logs route, makes grants nor answers the person's questions.</summary>
     [Fact]
@@ -227,7 +227,7 @@ public sealed class McpScopePoliciesTests
         Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, McpScopePolicies.SharedTokenCaller, "grant_agent"));
     }
 
-    /// <summary>The web harness keeps no auth (local ADR 0058 §9) and its tools are QA's, the
+    /// <summary>The web harness keeps no auth (local ADR 0093 §20) and its tools are QA's, the
     /// granting ones included: its caller holds every grantable scope.</summary>
     [Fact]
     public void The_harness_holds_every_grantable_scope()
@@ -258,7 +258,7 @@ public sealed class McpScopePoliciesTests
         Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, validated.Principal, "comment"));
     }
 
-    /// <summary>The Unauthenticated row's offer (local ADR 0059 §2): every grantable scope but
+    /// <summary>The Unauthenticated row's offer (local ADR 0093 §13): every grantable scope but
     /// the eight it draws locked. <c>inbox:capture</c> is offered: <c>capture_to_inbox</c> is
     /// served on the desktop listener.</summary>
     [Fact]
@@ -308,7 +308,7 @@ public sealed class McpScopePoliciesTests
 
     public static TheoryData<string> NeverUnauthenticatedScopes => [.. McpScopes.NeverUnauthenticated.Where(McpScopes.IsGrantable)];
 
-    /// <summary>The second guard (local ADR 0059 §2): even a principal named
+    /// <summary>The second guard (local ADR 0093 §13): even a principal named
     /// <c>unauthenticated</c> that claims a locked scope — a hand edit, a bug upstream — is
     /// refused by that scope's policy, and the same principal holding an offered one passes.</summary>
     [Theory]
@@ -344,7 +344,7 @@ public sealed class McpScopePoliciesTests
 
     /// <summary>A grant holding no tool scope - nothing, or only the single-purpose scopes the
     /// Telemetry and Question hook grants hold - calls no tool, <c>request_access</c> included,
-    /// so a leaked block of either cannot ask for more (local ADR 0024).</summary>
+    /// so a leaked block of either cannot ask for more (local ADR 0093 §12).</summary>
     [Theory]
     [MemberData(nameof(SinglePurposeHoldings))]
     public async Task Request_access_is_refused_to_a_grant_holding_no_tool_scope(string[] scopes)
@@ -384,7 +384,7 @@ public sealed class McpScopePoliciesTests
     }
 
     /// <summary>A tokenless call is audited as <c>unauthenticated</c>, the principal's own name
-    /// (local ADR 0059 §5).</summary>
+    /// (local ADR 0093 §13).</summary>
     [Fact]
     public void A_tokenless_call_is_audited_as_unauthenticated()
     {

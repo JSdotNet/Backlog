@@ -11,7 +11,7 @@ namespace Backlog.Modules.Factory.Sequencing;
 /// version and its text, the repository, the entry, the effective level and the target branch —
 /// and where the run stands in its lane. Kept in the Factory's own store, one file per run.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1</remarks>
+/// <remarks>Rule: local ADR 0094 §22</remarks>
 public sealed class SequencerRun
 {
     /// <summary>The run id the surface's <c>start_run</c> answered.</summary>
@@ -116,11 +116,11 @@ public sealed class SequencerRun
     public Dictionary<string, string> GateQuestions { get; init; } = new(StringComparer.Ordinal);
 
     /// <summary>The gate visit — its <see cref="GateReachedAt"/> — the project manager hold below was
-    /// read for, or null while none was: a later visit reads the hold afresh (local ADR 0080 §3).</summary>
+    /// read for, or null while none was: a later visit reads the hold afresh (local ADR 0094 §17).</summary>
     public DateTimeOffset? ProjectManagerHoldFor { get; set; }
 
     /// <summary>Until when the decision gate the run stands at is held for the repository's
-    /// project manager, who answers it first (local ADR 0080 §3); null when no project manager was
+    /// project manager, who answers it first (local ADR 0094 §17); null when no project manager was
     /// checked in as the run reached it. While it holds, the gate is routed nowhere else.</summary>
     public DateTimeOffset? ProjectManagerHoldUntil { get; set; }
 
@@ -145,7 +145,7 @@ public sealed class SequencerRun
 
     /// <summary>When the run last reported <c>blocked</c> through <c>complete_step</c>, or null
     /// when it has not, or has moved on since: a blocked run is a failure the repository's
-    /// failures in a row count (local ADR 0081 §7).</summary>
+    /// failures in a row count (local ADR 0094 §27).</summary>
     public DateTimeOffset? BlockedAt { get; set; }
 
     /// <summary>When the run passed its last step, or null while it has not.</summary>
@@ -233,7 +233,7 @@ public sealed record SequencerPair(string Previous, string Step, string Mode)
     public bool Holds(string? stepId) => stepId == Previous || stepId == Step;
 }
 
-/// <summary>The answer a gate holds, in the engine's terms (local ADR 0081 §5).</summary>
+/// <summary>The answer a gate holds, in the engine's terms (local ADR 0094 §26).</summary>
 /// <param name="Decision"><c>approve</c>, <c>revise</c> or <c>decline</c> for a decision gate;
 /// <c>cleared</c> or <c>parked</c> for a fact gate.</param>
 /// <param name="Note">The words behind it: the person's, the stand-in's findings, or why it parked.</param>
@@ -288,7 +288,7 @@ public static class SequencerSteps
     public const string ByStandIn = "stand-in";
 
     /// <summary>The repository's project manager answered, delegated, inside the person's queue
-    /// approval (local ADR 0080 §3). Kept on the run's record; on the wire it is
+    /// approval (local ADR 0094 §17). Kept on the run's record; on the wire it is
     /// <c>delegated.to</c>, the engine having no such <c>by</c>.</summary>
     public const string ByProjectManager = "project-manager";
 
@@ -311,7 +311,7 @@ public static class SequencerSteps
     public const string Blocked = "blocked";
 
     /// <summary>The gate a run under way stands at while its repository is paused (local ADR
-    /// 0081 §7); <c>decide_gate</c> with <see cref="Approve"/> on it is the person's Resume.</summary>
+    /// 0094 §27); <c>decide_gate</c> with <see cref="Approve"/> on it is the person's Resume.</summary>
     public const string Pause = "pause";
 
     /// <summary>The pause gate's answer while the pause stays in force.</summary>

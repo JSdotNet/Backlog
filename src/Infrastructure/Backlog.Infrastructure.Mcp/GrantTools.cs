@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// enforces. Every refusal names the rule it met. Ungated: the scope decides who may call
 /// them, and a host that keeps no grants composes no <see cref="IAgentGrants"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §5</remarks>
+/// <remarks>Decision: local ADR 0093 §12</remarks>
 /// <param name="call">The principal the listener put on this call.</param>
 /// <param name="grants">The host's grants, or null in a host that keeps none.</param>
 [McpServerToolType]

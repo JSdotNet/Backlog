@@ -4,7 +4,7 @@ using Backlog.Modules.Sessions.UI;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The pure parts behind the Sessions pane's Agents (local ADR 0051 §3, §6): a loop
+/// The pure parts behind the Sessions pane's Agents (local ADR 0094 §12 and §14): a loop
 /// session's title reads as the Agent purpose, the Agents section leads every grouping,
 /// and a loop reads on screen in the design's words.
 /// </summary>
@@ -123,7 +123,7 @@ public sealed class AgentPurposeTests
     }
 
     /// <summary>The work list reads in the order the Sessions queue shows and the dispatcher
-    /// takes (local ADR 0038 §4, amended): Claimed and Started first, oldest first, then the
+    /// takes (local ADR 0094 §4): Claimed and Started first, oldest first, then the
     /// Requested ones by the person's rank — an unranked one last — and the deliveries after.</summary>
     [Fact]
     public void The_work_list_follows_the_queue_order_not_the_age()
@@ -193,7 +193,7 @@ public sealed class AgentPurposeTests
     }
 
     /// <summary>The app measures once against the default limits; each loop's card holds the
-    /// same figures against the limits that loop sent (local ADR 0051 §4).</summary>
+    /// same figures against the limits that loop sent (local ADR 0094 §13).</summary>
     [Fact]
     public void A_measured_reading_is_held_against_the_loops_own_limits()
     {

@@ -26,13 +26,13 @@ namespace Backlog.Desktop.Mcp;
 
 /// <summary>
 /// The loopback Streamable HTTP MCP listener the desktop head serves from inside its own
-/// process, on <c>127.0.0.1</c> only (local ADR 0012 §1), and the pop-out pages at
+/// process, on <c>127.0.0.1</c> only (local ADR 0093 §1), and the pop-out pages at
 /// <c>/window/{surfaceId}</c> beside it (local ADR 0043 §7, <see cref="SurfaceWindowPages"/>).
 /// </summary>
 /// <remarks>
-/// Constructed rather than hosted, like <c>TaskSyncWorker</c> (local ADR 0012 §2). The web
+/// Constructed rather than hosted, like <c>TaskSyncWorker</c> (local ADR 0093 §2). The web
 /// harness maps the same endpoint with <c>MapMcp()</c> and has neither this listener nor its
-/// checks (local ADR 0058 §9). See <see cref="BridgeToDesktopContainer"/> for the two containers.
+/// checks (local ADR 0093 §20). See <see cref="BridgeToDesktopContainer"/> for the two containers.
 /// </remarks>
 public sealed partial class McpServerWorker : IDisposable
 {
@@ -112,7 +112,7 @@ public sealed partial class McpServerWorker : IDisposable
     /// return without waiting on the head's container.</summary>
     private volatile WindowLinkTokens? _windowLinkTokens;
 
-    /// <summary>The grant tokens the broker mints (local ADR 0058 §3), or null in a container
+    /// <summary>The grant tokens the broker mints (local ADR 0093 §10), or null in a container
     /// that composed none — the web harness — whose listener then has no grant path. The head's
     /// own instance, never a second one: a token is signed with a key that instance alone holds.
     /// Resolved where the listener is built, as <see cref="_windowLinkTokens"/> is.</summary>
@@ -171,7 +171,7 @@ public sealed partial class McpServerWorker : IDisposable
     /// Why the listener is not running, or null when it is or was never asked
     /// to be — most often a port already in use.
     /// </summary>
-    /// <remarks>A collision is reported, never retried on another port (local ADR 0012 §1).</remarks>
+    /// <remarks>A collision is reported, never retried on another port (local ADR 0093 §1).</remarks>
     public string? LastError { get; private set; }
 
     /// <summary>Where the endpoint is, for a settings screen to show beside the
@@ -258,7 +258,7 @@ public sealed partial class McpServerWorker : IDisposable
     /// otherwise clears <see cref="LastError"/> and queues the start on <see cref="_pending"/>
     /// as a port change does.
     /// </summary>
-    /// <remarks>Always the same port, never another (local ADR 0012 §1).</remarks>
+    /// <remarks>Always the same port, never another (local ADR 0093 §1).</remarks>
     public void Retry()
     {
         lock (_gate)
@@ -511,7 +511,7 @@ public sealed partial class McpServerWorker : IDisposable
 
         // The audit names the caller the guard's principal carries — a grant by its name and
         // id, or the escape hatch's fixed caller — and that fixed name only for a call whose
-        // principal names nobody (ADR 0058 §3).
+        // principal names nobody (ADR 0093 §14).
         builder.Services.AddBacklogMcpServer(McpAudit.SharedTokenCaller).WithHttpTransport();
 
         // The pop-out pages' own services, before the bridge: what the listener
@@ -556,7 +556,7 @@ public sealed partial class McpServerWorker : IDisposable
                 context.RequestAborted).ConfigureAwait(false);
         });
 
-        // And Claude Code's own OpenTelemetry logs (local ADR 0024), on the same
+        // And Claude Code's own OpenTelemetry logs (local ADR 0093 §8), on the same
         // port and behind the same guard: the exporter carries the bearer token as
         // an OTLP header, and sends no Origin.
         app.MapPost(ClaudeCodeLogsEndpoint.RoutePath, async context =>
@@ -576,11 +576,11 @@ public sealed partial class McpServerWorker : IDisposable
             if (reply.Body.Length > 0) await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted).ConfigureAwait(false);
         });
 
-        // And the question relay's hook script (local ADR 0041), the bytes this app embeds
+        // And the question relay's hook script (local ADR 0094 §10), the bytes this app embeds
         // and writes to <app data>\hooks on start, behind the same guard.
         app.MapGet(AskBacklogHook.RoutePath, () => Results.Bytes(AskBacklogHook.Bytes, AskBacklogHook.ContentType));
 
-        // And the long poll a dispatcher waits on for session requests (local ADR 0038
+        // And the long poll a dispatcher waits on for session requests (local ADR 0094
         // §4), behind the same guard: the bearer token is the one /mcp takes. It
         // answers 404 while the session-requests flag is off.
         app.MapGet(SessionRequestWaitEndpoint.RoutePath, async context =>
@@ -617,7 +617,7 @@ public sealed partial class McpServerWorker : IDisposable
             await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted).ConfigureAwait(false);
         });
 
-        // And the report a scheduled run's hook posts (local ADR 0051 §1), behind the
+        // And the report a scheduled run's hook posts (local ADR 0094 §11), behind the
         // same guard and bearer token. It answers 404 while the sessions flag is off.
         app.MapPost(ScheduleRunReportEndpoint.RoutePath, async context =>
         {
@@ -640,7 +640,7 @@ public sealed partial class McpServerWorker : IDisposable
         });
 
         // And the note the herdr Changes mod leaves on a changed line, behind the same guard and
-        // for the Herdr mods grant alone (McpScopePolicies.RoutePolicy, local ADR 0058 §4).
+        // for the Herdr mods grant alone (McpScopePolicies.RoutePolicy, local ADR 0093 §11).
         app.MapPost(ChangeNoteEndpoint.RoutePath, async context =>
         {
             var reply = await ChangeNoteEndpoint.AcceptAsync(
@@ -670,8 +670,7 @@ public sealed partial class McpServerWorker : IDisposable
 
         try
         {
-            // No token to mint first: since the shared token was retired (local ADR 0058,
-            // Phase 1) every client presents a grant token the broker mints on demand.
+            // No token to mint first: since the shared token was retired (local ADR 0093 §10) every client presents a grant token the broker mints on demand.
             await listener.StartAsync(_lifetime.Token).ConfigureAwait(false);
 
             lock (_gate)
@@ -727,7 +726,7 @@ public sealed partial class McpServerWorker : IDisposable
     /// </summary>
     /// <remarks>
     /// A header sent more than once is refused: honouring either copy would be choosing which
-    /// caller to believe. Decision: local ADR 0012 §1
+    /// caller to believe. Decision: local ADR 0093 §1
     /// </remarks>
     private async Task GuardAsync(HttpContext context, RequestDelegate next)
     {
@@ -772,8 +771,7 @@ public sealed partial class McpServerWorker : IDisposable
         }
 
         // Locked out after too many failed attempts: every bearer request is refused,
-        // the right token included, before the token is even compared (local ADR 0058,
-        // Phase 0).
+        // the right token included, before the token is even compared (local ADR 0093 §14).
         if (_bearerLimiter.RetryAfter() is { } wait)
         {
             context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
@@ -787,7 +785,7 @@ public sealed partial class McpServerWorker : IDisposable
 
         var authorization = context.Request.Headers.Authorization;
 
-        // A grant token (local ADR 0058 §3), or the BACKLOG_MCP_TOKEN escape hatch where a debug
+        // A grant token (local ADR 0093 §10), or the BACKLOG_MCP_TOKEN escape hatch where a debug
         // setting switched it on. No token kept in settings.json is accepted: the shared token
         // and the hook and telemetry tokens beside it were retired with Phase 1.
         var environmentToken = _settings.EnvironmentMcpToken;
@@ -811,7 +809,7 @@ public sealed partial class McpServerWorker : IDisposable
 
         // No Authorization header at all, and the person opened the Unauthenticated row: the
         // call is admitted under the row's scopes, read per request so opening or closing it
-        // needs no restart (local ADR 0059 §3). Only a missing header qualifies — a header that
+        // needs no restart (local ADR 0093 §13). Only a missing header qualifies — a header that
         // is present but bad stays a 401 below, so the headersHelper mints again, and is never
         // downgraded to these scopes.
         ClaimsPrincipal? principal = null;
@@ -873,7 +871,7 @@ public sealed partial class McpServerWorker : IDisposable
         // Who the call is: the tokenless caller admitted above, a grant's own principal, or the
         // fixed one of the static token it matched. The route's named policy is asked of it
         // here, and each tool's by the call filter after it; the audit names its caller (local
-        // ADR 0058 §3, §4).
+        // ADR 0093 §10 and §11).
         principal ??= credential switch
         {
             McpCredential.Grant => grant!.Principal!,
@@ -921,7 +919,7 @@ public sealed partial class McpServerWorker : IDisposable
 
     /// <summary>
     /// Makes the desktop application's own instances answerable from inside the
-    /// listener's container, without composing any of them twice (local ADR 0012 §2).
+    /// listener's container, without composing any of them twice (local ADR 0093 §2).
     /// </summary>
     /// <remarks>
     /// One desktop scope per listener request, as <c>TaskSyncWorker.ResolveSession</c> opens per
@@ -1020,7 +1018,7 @@ public sealed partial class McpServerWorker : IDisposable
             .Append(typeof(IWaitingQuestionStore))
             .Append(typeof(IAgentSessionSource))
             .Append(typeof(IMcpAuditLog))
-            // Windows Hello for a work:admin tool (local ADR 0058 §6), which the step-up filter
+            // Windows Hello for a work:admin tool (local ADR 0093 §17), which the step-up filter
             // reads from this container: missing, every such call would be refused unlogged.
             .Append(typeof(Backlog.SharedKernel.IUserConsent))
             .Append(typeof(ILoopRegister))

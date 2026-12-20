@@ -44,7 +44,7 @@ public static class DevbookMcpTools
 
     /// <summary>The Devbook's groups, scopes and notices. No tool requires
     /// <c>devbook:decide</c>: approving and accepting are not served over MCP at all (local
-    /// ADR 0058 §7).</summary>
+    /// ADR 0093 §18).</summary>
     public static McpToolSet Tools { get; } = new(
         [Devbook, DecisionTools.Group, SyncDirectionTools.Group],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -57,7 +57,7 @@ public static class DevbookMcpTools
             [DecisionTools.ListNotes] = McpScopes.DevbookRead,
             [SyncDirectionTools.ListSyncDirections] = McpScopes.DevbookRead,
 
-            // devbook_set_state is a write because over MCP it sets draft and nothing else (§7).
+            // devbook_set_state is a write because over MCP it sets draft and nothing else (§18).
             [DevbookTools.ResolveAnnotation] = McpScopes.DevbookWrite,
             [DecisionTools.PostNote] = McpScopes.DevbookWrite,
             [DecisionTools.ResolveNote] = McpScopes.DevbookWrite,

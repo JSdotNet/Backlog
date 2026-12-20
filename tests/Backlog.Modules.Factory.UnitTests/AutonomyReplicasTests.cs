@@ -4,7 +4,7 @@ using Backlog.Modules.Factory.Autonomy;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// How an autonomy record another device sent meets this desktop's (local ADR 0081 §1 and §3).
+/// How an autonomy record another device sent meets this desktop's (local ADR 0094 §22 and §24).
 /// The settings — limits, switches, reviewer, auto-merge, protected paths — follow whole-record
 /// last-write-wins on <c>UpdatedAt</c>. The level never does: a higher one is kept as the other
 /// device's and shown, never applied, and a lower one applies only when a person set it later

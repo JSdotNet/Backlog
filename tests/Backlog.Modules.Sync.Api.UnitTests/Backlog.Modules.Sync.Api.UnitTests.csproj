@@ -30,7 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- A device's software P-256 key and the assertions it signs (local ADR 0058 §2). -->
+    <!-- A device's software P-256 key and the assertions it signs (local ADR 0093 §16). -->
     <Compile Include="..\Shared\TestDoubles\DeviceSigningKey.cs" Link="Shared\TestDoubles\DeviceSigningKey.cs" />
     <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
     <Compile Include="..\Shared\TestDoubles\StubGitHubOwnerSignIn.cs" Link="Shared\TestDoubles\StubGitHubOwnerSignIn.cs" />

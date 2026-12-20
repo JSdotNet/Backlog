@@ -4,7 +4,7 @@ using Backlog.Modules.Factory.Autonomy;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The committed ceiling (local ADR 0081 §3): <c>policy["autonomy.ceiling"]</c> in
+/// The committed ceiling (local ADR 0094 §24): <c>policy["autonomy.ceiling"]</c> in
 /// <c>.devbook/config.json</c>, absent reading <c>assisted</c>, and the lower of a level and its
 /// ceiling being what a run applies.
 /// </summary>
@@ -48,7 +48,7 @@ public sealed class AutonomyLevelsTests
     }
 
     /// <summary>The merge queue merges at Dark, and at Factory once the person switches
-    /// auto-merge on (local ADR 0081 §7); below Factory never, whatever the switch says.</summary>
+    /// auto-merge on (local ADR 0094 §27); below Factory never, whatever the switch says.</summary>
     [Theory]
     [InlineData(AutonomyLevel.Dark, false, true)]
     [InlineData(AutonomyLevel.Dark, true, true)]

@@ -4,7 +4,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// Code that needs the current time asks an injected <see cref="TimeProvider"/>, and tests
-/// hand it a <c>FakeTimeProvider</c> (app-defaults ADR 0006). A direct read of the static
+/// hand it a <c>FakeTimeProvider</c> (.devbook/arc42/adr/guidelines/0006-application-layer.md). A direct read of the static
 /// clock cannot be tested at a chosen moment, and twice at the same one, which is what
 /// "today", an age or an expiry needs.
 ///

@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.Tasks;
 /// <see cref="ITaskChangeSignal"/> reports; sweeps never overlap.
 /// </summary>
 /// <remarks>
-/// Rule: local ADR 0038 §3. A cross-context join, here for the reason
+/// Rule: local ADR 0094 §3. A cross-context join, here for the reason
 /// <see cref="SessionRequestActions"/> is.
 /// </remarks>
 public sealed partial class SessionRequestCompletion : IDisposable
@@ -90,7 +90,7 @@ public sealed partial class SessionRequestCompletion : IDisposable
     /// or every entry of its plan — the entries an import filed under the plan, and those
     /// carrying its tag with no import of their own, as <c>get_plan_items</c> reads them. A
     /// ship request is finished with its run's entry, which reads Done once the pull request
-    /// merged (local ADR 0081 §6).</summary>
+    /// merged (local ADR 0094 §2).</summary>
     public static bool IsFinished(SessionRequest request, IReadOnlyList<TaskItemDto> entries)
     {
         ArgumentNullException.ThrowIfNull(request);

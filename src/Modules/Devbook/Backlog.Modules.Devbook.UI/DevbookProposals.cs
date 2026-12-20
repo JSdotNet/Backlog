@@ -35,7 +35,7 @@ public sealed record DevbookProposalRow(string Name, string? Fingerprint, Devboo
 
 /// <summary>
 /// The person's decisions on a repository's change proposals, Approve and Accept in the
-/// devbook view (local ADR 0058 §7), through <see cref="DevbookProposalDecision"/> stamped
+/// devbook view (local ADR 0093 §18), through <see cref="DevbookProposalDecision"/> stamped
 /// with <see cref="DevbookLocalAuthor.Name"/>, at the fingerprint the change has at the
 /// click (<see cref="DevbookChangeFolders.Fingerprint"/>), never the one the row was drawn with.
 /// </summary>

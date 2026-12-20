@@ -42,8 +42,8 @@ public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
 
     /// <summary>A store over the database in the given workspace folder — the same
     /// file <see cref="SqliteTaskRepository"/> uses.</summary>
-    /// <param name="clock">The clock a batch's <c>received_at</c> is read from (app-defaults
-    /// ADR 0006); the system's when not given.</param>
+    /// <param name="clock">The clock a batch's <c>received_at</c> is read from (
+    /// .devbook/arc42/adr/guidelines/0006-application-layer.md); the system's when not given.</param>
     public SqliteClaudeApiRequestStore(string rootDir, TimeProvider? clock = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootDir);

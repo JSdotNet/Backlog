@@ -313,7 +313,7 @@ and agents read them too.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry, .devbook/domain/work/domain.md#task-dependency, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md]
+related: [.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry, .devbook/domain/work/domain.md#task-dependency, .devbook/domain/notifications/features.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
 Answer a delivery run's Personal Validation with **Approve + follow-up** and a few
@@ -723,14 +723,14 @@ say when one is skipped or taken late.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write, .devbook/domain/work/context.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md]
+related: [.devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write, .devbook/domain/work/context.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
 ```
 
 Before an agent's tool writes to the backlog, the app keeps a checkpoint on this
-machine, so an agent's mistake can be put back by hand: a consistent copy of the
-database and of the devbook state and remarks stores, taken at most every 30
-minutes, the newest 10 kept. [A failed checkpoint lets the write go on](requirements.task.md#checkpoint-before-an-agents-write).
-Settings → Storage &
-backup lists them read-only, with when each was taken, its size, and
-**Show in folder**. Going back is a file copy the person makes with the app closed,
-as for a backup.
+machine, so an agent's mistake can be put back by hand. A checkpoint is a
+consistent copy of the database and of the devbook state and remarks stores,
+taken at most every 30 minutes, with the newest 10 kept.
+[A failed checkpoint lets the write go on](requirements.task.md#checkpoint-before-an-agents-write).
+Settings → Storage & backup lists them read-only, with when each was taken, its
+size, and **Show in folder**. Going back is a file copy the person makes with
+the app closed, as for a backup.

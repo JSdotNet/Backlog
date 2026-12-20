@@ -34,8 +34,8 @@ public static class SyncErrorCodes
     public const string DeviceNameRequired = "device.name_required";
 
     /// <summary>A public key offered on registration, pairing or a key migration
-    /// that is not a base64url SubjectPublicKeyInfo of a P-256 key (local ADR 0058
-    /// §2). Mapped to 400: the device has to send its key, not the same body
+    /// that is not a base64url SubjectPublicKeyInfo of a P-256 key (local ADR 0093
+    /// §16). Mapped to 400: the device has to send its key, not the same body
     /// again.</summary>
     public const string DevicePublicKeyInvalid = "device.public_key_invalid";
 
@@ -283,7 +283,7 @@ public static class SyncErrorCodes
     public const string ClientOutdated = "sync.client_outdated";
 
     /// <summary>A first device asked to register without the one-time enrolment
-    /// code and the PKCE verifier its owner sign-in hands back (local ADR 0058 §1).
+    /// code and the PKCE verifier its owner sign-in hands back (local ADR 0093 §15).
     /// Nobody creates an owner without signing in.</summary>
     public const string EnrolmentCodeRequired = "enrolment.code_required";
 
@@ -313,7 +313,7 @@ public static class SyncErrorCodes
 
     /// <summary>A signed-in enrolment or recovery on a deployed service that has no
     /// <c>Owner__OwnerId</c> while devices of another owner are on record (local ADR
-    /// 0058 §1). Joining the owner derived from the GitHub user would orphan them, so
+    /// 0093 §15). Joining the owner derived from the GitHub user would orphan them, so
     /// nothing is added or revoked until the operator pins the existing owner.</summary>
     public const string EnrolmentOwnerUnpinned = "enrolment.owner_unpinned";
 

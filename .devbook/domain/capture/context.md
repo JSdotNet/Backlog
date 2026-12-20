@@ -79,15 +79,17 @@ where Techorama shows its dates. A time and UTC offset ride in the
 
 An edition's external id is its listing id, else page URL, year and place. Of two
 upcoming schema.org events sharing that id, the first to start keeps it and a
-later one with its own `url` adds that URL — so when the first passes, the next is
-already known under its URL and nothing arrives twice.
+later one with its own `url` adds that URL. When the first passes, the next is
+already known under its URL, so nothing arrives twice.
 
-Known limits: a date that moves after delivery goes unnoticed; a layout change can
-hide the dates, leaving a link-only item; after a passed edition the text step may
-take a non-edition date such as a talk deadline; two editions in one year and
-place with no listing id or `url` share an id; and an edition first seen after its
-year-and-place twin has passed, or added before one already delivered, takes the
-plain id — the first is not delivered, the second may arrive again.
+Known limits:
+
+- A date that moves after delivery goes unnoticed.
+- A layout change can hide the dates, leaving a link-only item.
+- After a passed edition the text step may take a non-edition date such as a talk deadline.
+- Two editions in one year and place with no listing id or `url` share an id.
+- An edition first seen after its year-and-place twin has passed takes the plain id and is not delivered.
+- An edition added before one already delivered takes the plain id too, and may arrive again.
 
 **Import manifest.** The manifest (local ADR 0017) is Markdown. Front matter names `schema` and
 `tool`; then one `#`-titled item per capture, notes as body, after a `meta` fence
@@ -162,4 +164,4 @@ if it comes, is built in-product or run behind the
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). `capture_to_inbox` is the [Inbox](../inbox/context.md#over-mcp)'s: an agent's capture lands as an Inbox Item.
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). `capture_to_inbox` is the [Inbox](../inbox/context.md#over-mcp)'s: an agent's capture lands as an Inbox Item.

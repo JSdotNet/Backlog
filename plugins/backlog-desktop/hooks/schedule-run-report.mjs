@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reports a scheduled run to Backlog's Schedules page (local ADR 0051 §1). One script, four
+// Reports a scheduled run to Backlog's Schedules page (local ADR 0094 §11). One script, four
 // Claude Code hook events, told apart by the payload's hook_event_name:
 //
 // - SessionStart (startup) and UserPromptSubmit: when the session's first prompt opens with
@@ -9,7 +9,7 @@
 //   fires; UserPromptSubmit covers a transcript not yet on disk. A marker per session keeps it
 //   to once.
 // - Stop: POST the run's finish to http://127.0.0.1:<port>/schedule-runs, beside the app's
-//   /mcp, with a token of the delivery grant (runs:write, local ADR 0058 §4) — `skipped` when the final message opens with `Skipped:`,
+//   /mcp, with a token of the delivery grant (runs:write, local ADR 0093 §11) — `skipped` when the final message opens with `Skipped:`,
 //   with the session it names as `heldBy`; `failed` when it opens with `Failed:`; else
 //   `finished` with its verdict line and its Needs-you rows.
 // - StopFailure: Claude Code fires it instead of Stop when the turn ends on an API error (a rate
@@ -124,7 +124,7 @@ async function finish(event) {
         report = finishReport(scheduleId, event.session_id, message);
     }
 
-    // The route needs runs:write (local ADR 0058 §4), which the delivery grant holds: one token
+    // The route needs runs:write (local ADR 0093 §11), which the delivery grant holds: one token
     // from the headers helper, one deadline for it and the post together.
     const deadline = Date.now() + HELPER_TIMEOUT_MS + TIMEOUT_MS;
     const target = await readEndpoint("delivery", ROUTE);

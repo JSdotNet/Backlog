@@ -12,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The route a scheduled run's hook posts to (local ADR 0051 §1): <c>200</c> with the
+/// The route a scheduled run's hook posts to (local ADR 0094 §11): <c>200</c> with the
 /// schedule's state, <c>400</c> for a body that is not a report, <c>413</c> for one too
 /// large, <c>503</c> when the register cannot be written, and <c>404</c> recording nothing
 /// while <c>sessions</c> is off.

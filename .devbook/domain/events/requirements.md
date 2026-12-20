@@ -196,7 +196,7 @@ The system SHALL add the event an assistant's `add_knowledge_event` call describ
 
 ```meta
 type: requirement
-related: [.devbook/domain/events/context.md#events-area, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md]
+related: [.devbook/domain/events/context.md#events-area, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
 tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.Tool_withdrawn, integration:dotnet:Backlog.HostComposition.UnitTests.McpEndpointGateTests.A_call_to_the_withdrawn_tool, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BacklogMcpToolsTests.The_events_tool_follows_the_events_switch_and_nothing_else]
 ```
 

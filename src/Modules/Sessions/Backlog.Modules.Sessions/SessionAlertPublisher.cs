@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// Raises the schedule and loop alerts of local ADR 0051 §5 in the notification centre and
+/// Raises the schedule and loop alerts of local ADR 0094 §14 in the notification centre and
 /// closes them when their cause clears. Every <see cref="Interval"/> it reads the schedules and
 /// the loop sessions as <see cref="SessionAlerts"/> reads them, then:
 /// <list type="bullet">
@@ -23,7 +23,7 @@ namespace Backlog.Modules.Sessions;
 /// </list>
 /// What is open is read back from the centre on every sweep, so a restart raises nothing twice.
 /// <para>
-/// Nothing is raised while <paramref name="enabled"/> is false (local ADR 0051 §6), and the open alerts close.
+/// Nothing is raised while <paramref name="enabled"/> is false (local ADR 0094 §14), and the open alerts close.
 /// An overlapping sweep is skipped and a failing one logged. The reading goes back to
 /// <see cref="SessionAlerts.Horizon"/>; the runs seen archived are kept in memory.
 /// </para>

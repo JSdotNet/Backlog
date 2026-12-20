@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The question relay (local ADR 0041): routing by presence, publishing one Question per
+/// The question relay (local ADR 0094 §8): routing by presence, publishing one Question per
 /// question, escalation once the notify delay passes, every answer accepted in Backlog a
 /// delivery through the Sessions answer handler, every close reason, and the withdrawal of a
 /// delivery not yet sent.

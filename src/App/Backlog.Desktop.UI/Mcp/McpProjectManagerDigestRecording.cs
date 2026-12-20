@@ -9,7 +9,7 @@ using ModelContextProtocol.Protocol;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// Records in the project managers' digest (local ADR 0080 §2 step 9, §3) what a project
+/// Records in the project managers' digest (local ADR 0094 §16 step 10, §17) what a project
 /// manager's grant did through a call that carries it: each question it answered through
 /// <c>answer_question</c>, with the <c>settledBy</c> line it gave, and each gate it decided,
 /// delegated, through <c>decide_gate</c>. The rest of its tick — steers, verdicts, gates passed to

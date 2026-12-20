@@ -11,7 +11,7 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 
 /// <summary><c>clear_notifications</c>: the person's request, through an agent, to settle the open
 /// notifications this owner holds older than a cutoff, through the app's own settle paths.
-/// <c>work:admin</c>, so Windows Hello asks every call (local ADR 0058 §4, §6).</summary>
+/// <c>work:admin</c>, so Windows Hello asks every call (local ADR 0093 §11 and §17).</summary>
 /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-the-person-clears-older-notifications-through-an-agent
 /// Rule: .devbook/domain/notifications/requirements.md#requirement-clearing-closes-a-question-only-when-asked-and-nobody-waits-on-it</remarks>
 /// <param name="notifications">The Notifications port a question is closed through.</param>

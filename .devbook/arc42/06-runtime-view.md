@@ -403,7 +403,7 @@ related: [".devbook/arc42/05-building-block-view.md#ide-extensions", ".devbook/d
 ```
 
 > Not built. No `/inbox/items` route exists; agent sessions reach the desktop through
-> its MCP server (local ADR 0012). The diagram is the intended flow.
+> its MCP server (local ADR 0093 §1). The diagram is the intended flow.
 
 A GitHub Copilot App session can capture a backlog follow-up or knowledge note from
 local session metadata (`session_id`, `worktree_path`, `branch`). It goes through the
@@ -630,7 +630,7 @@ sequenceDiagram
 ## Main Window Close, Hide and Quit
 
 ```meta
-related: [".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md#5-each-window-has-its-own-view-state-closing-the-main-window-hides-it-to-the-tray", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md#1-the-server-lives-in-the-desktop-process-over-streamable-http-on-loopback", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
+related: [".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md#5-each-window-has-its-own-view-state-closing-the-main-window-hides-it-to-the-tray", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 ```
 
 Closing the desktop app's main window hides it to a notification-area icon, so the process

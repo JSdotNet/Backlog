@@ -47,7 +47,7 @@ public static partial class MauiProgram
 #if DEBUG
         // A release build exposes no CDP port: a script driving the window through it could
         // otherwise answer an in-window Windows Hello check from the five minutes one
-        // confirmation holds (local ADR 0058 §6).
+        // confirmation holds (local ADR 0093 §17).
         ConfigureWebView2RemoteDebugging();
 #endif
 
@@ -113,7 +113,7 @@ public static partial class MauiProgram
             // Windows one; the credential belongs to this machine and not to the
             // workspace.
             DeviceCredentialStore = _ => new DpapiDeviceCredentialStore(Path.Combine(appData, "device-credential.json")),
-            // The device key (local ADR 0058 §2): non-exportable CNG, TPM first, with the
+            // The device key (local ADR 0093 §16): non-exportable CNG, TPM first, with the
             // software provider as the fallback the Devices page warns about.
             DeviceKeyStore = sp => new CngDeviceKeyStore(log: sp.GetService<ILogger<CngDeviceKeyStore>>()),
             // Plaintext because neither value is a secret.
@@ -124,7 +124,7 @@ public static partial class MauiProgram
             // The MCP audit log, per installation and never in the workspace root.
             McpAuditLogPath = Path.Combine(appData, "mcp-audit.db"),
             // The MCP grants, copied into every agent checkpoint (local ADR 0086 §12): an
-            // agent holding agents:grant writes them. This head's alone (ADR 0058 §9).
+            // agent holding agents:grant writes them. This head's alone (ADR 0093 §20).
             CheckpointedHeadFiles = new[] { Path.Combine(appData, FileMcpGrantStore.FileName) },
             // The URL on the Settings page, per machine and never in the workspace.
             SyncServiceSettingsPath = Path.Combine(appData, "sync-service.json"),
@@ -163,7 +163,7 @@ public static partial class MauiProgram
             // The desktop head's tools adapter runs the CLIs, and reads this head's
             // MCP endpoint - registered below - to describe the Backlog server's row.
             // Its backlog row installs the question hooks naming this build's own script,
-            // the one written below under this build's app data folder (local ADR 0041).
+            // the one written below under this build's app data folder (local ADR 0094 §10).
             DevToolService = sp => new DevToolService(
                 sp.GetRequiredService<ITaskStore>(),
                 sp.GetRequiredService<IMcpEndpointSource>(),
@@ -200,7 +200,7 @@ public static partial class MauiProgram
         // rest of the window's state, and its Copilot offers start the CLI through
         // the launcher handed in there.
 
-        // The loopback MCP listener local ADR 0012 decided. TryAdd rather than
+        // The loopback MCP listener local ADR 0093 §1 decided. TryAdd rather than
         // Add, the way AddTaskSyncClient registers its own worker: this head
         // composes it once and a second registration would be a second listener
         // fighting the first for one port. It takes the provider itself, because
@@ -211,29 +211,29 @@ public static partial class MauiProgram
         // (local ADR 0043 §7): one set for the app's life, so a token minted by an
         // MCP tool is the one the listener redeems.
         builder.Services.TryAddSingleton<WindowLinkTokens>();
-        // The MCP grants and the broker that mints their tokens (local ADR 0058 §3). This
-        // head's alone: the web harness composes no store and no broker (§9), so its /mcp
+        // The MCP grants and the broker that mints their tokens (local ADR 0093 §10). This
+        // head's alone: the web harness composes no store and no broker (§20), so its /mcp
         // has no grant path. mcp-grants.json sits in the head's app-data folder, Backlog.Debug
         // for a debug head. One McpGrantTokens for the app's life, because it holds the
         // signing key in memory: the broker mints with it and the listener validates with
         // it, and a second instance would refuse every token the first one signed.
         builder.Services.TryAddSingleton<IMcpGrantStore>(_ => new FileMcpGrantStore(Path.Combine(appData, FileMcpGrantStore.FileName)));
-        // The agents' requests for access beside them (local ADR 0058 §5): a registration's grant
+        // The agents' requests for access beside them (local ADR 0093 §12): a registration's grant
         // is pending, and mints nothing, while its request is open.
         builder.Services.TryAddSingleton<IMcpAccessRequestStore>(_ => new FileMcpAccessRequestStore(Path.Combine(appData, FileMcpAccessRequestStore.FileName)));
         builder.Services.TryAddSingleton(sp => new McpGrantTokens(
             sp.GetRequiredService<IMcpGrantStore>(),
             TimeProvider.System,
             sp.GetRequiredService<IMcpAccessRequestStore>()));
-        // Allow asks for Windows Hello (§6), and the desk that holds a request to its limits
+        // Allow asks for Windows Hello (§17), and the desk that holds a request to its limits
         // opens the request window over these windows and raises its notification (ADR 0039).
         // One confirmation holds five minutes for minting a pairing code and revoking a device.
-        // Allow, agents:grant and widening the Unauthenticated row (§5), an agent's work:admin
+        // Allow, agents:grant and widening the Unauthenticated row (§17), an agent's work:admin
         // call and a Refuse replayed at the next start ask every time (VerifyEveryTimeAsync).
         builder.Services.TryAddSingleton<IUserConsent>(sp => new RememberedUserConsent(
             new WindowsHelloUserConsent(sp.GetRequiredService<ShellWindows>()),
             TimeProvider.System));
-        // Minting a pairing code, revoking a device and refusing one ask for the same Hello (§6). Only this
+        // Minting a pairing code, revoking a device and refusing one ask for the same Hello (§17). Only this
         // head composes it: the harness and the phone keep no step-up, so their pairing client
         // asks nothing.
         builder.Services.TryAddSingleton(sp => new DeviceStepUp(sp.GetRequiredService<IUserConsent>()));
@@ -249,7 +249,7 @@ public static partial class MauiProgram
             sp.GetService<IMcpAuditLog>()));
         builder.Services.TryAddSingleton<IAgentAccessRequests>(sp => sp.GetRequiredService<McpAccessDesk>());
         // The agents:grant tools answer through the same desk, under the same lock, so a granter
-        // agent and the person never both answer one request (§5).
+        // agent and the person never both answer one request (§12).
         builder.Services.TryAddSingleton<IAgentGrants>(sp => sp.GetRequiredService<McpAccessDesk>());
         builder.Services.TryAddSingleton(sp => new McpTokenBroker(
             sp.GetRequiredService<McpGrantTokens>(),
@@ -267,7 +267,7 @@ public static partial class MauiProgram
         builder.Services.TryAddSingleton<IShellWindows>(sp => sp.GetRequiredService<ShellWindows>());
         // What open_window opens and links to (local ADR 0043 §7): these windows, and a
         // tokenized link to the listener's page at the port it is listening on now, each
-        // minted link logged without its token (local ADR 0058 §4).
+        // minted link logged without its token (local ADR 0093 §11).
         builder.Services.TryAddSingleton<ISurfaceWindowHost>(sp => new DesktopSurfaceWindowHost(
             sp.GetRequiredService<IShellWindows>(),
             sp.GetRequiredService<WindowLinkTokens>(),
@@ -288,13 +288,13 @@ public static partial class MauiProgram
         // plan entry), and the channel a press in one opens the shell's centre through.
         builder.Services.TryAddSingleton<Backlog.Modules.Notifications.UI.NotificationCentreRequests>();
         builder.Services.TryAddSingleton<WindowsAppNotifications>();
-        // Whether the person is at this keyboard (local ADR 0041): idle time and the screen
+        // Whether the person is at this keyboard (local ADR 0094 §8): idle time and the screen
         // lock from Windows, the last prompt per session from the hook telemetry route, and
         // "away after" read from the workspace settings on every question. This head's
         // own, because only it can read Windows input; presence never leaves the desktop.
         builder.Services.TryAddSingleton<IInputActivity, WindowsInputActivity>();
-        // This machine's CPU and free memory for a loop's capacity reading (local ADR 0051
-        // §4). This head's own, as the input is; on every other head both read unavailable.
+        // This machine's CPU and free memory for a loop's capacity reading (local ADR 0094
+        // §13). This head's own, as the input is; on every other head both read unavailable.
         builder.Services.TryAddSingleton<IMachineLoad, WindowsMachineLoad>();
         builder.Services.TryAddSingleton<IPresence>(sp =>
         {
@@ -313,7 +313,7 @@ public static partial class MauiProgram
             sp.GetRequiredService<WorkspaceSettingsStore>(),
             sp.GetRequiredService<McpServerWorker>));
         // And where the same listener receives Claude Code's telemetry (local ADR
-        // 0024), for the Settings page that says what to paste into Claude Code.
+        // 0093 §8), for the Settings page that says what to paste into Claude Code.
         builder.Services.TryAddSingleton<IClaudeCodeTelemetryEndpoint>(sp =>
             new DesktopClaudeCodeTelemetryEndpoint(
                 sp.GetRequiredService<IMcpEndpointSource>(),
@@ -382,7 +382,7 @@ public static partial class MauiProgram
         // And devbook subject state's loop, the annotations' sibling, on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
-        // And factory configuration replication's loop (local ADR 0081 §1), on the same terms.
+        // And factory configuration replication's loop (local ADR 0094 §22), on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker>();
 
         // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
@@ -415,7 +415,7 @@ public static partial class MauiProgram
         // repository or product syncs on its own interval only while this exists.
         _ = app.Services.GetRequiredService<LinkedTaskSyncWorker>();
 
-        // And the session queue's completion sweep (local ADR 0038 §3), on the same
+        // And the session queue's completion sweep (local ADR 0094 §3), on the same
         // terms: it closes a request whose entry or plan the person finished, at start
         // and after every task write.
         _ = app.Services.GetRequiredService<SessionRequestCompletion>();
@@ -430,11 +430,11 @@ public static partial class MauiProgram
         // in as notifications; a singleton nobody resolves asks nothing.
         _ = app.Services.GetRequiredService<Backlog.Modules.Work.Adapters.SpecManager.Questions.SpecManagerQuestionSource>();
 
-        // And the question relay's escalation timer (local ADR 0041): it publishes a waiting
+        // And the question relay's escalation timer (local ADR 0094 §8): it publishes a waiting
         // question still open in its session once the notify delay passes.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscalation>();
 
-        // And the schedule and loop alerts' sweep (local ADR 0051 §5): it raises an alert when a
+        // And the schedule and loop alerts' sweep (local ADR 0094 §14): it raises an alert when a
         // schedule or a loop session needs the person and closes it once the cause clears.
         app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>().Start();
 
@@ -442,13 +442,13 @@ public static partial class MauiProgram
         // pull request merged or closed, or its sessions are all archived, while the app runs.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
-        // And the ship flow's watch (local ADR 0081 §6): behind the factory flag, a run at Dark
+        // And the ship flow's watch (local ADR 0094 §2): behind the factory flag, a run at Dark
         // that opened its pull request has its failing checks, stale branch and trusted review
         // comments queued as ship session requests, within its limits.
         _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
 
         // And the parked-run watch: a run parked on a fact gate is resumed by a queued session
-        // request once its fact clears (local ADR 0081 §6), while the app runs.
+        // request once its fact clears (local ADR 0094 §2), while the app runs.
         _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
 
         // And the Windows notifications, before the notifications startup pass below: listening
@@ -486,7 +486,7 @@ public static partial class MauiProgram
         // Start only queues the pipe onto the thread pool.
         app.Services.GetRequiredService<McpTokenBroker>().Start();
 
-        // And the question relay's hook script (local ADR 0041), written to <app data>\hooks
+        // And the question relay's hook script (local ADR 0094 §10), written to <app data>\hooks
         // on every start so the installed hook is always this app's own. On the thread pool,
         // never ahead of the first window; a failure is logged and the app carries on.
         var hookLog = app.Services.GetService<ILoggerFactory>()?.CreateLogger(typeof(AskBacklogHook));
@@ -504,7 +504,7 @@ public static partial class MauiProgram
             }
 
             // And the headers helper beside it, then the shared token's retirement (local ADR
-            // 0058, Phase 1): on the first start after the upgrade, three grants in its place and
+            // 0093 §10): on the first start after the upgrade, three grants in its place and
             // Claude Code's own files rewritten to run the helper for them. Once the grants are
             // recorded and nothing names a retired token, this does nothing.
             try

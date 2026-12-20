@@ -39,7 +39,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
             taskStore = container "Local Task Store" "Canonical desktop store for tasks, inbox and roadmap; a task's content is markdown text inside the database." "SQLite (backlog.db)" "Database"
 
-            herdrPlugin = container "herdr Plugin" "plugins/backlog-herdr: the Backlog window's mods, layout and Claude launcher that herdr loads, and the dispatcher, project manager and plan skills its sessions run (local ADR 0080)." "JavaScript (herdr mods), PowerShell, Claude Code skills" {
+            herdrPlugin = container "herdr Plugin" "plugins/backlog-herdr: the Backlog window's mods, layout and Claude launcher that herdr loads, and the dispatcher, project manager and plan skills its sessions run (local ADR 0094 §15 and §16)." "JavaScript (herdr mods), PowerShell, Claude Code skills" {
                 topBar = component "Top Bar" "backlog-topbar: Claude's weekly limit, today's token budget, the bell that polls the open questions, raises them as herdr notifications and opens the Notifications page, and Stop all agents." "herdr mod"
                 needsYou = component "Needs You" "backlog-notify: every question Backlog holds open for the person, listed in the menu's bell mode in one group per project, filtered by project and by approval or question, and answered on the Notifications page in the Session area, which pages through that list and points the tool panes at its session or run." "herdr mod"
                 menu = component "Menu" "One menu in three modes, in the order Work, Reviews and bell, back in Work on every herdr start. Work is backlog-shaping, backlog-agents and backlog-projects: the shaping sessions, the long-running agents, and each repository's project manager and sessions with its plans' progress. Reviews lists the Reviews component's pull requests, the bell Needs You's questions." "herdr mods"
@@ -50,8 +50,8 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
                 usage = component "Agent Usage" "backlog-usage: token use, cost and pace against Claude's limits, per project." "herdr mod"
                 layout = component "Layout and Settings" "backlog-area, layouts/backlog.json and mods.lock.json: the window's areas and headers, the Backlog settings dialog, and the pinned mods install-mods.mjs copies into herdr." "herdr mod, JSON, Node.js"
                 launcher = component "Claude Launcher" "start-claude.ps1: starts Claude Code under a new session id, announces its resume command, refuses bypassPermissions, and marks an unattended session and a review session for the plugin's two Claude Code hooks: one makes any other session's pull request wait for the person, the other holds a review session read-only." "PowerShell"
-                orchestrator = component "Orchestrator" "The herdr dispatcher: turns each queued session request into a tab in its own worktree and delivers accepted answers, inside Backlog's limits (local ADRs 0038, 0041, 0080)." "Claude Code skill, Node.js"
-                projectManager = component "Project Manager" "One per repository: queues its next ready entry and answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10 (local ADR 0080 §2)." "Claude Code skill, Node.js"
+                orchestrator = component "Orchestrator" "The herdr dispatcher: turns each queued session request into a tab in its own worktree and delivers accepted answers, inside Backlog's limits (local ADR 0094 §4, §9 and §15)." "Claude Code skill, Node.js"
+                projectManager = component "Project Manager" "One per repository: queues its next ready entry and answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10 (local ADR 0094 §16)." "Claude Code skill, Node.js"
                 executePlan = component "Execute Plan" "Runs a plan's prompt entries as child sessions of the plan's tab, one worktree each." "Claude Code skill, Node.js"
             }
         }
@@ -69,7 +69,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library" "Supporting"
             sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library" "Supporting"
             repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library" "Supporting"
-            factory = component "Factory" "Each repository's committed factory configuration, read and checked and edited through pull requests, its autonomy record, and the delivery sequencer's answers, gates, ship flow and merge queue (local ADR 0081)." "Class Library, Razor Class Library"
+            factory = component "Factory" "Each repository's committed factory configuration, read and checked and edited through pull requests, its autonomy record, and the delivery sequencer's answers, gates, ship flow and merge queue (local ADR 0094 §22 to §27)." "Class Library, Razor Class Library"
             mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0085 §2)." "ASP.NET Core, Kestrel"
             components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
             workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"
@@ -363,7 +363,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.work -> backlog.desktop.notifications "OHS + Published Language: INotifications, close by subject"
         backlog.desktop.capture -> backlog.desktop.events "OHS + Published Language: event facts on the capture, through the Inbox; watched pages stay Capture's targets"
         backlog.desktop.factory -> backlog.desktop.work "Customer/Supplier: moves a run's entry along its lifecycle, and reads the fact gates' dependencies, impediments and goals, through Work.Abstractions"
-        backlog.desktop.factory -> backlog.desktop.sessions "Customer/Supplier: a run's record and Personal Validation answer; queues the resume and ship session requests (local ADR 0081 §6, amends local ADR 0038)"
+        backlog.desktop.factory -> backlog.desktop.sessions "Customer/Supplier: a run's record and Personal Validation answer; queues the resume and ship session requests (local ADR 0094 §2)"
         backlog.desktop.factory -> backlog.desktop.repositories "Customer/Supplier: registry lookup, open pull-request count, ship pull-request facts, merge-queue merges and reverts (local ADR 0042)"
         backlog.desktop.factory -> backlog.desktop.notifications "OHS + Published Language: INotifications, for gate, ship-stop and merge-queue notices"
         backlog.desktop.sync -> backlog.desktop.factory "OHS + Published Language: autonomy record replica"

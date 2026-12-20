@@ -24,7 +24,7 @@ public enum StandInOutcome
 public sealed record StandInVerdict(StandInOutcome Outcome, string Reason, string? Provider = null, string? Model = null);
 
 /// <summary>
-/// Who answers Personal Validation at Factory and Dark (local ADR 0081 §5; devbook's engine
+/// Who answers Personal Validation at Factory and Dark (local ADR 0094 §26; devbook's engine
 /// contract, <b>Autonomy</b>): a reviewer on another provider plus every merge check, unless a
 /// switch sends the change to the person. Pure: the facts are its caller's to read.
 /// </summary>
@@ -36,7 +36,7 @@ public static class StandIn
         [".devbook/config.json", ".github/workflows/**", "LICENSE", "LICENSE.*", "infra/**", "**/*.bicep"];
 
     /// <summary>The devbook, decision records included: a change touching it is the person's to
-    /// approve (local ADR 0080 §3).</summary>
+    /// approve (local ADR 0094 §17).</summary>
     public const string DecisionRecords = ".devbook/**";
 
     /// <summary>The switches first — a devbook change, a protected path, or unreadable changes while

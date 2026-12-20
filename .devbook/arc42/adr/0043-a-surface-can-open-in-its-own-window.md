@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md#1-the-server-lives-in-the-desktop-process-over-streamable-http-on-loopback", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md#deviations-and-gaps", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md#deviations-and-gaps", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 Each module puts its screen in the desktop shell by registering a **`ShellSurface`** from
@@ -35,9 +35,8 @@ repository owner decided it, and it is built in the same pull request.
 A **local** decision, numbered in the local sequence. Every bare ADR number below means
 the local one. It keeps ADR 0022's rule of one main view per window and replaces ADR
 0022's rule that the shell lists every surface itself (§1). It adds routes and a tool to
-the listener ADR 0012 built, the way ADR 0024 and ADR 0038 did, and changes none of ADR
-0012's decisions but one: its tool is the one group behind no feature flag, an exception
-ADR 0012 §7 records.
+the listener of ADR 0093 §1 and changes none of that record's decisions but one: its tool
+is behind no feature flag, an exception ADR 0093 §7 records.
 
 ## Context
 
@@ -65,7 +64,7 @@ shell needs no edit for a new page.
 `WindowStateLifetime` as `Singleton`, so two windows would share one view state. The web
 harness already registers it as `Scoped`, one per circuit.
 
-**The desktop app already serves loopback HTTP.** ADR 0012's listener serves `/mcp` on
+**The desktop app already serves loopback HTTP.** ADR 0093 §1's listener serves `/mcp` on
 `127.0.0.1`. Claude Desktop's browser pane can load a page from it, and the management
 bots need a way to hand the person a link that opens a surface.
 
@@ -247,7 +246,7 @@ registered:
 **The web harness opens the route in a new browser tab.**
 
 **The installed desktop app serves `/window/{surfaceId}` as an interactive web page** on
-its existing loopback MCP listener (ADR 0012 §1), for Claude Desktop's browser pane. A
+its existing loopback MCP listener (ADR 0093 §1), for Claude Desktop's browser pane. A
 web link carries a single-use token, minted by the MCP tool and valid for 10 minutes. The
 first load exchanges it for a cookie scoped to that loopback origin.
 
@@ -265,7 +264,7 @@ only in a live session.
 **No feature flag.** Pop-out, the routes and the MCP tool are always available. A
 surface's own feature flag still hides it everywhere the catalog is read (§1).
 
-**Amended 2026-11-11 by local ADR 0058 §4.** `open_window` and the link tokens it mints
+**Amended 2026-11-11 by local ADR 0093 §11.** `open_window` and the link tokens it mints
 need the `ui:open` scope, so only a grant holding it can open a window or mint a web
 link. The cookie a link buys expires after 8 idle hours
 rather than living as long as the app runs: each request it admits slides it, and a
@@ -300,7 +299,7 @@ Negative:
   to.
 - **The loopback listener serves interactive pages.** It grows from an MCP endpoint into
   a Blazor Server host for the browser pane, guarded by a token and a cookie besides
-  ADR 0012's `Origin` check.
+  ADR 0093 §1's `Origin` check.
 - **Places that assume one window must change**: the single notification-centre
   listener, and the `FirstOrDefault()` window lookups behind app notifications and the
   Brain folder picker.
@@ -367,7 +366,7 @@ Neutral:
 | --- | --- | --- |
 | 2026-12-03 | §4: the pop-out trigger and the slim header's contents moved to the shell header's design chapter. | A record keeps the architecture only; the window's layout is the shell header's, and no bounded context owns the shell. |
 | 2026-11-11 | Amended §4: **Keep on top** and **Remember this window** move from the slim header into the popped-out window's native title bar, beside the caption buttons, and no surface draws a close of its own in a window. | The repository owner wants the toggles beside the system buttons and no second ✕ under the OS one. |
-| 2026-11-11 | Amended §7 by local ADR 0058: `open_window` and its link tokens need the `ui:open` scope, the link cookie expires after 8 idle hours, and every minted link is logged. | Any holder of the shared MCP token could mint a link to full UI access for as long as the app ran. |
+| 2026-11-11 | Amended §7 by local ADR 0093 §11: `open_window` and its link tokens need the `ui:open` scope, the link cookie expires after 8 idle hours, and every minted link is logged. | Any holder of the shared MCP token could mint a link to full UI access for as long as the app ran. |
 | 2026-11-10 | Amended §5: closing the main window hides it to the tray and keeps the process and the MCP listener running; the tray's **Quit** quits, and two per-machine switches choose keep-alive and start at sign-in. | Closing the window stopped the MCP listener, so every session lost the `backlog` tools until Backlog was opened again. |
 | 2026-11-04 | Amended §5: a person can remember a popped-out window, which reopens on the next start at its own bounds; closing it forgets it. | The repository owner wants chosen windows back after a restart without the app guessing a whole layout. |
 | 2026-11-04 | §4 and §5 gain a **Keep on top** toggle, remembered per surface, kept apart from **Remember this window**. | A Tasks window docked on a side monitor was covered by other windows, and two toggles on one glyph would read as one control. |

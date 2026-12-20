@@ -145,7 +145,7 @@ it: the policy reads the date and files the task.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
 
 - `EventTools`: `add_knowledge_event`, behind the [`events`](#events-area) flag. Only the
   title is required; a call may also name the series, the start and end in ISO 8601, online

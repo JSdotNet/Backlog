@@ -18,7 +18,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <param name="windows">The head's OS windows; the listener's own are a browser's.</param>
 /// <param name="tokens">The link tokens the listener redeems.</param>
 /// <param name="listenerPort">The listener's port now, or null while it is not listening.</param>
-/// <param name="log">Where every minted link is recorded (local ADR 0058 §4); none records nothing.</param>
+/// <param name="log">Where every minted link is recorded (local ADR 0093 §11); none records nothing.</param>
 public sealed partial class DesktopSurfaceWindowHost(
     IShellWindows windows,
     WindowLinkTokens tokens,

@@ -32,7 +32,7 @@ public sealed record ScheduleReadingResult(
     DateTimeOffset? NextRunAt);
 
 /// <summary>
-/// The states of local ADR 0051 §2, read from the register, the session records and the
+/// The states of local ADR 0094 §11, read from the register, the session records and the
 /// clock. Never stored, as the Liveness Assessment's are not.
 /// <para>
 /// A run is tried in this order: Handled, Failed, Held, Needs you, Review ready, No

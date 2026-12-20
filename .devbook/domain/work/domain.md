@@ -647,10 +647,12 @@ Where or with what a task can be done, in GTD's sense: at the computer, on the
 phone, out on errands. A context is a tag whose name starts with `@`, written
 `#@pc` or `#@calls` in the body, on the title or as a metadata-line tag token. It
 is stored as the tag `@pc`, as a person tag on the title is, so an `@carol` on
-the title reads as a context too. It is a convention on tags, not a field, and a
-person who uses no contexts sees nothing of it. It is not an [Area](#area),
-which files the task, nor the bare `@` token of the metadata line. Decided in
-local ADR 0054. The [Next actions slice](features.task.md#next-actions) groups by it.
+the title reads as a context too.
+
+It is a convention on tags, not a field, and a person who uses no contexts sees
+nothing of it. It is not an [Area](#area), which files the task, nor the bare `@`
+token of the metadata line. Decided in local ADR 0054. The
+[Next actions slice](features.task.md#next-actions) groups by it.
 
 ### Due Date
 

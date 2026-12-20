@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// <see cref="ConfigurationLength"/> encoded bytes each. The autonomy record shares them, as
 /// exactly one version, never a revert.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public static class FactoryConfigurationRecordLimits
 {
     /// <summary>The record kind of the lanes. Still a kind this rule reads, so a desktop that

@@ -80,7 +80,7 @@ public sealed class McpToolCatalog
     /// <summary>
     /// The tools served under no scope that a requester may call: <c>request_access</c>
     /// alone, because an agent that lacks a scope is the one that must ask for it (local ADR
-    /// 0058 §5). Named beside the scopes, so a tool reaches no caller by being forgotten: one
+    /// 0093 §12). Named beside the scopes, so a tool reaches no caller by being forgotten: one
     /// in neither still meets the fallback-deny.
     /// </summary>
     public IReadOnlySet<string> RequesterTools { get; }

@@ -658,7 +658,7 @@ How far along a session is, as far as the evidence goes:
 [An open Waiting Question makes a live session
 Waiting](domain.session-log.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting).
 Local
-[ADR 0041](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md)
+[ADR 0094 §8](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#8-a-question-is-registered-through-ask-and-presence-decides-when-backlog-publishes-it)
 made the state derivable: the question relay registers every question a session asks.
 
 Starting and failed are left out: neither

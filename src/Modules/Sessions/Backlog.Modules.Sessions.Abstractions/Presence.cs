@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// Whether the person is at this desktop's keyboard, read at the moment somebody asks
-/// (<c>.devbook/domain/sessions/domain.md#presence</c>, local ADR 0041).
+/// (<c>.devbook/domain/sessions/domain.md#presence</c>, local ADR 0094 §8).
 /// <para>
 /// Read on the desktop only. Nothing here is synced, published or served as an MCP tool:
 /// the question relay reads it in process when a session asks, and a phone never sees it.
@@ -48,7 +48,7 @@ public interface IInputActivity
 /// </summary>
 public sealed record PresenceSettings(TimeSpan AwayAfter, TimeSpan NotifyAfter)
 {
-    /// <summary>The defaults ADR 0041 settles: away after 10 minutes, notify after 15
+    /// <summary>The defaults ADR 0094 §8 settles: away after 10 minutes, notify after 15
     /// minutes.</summary>
     public static PresenceSettings Default { get; } =
         new(TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(15));

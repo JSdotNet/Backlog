@@ -352,7 +352,7 @@ public static partial class DesktopCompositionRegistration
         // Devbook subject state's progress sits beside the annotation progress, in its
         // own file: the folder is the per-installation one, the feed is separate.
         services.AddDevbookSubjectSyncStore(options.AnnotationSyncFolder);
-        // And each repository's factory configuration feed's (local ADR 0081 §1), in its own file.
+        // And each repository's factory configuration feed's (local ADR 0094 §22), in its own file.
         services.AddFactoryConfigurationSyncStore(options.AnnotationSyncFolder);
         // And the knowledge event feed's (local ADR 0050 §2), beside them in its own file.
         services.AddKnowledgeEventSyncStore(options.AnnotationSyncFolder);
@@ -361,7 +361,7 @@ public static partial class DesktopCompositionRegistration
         // repository and the schedule off the workspace settings and uploads through
         // the same GitHub client the feedback dialog commits screenshots with.
         services.AddSingleton<IBackupStateStore>(_ => new FileBackupStateStore(options.BackupStatePath));
-        // The MCP audit log (local ADR 0058, Phase 0), per installation like the backup
+        // The MCP audit log (local ADR 0093 §14), per installation like the backup
         // state: one record per tool call, written by the call filter both hosts install.
         services.AddSingleton<IMcpAuditLog>(_ => new SqliteMcpAuditLog(options.McpAuditLogPath));
         services.AddSingleton<BackupWorker>();
@@ -395,7 +395,7 @@ public static partial class DesktopCompositionRegistration
         // IEventReplication (local ADR 0085 §11). Asked by the knowledge event exchange too.
         services.AddEventsSync();
         // Where the owner signs in to register this desktop as a first device or to
-        // recover (local ADR 0058 §1): the person's own browser, back to a loopback.
+        // recover (local ADR 0093 §15): the person's own browser, back to a loopback.
         // A phone composes none and pairs by code.
         services.AddSingleton<ISystemBrowser, ShellSystemBrowser>();
         // The version compared with the sync service's: the one the update window
@@ -475,7 +475,7 @@ public static partial class DesktopCompositionRegistration
         services.AddNotificationsSurface();
         services.AddToolsSurface();
         services.AddAtlasSurface();
-        // The agent request window (local ADR 0058 §5), opened on a request and never offered
+        // The agent request window (local ADR 0093 §12), opened on a request and never offered
         // in the header. Its desk is the desktop head's; a host without one says so in it.
         global::Backlog.Desktop.UI.Mcp.AgentRequestSurfaceRegistration.AddAgentRequestSurface(services);
         // What those takeovers read from the window they are shown in — its scope,
@@ -498,7 +498,7 @@ public static partial class DesktopCompositionRegistration
         // and Show events — in the same per-device file, under the names they always had.
         services.AddSingleton<ICalendarViewPreferences>(sp =>
             new ShellCalendarViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
-        // The Factory tab's settings panel, collapsed or not (local ADR 0081 §2), in the same
+        // The Factory tab's settings panel, collapsed or not (local ADR 0094 §23), in the same
         // per-device file.
         services.AddSingleton<IFactoryViewPreferences>(sp =>
             new ShellFactoryViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
@@ -559,7 +559,7 @@ public static partial class DesktopCompositionRegistration
         // it only because it is registered here, and holds no copy of its own.
         services.AddInboxSettings();
         // The Claude Code page: where this app receives Claude Code's telemetry and
-        // the settings block that sends it there (local ADR 0024).
+        // the settings block that sends it there (local ADR 0093 §8).
         services.AddSessionsSettings();
         // The Connectors page: connect a repository or a product and set how it
         // syncs. Drawn from the connectors' descriptors, so it needs no change when
@@ -574,18 +574,18 @@ public static partial class DesktopCompositionRegistration
         // The Notifications page: send a test alert or question and follow it. Offered
         // behind the notifications switch.
         services.AddNotificationsSettings();
-        // Its question relay timings (local ADR 0041), kept in the workspace settings file
+        // Its question relay timings (local ADR 0094 §8), kept in the workspace settings file
         // beside the rest of this desktop's settings.
         services.AddSingleton<INotificationTimingSettings>(sp =>
             new WorkspaceNotificationTimingSettings(sp.GetRequiredService<WorkspacePresenceSettings>()));
         // The last prompt per Claude session, which the hook telemetry route feeds and the
-        // head's presence reads (local ADR 0041). Read on this desktop only.
+        // head's presence reads (local ADR 0094 §8). Read on this desktop only.
         services.AddSingleton(_ => new SessionPrompts());
-        // When a dispatcher last waited on the session-request route (local ADR 0038 §4),
+        // When a dispatcher last waited on the session-request route (local ADR 0094 §4),
         // which the route records and the Tasks pane's session queue reads. In memory and
         // on this desktop only, like the prompts above: a restart forgets it.
         services.AddSingleton(sp => new DispatcherContact(sp.GetService<TimeProvider>()));
-        // The question relay (local ADR 0041): the waiting questions in backlog.db, the
+        // The question relay (local ADR 0094 §8): the waiting questions in backlog.db, the
         // route from the head's presence — none reads as at the keyboard — and "notify
         // after" read from the workspace settings on every question. Its escalation timer
         // is resolved by the head at startup, like SpecManagerQuestionSource.
@@ -604,23 +604,23 @@ public static partial class DesktopCompositionRegistration
                 // questions, which must not happen in the middle of this publish.
                 () => sp.GetKeyedService<IAgentSessionSource>(SessionsAdapterRegistration.LocalSourceKey),
                 // Only an answer from a device paired now becomes a delivery for the Manager; one
-                // from a revoked or unknown device is dropped and audited (ADR 0058, Phase 2).
+                // from a revoked or unknown device is dropped and audited (ADR 0093 §16).
                 sp.GetService<IPairedDevices>,
                 sp.GetService<IMcpAuditLog>,
                 // While a project manager is checked in for the session's repository, its
-                // question goes to it first and is held for one of its ticks (local ADR 0080 §3).
+                // question goes to it first and is held for one of its ticks (local ADR 0094 §17).
                 sp.GetService<IProjectManagerPresence>);
         });
         // The same relay as the port the MCP ask, get_answer and close tools reach it through.
         services.AddSingleton<IQuestionRelay>(sp => sp.GetRequiredService<QuestionRelay>());
         // And as the questions it holds for a project manager, which list_needs_you and
-        // answer_question reach for a project manager's grant (local ADR 0080 §3).
+        // answer_question reach for a project manager's grant (local ADR 0094 §17).
         services.AddSingleton<IHeldQuestions>(sp => sp.GetRequiredService<QuestionRelay>());
         services.AddSingleton(sp => new QuestionRelayEscalation(
             sp.GetRequiredService<QuestionRelay>(),
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<QuestionRelayEscalation>>()));
-        // The schedule and loop alerts (local ADR 0051 §5): raised in the notification centre,
+        // The schedule and loop alerts (local ADR 0094 §14): raised in the notification centre,
         // and so on Windows, when a schedule or a loop session needs the person, and closed when
         // the cause clears. Behind the sessions flag; its timer is started by the head at startup,
         // like the relay's escalation.
@@ -700,7 +700,7 @@ public static partial class DesktopCompositionRegistration
         // And devbook subject state, the annotations' sibling: the states the panels and
         // the MCP tools set travel to this person's other desktops on the same switch.
         services.AddDevbookSubjectSyncClient(SyncServiceAddress);
-        // And each repository's factory configuration (local ADR 0081 §1): the lanes saved on
+        // And each repository's factory configuration (local ADR 0094 §22): the lanes saved on
         // one desktop reach this person's others on the same switch, the later save winning whole.
         services.AddFactoryConfigurationSyncClient(SyncServiceAddress);
         // And knowledge events and their series (local ADR 0050 §2): each desktop pushes what
@@ -749,7 +749,7 @@ public static partial class DesktopCompositionRegistration
     /// composition holds so a head that scopes them elsewhere is copied where they are: the
     /// GitHub accounts (local ADR 0088 §7), the pace (ADR 0088 §5), My Day (ADR 0088 §9), the iteration
     /// settings (ADR 0088 §10), then <paramref name="headFiles"/>, which the head keeps alone - the
-    /// MCP grants (ADR 0058 §3). The repository registry sits under the root and is the
+    /// MCP grants (ADR 0093 §10). The repository registry sits under the root and is the
     /// checkpoint's own. A store this head does not compose names nothing.
     /// </summary>
     public static IReadOnlyList<string?> CheckpointedSettingsFiles(IServiceProvider services, IEnumerable<string> headFiles)
@@ -881,7 +881,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton<IDevbookSubjectStateStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
         services.AddSingleton<IDevbookSyncDirectionStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
 
-        // Each repository's factory configuration (local ADR 0081 §1): a store of the
+        // Each repository's factory configuration (local ADR 0094 §22): a store of the
         // Factory's own, one JSON file per repository under the storage folder, following the
         // root as the subject states above do; the module over it; and its half of the factory
         // exchange, which AddFactoryConfigurationSyncClient's loop reads through.

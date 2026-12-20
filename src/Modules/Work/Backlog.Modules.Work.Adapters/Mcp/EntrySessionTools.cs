@@ -11,15 +11,15 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Work.Adapters.Mcp;
 
 /// <summary>
-/// <c>start_session</c>: the Start session action of a backlog entry (local ADR 0038 §1), for the
-/// herdr mods' grant alone (<c>herdr:mods</c>, local ADR 0058 §4), decided by
+/// <c>start_session</c>: the Start session action of a backlog entry (local ADR 0094 §1), for the
+/// herdr mods' grant alone (<c>herdr:mods</c>, local ADR 0093 §11), decided by
 /// <see cref="SessionStartRules"/> as the Tasks pane's offer is, and refused as not available
 /// while <see cref="IEntrySessionRequests.IsOffered"/> is false.</summary>
 /// <remarks>Rule: local ADR 0072 §4 (a plan is queued only as a whole).
 /// An instance per call: <see cref="ITaskItems"/> is registered scoped and the SDK builds this
 /// class out of the request's scope, so nothing here may be held on a singleton.</remarks>
 /// <param name="entries">The Tasks port, read for the entry.</param>
-/// <param name="repositories">Resolves an entry's <c>owner/name</c>; never registers (local ADR 0012 §4).</param>
+/// <param name="repositories">Resolves an entry's <c>owner/name</c>; never registers (local ADR 0093 §4).</param>
 /// <param name="requests">The Start session action's port over the Sessions queue.</param>
 /// <param name="roadmap">The roadmap's plan tags, read for whether the entry's tag names a plan.</param>
 /// <param name="clones">The clones registered on this machine; null where the host composed none.</param>

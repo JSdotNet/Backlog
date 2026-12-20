@@ -19,7 +19,7 @@ namespace Backlog.Mobile.Services;
 /// <see cref="SyncTokenProvider"/> and <see cref="DevicePairingClient"/> read as unusable.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0058 §2. Only the platform calls: the DER to ES256 conversion is
+/// Decision: local ADR 0093 §16. Only the platform calls: the DER to ES256 conversion is
 /// <see cref="DerSignedDeviceKey"/>'s, where it is tested.
 /// </remarks>
 public sealed partial class AndroidKeystoreDeviceKeyStore : IDeviceKeyStore

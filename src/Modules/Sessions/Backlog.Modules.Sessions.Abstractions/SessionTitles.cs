@@ -17,7 +17,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 public enum SessionPurpose
 {
     /// <summary><c>📡 SESSION DISPATCHER</c> or <c>🧠 BRAIN TENDER</c> — a loop session,
-    /// the long-running agent a person keeps under <c>/loop</c> (local ADR 0051 §3). First,
+    /// the long-running agent a person keeps under <c>/loop</c> (local ADR 0094 §12). First,
     /// because the Agents section leads the list.</summary>
     Agent,
 

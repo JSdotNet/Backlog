@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// context uses for it (<c>.devbook/domain/sessions/domain.session-log.md#session-state</c>).
 /// Work's own copy, so a screen asks only its own module and an adapter translates.
 /// <see cref="Waiting"/> comes from the question relay's open Waiting Question
-/// (local ADR 0041), which Sessions folds into the state before it crosses.
+/// (local ADR 0094 §8), which Sessions folds into the state before it crosses.
 /// </summary>
 public enum LinkedSessionState
 {
@@ -20,7 +20,7 @@ public enum LinkedSessionState
     Finished,
 
     /// <summary>Live, and holding a question for the person that no answer has reached
-    /// yet (local ADR 0041). Last, so the members before it keep their values; Tasks
+    /// yet (local ADR 0094 §8). Last, so the members before it keep their values; Tasks
     /// stores only the session id, never this state.</summary>
     Waiting
 }

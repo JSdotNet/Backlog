@@ -17,7 +17,7 @@ namespace Backlog.HostComposition.UnitTests;
 /// added by hand — the rest of it is a real capture, whose session made no request that
 /// succeeded — replayed over HTTP at the harness's <c>/v1/logs</c>, through the harness's
 /// own pipeline and composition, into the <c>backlog.db</c> of the test's own workspace
-/// (local ADR 0024).
+/// (local ADR 0093 §9).
 /// <para>
 /// Nothing is replaced but the workspace: the route, the reader and the SQLite store
 /// are the ones the harness composes, so what is asserted is what lands in the app's

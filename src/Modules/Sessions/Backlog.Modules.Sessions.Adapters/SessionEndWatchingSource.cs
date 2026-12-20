@@ -68,7 +68,7 @@ internal sealed partial class SessionEndWatchingSource(
 
     private async Task CloseAsync(string id, CancellationToken cancellationToken)
     {
-        // The session's end closes its waiting questions too (local ADR 0041), before the
+        // The session's end closes its waiting questions too (local ADR 0094 §8), before the
         // subject's notifications, so each closes as session ended rather than unexplained.
         if (relay?.Invoke() is { } questions)
         {

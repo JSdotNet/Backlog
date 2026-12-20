@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite;
 
 /// <summary>
-/// The project managers' digest in <c>backlog.db</c> (local ADR 0080 §2–§3): every kind its tick
+/// The project managers' digest in <c>backlog.db</c> (local ADR 0094 §16 and §17): every kind its tick
 /// records, read back per repository — whatever its case — and per the person's local day, oldest
 /// first, a verdict with its pull request, head commit and merge order, surviving a fresh store
 /// over the same file.

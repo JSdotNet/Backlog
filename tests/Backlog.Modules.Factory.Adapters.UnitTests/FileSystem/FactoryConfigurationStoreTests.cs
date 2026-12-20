@@ -6,8 +6,7 @@ using Backlog.Modules.Factory.Checking;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// What this device keeps beside a repository's <c>.devbook/factory.json</c> (local ADR 0081 as
-/// amended), on disk under <c>factory-configurations/state</c> in the storage folder: the draft,
+/// What this device keeps beside a repository's <c>.devbook/factory.json</c> (local ADR 0094 §22), on disk under <c>factory-configurations/state</c> in the storage folder: the draft,
 /// the pending pull request, the export and the last file read survive a new store over the same
 /// folder. The versioned store Backlog kept before is read, never written, and only for its live
 /// version.

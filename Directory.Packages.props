@@ -38,10 +38,10 @@
     <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
     <!--
       The sync service's Azure sign-in: its managed identity, deployed, reads
-      the signing key and the named secrets from Key Vault (local ADR 0058).
+      the signing key and the named secrets from Key Vault (local ADR 0093 §16).
     -->
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
-    <!-- The sync service reads its device-token signing key, with its versions, from Key Vault (local ADR 0058). -->
+    <!-- The sync service reads its device-token signing key, with its versions, from Key Vault (local ADR 0093 §16). -->
     <PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.12.0" />
     <!--
       The MAUI project resource and the tracked browser behind
@@ -207,7 +207,7 @@
     <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.1" />
 
     <!--
-      The screen lock and unlock events the desktop head's presence reads (local ADR 0041).
+      The screen lock and unlock events the desktop head's presence reads (local ADR 0094 §8).
       Part of the Windows Desktop shared framework, which the MAUI head does not take, so
       it is named here; only Backlog.Desktop references it.
     -->
@@ -230,7 +230,7 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <!--
-      The MCP server ADR 0012 decided. .Core is the transport-neutral half the tool
+      The MCP server ADR 0093 §2 decided. .Core is the transport-neutral half the tool
       classes are attributed with; .AspNetCore is the Streamable HTTP host, referenced
       only by Backlog.Desktop and the web harness so the framework reference it pulls
       in never reaches the net11.0-android head.

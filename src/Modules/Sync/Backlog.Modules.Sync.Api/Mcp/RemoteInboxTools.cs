@@ -16,7 +16,7 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Sync.Api.Mcp;
 
 /// <summary>
-/// The <c>inbox:capture</c> tool group of the remote <c>/mcp</c> endpoint (local ADR 0058 §8):
+/// The <c>inbox:capture</c> tool group of the remote <c>/mcp</c> endpoint (local ADR 0093 §19):
 /// capture into the owner's Inbox, through the same <see cref="CaptureInboxItemCommand"/> as the
 /// phone's <c>POST /api/sync/inbox</c>. The owner is the access token's subject; no argument names one.
 /// </summary>

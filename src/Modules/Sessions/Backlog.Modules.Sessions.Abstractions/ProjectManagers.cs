@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// PORT — whether a project manager is checked in for a repository now, and its tick (local ADR
-/// 0080 §2–§3): while one is, a session's waiting question and a gate it waits on go to it first
+/// 0094 §16 and §17): while one is, a session's waiting question and a gate it waits on go to it first
 /// and are held from the person for that one tick.
 /// </summary>
 public interface IProjectManagerPresence
@@ -21,7 +21,7 @@ public interface IProjectManagerPresence
 }
 
 /// <summary>
-/// The project manager's presence read from the Loop Register (local ADR 0080 §2): a
+/// The project manager's presence read from the Loop Register (local ADR 0094 §16): a
 /// <see cref="LoopKind.ProjectManager"/> loop whose check-in names the repository, read
 /// Listening or Holding by its check-ins alone and not told to stop. Its tick is its heartbeat.
 /// A register that cannot be read answers none, so nothing is held on a guess.
@@ -62,7 +62,7 @@ public sealed class LoopRegisterProjectManagerPresence(ILoopRegister register, T
     }
 }
 
-/// <summary>The project manager's first route and its digest (local ADR 0080 §2–§3), as pure functions.</summary>
+/// <summary>The project manager's first route and its digest (local ADR 0094 §16 and §17), as pure functions.</summary>
 public static class ProjectManagers
 {
     /// <summary>
@@ -91,7 +91,7 @@ public static class ProjectManagers
     }
 
     /// <summary>
-    /// The person's queue approval a run carries (local ADR 0080 §3), or null when none matches:
+    /// The person's queue approval a run carries (local ADR 0094 §17), or null when none matches:
     /// the request whose started session is one of <paramref name="sessionIds"/>, or for a plan
     /// entry's child session, a plan request <paramref name="entryPlanTags"/> names whose session
     /// <paramref name="isRunning"/> and that was queued no later than <paramref name="runStartedAt"/>.
@@ -196,7 +196,7 @@ public static class ProjectManagers
 
     /// <summary>The merge order the newest verdict in <paramref name="entries"/> carried, or null
     /// when none carried one — what the orchestrator's mend takes the pull requests a merge left
-    /// behind in (local ADR 0038 §6).</summary>
+    /// behind in (local ADR 0094 §6).</summary>
     public static IReadOnlyList<int>? LastMergeOrder(IEnumerable<ProjectManagerDigestEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
@@ -239,7 +239,7 @@ public static class ProjectManagers
     private static string Bare(string tag) => tag.Trim().TrimStart('+', '#');
 }
 
-/// <summary>The person's approval of queued work (local ADR 0080 §3): the click that queued an
+/// <summary>The person's approval of queued work (local ADR 0094 §17): the click that queued an
 /// entry or a plan, which a session started from that request carries.</summary>
 /// <param name="RequestId">The session request the click made.</param>
 /// <param name="Kind">An entry or a plan.</param>
@@ -271,7 +271,7 @@ public enum ProjectManagerDigestKind
 }
 
 /// <summary>
-/// One line of a project manager's digest (local ADR 0080 §2 step 9): an answer it gave, a gate
+/// One line of a project manager's digest (local ADR 0094 §16 step 9): an answer it gave, a gate
 /// it decided or passed to the person, a steer, a review verdict or a follow-up, in its
 /// repository, with the words that settled it.
 /// </summary>
@@ -300,7 +300,7 @@ public sealed record ProjectManagerDigestEntry(
     string? Head = null,
     IReadOnlyList<int>? MergeOrder = null);
 
-/// <summary>PORT — the project managers' digest (local ADR 0080 §2–§3): everything a project
+/// <summary>PORT — the project managers' digest (local ADR 0094 §16 and §17): everything a project
 /// manager's tick did for the person, read per repository and day.</summary>
 public interface IProjectManagerDigest
 {

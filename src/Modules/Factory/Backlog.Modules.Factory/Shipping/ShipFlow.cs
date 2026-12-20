@@ -14,7 +14,7 @@ namespace Backlog.Modules.Factory.Shipping;
 /// Factory with auto-merge on it only clears and scores the head. It never merges: it leaves
 /// <see cref="ShipWatch.ClearedHead"/> for the merge queue.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §6 and §7</remarks>
+/// <remarks>Rule: local ADR 0094 §2 and §27</remarks>
 public sealed partial class ShipFlow(
     ISequencerRunStore runs,
     IShipWatchStore watches,
@@ -210,7 +210,7 @@ public sealed partial class ShipFlow(
         if (watch is { IsWatching: false }) return;
 
         // The watch runs wherever the merge queue merges, since the queue merges only a head
-        // the watch cleared and scored (local ADR 0081 §7). Elsewhere the run ends at ready for
+        // the watch cleared and scored (local ADR 0094 §27). Elsewhere the run ends at ready for
         // review and merging is the person's; a level lowered since stops a watch already
         // running without a notice — the person set it. Auto-merge is the run's pinned file's:
         // an edit merged since reaches the next run.
@@ -323,7 +323,7 @@ public sealed partial class ShipFlow(
         }
 
         // Nothing blocks a cleared head with green checks: pr-merge-ready scores it, once per
-        // head, and the merge queue merges what it scored ready (local ADR 0081 §7). A repository
+        // head, and the merge queue merges what it scored ready (local ADR 0094 §27). A repository
         // the queue paused merges nothing, so nothing is scored there until it resumes.
         if (pull.ChecksGreen
             && pauses?.Find(watch.Repository) is null

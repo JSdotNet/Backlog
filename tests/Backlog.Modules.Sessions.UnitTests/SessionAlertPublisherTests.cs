@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The schedule and loop alerts of local ADR 0051 §5 as they reach the notification centre: each
+/// The schedule and loop alerts of local ADR 0094 §14 as they reach the notification centre: each
 /// cause publishes once however many sweeps see it, and closes once it clears — the run archived,
 /// a missed schedule's run started, the loop checked in again — while the others stay open.
 /// </summary>
@@ -393,7 +393,7 @@ public sealed class SessionAlertPublisherTests
         Assert.Empty(_ledger.Views);
     }
 
-    // --- the session reading's window (local ADR 0051 §5) ----------------------------------
+    // --- the session reading's window (local ADR 0094 §14) ----------------------------------
 
     private Task FinishCleanAsync(string session, string schedule = "weekly-update") =>
         ReportAsync(ScheduledRunEvent.Finished, session, "review-ready", schedule: schedule);

@@ -6,8 +6,7 @@ using Microsoft.Extensions.Http.Resilience;
 namespace Backlog.Modules.Work.Adapters.SpecManager;
 
 /// <summary>
-/// The "spec-manager" <see cref="HttpClient"/> and the pipeline on it (ADR 0004 in
-/// <c>.devbook/arc42/adr/guidelines/</c>).
+/// The "spec-manager" <see cref="HttpClient"/> and the pipeline on it (.devbook/arc42/adr/guidelines/0004-observability-and-resilience.md).
 /// <para>
 /// The default pipeline retries every method, but a client registration and a token
 /// refresh must not go twice, so it is replaced by one that retries reads only.

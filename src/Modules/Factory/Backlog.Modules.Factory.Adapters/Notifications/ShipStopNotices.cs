@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Notifications;
 
 /// <summary>
-/// Tells the person a ship flow stopped (local ADR 0081 §6), as a warning alert on every paired
+/// Tells the person a ship flow stopped (local ADR 0094 §2), as a warning alert on every paired
 /// device, with the pull request one click away: from here the change is theirs to take on. One
 /// per run — a later stop of the same run replaces nothing, because a flow stops once.
 /// </summary>

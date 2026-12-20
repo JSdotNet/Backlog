@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <see cref="MaxBodyBytes"/>, <c>503</c> with <c>Retry-After</c> when the register cannot be
 /// written, and <c>404</c>, recording nothing, while <c>sessions</c> is off.
 /// </summary>
-/// <remarks>Decision: local ADR 0051 §1. A route because a hook is a script: a tool would cost the run a turn.</remarks>
+/// <remarks>Decision: local ADR 0094 §11. A route because a hook is a script: a tool would cost the run a turn.</remarks>
 public static class ScheduleRunReportEndpoint
 {
     /// <summary>Where the route is served, under the listener's address.</summary>

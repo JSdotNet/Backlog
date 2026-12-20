@@ -6,7 +6,7 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// <summary>
 /// Which devbook folder a chapter path names, and where the file sits inside
 /// it, from a repository-relative path with the area folder on the front
-/// (<c>.devbook/arc42/adr/0012-….md</c>). Prefixes come from the folder settings, an
+/// (<c>.devbook/arc42/adr/0093-….md</c>). Prefixes come from the folder settings, an
 /// undotted one included; the rules mirror <c>DevbookChapterResolver</c>, which this
 /// project may not reference.
 /// </summary>

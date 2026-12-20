@@ -16,7 +16,7 @@ public static class RepositoriesMcpTools
         [RepositoryTools.ListRepositoriesName]);
 
     /// <summary>The group and its scope: reading the repositories is the backlog's read
-    /// (<c>work:read</c>, local ADR 0058 §4). It writes nothing, so it raises no notice.</summary>
+    /// (<c>work:read</c>, local ADR 0093 §11). It writes nothing, so it raises no notice.</summary>
     public static McpToolSet Tools { get; } = new(
         [Repositories],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

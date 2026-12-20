@@ -4,7 +4,7 @@ namespace Backlog.Modules.Factory;
 
 /// <summary>
 /// What this device keeps beside a repository's committed <c>.devbook/factory.json</c>; never
-/// replicated (local ADR 0081 §1).
+/// replicated (local ADR 0094 §22).
 /// </summary>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
 /// <param name="Draft">The edit kept beside the file, or null.</param>

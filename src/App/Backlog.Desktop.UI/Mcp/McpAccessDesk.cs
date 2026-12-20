@@ -14,20 +14,20 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// "Approve an agent once" (local ADR 0058 §5): where an agent's request for access is made,
+/// "Approve an agent once" (local ADR 0093 §12): where an agent's request for access is made,
 /// held to its limits, shown to the person, and answered — by the person alone. Only
 /// <see cref="AllowAsync"/> and <see cref="Decline"/> change a grant, and only the desktop's own
 /// screens call them. The limits (<see cref="MaxOpen"/>, <see cref="DeclineBlock"/>) are held
 /// under one lock so racing registrations cannot both pass. Allow asks
 /// <see cref="IUserConsent.VerifyEveryTimeAsync"/> every time; a host without consent refuses it.
 /// </summary>
-/// <remarks>Rule: local ADR 0058 §5. The alert id derives from the request's, so the answer closes it after a restart too.</remarks>
+/// <remarks>Rule: local ADR 0093 §12. The alert id derives from the request's, so the answer closes it after a restart too.</remarks>
 public sealed partial class McpAccessDesk : IAgentAccessRequests
 {
-    /// <summary>The most requests open at once (§5).</summary>
+    /// <summary>The most requests open at once (§12).</summary>
     public const int MaxOpen = 5;
 
-    /// <summary>How long a declined name waits before it may ask again (§5).</summary>
+    /// <summary>How long a declined name waits before it may ask again (§12).</summary>
     public static readonly TimeSpan DeclineBlock = TimeSpan.FromDays(1);
 
     /// <summary>What a grant made by a registration records as its creator.</summary>
@@ -288,7 +288,7 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
         }
 
         // A grant another agent made takes its scopes from its granter, so the person's Allow could
-        // add nothing a token would carry (local ADR 0058 §5): revoke it and allow it again instead.
+        // add nothing a token would carry (local ADR 0093 §12): revoke it and allow it again instead.
         if (request.Kind == McpAccessRequestKind.MoreScopes && _grants.Find(request.GrantId) is { IsDelegated: true })
         {
             return Refuse(McpAccessRefusals.Delegated, $"{request.Name} was granted by another agent, which sets its scopes. Revoke it and allow it yourself, or trim its granter.");
@@ -586,7 +586,7 @@ public static class McpAccessRefusals
     public const string HelloDeclined = "hello-declined";
     public const string StoreUnavailable = "store-unavailable";
 
-    // A granter agent's refusals (local ADR 0058 §5, agents that grant other agents).
+    // A granter agent's refusals (local ADR 0093 §12, agents that grant other agents).
     public const string NotGranter = "not-granter";
     public const string OneLevel = "one-level-deep";
     public const string NotDelegable = "not-delegable";
@@ -629,7 +629,7 @@ public static class McpAccessRules
 }
 
 /// <summary>
-/// Brings the request window forward (local ADR 0058 §5, ADR 0043): a pop-out on the request,
+/// Brings the request window forward (local ADR 0093 §12, ADR 0043): a pop-out on the request,
 /// or the one already open on it, focused. The desktop head answers it over its windows.
 /// </summary>
 public interface IAgentRequestWindows

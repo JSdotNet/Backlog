@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/domain/work/features.task.md#plans-view", ".devbook/domain/work/requirements.task.md#plans-view", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md"]
+related: [".devbook/domain/work/features.task.md#plans-view", ".devbook/domain/work/requirements.task.md#plans-view", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.sessions, backlog.mobile]
 ```
@@ -35,7 +35,7 @@ section numbers stay, because code cites them.
 ```
 
 **A plan runs unattended.** `execute-plan` runs a plan's prompt entries in nested
-sessions that ask nothing and land on the plan branch (ADR 0038). An entry of the plan
+sessions that ask nothing and land on the plan branch (ADR 0094 §2). An entry of the plan
 queued on its own would start a second session on the same work, outside the plan's
 order.
 

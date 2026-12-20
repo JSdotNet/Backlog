@@ -8,7 +8,7 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// <c>report_schedule_run</c> (local ADR 0051 §1): a scheduled run's report is recorded in
+/// <c>report_schedule_run</c> (local ADR 0094 §11): a scheduled run's report is recorded in
 /// the Schedule Register and answered with the schedule's state and the run's, Handled
 /// read from the desktop record's archived flag.
 /// </summary>

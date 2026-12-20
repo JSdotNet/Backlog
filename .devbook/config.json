@@ -136,6 +136,11 @@
           "hash": "sha256:6d223c24100c879892bcb67b0eca8ae654771c266225ca7208c3d67f2c319fed",
           "managed": true
         },
+        ".agents/rules/devbook-code-comments.md": {
+          "from": "1.46.0",
+          "hash": "sha256:8ad134ab197226339a423594e36128dafa0f852ae00c7b7acb976d61a324efa1",
+          "managed": true
+        },
         ".agents/rules/devbook-design.md": {
           "from": "1.41.0",
           "hash": "sha256:aada6b1c30a641e4d2501c475438a69c1a866a18af9a475d00f5e513637b9697",
@@ -241,6 +246,11 @@
           "hash": "sha256:5f317ca4e0c59cdae8dd2dfe99566115cabf6955e998e2e9fa3148dbd6d63a54",
           "managed": true
         },
+        ".claude/rules/devbook-code-comments.md": {
+          "from": "1.46.0",
+          "hash": "sha256:2903527a4dffb54e79c06945c865d7c0ff43a0b74d6a6f060362baf1b2602070",
+          "managed": true
+        },
         ".claude/rules/devbook-design.md": {
           "from": "1.7.0",
           "hash": "sha256:83b34973226befcf2a37e5d1b35f57548188159cf4d4e3be1d0bb9ae2de53408",
@@ -338,7 +348,7 @@
         },
         ".devbook/_tools/devbook-meta": {
           "from": "1.46.0",
-          "hash": "sha256:0e7abfa41317003e9407f0ad7724ccd34086ce87bd9159037ad1b0a4457cd875",
+          "hash": "sha256:1a834931050dc26b9f8c456659f37e0e1386cb039d0184b348531971fa5c1291",
           "managed": true
         },
         ".devbook/_tools/devbook-tech": {
@@ -369,6 +379,11 @@
         ".github/instructions/devbook-chapter-metadata.instructions.md": {
           "from": "1.34.0",
           "hash": "sha256:50a0b8165308515c590e1115e5bfc7921ff164def76062397438e0f9ae384564",
+          "managed": true
+        },
+        ".github/instructions/devbook-code-comments.instructions.md": {
+          "from": "1.46.0",
+          "hash": "sha256:9a50f0345065450e7abb74ed1f4e5f398fc93fc0e6f302c85b3bb4b029ce70a0",
           "managed": true
         },
         ".github/instructions/devbook-design.instructions.md": {

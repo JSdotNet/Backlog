@@ -70,7 +70,7 @@ and the editor offers to look its address up again.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/events/features.md#adding-an-event]
-related: [.devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write, .devbook/domain/events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/events/context.md#over-mcp]
+related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write, .devbook/domain/events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/events/context.md#over-mcp]
 tests: [unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests, integration:dotnet:Backlog.HostComposition.UnitTests.McpServerCompositionTests.An_event_added_over_mcp_reaches_an_events_pane_open_in_another_scope]
 ```
 

@@ -63,7 +63,7 @@
 
   <ItemGroup>
     <!--
-      THE ONE PLACE THIS MAY APPEAR. Local ADR 0012 §2 puts
+      THE ONE PLACE THIS MAY APPEAR. Local ADR 0093 §2 puts
       Microsoft.AspNetCore.App in Backlog.Desktop.csproj "and nowhere else —
       never Backlog.Desktop.UI, never a module, an infrastructure project or
       ServiceDefaults, because every one of those is on a path the mobile head

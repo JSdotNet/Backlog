@@ -5,7 +5,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
 /// What guards a default branch, its tip, and the files asked for on it, in one GraphQL call —
-/// what raising a repository's autonomy level reads (local ADR 0081 §3), and where the Factory
+/// what raising a repository's autonomy level reads (local ADR 0094 §24), and where the Factory
 /// map reads <c>.devbook/factory.json</c> for a repository with no clone: a protection rule or a
 /// ruleset protects the branch, either can require status checks, and a part GitHub refuses is
 /// unread rather than false.

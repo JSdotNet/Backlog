@@ -27,7 +27,7 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// folder lying inside a registered clone, or null
 /// (.devbook/domain/sessions/domain.session-log.invariants.md#invariant-a-resolved-repository-sits-beside-the-recorded-one).</param>
 /// <param name="State">The session's state; <c>Waiting</c> while it holds an open waiting
-/// question (local ADR 0041), which the Manager's capacity count leaves out.</param>
+/// question (local ADR 0094 §8), which the Manager's capacity count leaves out.</param>
 /// <param name="DesktopSessionId">The Claude desktop app's id for the session — the id its
 /// session tools take — where its session store holds a record on this machine, else null.
 /// What the Manager matches its dispatched sessions against.</param>
@@ -72,7 +72,7 @@ public sealed record SessionsPayload(
     IReadOnlyList<SessionPayload> Sessions);
 
 /// <summary>One session request as a dispatcher sees it, the same on the wait route and
-/// from every dispatcher tool (local ADR 0038).</summary>
+/// from every dispatcher tool (local ADR 0094 §4).</summary>
 /// <param name="Id">The request's id: what the dispatcher claims and marks.</param>
 /// <param name="Kind"><c>entry</c>, <c>plan</c> or <c>ship</c>.</param>
 /// <param name="EntryId">The entry an entry request runs; null on a plan request.</param>
@@ -135,7 +135,7 @@ public sealed record SessionRequestPayload(
         where TEnum : struct, Enum => value.ToString().ToLowerInvariant();
 }
 
-/// <summary>What a <c>ship</c> request names (local ADR 0081 §6), for the dispatcher's
+/// <summary>What a <c>ship</c> request names (local ADR 0094 §2), for the dispatcher's
 /// session title: the brief already carries all three, and nothing else of the pull
 /// request.</summary>
 /// <param name="Block">The delivery block the brief runs.</param>
@@ -163,10 +163,10 @@ public sealed record SessionRequestMarkPayload(string Outcome, bool Marked, stri
 /// <param name="Paused">Whether the person has paused the queue. While it is, every claim
 /// is refused and the wait route hands out no request, so a dispatcher ends its turn.</param>
 /// <param name="State">The state the list was narrowed to, or null for every request.</param>
-/// <param name="KillSwitch">Whether the kill switch is on (local ADR 0080 §6): every claim is
+/// <param name="KillSwitch">Whether the kill switch is on (local ADR 0094 §20): every claim is
 /// refused until the person clears it.</param>
 /// <param name="PausedRepositories">The repositories paused after three failed sessions in a
-/// row (local ADR 0080 §5): a claim of one of their requests is refused until the person
+/// row (local ADR 0094 §19): a claim of one of their requests is refused until the person
 /// resumes it. Empty when none is, or the host reads no limits.</param>
 public sealed record SessionRequestsPayload(
     bool Paused,
@@ -205,7 +205,7 @@ public sealed record SurfaceOpenedPayload(string Activation, string Answer);
 public sealed record RunStartedPayload(string RunId, bool Resumed, string? SessionTitle)
 {
     /// <summary>What the run was pinned on, when it started on a factory configuration: the
-    /// version, lane, target branch and level, and the first step (local ADR 0081 §1). Left out
+    /// version, lane, target branch and level, and the first step (local ADR 0094 §22). Left out
     /// of the answer for a run that follows the built-in order.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public System.Text.Json.Nodes.JsonObject? Sequencer { get; init; }

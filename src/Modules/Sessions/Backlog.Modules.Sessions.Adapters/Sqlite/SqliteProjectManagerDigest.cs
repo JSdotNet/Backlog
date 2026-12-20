@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
-/// The Sessions context's <see cref="IProjectManagerDigest"/> (local ADR 0080 §2–§3): one
+/// The Sessions context's <see cref="IProjectManagerDigest"/> (local ADR 0094 §16 and §17): one
 /// <c>project_manager_digest</c> row per thing a project manager's tick did, keyed by its
 /// repository and when, in <c>backlog.db</c>. This machine's; nothing replicates it.
 /// <para>

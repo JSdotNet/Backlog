@@ -14,7 +14,7 @@ namespace Backlog.Modules.Factory.Adapters.Sync;
 /// store's lock by <see cref="AutonomyReplicas.Merge"/>. Nothing here reaches
 /// <see cref="IAutonomyLevelChanges"/>.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1</remarks>
+/// <remarks>Rule: local ADR 0094 §22</remarks>
 public sealed partial class FactoryConfigurationReplication : IFactoryConfigurationReplication
 {
     private readonly IFactoryAutonomyStore _autonomy;

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// The autonomy record in the factory configuration exchange (local ADR 0081 §1 and §3): kind
+/// The autonomy record in the factory configuration exchange (local ADR 0094 §22 and §24): kind
 /// <c>autonomy</c> under its own id, one version whose text is the record as JSON. Two desktops
 /// over their own folders hand each other what the push lists and the pull offers, so each
 /// invariant holds across real stores: a pulled higher level is kept and shown, never applied;

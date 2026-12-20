@@ -119,7 +119,7 @@ apart from Show plans.
 
 ## Over MCP
 
-The Calendar has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). It is a composition and owns no data; its layers are Work's and Events', and their groups answer for them.
+The Calendar has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). It is a composition and owns no data; its layers are Work's and Events', and their groups answer for them.
 
 ## Dependencies
 

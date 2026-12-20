@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// retired configuration kind (<see cref="FactoryRecordKinds"/>) passes the edge validation, so an
 /// older desktop's batch is not refused whole, and the handler drops it; a pull never hands one out.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 internal static class FactoryConfigurationSyncEndpoints
 {
     /// <summary>A pull page's default — few, because one record may carry forty versions of a

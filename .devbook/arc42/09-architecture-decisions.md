@@ -8,7 +8,7 @@ This chapter links to the decision records rather than restating them. Two sets 
 - **Inherited decisions** in `.devbook/arc42/adr/guidelines/` are trimmed copies of the organization's ADRs, imported on 2026-12-20 and authoritative here since. Nothing is fetched at read time.
 - **Local decisions** in `.devbook/arc42/adr/` are Backlog's own.
 
-Both start at 0001, so name the folder when citing one: *guidelines 0012* is agents in applications, *local ADR 0012* is the MCP server in the desktop app.
+Both start at 0001, so name the folder when citing one: *guidelines 0002* is Aspire, configuration and infrastructure, *local ADR 0002* is the entry text language.
 
 The ASP.NET-specific inherited decisions govern the **sync service** directly; the modules, shared kernel and shared component library are .NET too (*Beyond the sync service*). The TypeScript IDE channel stays outside the .NET decision set.
 
@@ -28,7 +28,7 @@ The *alignment* column reads intent, not compliance; each linked document's own 
 | **[0005 — Persistence and messaging](adr/guidelines/0005-persistence-and-messaging.md)** | Each replica writes through the Cosmos SDK, without EF Core (local ADR 0086 §3). |
 | **[0006 — Application layer](adr/guidelines/0006-application-layer.md)** | Every sync route calls a command or query handler. No pipeline wraps it yet (local ADR 0085 §12). |
 | **[0007 — HTTP API](adr/guidelines/0007-http-api.md)** | Minimal APIs, and every failure but the OAuth endpoints' is Problem Details with a `code`. |
-| **[0008 — Security](adr/guidelines/0008-security.md)** | Applied to owner, device and agent identity by local ADRs 0058 and 0059. The rate limits of local ADR 0087 §12 are not built. |
+| **[0008 — Security](adr/guidelines/0008-security.md)** | Applied to owner, device and agent identity by local ADR 0093. The rate limits of local ADR 0087 §12 are not built. |
 
 - **0004 — Resilience:** Cosmos is the service's own outbound dependency and sits outside
   the standard HTTP pipeline by construction. Its timeout and retry caps are set on the
@@ -49,7 +49,7 @@ related: [".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/05-building
 | **[0006 — Application layer](adr/guidelines/0006-application-layer.md)** | `Backlog.SharedKernel.Handlers`, and `JSdotNet.Results` ([local ADR 0079](adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)). |
 | **[0009 — Frontend](adr/guidelines/0009-frontend.md)** | Design tokens live in one file, `src/Core/Backlog.UI.Components/wwwroot/components.css`, and `DesignTokenTests` enforces it. |
 | **[0010 — Testing](adr/guidelines/0010-testing.md)** | `tests/`, with the differences of local ADR 0068. Evidence runs follow local ADR 0084. |
-| **[0011 — Setting up MCP](adr/guidelines/0011-setting-up-mcp.md)** | The `backlog` server in the desktop app (local ADRs 0012 and 0069). |
+| **[0011 — Setting up MCP](adr/guidelines/0011-setting-up-mcp.md)** | The `backlog` server in the desktop app (local ADR 0093). |
 | **[0012 — Agents in applications](adr/guidelines/0012-agents-in-applications.md)** | Nowhere yet: Backlog runs no agent (local ADR 0083). |
 | **[0013 — Agent-ready repository](adr/guidelines/0013-agent-ready-repository.md)** | `AGENTS.md`, `.agents/` and `.mcp.json`. |
 | **[0014 — Generated C4 model](adr/guidelines/0014-generated-c4-model.md)** | `workspace.dsl` beside this chapter, and the generated files under `c4/`. |

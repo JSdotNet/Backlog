@@ -19,9 +19,9 @@
          Microsoft.AspNetCore.App framework reference and belongs to the two
          hosts, and this package's nuspec declares none. -->
     <PackageReference Include="ModelContextProtocol" />
-    <!-- The grant tokens under Mcp/ (local ADR 0058 §3): the broker mints a JWT and the
+    <!-- The grant tokens under Mcp/ (local ADR 0093 §10): the broker mints a JWT and the
          listener validates it. The handler alone, which carries no framework reference,
-         so this project still takes no ASP.NET Core dependency (local ADR 0012 §2); the
+         so this project still takes no ASP.NET Core dependency (local ADR 0093 §2); the
          same build the sync service issues its device tokens with. -->
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
   </ItemGroup>
@@ -34,13 +34,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The question relay's hook script (local ADR 0041): embedded so the app can serve it
+    <!-- The question relay's hook script (local ADR 0094 §10): embedded so the app can serve it
          at GET /hooks/ask-backlog.mjs and write the same bytes to <app data>\hooks on every
          start. The logical name is AskBacklogHook.ResourceName's. -->
     <None Remove="Mcp\ask-backlog.mjs" />
     <Content Remove="Mcp\ask-backlog.mjs" />
     <EmbeddedResource Include="Mcp\ask-backlog.mjs" LogicalName="Backlog.Desktop.UI.Mcp.ask-backlog.mjs" />
-    <!-- And the headers helper (local ADR 0058, Phase 1), the repository's own file, written
+    <!-- And the headers helper (local ADR 0093 §10), the repository's own file, written
          beside it so a user-scope registration and the telemetry exporter can name it by an
          absolute path. The logical name is McpHeadersHelperScript.ResourceName's. -->
     <EmbeddedResource Include="..\..\..\tools\mcp\backlog-mcp-headers.mjs" LogicalName="Backlog.Desktop.UI.Mcp.backlog-mcp-headers.mjs" Link="Mcp\backlog-mcp-headers.mjs" />
@@ -67,7 +67,7 @@
     <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
-    <!-- The Factory tab's window wiring (local ADR 0081 §2), and through it the Factory's
+    <!-- The Factory tab's window wiring (local ADR 0094 §23), and through it the Factory's
          published surface, for its feature key in the settings catalog. -->
     <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.UI\Backlog.Modules.Factory.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.UI\Backlog.Modules.Notifications.UI.csproj" />

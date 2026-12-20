@@ -74,7 +74,7 @@ public sealed record EntryProjectionDto(string RepoId, string ExternalId, string
 
     /// <summary>
     /// The <see cref="TargetType"/> an entry carries once the work on it opened a
-    /// pull request (local ADR 0012 §5).
+    /// pull request (local ADR 0093 §5).
     /// </summary>
     /// <remarks>Not a reuse of <see cref="IssueTargetType"/>: <c>TasksIssues.FindLink</c> filters on
     /// it, so an entry with only a pull request still reads unpushed and may still file its issue.</remarks>

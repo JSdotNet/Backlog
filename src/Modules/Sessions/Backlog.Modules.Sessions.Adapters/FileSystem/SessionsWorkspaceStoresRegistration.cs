@@ -30,7 +30,7 @@ public static class SessionsWorkspaceStoresRegistration
         // that clearing the cache never touches.
         services.AddSingleton<IAgentSessionRecordStore>(sp => new AgentSessionRecordStore(
             () => sp.GetRequiredService<WorkspaceSettingsStore>().SessionRecordsDirectory));
-        // The question relay's timings (local ADR 0041), read from the workspace
+        // The question relay's timings (local ADR 0094 §8), read from the workspace
         // settings file's notification row.
         services.AddSingleton(sp => new WorkspacePresenceSettings(sp.GetRequiredService<WorkspaceSettingsStore>()));
 

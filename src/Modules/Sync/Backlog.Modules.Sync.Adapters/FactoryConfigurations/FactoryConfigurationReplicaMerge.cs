@@ -15,7 +15,7 @@ public sealed record FactoryConfigurationMergeOutcome(int Applied);
 /// the Factory decides behind <see cref="IFactoryConfigurationReplication"/>, skipping a record it cannot file.
 /// </para>
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sync/domain.md#change-precedence; local ADR 0081 §1</remarks>
+/// <remarks>Rule: .devbook/domain/sync/domain.md#change-precedence; local ADR 0094 §22</remarks>
 public sealed class FactoryConfigurationReplicaMerge
 {
     private readonly IFactoryConfigurationReplication _replication;

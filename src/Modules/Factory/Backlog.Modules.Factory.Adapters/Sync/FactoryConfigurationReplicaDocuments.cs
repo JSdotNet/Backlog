@@ -14,7 +14,7 @@ namespace Backlog.Modules.Factory.Adapters.Sync;
 /// the wire's rule, of another kind or id, unreadable, refused by the contract, or with a level
 /// set after the record last changed — reads as null rather than throwing.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1</remarks>
+/// <remarks>Rule: local ADR 0094 §22</remarks>
 public static class FactoryConfigurationReplicaDocuments
 {
     private static readonly JsonSerializerOptions AutonomyJson = new()

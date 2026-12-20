@@ -8,7 +8,7 @@ namespace Backlog.Modules.Factory.UI;
 
 /// <summary>
 /// The four figures under the Factory map, each read against its limit in the repository's
-/// autonomy record (local ADR 0081 §1). A figure the host could not read is null and draws as
+/// autonomy record (local ADR 0094 §22). A figure the host could not read is null and draws as
 /// unknown, never as zero.
 /// </summary>
 /// <param name="SpentToday">Tokens the repository's delivery runs moved today.</param>
@@ -29,7 +29,7 @@ public sealed record FactoryFigures(long? SpentToday, int? AgentsWorking, int? O
 public sealed record AutonomyHandover(string Starts, string Answers, string Merges);
 
 /// <summary>
-/// The words the Factory map uses for autonomy (local ADR 0081 §3): each level's name and what
+/// The words the Factory map uses for autonomy (local ADR 0094 §24): each level's name and what
 /// it hands over, each precondition, what a level change did, and the token figures a budget is
 /// written in.
 /// </summary>
@@ -50,7 +50,7 @@ public static partial class FactoryAutonomyText
 
     /// <summary>The one line the Autonomy panel shows when another of the owner's devices holds
     /// a higher level than this desktop, or null when none does. Shown, never applied: only a
-    /// click here raises this desktop's level (local ADR 0081 §1 and §3).</summary>
+    /// click here raises this desktop's level (local ADR 0094 §22 and §24).</summary>
     public static string? Elsewhere(AutonomyRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
@@ -142,7 +142,7 @@ public static partial class FactoryAutonomyText
 }
 
 /// <summary>
-/// The Factory map's Show for target preview (local ADR 0081 §2, devbook's engine contract,
+/// The Factory map's Show for target preview (local ADR 0094 §23, devbook's engine contract,
 /// <b>Conditional gates</b>): whether a gate's condition skips it for a run whose target is the
 /// branch the person picked. Only the target is previewed: a paths condition applies, as it does
 /// to a run whose change set is not read yet.
@@ -245,7 +245,7 @@ public static class FactoryTargetPreview
 public sealed record FactoryShipStep(string Id, string Name, string Who, string What, string Limit, bool Watching, bool TakesBudget);
 
 /// <summary>
-/// The ship flow (local ADR 0081 §1, devbook's factory contract <c>ship</c>), which runs at Dark
+/// The ship flow (local ADR 0094 §22, devbook's factory contract <c>ship</c>), which runs at Dark
 /// only and carries a ready pull request to merged: three reactions while it watches the pull
 /// request, Merge ready, then Backlog's merge queue, the watch on the base and the revert.
 /// </summary>

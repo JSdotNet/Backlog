@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite;
 
 /// <summary>
-/// The Schedule Register in the workspace's <c>backlog.db</c> (local ADR 0051 §1): a
+/// The Schedule Register in the workspace's <c>backlog.db</c> (local ADR 0094 §11): a
 /// schedule enters with its first report, a run's reports land on one row, and both come
 /// back as they were written, across a reopen.
 /// </summary>

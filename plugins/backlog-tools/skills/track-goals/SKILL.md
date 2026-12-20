@@ -37,7 +37,7 @@ a session attachment (local ADR 0037 is not built), a file or a commit. `create_
    worked days or a held open pull request with checks failing ≥ `failing` days that no open impediment holds back;
    `set_impediment_state` `resolved` for one reading `readyToResolve`.
    - Attended → ask in chat. A `/loop` tick → one `ask` (`Yes`, `No`) per proposal not yet asked this session, read by `get_answer` or
-     delivered by the Manager (local ADR 0041); a no is not asked again. Apply each yes.
+     delivered by the Manager (local ADR 0094 §9); a no is not asked again. Apply each yes.
 5. **Report** per goal: standing, `landsOn` against due; finished in `last` — `doneInWindow` and its `finished` items; next step — held
    items in progress and not blocked, then each held plan's first `ready` entry in plan order (`get_plan_items`) not in progress,
    blocked or archived; open impediments, ready to resolve marked. Then what this tick attached, and *needs you*: proposals waiting or

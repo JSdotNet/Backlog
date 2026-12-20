@@ -64,7 +64,7 @@ related: [".devbook/arc42/05-building-block-view.md#container-view"]
 | **MCP endpoint** (inside the Desktop App) | An AI session's tool surface over the running desktop app, on loopback. |
 
 The MCP endpoint's tools cover plan items, status moves, and
-[remarks](../domain/devbook/domain.md#remark) on devbook chapters. See local ADR 0012 in
+[remarks](../domain/devbook/domain.md#remark) on devbook chapters. See local ADR 0093 §1 in
 `.devbook/arc42/adr/`.
 
 

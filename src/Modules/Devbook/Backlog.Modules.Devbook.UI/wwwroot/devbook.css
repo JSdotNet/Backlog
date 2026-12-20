@@ -2432,7 +2432,7 @@
     overflow: auto;
 }
 
-/* The change proposals the person decides (local ADR 0058 §7): one row each,
+/* The change proposals the person decides (local ADR 0093 §18): one row each,
    its state and decisions, then Approve and Accept. */
 .devbook-proposals {
     display: flex;

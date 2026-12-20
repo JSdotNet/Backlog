@@ -111,7 +111,7 @@ is [answered in place](requirements.md#requirement-a-reply-from-the-tray-is-queu
 
 ```meta
 type: feature
-related: [.devbook/domain/notifications/requirements.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
+related: [.devbook/domain/notifications/requirements.md#asking-from-the-contexts, .devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/notifications/scenarios.md#approve-a-run-from-the-phone]
 ```
 
 The other contexts reach the person through notifications, so the person

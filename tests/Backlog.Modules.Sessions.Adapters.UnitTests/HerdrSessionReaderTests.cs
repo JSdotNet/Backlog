@@ -218,7 +218,7 @@ public sealed class HerdrSessionReaderTests : IDisposable
         Assert.Equal(new[] { HerdrSessionReader.Name }, catalog.Unreadable);
     }
 
-    // --- Claude accounts (local ADR 0080 §5) --------------------------------------------------
+    // --- Claude accounts (local ADR 0094 §19) --------------------------------------------------
 
     /// <summary>herdr starts a session under a Claude account with its config folder as
     /// CLAUDE_CONFIG_DIR, so the live marker is there, not under ~/.claude.</summary>

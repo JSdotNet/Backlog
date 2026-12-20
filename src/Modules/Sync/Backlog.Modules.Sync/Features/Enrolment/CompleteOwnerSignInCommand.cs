@@ -18,7 +18,7 @@ public sealed record CompleteOwnerSignInCommand(string? State, string? Authoriza
 /// no live sign-in has no loopback to go to, and is a failure answered in place.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sync/domain.md#enrolment-ticket</remarks>
-/// <remarks>Decision: local ADR 0058 §1</remarks>
+/// <remarks>Decision: local ADR 0093 §15</remarks>
 public sealed partial class CompleteOwnerSignInCommandHandler(
     IEnrolmentTicketStore tickets,
     IGitHubOwnerSignIn gitHub,

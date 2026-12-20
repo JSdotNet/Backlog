@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The question relay's hook script, <c>ask-backlog.mjs</c> (local ADR 0041): embedded in this
+/// The question relay's hook script, <c>ask-backlog.mjs</c> (local ADR 0094 §10): embedded in this
 /// assembly, served at <c>GET /hooks/ask-backlog.mjs</c> on the MCP listener, and written to
 /// <c>&lt;app data&gt;\hooks\ask-backlog.mjs</c> on every start, so the hook a session runs is
 /// always the running app's own.

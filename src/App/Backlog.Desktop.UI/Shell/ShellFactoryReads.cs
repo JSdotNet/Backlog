@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// the repository it named, else the clone its worktree lies in) and its open pull requests.
 /// A port this head did not compose, or a read that fails, leaves its figure unknown.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §2</remarks>
+/// <remarks>Decision: local ADR 0094 §23</remarks>
 /// <param name="aliasOf">The configured alias for <c>owner/name</c> or an alias; null if unknown.</param>
 /// <param name="fullNameOf">The <c>owner/name</c> of a repository named by its alias, or null.</param>
 /// <param name="runs">The delivery runs on this machine, or null.</param>

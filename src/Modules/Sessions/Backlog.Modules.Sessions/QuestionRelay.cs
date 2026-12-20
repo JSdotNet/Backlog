@@ -18,7 +18,7 @@ namespace Backlog.Modules.Sessions;
 /// through <see cref="INotifications"/> and turns every answer accepted in Backlog into a
 /// delivery for the Manager. It keeps only the waiting question; the rest is Notifications'.
 /// </summary>
-/// <remarks>Term: .devbook/domain/sessions/domain.md#question-relay (local ADR 0041)</remarks>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#question-relay (local ADR 0094 §8)</remarks>
 public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 {
     /// <summary>
@@ -64,7 +64,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// <param name="clock">The clock.</param>
     /// <param name="logger">Where a refused publish or close is noted.</param>
     /// <param name="available">Whether the <c>notifications</c> flag is on, read on every
-    /// question; always on when null. With it off nothing is registered (ADR 0041 §5).</param>
+    /// question; always on when null. With it off nothing is registered (ADR 0094 §8).</param>
     /// <param name="sessions">Where a publish looks up the session that asked, for the title;
     /// never a source that reads the relay back, which could close questions mid-publish. Null,
     /// a miss or a lookup past <see cref="SessionLookupLimit"/> leaves the title naming no place.</param>
@@ -75,7 +75,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// in the log alone.</param>
     /// <param name="projectManagers">Whether a project manager is checked in for the asking
     /// session's repository, and its tick: while one is, the question goes to it first and is held
-    /// from the person for that tick (local ADR 0080 §3). Null, or a factory answering null, holds
+    /// from the person for that tick (local ADR 0094 §17). Null, or a factory answering null, holds
     /// nothing, as does a session whose repository cannot be read.</param>
     public QuestionRelay(
         IWaitingQuestionStore store,
@@ -118,7 +118,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// questions when <paramref name="toolUseId"/> is given, else one free-text question.
     /// Answers the waiting question, with its route; a repeat call for the same tool use
     /// answers the one already registered. With the <c>notifications</c> flag off or no
-    /// Notifications composed, answers <c>notifications.not_available</c> (local ADR 0041 §5).
+    /// Notifications composed, answers <c>notifications.not_available</c> (local ADR 0094 §8).
     /// A refused publish is answered as that failure and retried after the notify delay.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-one-waiting-question-per-tool-use</remarks>
@@ -153,7 +153,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// (InSession), not yet due to the person, and asked in a session whose repository has a
     /// project manager checked in —
     /// one per unanswered question of a dialog, oldest first: what a project manager reads first
-    /// (local ADR 0080 §3). With no project manager checked in, none is held. The first question of a waiting question is held under its own id, each
+    /// (local ADR 0094 §17). With no project manager checked in, none is held. The first question of a waiting question is held under its own id, each
     /// later one under an id derived from it (<see cref="HeldId"/>).
     /// </summary>
     public async Task<IReadOnlyList<HeldQuestion>> ListHeldAsync(CancellationToken cancellationToken = default)
@@ -193,7 +193,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     }
 
     /// <summary>
-    /// A project manager's answer to a question Backlog holds (local ADR 0080 §3): checked
+    /// A project manager's answer to a question Backlog holds (local ADR 0094 §17): checked
     /// against the question's answer spec, then recorded; once every question of the waiting
     /// question has one, its answers wait as a delivery, as an answer accepted in Backlog does.
     /// Null when no open question is held under <paramref name="id"/>. The project manager is asked
@@ -229,7 +229,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
         if (found is null) return null;
 
-        // Asked first for one tick (local ADR 0080 §3): once the hold has ended the question has
+        // Asked first for one tick (local ADR 0094 §17): once the hold has ended the question has
         // gone to the person, and the first answer wins, so the project manager's would race theirs.
         if (found.State != WaitingQuestionState.InSession || HoldEnded(found, Now)) return HoldEndedFor(found);
 
@@ -508,7 +508,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         }
 
         // An answer steers the agent, so only one from a device paired now becomes a delivery
-        // (ADR 0058, Phase 2). A device that cannot be checked throws, and the
+        // (ADR 0093 §16). A device that cannot be checked throws, and the
         // answer is replayed on the next start rather than taken unchecked.
         // Only for an answer the question would take, so a stray reply is never audited.
         if (held is { IsOpen: true }

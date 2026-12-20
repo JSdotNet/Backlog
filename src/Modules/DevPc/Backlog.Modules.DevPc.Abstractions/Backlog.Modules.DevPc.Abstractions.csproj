@@ -2,7 +2,7 @@
 
   <!--
     The Dev PC Management module's public surface — everything a host, an
-    adapter or this context's own UI is allowed to see (inherited ADR 0003):
+    adapter or this context's own UI is allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md):
       IDevToolService       the port: list the machine's configured tools, and
                             update, enable or disable one
       DevToolInfo etc.      what a caller receives instead of the config file —

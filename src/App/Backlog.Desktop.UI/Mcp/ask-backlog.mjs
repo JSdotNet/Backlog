@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Relays a Claude session's question to Backlog and its answer back (local ADR 0041): the hook
+// Relays a Claude session's question to Backlog and its answer back (local ADR 0094 §10): the hook
 // script the desktop app ships, serves at GET /hooks/ask-backlog.mjs on its MCP listener and
 // writes to <app data>\hooks\ask-backlog.mjs on every start, so the installed hook is always the
 // running app's own.
@@ -9,7 +9,7 @@
 //   pre     PreToolUse / AskUserQuestion  ask (kind dialog), keep its id, exit with no output: the
 //                                         dialog always opens. The route only decides when Backlog
 //                                         publishes it; an answer given there comes back as a
-//                                         delivery, never through this hook (ADR 0041, 2026-12-07).
+//                                         delivery, never through this hook (ADR 0094 §9).
 //   post    PostToolUse / AskUserQuestion close answered-in-session, with the dialog's answers as
 //                                         the dialog gave them, strings or arrays.
 //   stop    Stop                          the last assistant message, when it ends in a question:
@@ -20,7 +20,7 @@
 //                                         then sweep state files other sessions left behind.
 //
 // The MCP tools are called as JSON-RPC tools/call over HTTP on the app's /mcp, with a token for
-// the "Question hook" grant (local ADR 0058, Phase 1), which holds notify:ask and nothing else.
+// the "Question hook" grant (local ADR 0093 §10), which holds notify:ask and nothing else.
 // The grant's id is mcpServer.grants.questionHook in the app's settings.json — the one beside
 // this script's own folder first, then %LOCALAPPDATA%\Backlog's — and the token comes from the
 // app's token broker, the named pipe of that folder's installation and this Windows user, the

@@ -20,7 +20,7 @@ public interface ISurfaceWindowHost
     /// The full web address of the surface's page with <paramref name="query"/>, a link
     /// token of its own appended where this host guards its pages with one. Null when
     /// nothing serves the pages now, and no token was minted. A host that mints a token
-    /// logs the link, never the token (local ADR 0058 §4).
+    /// logs the link, never the token (local ADR 0093 §11).
     /// </summary>
     /// <param name="surfaceId">The surface the link opens.</param>
     /// <param name="query">The query the link carries.</param>

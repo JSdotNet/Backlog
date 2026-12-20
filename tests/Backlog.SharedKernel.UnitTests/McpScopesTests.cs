@@ -56,7 +56,7 @@ public sealed class McpScopesTests
         Assert.True(McpScopes.MayRequestAccess(["tasks:read"]));
     }
 
-    /// <summary>The herdr mods' grant (local ADR 0058 §4): a grant may hold it, no agent hands it
+    /// <summary>The herdr mods' grant (local ADR 0093 §11): a grant may hold it, no agent hands it
     /// on, no tokenless caller is offered it, and a grant holding it alone may not ask for
     /// more.</summary>
     [Fact]

@@ -632,7 +632,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     // --- Lifecycle ----------------------------------------------------------
 
     // The graph these two answer from is EntryStatusFlow, in this module's abstractions, so the
-    // MCP `transition` tool can consult it too (local ADR 0012 §5); these two stay because every
+    // MCP `transition` tool can consult it too (local ADR 0093 §5); these two stay because every
     // caller in this module and in the desktop tests names them.
 
     /// <summary>Returns true if an entry at <paramref name="from"/> may move

@@ -16,7 +16,7 @@ namespace Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 /// </summary>
 /// <remarks>A loop of its own, so one feed failing does not stop another; the mechanism is
 /// <see cref="Sessions.SessionSyncWorker"/>'s, copied.</remarks>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public sealed partial class FactoryConfigurationSyncWorker : IDisposable
 {
     /// <summary>How long after the loop starts the first cycle runs — staggered

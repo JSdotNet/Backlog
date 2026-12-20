@@ -2,7 +2,7 @@
 
   <!--
     The Work module's public surface — everything a host or another module is
-    allowed to see (inherited ADR 0003), one folder per aggregate:
+    allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md), one folder per aggregate:
       Tasks/   Backlog.Modules.Work.Abstractions.Tasks
                DataTransferObjects/  what a caller receives instead of the task
                EntryTextParser       the entry text format, this context's published

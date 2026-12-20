@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Sync.UI;
 
 // The logging source generator cannot see Razor-generated code, so this component's
-// [LoggerMessage] methods live here rather than in its @code block (org ADR 0004).
+// [LoggerMessage] methods live here rather than in its @code block (.devbook/arc42/adr/guidelines/0004-observability-and-resilience.md).
 public partial class DevicesSettings
 {
     [LoggerMessage(Level = LogLevel.Error, Message = "Revoking a device on the sync service failed unexpectedly.")]

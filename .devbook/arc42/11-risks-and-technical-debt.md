@@ -21,7 +21,7 @@ related: [".devbook/arc42/03-context-and-scope.md#business-context"]
 ## Architectural Risks
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 | # | Risk | Mitigation direction |
@@ -36,7 +36,7 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 
 - **R5:** [Local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) accepts the loss: it resolves whole documents, not fields.
 - **R7:** The desktop client is intended to be Windows-only and close to the .NET stack.
-- **R8:** The credentials are GitHub tokens, Claude keys, and the spec-manager tokens. [Local ADR 0030](adr/0030-stored-credentials-go-through-the-os-protected-envelope.md) says how each is sealed and what the seal does not stop. [Local ADR 0058](adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md) replaces a sync device's secret with a non-exportable key and retires the MCP loopback token.
+- **R8:** The credentials are GitHub tokens, Claude keys, and the spec-manager tokens. [Local ADR 0030](adr/0030-stored-credentials-go-through-the-os-protected-envelope.md) says how each is sealed and what the seal does not stop. [Local ADR 0093 §10](adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#10-a-local-agent-holds-a-grant-and-a-broker-mints-its-tokens) replaces a sync device's secret with a non-exportable key and retires the MCP loopback token.
 - **R9:** This has happened: a workspace root on OneDrive produced conflicted database copies and silently reverted committed status edits. [Local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) tells the failure, rejects a per-device database filename, and puts detection on the root. The sync service is built and provisioned by hand, but its delivery pipeline and a second device's real use are unproven (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). `SyncedFolderDetector` warns without preventing, and misses a provider folder moved away from `%USERPROFILE%`, Google Drive mounted as a drive letter, and non-Windows machines. A backup ([local ADR 0086 §14](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)) makes the loss recoverable without lessening the hazard.
 - **R10:** See [local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md).
 - **R11:** See [local ADR 0086 §12](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#12-a-checkpoint-and-a-stale-save-is-refused).

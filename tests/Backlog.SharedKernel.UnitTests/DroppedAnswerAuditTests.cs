@@ -3,7 +3,7 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.SharedKernel.UnitTests;
 
 /// <summary>The one dropped-answer record the notification exchange and the question relay
-/// both write when an answer comes from a device not paired now (local ADR 0058, Phase 2).</summary>
+/// both write when an answer comes from a device not paired now (local ADR 0093 §16).</summary>
 public sealed class DroppedAnswerAuditTests
 {
     private static readonly DateTimeOffset Noon = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);

@@ -27,7 +27,7 @@ namespace Backlog.Desktop.UI.Extensions;
 /// <remarks>
 /// Here because the desktop head and the web harness both reference this project and nothing
 /// on the mobile path does; it needs only <c>ModelContextProtocol</c>, which carries no
-/// framework reference (local ADR 0012 §2).
+/// framework reference (local ADR 0093 §2).
 /// </remarks>
 public static class BacklogMcpServerRegistration
 {
@@ -35,7 +35,7 @@ public static class BacklogMcpServerRegistration
     /// Where the endpoint is served from, under whichever address the host listens on; both
     /// hosts share it so it matches the path in the repository's <c>.mcp.json</c>.
     /// </summary>
-    /// <remarks>Decision: local ADR 0012 §3.</remarks>
+    /// <remarks>Decision: local ADR 0093 §3.</remarks>
     public const string EndpointPath = "/mcp";
 
     /// <summary>
@@ -64,11 +64,11 @@ public static class BacklogMcpServerRegistration
         ArgumentException.ThrowIfNullOrWhiteSpace(caller);
 
         // The scope policies the call filter below and the desktop listener's guard both ask
-        // (local ADR 0058 §4).
+        // (local ADR 0093 §11).
         services.AddMcpScopePolicies();
 
         // The caller's principal, per request, for the tools that must know which grant
-        // called them: request_access and the granting tools (local ADR 0058 §5), and
+        // called them: request_access and the granting tools (local ADR 0093 §12), and
         // propose_restore, which names it (local ADR 0086 §10). Set by the filter below before
         // any tool runs.
         services.TryAddScoped<McpCallContext>();
@@ -78,7 +78,7 @@ public static class BacklogMcpServerRegistration
         services.TryAddSingleton(provider => new McpChangeSets(provider.GetService<TimeProvider>()));
 
         // Which repository a call reaches, for a project manager's grant bound to one
-        // (local ADR 0080 §2), and, registered as IQuestionRepositoryReader below, the repository
+        // (local ADR 0094 §16), and, registered as IQuestionRepositoryReader below, the repository
         // list_needs_you names on each question it lists. Each part the host did not compose
         // reads as unknown, which a bound grant is refused on.
         services.TryAddScoped(provider => new McpRepositoryReach(
@@ -107,7 +107,7 @@ public static class BacklogMcpServerRegistration
             // and before the argument check, so a call no scope admits reads nothing.
             .WithRequestFilters(filters => filters.AddCallToolFilter(ApplyScopePolicy))
             // The tokenless caller's list alone, after the gates: it names only what the
-            // Unauthenticated row's scopes reach (local ADR 0059 §3).
+            // Unauthenticated row's scopes reach (local ADR 0093 §13).
             .WithRequestFilters(filters => filters.AddListToolsFilter(ListOnlyWhatTheUnauthenticatedCallerReaches))
             .WithRequestFilters(filters => filters.AddCallToolFilter(next => (request, cancellationToken) =>
             {
@@ -120,7 +120,7 @@ public static class BacklogMcpServerRegistration
             // here at all: the SDK answers a binding failure with no reason.
             .WithRequestFilters(filters => filters.AddCallToolFilter(ToolArguments.Filter(BacklogMcpTools.Catalog.PreparesArguments)))
             // Last, so Windows Hello is asked only for a call every check above admitted: a
-            // work:admin tool waits here for the person (local ADR 0058 §6).
+            // work:admin tool waits here for the person (local ADR 0093 §17).
             .WithRequestFilters(filters => filters.AddCallToolFilter(McpStepUp.Filter))
             // After every check, so only a write that is about to run takes the checkpoint
             // an agent's mistake can be put back from.
@@ -135,7 +135,7 @@ public static class BacklogMcpServerRegistration
     /// call filter that refuses it, together: a client caches its list, so a missing tool that
     /// still answered would only be undocumented. Both read the flags per request.
     /// </summary>
-    /// <remarks>Decision: local ADR 0012 §7; Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
+    /// <remarks>Decision: local ADR 0093 §7; Rule: .devbook/arc42/08-crosscutting-concepts.md#feature-enablement</remarks>
     private static void ApplyFeatureGates(IMcpRequestFilterBuilder filters)
     {
         filters.AddListToolsFilter(next => async (request, cancellationToken) =>
@@ -181,7 +181,7 @@ public static class BacklogMcpServerRegistration
     /// a tool no scope serves meets the fallback-deny policy. The tool list is left to the feature
     /// gates, except for the tokenless caller (<see cref="ListOnlyWhatTheUnauthenticatedCallerReaches"/>).
     /// </summary>
-    /// <remarks>Decision: local ADR 0058 §4</remarks>
+    /// <remarks>Decision: local ADR 0093 §11</remarks>
     private static McpRequestHandler<CallToolRequestParams, CallToolResult> ApplyScopePolicy(
         McpRequestHandler<CallToolRequestParams, CallToolResult> next) => async (request, cancellationToken) =>
         {
@@ -212,7 +212,7 @@ public static class BacklogMcpServerRegistration
                             : $"The tool '{name}' with {extra.Value.Argument} needs the scope '{extra.Value.Scope}' as well as '{scope}', which this caller does not both hold.");
             }
 
-            // A project manager's grant reaches its own repository alone (local ADR 0080 §2): the
+            // A project manager's grant reaches its own repository alone (local ADR 0094 §16): the
             // repository each call names, or the entry, plan, question or run it names, is read
             // and held to the grant's.
             if (McpProjectManagerAccess.IsBound(request.User)
@@ -227,7 +227,7 @@ public static class BacklogMcpServerRegistration
             }
 
             // The Manager grant answers only a question a Claude session asked about itself
-            // (local ADR 0080 §3): a gate, a pairing or another context's question stays the person's.
+            // (local ADR 0094 §17): a gate, a pairing or another context's question stays the person's.
             if (string.Equals(name, McpManagerAccess.AnswerQuestion, StringComparison.Ordinal)
                 && !McpModAccess.Admits(request.User, name)
                 && McpManagerAccess.Admits(request.User, name)
@@ -238,7 +238,7 @@ public static class BacklogMcpServerRegistration
             }
 
             // What a project manager answers or decides goes in the digest the person reads (local
-            // ADR 0080 §2–§3): read before the call, written once it succeeded.
+            // ADR 0094 §16 and §17): read before the call, written once it succeeded.
             var digested = McpProjectManagerAccess.RepositoryOf(request.User) is { } managed
                 ? await McpProjectManagerDigestRecording.PrepareAsync(
                     managed,
@@ -262,7 +262,7 @@ public static class BacklogMcpServerRegistration
         };
 
     /// <summary>
-    /// The one exception to "the tool list is left alone" (local ADR 0059 §3): a call the
+    /// The one exception to "the tool list is left alone" (local ADR 0093 §13): a call the
     /// listener admitted with no token lists only the tools whose scope the Unauthenticated row
     /// holds, and never <c>request_access</c>, which asks on behalf of a grant it does not have.
     /// A grant, the escape hatch and the harness's caller list as before — what they list is

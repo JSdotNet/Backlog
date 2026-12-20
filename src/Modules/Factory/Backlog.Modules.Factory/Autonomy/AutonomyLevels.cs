@@ -6,7 +6,7 @@ namespace Backlog.Modules.Factory.Autonomy;
 /// <summary>
 /// The autonomy levels as devbook's contract spells them — <c>manual</c>, <c>assisted</c>,
 /// <c>factory</c>, <c>dark</c> — and the committed ceiling a repository's
-/// <c>.devbook/config.json</c> carries (local ADR 0081 §3).
+/// <c>.devbook/config.json</c> carries (local ADR 0094 §24).
 /// </summary>
 public static class AutonomyLevels
 {
@@ -46,7 +46,7 @@ public static class AutonomyLevels
         level <= ceiling ? level : ceiling;
 
     /// <summary>
-    /// Whether Backlog's merge queue merges at <paramref name="level"/> (local ADR 0081 §7): at
+    /// Whether Backlog's merge queue merges at <paramref name="level"/> (local ADR 0094 §27): at
     /// Dark, and at Factory once the person switches the record's auto-merge on. The caller
     /// passes a run's effective level and the switch as the record holds it now, so lowering the
     /// level or switching auto-merge off stops the next merge alike.

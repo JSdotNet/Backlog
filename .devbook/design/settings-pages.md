@@ -245,7 +245,7 @@ its figures in a grid of tiles.
 ## Lists That Expand in Place
 
 ```meta
-related: [".devbook/design/interaction-guidelines.md#action-density-and-overflow", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/design/interaction-guidelines.md#action-density-and-overflow", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 A setting that is a list of things each with its own settings, such as
@@ -288,13 +288,13 @@ Rules:
   with no title of its own, and Revoke stays in the row's actions. A row's whole
   editor is one set of switches, and the row already names the agent. The built-in
   Unauthenticated row, last on the card, has no Revoke: it holds no token, and
-  switching every scope off closes it (local ADR 0059).
+  switching every scope off closes it (local ADR 0093 §13).
 - The Paired devices card bends the editor rule the way the Agents card does, with
   no editor at all. Revoke appears only where the sync service would accept it:
   never on this device's own row, and never on a row another device paired, whose
   line names that device instead. One row asks at a time. While one revocation
   runs, every other row's Revoke is drawn disabled. A failed revocation says why
-  in its own row (local ADR 0058 §6).
+  in its own row (local ADR 0093 §17).
 - A destructive act on a row MUST be confirmed in place, in the row's own actions:
   the sentence says what happens, then the act again and Keep. The Agents card's
   Revoke asks *Revoke <name>? Its sessions lose access now.* The Devices card's

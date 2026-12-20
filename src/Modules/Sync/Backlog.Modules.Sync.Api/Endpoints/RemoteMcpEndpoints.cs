@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The remote MCP endpoint (local ADR 0058 §8): <c>/mcp</c> over the streamable HTTP transport,
+/// The remote MCP endpoint (local ADR 0093 §19): <c>/mcp</c> over the streamable HTTP transport,
 /// stateless so any instance answers any call, and its RFC 9728 protected-resource metadata.
 /// <para>
 /// The whole endpoint stands behind the <c>inbox:capture</c> policy, and its tools are

@@ -2,16 +2,15 @@
 
 ```meta
 date: 2026-10-15
-related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/tech/desktop.md#systemsecuritycryptographyprotecteddata", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/domain/sync/domain.md#device-key", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/tech/desktop.md#systemsecuritycryptographyprotecteddata", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/domain/sync/domain.md#device-key", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
 c4: [backlog.desktop, backlog.mobile]
 c4-touches: [github, claude, backlog.cloud]
 ```
 
 Every third-party credential Backlog keeps on a device is sealed by the operating
 system before it is written. On Windows that is DPAPI under the signed-in user. On
-Android it is the platform secure store. The MCP server's loopback token, which
-local ADR 0012 kept in plaintext, was the one stated exception until local ADR 0058
-retired it (§6).
+Android it is the platform secure store. The MCP server's loopback token,
+kept in plaintext, was the one stated exception until grants retired it (§6).
 
 ## Status
 
@@ -40,8 +39,8 @@ envelope. Three settings stores wrote their secrets as plaintext JSON under
 | `claude.json` | `ClaudeSettingsStore` | each account's Admin API key |
 | `azure-foundry.json` | a store for a hosted model's API key, removed since by local ADR 0083 | the API key |
 
-**Nothing recorded why.** Only the MCP token had a written reason, in ADR 0012's
-Consequences. That reason covers a token that guards a loopback server for the
+**Nothing recorded why.** Only the MCP token had a written reason, in its
+own record. That reason covers a token that guards a loopback server for the
 same user. It does not cover these three, which are bearer keys that work from
 any machine on the internet.
 
@@ -89,10 +88,10 @@ flowchart LR
 | Spec-manager OAuth tokens | `DpapiSpecManagerTokenStore` | DPAPI, whole file | not composed |
 | GitHub account and repository tokens | `GitHubSettingsStore` | DPAPI, per value | not composed |
 | Claude Admin API keys | `ClaudeSettingsStore` | DPAPI, per value | not composed |
-| MCP grant secrets (local ADR 0058 §3) | `FileMcpGrantStore` | DPAPI, per value | not composed |
+| MCP grant secrets (local ADR 0093 §10) | `FileMcpGrantStore` | DPAPI, per value | not composed |
 | Azure Maps key (local ADR 0061 §4) | `AzureMapsSettingsStore` | DPAPI, per value | not composed |
 
-**2026-11-25: a device key replaces the sync device credential.** Local ADR 0058 §2
+**2026-11-25: a device key replaces the sync device credential.** Local ADR 0093 §16
 gives each device a P-256 key it cannot export, `CngDeviceKeyStore` on Windows (TPM
 first) and `AndroidKeystoreDeviceKeyStore` on the phone. A key is not a stored
 secret, so it has no row above: the platform keeps it, and no envelope applies. The
@@ -153,12 +152,12 @@ nothing to wait for and complete at once.
 ```meta
 ```
 
-ADR 0012 kept the MCP server's bearer token in plaintext in `settings.json`. That
+The MCP server's first bearer token sat in plaintext in `settings.json`. That
 token only opened a loopback listener for the same user. Sealing it against that
 same user would defend against nothing. Any new stored credential follows this
 record unless its own ADR states an exception the same way.
 
-**Amended 2026-11-11 by ADR 0058 §3, and built 2026-11-12: the exception is closed.**
+**Amended 2026-11-11 by the grants of ADR 0093 §10, and built 2026-11-12: the exception is closed.**
 The shared token has left `settings.json`, which now holds only grant ids. Each agent
 registration holds a grant, whose secret the app seals like every other credential,
 and the token broker mints its 15-minute tokens in memory. No MCP credential is

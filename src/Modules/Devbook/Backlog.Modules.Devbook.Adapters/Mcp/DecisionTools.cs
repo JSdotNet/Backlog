@@ -20,7 +20,7 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// question (no repository, an unknown one, the Brain, an archived one) is thrown. A note is
 /// a <see cref="DevbookAnnotation"/> on the default branch.
 /// </summary>
-/// <remarks>Rule: local ADR 0058 §7 (approve and accept are the person's; writes are
+/// <remarks>Rule: local ADR 0093 §18 (approve and accept are the person's; writes are
 /// stamped <see cref="DevbookLocalAuthor.AgentViaMcp"/>); local ADR 0089 §13.</remarks>
 [McpServerToolType]
 public sealed class DecisionTools(

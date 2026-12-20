@@ -3,7 +3,7 @@ using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
-/// <summary>What a <see cref="SessionRequest"/> asks a session to run (local ADR 0038 §2).</summary>
+/// <summary>What a <see cref="SessionRequest"/> asks a session to run (local ADR 0094 §2).</summary>
 public enum SessionRequestKind
 {
     /// <summary>One prompt entry, briefed as <c>/backlog-tools:run-plan-item entry `&lt;id&gt;`:</c>.</summary>
@@ -12,14 +12,14 @@ public enum SessionRequestKind
     /// <summary>A whole plan, briefed as <c>/backlog-desktop:execute-plan +&lt;tag&gt; branch</c>.</summary>
     Plan,
 
-    /// <summary>One ship flow block on a pull request of a run at Dark (local ADR 0081 §6),
+    /// <summary>One ship flow block on a pull request of a run at Dark (local ADR 0094 §2),
     /// briefed from the repository, the pull request number, its head commit and the block
     /// alone (<see cref="ShipRequestTarget"/>). The app queues it itself, never a click.</summary>
     Ship
 }
 
 /// <summary>
-/// What a ship request names (local ADR 0081 §6, ADR 0038 §2): the block the event calls for,
+/// What a ship request names (local ADR 0094 §2): the block the event calls for,
 /// the pull request's number in the request's repository, and the head commit the event saw.
 /// Nothing else of the pull request — no title, body, branch name, check log or comment — is
 /// kept, so none of it can reach the brief.
@@ -43,7 +43,7 @@ public sealed record ShipRequestTarget(string Block, int PullRequest, string Hea
         && Head.All(char.IsAsciiHexDigit);
 }
 
-/// <summary>Where a <see cref="SessionRequest"/> stands (local ADR 0038 §3).</summary>
+/// <summary>Where a <see cref="SessionRequest"/> stands (local ADR 0094 §3).</summary>
 public enum SessionRequestState
 {
     /// <summary>Waiting for a dispatcher.</summary>
@@ -64,7 +64,7 @@ public enum SessionRequestState
 
 /// <summary>
 /// A person's ask for a session that runs one entry or one plan — the record of the
-/// Sessions context's Session Request Queue (local ADR 0038). It carries nothing of the
+/// Sessions context's Session Request Queue (local ADR 0094 §1). It carries nothing of the
 /// entry's text; every reader asks <see cref="StateAt"/>, where a lapsed claim reads Requested.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#session-request</remarks>
@@ -81,7 +81,7 @@ public enum SessionRequestState
 /// <param name="SessionId">The session the dispatcher reported, once Started.</param>
 /// <param name="CreatedAt">When the person asked; among requests the person never
 /// moved, the older is handed out first.</param>
-/// <param name="Rank">The request's place in the order the person set (local ADR 0038
+/// <param name="Rank">The request's place in the order the person set (local ADR 0094
 /// §4): lower is handed out first. Null where the person never moved a request, which
 /// reads oldest first.</param>
 /// <param name="Ship">What a ship request names; null on every other kind.</param>
@@ -162,7 +162,7 @@ public sealed record SessionRequestOutcome(SessionRequest? Request, string? Refu
 public sealed record SessionQueueMove(SessionRequestOutcome Outcome, IReadOnlyList<SessionRequest> Queue);
 
 /// <summary>
-/// The Session Request's states and transitions (local ADR 0038 §3), as pure
+/// The Session Request's states and transitions (local ADR 0094 §3), as pure
 /// functions of the request and the clock. The store applies them inside one write,
 /// so a claim checks and moves the request in the same transaction. No transition
 /// expires a request. The person orders the Requested requests (<see cref="Move"/>, <see cref="InQueueOrder"/>).
@@ -222,7 +222,7 @@ public static class SessionRequests
     public static readonly TimeSpan Lease = TimeSpan.FromMinutes(2);
 
     /// <summary>
-    /// The brief a dispatcher starts the session with (local ADR 0038 §2): the fixed
+    /// The brief a dispatcher starts the session with (local ADR 0094 §2): the fixed
     /// <c>run-plan-item</c> line for an entry request, the fixed <c>execute-plan</c> line
     /// for a plan request. Built from the kind and the id alone, so no entry text can
     /// become one; a dispatcher passes it on and never writes its own. The plan line names
@@ -256,7 +256,7 @@ public static class SessionRequests
         && tag.All(c => char.IsLetterOrDigit(c) || c is '_' or '-');
 
     /// <summary>
-    /// The fixed brief of a ship request (local ADR 0081 §6): the block's skill, then the three
+    /// The fixed brief of a ship request (local ADR 0094 §2): the block's skill, then the three
     /// things devbook's ship blocks are addressed by — <c>repository</c>, <c>pullRequest</c>
     /// and <c>head</c> — and nothing else.
     /// </summary>
@@ -279,7 +279,7 @@ public static class SessionRequests
     }
 
     /// <summary>
-    /// A new ship request, Requested (local ADR 0081 §6): the app's own, for a ship event on a
+    /// A new ship request, Requested (local ADR 0094 §2): the app's own, for a ship event on a
     /// pull request of a run at Dark that a session request started. <paramref name="entryId"/>
     /// is that run's entry, so the request reads in the queue beside it and closes once the
     /// entry is finished; the brief never names it.
@@ -510,7 +510,7 @@ public static class SessionRequests
     }
 
     /// <summary>
-    /// The person's Reorder (local ADR 0038 §4): moves the Requested request
+    /// The person's Reorder (local ADR 0094 §4): moves the Requested request
     /// <paramref name="id"/> to <paramref name="toIndex"/> among the Requested requests —
     /// a lapsed claim included — and ranks every open request 0, 1, 2 … in the new order.
     /// A Claimed or Started request keeps its slot, so if it returns to Requested it is
@@ -596,7 +596,7 @@ public static class SessionRequests
 }
 
 /// <summary>
-/// PORT — this machine's session request queue (local ADR 0038). One row per request in
+/// PORT — this machine's session request queue (local ADR 0094 §1). One row per request in
 /// the app's local database; it does not replicate.
 /// <para>
 /// Every operation reads and writes in one transaction, so a claim checks the state
@@ -609,7 +609,7 @@ public interface ISessionRequestStore
     /// <summary>Queues <paramref name="candidate"/>, or answers the request already open
     /// for the same entry or plan — Requested, Claimed or Started — and stores nothing.
     /// Called only by the app's own Start session action, and by the Factory's ship flow for
-    /// a run such a request started (local ADR 0081 §6) — never by an MCP tool.</summary>
+    /// a run such a request started (local ADR 0094 §2) — never by an MCP tool.</summary>
     Task<SessionRequest> RequestAsync(SessionRequest candidate, CancellationToken cancellationToken = default);
 
     /// <summary>The request with <paramref name="id"/>, or null.</summary>

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// <summary>
 /// The ports of the queue icons that queue an entry session and queue a plan session
 /// (<see cref="IEntrySessionRequests"/>, <see cref="IPlanSessionRequests"/>), answered
-/// out of the Sessions context's request queue (local ADR 0038).
+/// out of the Sessions context's request queue (local ADR 0094 §1).
 /// <para>
 /// A mapping and nothing else: every state is read through <see cref="SessionRequest.StateAt"/>,
 /// and the duplicate rule is the store's. Each port sees only its own kind of request.

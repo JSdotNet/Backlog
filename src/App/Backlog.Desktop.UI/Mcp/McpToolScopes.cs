@@ -5,7 +5,7 @@ using Backlog.Infrastructure.Mcp;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// Which scope each served tool requires (local ADR 0058 §4), read off the channel's
+/// Which scope each served tool requires (local ADR 0093 §11), read off the channel's
 /// composed catalog (<see cref="BacklogMcpTools.Catalog"/>). Each module states its own tools'
 /// scopes in the set its adapters ship; this is where the scope policies and the step-up ask.
 /// </summary>
@@ -15,7 +15,7 @@ public static class McpToolScopes
     public static IReadOnlyDictionary<string, string> All => BacklogMcpTools.Catalog.Scopes;
 
     /// <summary>The tools served under no scope that a requester may call:
-    /// <c>request_access</c> alone (local ADR 0058 §5).</summary>
+    /// <c>request_access</c> alone (local ADR 0093 §12).</summary>
     public static IReadOnlySet<string> RequesterTools => BacklogMcpTools.Catalog.RequesterTools;
 
     /// <summary>The arguments that need a scope beyond their tool's, and the scope.</summary>

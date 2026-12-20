@@ -24,8 +24,8 @@ public sealed record StartConnectorAuthorizationCommand(
     string? RepeatedParameter = null);
 
 /// <summary>
-/// Checks an authorization request and sends the owner's browser to GitHub (local ADR 0058
-/// §8). The client and its redirect are checked first and refused in place — a failure —
+/// Checks an authorization request and sends the owner's browser to GitHub (local ADR 0093
+/// §19). The client and its redirect are checked first and refused in place — a failure —
 /// because an unverified redirect must never receive anything (RFC 6749 §4.1.2.1). Every
 /// later problem goes back to the registered redirect with <c>error=</c> and the client's
 /// state. A valid request is kept by the hash of a state of the service's own; claude.ai's

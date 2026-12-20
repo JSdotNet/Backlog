@@ -2,16 +2,16 @@ using System.Globalization;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
-/// <summary>Which loop a loop session runs (local ADR 0051 §3).</summary>
+/// <summary>Which loop a loop session runs (local ADR 0094 §12).</summary>
 public enum LoopKind
 {
-    /// <summary>The Manager of local ADR 0038: <c>dispatch-sessions</c> under <c>/loop</c>.</summary>
+    /// <summary>The Manager of local ADR 0094 §4: <c>dispatch-sessions</c> under <c>/loop</c>.</summary>
     Dispatcher,
 
     /// <summary>The Brain tender: <c>tend-brain</c> under <c>/loop</c>. It has no queue.</summary>
     BrainTender,
 
-    /// <summary>One repository's project manager (local ADR 0080 §2): <c>project-manager</c>
+    /// <summary>One repository's project manager (local ADR 0094 §16): <c>project-manager</c>
     /// under <c>/loop</c>, checking in with its repository. It starts nothing, so it has no
     /// queue and never holds.</summary>
     ProjectManager
@@ -108,11 +108,11 @@ public sealed record LoopCheckIn(
     DateTimeOffset At)
 {
     /// <summary>The limits the loop sent, each one it left out at its default (local ADR
-    /// 0051 §3, §4).</summary>
+    /// 0094 §12 and §13).</summary>
     public CapacityLimits Limits { get; init; } = CapacityLimits.Default;
 
     /// <summary>The room the app measured at this check-in, against <see cref="Limits"/>
-    /// (local ADR 0051 §4); null for the Brain tender, which has no queue, and where the host
+    /// (local ADR 0094 §13); null for the Brain tender, which has no queue, and where the host
     /// measures none.</summary>
     public CapacityReading? Reading { get; init; }
 
@@ -122,12 +122,12 @@ public sealed record LoopCheckIn(
     public int? WorkWaiting { get; init; }
 
     /// <summary>The repository a project manager checks in for, as <c>owner/name</c> (local
-    /// ADR 0080 §2); null for the dispatcher and the Brain tender, which serve every one.</summary>
+    /// ADR 0094 §16); null for the dispatcher and the Brain tender, which serve every one.</summary>
     public string? Repository { get; init; }
 
     /// <summary>When the full check-in that said all of this arrived, once a dispatch wait has
     /// moved <see cref="At"/> past it; null while <see cref="At"/> is that time. What the
-    /// check-in said about holding stands only until its heartbeat from here (local ADR 0051 §3).</summary>
+    /// check-in said about holding stands only until its heartbeat from here (local ADR 0094 §12).</summary>
     public DateTimeOffset? ReportedAt { get; init; }
 }
 
@@ -148,7 +148,7 @@ public sealed record LoopSession(LoopCheckIn CheckIn, LoopCommand Command, DateT
 public sealed record LoopSessionReading(LoopSession Loop, LoopState State, LoopProcess Process);
 
 /// <summary>
-/// The Loop State's thresholds and reading (local ADR 0051 §3), as pure functions of the
+/// The Loop State's thresholds and reading (local ADR 0094 §12), as pure functions of the
 /// latest check-in, the session's process and the clock.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#loop-state</remarks>
@@ -228,7 +228,7 @@ public static class LoopSessions
 
     /// <summary>
     /// Whether a checked-in loop is holding work back at <paramref name="now"/> (local ADR
-    /// 0051 §3, §4). Nothing holds past the last full check-in's own heartbeat, since a
+    /// 0094 §12 and §13). Nothing holds past the last full check-in's own heartbeat, since a
     /// dispatch wait says nothing new. Where the app's reading cannot decide, the loop's own
     /// <see cref="LoopActivity.Holding"/> does; only a dispatcher holds.
     /// </summary>
@@ -280,7 +280,7 @@ public static class LoopSessions
             : null;
     }
 
-    /// <summary>Why a check-in's limits are refused (local ADR 0051 §4) — fewer than one
+    /// <summary>Why a check-in's limits are refused (local ADR 0094 §13) — fewer than one
     /// session, a usage or CPU share not above 0 and at most 100 percent, negative free
     /// memory — or null when they are not. Each is named as <c>check_in</c> takes it.</summary>
     public static string? Refusal(CapacityLimits limits)
@@ -306,7 +306,7 @@ public static class LoopSessions
 
     /// <summary>Why a check-in of <paramref name="kind"/> naming <paramref name="repository"/>
     /// is refused, or null when it is not: a project manager checks in for one repository, in
-    /// <c>owner/name</c> form (local ADR 0080 §2); the dispatcher and the Brain tender name none.</summary>
+    /// <c>owner/name</c> form (local ADR 0094 §16); the dispatcher and the Brain tender name none.</summary>
     public static string? RepositoryRefusal(LoopKind kind, string? repository)
     {
         var named = repository?.Trim();
@@ -352,7 +352,7 @@ public static class LoopSessions
     }
 
     /// <summary>A dispatch wait at <paramref name="at"/> recorded over <paramref name="loop"/>
-    /// (local ADR 0051 §3): a check-in with only the session and the time, so only the
+    /// (local ADR 0094 §12): a check-in with only the session and the time, so only the
     /// check-in time moves — and never backwards, so a wait that arrives late changes nothing.
     /// The last full check-in's own time is kept in <see cref="LoopCheckIn.ReportedAt"/>.</summary>
     public static LoopSession RecordWait(LoopSession loop, DateTimeOffset at)
@@ -379,7 +379,7 @@ public static class LoopSessions
 }
 
 /// <summary>
-/// PORT — this machine's Loop Register (local ADR 0051 §3): the latest check-in of every
+/// PORT — this machine's Loop Register (local ADR 0094 §12): the latest check-in of every
 /// loop session and the command the person last set on it. One row per session in the
 /// app's local database; it does not replicate.
 /// </summary>
@@ -390,7 +390,7 @@ public interface ILoopRegister
     Task<LoopSession> CheckInAsync(LoopCheckIn checkIn, CancellationToken cancellationToken = default);
 
     /// <summary>Records a dispatch wait at <paramref name="at"/> — the Manager's call to
-    /// <c>GET /session-requests/wait</c>, which local ADR 0051 §3 counts as a check-in with
+    /// <c>GET /session-requests/wait</c>, which local ADR 0094 §12 counts as a check-in with
     /// only the session and the time — and answers the session as it now stands.</summary>
     /// <remarks>Only the check-in time moves, and never backwards (<see cref="LoopSessions.RecordWait"/>):
     /// what the last full check-in said, its own time, and the person's command are kept. Null, and nothing

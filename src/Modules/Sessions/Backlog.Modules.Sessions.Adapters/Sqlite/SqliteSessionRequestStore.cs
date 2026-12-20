@@ -370,13 +370,13 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
             );
             """,
 
-        // The place the person set in the queue (local ADR 0038 §4, amended). Nullable
+        // The place the person set in the queue (local ADR 0094 §4). Nullable
         // and never backfilled: a row from before the column was never moved, and an
         // unranked row reads oldest first after the ranked ones (local ADR 0086 §4).
         columns:
         [
             new("session_requests", "rank", "INTEGER NULL"),
-            // What a ship request names (local ADR 0081 §6): its block, pull request and head.
+            // What a ship request names (local ADR 0094 §2): its block, pull request and head.
             // Null on every other kind; a build from before them leaves a Ship row out, as it
             // does any kind it cannot read.
             new("session_requests", "ship_block", "TEXT NULL"),

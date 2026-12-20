@@ -18,10 +18,10 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// </summary>
 /// <remarks>Rules: .devbook/domain/work/context.md#over-mcp</remarks>
 /// <param name="entries">The Tasks port, through which every write goes as entry text (local ADR 0002).</param>
-/// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0012 §4).</param>
+/// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
 /// <param name="devbookReferences">Resolves an entry's Devbook references in the repository a call names.</param>
 /// <param name="clock">Dates a comment; null for <see cref="TimeProvider.System"/>, because the container the tools are built from registers no <see cref="TimeProvider"/>.</param>
-/// <param name="sessionRequests">The session request queue (local ADR 0038 §3) <c>link_session</c> tells; null skips telling it.</param>
+/// <param name="sessionRequests">The session request queue (local ADR 0094 §3) <c>link_session</c> tells; null skips telling it.</param>
 /// <param name="features">The feature switches; the queue is told only while <c>session-requests</c> is on. Null reads as on.</param>
 /// <param name="sessions">The session list <c>link_session</c> resolves a Claude desktop app id through; null keeps every id as given.</param>
 [McpServerToolType]
@@ -179,7 +179,7 @@ public sealed class TrackerTools(
     /// <see cref="TransitionPayload"/> with the status kept and the legal moves, not as an
     /// <see cref="ModelContextProtocol.McpException"/>.
     /// </summary>
-    /// <remarks>Rule: local ADR 0012 §5 (the graph is asked before the status token is rewritten).</remarks>
+    /// <remarks>Rule: local ADR 0093 §5 (the graph is asked before the status token is rewritten).</remarks>
     [McpServerTool(Name = Transition, Title = "Move a backlog entry along its lifecycle", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
         "Moves one backlog entry to a status the lifecycle allows from where it stands. A move the lifecycle does "
@@ -422,7 +422,7 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Moves the session request this link answers to Linked (local ADR 0038 §3): an entry request on
+    /// Moves the session request this link answers to Linked (local ADR 0094 §3): an entry request on
     /// this entry, or a plan request for a plan it belongs to, reported Started with this session. A
     /// link already recorded still tells the queue, since the request may have been reported later.
     /// The queue is told under every id the session is known by, the canonical transcript id first.

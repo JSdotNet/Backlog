@@ -1,7 +1,7 @@
 # ADR 0011: Setting up MCP
 
 ```meta
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/adr/0069-the-backlog-mcp-server-keeps-grants-and-serves-its-own-skill.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0011 (as of 2026-12-20,
@@ -30,11 +30,11 @@ Inherited from the organization's app-defaults ADR 0011 (as of 2026-12-20,
 
 ## How Backlog applies it
 
-- **The desktop app hosts the `backlog` server** on `127.0.0.1` (local ADR 0012). The desktop web harness
+- **The desktop app hosts the `backlog` server** on `127.0.0.1` (local ADR 0093 §1). The desktop web harness
   hosts the same tools.
 - The sync service serves a small remote server at `/mcp`, stateless, for the Inbox
   (`RemoteInboxTools`). It publishes protected-resource metadata and uses OAuth 2.1 with PKCE (local ADR
-  0058 §8).
+  0093 §19).
 - Each module registers its own tools from its `.Adapters` project, and `Backlog.Infrastructure.Mcp`
   holds the parts no context owns. Tools carry read-only and destructive annotations.
 - Every tool needs a scope the agent's grant carries, checked per call ([0008](0008-security.md)).
@@ -44,14 +44,14 @@ Inherited from the organization's app-defaults ADR 0011 (as of 2026-12-20,
 ## Deviations and gaps
 
 **Deviation**
-([local ADR 0069](../0069-the-backlog-mcp-server-keeps-grants-and-serves-its-own-skill.md)): the local
+([local ADR 0093 §10](../0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#10-a-local-agent-holds-a-grant-and-a-broker-mints-its-tokens)): the local
 server authenticates by grant, and the remote one knows one static client. There is no client metadata
 document and no token exchange.
 
 **Gaps:**
 
-- The server has no skill of its own, and serves no prompt and no resource. Local ADR 0069 decides it, not
-  yet built.
+- The server has no skill of its own, and serves no prompt and no resource. Local ADR 0093
+  proposes it.
 - Tools are grouped in classes per module and many call façades. Plan `backlog-solution-refactor` moves
   each tool into the file of its use case ([0003](0003-solution-structure.md#deviations-and-gaps)).
 - No tool call is rate-limited.

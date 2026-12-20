@@ -19,7 +19,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// A project manager's own grant (local ADR 0080 §2): the app makes one bound to each registered
+/// A project manager's own grant (local ADR 0094 §16): the app makes one bound to each registered
 /// repository; its token names that repository, read from the grant store; it reaches the read
 /// tools, <c>list_needs_you</c>, <c>list_sessions</c>, <c>answer_question</c>, <c>decide_gate</c>,
 /// <c>list_held_gates</c>, <c>transition</c>, its own <c>check_in</c>, its runs' <c>list_runs</c> and <c>get_run</c>,
@@ -190,7 +190,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         Assert.NotNull(await McpProjectManagerAccess.RefusalAsync(manager, "answer_question", Args(("notificationId", Guid.NewGuid().ToString())), reach, Ct));
     }
 
-    /// <summary>A question Backlog still holds for the project manager (local ADR 0080 §3) is
+    /// <summary>A question Backlog still holds for the project manager (local ADR 0094 §17) is
     /// placed by its session, so the project manager of that session's repository answers it and
     /// no other does.</summary>
     [Fact]

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// Whether a roadmap item offers its plan's queue icon, and where the session would start;
 /// only a stored item with a tag offers it, disabled with the reason when no clone folder serves.
 /// </summary>
-/// <remarks>Feature: .devbook/domain/sessions/features.md#start-a-session-from-an-entry (local ADR 0038 §2)</remarks>
+/// <remarks>Feature: .devbook/domain/sessions/features.md#start-a-session-from-an-entry (local ADR 0094 §2)</remarks>
 /// <param name="Tag">The plan's tag, without its sigil.</param>
 /// <param name="Repository">The first repository the item names that has a clone folder on
 /// this machine, as <c>owner/name</c>, or null when none has.</param>

@@ -3,7 +3,7 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
-/// One answer delivery as the Manager is given it (local ADR 0041 §3): the waiting
+/// One answer delivery as the Manager is given it (local ADR 0094 §9): the waiting
 /// question's id, the session that asked, the question and the accepted answer. The wait
 /// route and the delivery tools both answer with it.
 /// </summary>
@@ -24,7 +24,7 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// <param name="LeaseEndsAt">When the claim runs out, while claimed.</param>
 /// <param name="AnsweredAt">When the answer was accepted.</param>
 /// <param name="QuestionKind"><c>dialog</c> or <c>prose</c>: a dialog's session is mid-turn on
-/// it, so a host that queues the message ends that turn first (local ADR 0041 §3).</param>
+/// it, so a host that queues the message ends that turn first (local ADR 0094 §9).</param>
 public sealed record AnswerDeliveryPayload(
     string Kind,
     Guid Id,

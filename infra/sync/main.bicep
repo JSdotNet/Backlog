@@ -68,7 +68,7 @@ param logRetentionInDays int = 30
 @description('Daily ingestion cap of the Log Analytics workspace, in GB. Emergency stop against runaway logging; Azure discards further ingestion for the rest of the day once it is reached.')
 param logDailyQuotaGb int = 1
 
-// The vault the sync service reads its device-token signing key from (local ADR 0058),
+// The vault the sync service reads its device-token signing key from (local ADR 0093 §16),
 // through its managed identity. A fixed name rather than one derived from the resource
 // token: it was created by hand once (docs/deployment/sync.md) and the rotation procedure
 // and the GitHub OAuth client secret both name it. Key Vault names are global, and the
@@ -78,7 +78,7 @@ param logDailyQuotaGb int = 1
 @description('Name of the Key Vault holding the secrets of the sync service: the device-token signing key and the GitHub OAuth client secret.')
 param keyVaultName string = 'kv-backlog-sync-we'
 
-// The owner's sign-in (local ADR 0058 §1). The sync service enrols a first device, and
+// The owner's sign-in (local ADR 0093 §15). The sync service enrols a first device, and
 // recovers a lost owner, only for the GitHub user whose numeric id this is, signed in
 // through the "Backlog sync" OAuth App whose client id follows. Neither is a secret: a
 // GitHub user id is public, and an OAuth client id is sent to every browser that signs
@@ -215,7 +215,7 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
 // Key Vault
 // ---------------------------------------------------------------------------
 
-// The sync service's secrets (local ADR 0058), read with its managed identity:
+// The sync service's secrets (local ADR 0093 §16), read with its managed identity:
 //   sync-token-signing-key      the HMAC key device tokens and pull cursors are signed
 //                               with (Modules:Sync:Tokens). Rotation adds a version; the
 //                               service accepts the previous version for one token
@@ -484,7 +484,7 @@ resource devbookSubjectsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlData
   }
 }
 
-// `factoryConfigurations` — each repository's factory configuration (local ADR 0081 §1),
+// `factoryConfigurations` — each repository's factory configuration (local ADR 0094 §22),
 // one document per repository and record kind, travelling between a person's desktops on the
 // devbookSubjects container's terms: the strictly later write wins whole. No defaultTtl at
 // all: a factory record is never deleted, so there is nothing to expire. The configurations
@@ -720,7 +720,7 @@ resource pairingCodesContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabas
 }
 
 // `connectorCredentials` — the remote connector's client, its refresh tokens and their
-// family revocation markers (local ADR 0058 §8), partitioned on `/id`: `client:<client id>`,
+// family revocation markers (local ADR 0093 §19), partitioned on `/id`: `client:<client id>`,
 // `refresh:<token hash>` (the only handle a refresh has) and `family:<family id>`. Every
 // operation is a point read or a conditional write of one document; revoking a family is one
 // marker that every token read checks, so no query ever runs and nothing is indexed but the key.
@@ -756,7 +756,7 @@ resource connectorCredentialsContainer 'Microsoft.DocumentDB/databaseAccounts/sq
   }
 }
 
-// `assertionReplays` — one document per spent device assertion (local ADR 0058 §2),
+// `assertionReplays` — one document per spent device assertion (local ADR 0093 §16),
 // partitioned on `/id`: the hash of the device id and the assertion's `jti`. Spending is a
 // create of that id, so a second spend is the store's own 409 on whichever instance of the
 // service it lands; nothing is read back or queried, so nothing is indexed but the key.
@@ -1324,7 +1324,7 @@ resource syncApp 'Microsoft.App/containerApps@2024-03-01' = {
               name: 'GitHub__ClientId'
               value: gitHubOAuthClientId
             }
-            // The connector's authorization server (local ADR 0058 §8): its issuer is the
+            // The connector's authorization server (local ADR 0093 §19): its issuer is the
             // public origin and its tokens are for the /mcp resource there. Outside
             // Development the service refuses to start without both.
             {

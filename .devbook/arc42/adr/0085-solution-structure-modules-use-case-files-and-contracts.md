@@ -73,7 +73,7 @@ Notification Hubs.
 | Core | Capture, Inbox, Work, Brain, Devbook |
 | Supporting | Sessions, Insights, Repositories, Dev PCs, Events |
 | Generic | Sync, Notifications |
-| Not classified yet | Factory (ADR 0081), which has a module and no `domain/` chapter |
+| Not classified yet | Factory (ADR 0094 §22), which has a module and no `domain/` chapter |
 
 - **Work** holds tasks, plans and goals, with **Task**, **Plan**, **Goal** and **Impediment**
   as separate aggregates (ADR 0075 for the last two). A task owns its execution priority, a
@@ -99,7 +99,7 @@ behind it is dashed.
 Sync, Notifications and the change journal ([ADR 0086 §7](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#7-the-change-journal))
 are **generic**. The Calendar and the desktop shell are **compositions**, not contexts: they
 read contracts and own no state. The MCP server is a **channel**. The agent grants and scopes
-(ADRs 0058, 0059 and 0069) belong to it and not to a context.
+(ADR 0093 §10 to §13) belong to it and not to a context.
 
 ### 3. Who owns a shared thing
 

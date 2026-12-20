@@ -6,7 +6,7 @@ namespace Backlog.Modules.Factory.Checking;
 /// devbook's factory contract files, embedded verbatim from
 /// <c>JSdotNet/devbook:plugins/delivery/resources</c> at delivery 1.46.0
 /// (<c>factory.schema.json</c> and <c>factory/lanes.json</c>): the schema that decides
-/// <c>shape</c>, and the default lanes a repository starts from (local ADR 0081 §1).
+/// <c>shape</c>, and the default lanes a repository starts from (local ADR 0094 §22).
 /// </summary>
 public static class FactoryContractResources
 {

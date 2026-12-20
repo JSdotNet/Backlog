@@ -199,7 +199,7 @@ builder.Services.AddTaskConnector<HarnessTaskConnector>();
 
 // The same MCP server the desktop head serves, on the Kestrel pipeline this
 // harness already has rather than a second listener of its own — which is what
-// local ADR 0012 §2 asks for, and what makes the tools reachable under Aspire
+// local ADR 0093 §2 asks for, and what makes the tools reachable under Aspire
 // where QA drives them. One registration shared with the MAUI head, so the tools
 // and their feature gates cannot differ between the two.
 //
@@ -231,7 +231,7 @@ builder.Services.AddScoped<IShellWindows, BrowserTabShellWindows>();
 // What open_window opens and links to: no native window, and this harness's own
 // /window/{surfaceId} page at the address it listens on, with no token.
 builder.Services.AddSingleton<Backlog.Infrastructure.Mcp.ISurfaceWindowHost, HarnessSurfaceWindowHost>();
-// Windows Hello (local ADR 0058 §6): this harness has none to ask, so it answers not
+// Windows Hello (local ADR 0093 §17): this harness has none to ask, so it answers not
 // available and an Allow is refused here. It keeps no grants and composes no access desk,
 // so request_access says that too.
 builder.Services.AddSingleton<Backlog.SharedKernel.IUserConsent, Backlog.SharedKernel.UnavailableUserConsent>();
@@ -287,7 +287,7 @@ _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
 // And devbook subject state's loop, the annotations' sibling, on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
-// And factory configuration replication's loop (local ADR 0081 §1), on the same terms.
+// And factory configuration replication's loop (local ADR 0094 §22), on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker>();
 
 // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
@@ -331,16 +331,16 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Events.Services.HarvestTaskW
 // desktop head resolves it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Work.Adapters.SpecManager.Questions.SpecManagerQuestionSource>();
 
-// And the question relay's escalation timer (local ADR 0041), as the desktop head starts it.
+// And the question relay's escalation timer (local ADR 0094 §8), as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscalation>();
 
-// And the schedule and loop alerts' sweep (local ADR 0051 §5), as the desktop head starts it.
+// And the schedule and loop alerts' sweep (local ADR 0094 §14), as the desktop head starts it.
 app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>().Start();
 
 // And the run subject watch, as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
-// And the ship flow's watch (local ADR 0081 §6), as the desktop head starts it.
+// And the ship flow's watch (local ADR 0094 §2), as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
 
 // And the parked-run watch, as the desktop head starts it.
@@ -391,15 +391,15 @@ app.UseWhen(
     // behind the same Origin check.
     context => context.Request.Path.StartsWithSegments(BacklogMcpServerRegistration.EndpointPath)
         || context.Request.Path.StartsWithSegments(BacklogTelemetryEndpoint.RoutePath)
-        // And Claude Code's OTLP logs (local ADR 0024), on the same terms.
+        // And Claude Code's OTLP logs (local ADR 0093 §8), on the same terms.
         || context.Request.Path.StartsWithSegments(ClaudeCodeLogsEndpoint.RoutePath)
-        // And the session-request long poll a dispatcher waits on (local ADR 0038).
+        // And the session-request long poll a dispatcher waits on (local ADR 0094 §4).
         || context.Request.Path.StartsWithSegments(SessionRequestWaitEndpoint.RoutePath)
-        // And the report a scheduled run's hook posts (local ADR 0051).
+        // And the report a scheduled run's hook posts (local ADR 0094 §11).
         || context.Request.Path.StartsWithSegments(ScheduleRunReportEndpoint.RoutePath)
-        // And the note the herdr Changes mod leaves on a changed line (local ADR 0058 §4).
+        // And the note the herdr Changes mod leaves on a changed line (local ADR 0093 §11).
         || context.Request.Path.StartsWithSegments(ChangeNoteEndpoint.RoutePath)
-        // And the question relay's hook script (local ADR 0041).
+        // And the question relay's hook script (local ADR 0094 §10).
         || context.Request.Path.StartsWithSegments(AskBacklogHook.RoutePath),
     branch => branch.Use(async (context, next) =>
     {
@@ -417,7 +417,7 @@ app.UseWhen(
         }
 
         // No token, so no grant: the harness's caller holds every grantable scope, and the
-        // tools' scope policies (local ADR 0058 §4) still run against it. A principal already
+        // tools' scope policies (local ADR 0093 §11) still run against it. A principal already
         // on the request — a test's — is left where it is.
         if (context.User.Identity?.IsAuthenticated != true) context.User = McpScopePolicies.HarnessCaller;
 
@@ -434,7 +434,7 @@ app.MapRazorComponents<App>()
 app.MapMcp(BacklogMcpServerRegistration.EndpointPath);
 
 // And the question relay's hook script the desktop app serves beside /mcp (local ADR
-// 0041). Served only: the harness is not the installed app, so it writes no hooks folder.
+// 0094 §10). Served only: the harness is not the installed app, so it writes no hooks folder.
 app.MapGet(AskBacklogHook.RoutePath, () => Results.Bytes(AskBacklogHook.Bytes, AskBacklogHook.ContentType));
 
 // And the Events map's stand-in tiles, from this origin, while the fake map is on.
@@ -457,7 +457,7 @@ app.MapPost(BacklogTelemetryEndpoint.RoutePath, async context =>
 });
 
 // And Claude Code's OpenTelemetry logs, whose api_request events go into this
-// harness's backlog.db — the workspace's, as in the app (local ADR 0024). No token
+// harness's backlog.db — the workspace's, as in the app (local ADR 0093 §9). No token
 // here, for the reason the MCP endpoint has none.
 app.MapPost(ClaudeCodeLogsEndpoint.RoutePath, async context =>
 {
@@ -476,7 +476,7 @@ app.MapPost(ClaudeCodeLogsEndpoint.RoutePath, async context =>
     if (reply.Body.Length > 0) await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted);
 });
 
-// And the long poll a dispatcher waits on for session requests (local ADR 0038 §4),
+// And the long poll a dispatcher waits on for session requests (local ADR 0094 §4),
 // over this harness's backlog.db. No token here, for the reason the MCP endpoint has
 // none; 404 while the session-requests flag is off.
 app.MapGet(SessionRequestWaitEndpoint.RoutePath, async context =>
@@ -512,7 +512,7 @@ app.MapGet(SessionRequestWaitEndpoint.RoutePath, async context =>
     await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted);
 });
 
-// And the report a scheduled run's hook posts (local ADR 0051 §1), into this harness's
+// And the report a scheduled run's hook posts (local ADR 0094 §11), into this harness's
 // backlog.db. No token here, for the reason the MCP endpoint has none; 404 while the
 // sessions flag is off.
 app.MapPost(ScheduleRunReportEndpoint.RoutePath, async context =>

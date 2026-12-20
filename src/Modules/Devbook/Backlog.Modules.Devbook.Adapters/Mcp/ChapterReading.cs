@@ -15,7 +15,7 @@ internal static class ChapterReading
 {
     /// <summary>
     /// The devbook convention's own note fence, written by the devbook plugin and
-    /// never by this app (local ADR 0012 §6); recognised only to leave it out of an
+    /// never by this app (local ADR 0093 §6); recognised only to leave it out of an
     /// ordinary read.
     /// </summary>
     internal const string AnnotationFenceLanguage = "annotation";

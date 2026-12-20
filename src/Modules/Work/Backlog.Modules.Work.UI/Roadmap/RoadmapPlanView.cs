@@ -327,7 +327,7 @@ public static class RoadmapPlanView
 
     /// <summary>
     /// <paramref name="view"/> with the waiting mark on each item whose plan has a session
-    /// request open (local ADR 0038 §2): <see cref="RoadmapBar.Waiting"/>, and the line
+    /// request open (local ADR 0094 §2): <see cref="RoadmapBar.Waiting"/>, and the line
     /// <see cref="SessionWait"/> words for its state in the bar's detail — after the
     /// overdue line on a late bar, first otherwise. On the bar <see cref="WithActions"/>
     /// gives the action; matched by tag, so an item with none waits on nothing.

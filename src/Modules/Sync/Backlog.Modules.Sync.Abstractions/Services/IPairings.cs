@@ -53,7 +53,7 @@ public interface IPairings
     Task SettledAsync(Guid pairingId);
 
     /// <summary>Revokes <paramref name="deviceId"/>, asking the person to confirm it where the
-    /// host composed that (local ADR 0058 §6).</summary>
+    /// host composed that (local ADR 0093 §17).</summary>
     Task<PairingRefusal> RefuseDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default);
 
     /// <summary>The refusal of <paramref name="deviceId"/> was not confirmed: say so, naming the

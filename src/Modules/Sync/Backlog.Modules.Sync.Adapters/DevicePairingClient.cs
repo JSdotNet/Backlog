@@ -17,7 +17,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// (<see cref="SyncErrorCodes"/>), not as an exception.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-registration-credential-is-shown-once</remarks>
-/// <remarks>Decision: local ADR 0058 §2</remarks>
+/// <remarks>Decision: local ADR 0093 §16</remarks>
 public sealed partial class DevicePairingClient : IDeviceRoster
 {
     /// <summary>Where a failure that never reached the service is filed. It is
@@ -43,8 +43,8 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     public const string SignInTimedOutCode = "sync.sign_in_timed_out";
 
     /// <summary>Where a registration or pairing is refused because this host has a key
-    /// store but its key could not be opened or made (local ADR 0058 §2). Refused before
-    /// anything reaches the service, rather than paired on the stored credential §2
+    /// store but its key could not be opened or made (local ADR 0093 §16). Refused before
+    /// anything reaches the service, rather than paired on the stored credential §16
     /// retires.</summary>
     public const string DeviceKeyUnavailableCode = "sync.device_key_unavailable";
 
@@ -73,10 +73,10 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     /// <param name="browser">Where the owner signs in to register a first device; none on a
     /// host that only pairs by code.</param>
     /// <param name="signInTimeout">How long to wait for the browser to come back.</param>
-    /// <param name="keys">This device's key (local ADR 0058 §2); none on a host that keeps no
+    /// <param name="keys">This device's key (local ADR 0093 §16); none on a host that keeps no
     /// key, which goes on with a credential.</param>
     /// <param name="stepUp">Windows Hello before minting a pairing code, revoking a device or
-    /// refusing one (local ADR 0058 §6); none on a host that asks nothing.</param>
+    /// refusing one (local ADR 0093 §17); none on a host that asks nothing.</param>
     public DevicePairingClient(
         HttpClient http,
         IDeviceCredentialStore credentials,
@@ -109,7 +109,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     /// (a Development service with no owner) is read without opening a browser.
     /// </para>
     /// </summary>
-    /// <remarks>Term: .devbook/domain/sync/domain.md#enrolment-ticket; local ADR 0058 §1</remarks>
+    /// <remarks>Term: .devbook/domain/sync/domain.md#enrolment-ticket; local ADR 0093 §15</remarks>
     public async Task<Result<DeviceCredential>> RegisterAsync(
         string deviceName,
         CancellationToken cancellationToken = default)
@@ -366,7 +366,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     /// <summary>This device's public key to bind; null, to be handed a credential, only on
     /// a host with no key store. A host with one whose key cannot be opened or made — a TPM
     /// in lockout, a Keystore that will not answer — is a failure: pairing it on a stored
-    /// credential would bring back the secret local ADR 0058 §2 retires, quietly.</summary>
+    /// credential would bring back the secret local ADR 0093 §16 retires, quietly.</summary>
     private bool TryPublicKey(out string? publicKey)
     {
         publicKey = null;

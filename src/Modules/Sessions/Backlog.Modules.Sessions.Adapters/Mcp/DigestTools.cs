@@ -9,9 +9,9 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
-/// <c>record_digest</c> and <c>list_digest</c>, the project managers' digest (local ADR 0080 §2
+/// <c>record_digest</c> and <c>list_digest</c>, the project managers' digest (local ADR 0094 §16
 /// step 9): what a tick did that no Backlog call carries, read back by the project manager and,
-/// for the last merge order, by the orchestrator (local ADR 0038 §6). Answers and gate
+/// for the last merge order, by the orchestrator (local ADR 0094 §6). Answers and gate
 /// decisions are never written here; the app reads them from the calls that gave them. A
 /// project manager's grant reaches both for its own repository alone.
 /// </summary>

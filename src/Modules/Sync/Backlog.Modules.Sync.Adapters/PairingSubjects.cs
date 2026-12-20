@@ -156,7 +156,7 @@ public sealed partial class PairingSubjects : IPairings, IDisposable
 
     /// <summary>
     /// Revokes <paramref name="deviceId"/> through the device list's client, which asks for
-    /// Windows Hello where the host composed it (local ADR 0058 §6). A device already gone counts
+    /// Windows Hello where the host composed it (local ADR 0093 §17). A device already gone counts
     /// as revoked; a refusal the person did not confirm keeps the device, under the step-up's code.
     /// </summary>
     public async Task<PairingRefusal> RefuseDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default)

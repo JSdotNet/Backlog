@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 /// kind is never listed and is skipped when offered.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public interface IFactoryConfigurationReplication
 {
     /// <summary>Every factory record changed on this device after <paramref name="watermark"/>,

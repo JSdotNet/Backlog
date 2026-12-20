@@ -26,14 +26,14 @@ public static class RepositoriesAdaptersRegistration
         services.Replace(ServiceDescriptor.Singleton<IRegisteredRepositories>(sp =>
             new GitHubRegisteredRepositories(sp.GetRequiredService<GitHubSettingsStore>())));
         // Who the repository trusts said something on a pull request, and when: what a ship
-        // flow reads as a review comment (local ADR 0081 §6).
+        // flow reads as a review comment (local ADR 0094 §2).
         services.Replace(ServiceDescriptor.Singleton<IPullRequestReviewActivity>(sp =>
             new GitHubPullRequestReviewActivity(
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
                 sp.GetRequiredService<IGitHubReviewActivityClient>(),
                 sp.GetService<TimeProvider>())));
         // A target branch's checks and the revert of a merged pull request: what the
-        // Factory's merge queue reads and does after a merge (local ADR 0081 §7).
+        // Factory's merge queue reads and does after a merge (local ADR 0094 §27).
         services.Replace(ServiceDescriptor.Singleton<IBranchChecks>(sp =>
             new GitHubBranchChecks(
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
@@ -43,7 +43,7 @@ public static class RepositoriesAdaptersRegistration
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
                 sp.GetRequiredService<IGitHubMergeQueueClient>())));
         // One file proposed as a pull request from its own branch: how the Factory changes a
-        // repository's .devbook/factory.json (local ADR 0081 as amended).
+        // repository's .devbook/factory.json (local ADR 0094 §22).
         services.Replace(ServiceDescriptor.Singleton<IPullRequestProposals>(sp =>
             new GitHubPullRequestProposals(
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),

@@ -8,7 +8,7 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// Backlog's limits over MCP (local ADR 0080 §4–§6): <c>get_agent_limits</c> reads the budget
+/// Backlog's limits over MCP (local ADR 0094 §18–§20): <c>get_agent_limits</c> reads the budget
 /// beside today's spend; <c>set_kill_switch</c> and <c>resume_repository</c> are the person's acts
 /// and answer the limits read back. A dispatcher reads them in <c>check_in</c> and is refused a
 /// claim they hold; its wait leaves out what they hold.
@@ -224,7 +224,7 @@ public sealed class AgentLimitToolsTests
         Assert.Null(answer.Limits);
     }
 
-    /// <summary>A project manager checks in with its repository (local ADR 0080 §2): its answer
+    /// <summary>A project manager checks in with its repository (local ADR 0094 §16): its answer
     /// carries the kill switch, the budget and its own repository's pause alone — no queue,
     /// capacity or entries at cap, since it starts nothing — and the kill switch answers stop.</summary>
     [Fact]

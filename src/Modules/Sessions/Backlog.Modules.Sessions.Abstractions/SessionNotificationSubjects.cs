@@ -20,7 +20,7 @@ public static class SessionNotificationSubjects
     /// <summary>A pull request, by <see cref="PullRequestId"/>.</summary>
     public const string PullRequest = "pull-request";
 
-    /// <summary>A schedule or loop alert of local ADR 0051 §5, by its <see cref="SessionAlert.Key"/>:
+    /// <summary>A schedule or loop alert of local ADR 0094 §14, by its <see cref="SessionAlert.Key"/>:
     /// one subject per occurrence of a cause, so closing one cause closes nothing else.</summary>
     public const string Alert = "alert";
 
@@ -41,11 +41,11 @@ public static class SessionNotificationSubjects
     public const string ValidationDecidedReason = "Validation decided at the desktop";
 
     /// <summary>Why the Personal Validation question about a run closes unanswered: the
-    /// repository's project manager decided it (local ADR 0080 §3).</summary>
+    /// repository's project manager decided it (local ADR 0094 §17).</summary>
     public const string ValidationDecidedByProjectManagerReason = "Validation decided by the project manager";
 
     /// <summary>Why the Personal Validation question about a run closes unanswered: the
-    /// stand-in decided it (local ADR 0081 §5).</summary>
+    /// stand-in decided it (local ADR 0094 §26).</summary>
     public const string ValidationDecidedByStandInReason = "Validation decided by the stand-in";
 
     /// <summary>The choice that approves a run's Personal Validation.</summary>

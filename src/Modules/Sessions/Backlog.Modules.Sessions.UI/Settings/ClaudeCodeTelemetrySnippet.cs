@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sessions.UI;
 /// the person to paste. It holds no token, so the block is no secret. HTTP protobuf, because
 /// Claude Code applies <c>otelHeadersHelper</c>'s headers to HTTP alone.
 /// </summary>
-/// <remarks>Decision: local ADR 0024 §5</remarks>
+/// <remarks>Decision: local ADR 0093 §8</remarks>
 public static class ClaudeCodeTelemetrySnippet
 {
     /// <summary>The path OTLP/HTTP fixes for logs, relative to a listener's root.</summary>

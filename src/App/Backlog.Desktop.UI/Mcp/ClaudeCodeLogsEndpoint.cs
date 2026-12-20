@@ -5,7 +5,7 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The OTLP/HTTP logs endpoint beside the MCP one (local ADR 0024): where Claude Code's
+/// The OTLP/HTTP logs endpoint beside the MCP one (local ADR 0093 §8): where Claude Code's
 /// OpenTelemetry exporter posts its events, of which the <c>claude_code.api_request</c>
 /// ones are kept in the app's local database through <see cref="IClaudeApiRequestStore"/>.
 /// Behind <c>/mcp</c>'s guard, as <see cref="BacklogTelemetryEndpoint"/> is; each head maps the
@@ -51,7 +51,7 @@ public static class ClaudeCodeLogsEndpoint
     /// OTLP/protobuf; 400 for a body unreadable in its claimed encoding; 413 over
     /// <see cref="MaxBodyBytes"/>; 503 with <c>Retry-After</c> when the database refused the batch.
     /// </summary>
-    /// <remarks>503, not 500, because OTLP/HTTP retries only the former; storing is idempotent (local ADR 0024 §4).</remarks>
+    /// <remarks>503, not 500, because OTLP/HTTP retries only the former; storing is idempotent (local ADR 0093 §9).</remarks>
     public static async Task<Reply> AcceptAsync(
         Stream body,
         long? contentLength,

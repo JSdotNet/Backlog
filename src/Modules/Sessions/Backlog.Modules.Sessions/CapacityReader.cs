@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// Measures a <see cref="CapacityReading"/> from this app's stores (local ADR 0051 §4): the
+/// Measures a <see cref="CapacityReading"/> from this app's stores (local ADR 0094 §13): the
 /// session requests, the sessions with Waiting read in, the week's usage read the way the
 /// Sessions pane reads it, and this machine's load; herdr's agents are read in
 /// (<see cref="AgentSession.Herdr"/>, <see cref="CapacityReadings"/>). A store missing or

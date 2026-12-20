@@ -62,7 +62,7 @@ public static class GoalsMcpTools
             [ImpedimentTools.LinkToImpediment] = McpScopes.WorkWrite,
             [ImpedimentTools.UnlinkFromImpediment] = McpScopes.WorkWrite,
 
-            // Deleting a goal is hard to undo: Windows Hello asks the person (local ADR 0058 §6).
+            // Deleting a goal is hard to undo: Windows Hello asks the person (local ADR 0093 §17).
             [GoalTools.DeleteGoal] = McpScopes.WorkAdmin,
         },
         new Dictionary<string, string>(StringComparer.Ordinal)

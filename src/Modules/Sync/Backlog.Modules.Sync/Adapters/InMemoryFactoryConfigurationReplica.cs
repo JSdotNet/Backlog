@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <see cref="FactoryRecordKinds.Configuration"/> kind is kept if written, as the Cosmos
 /// container keeps them, but never handed out on a read.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public sealed class InMemoryFactoryConfigurationReplica : IFactoryConfigurationReplica
 {
     private readonly ConcurrentDictionary<OwnerId, OwnerPartition> _byOwner = new();

@@ -135,7 +135,7 @@ under the Brain.
 ```meta
 type: value-object
 aliases: [NotificationAction]
-related: [.devbook/domain/notifications/domain.invariants.md#invariant-only-an-alert-carries-actions-each-a-backlog-window-link, .devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md]
+related: [.devbook/domain/notifications/domain.invariants.md#invariant-only-an-alert-carries-actions-each-a-backlog-window-link, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
 A button an alert offers beside Acknowledge, such as Open run or Open
@@ -301,8 +301,7 @@ Sessions closes a schedule's or a loop session's alert when its cause clears:
 - the loop checks in again;
 - for a Failed alert, a later run of the same schedule finishes Review ready.
 
-Local [ADR 0051](../../arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md)
-§5 decides it.
+Local [ADR 0094 §14](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#14-alerts-use-the-notification-centre-and-the-screens-sit-in-sessions) decides it.
 
 [Only the owner makes these transitions](domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification). Read marks are per device and not
 part of the state. A source may act on a transition outside Backlog. Acknowledging an alert

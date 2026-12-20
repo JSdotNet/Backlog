@@ -124,7 +124,7 @@ instead close a takeover that was already on screen.
 
 The desktop app receives Claude Code's OpenTelemetry logs at `/v1/logs` and keeps each
 `claude_code.api_request` event once, in the `claude_api_requests` table of the workspace's
-`backlog.db` (local ADR 0024). Nothing else Claude Code sends is kept.
+`backlog.db` (local ADR 0093 §9). Nothing else Claude Code sends is kept.
 
 - **Read the URL, never build it.** Settings → **Claude Code** shows the endpoint and a
   `settings.json` block. The page is offered only while the `sessions` feature is on

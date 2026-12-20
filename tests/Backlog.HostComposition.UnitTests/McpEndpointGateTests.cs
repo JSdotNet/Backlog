@@ -356,7 +356,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>
-    /// And the other half of local ADR 0012 §7: a group whose area is switched
+    /// And the other half of local ADR 0093 §7: a group whose area is switched
     /// off is <em>absent</em> from the list rather than present and refusing. The
     /// surface shares the sessions key with <c>list_sessions</c>, so both go, and
     /// the tools of every other area stay — which is what tells a feature gate
@@ -385,7 +385,7 @@ public class McpEndpointGateTests
 
     /// <summary>
     /// The session request queue's dispatcher tools are listed while
-    /// <c>session-requests</c> is on (local ADR 0038 §5), through the same
+    /// <c>session-requests</c> is on (local ADR 0094 §5), through the same
     /// <c>ApplyFeatureGates</c> filter every group goes through.
     /// </summary>
     [Fact]
@@ -438,7 +438,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>The harness's wait route records dispatcher contact where its Tasks pane
-    /// reads it: the port the queue button asks hears the call (local ADR 0038 §4).</summary>
+    /// reads it: the port the queue button asks hears the call (local ADR 0094 §4).</summary>
     [Fact]
     public async Task The_harness_wait_route_is_heard_by_the_entry_queue_port()
     {
@@ -457,7 +457,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>A wait naming its session in <c>sessionId</c> counts as that loop session's
-    /// check-in (local ADR 0051 §3): the time moves, and nothing else does.</summary>
+    /// check-in (local ADR 0094 §12): the time moves, and nothing else does.</summary>
     [Fact]
     public async Task The_harness_wait_route_moves_the_check_in_of_the_session_it_names()
     {
@@ -511,7 +511,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>The scheduled run report tool is listed while <c>sessions</c> is on and
-    /// absent while it is off (local ADR 0051 §6).</summary>
+    /// absent while it is off (local ADR 0094 §14).</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -605,7 +605,7 @@ public class McpEndpointGateTests
     }
 
     /// <summary>The harness serves the question hook script beside <c>/mcp</c>, byte for
-    /// byte what the app embeds and installs (local ADR 0041).</summary>
+    /// byte what the app embeds and installs (local ADR 0094 §10).</summary>
     [Fact]
     public async Task The_harness_serves_the_question_hook_script_as_embedded()
     {
@@ -844,7 +844,7 @@ public class McpEndpointGateTests
 
     /// <summary>
     /// A call that answers is recorded once, as succeeded, against the harness's caller
-    /// (local ADR 0058, Phase 0). Over the real endpoint, because the record is written by
+    /// (local ADR 0093 §14). Over the real endpoint, because the record is written by
     /// a filter the SDK runs, in the order the host installed its filters.
     /// </summary>
     [Fact]

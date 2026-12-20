@@ -15,7 +15,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Manager grant's reach for a project manager (local ADR 0080 §2–§3): a grant token holding
+/// The Manager grant's reach for a project manager (local ADR 0094 §16 and §17): a grant token holding
 /// <c>sessions:dispatch</c> calls <c>list_needs_you</c>, <c>answer_question</c> and
 /// <c>start_session</c>, and no other herdr-mods tool; the delivery grant, the shared-token escape
 /// hatch and the tokenless caller still cannot, whatever scopes they hold.

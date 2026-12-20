@@ -5,7 +5,7 @@ namespace Backlog.Modules.Factory.Abstractions;
 /// changed only through a pull request; an edit that cannot be proposed stays a draft on this
 /// device. Every write stamps when from the Factory's clock and who from the caller's <c>by</c>.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1</remarks>
+/// <remarks>Rule: local ADR 0094 §22</remarks>
 public interface IFactoryConfigurations
 {
     /// <summary>

@@ -1,6 +1,6 @@
 namespace Backlog.Modules.Factory.Sequencing;
 
-/// <summary>The person's approval of queued work a run carries (local ADR 0080 §3), in the
+/// <summary>The person's approval of queued work a run carries (local ADR 0094 §17), in the
 /// sequencer's terms: what was queued and when.</summary>
 /// <param name="What">The work the click queued, in words: <c>entry</c> or <c>plan +tag</c>.</param>
 /// <param name="ApprovedAt">When the person queued it.</param>
@@ -14,7 +14,7 @@ public sealed record RunQueueApproval(string What, DateTimeOffset ApprovedAt);
 public sealed record ProjectManagerSession(string? Provider, string? Model, bool? WorkedOnRun);
 
 /// <summary>
-/// What the sequencer asks about a repository's project manager (local ADR 0080 §3): whether one
+/// What the sequencer asks about a repository's project manager (local ADR 0094 §17): whether one
 /// is checked in, so Personal Validation goes to it first and is held for its tick, whether a run
 /// carries the person's queue approval, inside which alone it may decide a gate, and what session
 /// judges it.
@@ -53,8 +53,7 @@ public sealed class NoProjectManagerGates : IProjectManagerGates
         Task.FromResult<ProjectManagerSession?>(null);
 }
 
-/// <summary>The spend a project manager's approval is checked against (local ADR 0080 §3 and
-/// §4): whether the day's token budget is spent, and whether the run's entry has spent its
+/// <summary>The spend a project manager's approval is checked against (local ADR 0094 §17 and §18): whether the day's token budget is spent, and whether the run's entry has spent its
 /// per-item cap.</summary>
 /// <param name="BudgetReached">The day's spend has reached the daily budget.</param>
 /// <param name="CapReached">The run's entry has spent its per-item cap; false for a run with no
@@ -62,8 +61,8 @@ public sealed class NoProjectManagerGates : IProjectManagerGates
 public sealed record AgentSpendReading(bool BudgetReached, bool CapReached);
 
 /// <summary>
-/// Reads Backlog's daily token budget and per-item cap as they stand (local ADR 0080 §4), for the
-/// checks a project manager's approval must pass (§3). Null where the limits cannot be read: an
+/// Reads Backlog's daily token budget and per-item cap as they stand (local ADR 0094 §18), for the
+/// checks a project manager's approval must pass (§17). Null where the limits cannot be read: an
 /// approval is never given on a spend nobody read.
 /// </summary>
 public interface IAgentSpendLimits
@@ -91,7 +90,7 @@ public sealed class UnreadableAgentSpendLimits : IAgentSpendLimits
 public sealed record GateDecider(string? ProjectManagerOf, string? Provider = null, string? Model = null)
 {
     /// <summary>How a gate decision a project manager made inside the person's queue approval
-    /// is recorded (local ADR 0080 §3).</summary>
+    /// is recorded (local ADR 0094 §17).</summary>
     public const string DelegatedNote = "project manager, under your queue approval";
 
     /// <summary>The session, recording the person's answer given in its chat.</summary>

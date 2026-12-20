@@ -147,8 +147,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     /// <summary>
     /// The notification exchange the head composes holds the owner's paired devices and
     /// the head's audit log - the very instances the container hands everything else - so a
-    /// reply from a device that is not paired now is rejected and audited (local ADR 0058,
-    /// Phase 2). Both are optional to the exchange, which takes every reply without them,
+    /// reply from a device that is not paired now is rejected and audited (local ADR 0093 §16). Both are optional to the exchange, which takes every reply without them,
     /// so a registration that stopped passing them would turn the check off without a
     /// failing build: this is the test that fails instead.
     /// <para>
@@ -313,7 +312,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The key store reaches the two clients that use it, not only the container
-    /// (local ADR 0058 §2): the token provider the head resolves signs its fetch with
+    /// (local ADR 0093 §16): the token provider the head resolves signs its fetch with
     /// the key, and the pairing client it resolves sends the key's public half. Proved
     /// on the wire, through the head's own client pipelines with a recording handler at
     /// the bottom, so a registration that dropped the key would show as a request

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The autonomy record and its level change of local ADR 0081 §1 and §3: the default record,
+/// The autonomy record and its level change of local ADR 0094 §22 and §24: the default record,
 /// raising one level at a time behind Windows Hello and refused while a precondition is
 /// missing, lowering at once, and the settings beside the level.
 /// </summary>
@@ -307,7 +307,7 @@ public sealed class FactoryAutonomyTests
     }
 
     /// <summary>When a person last set the level is what a replica's lower is weighed against
-    /// (local ADR 0081 §1): the person's raise and lower stamp it, a protected paths save does
+    /// (local ADR 0094 §22): the person's raise and lower stamp it, a protected paths save does
     /// not.</summary>
     [Fact]
     public async Task A_level_change_stamps_when_the_person_set_it_and_a_protected_paths_save_does_not()
@@ -530,7 +530,7 @@ public sealed class FactoryAutonomyTests
         Assert.Equal(0, _store.Writes);
     }
 
-    /// <summary>Raising stays the person's click with Windows Hello (local ADR 0081 §3): it writes
+    /// <summary>Raising stays the person's click with Windows Hello (local ADR 0094 §24): it writes
     /// the record's level, and nothing of it reaches the file or a pull request.</summary>
     [Fact]
     public async Task Raising_the_level_never_touches_the_file()

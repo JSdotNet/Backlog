@@ -7,8 +7,7 @@ public static class FactoryConfigurationFile
     public const string Path = ".devbook/factory.json";
 }
 
-/// <summary>Where a repository's factory configuration was read from (local ADR 0081 as
-/// amended): the committed <c>.devbook/factory.json</c>, never a store of Backlog's own.</summary>
+/// <summary>Where a repository's factory configuration was read from (local ADR 0094 §22): the committed <c>.devbook/factory.json</c>, never a store of Backlog's own.</summary>
 public enum FactoryConfigurationSource
 {
     /// <summary>The repository commits no <c>.devbook/factory.json</c>: a run follows the
@@ -78,7 +77,7 @@ public enum FactoryPendingState
 }
 
 /// <summary>The pull request a repository's configuration edits wait in, one per repository at
-/// a time (local ADR 0081 §1).</summary>
+/// a time (local ADR 0094 §22).</summary>
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="Number">The pull request's number.</param>
 /// <param name="Url">Where it is on GitHub.</param>

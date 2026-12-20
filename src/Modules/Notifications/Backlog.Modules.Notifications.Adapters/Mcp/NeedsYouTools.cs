@@ -13,14 +13,14 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Notifications.Adapters.Mcp;
 
 /// <summary>The questions waiting on the person, for the herdr mods' grant alone (<c>herdr:mods</c>,
-/// local ADR 0058 §4): <c>list_needs_you</c> reads every open question, and
+/// local ADR 0093 §11): <c>list_needs_you</c> reads every open question, and
 /// <c>answer_question</c> answers one through <see cref="INotificationCentre.AnswerAsync"/>.
 /// Not the <c>notify:ask</c> tools: no delegated, tokenless or shared-token caller holds the scope.</summary>
 /// <param name="centre">The owner's notification centre, or null: both tools refuse as not available.</param>
 /// <param name="repositories">Which repository a question belongs to, named on each listed question
-/// and kept by a narrowed list (local ADR 0080 §2), or null: no question names one and a narrowed
+/// and kept by a narrowed list (local ADR 0094 §16), or null: no question names one and a narrowed
 /// list holds nothing.</param>
-/// <param name="held">The questions held for a project manager first (local ADR 0080 §3), or null.</param>
+/// <param name="held">The questions held for a project manager first (local ADR 0094 §17), or null.</param>
 [McpServerToolType]
 public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionRepositoryReader? repositories = null, IHeldQuestions? held = null)
 {
@@ -44,7 +44,7 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
         ListForAsync(repository, request?.User, cancellationToken);
 
     /// <summary><c>list_needs_you</c> as <paramref name="caller"/> asks it: the held questions
-    /// only for a project manager's grant (local ADR 0080 §3), whose repository the host already
+    /// only for a project manager's grant (local ADR 0094 §17), whose repository the host already
     /// holds the call to.</summary>
     internal async Task<NeedsYouListPayload> ListForAsync(string? repository, ClaimsPrincipal? caller, CancellationToken cancellationToken)
     {
@@ -67,7 +67,7 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
             var kept = placed.Where(question => string.Equals(question.Repository, repository.Trim(), StringComparison.OrdinalIgnoreCase));
 
             // The questions Backlog still holds from the person go to the project manager first
-            // (local ADR 0080 §3): listed beside the published ones, oldest held first.
+            // (local ADR 0094 §17): listed beside the published ones, oldest held first.
             var holding = IsProjectManager(caller)
                 ? await HeldOfAsync(repository.Trim(), cancellationToken).ConfigureAwait(false)
                 : [];
@@ -124,7 +124,7 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
     /// <summary><c>answer_question</c> as <paramref name="caller"/> gives it: a project manager's
     /// grant answers only a question Backlog holds for it, and is refused with
     /// <c>relay.hold_ended</c> for any other — one whose hold ended, or that was never held, has
-    /// gone to the person (local ADR 0080 §3); every other caller answers through the centre alone,
+    /// gone to the person (local ADR 0094 §17); every other caller answers through the centre alone,
     /// as before.</summary>
     internal async Task<NeedsYouAnswerPayload> AnswerForAsync(
         Guid notificationId,
@@ -137,7 +137,7 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
         if (IsProjectManager(caller))
         {
             // A question Backlog still holds for a project manager is answered there, before it is
-            // ever published (local ADR 0080 §3).
+            // ever published (local ADR 0094 §17).
             if (held is not null
                 && await held.AnswerAsync(notificationId, choiceIds ?? [], text, note, cancellationToken).ConfigureAwait(false) is { } heldAnswer)
             {
@@ -178,7 +178,7 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
     }
 
     /// <summary>Whether <paramref name="caller"/> is a project manager's grant: one bound to a
-    /// repository (local ADR 0080 §2).</summary>
+    /// repository (local ADR 0094 §16).</summary>
     internal static bool IsProjectManager(ClaimsPrincipal? caller) =>
         McpGrantClaims.BoundRepositoryOf(caller) is not null;
 
@@ -206,7 +206,7 @@ public sealed record NeedsYouListPayload(IReadOnlyList<NeedsYouPayload> Question
 /// <param name="Subject">What it is about, or null.</param>
 /// <param name="CreatedAt">When it was asked.</param>
 /// <param name="Answer">How it may be answered, or null for a question without an answer spec.</param>
-/// <param name="Held">Whether it is held for the project manager (local ADR 0080 §3).</param>
+/// <param name="Held">Whether it is held for the project manager (local ADR 0094 §17).</param>
 /// <param name="HeldUntil">When a held question is published to the person if still unanswered.</param>
 /// <param name="Repository">The repository it belongs to, as <c>owner/name</c>, as the host places
 /// it through <see cref="IQuestionRepositoryReader"/>; left out when the host knows none, composed

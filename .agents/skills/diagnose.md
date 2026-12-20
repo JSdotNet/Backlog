@@ -60,7 +60,7 @@ Aspire started it. Two sources send nothing:
 
 On Windows, a Debug desktop build starts WebView2 with `--remote-debugging-port=9222`, as the
 Aspire `desktop` resource does (`MauiProgram.ConfigureWebView2RemoteDebugging`). A Release
-build — the installed MSIX from a commit after local ADR 0058 §6's 5-minute Hello window —
+build — the installed MSIX from a commit after local ADR 0093 §17's 5-minute Hello window —
 opens no port, so a script cannot click through an in-window Windows Hello check. Reproduce
 against a Debug build instead.
 

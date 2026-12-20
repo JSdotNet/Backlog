@@ -8,7 +8,7 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// <c>record_digest</c> and <c>list_digest</c> (local ADR 0080 §2 step 9): a project manager
+/// <c>record_digest</c> and <c>list_digest</c> (local ADR 0094 §16 step 9): a project manager
 /// records a steer, a verdict with its pull request, head and merge order, a gate passed to the
 /// person and a follow-up — never an answer or a gate decision, which only their own call records
 /// — and reads the person's local day back; the orchestrator reads the last merge order.

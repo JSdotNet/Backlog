@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite;
 
 /// <summary>
-/// The Loop Register in <c>backlog.db</c> (local ADR 0051 §3): the latest check-in per loop
+/// The Loop Register in <c>backlog.db</c> (local ADR 0094 §12): the latest check-in per loop
 /// session comes back as it went in, a later one replaces it and keeps the person's command,
 /// and a command survives a fresh register over the same file.
 /// </summary>
@@ -43,7 +43,7 @@ public sealed class SqliteLoopRegisterTests : IDisposable
     }
 
     /// <summary>The check-in's limits, the reading the app took at it and the work waiting
-    /// then (local ADR 0051 §4) come back as they went in, an unavailable figure included.</summary>
+    /// then (local ADR 0094 §13) come back as they went in, an unavailable figure included.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -63,7 +63,7 @@ public sealed class SqliteLoopRegisterTests : IDisposable
     }
 
     /// <summary>A project manager's check-in comes back with the repository it named (local ADR
-    /// 0080 §2), and a later check-in of another loop kind names none.</summary>
+    /// 0094 §16), and a later check-in of another loop kind names none.</summary>
     [Fact]
     public async Task A_project_managers_repository_comes_back_whole()
     {
@@ -314,7 +314,7 @@ public sealed class SqliteLoopRegisterTests : IDisposable
         }
     }
 
-    /// <summary>A dispatch wait (local ADR 0051 §3) for a session the register does not
+    /// <summary>A dispatch wait (local ADR 0094 §12) for a session the register does not
     /// know is no check-in: nothing to move, and no row is made from a session id alone.</summary>
     [Fact]
     public async Task A_wait_for_a_session_that_never_checked_in_answers_null_and_writes_no_row()

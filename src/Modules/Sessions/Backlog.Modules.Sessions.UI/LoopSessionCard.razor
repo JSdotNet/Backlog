@@ -3,7 +3,7 @@
 @using System.Globalization
 
 @*
-    A loop session's card in the Sessions detail panel (local ADR 0051 §3, §4; the
+    A loop session's card in the Sessions detail panel (local ADR 0094 §12 and §13; the
     design's "Sessions pane" and "Loop session states" artboards): the /loop command it
     runs, its state, what the person last asked of it, when it last checked in and what
     wakes it; for the dispatcher, the four capacity figures beside their limits and the
@@ -60,7 +60,7 @@
 
         @if (checkIn.Kind is LoopKind.ProjectManager)
         {
-            @* The one repository it answers, watches and steers for (local ADR 0080 §2). *@
+            @* The one repository it answers, watches and steers for (local ADR 0094 §16). *@
             <p class="sessions-loop__check-in" data-testid="sessions-loop-repository">@LoopSessionView.RepositoryLine(checkIn)</p>
         }
 
@@ -201,8 +201,8 @@
 
         @if (checkIn.Kind is LoopKind.ProjectManager)
         {
-            @* What its tick did for the person on the day shown, today at first (local ADR 0080
-               §2–§3): each answer, each gate decided under the person's queue approval or passed
+            @* What its tick did for the person on the day shown, today at first (local ADR 0094
+               §16 and §17): each answer, each gate decided under the person's queue approval or passed
                to the person, each steer, review verdict and follow-up. *@
             @if (OnDigestDay.HasDelegate)
             {
@@ -305,7 +305,7 @@
     public IReadOnlyList<LoopWorkItem>? Work { get; set; }
 
     /// <summary>A project manager's digest for <see cref="DigestDay"/>: each answer, gate decision,
-    /// gate passed to the person, steer, verdict and follow-up (local ADR 0080 §2–§3); null where
+    /// gate passed to the person, steer, verdict and follow-up (local ADR 0094 §16 and §17); null where
     /// none was read.</summary>
     [Parameter]
     public IReadOnlyList<ProjectManagerDigestEntry>? Digest { get; set; }

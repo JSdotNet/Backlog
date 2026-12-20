@@ -6,7 +6,7 @@
     Backlog.Modules.Sync.Api; this project is what every head — desktop, mobile
     and the two browser harnesses — puts in front of it:
       IDeviceKeyStore           the device key that signs each token request
-                                (local ADR 0058 §2)
+                                (local ADR 0093 §16)
       IDeviceCredentialStore    where the device's registration is kept, with
                                 the long-lived registration credential while
                                 the device is not yet on a key, with the DPAPI

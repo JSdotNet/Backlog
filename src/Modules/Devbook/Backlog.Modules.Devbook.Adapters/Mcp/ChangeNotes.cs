@@ -9,7 +9,7 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// A note a person left on one changed line of a session's diff, kept as one of Backlog's private
 /// notes (<see cref="IDevbookAnnotationStore"/>) so the session reads it with
 /// <c>list_annotations</c> rather than from a clipboard. Posted on <c>/change-notes</c> under
-/// the Herdr mods grant (local ADR 0058 §4), keyed as a remark with the changed file's path and
+/// the Herdr mods grant (local ADR 0093 §11), keyed as a remark with the changed file's path and
 /// the line number as the block, on <see cref="IDevbookFolderSource.RemarkBranch"/>. The line
 /// is quoted above the person's words, so the session reads the code even after the file
 /// changed; a removed line says so, since its number counts in the file before the change.

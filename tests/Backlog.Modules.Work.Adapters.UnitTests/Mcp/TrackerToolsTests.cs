@@ -189,7 +189,7 @@ public class TrackerToolsTests
     }
 
     /// <summary>An <c>owner/name</c> the registry has never seen is an ordinary
-    /// answer that says so, and never a registration (local ADR 0012 §4).</summary>
+    /// answer that says so, and never a registration (local ADR 0093 §4).</summary>
     [Fact]
     public async Task An_unknown_repository_filter_is_refused_and_never_registered()
     {
@@ -298,7 +298,7 @@ public class TrackerToolsTests
     // --- transition ---------------------------------------------------------
 
     /// <summary>The two moves a delivery session makes: starting work, and
-    /// opening the pull request that finishes it (local ADR 0012 §5).</summary>
+    /// opening the pull request that finishes it (local ADR 0093 §5).</summary>
     [Theory]
     [InlineData(EntryStatus.Ready, "in-progress", "in_progress")]
     [InlineData(EntryStatus.InProgress, "done", "done")]
@@ -820,7 +820,7 @@ public class TrackerToolsTests
         Assert.Empty(entries.Links);
     }
 
-    /// <summary>A link tells the session request queue (local ADR 0038), with the
+    /// <summary>A link tells the session request queue (local ADR 0094 §3), with the
     /// entry and the plans it belongs to, so the request its session answers is
     /// Linked — and tells it again on a link already recorded.</summary>
     [Fact]

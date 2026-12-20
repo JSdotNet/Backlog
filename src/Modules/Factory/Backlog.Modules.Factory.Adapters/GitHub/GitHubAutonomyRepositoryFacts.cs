@@ -5,7 +5,7 @@ using Backlog.Modules.Factory.Autonomy;
 namespace Backlog.Modules.Factory.Adapters.GitHub;
 
 /// <summary>
-/// The facts a raise depends on (local ADR 0081 §3), read from the repository's default branch
+/// The facts a raise depends on (local ADR 0094 §24), read from the repository's default branch
 /// on GitHub in one call — the same call that reads <c>.devbook/factory.json</c> for the Factory
 /// map: the ceiling <c>.devbook/config.json</c> commits there, whether the branch requires pull
 /// request checks, and whether it is protected. The ceiling is read from

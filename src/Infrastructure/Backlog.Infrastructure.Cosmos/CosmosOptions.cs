@@ -57,7 +57,7 @@ public sealed class CosmosOptions
     public string DevbookSubjectsContainerName { get; set; } = "devbookSubjects";
 
     /// <summary>
-    /// The container holding each repository's factory configuration (local ADR 0081 §1),
+    /// The container holding each repository's factory configuration (local ADR 0094 §22),
     /// partitioned on <c>/ownerId</c> like the other replica containers. No TTL and no
     /// tombstones: a factory record is never deleted, so the container keeps every document
     /// for as long as its owner has one.
@@ -96,7 +96,7 @@ public sealed class CosmosOptions
     public string PairingCodesContainerName { get; set; } = "pairingCodes";
 
     /// <summary>
-    /// The container holding the remote connector's credentials (local ADR 0058 §8) —
+    /// The container holding the remote connector's credentials (local ADR 0093 §19) —
     /// the one client document with its secret hash, the refresh tokens, and one marker per
     /// revoked token family — partitioned on <c>/id</c>. Every operation is a point
     /// operation with the id in hand: the client id, the hash of the token presented, or
@@ -108,7 +108,7 @@ public sealed class CosmosOptions
     public string ConnectorCredentialsContainerName { get; set; } = "connectorCredentials";
 
     /// <summary>
-    /// The container holding spent device assertion ids (local ADR 0058 §2), partitioned
+    /// The container holding spent device assertion ids (local ADR 0093 §16), partitioned
     /// on <c>/id</c> — the hash of the device id and the assertion's <c>jti</c>. Spending
     /// is one create, so every instance of the service sees what another took. Each
     /// document carries its own <c>ttl</c>, from the last moment the assertion could be

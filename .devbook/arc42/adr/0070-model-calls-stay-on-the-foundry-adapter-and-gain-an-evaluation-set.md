@@ -45,7 +45,7 @@ calls are single requests with no tool loop:
 | `AzureFoundryTranscriptionClient` | Audio transcription | Local ADRs 0045, 0049 |
 
 The agents that act on Backlog, Claude Code and Copilot, run outside it and reach it
-over MCP (local ADR 0069). Their framework is not Backlog's choice.
+over MCP (local ADR 0093). Their framework is not Backlog's choice.
 
 The modules depend on their own ports (`IInboxTriageAdvisor`, `IInboxPlanDrafter`), not
 on a model SDK, which is the aim of org ADR 0012's `IChatClient` rule. The tests replace

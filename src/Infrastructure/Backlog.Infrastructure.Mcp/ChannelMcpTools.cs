@@ -3,7 +3,7 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Infrastructure.Mcp;
 
 /// <summary>
-/// The channel's own tools: the agent grants and the requests for them (local ADR 0058 §5),
+/// The channel's own tools: the agent grants and the requests for them (local ADR 0093 §12),
 /// and <c>open_window</c> (local ADR 0043 §7). The agent grants and scopes belong to the MCP
 /// channel, not to a context (local ADR 0085 §2), so these are the groups this project keeps
 /// while every context's group ships from that context's adapters (local ADR 0085 §8).
@@ -44,7 +44,7 @@ public static class ChannelMcpTools
         {
             [WindowTools.OpenWindow] = McpToolSet.NoDataNotice,
 
-            // The agent grants (local ADR 0058 §5): a request, a grant, a trim or a revoke.
+            // The agent grants (local ADR 0093 §12): a request, a grant, a trim or a revoke.
             [AccessTools.RequestAccess] = AgentChanges,
             [GrantTools.GrantAgent] = AgentChanges,
             [GrantTools.EditAgentScopes] = AgentChanges,
@@ -52,7 +52,7 @@ public static class ChannelMcpTools
         })
     {
         // request_access alone, served under no scope: an agent that lacks a scope is the one
-        // that must ask for it (local ADR 0058 §5).
+        // that must ask for it (local ADR 0093 §12).
         RequesterTools = [AccessTools.RequestAccess],
     };
 }

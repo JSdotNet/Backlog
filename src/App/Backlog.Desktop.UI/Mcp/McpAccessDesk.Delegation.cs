@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// requests and grants, trims, renews and revokes them, under the same lock as the person's own
 /// answers so one request is answered once. Each change raises an Info alert and an audit record.
 /// </summary>
-/// <remarks>Rule: local ADR 0058 §5 (the five delegation rules).</remarks>
+/// <remarks>Rule: local ADR 0093 §12 (the five delegation rules).</remarks>
 public sealed partial class McpAccessDesk : IAgentGrants
 {
     /// <inheritdoc />

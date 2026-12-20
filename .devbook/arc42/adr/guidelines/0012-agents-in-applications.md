@@ -1,7 +1,7 @@
 # ADR 0012: Agents in applications
 
 ```meta
-related: [".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0012 (as of 2026-12-20,
@@ -24,7 +24,7 @@ Inherited from the organization's app-defaults ADR 0012 (as of 2026-12-20,
 
 - The agents Backlog works with run outside it, in Claude Code and GitHub Copilot sessions. They reach
   Backlog through its MCP server ([0011](0011-setting-up-mcp.md)), and it queues and tracks their sessions
-  (local ADR 0038).
+  (local ADR 0094 §1).
 - `Backlog.Infrastructure.Claude` and `Backlog.Infrastructure.Copilot` read those tools' session files and
   usage, and the second starts the Copilot CLI.
 

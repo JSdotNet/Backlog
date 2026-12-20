@@ -4,7 +4,7 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sync.DomainModels;
 
 /// <summary>
-/// The one statically registered OAuth client of the remote connector (local ADR 0058 §8):
+/// The one statically registered OAuth client of the remote connector (local ADR 0093 §19):
 /// claude.ai's custom connector. Its secret is kept only as a hash.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sync/domain.md#connector-client</remarks>
