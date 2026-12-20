@@ -286,4 +286,36 @@ public sealed class DevbookReferenceRelativeTests
         Assert.NotNull(reference);
         Assert.Equal(".domain/tasks/domain.md#priority", reference.Raw);
     }
+
+    [Theory]
+    [InlineData("../arc42/adr/0009-frontend.md", "defaults/arc42/adr/0009-frontend.md", null)]
+    [InlineData("web.md#blazor", "defaults/tech/web.md", "blazor")]
+    [InlineData("./web.md", "defaults/tech/web.md", null)]
+    [InlineData("#maui", "defaults/tech/desktop-and-phone.md", "maui")]
+    [InlineData("/defaults/tech/web.md", "defaults/tech/web.md", null)]
+    [InlineData("../../.devbook/arc42/adr/0001-x.md", ".devbook/arc42/adr/0001-x.md", null)]
+    public void A_link_in_a_review_folder_reaches_its_pages_and_the_devbook(string target, string path, string? slug)
+    {
+        var reference = DevbookReference.ParseDevbookPath(target, "defaults/tech/desktop-and-phone.md", "defaults");
+
+        Assert.NotNull(reference);
+        Assert.Equal(path, reference.Path);
+        Assert.Equal(slug, reference.Slug);
+    }
+
+    [Theory]
+    [InlineData("../../README.md")]
+    [InlineData("../../defaults-old/tech/web.md")]
+    [InlineData("../../../defaults/tech/web.md")]
+    [InlineData("../index.json")]
+    [InlineData("../arc42")]
+    [InlineData("web and more.md")]
+    [InlineData("https://example.com/defaults/tech/web.md")]
+    [InlineData("javascript:web.md")]
+    public void A_link_in_a_review_folder_to_anything_else_resolves_to_nothing(string target) =>
+        Assert.Null(DevbookReference.ParseDevbookPath(target, "defaults/tech/desktop-and-phone.md", "defaults"));
+
+    [Fact]
+    public void A_link_into_a_review_folder_from_outside_one_resolves_to_nothing() =>
+        Assert.Null(DevbookReference.ParseDevbookPath("../../defaults/tech/web.md", ".devbook/arc42/index.md"));
 }

@@ -154,6 +154,7 @@
                                                 ShowDevbookStatus="@ShowDevbookStatus"
                                                 DevbookFolder="@DevbookFolder"
                                                 DevbookDocumentPath="@DevbookDocumentPath"
+                                                DevbookReviewFolder="@DevbookReviewFolder"
                                                 OnDevbookStatusChanged="@BodyStatusChanged"
                                                 OnDevbookNavigate="@OnDevbookNavigate"
                                                 DevbookHrefFor="@DevbookHrefFor"
@@ -187,6 +188,11 @@
     /// </summary>
     [Parameter]
     public string? DevbookDocumentPath { get; set; }
+
+    /// <summary>The review folder the file is read in, forwarded to
+    /// <c>MarkdownView.DevbookReviewFolder</c>; null outside one.</summary>
+    [Parameter]
+    public string? DevbookReviewFolder { get; set; }
 
     /// <summary>Who or what the file comes from, e.g. "GitHub Copilot".</summary>
     [Parameter]

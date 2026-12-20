@@ -169,6 +169,40 @@ The system SHALL offer no edit on a review folder's file, even when the reposito
 - **When** the reader opens `defaults/guides/setup.md` in the review folder's tab
 - **Then** the file reads with no Edit offered
 
+### Requirement: A link between a review folder's pages opens in it
+
+```meta
+type: requirement
+related: [.devbook/design/content-editing.md#references-in-a-devbook-chapter]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_link_to_another_page_of_the_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_link_to_a_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_link_into_the_devbook, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_link_that_leaves_both]
+```
+
+The system SHALL open a review folder page's relative link at its heading, in the folder's tab for another of its pages or the area's tab for a chapter, and show any other as plain words.
+
+#### Scenario: A link to another page of the folder
+
+- **Given** the reader has `defaults/tech/web.md` open in the `defaults` tab
+- **When** the reader follows its link `../arc42/adr/0009-frontend.md`
+- **Then** `defaults/arc42/adr/0009-frontend.md` opens in the `defaults` tab
+
+#### Scenario: A link to a heading
+
+- **Given** the reader has `defaults/tech/backend.md` open in the `defaults` tab
+- **When** the reader follows its link `web.md#blazor`
+- **Then** `defaults/tech/web.md` opens at its *Blazor* heading
+
+#### Scenario: A link into the devbook
+
+- **Given** the reader has `defaults/tech/web.md` open in the `defaults` tab
+- **When** the reader follows its link to a chapter under `.devbook/`
+- **Then** the chapter opens in its area's tab
+
+#### Scenario: A link that leaves both
+
+- **Given** `defaults/tech/web.md` links to `../../README.md`
+- **When** the reader opens it in the `defaults` tab
+- **Then** the link shows as its words, with nothing to follow
+
 ### Requirement: Only a record in adr or tdr carries a state
 
 ```meta
