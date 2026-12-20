@@ -148,8 +148,8 @@ detail, and the runtime facts sit in the `run` recipe and the `diagnose` procedu
 `.github/instructions/`, one for every host it supports.
 
 - **Used for** — the rules for shared component adoption, storybook authoring, naming,
-  testing, code comments, context loading, MCP usage, and the devbook folders. How code
-  documents itself is `.agents/rules/code-comments.md`.
+  testing, code comments, context loading, MCP usage, the plugin skills, and the devbook
+  folders. How code documents itself is `.agents/rules/code-comments.md`.
 - **Skills per host** — the Aspire and .NET agent skills reach both hosts the same way:
   one marketplace list, enabled in `.claude/settings.json` and in
   `.github/copilot/settings.json`, rather than skill files copied into each.
