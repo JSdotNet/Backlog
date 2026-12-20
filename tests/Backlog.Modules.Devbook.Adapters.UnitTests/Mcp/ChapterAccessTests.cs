@@ -7,7 +7,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// What <c>read_knowledge_chapter</c> will and will not open, with the
+/// What <c>devbook_read_chapter</c> will and will not open, with the
 /// Instructions folder configured — which is the configuration every real
 /// repository has, and the one that turns the containment check into no check at
 /// all.
@@ -74,7 +74,7 @@ public sealed class ChapterAccessTests : IDisposable
     [InlineData("src/AGENTS.md")]
     public async Task A_chapter_still_reads(string chapterPath)
     {
-        var answer = await Tools().ReadKnowledgeChapterAsync(
+        var answer = await Tools().ReadChapterAsync(
             "JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(answer.Markdown);
@@ -104,7 +104,7 @@ public sealed class ChapterAccessTests : IDisposable
     [InlineData(".claude/worktrees/other/CLAUDE.md")]
     public async Task Anything_that_is_not_a_chapter_is_refused(string chapterPath)
     {
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().ReadKnowledgeChapterAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().ReadChapterAsync(
             "JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken));
 
         Assert.Contains("chapter.not_a_chapter", failure.Message, StringComparison.Ordinal);
@@ -119,7 +119,7 @@ public sealed class ChapterAccessTests : IDisposable
         var folders = Folders();
         var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
-        await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "JSdotNet/Backlog", ".git/config", review: false, TestContext.Current.CancellationToken));
 
         Assert.Empty(folders.Prepared);
@@ -170,7 +170,7 @@ public sealed class ChapterAccessTests : IDisposable
     [InlineData("Defaults/guides/setup.md")]
     public async Task A_markdown_file_under_a_review_folder_reads(string chapterPath)
     {
-        var answer = await ReviewTools().ReadKnowledgeChapterAsync(
+        var answer = await ReviewTools().ReadChapterAsync(
             "JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(answer.Markdown);
@@ -185,7 +185,7 @@ public sealed class ChapterAccessTests : IDisposable
         var folders = Folders(["defaults"]);
         var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
-        await tools.ReadKnowledgeChapterAsync("JSdotNet/Backlog", "defaults/guides/setup.md", review: false, TestContext.Current.CancellationToken);
+        await tools.ReadChapterAsync("JSdotNet/Backlog", "defaults/guides/setup.md", review: false, TestContext.Current.CancellationToken);
 
         Assert.Equal(("review/defaults", "guides/setup.md"), Assert.Single(folders.Prepared));
     }
@@ -198,7 +198,7 @@ public sealed class ChapterAccessTests : IDisposable
     [InlineData("defaults/guides/../../.git/config")]
     public async Task Anything_under_a_review_folder_that_is_not_markdown_is_refused(string chapterPath)
     {
-        var failure = await Assert.ThrowsAsync<McpException>(() => ReviewTools().ReadKnowledgeChapterAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => ReviewTools().ReadChapterAsync(
             "JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken));
 
         Assert.Contains("chapter.not_a_chapter", failure.Message, StringComparison.Ordinal);
@@ -210,9 +210,9 @@ public sealed class ChapterAccessTests : IDisposable
     [Fact]
     public async Task Markdown_outside_every_listed_review_folder_is_still_refused()
     {
-        var beside = await Assert.ThrowsAsync<McpException>(() => ReviewTools().ReadKnowledgeChapterAsync(
+        var beside = await Assert.ThrowsAsync<McpException>(() => ReviewTools().ReadChapterAsync(
             "JSdotNet/Backlog", "src/notes/scratch.md", review: false, TestContext.Current.CancellationToken));
-        var unlisted = await Assert.ThrowsAsync<McpException>(() => Tools().ReadKnowledgeChapterAsync(
+        var unlisted = await Assert.ThrowsAsync<McpException>(() => Tools().ReadChapterAsync(
             "JSdotNet/Backlog", "defaults/guides/setup.md", review: false, TestContext.Current.CancellationToken));
 
         Assert.Contains("chapter.not_a_chapter", beside.Message, StringComparison.Ordinal);
@@ -239,8 +239,8 @@ public sealed class ChapterAccessTests : IDisposable
         };
         var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
-        var review = await tools.ReadKnowledgeChapterAsync("JSdotNet/Backlog", "design/brief.md", review: false, TestContext.Current.CancellationToken);
-        var section = await tools.ReadKnowledgeChapterAsync("JSdotNet/Backlog", ".devbook/design/brief.md", review: false, TestContext.Current.CancellationToken);
+        var review = await tools.ReadChapterAsync("JSdotNet/Backlog", "design/brief.md", review: false, TestContext.Current.CancellationToken);
+        var section = await tools.ReadChapterAsync("JSdotNet/Backlog", ".devbook/design/brief.md", review: false, TestContext.Current.CancellationToken);
 
         Assert.Contains("The review copy", review.Markdown, StringComparison.Ordinal);
         Assert.Contains("The devbook copy", section.Markdown, StringComparison.Ordinal);
@@ -261,7 +261,7 @@ public sealed class ChapterAccessTests : IDisposable
         };
         var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
-        await tools.ReadKnowledgeChapterAsync("JSdotNet/Backlog", "defaults/arc42/adr/0001-tokens.md", review: false, TestContext.Current.CancellationToken);
+        await tools.ReadChapterAsync("JSdotNet/Backlog", "defaults/arc42/adr/0001-tokens.md", review: false, TestContext.Current.CancellationToken);
 
         Assert.Equal((".arc42", "adr/0001-tokens.md"), Assert.Single(folders.Prepared));
     }

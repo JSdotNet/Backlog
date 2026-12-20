@@ -53,9 +53,9 @@ public class BacklogMcpToolsTests
                 // Planning merged into Work, kept as an alias (local ADR 0073 §10).
                 "get_planned_work",
                 "get_roadmap",
-                "list_knowledge_contexts",
-                "list_knowledge_chapters",
-                "read_knowledge_chapter",
+                "devbook_list_contexts",
+                "devbook_list_chapters",
+                "devbook_read_chapter",
                 "list_annotations",
                 "resolve_annotation",
                 "capture_note",
@@ -524,8 +524,8 @@ public class BacklogMcpToolsTests
     /// describe what the tool does rather than what the group would like to be
     /// true of it. The two devbook tools that resolve a devbook folder can meet
     /// a repository whose devbook is read from a branch snapshot (local ADR
-    /// 0008): <c>read_knowledge_chapter</c> fetches the named file through
-    /// <c>PrepareContentAsync</c> and <c>list_knowledge_contexts</c> asks the
+    /// 0008): <c>devbook_read_chapter</c> fetches the named file through
+    /// <c>PrepareContentAsync</c> and <c>devbook_list_contexts</c> asks the
     /// auto-fetch to make sure the branch has been indexed. The two Devbook
     /// reference tools resolve what an entry points at the same way — a page the
     /// database does not hold is read through <c>PrepareContentAsync</c>, which
@@ -547,9 +547,9 @@ public class BacklogMcpToolsTests
     {
         string[] openWorld =
         [
-            DevbookTools.ListKnowledgeContexts,
-            DevbookTools.ListKnowledgeChapters,
-            DevbookTools.ReadKnowledgeChapter,
+            DevbookTools.ListContexts,
+            DevbookTools.ListChapters,
+            DevbookTools.ReadChapter,
             TrackerTools.SetDevbookReferences,
             TrackerTools.ListDevbookReferences,
             GoalTools.ListGoals,

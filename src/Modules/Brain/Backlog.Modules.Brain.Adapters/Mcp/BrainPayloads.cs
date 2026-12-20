@@ -5,7 +5,7 @@ namespace Backlog.Modules.Brain.Adapters.Mcp;
 /// </summary>
 /// <param name="Path">The note's path relative to the Brain's root, with <c>/</c>
 /// between segments (<c>_inbox/ideas-for-the-sync.md</c>) — the spelling
-/// <c>read_knowledge_chapter</c> takes under <c>#brain</c>, so a session can read
+/// <c>devbook_read_chapter</c> takes under <c>#brain</c>, so a session can read
 /// back what it wrote without translating it.</param>
 /// <param name="Title">The title as the note's heading carries it: one line, the
 /// whitespace the writer folds already folded.</param>
@@ -31,7 +31,7 @@ public sealed record BrainReviewsPayload(
 public sealed record BrainArchiveCandidatePayload(string Path, string Title, string Plan);
 
 /// <summary>One Brain note whose review date has come.</summary>
-/// <param name="Path">The note's path from the Brain's root, as <c>read_knowledge_chapter</c> takes it under <c>#brain</c>.</param>
+/// <param name="Path">The note's path from the Brain's root, as <c>devbook_read_chapter</c> takes it under <c>#brain</c>.</param>
 /// <param name="Title">The note's title.</param>
 /// <param name="Review">The date its <c>review</c> field names, <c>YYYY-MM-DD</c>.</param>
 public sealed record BrainReviewPayload(string Path, string Title, string Review);
