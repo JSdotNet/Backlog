@@ -13,7 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Inbox.UnitTests;
 
 /// <summary>
-/// A meeting recording on a note, from download to removal (local ADR 0049): transcribed
+/// A meeting recording on a note, from download to removal (local ADR 0095 §7 and §8): transcribed
 /// once per sha256, the transcript and summary appended to the body as it is after the
 /// transcription — never replacing it — the recording taken off the note in the same save
 /// and pushed, nothing changed when anything fails, and a phone edit that undoes it

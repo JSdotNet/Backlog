@@ -46,12 +46,12 @@ for the next thought.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/capture/requirements.md#speech-to-text-capture, .devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md, .devbook/arc42/05-building-block-view.md#mobile-app]
+related: [.devbook/domain/capture/requirements.md#speech-to-text-capture, .devbook/arc42/adr/0095-model-calls-and-audio.md, .devbook/arc42/05-building-block-view.md#mobile-app]
 ```
 
 Speak instead of typing: the capture sheet, the Notes editor and a notification's
-answer boxes take dictation. The phone's own recognizer hears it, so no audio
-leaves the device, and what was heard is added to the field, so nothing goes out
+answer boxes take dictation. The phone's own recognizer hears it, and Backlog
+sends the audio nowhere; what was heard is added to the field, so nothing goes out
 unread.
 
 ### Offline-first sync
@@ -96,7 +96,7 @@ to that event.
 
 ```meta
 type: sub-feature
-related: [".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/tech/mobile.md#android-mediarecorder"]
+related: [".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/tech/mobile.md#android-mediarecorder"]
 ```
 
 Record a meeting on an Android phone with the screen off, and find the audio on

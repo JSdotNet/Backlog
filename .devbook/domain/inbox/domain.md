@@ -102,7 +102,7 @@ An item archived as the same capture as something else remembers what, as
 - another inbox item, for "Archive as duplicate of…": the one kept, at the root
   of its own chain;
 - a backlog task, on an item archived before Merge into a task was removed
-  (local ADR 0083).
+  (local ADR 0095).
 
 The Inbox cannot see a task, so a link to one ends a duplicate chain.
 

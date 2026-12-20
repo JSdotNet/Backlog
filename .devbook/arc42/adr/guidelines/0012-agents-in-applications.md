@@ -1,7 +1,7 @@
 # ADR 0012: Agents in applications
 
 ```meta
-related: [".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0012 (as of 2026-12-20,
@@ -20,7 +20,7 @@ Inherited from the organization's app-defaults ADR 0012 (as of 2026-12-20,
 
 ## How Backlog applies it
 
-**Nothing applies it: Backlog calls no hosted model** (local ADR 0083), so it runs no agent of its own.
+**Nothing applies it: Backlog calls no hosted model** (local ADR 0095 §1), so it runs no agent of its own.
 
 - The agents Backlog works with run outside it, in Claude Code and GitHub Copilot sessions. They reach
   Backlog through its MCP server ([0011](0011-setting-up-mcp.md)), and it queues and tracks their sessions
@@ -31,4 +31,4 @@ Inherited from the organization's app-defaults ADR 0012 (as of 2026-12-20,
 ## Deviations and gaps
 
 - None. The decision binds the first agent Backlog runs itself. That agent needs a local ADR that reopens
-  local ADR 0083.
+  local ADR 0095 §1.

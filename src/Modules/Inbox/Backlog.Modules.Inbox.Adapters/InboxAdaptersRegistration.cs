@@ -15,7 +15,7 @@ namespace Backlog.Modules.Inbox.Adapters;
 /// </summary>
 /// <remarks>
 /// A host composes <c>WorkspaceSettingsStore</c>, which the file stores read the inbox folder from, and replaces a
-/// registration after this call to stand one in. No <see cref="IInboxRecordingTranscriber"/> is bound (local ADR 0083 §2).
+/// registration after this call to stand one in. No <see cref="IInboxRecordingTranscriber"/> is bound (local ADR 0095 §6).
 /// </remarks>
 public static class InboxAdaptersRegistration
 {
@@ -46,8 +46,8 @@ public static class InboxAdaptersRegistration
             new WorkspaceInboxAttachmentFiles(() => sp.GetRequiredService<WorkspaceSettingsStore>().InboxDirectory));
 
         // The recordings transcribed here, beside those files and for the same reasons
-        // (local ADR 0049 §1). With no transcriber bound it holds only what an earlier
-        // transcriber wrote (local ADR 0083 §2).
+        // (local ADR 0095 §7). With no transcriber bound it holds only what an earlier
+        // transcriber wrote (local ADR 0095 §6).
         services.TryAddSingleton<IInboxTranscriptionRecords>(sp =>
             new FileInboxTranscriptionRecords(() => sp.GetRequiredService<WorkspaceSettingsStore>().InboxDirectory));
 

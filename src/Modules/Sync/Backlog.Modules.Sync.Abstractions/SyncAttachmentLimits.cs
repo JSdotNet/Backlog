@@ -16,7 +16,7 @@ public static class SyncAttachmentLimits
     /// The allowlist when the setting names none: images, PDF, plain text,
     /// Markdown and CSV, the Office Open XML document, spreadsheet and
     /// presentation types, and the AAC audio of a meeting recording (local
-    /// ADR 0048) — ADTS from the phone, MPEG-4 from a browser or a picked
+    /// ADR 0095 §4) — ADTS from the phone, MPEG-4 from a browser or a picked
     /// <c>.m4a</c>. It exists to refuse executables, scripts and HTML, not to
     /// enumerate every useful format.
     /// </summary>

@@ -41,7 +41,7 @@ The sync service takes body, tags and person beside title and source, each
 optional and bounded. The person travels as the person, not as a tag, and becomes
 the desktop item's source person; tags are stored bare and once each.
 
-Dictation runs on the device only; no audio leaves the phone for it (local ADR 0083).
+The phone's own recognizer hears dictation, and Backlog sends its audio nowhere (local ADR 0095 §3).
 
 The outbox retries a failed send with exponential backoff and parks it after five
 attempts as `Waiting — tap to retry`; a parked capture holds the ones behind it.
@@ -67,8 +67,7 @@ later. A recording bar and an ongoing notification carry the timer, **Pause** an
 **Stop**; there is no consent prompt beyond that notification and Android's
 microphone dot. **Stop** attaches "Recording · <duration>", which stays on the
 note untranscribed. The desktop shows its Transcribe button disabled with the
-reason "No transcription service is set up" (local ADR 0049, as amended by local
-ADR 0083).
+reason "No transcription service is set up" (local ADR 0095 §6).
 
 **Event page reading.** The source kind is `event_page`. A registration link points at an Eventbrite host
 or its text says *register*, *registreer* or *tickets*. The text step reads English

@@ -7,7 +7,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/07-deployment-vie
 
 > The Azure side of the system: a deliberately thin sync service (sync
 > coordination, webhook forwarding, push, and the machine registry). Backlog
-> calls no hosted model ([local ADR 0083](../arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md)).
+> calls no hosted model ([local ADR 0095 §1](../arc42/adr/0095-model-calls-and-audio.md)).
 >
 > [.NET Aspire](shared.md#net-aspire) runs this service locally. It composes
 > every channel, so it lives in `shared.md`.

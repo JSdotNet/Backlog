@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
 /// The allowlist both ends read (local ADR 0087 §9): a meeting recording of local
-/// ADR 0048 — AAC in an ADTS stream or in MPEG-4 — is on it, so the phone queues
+/// ADR 0095 §4 — AAC in an ADTS stream or in MPEG-4 — is on it, so the phone queues
 /// it and the service takes it, and a configured list still replaces it.
 /// </summary>
 public sealed class SyncAttachmentLimitsTests

@@ -123,7 +123,7 @@ public sealed class UsageReadLogStoreTests : IDisposable
         Assert.Equal("Rate limited.", reopened.For(UsageSource.GitHub)!.FailureReason);
     }
 
-    /// <summary>Azure Foundry is no longer a provider (local ADR 0083): a read an
+    /// <summary>Azure Foundry is no longer a provider (local ADR 0095 §2): a read an
     /// earlier version recorded for it is dropped and the others are kept.</summary>
     [Fact]
     public void A_recorded_azure_foundry_read_is_dropped_and_the_rest_are_kept()

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0095-model-calls-and-audio.md"]
 ```
 
 Every Inbox decision is one outcome of the GTD clarify step, and every item ends
@@ -224,7 +224,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-15 | Create plan and Merge into a task leave the clarify tree. | ADR 0083 removed the plan drafter, and Merge was reachable only from the AI duplicate card and the triage pass. |
+| 2026-12-15 | Create plan and Merge into a task leave the clarify tree. | The plan drafter was removed (ADR 0095), and Merge was reachable only from the AI duplicate card and the triage pass. |
 | 2026-12-01 | §3's order changed: `someday` follows `resources`, and People and the journal left the default set to become collections. | The design draws the tabs in that order; plan `brain-lens-journal-books` built it (PR #2138). |
 | 2026-11-11 | §8 shown in the app: the Weekly review takeover beside the Inbox walks get clear, get current and get creative, behind the `weekly-review` flag. | Plan entry gtd-para:21. |
 | 2026-11-11 | §6 built: both database builders keep a Brain note's `review` date, and the weekly review reads the notes whose date has come. | Plan entry gtd-para:12. |

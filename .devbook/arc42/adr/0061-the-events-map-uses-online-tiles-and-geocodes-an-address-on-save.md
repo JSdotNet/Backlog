@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/events/domain.md#place", ".devbook/design/component-libraries.md#diagram-and-graph-strategy", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/events/domain.md#place", ".devbook/design/component-libraries.md#diagram-and-graph-strategy"]
 c4: [backlog.desktop.events]
 c4-touches: [backlog.desktop.sync, azureMaps]
 ```
@@ -63,7 +63,7 @@ through ADR 0030.
 
 **Data leaving the machine is stated up front.** A record that lets data leave says
 what is sent, when, and what happens without the service, and a desktop with no key
-configured sends nothing. ADR 0083 removed the model calls that first set this rule.
+configured sends nothing. The model calls that first set this rule are gone (ADR 0095 §1).
 
 **What the providers publish.** The facts below decide the options. Each was read on
 2026-11-24.
@@ -247,10 +247,8 @@ stateDiagram-v2
   additive, like the cloud (`02-constraints.md`).
 - **The thin cloud is untouched.** No sync route is added, and the replica only
   carries the point as another field of the event's document (ADR 0050).
-- **ADR 0023's consent model carries over.** A configured key is the consent, and
-  an unconfigured desktop sends nothing.
-- **ADR 0045's caution about Microsoft carries over.** Microsoft receives the address
-  and the view in the EU geography.
+- **A configured key is the consent,** and an unconfigured desktop sends nothing.
+- **Microsoft receives the address and the view,** in the EU geography.
 
 Positive:
 
@@ -339,7 +337,7 @@ Negative, and accepted:
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-15 | Context and §4 no longer lean on the Foundry key and ADRs 0023 and 0045; the decision stands. | ADR 0083 removed Foundry and superseded both records. |
+| 2026-12-15 | Context and §4 no longer lean on the Foundry key and the records of the model calls; the decision stands. | Foundry was removed (ADR 0095). |
 | 2026-11-25 | Built, and amended to the code: the country goes out as its alpha-2 code or not at all; one fixed attribution line; the key's first save looks up waiting addresses; the follow-up names the older-build risk. | The person answered the flow-code run's Spec Check by amending the record to the built code. |
 | 2026-11-25 | Accepted. | The person approved the spec at Personal Validation. |
 | 2026-11-24 | Proposed: Azure Maps on the EU endpoint serves the Events map's tiles and geocodes an in-person event's address once on save, with Leaflet vendored and the key sealed on the desktop. | The person chose a street map with online tiles and addresses over an offline outline. |

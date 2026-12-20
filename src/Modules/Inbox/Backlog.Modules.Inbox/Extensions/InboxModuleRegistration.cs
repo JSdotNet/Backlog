@@ -149,9 +149,9 @@ public static class InboxModuleRegistration
         services.AddTransient<ICommandHandler<MarkNotesPushedCommand, Result>, MarkNotesPushedCommandHandler>();
         services.AddTransient<IInboxNoteReplication, InboxNoteReplication>();
 
-        // The write-back of a note's meeting recordings (local ADR 0049), kept as a seam
+        // The write-back of a note's meeting recordings (local ADR 0095 §8), kept as a seam
         // with nothing calling it: no transcriber is bound and a download queues nothing
-        // (local ADR 0083 §2). The transcriber and its record store are optional ports, so
+        // (local ADR 0095 §6). The transcriber and its record store are optional ports, so
         // the handler leaves every recording on its note without them.
         services.AddTransient<ICommandHandler<TranscribeRecordingsCommand, Result<int>>, TranscribeRecordingsCommandHandler>();
 

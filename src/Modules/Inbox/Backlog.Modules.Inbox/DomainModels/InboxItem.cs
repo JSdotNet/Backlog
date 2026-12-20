@@ -783,7 +783,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
 
     /// <summary>
     /// Writes a meeting recording's transcript onto the note and takes the recording off it, in one change
-    /// (local ADR 0049 §5, §6): <paramref name="sectionsMd"/> is appended unless the body already holds it, and the
+    /// (local ADR 0095 §8): <paramref name="sectionsMd"/> is appended unless the body already holds it, and the
     /// file is removed when still there. Never replaces the body. Answers whether anything changed; a second call
     /// changes nothing, so the same call repairs a phone edit that dropped the sections or named the file again.
     /// </summary>

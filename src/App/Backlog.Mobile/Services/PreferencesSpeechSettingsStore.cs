@@ -10,7 +10,7 @@ namespace Backlog.Mobile.Services;
 /// Kept by name rather than by number, so a build that reorders or adds languages reads
 /// a stored choice as the same language; a name it does not know reads as the default.
 /// A stored <c>dictation.engine</c> value is never read: the device's recogniser is the only
-/// engine (local ADR 0083).
+/// engine (local ADR 0095 §3).
 /// </remarks>
 public sealed class PreferencesSpeechSettingsStore(IPreferences preferences) : ISpeechSettingsStore
 {

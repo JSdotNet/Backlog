@@ -14,8 +14,8 @@ public sealed record InboxRecordingDto(ReadOnlyMemory<byte> Audio, string Conten
 public sealed record InboxRecordingTranscriptDto(string TranscriptMd, string SummaryMd);
 
 /// <summary>
-/// Whatever turns a note's meeting recording into text (local ADR 0049). No host binds
-/// one today (local ADR 0083 §2): the seam is kept for a later transcriber, and
+/// Whatever turns a note's meeting recording into text. No host binds
+/// one today (local ADR 0095 §6): the seam is kept for a later transcriber, and
 /// recordings stay on their notes.
 /// </summary>
 public interface IInboxRecordingTranscriber
@@ -31,8 +31,8 @@ public interface IInboxRecordingTranscriber
 }
 
 /// <summary>A recording this desktop transcribed: the sections it wrote to its note, kept
-/// after the audio is gone so a phone edit that drops them can be repaired (local ADR 0049
-/// §6).</summary>
+/// after the audio is gone so a phone edit that drops them can be repaired (local ADR 0095
+/// §8).</summary>
 public sealed record InboxTranscriptionRecordDto(
     string Sha256,
     Guid NoteId,
@@ -41,7 +41,7 @@ public sealed record InboxTranscriptionRecordDto(
     DateTimeOffset WrittenAt);
 
 /// <summary>A recording this desktop tried and failed to transcribe: how many attempts
-/// failed, the last one's reason, and when (local ADR 0049 §1). Removed on a success.</summary>
+/// failed, the last one's reason, and when (local ADR 0095 §7). Removed on a success.</summary>
 public sealed record InboxTranscriptionFailureDto(
     string Sha256,
     int Attempts,
@@ -57,7 +57,7 @@ public sealed record InboxTranscriptionFailureDto(
 }
 
 /// <summary>The local record of every recording transcribed here, keyed by the file's
-/// sha256: a file whose digest is here is never sent again (local ADR 0049 §1). Beside it,
+/// sha256: a file whose digest is here is never sent again (local ADR 0095 §7). Beside it,
 /// a failure record per sha256 that bounds the attempts at a file the service keeps refusing.</summary>
 public interface IInboxTranscriptionRecords
 {
@@ -78,8 +78,8 @@ public interface IInboxTranscriptionRecords
     /// Nothing happens when there is none.</summary>
     Task ClearFailureAsync(string sha256, CancellationToken cancellationToken = default);
 
-    /// <summary>The most recent failure of any file — what Settings shows under the
-    /// transcription deployment (local ADR 0049 §2). Null when none is kept, or when a
+    /// <summary>The most recent failure of any file — for a screen to show; none
+    /// reads it while no transcriber is bound (local ADR 0095 §6). Null when none is kept, or when a
     /// recording was transcribed after it, because then the last transcription did not
     /// fail.</summary>
     Task<InboxTranscriptionFailureDto?> LatestFailureAsync(CancellationToken cancellationToken = default);

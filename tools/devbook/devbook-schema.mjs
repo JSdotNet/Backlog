@@ -55,7 +55,7 @@ const SCHEMA_TEXT = readFileSync(new URL('./devbook-schema.sql', import.meta.url
  *  invariant names (devbook contract 41).
  *
  *  9 — `chapter_embedding` and the `embeddingModel` meta key were dropped
- *  with the semantic tier (local ADR 0083). */
+ *  with the semantic tier (local ADR 0089 §6). */
 export const SCHEMA_VERSION = (() => {
     const match = /^-- schema-version: (\d+)\s*$/m.exec(SCHEMA_TEXT);
     if (!match) throw new Error('devbook-schema.sql carries no `-- schema-version: N` line.');

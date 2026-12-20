@@ -40,7 +40,7 @@ public static class AttachmentRules
         [".m4a"] = "audio/mp4",
     };
 
-    /// <summary>The meeting recordings of local ADR 0048: AAC in an ADTS stream from the
+    /// <summary>The meeting recordings of local ADR 0095 §4: AAC in an ADTS stream from the
     /// phone, and in MPEG-4 from a browser or a file picked from the phone. Whether one may
     /// go up is the shared list's call, as for every other file; this only names the
     /// recordings, for the recorder's own files and the tile's player.</summary>

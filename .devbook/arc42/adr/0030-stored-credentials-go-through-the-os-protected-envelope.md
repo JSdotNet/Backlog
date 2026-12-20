@@ -37,7 +37,7 @@ envelope. Three settings stores wrote their secrets as plaintext JSON under
 |---|---|---|
 | `github.json` | `GitHubSettingsStore` | each account's personal access token, and each repository's token |
 | `claude.json` | `ClaudeSettingsStore` | each account's Admin API key |
-| `azure-foundry.json` | a store for a hosted model's API key, removed since by local ADR 0083 | the API key |
+| `azure-foundry.json` | a store for a hosted model's API key, removed since (local ADR 0095) | the API key |
 
 **Nothing recorded why.** Only the MCP token had a written reason, in its
 own record. That reason covers a token that guards a loopback server for the
