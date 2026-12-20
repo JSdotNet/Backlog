@@ -280,10 +280,10 @@ a reader asks about the links: what sits under this, what uses it, and how far a
 change travels.
 [Five views](requirements.md#requirement-five-views-replace-the-atlas-and-layers-tabs)
 answer from the dependencies each technology chapter already declares, so a
-repository writes nothing new: an overview table, a technology's dependencies hop
-by hop, a scatter of blast radius against depth, the stack by layer, and one
-technology read through the lens its type chooses. Each view works from a list as
-well as a pointer.
+repository writes nothing new. They are an overview table, a technology's
+dependencies hop by hop, a scatter of blast radius against depth, the stack by
+layer, and one technology read through the lens its type chooses. Each view works
+from a list as well as a pointer.
 
 ## Domain view by unit
 

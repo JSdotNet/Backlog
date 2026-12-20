@@ -954,7 +954,7 @@ related: [.devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-bac
 ```
 
 A page in the Sessions takeover lists every schedule this machine runs, with the state
-its latest run left it in, and puts the ones that need the person first: someone keeping
+its latest run left it in, and puts the ones that need the person first. Someone keeping
 forty schedules across seven repositories has no time to read every run's session to
 find the two that need them.
 
