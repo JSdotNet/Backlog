@@ -1,7 +1,7 @@
 # ADR 0073: The bounded contexts are redrawn
 
 ```meta
-date: 2026-11-26
+date: 2026-12-20
 related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/adr/0069-the-backlog-mcp-server-keeps-grants-and-serves-its-own-skill.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md"]
 c4: [backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.desktop.devPc]
 c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.shell, backlog.desktop.mcp, backlog.desktop.sync, backlog.desktop.notifications, backlog.taskStore, backlog.mobile]
@@ -206,7 +206,7 @@ Every stored value that carries an old context name — feature-flag keys, setti
 names and keys, SQLite tables and columns, sync document kind tokens, MCP tool names — is
 renamed. Each rename ships with a migration and a compatibility read that still accepts the
 old value from older installs and paired devices. A renamed MCP tool keeps its old name
-registered as an alias, and the `backlog-tools` skills that call it switch to the new name
+registered as an alias, which the tool list may leave out, and the `backlog-tools` skills that call it switch to the new name
 in the same change.
 
 ### 11. Map conventions
@@ -271,6 +271,7 @@ behind it is dashed.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §10 for Devbook. Renamed: the MCP tools `list_knowledge_contexts`, `list_knowledge_chapters` and `read_knowledge_chapter` to `devbook_list_contexts`, `devbook_list_chapters` and `devbook_read_chapter`, the `backlog-tools` and `backlog-herdr` plugins switched. Each old name still answers, under the same scope and grants, but is an alias the tool list leaves out, unlike `get_roadmap`. ADRs 0058 and 0077 keep the names they were written with. | The tools serve the devbook, and their siblings already say so. An old name in the list would offer an agent the same tool twice. |
 | 2026-12-02 | §10 for Work, second step. The task feed now writes the plan under `work-plan`, and desktop and phone still read `roadmap-plan`. A device whose push mark sits under `roadmap-plan` sends the plan once more under `work-plan`. The replica refuses that same-stamp push, so it keeps the old token until the plan is next edited. | Every paired device runs v0.1.154 or later, the first build that reads `work-plan` (plan entry `paired-devices-read-work-plan`). Plan entry `write-work-plan-token`. |
 | 2026-12-02 | §10 for Insights, recorded after the fact. Renamed: the stored shell surface id `dashboard`, and the enum name `Dashboard` written before it, to `insights` (`ShellNavigationStore` in `Backlog.Infrastructure.FileSystem`); the Settings page id `dashboard` to `insights` through `SettingsPages.RetiredIds`. Both read the old value back as the new one, and the next save writes the new id. | PR #2065 built both with the Dashboard module's rename and left no History row. |
 | 2026-12-02 | §6 reaches the Domain view: a context folder the map names as a composition, as it names the Calendar, shows as a composition rather than a supporting context and states no subdomain type. The Calendar's `context.md` says it is a composition. Inherited ADR 0009 names `Backlog.Modules.Repositories` and `AddRepositoriesModule`, and the building-block view names Insights and `InsightsAiContentSource` among the Ask AI sources. | The devbook gaps the boundary redesign's final check found. |
