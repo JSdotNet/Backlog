@@ -78,6 +78,9 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// <summary>The machine whose per-PC folder this reads (local ADR 0073 §7).</summary>
     private readonly Machine _machine;
 
+    /// <summary>The stamp of the list the last listing read, which the next write to it is held to.</summary>
+    private string? _loadedStamp;
+
     public CatalogOnlyDevTools(ITaskStore store, Machine machine)
     {
         ArgumentNullException.ThrowIfNull(machine);
@@ -91,6 +94,8 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         var paths = Paths;
         if (!DevToolConfiguration.CatalogExists(paths))
         {
+            _loadedStamp = null;
+
             // The path travels with the "not found" answer: it is what the pane
             // names in its empty state, and what the create button is offering to
             // write. An empty list on its own cannot say either.
@@ -106,6 +111,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         }
 
         var config = await DevToolConfiguration.ReadAsync(paths, ct).ConfigureAwait(false);
+        _loadedStamp = config.Stamp;
         var tools = new List<DevToolInfo>();
 
         // The marketplaces lead, the way they do in the desktop head, because the
@@ -142,7 +148,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
                 continue;
             }
 
-            var enabled = GetBool(plugin, "enabled");
+            var enabled = DevToolConfiguration.IsEnabled(plugin);
             var hosts = DevToolConfiguration.ParseHosts(plugin);
             var installedVersion = VersionOr(plugin, "installedVersion", enabled ? "configured" : "disabled");
             var availableVersion = VersionOr(plugin, "availableVersion", "catalog");
@@ -159,6 +165,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
                 enabled ? "Configured from local JSON" : DisabledStatus)
             {
                 Hosts = hosts,
+                EnabledOn = enabled && DevToolConfiguration.EnabledHosts(plugin, hosts) is var on && on != hosts ? on : null,
                 HostStates = HostStates(hosts, enabled, installedVersion, availableVersion),
                 CachedVersions = CachedVersions(plugin, key)
             });
@@ -186,6 +193,13 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         foreach (var application in DevToolConfiguration.ReadApplications(config.Root))
         {
             tools.Add(CatalogApplication(application));
+        }
+
+        tools.AddRange(DevToolConfiguration.ReadCliTools(config.Root).Select(DevToolService.DescribeCliTool));
+
+        for (var index = 0; index < tools.Count; index++)
+        {
+            tools[index] = DevToolService.WithListFields(tools[index], config.Root);
         }
 
         var declared = tools.Select(tool => tool.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -268,7 +282,11 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
     public Task<DevToolActionResult> CreateCatalogAsync(CancellationToken ct = default) =>
         EditCatalogAsync(
-            paths => DevToolConfiguration.CreateCatalogAsync(paths, ct),
+            async paths =>
+            {
+                await DevToolConfiguration.CreateCatalogAsync(paths, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
+            },
             paths => $"Created a tool catalog at {paths.CatalogPath}.");
 
     /// <summary>Writes the empty catalog, and says so. This configuration runs
@@ -283,14 +301,19 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
     public Task<DevToolActionResult> AddAsync(DevToolDraft draft, CancellationToken ct = default) =>
         EditCatalogAsync(
-            paths => DevToolConfiguration.AddToCatalogAsync(paths, draft, ct),
+            async paths =>
+            {
+                await DevToolConfiguration.AddToCatalogAsync(paths, draft, _loadedStamp, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
+            },
             _ => $"{draft.Id} was added to the catalog.");
 
     public Task<DevToolActionResult> RemoveAsync(string key, CancellationToken ct = default) =>
         EditCatalogAsync(
             async paths =>
             {
-                await DevToolConfiguration.RemoveFromCatalogAsync(paths, key, ct).ConfigureAwait(false);
+                await DevToolConfiguration.RemoveFromCatalogAsync(paths, key, _loadedStamp, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
 
                 // The per-PC override outlives the catalog entry unless it goes
                 // with it, and the same tool added again would then arrive
@@ -301,7 +324,11 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
     public Task<DevToolActionResult> ImportAsync(string json, CancellationToken ct = default) =>
         EditCatalogAsync(
-            paths => DevToolConfiguration.ImportCatalogAsync(paths, json, ct),
+            async paths =>
+            {
+                await DevToolConfiguration.ImportCatalogAsync(paths, json, _loadedStamp, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
+            },
             paths => $"The catalog at {paths.CatalogPath} was replaced. The previous one is beside it as .bak.");
 
     /// <summary>Forgets one sample cached version for the session. The same
@@ -653,6 +680,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             note is null ? status : $"{status} · {note}")
         {
             Hosts = hosts,
+            EnabledOn = !server.Enabled || server.EnabledHosts == hosts ? null : server.EnabledHosts,
             HostStates = states,
             Installable = server.Installable,
             Download = server.Download
@@ -737,7 +765,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
     private static string GetString(JsonNode node, string name) => node[name]?.GetValue<string>() ?? string.Empty;
 
-    private static bool GetBool(JsonNode node, string name) => node[name]?.GetValue<bool>() ?? false;
+    private static bool GetBool(JsonNode node, string name) => node[name] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
 
     /// <summary>One state per host the entry targets, all saying the same thing.
     /// Nothing was probed here, so the hosts cannot honestly disagree — what this

@@ -129,6 +129,21 @@ somebody installing it by hand gets it from, or
 [import a whole catalog](requirements.md#requirement-an-import-replaces-the-whole-catalog-or-nothing)
 from a file or pasted text.
 
+### Tool list format
+
+```meta
+type: sub-feature
+feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
+depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-format]
+```
+
+Keep one maintained tool list for every machine, older catalogs readable. A row
+is [on for the hosts it names](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names),
+herdr among them, and carries the fields a [setup run](#setup-run) needs: command-line
+tools, Claude's rules, a marketplace's earlier names, and per row what it needs first,
+its script and its check. The pane shows them; running them is later work.
+
 ### System tools pane
 
 ```meta

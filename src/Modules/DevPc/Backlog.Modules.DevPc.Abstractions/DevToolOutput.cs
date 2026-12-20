@@ -417,7 +417,7 @@ public static partial class DevToolOutput
     /// <summary>
     /// Which hosts a <c>hosts</c> array names. Nothing, an empty array or all blanks mean
     /// <see cref="DevToolHosts.Default" /> (<see cref="DevToolConfiguration.ParseHosts" />), which
-    /// leaves out <c>claude-desktop</c>; an unknown name is ignored, not rejected.
+    /// leaves out <c>claude-desktop</c> and <c>herdr</c>; an unknown name is ignored, not rejected.
     /// </summary>
     public static DevToolHosts ParseHosts(IEnumerable<string?>? values)
     {
@@ -426,38 +426,84 @@ public static partial class DevToolOutput
             return DevToolHosts.Default;
         }
 
-        var hosts = DevToolHosts.None;
-        var named = false;
+        var named = values.Where(value => !string.IsNullOrWhiteSpace(value)).ToArray();
+        return named.Length == 0 ? DevToolHosts.Default : ParseHostNames(named);
+    }
 
-        foreach (var value in values)
+    /// <summary>
+    /// The version Claude's <c>installed_plugins.json</c> records for one plugin id, the first install
+    /// listed; <see langword="null"/> when the text is missing or unreadable or does not name the id.
+    /// <c>unknown</c> for an install that records no version.
+    /// </summary>
+    public static string? InstalledPluginVersion(string? installedPluginsJson, string pluginId)
+    {
+        if (string.IsNullOrWhiteSpace(installedPluginsJson))
         {
-            if (string.IsNullOrWhiteSpace(value))
+            return null;
+        }
+
+        JsonElement plugins;
+        try
+        {
+            using var document = JsonDocument.Parse(installedPluginsJson, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+            if (document.RootElement.ValueKind is not JsonValueKind.Object || !document.RootElement.TryGetProperty("plugins", out var found) || found.ValueKind is not JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            plugins = found.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        foreach (var plugin in plugins.EnumerateObject())
+        {
+            if (!plugin.Name.Equals(pluginId, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            named = true;
-            var text = value.Trim();
+            // Version 2 of the file lists one install per scope; version 1 held one object.
+            var install = plugin.Value.ValueKind switch
+            {
+                JsonValueKind.Array when plugin.Value.GetArrayLength() > 0 => plugin.Value[0],
+                JsonValueKind.Object => plugin.Value,
+                _ => default
+            };
 
-            if (text.Equals("copilot", StringComparison.OrdinalIgnoreCase))
-            {
-                hosts |= DevToolHosts.Copilot;
-            }
-            // The desktop app before the CLI, and matched whole. One name starts
-            // with the other, so anything reading them by prefix or by substring
-            // would take claude-desktop for claude and register the server with
-            // the host that was not asked for.
-            else if (text.Equals("claude-desktop", StringComparison.OrdinalIgnoreCase))
-            {
-                hosts |= DevToolHosts.ClaudeDesktop;
-            }
-            else if (text.Equals("claude", StringComparison.OrdinalIgnoreCase))
-            {
-                hosts |= DevToolHosts.Claude;
-            }
+            return install.ValueKind is JsonValueKind.Object && install.TryGetProperty("version", out var version) && version.ValueKind is JsonValueKind.String
+                ? version.GetString()
+                : install.ValueKind is JsonValueKind.Object ? Unknown : null;
         }
 
-        return named ? hosts : DevToolHosts.Default;
+        return null;
+    }
+
+    /// <summary>The hosts a list of names names, and <see cref="DevToolHosts.None" /> when it names
+    /// none: how an <c>enabled</c> list is read, where naming no host means on for none.</summary>
+    public static DevToolHosts ParseHostNames(IEnumerable<string?> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        var hosts = DevToolHosts.None;
+
+        foreach (var value in values)
+        {
+            // Matched whole: claude-desktop starts with claude, and a prefix match would
+            // register a server with the host that was not asked for.
+            hosts |= value?.Trim().ToLowerInvariant() switch
+            {
+                "copilot" => DevToolHosts.Copilot,
+                "claude-desktop" => DevToolHosts.ClaudeDesktop,
+                "claude" => DevToolHosts.Claude,
+                "herdr" => DevToolHosts.Herdr,
+                _ => DevToolHosts.None
+            };
+        }
+
+        return hosts;
     }
 
     /// <summary>A commit sha cut to the width everything else uses.

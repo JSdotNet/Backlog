@@ -839,7 +839,9 @@
         new("tools-applications", "applications", "Applications", nameof(DevToolKind.Application), "applications", "application",
             tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand),
         new("tools-checklist", "checklist", "Checklist", "Checklist", "checklist items", "checklist item",
-            tool => tool.Kind is DevToolKind.Application && tool.ConfirmedByHand)
+            tool => tool.Kind is DevToolKind.Application && tool.ConfirmedByHand),
+        new("tools-cli-tools", "cli-tools", "Command lines", nameof(DevToolKind.CliTool), "command-line tools", "command-line tool",
+            tool => tool.Kind is DevToolKind.CliTool)
     ];
 
     private static readonly (string Id, string Label)[] HostFilters =
@@ -1269,7 +1271,45 @@
 
     /// <summary>The hosts a row names, one chip each, in a fixed order.</summary>
     private static IEnumerable<DevToolHosts> HostsOf(DevToolHosts hosts) =>
-        new[] { DevToolHosts.Copilot, DevToolHosts.Claude, DevToolHosts.ClaudeDesktop }.Where(host => hosts.HasFlag(host));
+        new[] { DevToolHosts.Copilot, DevToolHosts.Claude, DevToolHosts.ClaudeDesktop, DevToolHosts.Herdr }.Where(host => hosts.HasFlag(host));
+
+    /// <summary>A row's chip for one host: the host's name, and "off" when the row's
+    /// list switches it on for other hosts only. Its tooltip is what that host answered.</summary>
+    private static string HostChipLabel(DevToolInfo tool, DevToolHosts host) =>
+        IsOnFor(tool, host) ? HostLabel(host) : $"{HostLabel(host)} off";
+
+    private static bool IsOnFor(DevToolInfo tool, DevToolHosts host) => tool.EnabledOn is not { } on || on.HasFlag(host);
+
+    private static string? HostChipTitle(DevToolInfo tool, DevToolHosts host) =>
+        tool.HostStates.FirstOrDefault(state => state.Host == host)?.Status;
+
+    /// <summary>What a row's list says beyond its state: the setup step's fields, Claude's
+    /// permission rules and a marketplace's earlier names. Shown, not run.</summary>
+    private static IReadOnlyList<(string Label, string Value)> ListFieldsOf(DevToolInfo tool)
+    {
+        var fields = new List<(string, string)>();
+        if (tool.Setup is { } setup)
+        {
+            if (setup.Needs.Count > 0) fields.Add(("Needs first", string.Join(", ", setup.Needs)));
+            if (setup.NeedsAdmin) fields.Add(("Administrator", "needed"));
+            if (setup.NeedsRestart) fields.Add(("Restart", "needed"));
+            if (setup.Script is { } script) fields.Add(("Script", script));
+            if (setup.Check is { } check) fields.Add(("Check", string.Join(" ", [check.Command, .. check.Args])));
+            if (setup.GuideHeading is { } heading) fields.Add(("Setup guide", heading));
+        }
+
+        if (tool.ClaudePermissions is { } permissions)
+        {
+            fields.Add(("Claude rules", $"{permissions.Allow.Count} allow · {permissions.Deny.Count} deny"));
+        }
+
+        if (tool.PreviousNames.Count > 0)
+        {
+            fields.Add(("Previously", string.Join(", ", tool.PreviousNames)));
+        }
+
+        return fields;
+    }
 
     // ------------------------------------------------------------ the kind tab body
 
@@ -1396,7 +1436,13 @@
                         <span class="tools-inventory__host-chips" title="@HostTitle(tool)" data-testid="tools-row-hosts">
                             @foreach (var host in HostsOf(tool.Hosts))
                             {
-                                <Badge BaseClass="tools-inventory__hosts" Kind="">@HostLabel(host)</Badge>
+                                <Badge BaseClass="tools-inventory__hosts"
+                                       Kind=""
+                                       CssClass="@(IsOnFor(tool, host) ? null : "tools-inventory__hosts--off")"
+                                       Title="@HostChipTitle(tool, host)"
+                                       TestId="tools-row-host"
+                                       data-host="@HostLabel(host)"
+                                       data-on="@(IsOnFor(tool, host) ? "true" : "false")">@HostChipLabel(tool, host)</Badge>
                             }
                         </span>
                     }
@@ -1412,6 +1458,19 @@
                        exist — and appended to the status they were a
                        sentence nobody finished reading. *@
                     <span class="tools-inventory__note" data-testid="tools-row-note">@note</span>
+                }
+                @if (ListFieldsOf(tool) is { Count: > 0 } listFields)
+                {
+                    @* What the list says about the row's setup, its Claude rules and its
+                       earlier names: read and shown here; running them is later work. *@
+                    <span class="tools-inventory__list-fields" data-testid="tools-row-list-fields">
+                        @foreach (var (label, value) in listFields)
+                        {
+                            <span class="tools-inventory__list-field" data-testid="tools-row-list-field" data-field="@label">
+                                <span class="tools-inventory__cache-label">@label</span> @value
+                            </span>
+                        }
+                    </span>
                 }
                 @if (_runErrors.TryGetValue(tool.Key, out var runError))
                 {
@@ -2570,7 +2629,9 @@
             DevToolKind.Plugin => _draftPluginName,
             DevToolKind.Marketplace => _draftMarketplaceName,
             DevToolKind.Application => _draftApplicationId,
-            DevToolKind.McpServer => namedServer ? _draftServerName : _draftPackageId
+            DevToolKind.McpServer => namedServer ? _draftServerName : _draftPackageId,
+            // Not offered by the dialog yet: a command-line tool is read from the list.
+            DevToolKind.CliTool => string.Empty
         }).Trim();
 
         if (id.Length == 0)
@@ -2586,7 +2647,8 @@
                     ? "An MCP server reached over HTTP needs a name."
                     : registeredByCommand
                         ? "An MCP server registered by a command needs a name."
-                        : "An MCP server needs a package id."
+                        : "An MCP server needs a package id.",
+                DevToolKind.CliTool => "A command-line tool needs a name."
             };
         }
 
@@ -3497,6 +3559,7 @@
         DevToolHosts.Copilot => "Copilot",
         DevToolHosts.Claude => "Claude",
         DevToolHosts.ClaudeDesktop => "Claude Desktop",
+        DevToolHosts.Herdr => "herdr",
         DevToolHosts.Default => "Copilot + Claude",
         _ => "No host"
     };
