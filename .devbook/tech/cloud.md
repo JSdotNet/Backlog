@@ -38,7 +38,7 @@ The HTTP surface of the cloud service.
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core"]
 related: [".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/domain/sync/context.md"]
 ```
@@ -57,7 +57,7 @@ Validates the device token on every sync request.
 ```meta
 rating: adopted
 type: package
-version: "8.23.0"
+version: "8.25.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/domain/sync/context.md"]
 ```
@@ -67,9 +67,9 @@ The token library the sync service issues its own device tokens with.
 - **Used for** — `JwtDeviceTokenIssuer` minting the 30-minute HS256 device
   token (`sub`, `owner_id`, `jti`, `iat`, `nbf`, `exp`) that a device presents
   on every sync call.
-- **Why** — it is a direct reference at the version
-  `Microsoft.AspNetCore.Authentication.JwtBearer` already resolves transitively,
-  so signing and validation share one build of the library.
+- **Why** — it is a direct reference, and its central pin also applies to the copy
+  `Microsoft.AspNetCore.Authentication.JwtBearer` brings in transitively, so
+  signing and validation share one build of the library.
 
 ## Microsoft.AspNetCore.OpenApi
 

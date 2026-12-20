@@ -129,7 +129,7 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
 ```meta
 rating: adopted
 type: package
-version: "2.4.0"
+version: "2.4.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
 ```

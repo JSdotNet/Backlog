@@ -100,8 +100,7 @@ depends-on: [".devbook/tech/tooling.md#net-sdk"]
 
 The package manager for .NET dependencies.
 
-- **Used for** — restoring the packages `Directory.Packages.props` pins, plus
-  the Aspire AppHost SDK.
+- **Used for** — restoring the packages `Directory.Packages.props` pins.
 - **Why** — the standard .NET package ecosystem.
 - **How** — the root `nuget.config` clears every inherited source and names
   nuget.org alone, with `minPublishAgeHours="72"` (org ADR 0001).
@@ -133,8 +132,8 @@ One file declaring every package version in the solution.
   - A package the file declares resolves at that version wherever it appears,
     transitively too, and each lift shows in the committed lock files.
   - A declared version below what a dependency asks for fails restore with
-    NU1109; raise the entry rather than turning pinning off. `Polly.Core` went
-    to 8.7.0 for that reason, the version `Aspire.Hosting.AppHost` asks for.
+    NU1109; raise the entry rather than turning pinning off. `Polly.Core` stays
+    at 8.7.0 or later for that reason, the version `Aspire.Hosting.AppHost` asks for.
   - A package the file does not declare, such as `YamlDotNet`, still resolves
     where the graph lands it.
   - Each package's chapter carries its current version in its `version` field.
@@ -191,6 +190,8 @@ The infrastructure-as-code language for this repository's Azure resources.
   - a container registry;
   - Container Apps;
   - Key Vault;
+  - Web PubSub;
+  - Notification Hubs;
   - Log Analytics;
   - Application Insights.
 - **Why** — first-party and typed, with a what-if preview before deploying.
@@ -273,11 +274,15 @@ The CI/CD automation platform.
     surfaces there first.
   - `auto-merge`: turns on auto-merge for every pull request that is not a draft.
   - `codeql`.
+  - `dependabot-lockfiles`: regenerates the lock files on a Dependabot NuGet branch.
+  - `branch-cleanup`: deletes the head branches of merged pull requests.
   - `devbook-meta` and `devbook-metadata`: the two halves of the devbook gate.
   - `deploy-sync` and `deploy-all`.
   - `release-all`: one release of the desktop MSIX, the Android APK, and the
     sync service under one `vX.Y.Z` number, nightly and on demand.
-  - `app-insights-exceptions`: the scheduled exceptions report.
+  - `evidence`: publishes the nightly test evidence to the `evidence/main` branch.
+  - `app-insights-exceptions`: the exceptions report, run by hand only.
+  - `sync-key-rotation-reminder`: opens a quarterly issue to rotate the sync signing key.
 - **Why** — native to the repository host, with least-privilege and OIDC support.
 - **How** — every third-party action is pinned to a full commit SHA with the
   version in a trailing comment, so a moved tag cannot change what runs.
@@ -317,7 +322,7 @@ Automated dependency and security updates.
 ```meta
 rating: adopted
 type: tool
-version: "1.40.0"
+version: "1.46.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#json", ".devbook/tech/ai-development.md#devbook-plugin"]
 related: [".devbook/tech/tooling.md#github-actions", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
 ```
@@ -381,7 +386,8 @@ The devbook plugin's deterministic package scanners, materialized at
   `devbook:tech-update` compares against the `version` fields in this folder. The
   output is not committed.
 - **Why `trial`** — they were run by hand for the first refresh on 2026-09-27.
-  The `tech-update` schedule has not yet published a result.
+  The `tech-update` schedule has published refreshes from them since 2026-09-30;
+  a person has yet to raise the rating.
 
 ## Devbook Database Writer
 
