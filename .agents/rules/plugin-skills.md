@@ -75,7 +75,8 @@ calls an `execute-plan` run makes.
     1, 2 and 10.
   - It approves a step's gate Backlog holds for it only inside work the person queued and when every
     check passes, judged in a fresh context, and passes every other gate to the person (local ADR
-    0080 §3).
+    0080 §3). A pull request into `main` whose Personal Validation it approved then leaves draft,
+    and `.github/workflows/auto-merge.yml` may merge it without the person.
   - It steers a stuck session of its repository with a message that never answers a gate or changes
     its brief, and follows up a blocked run with a proposal to the person.
   - It reviews its repository's open pull requests read only, with a verdict note on the entry and a
