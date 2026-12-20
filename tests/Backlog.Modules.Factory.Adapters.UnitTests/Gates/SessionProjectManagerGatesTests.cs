@@ -120,8 +120,10 @@ public sealed class SessionProjectManagerGatesTests
 
         return await gates.SessionForAsync(Repository, Worktree, "run-1", Ct);
     }
+
     /// <summary>Work's entries as the gates read them: one entry carrying a plan tag; nothing
     /// else is asked of them.</summary>
+    // Differs from RecordingTaskItems: its entries carry no tags, and the gates read an entry's plan tag.
     private sealed class TaggedEntries(Guid id, string planTag) : ITaskItems
     {
         public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
