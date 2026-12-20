@@ -227,7 +227,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.herdrPlugin.sessionViews -> backlog.desktop.mcp "Reads the session titles and questions; answers a question" "HTTP on loopback, Herdr mods grant"
         backlog.herdrPlugin.sessionViews -> backlog.herdrPlugin.launcher "Starts a new session"
         backlog.herdrPlugin.sessionViews -> herdr "Reads and writes to the session's terminal" "hc read, hc send"
-        backlog.herdrPlugin.toolPanes -> backlog.desktop.mcp "Reads the default branch's chapters when a session has no devbook of its own, note counts, the entries behind the Building state, devbook_get_state and delivery runs; posts Devbook notes" "HTTP on loopback, Herdr mods grant"
+        backlog.herdrPlugin.toolPanes -> backlog.desktop.mcp "Reads the default branch's chapters when a session has no devbook of its own, note counts, the entries behind the Building state, devbook_get_state and a plan's items; posts Devbook notes" "HTTP on loopback, Herdr mods grant"
         backlog.herdrPlugin.queue -> backlog.desktop.mcp "Reads the queue and the undelivered answers; pauses dispatch and resumes a repository" "HTTP on loopback, Herdr mods grant"
         backlog.herdrPlugin.usage -> codingAgents "Reads the Claude Code transcripts" "file system"
         backlog.herdrPlugin.launcher -> codingAgents "Starts Claude Code under a new session id" "CLI"
