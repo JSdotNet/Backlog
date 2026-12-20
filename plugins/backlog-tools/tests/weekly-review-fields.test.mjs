@@ -9,23 +9,17 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SRC, WHERE, sources, tools } from "./backlog-server-source.mjs";
 
 const PLUGIN = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = path.join(PLUGIN, "..", "..", "src");
-const MCP = path.join(SRC, "Infrastructure", "Backlog.Infrastructure.Mcp");
 const BUILDER = path.join(SRC, "Modules", "Work", "Backlog.Modules.Work.UI", "Goals", "WeeklyReview", "WeeklyReviewChecklistBuilder.cs");
 
 const skill = fs.readFileSync(path.join(PLUGIN, "skills", "weekly-review", "SKILL.md"), "utf8");
-const sources = fs
-  .readdirSync(MCP)
-  .filter((file) => file.endsWith(".cs"))
-  .map((file) => fs.readFileSync(path.join(MCP, file), "utf8"))
-  .join("\n");
 
 /** The positional parameters of a C# record, camel-cased as the server writes them. */
 function fieldsOf(record) {
-  const match = sources.match(new RegExp(`record ${record}\\(([^)]*)\\)`, "s"));
-  assert.ok(match, `no record ${record} in ${MCP}`);
+  const match = sources.join("\n").match(new RegExp(`record ${record}\\(([^)]*)\\)`, "s"));
+  assert.ok(match, `no record ${record} in ${WHERE}`);
   return match[1]
     .split(",")
     .map((parameter) => parameter.trim().split(/\s+/)[1])
@@ -59,9 +53,8 @@ test("the takeover words an undated deferral as the skill does", () => {
   assert.ok(skill.includes(`"${wording.replace(/\.$/, "")}"`), `the skill does not say "${wording}"`);
 });
 
-const tools = new Set([...sources.matchAll(/const string \w+ = "([a-z_]+)"/g)].map((match) => match[1]));
 for (const name of new Set([...skill.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)].map((match) => match[1]))) {
   test(`${name}, named by weekly-review, is a backlog tool`, () => {
-    assert.ok(tools.has(name), `no const string … = "${name}" in ${MCP}`);
+    assert.ok(tools.has(name), `no [McpServerTool] named "${name}" in ${WHERE}`);
   });
 }

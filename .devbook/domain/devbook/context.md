@@ -278,12 +278,13 @@ the root names by id: the class a dashed line reaches, or the aggregate or entit
 chapter whose alias or heading the id attribute spells.
 The context's domain-service chapters sit below it, and a class no
 aggregate holds is a card outside every boundary. A diagram that does not parse
-or has no aggregate root is drawn with mermaid as before. **Fields** lists each
-class's attributes grouped by kind, with the model's relationship notes beneath and how each domain service runs, read from
-its chapter's invocation semantics. **Events** reads each `domain-event` chapter
-as a contract: what raises it, who consumes it, its payload and its
-published-language rules, and whether the chapters say it is emitted or only
-documented.
+or has no aggregate root is drawn with mermaid as before.
+
+**Fields** lists each class's attributes grouped by kind, with the model's
+relationship notes beneath and how each domain service runs, read from its chapter's
+invocation semantics. **Events** reads each `domain-event` chapter as a contract:
+what raises it, who consumes it, its payload and its published-language rules, and
+whether the chapters say it is emitted or only documented.
 
 On Domain, an unsplit `domain.md` offers its units in a chapter bar, and a split
 file opens on its one aggregate. An aggregate reads as **About** beside **Always
@@ -319,7 +320,7 @@ is retired after that release.
 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
 
-- `DevbookTools`: `list_knowledge_contexts`, `read_knowledge_chapter`, `list_annotations`, `resolve_annotation`, `capture_note` and `list_brain_reviews`. The [Brain](../brain/context.md#over-mcp) is a scope on it, `#brain`, not a second group.
+- `DevbookTools`: `devbook_list_contexts`, `devbook_list_chapters`, `devbook_read_chapter`, `list_annotations`, `resolve_annotation`, `capture_note` and `list_brain_reviews`. The [Brain](../brain/context.md#over-mcp) is a scope on it, `#brain`, not a second group. The first three also answer to the names they had before, `list_knowledge_contexts`, `list_knowledge_chapters` and `read_knowledge_chapter`, which `tools/list` leaves out (local ADR 0073 §10).
 - `DecisionTools`: `devbook_get_state`, `devbook_set_state`, `devbook_list_notes`, `devbook_post_note` and `devbook_resolve_note`: a subject's workflow state and its review notes (local ADR 0044).
 - `SyncDirectionTools`: `list_sync_directions`.
 

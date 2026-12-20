@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Backlog.SharedKernel.Markdown;
@@ -10,7 +12,7 @@ namespace Backlog.UI.Components.Markdown;
 /// Everything goes through the render tree's escaping and link URLs are filtered by
 /// scheme (<see cref="LinkSchemes.IsNavigable"/>), so nothing typed injects markup or behaviour.
 /// </summary>
-public static class MarkdownRender
+public static partial class MarkdownRender
 {
     /// <summary>
     /// The inlines as flat text, for the places that need a label rather than a
@@ -95,13 +97,16 @@ public static class MarkdownRender
                     builder.AddAttribute(seq++, "href", link.Url);
                     builder.AddAttribute(seq++, "target", "_blank");
                     builder.AddAttribute(seq++, "rel", "noopener noreferrer");
-                    builder.AddContent(seq++, link.Text);
+                    builder.AddContent(seq++, LinkWords(link.Text));
                     builder.CloseElement();
                     break;
                 case MdLink link:
                     // Not a scheme we will navigate to. The text stays — the
                     // author wrote it — but it is not clickable.
-                    Wrap(builder, ref seq, "span", "md-link--inert", link.Text);
+                    builder.OpenElement(seq++, "span");
+                    builder.AddAttribute(seq++, "class", "md-link--inert");
+                    builder.AddContent(seq++, LinkWords(link.Text));
+                    builder.CloseElement();
                     break;
 
                 case MdImage image when LinkSchemes.IsNavigable(image.Url):
@@ -138,6 +143,27 @@ public static class MarkdownRender
             }
         }
     };
+
+    /// <summary>
+    /// A link's words, with each code span among them drawn as inline code. The parser keeps
+    /// the words as the author typed them, backticks included.
+    /// </summary>
+    public static RenderFragment LinkWords(string words) => builder =>
+    {
+        var seq = 0;
+        var cursor = 0;
+        foreach (Match code in CodeInWords().Matches(words))
+        {
+            if (code.Index > cursor) builder.AddContent(seq++, words[cursor..code.Index]);
+            Wrap(builder, ref seq, "code", "md-inline-code", code.Groups[1].Value);
+            cursor = code.Index + code.Length;
+        }
+
+        if (cursor < words.Length) builder.AddContent(seq, words[cursor..]);
+    };
+
+    [GeneratedRegex("`([^`\\n]+)`")]
+    private static partial Regex CodeInWords();
 
     private static void Wrap(RenderTreeBuilder builder, ref int seq, string element, string? className, string text)
     {

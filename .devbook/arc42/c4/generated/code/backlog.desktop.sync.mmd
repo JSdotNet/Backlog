@@ -72,3 +72,20 @@ classDiagram
         +bool Redeemed
         +HasExpired(DateTimeOffset now) bool
     }
+    class OwnerId {
+        <<value object>>
+        +Guid Value
+        +ToString() string
+    }
+    class DeviceId {
+        <<value object>>
+        +Guid Value
+        +ToString() string
+    }
+    ConnectorAuthorization "1" --> "1" OwnerId : Owner
+    ConnectorRefreshToken "1" --> "1" OwnerId : Owner
+    Device "1" --> "1" DeviceId : Id
+    Device "1" --> "1" OwnerId : OwnerId
+    Device "1" --> "1" DeviceId : PairedBy
+    PairingCode "1" --> "1" OwnerId : OwnerId
+    PairingCode "1" --> "1" DeviceId : IssuedBy

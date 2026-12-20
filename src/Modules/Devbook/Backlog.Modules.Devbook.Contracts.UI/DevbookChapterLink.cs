@@ -9,18 +9,22 @@ namespace Backlog.Desktop.UI.Devbook;
 /// folder is not a section this product reads, so a panel leaves it as text.
 /// </summary>
 /// <param name="AreaKey">The section holding the target, as the menu names it (<c>domain</c>,
-/// <c>arc42</c>, <c>tech</c>, <c>design</c>, <c>backlog</c>).</param>
+/// <c>arc42</c>, <c>tech</c>, <c>design</c>, <c>backlog</c>), or a review folder's
+/// <c>review/&lt;path&gt;</c>.</param>
 /// <param name="Path">Repository-relative, forward slashes, area folder at the front.</param>
 /// <param name="Anchor">The heading slug the reference named, or
-/// <see langword="null"/> for the file as a whole. A scenario page and a document
-/// folder (<c>ai/</c>, <c>design/</c>) scroll to it; other sections open at the top.</param>
+/// <see langword="null"/> for the file as a whole.</param>
 public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anchor)
 {
     /// <summary>The same file as the Devbook menu spells it: beneath the area's
     /// own folder and without the area prefix, which is what a menu node carries
     /// and what a selection is remembered by. Both layouts' folder prefixes come
-    /// off — <c>.domain/</c> and <c>.devbook/domain/</c>.</summary>
-    public string RelativePath => DevbookTabKeys.IsPersonalTabKey(AreaKey) ? Path : DevbookLayout.WithinFolder(Path);
+    /// off — <c>.domain/</c> and <c>.devbook/domain/</c> — and a review folder's page is
+    /// spelled beneath that folder.</summary>
+    public string RelativePath =>
+        DevbookTabKeys.IsPersonalTabKey(AreaKey) ? Path
+        : DevbookTabKeys.TryReviewFolder(AreaKey, out var reviewFolder) ? ReviewFolderPath.Within(reviewFolder, Path) ?? Path
+        : DevbookLayout.WithinFolder(Path);
 
     /// <summary>
     /// Whether this names a view of the C4 model beside the chapters rather than a
@@ -112,6 +116,18 @@ public sealed record DevbookChapterLink(string AreaKey, string Path, string? Anc
         if (separator <= 0 || !IsChapterFile(path)) return null;
 
         return new DevbookChapterLink(DevbookTabKeys.PersonalTabKey(path[..separator]), path, reference.Slug);
+    }
+
+    /// <summary>A page of the review folder at <paramref name="folder"/>, addressed by its
+    /// repository path under that folder's tab (local ADR 0077 §2); null when the reference
+    /// names no Markdown file inside it.</summary>
+    public static DevbookChapterLink? ForReviewFolder(string? folder, DevbookReference reference)
+    {
+        ArgumentNullException.ThrowIfNull(reference);
+
+        return folder is not null && IsChapterFile(reference.Path) && ReviewFolderPath.Contains(folder, reference.Path)
+            ? new DevbookChapterLink(DevbookTabKeys.ReviewTabKey(folder), reference.Path, reference.Slug)
+            : null;
     }
 
     private static bool IsChapterFile(string path) =>

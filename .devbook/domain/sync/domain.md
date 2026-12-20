@@ -163,19 +163,24 @@ device therefore echoes every document it pulled, once, on its next push. Withou
 the rule that echo would replace what the replica learned in between: a
 tombstone would come back as the live copy, and an edit would revert.
 
-There are five copies of the rule: `TaskChangePrecedence` for the task feed,
-`AnnotationChangePrecedence` for the annotation feed,
-`DevbookSubjectChangePrecedence` for the devbook subject feed,
-`KnowledgeEventChangePrecedence` for the knowledge event feed, and
-`FactoryConfigurationChangePrecedence` for the factory feed, which carries only the autonomy
-record and compares the stamp alone as the devbook subject copy does (local ADR 0081 §1). The change records
-share a shape and not a type, and the rule is four lines (local ADRs 0011 and
-0044). The devbook subject copy
-[compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone), and so does
-[the knowledge event copy](domain.invariants.md#invariant-a-knowledge-events-later-stamp-wins-alone). Both replica adapters of a feed, the
-in-memory one and the Cosmos one, call the same copy, so they cannot disagree
-about what a stale push is. Session records need no precedence: each is
-written by one machine only (local ADR 0005 §Session records).
+There are five copies of the rule, one per feed:
+
+- **Tasks:** `TaskChangePrecedence`.
+- **Annotations:** `AnnotationChangePrecedence`.
+- **Devbook subjects:** `DevbookSubjectChangePrecedence`.
+- **Knowledge events:** `KnowledgeEventChangePrecedence`.
+- **Factory:** `FactoryConfigurationChangePrecedence`. The feed carries only the autonomy record, and
+  the copy compares the stamp alone as the devbook subject copy does (local ADR 0081 §1).
+
+The change records share a shape and not a type, and the rule is four lines
+(local ADRs 0011 and 0044). The devbook subject copy
+[compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone),
+and so does
+[the knowledge event copy](domain.invariants.md#invariant-a-knowledge-events-later-stamp-wins-alone).
+Both replica adapters of a feed, the in-memory one and the Cosmos one, call the
+same copy, so they cannot disagree about what a stale push is. Session records
+need no precedence: each is written by one machine only (local ADR 0005 §Session
+records).
 
 Invocation semantics: command-invoked, by a push, once per document.
 
@@ -197,10 +202,11 @@ related: [.devbook/domain/sync/domain.md#owner]
 The identifier of an [Owner](#owner). A deployment that configures `Owner:OwnerId`
 uses that GUID. Otherwise the sync service derives a name-based (version 8) GUID from
 the owner's GitHub user id, the same on every start. Only a Development run with no
-owner configured mints a version 7 one. It is a type of its own rather than a bare GUID. An owner id and a
-device id travel together through every call, and swapping them would not fail to
-compile. It is the partition key of every replica container. Two are equal when their
-GUIDs are equal.
+owner configured mints a version 7 one.
+
+It is a type of its own rather than a bare GUID. An owner id and a device id travel
+together through every call, and swapping them would not fail to compile. It is the
+partition key of every replica container. Two are equal when their GUIDs are equal.
 
 ### DeviceId
 

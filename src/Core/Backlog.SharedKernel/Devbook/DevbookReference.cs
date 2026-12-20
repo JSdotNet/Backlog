@@ -145,6 +145,13 @@ public sealed partial record DevbookReference
     {
         if (Parse(raw) is not { } reference) return null;
         if (reference.Folder is DevbookFolder.Unknown) return null;
+
+        return MarkdownFile(reference);
+    }
+
+    /// <summary>The reference when it names a Markdown file and nothing else, else null.</summary>
+    private static DevbookReference? MarkdownFile(DevbookReference reference)
+    {
         if (!reference.Path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) return null;
 
         // `.domain/naming.md and .domain/model.md` clears both tests above and is
@@ -158,13 +165,17 @@ public sealed partial record DevbookReference
     /// <see cref="ParseDevbookPath(string?)"/> refuses; a target already opening with a
     /// section's folder is left alone, and an anchor alone addresses <paramref name="fromDocument"/>.
     /// A relative target that resolves outside a devbook section, or outside the repository
-    /// (<c>assets/diagram.png</c>, <c>../../..</c>), reads as null.
+    /// (<c>assets/diagram.png</c>, <c>../../..</c>), reads as null, unless it is a Markdown
+    /// file in <paramref name="reviewFolder"/>.
     /// </summary>
     /// <param name="raw">The target as authored, rooted or relative.</param>
     /// <param name="fromDocument">The repository-relative path of the document the target
     /// was written in, in a devbook folder or not; without it a relative target resolves
     /// to nothing rather than to a guess.</param>
-    public static DevbookReference? ParseDevbookPath(string? raw, string? fromDocument)
+    /// <param name="reviewFolder">The review folder the document is read in, repository-relative:
+    /// a Markdown file inside it is addressable too, with <see cref="Folder"/> unknown. Null
+    /// for a document read in a devbook section.</param>
+    public static DevbookReference? ParseDevbookPath(string? raw, string? fromDocument, string? reviewFolder = null)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
 
@@ -204,7 +215,11 @@ public sealed partial record DevbookReference
 
         if (resolved is null) return null;
 
-        return ParseDevbookPath(slug.Trim().Length == 0 ? resolved : $"{resolved}#{slug}");
+        var address = slug.Trim().Length == 0 ? resolved : $"{resolved}#{slug}";
+
+        return ReviewFolderPath.Contains(reviewFolder, resolved) && Parse(address) is { } reference
+            ? MarkdownFile(reference)
+            : ParseDevbookPath(address);
     }
 
     /// <summary>

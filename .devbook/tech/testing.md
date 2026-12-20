@@ -13,7 +13,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/10-quality-requir
 ```meta
 rating: adopted
 type: framework
-version: "4.0.3"
+version: "4.0.4"
 depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-language"]
 related: [".devbook/tech/testing.md#microsofttestingplatform"]
 ```
@@ -74,7 +74,7 @@ The MSBuild targets that make a project a test project.
 ```meta
 rating: adopted
 type: package
-version: "4.0.1"
+version: "4.0.2"
 depends-on: [".devbook/tech/testing.md#xunit-v3"]
 ```
 
@@ -142,7 +142,7 @@ The Razor component test framework.
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/testing.md#xunit-v3"]
 ```
 
@@ -163,7 +163,7 @@ In-memory hosting of an ASP.NET Core app under test.
 ```meta
 rating: adopted
 type: package
-version: "11.0.1"
+version: "11.1.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 ```
 
@@ -182,7 +182,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 ```meta
 rating: adopted
 type: tool
-version: "1.65.1"
+version: "1.65.2"
 depends-on: [".devbook/tech/shared.md#blazor-server", ".devbook/tech/desktop.md#webview2"]
 related: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/tech/shared.md#net-aspire", ".devbook/tech/testing.md#xunit-v3"]
 ```

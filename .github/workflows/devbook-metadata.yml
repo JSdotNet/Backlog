@@ -138,7 +138,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The generators are the public NuGet tool JSdotNet.AppDefaults.C4, the one
+      # The generators are the public NuGet tool JSdotNet.Generators.C4, the one
       # .agents/skills/c4-components.md and c4-code.md run through app-defaults'
       # c4-* skills; devbook no longer ships them. `dotnet dnx` fetches it from
       # nuget.org, so the job checks out no other repository. Pinned exactly: move
@@ -156,7 +156,7 @@ jobs:
       # Level 3: one component per building block whose `code` names a project
       # folder, read from the .csproj files with no build.
       - name: Check the component level
-        run: dotnet dnx JSdotNet.AppDefaults.C4@1.0.18 --yes -- components --root . --check
+        run: dotnet dnx JSdotNet.Generators.C4@1.0.22 --yes -- components --root . --check
 
       # Level 4: each component's aggregates as a Mermaid class diagram. The
       # container level (level 2) needs the AppHost running and is the scheduled
@@ -165,4 +165,4 @@ jobs:
         run: dotnet restore Backlog.WithoutAppHeads.slnf
 
       - name: Check the code level
-        run: dotnet dnx JSdotNet.AppDefaults.C4@1.0.18 --yes -- code --solution Backlog.WithoutAppHeads.slnf --root . --check
+        run: dotnet dnx JSdotNet.Generators.C4@1.0.22 --yes -- code --solution Backlog.WithoutAppHeads.slnf --root . --check
