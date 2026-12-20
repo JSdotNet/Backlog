@@ -65,7 +65,6 @@ handler asked. `ReplicaFaultFilter` turns each into the problem body every other
 | A command can span several transactions | One per command, opened by the pipeline | `r26-unit-of-work` |
 | No domain event is raised or handled | The pipeline handles them before the commit | `r11-domain-events` |
 | Screens, MCP tools and other modules call façades | They inject the handler interface | `pilot-tasks-drop-facades`, then each `wave3-*` step |
-| Goals registers its handlers by concrete class | Registered under the interface | `r3-handler-registration` |
 | Handlers return shared DTOs | Each returns its own `Response` | `pilot-tasks-drop-facades`, then each `wave3-*` step |
 
 **Gaps no step names:**
@@ -74,3 +73,5 @@ handler asked. `ReplicaFaultFilter` turns each into the problem body every other
   `Task`. The decision's interfaces always answer a `Result`.
 - `TaskItem`, `InboxItem`, `InboxList` and `InboxGroup` still read the clock directly. `ClockReadTests`
   lists them.
+- Repositories' pull-request handlers are not registered: the one `PullRequests` builds them over its
+  cache (local ADR 0102 §10). `ModuleHandlerRegistrationTests` names them as its exception.

@@ -44,6 +44,9 @@
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
+    <!-- The sync service's own module, whose AddSyncModule() ModuleHandlerRegistrationTests
+         composes: no desktop or phone host references it, only the cloud host does. -->
+    <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
     <!-- The Brain's ports (local ADR 0092 §7), which the composition rule resolves. -->
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <!-- And the Brain's adapters, the concrete types the composition rule checks

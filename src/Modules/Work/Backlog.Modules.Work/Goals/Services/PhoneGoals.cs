@@ -3,6 +3,7 @@ using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Goals.Features.TrackImpediment;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -96,7 +97,7 @@ public sealed class ImpedimentEditIntake(IServiceScopeFactory scopes) : IImpedim
         ArgumentNullException.ThrowIfNull(edit);
 
         using var scope = scopes.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<ImpedimentCommandHandler>()
+        return await scope.ServiceProvider.GetRequiredService<ICommandHandler<ApplyImpedimentEditCommand, ImpedimentEditOutcome>>()
             .Handle(new ApplyImpedimentEditCommand(edit), cancellationToken)
             .ConfigureAwait(false);
     }

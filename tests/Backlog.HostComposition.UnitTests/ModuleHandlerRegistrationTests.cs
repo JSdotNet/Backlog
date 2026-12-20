@@ -1,0 +1,246 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Backlog.Modules.Capture.Extensions;
+using Backlog.Modules.Inbox.Extensions;
+using Backlog.Modules.Repositories.Extensions;
+using Backlog.Modules.Sync.Extensions;
+using Backlog.Modules.Work.Goals.Extensions;
+using Backlog.Modules.Work.Plans.Extensions;
+using Backlog.Modules.Work.Tasks.Extensions;
+using Backlog.SharedKernel.Handlers;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backlog.HostComposition.UnitTests;
+
+/// <summary>
+/// Every handler a module implements resolves, under each handler interface it implements, from
+/// that module's own <c>Add*Module()</c> (local ADR 0085 §6, "One registration").
+/// <para>
+/// Each module is composed alone. Every interface the container lacks gets a do-nothing stand-in,
+/// so a port the module forgot to register itself reads as a host's port: this proves the handler
+/// is registered under its interface, not that the module registers everything it needs.
+/// </para>
+/// </summary>
+public sealed partial class ModuleHandlerRegistrationTests
+{
+    /// <summary>
+    /// The modules with handlers, by the namespace their handlers sit under, and the calls that
+    /// register them. Work's three areas each have a registration of their own.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, (Assembly Assembly, Action<IServiceCollection> Register)> Modules =
+        new Dictionary<string, (Assembly, Action<IServiceCollection>)>(StringComparer.Ordinal)
+        {
+            ["Backlog.Modules.Capture"] = (typeof(CaptureModuleRegistration).Assembly, services => services.AddCaptureModule()),
+            ["Backlog.Modules.Inbox"] = (typeof(InboxModuleRegistration).Assembly, services => services.AddInboxModule()),
+            ["Backlog.Modules.Repositories"] = (typeof(RepositoriesModuleRegistration).Assembly, services => services.AddRepositoriesModule()),
+            ["Backlog.Modules.Sync"] = (typeof(SyncModuleRegistration).Assembly, services => services.AddSyncModule()),
+            ["Backlog.Modules.Work.Goals"] = (typeof(GoalsModuleRegistration).Assembly, services => services.AddGoalsModule()),
+            ["Backlog.Modules.Work.Plans"] = (typeof(RoadmapModuleRegistration).Assembly, services => services.AddRoadmapModule()),
+            ["Backlog.Modules.Work.Tasks"] = (typeof(TasksModuleRegistration).Assembly, services => services.AddTasksModule().AddLinkedTaskSync()),
+        };
+
+    /// <summary>
+    /// Handlers no container composes, each with its reason (local ADR 0085 §13: an exception
+    /// carries a written reason). Repositories' are the parts of the one <c>PullRequests</c> the
+    /// process keeps (local ADR 0102 §10): it builds them over its own cache, so every reader
+    /// shares one, and a scoped handler would need that cache published to the container first.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string> ComposedPrivately = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Backlog.Modules.Repositories.Features.ListMergedPullRequests.ListMergedPullRequestsQueryHandler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.Features.ListOpenPullRequests.ListOpenPullRequestsQueryHandler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.Features.MarkReady.MarkReadyCommandHandler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.Features.Merge.MergeCommandHandler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.Features.ReadPullRequests.ReadPullRequestsQueryHandler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.Features.RerunFailed.RerunFailedCommandHandler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.Features.SetAutoMerge.SetAutoMergeCommandHandler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.Features.UpdateBranch.UpdateBranchCommandHandler"] = PullRequestsCache,
+    };
+
+    private const string PullRequestsCache = "Built by the PullRequests singleton over its one cache (local ADR 0102 §10).";
+
+    /// <summary>The modules with at least one handler the container composes: a module whose every
+    /// handler is composed privately would make its row pass while checking nothing.</summary>
+    public static TheoryData<string> ModuleNames() =>
+    [
+        .. Modules.Keys
+            .Where(module => RegisteredHandlersOf(module).Any())
+            .Order(StringComparer.Ordinal)
+    ];
+
+    private static IEnumerable<Type> RegisteredHandlersOf(string module) =>
+        ModuleAssemblies()
+            .SelectMany(Handlers)
+            .Where(handler => ModuleOf(handler) == module && !ComposedPrivately.ContainsKey(handler.FullName!));
+
+    [Fact]
+    public void Every_handler_in_a_module_belongs_to_a_module_this_test_composes()
+    {
+        var orphans = ModuleAssemblies()
+            .SelectMany(Handlers)
+            .Where(handler => ModuleOf(handler) is null)
+            .Select(handler => handler.FullName)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(
+            orphans.Count == 0,
+            "These handlers sit in no module this test composes. Add the module and its Add*Module() call "
+            + "to Modules:\n" + string.Join('\n', orphans));
+    }
+
+    [Fact]
+    public void Every_listed_module_has_handlers_and_every_private_composition_names_one()
+    {
+        var found = ModuleAssemblies().SelectMany(Handlers).ToList();
+        var handlers = found.Select(handler => handler.FullName).ToHashSet(StringComparer.Ordinal);
+
+        // A module listed with no handler would make its theory pass for the wrong reason.
+        Assert.All(Modules.Keys, module => Assert.Contains(found, handler => ModuleOf(handler) == module));
+
+        var stale = ComposedPrivately.Keys.Where(name => !handlers.Contains(name)).ToList();
+        Assert.True(stale.Count == 0, "ComposedPrivately names handlers that no longer exist:\n" + string.Join('\n', stale));
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Every_handler_resolves_under_each_of_its_interfaces_from_its_modules_registration(string module)
+    {
+        var register = Modules[module].Register;
+        var handlers = RegisteredHandlersOf(module).ToList();
+        Assert.NotEmpty(handlers);
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        register(services);
+
+        // No handler is registered by its own class: a caller asks for the interface.
+        var concrete = handlers
+            .Where(handler => services.Any(descriptor => descriptor.ServiceType == handler))
+            .Select(handler => handler.FullName)
+            .ToList();
+        Assert.True(
+            concrete.Count == 0,
+            $"{module} registers these handlers by their own class. Register each under its "
+            + "ICommandHandler<,> or IQueryHandler<,> instead:\n" + string.Join('\n', concrete));
+
+        var failures = new List<string>();
+        foreach (var handler in handlers)
+        {
+            foreach (var contract in HandlerInterfaces(handler))
+            {
+                var resolved = Resolve(services, contract, out var problem);
+                if (problem is not null) failures.Add($"{Display(contract)}: {problem}");
+                else if (resolved?.GetType() != handler)
+                    failures.Add($"{Display(contract)} resolves to {resolved?.GetType().FullName ?? "nothing"}, not {handler.FullName}");
+            }
+        }
+
+        Assert.True(
+            failures.Count == 0,
+            $"{module}'s registration does not give every handler under its interface:\n" + string.Join('\n', failures));
+    }
+
+    /// <summary>
+    /// Resolves <paramref name="contract"/> in a fresh scope, answering each port the container
+    /// says it lacks with a stand-in, until it resolves or asks for something no stand-in can be.
+    /// </summary>
+    private static object? Resolve(ServiceCollection services, Type contract, out string? problem)
+    {
+        for (var attempt = 0; attempt < 64; attempt++)
+        {
+            // Scopes validated, so a singleton that captures a scoped service fails here too.
+            using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            using var scope = provider.CreateScope();
+            try
+            {
+                problem = null;
+                return scope.ServiceProvider.GetService(contract);
+            }
+            catch (InvalidOperationException ex) when (MissingService().Match(ex.Message) is { Success: true } match)
+            {
+                var port = TypeNamed(match.Groups["type"].Value);
+                if (port is null || !port.IsInterface || port.ContainsGenericParameters)
+                {
+                    problem = ex.Message;
+                    return null;
+                }
+
+                services.AddSingleton(port, StandIn.For(port));
+            }
+            catch (Exception ex)
+            {
+                problem = $"{ex.GetType().Name}: {ex.Message}";
+                return null;
+            }
+        }
+
+        problem = "still missing services after 64 stand-ins";
+        return null;
+    }
+
+    private static string? ModuleOf(Type handler) =>
+        Modules.Keys
+            .Where(name => handler.Namespace is { } ns && (ns == name || ns.StartsWith(name + ".", StringComparison.Ordinal)))
+            .OrderByDescending(name => name.Length)
+            .FirstOrDefault();
+
+    private static IEnumerable<Assembly> ModuleAssemblies() =>
+        Directory.EnumerateFiles(AppContext.BaseDirectory, "Backlog.Modules.*.dll")
+            .Select(path => Assembly.LoadFrom(path))
+            .Concat(Modules.Values.Select(module => module.Assembly))
+            .Distinct();
+
+    private static IEnumerable<Type> Handlers(Assembly assembly) =>
+        LoadableTypes(assembly).Where(type => type is { IsClass: true, IsAbstract: false, ContainsGenericParameters: false } && HandlerInterfaces(type).Any());
+
+    private static IEnumerable<Type> HandlerInterfaces(Type type) =>
+        type.GetInterfaces().Where(contract =>
+            contract.IsGenericType
+            && contract.GetGenericTypeDefinition() is var definition
+            && (definition == typeof(ICommandHandler<,>) || definition == typeof(IQueryHandler<,>) || definition == typeof(ICommandHandler<>)));
+
+    /// <summary>The type a container message names, by its display name (namespace and name, a
+    /// nested type's parent joined with a dot).</summary>
+    private static Type? TypeNamed(string displayName) =>
+        AppDomain.CurrentDomain.GetAssemblies()
+            .Where(assembly => !assembly.IsDynamic)
+            .SelectMany(LoadableTypes)
+            .FirstOrDefault(type => !type.IsGenericType
+                && (type.FullName == displayName || type.FullName?.Replace('+', '.') == displayName));
+
+    private static IEnumerable<Type> LoadableTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.OfType<Type>();
+        }
+    }
+
+    private static string Display(Type type) =>
+        type.IsGenericType
+            ? $"{type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(", ", type.GetGenericArguments().Select(Display))}>"
+            : type.Name;
+
+    /// <summary>Both of the container's messages for a service it cannot find: "No service for
+    /// type 'X' has been registered." and "Unable to resolve service for type 'X' while
+    /// attempting to activate 'Y'."</summary>
+    [GeneratedRegex("service for type '(?<type>[^']+)'")]
+    private static partial Regex MissingService();
+
+    /// <summary>A port that answers every call with its return type's default: enough for a
+    /// constructor to take it, and never called by this test.</summary>
+    public class StandIn : DispatchProxy
+    {
+        public static object For(Type port) => Create(port, typeof(StandIn));
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            targetMethod?.ReturnType is { IsValueType: true } valueType && valueType != typeof(void)
+                ? Activator.CreateInstance(valueType)
+                : null;
+    }
+}

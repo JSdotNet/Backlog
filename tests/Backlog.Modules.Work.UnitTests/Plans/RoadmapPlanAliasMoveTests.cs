@@ -1,7 +1,10 @@
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
+using Backlog.Modules.Work.Plans.Features.MoveRepositoryAliases;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Work.UnitTests.Plans;
 
@@ -259,8 +262,18 @@ public class RoadmapPlanAliasMoveTests
         Assert.Equal(1, plan.BandColours.Count);
     }
 
-    private static RoadmapAliasKeyedStore Store(InMemoryPlans plans, RoadmapPlanChanges changes) =>
-        new(plans, new RoadmapPlanGate(), changes);
+    /// <summary>The store over the move handler as <c>AddRoadmapModule</c> registers it:
+    /// under its interface, asked for in a scope per move.</summary>
+    private static RoadmapAliasKeyedStore Store(InMemoryPlans plans, RoadmapPlanChanges changes)
+    {
+        var provider = new ServiceCollection()
+            .AddSingleton<IRoadmapPlanRepository>(plans)
+            .AddSingleton<RoadmapPlanGate>()
+            .AddScoped<ICommandHandler<MoveRepositoryAliasesCommand, bool>, MoveRepositoryAliasesCommandHandler>()
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        return new(plans, provider.GetRequiredService<IServiceScopeFactory>(), changes);
+    }
 
     private sealed class InMemoryPlans(RoadmapPlan plan) : IRoadmapPlanRepository
     {

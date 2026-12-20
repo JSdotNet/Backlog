@@ -28,6 +28,7 @@ built. The module's new inside is decided and arrives step by step:
 | --- | --- | --- |
 | §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
 | §6 | A use case is a folder of several files, and only five modules have handlers | `pilot-tasks-use-case-files`, then each `wave3-*` step |
+| §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered | No step yet |
 | §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
 | §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
 | §12 | A handler runs undecorated | `r23-handler-pipeline`, `r11-domain-events`, `r26-unit-of-work` |
@@ -375,7 +376,10 @@ no scanning library. An expected outcome stays a `Result` (ADR 0079 §3).
 ```meta
 ```
 
-All but the `tests` id check are architecture tests in `tests/Backlog.ArchitectureTests`; that one is `tools/devbook/check-metadata.mjs`.
+Most are architecture tests in `tests/Backlog.ArchitectureTests`. The `tests` id check is
+`tools/devbook/check-metadata.mjs`, and the handler registration test sits in
+`tests/Backlog.HostComposition.UnitTests`, because it composes each module's registration and the
+architecture tests reference no project.
 
 | Rule | Held today by | Added or changed by |
 | --- | --- | --- |
@@ -392,7 +396,7 @@ All but the `tests` id check are architecture tests in `tests/Backlog.Architectu
 | §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | `r2-test-namespaces` |
 | §6: a use-case class holds at most one handler, its result type is its own, and a tool calls one handler | — | `pilot-tasks-use-case-files` |
 | §6: no query handler depends on a write repository | — | `pilot-tasks-queries-project` |
-| §6: every handler resolves from its `Add<C>Module` | — | `r3-handler-registration` |
+| §6: every handler resolves, under each handler interface it implements, from its `Add<C>Module` | `ModuleHandlerRegistrationTests` (`Backlog.HostComposition.UnitTests`); Repositories' pull-request handlers are its written exception | — |
 | §11: Sync's client half references no module but Sync | `Sync_client_adapters_reference_no_module_but_sync` | — |
 | §11: `Backlog.Modules.Sync` references no `Infrastructure.*` | `A_module_references_neither_its_adapters_nor_a_technology` | Keeps holding for Sync after the folds |
 | §12: every handler resolves wrapped, in this order | — | `r23-handler-pipeline` |
@@ -460,6 +464,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §6 carried out for registration: Goals registers every handler under each interface it implements and its façades take the interfaces; Plans' alias move, which the plan's alias store built itself, is registered too. `ModuleHandlerRegistrationTests` resolves every handler from its module's `Add*Module()` (§13), with Repositories' pull-request handlers as its exception. | Plan step `r3-handler-registration`. |
 | 2026-12-20 | §5: a test's namespace is its project's name, then its folder. Work's Tasks and Plans tests moved to `Backlog.Modules.Work.UnitTests.Tasks` and `….Plans`, and `check-metadata.mjs` resolves every `tests` id (§13). | Plan step `r2-test-namespaces`; Goals already read so. |
 | 2026-12-20 | §5 carried out: the seven `DomainModels/` folders are named `Domain/`, their namespaces end in `.Domain` and `.Domain.Rules`, and `No_folder_under_src_is_named_DomainModels` holds the name. | Plan step `r1-domain-folders`. |
 | 2026-12-20 | §4: an alias a renamed MCP tool keeps may be left out of the tool list. The MCP tools `list_knowledge_contexts`, `list_knowledge_chapters` and `read_knowledge_chapter` are renamed `devbook_list_contexts`, `devbook_list_chapters` and `devbook_read_chapter`, and the `backlog-tools` and `backlog-herdr` plugins switched. Each old name still answers, under the same scope and grants, but `tools/list` leaves it out, unlike `get_roadmap`. Carried from main, where it amended ADR 0073 §10. | The tools serve the devbook, and their siblings already say so. An old name in the list would offer an agent the same tool twice. |

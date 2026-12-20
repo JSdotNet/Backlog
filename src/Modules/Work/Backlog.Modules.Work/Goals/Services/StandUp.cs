@@ -3,15 +3,16 @@ using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Goals.Features.ReadStandUp;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
-/// The published <see cref="IStandUp"/> port over <see cref="ReadStandUpQueryHandler"/>,
-/// always on as <see cref="Goals"/> is. "Today" is the host's clock in local time.
+/// The published <see cref="IStandUp"/> port over the stand-up's query handler, taken by
+/// its interface, always on as <see cref="Goals"/> is. "Today" is the host's clock in local time.
 /// </summary>
 public sealed class StandUp(
-    ReadStandUpQueryHandler read,
+    IQueryHandler<ReadStandUpQuery, StandUpDto> read,
     IIterationSettings iteration,
     TimeProvider clock)
     : IStandUp
