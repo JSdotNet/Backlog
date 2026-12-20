@@ -82,6 +82,11 @@ public interface IRunRecords
     /// the run raised reads as decided.</summary>
     /// <param name="approval"><c>approved</c> or <c>rejected</c>.</param>
     Task RecordApprovalAsync(string worktree, string runId, string approval, string note, CancellationToken cancellationToken = default);
+
+    /// <summary>Asks the person the run's Personal Validation question its stage report held back
+    /// for the project manager, now that the hold ended undecided (local ADR 0080 §3). Asks nothing
+    /// when no question is held or the run's approval was decided meanwhile.</summary>
+    Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Moves a Backlog entry along its lifecycle, as the Work context allows.</summary>

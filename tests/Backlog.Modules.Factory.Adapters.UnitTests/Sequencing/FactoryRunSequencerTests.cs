@@ -93,6 +93,21 @@ public sealed class FactoryRunSequencerTests
         Assert.Equal("update-base", answer.Answer["step"]!.GetValue<string>());
     }
 
+    /// <summary>With the flag off no stage report is held back for a project manager.</summary>
+    [Fact]
+    public async Task With_the_flag_off_no_personal_validation_is_held()
+    {
+        Assert.Null(await Sequencer().ProjectManagerHoldAsync(@"D:\Repos\Example", "run-1", Cancellation));
+    }
+
+    [Fact]
+    public async Task With_the_flag_on_a_run_the_factory_does_not_sequence_is_not_held()
+    {
+        _features.On = true;
+
+        Assert.Null(await Sequencer().ProjectManagerHoldAsync(@"D:\Repos\Example", "run-unknown", Cancellation));
+    }
+
     /// <summary>The flow a run follows comes from start_run's skill id, with or without its
     /// plugin's prefix; any other skill names none, and the kind alone picks the lane.</summary>
     [Theory]
@@ -184,6 +199,8 @@ public sealed class FactoryRunSequencerTests
         public Task<RunRecord?> ReadAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.FromResult<RunRecord?>(null);
 
         public Task RecordApprovalAsync(string worktree, string runId, string approval, string note, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private sealed class NoEntries : IEntryStatusMover

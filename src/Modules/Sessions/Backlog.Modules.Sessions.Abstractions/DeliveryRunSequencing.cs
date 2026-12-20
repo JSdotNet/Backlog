@@ -41,4 +41,14 @@ public interface IDeliveryRunSequencer
         string? version,
         Guid? entryId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Until when the run's undecided Personal Validation gate is held for the repository's
+    /// project manager (local ADR 0080 §3) — while it holds, the person is not asked yet — or
+    /// null where nothing holds it: sequencing switched off, a run not sequenced, at another
+    /// step, decided, or a hold over.
+    /// </summary>
+    /// <param name="worktree">The worktree the run works in.</param>
+    /// <param name="runId">The run <c>start_run</c> recorded.</param>
+    Task<DateTimeOffset?> ProjectManagerHoldAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 }

@@ -1143,6 +1143,8 @@ public class McpEndpointGateTests
 
         public Task<DeliveryRun?> GetRunAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
             Task.FromResult<DeliveryRun?>(null);
+
+        public Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     /// <summary>Refuses each delivery-run rule's call as the lifecycle does, with the rule's
@@ -1200,6 +1202,8 @@ public class McpEndpointGateTests
 
         public Task<DeliveryRun?> GetRunAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
             Task.FromResult<DeliveryRun?>(null);
+
+        public Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     /// <summary>A stateless <c>tools/list</c>, as its body. The transport this

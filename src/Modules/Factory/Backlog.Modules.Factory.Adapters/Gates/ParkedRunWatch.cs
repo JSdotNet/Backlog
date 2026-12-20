@@ -6,7 +6,8 @@ namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
 /// Resumes the runs that parked on a fact gate: every <see cref="Interval"/> it asks the sequencer
-/// to look again at each parked gate (local ADR 0081 §6).
+/// to look again at each parked gate (local ADR 0081 §6), and to ask the person each Personal
+/// Validation question held for a project manager whose hold ended (local ADR 0080 §3).
 /// <para>
 /// A plain singleton the head resolves once at startup: neither desktop head has a generic host
 /// to start an <c>IHostedService</c>. A tick still running skips the next, one past
@@ -74,6 +75,10 @@ public sealed partial class ParkedRunWatch : IDisposable
         {
             var queued = await _sequencing.ResumeClearedAsync(bound.Token).ConfigureAwait(false);
             if (queued > 0) ResumesQueued(_logger, queued);
+
+            // A session that stopped waiting on its gate still reaches the person (local ADR 0080 §3).
+            var asked = await _sequencing.ReleaseHeldValidationsAsync(bound.Token).ConfigureAwait(false);
+            if (asked > 0) HeldValidationsAsked(_logger, asked);
         }
         catch (Exception exception)
         {
@@ -83,6 +88,9 @@ public sealed partial class ParkedRunWatch : IDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Queued {Count} session(s) to resume runs whose parked gate cleared.")]
     private static partial void ResumesQueued(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Asked the person {Count} Personal Validation question(s) held for a project manager whose hold ended.")]
+    private static partial void HeldValidationsAsked(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The parked-run watch could not look at the parked runs.")]
     private static partial void ParkedRunSweepFailed(ILogger logger, Exception exception);

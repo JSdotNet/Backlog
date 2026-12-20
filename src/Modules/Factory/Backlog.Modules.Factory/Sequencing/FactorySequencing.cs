@@ -871,6 +871,97 @@ public sealed class FactorySequencing(
         return new JsonObject { ["repository"] = repository.Trim(), ["gates"] = gates };
     }
 
+    /// <summary>
+    /// Until when the undecided Personal Validation gate <paramref name="runId"/> stands at is held
+    /// for the repository's project manager (local ADR 0080 §3), or null: no such run, a run done
+    /// or at another step, a gate decided or never the project manager's, or a hold over. A stage
+    /// report read before any <c>wait_gate</c> starts the same hold a wait would.
+    /// </summary>
+    public async Task<DateTimeOffset?> PersonalValidationHoldAsync(string runId, CancellationToken cancellationToken = default)
+    {
+        if (runs.Find(runId) is not { Done: false } run || !UndecidedValidation(run)) return null;
+
+        if (!await HeldForProjectManagerAsync(run, run.Current, cancellationToken).ConfigureAwait(false)) return null;
+
+        return runs.Find(runId) is { } held && StillAt(held, run, run.Current) ? held.ProjectManagerHoldUntil : null;
+    }
+
+    /// <summary>
+    /// The parked-run watch's backstop for a session that stopped waiting: asks the person each
+    /// Personal Validation question held back for a project manager whose hold ended undecided.
+    /// Answers how many it asked.
+    /// </summary>
+    public async Task<int> ReleaseHeldValidationsAsync(CancellationToken cancellationToken = default)
+    {
+        var asked = 0;
+
+        foreach (var open in runs.ListOpen())
+        {
+            if (open.Done || !UndecidedValidation(open)) continue;
+
+            if (await ReleaseHeldValidationAsync(open, open.Current, cancellationToken).ConfigureAwait(false)) asked++;
+        }
+
+        return asked;
+    }
+
+    /// <summary>Whether the run stands at a Personal Validation gate nobody decided yet.</summary>
+    private static bool UndecidedValidation(SequencerRun run)
+    {
+        if (run.Decisions.ContainsKey(run.Current)) return false;
+
+        try
+        {
+            return LaneWalker.GateKind(RequireGate(run, run.Current)) == SequencerSteps.PersonalValidation;
+        }
+        catch (SequencerRefusal)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Asks the person the Personal Validation question held back while the gate was held for the
+    /// project manager, once per gate visit, when that hold ended with no decision recorded; a
+    /// gate the project manager decided asks nothing (local ADR 0080 §3). Answers whether it asked.
+    /// The ask goes through the run's record outside the lock; a failed ask is tried again later.
+    /// </summary>
+    private async Task<bool> ReleaseHeldValidationAsync(SequencerRun run, string gate, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (runs.Find(run.RunId) is not { Done: false } current || !StillAt(current, run, gate)) return false;
+            if (current.Decisions.ContainsKey(gate) || current.ProjectManagerHoldUntil is null || !HoldEnded(current)) return false;
+            if (current.ProjectManagerHoldReleasedFor == HoldKey(current)) return false;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        var asked = await BestEffortAsync(async () =>
+        {
+            await records.AskHeldValidationAsync(run.Worktree, run.RunId, cancellationToken).ConfigureAwait(false);
+            return true;
+        }).ConfigureAwait(false);
+        if (!asked) return false;
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (runs.Find(run.RunId) is not { } current || !StillAt(current, run, gate)) return true;
+
+            current.ProjectManagerHoldReleasedFor = HoldKey(current);
+            runs.Save(current);
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     /// <summary>The visit a project manager hold is read for: the run's arrival at its gate.</summary>
     private static DateTimeOffset HoldKey(SequencerRun run) => run.GateReachedAt ?? DateTimeOffset.MinValue;
 
@@ -964,6 +1055,9 @@ public sealed class FactorySequencing(
         // ticks (local ADR 0080 §3): nothing routes it onward meanwhile. Every other decision gate
         // is the person's, so it is never held.
         var heldForManager = kind == SequencerSteps.PersonalValidation && await HeldForProjectManagerAsync(run, gate, cancellationToken).ConfigureAwait(false);
+
+        // Its hold over undecided, the question the stage report held back goes to the person.
+        if (kind == SequencerSteps.PersonalValidation && !heldForManager) await ReleaseHeldValidationAsync(run, gate, cancellationToken).ConfigureAwait(false);
 
         // The waiting question and the facts are read through other contexts, outside the lock.
         if (kind == SequencerSteps.NotificationAsk) return await AskAnswerAsync(run, gate, gateObject, cancellationToken).ConfigureAwait(false);

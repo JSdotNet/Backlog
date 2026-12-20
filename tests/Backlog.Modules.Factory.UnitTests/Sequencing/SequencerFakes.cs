@@ -113,6 +113,15 @@ internal sealed class FakeRunRecords : IRunRecords
         Recorded.Add((approval, note));
         return Task.CompletedTask;
     }
+
+    /// <summary>Every held Personal Validation question the sequencer asked to be put to the person.</summary>
+    public List<(string Worktree, string RunId)> AskedHeld { get; } = [];
+
+    public Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+    {
+        AskedHeld.Add((worktree, runId));
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>Records every entry move.</summary>

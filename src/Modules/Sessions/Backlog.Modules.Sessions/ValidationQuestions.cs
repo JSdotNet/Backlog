@@ -23,6 +23,9 @@ internal static partial class ValidationQuestions
     private const int MaxTitleLength = 80;
     private const string TitleAsk = "Approve or revise";
 
+    /// <summary>What an attempt held for the project manager keeps for its ask.</summary>
+    private static readonly string[] HeldFields = ["heldAt", "heldUntil", "heldHandoff", "heldLinks"];
+
     /// <summary>The body's bound, in UTF-8 bytes
     /// (<c>.devbook/domain/notifications/domain.invariants.md#invariant-title-and-summary-stay-within-their-bounds</c>).
     /// <see cref="NotificationText.MaxBodyBytes"/>: a body over it is refused, so the handoff is
@@ -44,6 +47,9 @@ internal static partial class ValidationQuestions
     /// </summary>
     /// <param name="output">The handoff text this call passes, or null.</param>
     /// <param name="links">The review links this call passes, or null.</param>
+    /// <param name="heldUntil">Until when the sequencer holds the gate for the repository's
+    /// project manager (local ADR 0080 §3), or null. While it holds, the attempt stays armed and
+    /// keeps the handoff and links for <see cref="AskHeldAsync"/>, and nothing is asked.</param>
     internal static async Task OnStageAsync(
         JsonObject run,
         string stageName,
@@ -58,6 +64,7 @@ internal static partial class ValidationQuestions
         ISessionRepositoryResolver? repositories = null,
         Func<ISessionPullRequestStates?>? pullRequests = null,
         TimeProvider? clock = null,
+        DateTimeOffset? heldUntil = null,
         CancellationToken cancellationToken = default)
     {
         if (notifications is null || !DeliveryRunStageResolution.IsGate(stageName)) return;
@@ -96,12 +103,28 @@ internal static partial class ValidationQuestions
                     }
 
                     asked["armed"] = true;
+                    foreach (var held in HeldFields) asked.Remove(held);
                 }
 
                 var handoff = string.IsNullOrWhiteSpace(output) ? null : output.Trim();
                 var shown = links?.Where(link => !string.IsNullOrWhiteSpace(link.Url)).ToList() ?? [];
 
                 if (asked is null || !Flag(asked, "armed") || (handoff is null && shown.Count == 0)) return;
+
+                var now = (clock ?? TimeProvider.System).GetUtcNow();
+                if (heldUntil is { } until && until > now)
+                {
+                    asked["heldAt"] ??= Stamp(now);
+                    asked["heldUntil"] = Stamp(until);
+                    asked["heldHandoff"] = handoff;
+                    asked["heldLinks"] = new JsonArray([.. shown.Select(link => (JsonNode)new JsonObject
+                    {
+                        ["label"] = link.Label,
+                        ["url"] = link.Url,
+                        ["description"] = link.Description
+                    })]);
+                    return;
+                }
 
                 // A question about a run whose pull request already merged or closed is moot
                 // before it is asked. The attempt stays armed, so a later report asks once the
@@ -142,6 +165,14 @@ internal static partial class ValidationQuestions
             {
                 if (asked is not null) asked["armed"] = false;
 
+                // An attempt that never asked — held for the project manager, or never given a
+                // handoff — leaves nothing to close, and the next visit asks afresh.
+                if (asked is not null && Text(asked, "notificationId") is null)
+                {
+                    run.Remove(Key);
+                    return;
+                }
+
                 if (!settled && Guid.TryParse(Text(asked!, "notificationId"), out var open))
                 {
                     var closed = await port.CloseAsync(open, DecidedReason(run), cancellationToken).ConfigureAwait(false);
@@ -159,6 +190,58 @@ internal static partial class ValidationQuestions
         {
             AskingOrClosingFailed(logger, exception, runId);
         }
+    }
+
+    /// <summary>The hold <paramref name="sequencer"/> reads on the run's gate, or null when it
+    /// cannot be read: a hold never read never keeps the question from the person.</summary>
+    internal static async Task<DateTimeOffset?> HoldOfAsync(IDeliveryRunSequencer sequencer, string worktree, string runId, ILogger logger, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await sequencer.ProjectManagerHoldAsync(worktree, runId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            HoldNotRead(logger, exception, runId);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Asks the question <see cref="OnStageAsync"/> held back for the project manager, now that
+    /// the hold ended with the gate undecided, with the handoff and links the held report carried.
+    /// Asks nothing when no question is held, the gate is no longer in progress, or the run's
+    /// approval was decided since the hold began — by the project manager, the stand-in or the
+    /// desktop. Writes what it did into <paramref name="run"/>, which the caller saves.
+    /// </summary>
+    internal static Task AskHeldAsync(
+        JsonObject run,
+        string worktree,
+        string runId,
+        Func<INotifications?>? notifications,
+        ILogger logger,
+        ISessionRepositoryResolver? repositories = null,
+        Func<ISessionPullRequestStates?>? pullRequests = null,
+        TimeProvider? clock = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (run[Key] is not JsonObject asked || !Flag(asked, "armed") || Instant(Text(asked, "heldAt")) is not { } heldAt) return Task.CompletedTask;
+
+        var decided = Decided(run) is { } decision && !string.Equals(decision, "pending", StringComparison.Ordinal);
+        if (decided && DecidedAt(run) is { } decidedAt && decidedAt >= heldAt) return Task.CompletedTask;
+
+        var gate = (run["stages"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(stage =>
+            DeliveryRunStageResolution.IsGate(Text(stage, "name"))
+            && string.Equals(Text(stage, "status"), DeliveryStageStatuses.InProgress, StringComparison.Ordinal));
+        if (gate is null) return Task.CompletedTask;
+
+        var links = (asked["heldLinks"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select(link => new DeliveryStageLink(Text(link, "label"), Text(link, "url"), Text(link, "description")))
+            .ToList();
+
+        return OnStageAsync(
+            run, Text(gate, "name")!, DeliveryStageStatuses.InProgress, DeliveryStageStatuses.InProgress, Text(asked, "heldHandoff"), links,
+            worktree, runId, notifications, logger, repositories, pullRequests, clock, heldUntil: null, cancellationToken);
     }
 
     /// <summary>
@@ -844,6 +927,9 @@ internal static partial class ValidationQuestions
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "The run {Run}'s pull request already ended; its validation question is not asked.")]
     private static partial void PullRequestAlreadyEnded(ILogger logger, string run);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The project manager's hold on run {Run}'s gate could not be read; its validation question is asked.")]
+    private static partial void HoldNotRead(ILogger logger, Exception exception, string run);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "The validation question about run {Run} was not published: {Error}")]
     private static partial void QuestionNotPublished(ILogger logger, string run, string error);

@@ -401,4 +401,11 @@ public interface IDeliverySurfaceLifecycle
     /// <summary><c>get_run</c> — one run, or null where this worktree has no such
     /// run.</summary>
     Task<DeliveryRun?> GetRunAsync(string worktree, string runId, CancellationToken cancellationToken = default);
+
+    /// <summary>Asks the person the run's Personal Validation question its stage report held
+    /// back while the gate was held for the project manager, now that the hold ended undecided
+    /// (local ADR 0080 §3), with the handoff and links that report carried. Asks nothing when no
+    /// question is held, the gate moved on, or the run's approval was decided meanwhile.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</remarks>
+    Task AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 }
