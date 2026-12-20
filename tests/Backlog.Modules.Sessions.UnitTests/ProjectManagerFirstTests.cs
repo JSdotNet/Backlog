@@ -309,6 +309,33 @@ public sealed class ProjectManagerFirstTests
         Assert.Null(ProjectManagers.QueueApprovalOf([plan], ["child-1"], ["+another-plan"], Noon.AddMinutes(10), _ => true));
     }
 
+    /// <summary>A dispatcher in Claude Desktop reports the desktop app's session id, while a run
+    /// names its session by the transcript's: the inventory ties the two.</summary>
+    [Fact]
+    public void A_request_reported_with_its_desktop_session_id_approves_the_run_its_transcript_id_names()
+    {
+        var entry = SessionRequests.ForEntry(Guid.NewGuid(), Repository, @"D:\Repos\Backlog", Noon) with { SessionId = "local_entry", State = SessionRequestState.Linked };
+        var plan = SessionRequests.ForPlan("+orchestrator-pm-roles", Repository, @"D:\Repos\Backlog", Noon) with { SessionId = "local_plan", State = SessionRequestState.Linked };
+        AgentSession[] known =
+        [
+            DesktopSession("transcript-entry", "local_entry"),
+            DesktopSession("transcript-plan", "local_plan"),
+        ];
+
+        var byEntry = ProjectManagers.QueueApprovalOf([entry], ["transcript-entry"], known: known);
+        var byPlan = ProjectManagers.QueueApprovalOf([plan], ["child-1"], ["+orchestrator-pm-roles"], Noon.AddMinutes(10), session => session == "transcript-plan", known);
+
+        Assert.Equal(entry.Id, byEntry?.RequestId);
+        Assert.Equal(plan.Id, byPlan?.RequestId);
+        Assert.Null(ProjectManagers.QueueApprovalOf([entry], ["transcript-entry"]));
+    }
+
+    private static AgentSession DesktopSession(string id, string desktopId) =>
+        new(id, AgentSessionKind.Claude, "machine", "PC", id, @"D:\work", null, null, Noon, Noon, AgentSessionState.Running, null, AgentSessionOrigin.Local)
+        {
+            DesktopSessionId = desktopId,
+        };
+
     private Task CheckInAsync(string repository) =>
         _loops.CheckInAsync(
             new LoopCheckIn("pm-1", LoopKind.ProjectManager, LoopActivity.Listening, (int)Tick.TotalMinutes, LoopHeldWork.None, _clock.GetUtcNow()) { Repository = repository },

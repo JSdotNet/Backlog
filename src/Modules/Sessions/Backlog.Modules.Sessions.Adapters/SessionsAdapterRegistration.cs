@@ -161,7 +161,10 @@ public static class SessionsAdapterRegistration
                 // Resolved per call: the desktop shell composes it, after this registration.
                 sp.GetService<ISessionPullRequestStates>,
                 sp.GetService<TimeProvider>(),
-                sp.GetService<IDeliveryRunChangeSignal>()));
+                sp.GetService<IDeliveryRunChangeSignal>(),
+                // Resolved per call: the Factory's sequencer reads run records through this
+                // lifecycle, so a constructor dependency would be a cycle.
+                sp.GetService<IDeliveryRunSequencer>));
 
         // A finished run's screenshots, read through the evidence manifest a stage names
         // on the repository's evidence ref, so they outlive the worktree. GetService:

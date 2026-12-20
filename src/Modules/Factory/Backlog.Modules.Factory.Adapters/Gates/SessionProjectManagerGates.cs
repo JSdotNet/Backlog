@@ -13,8 +13,9 @@ namespace Backlog.Modules.Factory.Adapters.Gates;
 /// <param name="requests">The session request queue; null where none.</param>
 /// <param name="surface">The delivery surface, read for the run's sessions; null where none.</param>
 /// <param name="scopes">Where Work's entries are resolved, for an entry's plan; null where none.</param>
-/// <param name="sessions">The session inventory, for whether a plan request's session still runs and
-/// what a project manager's runs on; null leaves a plan's child run with no approval.</param>
+/// <param name="sessions">The session inventory, for the ids a request's session goes by, whether a
+/// plan request's session still runs, and what a project manager's runs on; null leaves a plan's
+/// child run with no approval.</param>
 public sealed class SessionProjectManagerGates(
     Func<IProjectManagerPresence?> presence,
     Func<ISessionRequestStore?> requests,
@@ -36,11 +37,14 @@ public sealed class SessionProjectManagerGates(
             ? []
             : (await surface.GetRunAsync(worktree, runId, cancellationToken).ConfigureAwait(false))?.SessionIds ?? [];
         var plans = entryId is { } entry ? await PlansOfAsync(entry, cancellationToken).ConfigureAwait(false) : [];
-        IReadOnlySet<string> running = plans.Count > 0 ? await RunningSessionsAsync(cancellationToken).ConfigureAwait(false) : new HashSet<string>();
+        IReadOnlyList<AgentSession> known = sessions?.Invoke() is { } source
+            ? (await source.GetSessionsAsync(cancellationToken).ConfigureAwait(false)).Sessions
+            : [];
+        var running = RunningSessions(known);
 
         var mine = listed.Where(request => string.Equals(request.Repository.Trim(), repository.Trim(), StringComparison.OrdinalIgnoreCase));
 
-        return ProjectManagers.QueueApprovalOf(mine, runSessions, plans, startedAt, running.Contains) is { } approval
+        return ProjectManagers.QueueApprovalOf(mine, runSessions, plans, startedAt, running.Contains, known) is { } approval
             ? new RunQueueApproval(approval.Kind == SessionRequestKind.Plan ? $"plan +{approval.PlanTag}" : "entry", approval.ApprovedAt)
             : null;
     }
@@ -72,18 +76,15 @@ public sealed class SessionProjectManagerGates(
             !string.IsNullOrWhiteSpace(a) && string.Equals(a.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>The sessions the inventory reads as not finished; none where it holds none.</summary>
-    private async Task<IReadOnlySet<string>> RunningSessionsAsync(CancellationToken cancellationToken)
-    {
-        if (sessions?.Invoke() is not { } source) return new HashSet<string>();
-
-        var catalog = await source.GetSessionsAsync(cancellationToken).ConfigureAwait(false);
-
-        return catalog.Sessions
+    /// <summary>The ids of the sessions in <paramref name="known"/> not finished, by the transcript's
+    /// id and the desktop app's alike; none where it holds none.</summary>
+    private static HashSet<string> RunningSessions(IReadOnlyList<AgentSession> known) =>
+        known
             .Where(session => session.State != AgentSessionState.Finished)
-            .Select(session => session.Id)
+            .SelectMany(session => new[] { session.Id, session.DesktopSessionId })
+            .OfType<string>()
+            .Where(id => !string.IsNullOrWhiteSpace(id))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
 
     /// <summary>The plans <paramref name="entryId"/> belongs to: the import plan it came from and
     /// every plan tag it carries.</summary>

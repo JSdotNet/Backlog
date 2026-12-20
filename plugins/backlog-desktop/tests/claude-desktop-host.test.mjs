@@ -143,4 +143,6 @@ test("dispatch-sessions' mend reads list_sessions rows: an open update fixer or 
     assert.equal(skipReason(repository, 7, [{ title: fixTitle(repository, 7), isArchived: false }]), "fixing");
     assert.equal(skipReason(repository, 7, [{ title: "4 - Some entry", prNumber: 7, isArchived: false }]), "watched");
     assert.equal(skipReason(repository, 7, [{ title: updateTitle(repository, 7), isArchived: true }, { title: "4 - Some entry", prNumber: 7, isArchived: true }]), null);
+    assert.equal(skipReason(repository, 7, [{ title: "4 - Some entry", prNumber: 7, isArchived: false, repository: "other/repo" }]), null, "a session bound to another repository's #7 does not watch this one");
+    assert.match(SKILL, /\*\*Mend\*\*[^\n]*rows' `title`, `prNumber`, `isArchived`, `cwd`/, "the mend writes each row's cwd, which red-bot-prs reads the repository from");
 });
