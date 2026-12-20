@@ -52,7 +52,10 @@ up from its `.devbook/` markers, so the project-scope `enabledPlugins` list does
 That list holds only the agent skills org ADR 0013 installs for every session: the Aspire skills
 `aspire agent init --skills aspire` wrote (CLI first, its MCP not configured by it) and the
 `dotnet/skills` plugins. `.github/copilot/settings.json` carries the same list for Copilot.
-`.devbook/config.json` holds the bindings, phase maps, and policy the flows read.
+`.devbook/config.json` holds the bindings, phase maps, and policy the flows read, and
+`.devbook/factory.json` the lanes a run walks: steered by Backlog through
+`backlog-herdr:sequencer` while the repository's project manager is checked in, else locally with
+every gate asked in the session (local ADR 0094 §28).
 
 This repository ships three plugins of its own, installed on demand rather than auto-enabled, from
 the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
@@ -76,8 +79,9 @@ MCP servers, `mcp__plugin_delivery-surface-backlog_delivery-surface-backlog__*` 
 only when a surface answers unavailable; do not substitute chat-only tracking
 when the tools are present but erroring.
 
-Never skip Personal Validation, and never create a pull request or mark a flow complete
-without explicit user approval.
+Never skip Personal Validation, and never mark a pull request ready or a flow complete without
+explicit user approval, or a project manager's delegated approval of work the person queued (local
+ADR 0094 §17). The draft the review handoff opens needs neither.
 
 ## Runtime configuration
 

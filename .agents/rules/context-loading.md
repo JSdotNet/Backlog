@@ -40,8 +40,10 @@ Apply the gate literally:
 - **A phase skill is not a flow.** Loading `phase-personal-validation` or another phase directly
   bypasses the run record and the Personal Validation gate.
 
-Whatever the engine: never skip Personal Validation, and never open a pull request or
-call a run complete without the person's explicit approval.
+Whatever the engine: never skip Personal Validation, and never mark a pull request ready or
+call a run complete without the person's explicit approval, or a project manager's delegated
+approval of work the person queued (local ADR 0094 §17). The draft the review handoff opens needs
+neither.
 
 ## What the flows lean on
 
