@@ -26,7 +26,7 @@ built. The module's new inside is decided and arrives step by step:
 
 | Section | Today | Plan step that changes it |
 | --- | --- | --- |
-| §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | None yet: `r2-test-namespaces` moved Tasks and Plans only |
+| §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
 | §6 | A use case is a folder of several files, and only five modules have handlers | `pilot-tasks-use-case-files`, then each `wave3-*` step |
 | §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
 | §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
@@ -375,7 +375,7 @@ no scanning library. An expected outcome stays a `Result` (ADR 0079 §3).
 ```meta
 ```
 
-All of them are in `tests/Backlog.ArchitectureTests` but the `tests` id check, which is a devbook check.
+All but the `tests` id check are architecture tests in `tests/Backlog.ArchitectureTests`; that one is `tools/devbook/check-metadata.mjs`.
 
 | Rule | Held today by | Added or changed by |
 | --- | --- | --- |
@@ -389,7 +389,7 @@ All of them are in `tests/Backlog.ArchitectureTests` but the `tests` id check, w
 | §8, until a module is folded: no technology in the module | `A_module_references_neither_its_adapters_nor_a_technology`, `A_module_never_references_infrastructure`, `An_adapters_project_references_only_its_module_and_published_surfaces` | Each fold step narrows them |
 | §8: no technology namespace under `Domain/` | — | `pilot-fold-work-adapters` |
 | §5: no folder is named `DomainModels` | `No_folder_under_src_is_named_DomainModels` | — |
-| §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | — |
+| §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | `r2-test-namespaces` |
 | §6: a use-case class holds at most one handler, its result type is its own, and a tool calls one handler | — | `pilot-tasks-use-case-files` |
 | §6: no query handler depends on a write repository | — | `pilot-tasks-queries-project` |
 | §6: every handler resolves from its `Add<C>Module` | — | `r3-handler-registration` |

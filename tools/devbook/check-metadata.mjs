@@ -323,11 +323,13 @@ export async function indexTestSources(root = DEFAULT_ROOT) {
 const RESOLVED_TEST_RUNNER = 'dotnet';
 
 const NAMESPACE_DECLARATION = /^[ \t]*namespace\s+([A-Za-z_][\w.]*)/gm;
-const METHOD_DECLARATION = /(?:\b(?:void|Task|ValueTask)|>)\s+([A-Za-z_]\w*)\s*\(/g;
+/** A method declaration on one line: a return type (`void`, `Task`, `ValueTask`
+ *  or a generic's `>`, never the `=>` of an expression body) before the name. */
+const METHOD_DECLARATION = /(?:\b(?:void|Task|ValueTask)|[^=]>)[ \t]+([A-Za-z_]\w*)\s*\(/g;
 
 /** An xUnit test attribute: `[Fact]`, `[Theory]`, and any attribute named for
  *  one, such as JSdotNet.Domain.Testing's `[ProofFact("…")]`. */
-const TEST_ATTRIBUTE = /\[\s*(?:[\w.]+\.)?\w*(?:Fact|Theory)\b/;
+const TEST_ATTRIBUTE = /\[\s*(?:[\w.]+\.)?\w*(?:Fact|Theory)\s*[\](,]/;
 
 /** A line that ends the member before a declaration: a closing brace, a
  *  statement, or the class's opening brace. An attribute line and a comment
@@ -341,8 +343,12 @@ function isTestMethod(lines, at, before) {
     if (TEST_ATTRIBUTE.test(before)) return true;
     for (let line = at - 1; line >= 0; line--) {
         const trimmed = lines[line].trim();
-        if (TEST_ATTRIBUTE.test(trimmed)) return true;
-        if (trimmed.startsWith('//') || trimmed.startsWith('[')) continue;
+        if (trimmed.startsWith('[')) {
+            if (TEST_ATTRIBUTE.test(trimmed)) return true;
+            continue;
+        }
+        if (trimmed.startsWith('//')) continue;
+        // A member ending above it, even one that carries a test attribute itself.
         if (ENDS_MEMBER.test(trimmed)) return false;
     }
     return false;
@@ -356,7 +362,13 @@ function isTestMethod(lines, at, before) {
  * (a class with no test method in it) or `no-method`. A class's namespace is the
  * last `namespace` declared above it in its file; partial classes span files,
  * and a file's test methods count for every class it declares, as
- * `indexTestSources` reads them. Read from `tests/`.
+ * `indexTestSources` reads them. So the index is lenient where a file holds
+ * more than its test class: a double or nested class beside the tests resolves
+ * as a class with tests, registered under its namespace rather than its outer
+ * class, and a raw-string C# fixture adds the classes it spells out. It is
+ * strict where it matters for a rename: the namespace and class must be
+ * declared, and a method must be one carrying a test attribute. Read from
+ * `tests/`.
  */
 export async function indexTestIds(root = DEFAULT_ROOT) {
     const repoRoot = resolve(root);

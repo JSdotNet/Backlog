@@ -639,6 +639,14 @@ test('the tests id index reads namespaces, classes and test attributes from the 
             '    public async Task<int> The_rule_refuses_a_second_confirm() => 1;',
             '',
             '    private static void Confirm(Order order) { }',
+            '',
+            '    [Fact]',
+            '    public void A_line_is_added() { }',
+            '    private void Add() { }',
+            '',
+            '    [Fact]',
+            '    public void An_order_is_built() =>',
+            '        Build();',
             '}'
         ]);
         await source('tests/Order.UnitTests/Doubles.cs', [
@@ -664,6 +672,10 @@ test('the tests id index reads namespaces, classes and test attributes from the 
         assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.A_total_is_summed'), 'resolved');
         assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.The_rule_refuses_a_second_confirm'), 'resolved');
         assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.Confirm'), 'no-method', 'a helper is no test');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.A_line_is_added'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.Add'), 'no-method', 'the test above a helper is not its attribute');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.An_order_is_built'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.Build'), 'no-method', 'an expression body calls, it declares nothing');
         assert.equal(resolveTestId('Order.Orders.UnitTests.OrderTests'), 'no-class', 'the namespace is part of the id');
         assert.equal(resolveTestId('OrderTests'), 'no-class');
         assert.equal(resolveTestId('Order.UnitTests.OrderDoubles'), 'no-test');
