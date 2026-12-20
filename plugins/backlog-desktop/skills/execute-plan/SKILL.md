@@ -38,7 +38,7 @@ A run is always unattended: it asks the person nothing, from the first step to t
 6. **Wait.** While entries run, end the turn: entry sessions wake this session through `wake_when_done` once none is still working, a sub-agent by finishing.
    - On every wake: `list_sessions` (`linked: true`), a row's `cwd` its worktree, a sub-agent's per **Fallback**; the delivery surface's `list_runs` per working entry's worktree, which the band reads.
    - Then `list_events` with a small `limit` per session that ended a turn: the wake note quotes only 400 characters.
-   - Keep one one-shot 2-hour fallback wake-up pending while entry sessions work, replacing the previous one, so a lost notification does not end the run. A merge only the person makes is never waited for: go on to Stop.
+   - Keep one one-shot fallback wake-up pending while entry sessions work, replacing the previous one, so a lost notification does not end the run: 2 hours out, doubled after each wake that finds nothing moved, to 16 at most, and 2 again once something moves. Its prompt carries the interval, since each wake re-reads this whole session. A merge only the person makes is never waited for: go on to Stop.
 7. **Stop.** No entry ready and none running: list each `task`/`test` with the prompts waiting on it, each blocked entry with its reason and dependents, each pull request waiting on the person, each handoff with its path and entries.
    - Branch mode: open the closing pull request and link it on the sign-off entry. Then start the app for the next manual entry per **Manual entries** in `assets/landing-modes.md`.
    - Invoking this skill again resumes from the plan's state: the session keeps nothing but what the pull requests and Backlog hold.
