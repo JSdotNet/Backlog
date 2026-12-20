@@ -778,23 +778,32 @@
             ? status
             : null;
 
-    /// <summary>The frontmatter the strip draws: everything the header is not already
-    /// saying. A title that is the name, and a status the header took.</summary>
+    /// <summary>The frontmatter the strip draws: everything that neither the header nor
+    /// the body's opening heading already says.</summary>
     private MarkdownFrontmatter StripFrontmatter
     {
         get
         {
             var status = HeaderFrontmatterStatus;
 
-            return _frontmatter.Other.Any(InHeader)
-                ? _frontmatter with { Other = [.. _frontmatter.Other.Where(entry => !InHeader(entry))] }
+            return _frontmatter.Other.Any(SaidElsewhere)
+                ? _frontmatter with { Other = [.. _frontmatter.Other.Where(entry => !SaidElsewhere(entry))] }
                 : _frontmatter;
 
-            bool InHeader(MarkdownFrontmatterField entry) =>
+            bool SaidElsewhere(MarkdownFrontmatterField entry) =>
                 (IsKey(entry, StatusKey) && status is not null)
-                || (IsKey(entry, TitleKey) && string.Equals(entry.Text, Name, StringComparison.Ordinal));
+                || (IsKey(entry, TitleKey)
+                    && (string.Equals(entry.Text, Name, StringComparison.Ordinal)
+                        || string.Equals(entry.Text, DrawnTitle, StringComparison.Ordinal)));
         }
     }
+
+    /// <summary>The level-one heading the rendered body opens with; null when it opens
+    /// with anything else, or when the pane is not drawing the body's blocks.</summary>
+    private string? DrawnTitle =>
+        !ShowsComparison && SuppliedBody is null && _blocks is [MdHeading { Level: 1 } heading, ..]
+            ? MarkdownRender.PlainText(heading.Content)
+            : null;
 
     private static bool IsKey(MarkdownFrontmatterField field, string key) =>
         field.Key.Equals(key, StringComparison.OrdinalIgnoreCase);
