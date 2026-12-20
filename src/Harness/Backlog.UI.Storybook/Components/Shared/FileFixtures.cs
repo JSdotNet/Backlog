@@ -383,6 +383,21 @@ internal static class FileFixtures
         Name the entry point, then follow it until it leaves the process.
         """;
 
+    /// <summary>A decision record whose title is its heading and not its file name,
+    /// with more tags than one line holds in a narrow pane.</summary>
+    public const string DecisionFile = """
+        ---
+        title: "ADR 0001: Platform and Build"
+        date: 2026-12-15
+        status: Accepted
+        tags: [dotnet, csharp, global-json, central-package-management, nuget, publish-age, build, analyzers, editorconfig, scripts, file-based-apps, lock-files, adr]
+        ---
+
+        # ADR 0001: Platform and Build
+
+        Every project targets one framework, pinned in one place.
+        """;
+
     /// <summary>A guideline chapter: frontmatter with a title, a status and a list,
     /// then a listing in a known language, one in none, and a diagram.</summary>
     public const string GuidelineFile = """"

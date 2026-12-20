@@ -19,7 +19,7 @@
            href="@Href"
            title="@Reference.Raw"
            data-testid="@TestId"
-           @attributes="AdditionalAttributes">@Display</a>
+           @attributes="AdditionalAttributes">@Words</a>
     }
     else if (OnNavigate.HasDelegate)
     {
@@ -28,11 +28,11 @@
                 title="@Reference.Raw"
                 data-testid="@TestId"
                 @onclick="Navigate"
-                @attributes="AdditionalAttributes">@Display</button>
+                @attributes="AdditionalAttributes">@Words</button>
     }
     else
     {
-        <code class="devbook-ref devbook-ref--inert" data-testid="@TestId" @attributes="AdditionalAttributes">@Display</code>
+        <code class="devbook-ref devbook-ref--inert" data-testid="@TestId" @attributes="AdditionalAttributes">@Words</code>
     }
 }
 
@@ -75,6 +75,11 @@
     private string Display => string.IsNullOrWhiteSpace(Text)
         ? ShowFullPath ? Reference.Raw : Reference.Label
         : Text;
+
+    /// <summary>Only <see cref="Text"/> is an author's wording, so only it can hold code.</summary>
+    private RenderFragment Words => string.IsNullOrWhiteSpace(Text)
+        ? builder => builder.AddContent(0, Display)
+        : MarkdownRender.LinkWords(Text);
 
     private Task Navigate() => OnNavigate.InvokeAsync(Reference);
 }

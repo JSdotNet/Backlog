@@ -46,7 +46,7 @@ public sealed class McpToolScopesTests
     [InlineData("attach_to_goal", McpScopes.WorkWrite)]
     [InlineData("delete_goal", McpScopes.WorkAdmin)]
     [InlineData("clear_notifications", McpScopes.WorkAdmin)]
-    [InlineData("read_knowledge_chapter", McpScopes.DevbookRead)]
+    [InlineData("devbook_read_chapter", McpScopes.DevbookRead)]
     [InlineData("list_sync_directions", McpScopes.DevbookRead)]
     [InlineData("devbook_set_state", McpScopes.DevbookWrite)]
     [InlineData("resolve_annotation", McpScopes.DevbookWrite)]

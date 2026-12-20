@@ -328,6 +328,26 @@ public sealed class FileViewDevbookTests
     }
 
     [Fact]
+    public void A_link_to_a_page_of_the_review_folder_the_host_named_can_be_followed()
+    {
+        using var context = new BunitContext();
+        var followed = new List<DevbookReference>();
+
+        var view = Render(
+            context,
+            parameters => parameters
+                .Add(v => v.DevbookDocumentPath, "defaults/tech/desktop-and-phone.md")
+                .Add(v => v.DevbookReviewFolder, "defaults")
+                .Add(v => v.OnDevbookNavigate, EventCallback.Factory.Create<DevbookReference>(this, followed.Add)),
+            "# Desktop\n\nBuilt on [Blazor](web.md#blazor), not [this](../../README.md).\n");
+
+        view.Find(".file-view__body button.devbook-ref--action").Click();
+
+        Assert.Equal("defaults/tech/web.md#blazor", Assert.Single(followed).Raw);
+        Assert.Equal("this", view.Find(".file-view__body .md-link--inert").TextContent);
+    }
+
+    [Fact]
     public void A_file_nobody_annotates_renders_exactly_the_body_it_always_did()
     {
         // All of this is opt-in, so the pane a host asks nothing extra of has to

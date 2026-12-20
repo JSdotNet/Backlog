@@ -30,7 +30,7 @@ public sealed class DevbookToolsCreationTests
 
         var tools = ActivatorUtilities.CreateInstance<DevbookTools>(services);
 
-        var context = Assert.Single(tools.ListKnowledgeContextsFor("#brain").Contexts);
+        var context = Assert.Single(tools.ListContextsFor("#brain").Contexts);
         Assert.Equal(BrainConventions.FolderKey, context.Key);
         Assert.False(context.Available);
     }
