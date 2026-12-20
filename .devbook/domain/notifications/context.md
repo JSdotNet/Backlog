@@ -307,8 +307,8 @@ On the phone the person reads and answers on the Notifications screen in
   presence, an offline owner reading "delivers on wake". Its title opens the detail,
   which shows any notification, a settled one included.
 - **Answering.** Choice buttons, checkboxes for multiple choice, or a plain-text
-  box. Each box that takes words can be dictated into, one box at a time; listening
-  stops on send or on moving to another notification, words past the length limit
+  box. Each box that takes words can be dictated into, one box at a time. Listening
+  stops on send or on moving to another notification. Words past the length limit
   are left out with a note, and a phone with no speech recogniser shows the control
   unavailable. A reply or a Dismiss leaves through the device outbox as a
   `notification-reply` entry. The verdict reads "Answered from this phone",
