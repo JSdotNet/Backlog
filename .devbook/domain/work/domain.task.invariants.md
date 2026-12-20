@@ -299,7 +299,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.TaskValueRuleProo
 ```
 
 A [Planned Hours](domain.md#planned-hours) figure is more than zero and at most 24 hours; a figure outside that range is refused and the task's figures stay as they were.
-The Tasks editor's planned-hours form says the rule's refusal beside the field before the save — a figure typed out of range reaches it, as the shared editor leaves the range to its host — and a save refused with the rule's id carries the rule's own message and puts it on the same field.
+The Tasks editor's planned-hours form says the rule's refusal beside the field before the save. A figure typed out of range reaches the form, as the shared editor leaves the range to its host. A save refused with the rule's id carries the rule's own message and puts it on the same field.
 
 Enforced at: `PlannedHoursRules.WithinADay` (`work.task.planned-hours-within-a-day`), in `PlannedHoursBlock.TryCreate()`, which `Create()` calls; `TaskItem` holds only blocks that were created; surfaced on `PlannedHoursForm.Hours` as `[Rule<PlannedHoursWithinADayOnForm>]`
 

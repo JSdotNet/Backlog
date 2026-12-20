@@ -204,6 +204,8 @@ flowchart LR
     subgraph AiDev["AI-assisted development"]
         Plugins["Claude Code Plugins"]:::adopted
         Skills["Agent Skills"]:::adopted
+        AspireSkills["Aspire Agent Skills"]:::adopted
+        DotNetSkills[".NET Agent Skills"]:::adopted
         Subagents["Subagents"]:::adopted
         MCP["Model Context Protocol Servers"]:::adopted
         DeliveryEngine["Delivery Engine"]:::adopted
@@ -332,6 +334,10 @@ flowchart LR
     Skills --> Plugins
     Skills --> Markdown
     Skills --> YAML
+    AspireSkills --> Plugins
+    AspireSkills --> AspireCli
+    DotNetSkills --> Plugins
+    DotNetSkills --> DotNetSdk
     Subagents --> Plugins
     MCP --> ClaudeCode
     DeliveryEngine --> Plugins

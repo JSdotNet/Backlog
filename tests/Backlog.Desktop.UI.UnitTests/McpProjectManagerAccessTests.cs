@@ -47,8 +47,8 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     /// <summary>Written out rather than read off <see cref="McpProjectManagerAccess"/>.</summary>
     public static TheoryData<string> Reached =>
     [
-        "list_entries", "find_item", "read_item", "get_plan_items", "list_goals", "list_knowledge_chapters",
-        "read_knowledge_chapter", "list_needs_you", "list_sessions", "answer_question", "decide_gate", "list_held_gates", "transition",
+        "list_entries", "find_item", "read_item", "get_plan_items", "list_goals", "devbook_list_chapters",
+        "devbook_read_chapter", "list_needs_you", "list_sessions", "answer_question", "decide_gate", "list_held_gates", "transition",
         "check_in", "list_runs", "get_run", "comment", "notify", "record_digest", "list_digest",
     ];
 
@@ -117,8 +117,8 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     [InlineData("list_needs_you")]
     [InlineData("list_held_gates")]
     [InlineData("list_entries")]
-    [InlineData("list_knowledge_chapters")]
-    [InlineData("read_knowledge_chapter")]
+    [InlineData("devbook_list_chapters")]
+    [InlineData("devbook_read_chapter")]
     [InlineData("record_digest")]
     [InlineData("list_digest")]
     public async Task A_tool_naming_a_repository_is_refused_for_another_or_none(string tool)
@@ -289,6 +289,30 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         Assert.Equal(Mine, await reach.RepositoryOfAsync(MyQuestion, Ct));
         Assert.Equal(Theirs, await reach.RepositoryOfAsync(TheirQuestion, Ct));
         Assert.Null(await reach.RepositoryOfAsync(GateQuestion, Ct));
+    }
+
+    /// <summary>What <c>list_needs_you</c> asks of the host goes through
+    /// <see cref="IQuestionRepositoryReader"/>, never the class.</summary>
+    [Fact]
+    public async Task Through_the_port_a_question_is_its_sessions_repositorys_and_a_gate_is_no_repositorys()
+    {
+        IQuestionRepositoryReader reader = Reach();
+
+        Assert.Equal(Mine, await reader.RepositoryOfAsync(MyQuestion, Ct));
+        Assert.Equal(Theirs, await reader.RepositoryOfAsync(TheirQuestion, Ct));
+        Assert.Null(await reader.RepositoryOfAsync(GateQuestion, Ct));
+    }
+
+    /// <summary>The port's own answer for a session is null: the class has to replace it for a
+    /// held question to be placed.</summary>
+    [Fact]
+    public async Task Through_the_port_a_session_is_placed_in_its_repository_not_left_unnamed()
+    {
+        IQuestionRepositoryReader reader = Reach();
+
+        Assert.Equal(Mine, await reader.RepositoryOfSessionAsync(MySession, Ct));
+        Assert.Equal(Theirs, await reader.RepositoryOfSessionAsync(TheirSession, Ct));
+        Assert.Null(await reader.RepositoryOfSessionAsync("33333333-3333-4333-8333-333333333333", Ct));
     }
 
     /// <summary>The app makes one grant bound to each registered repository, records it under

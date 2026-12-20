@@ -33,7 +33,7 @@ export const MAX_DOTS = 12;
 export function metaOf(question, now = Date.now()) {
   const severity = ["critical", "warning"].includes(question?.severity) ? question.severity : "info";
   const origin = question?.origin?.system ? { system: question.origin.system, place: question.origin.place || null } : null;
-  return { kind: "question", severity, severityLabel: severity[0].toUpperCase() + severity.slice(1), origin, age: ageOf(question?.createdAt, now) };
+  return { severity, severityLabel: severity[0].toUpperCase() + severity.slice(1), origin, age: ageOf(question?.createdAt, now) };
 }
 
 // How long ago, in the phone's short words: "just now", "5m", "3h", "2d".
@@ -74,12 +74,12 @@ export function projectKey(repository) {
   return typeof repository === "string" ? repository.trim().toLowerCase() : "";
 }
 
-// list_repositories' answer as { <projectKey>: alias }, for publish.
-export function aliasesOf(answer) {
-  const list = Array.isArray(answer) ? answer : Array.isArray(answer?.repositories) ? answer.repositories : [];
+// The person's repository list ([{ repository, alias }], the top bar's repositories.js) as
+// { <projectKey>: alias }, for publish.
+export function aliasesOf(repositories) {
   const aliases = {};
-  for (const r of list) {
-    const key = projectKey(r?.fullName);
+  for (const r of repositories ?? []) {
+    const key = projectKey(r?.repository);
     const alias = typeof r?.alias === "string" ? r.alias.trim() : "";
     if (key && alias) aliases[key] = alias;
   }

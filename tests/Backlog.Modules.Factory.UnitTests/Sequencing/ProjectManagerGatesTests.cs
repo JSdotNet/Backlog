@@ -8,10 +8,10 @@ namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
 /// A gate goes to the project manager first (local ADR 0080 §3): while one is checked in for the
-/// run's repository, a decision gate is held for one of its ticks — its <c>ask</c> not yet asked,
-/// the stand-in not yet asked — and unanswered it routes as before. The project manager decides a
-/// gate only inside the person's queue approval, recorded as delegated; a fixer's gate, which no
-/// queued work carries, is refused.
+/// run's repository, Personal Validation is held for one of its ticks — the stand-in not yet
+/// asked — and unanswered it routes as before. The project manager decides it only inside the
+/// person's queue approval, answered as a stand-in's delegated answer (local ADR 0081 §5); a
+/// fixer's gate, which no queued work carries, and every other gate are refused.
 /// </summary>
 public sealed class ProjectManagerGatesTests
 {
@@ -51,22 +51,31 @@ public sealed class ProjectManagerGatesTests
         _facts.Facts.Readings[FactGates.PrChecks] = FactReading.Clear("Pull request #12's checks pass.");
     }
 
+    /// <summary>An ask is a gate the lane added to ask the person: it is never held.</summary>
     [Fact]
-    public async Task With_a_project_manager_checked_in_an_ask_is_held_for_its_tick_then_asked()
+    public async Task With_a_project_manager_checked_in_an_ask_is_asked_at_once_and_never_held()
     {
         _managers.Ticks[Repository] = Tick;
         await AtAskAsync();
 
         Assert.True((await WaitAsync("spec-approval"))["pending"]!.GetValue<bool>());
-        Assert.Empty(_notices.Asks);
+
+        Assert.Single(_notices.Asks);
+        Assert.Empty((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task With_a_project_manager_checked_in_personal_validation_is_held_for_its_tick()
+    {
+        _managers.Ticks[Repository] = Tick;
+        await WalkToValidationAsync();
+        await WaitAsync("personal-validation");
 
         var held = (await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray();
-        Assert.Equal("spec-approval", Assert.Single(held)!["gate"]!.GetValue<string>());
+        Assert.Equal("personal-validation", Assert.Single(held)!["gate"]!.GetValue<string>());
 
         _time.Advance(Tick);
 
-        Assert.True((await WaitAsync("spec-approval"))["pending"]!.GetValue<bool>());
-        Assert.Single(_notices.Asks);
         Assert.Empty((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
     }
 
@@ -102,13 +111,13 @@ public sealed class ProjectManagerGatesTests
     public async Task The_project_manager_decides_a_gate_of_queued_work_as_delegated()
     {
         _managers.Ticks[Repository] = Tick;
-        _managers.Approvals["run-1"] = new RunQueueApproval("plan +orchestrator-pm-roles", _time.GetUtcNow().AddHours(-1));
+        _managers.Approvals["run-1"] = new RunQueueApproval("plan +orchestrator-pm-roles", new DateTimeOffset(2026, 12, 15, 10, 0, 0, TimeSpan.FromHours(2)));
         await WalkToValidationAsync();
 
         var answer = await _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", "Every criterion of the entry holds.", GateDecider.ProjectManager(Repository), Cancellation);
 
-        Assert.Equal(("approve", "project-manager"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
-        Assert.Null(_runs.Find("run-1")!.Decisions["personal-validation"].Provider);
+        AssertDelegated(answer, "approve", "plan +orchestrator-pm-roles", "2026-12-15T10:00:00.0000000+02:00", "anthropic", "claude-opus-5-5");
+        Assert.Equal(SequencerSteps.ByProjectManager, _runs.Find("run-1")!.Decisions["personal-validation"].By);
         Assert.Equal(
             "project manager, under your queue approval (plan +orchestrator-pm-roles): Every criterion of the entry holds.",
             answer["note"]!.GetValue<string>());
@@ -159,7 +168,7 @@ public sealed class ProjectManagerGatesTests
         _time.Advance(Tick - TimeSpan.FromSeconds(1));
         var answer = await _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, GateDecider.ProjectManager(Repository), Cancellation);
 
-        Assert.Equal("project-manager", answer["by"]!.GetValue<string>());
+        AssertDelegated(answer, "approve", "entry");
     }
 
     /// <summary>The project manager is asked first for one tick (local ADR 0080 §3): once the hold
@@ -240,11 +249,10 @@ public sealed class ProjectManagerGatesTests
 
         var answer = await ApproveAsync(GateDecider.ProjectManager(Repository, "openai", "gpt-6"));
 
-        Assert.Equal(("approve", "project-manager"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
+        AssertDelegated(answer, "approve", "entry", provider: "openai", model: "gpt-6");
         Assert.StartsWith(GateDecider.DelegatedNote, answer["note"]!.GetValue<string>(), StringComparison.Ordinal);
         var recorded = _runs.Find("run-1")!.Decisions["personal-validation"];
         Assert.Equal(("openai", "gpt-6"), (recorded.Provider, recorded.Model));
-        Assert.Equal(("openai", "gpt-6"), (answer["provider"]!.GetValue<string>(), answer["model"]!.GetValue<string>()));
         Assert.Equal(FactGates.PrChecks, Assert.Single(_facts.Facts.Asked).Kind);
     }
 
@@ -283,32 +291,18 @@ public sealed class ProjectManagerGatesTests
         Assert.Contains("Try again within the hold", refusal.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>An approval gate a lane places mid-lane — after Plan, long before the ready check —
-    /// stands before any build or pull request: the merge checks are Personal Validation's, so
-    /// they never hold its approval back.</summary>
-    [Fact]
-    public async Task The_project_managers_approve_on_an_approval_gate_mid_lane_is_not_held_to_the_merge_checks()
+    /// <summary>An approval gate is one the lane added to ask the person: the engine takes no
+    /// delegated answer there, so every decision of a project manager's is refused.</summary>
+    [Theory]
+    [InlineData("approve")]
+    [InlineData("revise")]
+    [InlineData("decline")]
+    public async Task The_project_managers_decision_on_an_approval_gate_is_refused_and_the_gate_stays_the_persons(string decision)
     {
         await AtPlanApprovalWithApprovalAsync();
 
-        var answer = await _sequencing.DecideGateAsync("run-1", "plan-approval", "approve", "The plan holds.", GateDecider.ProjectManager(Repository), Cancellation);
-
-        Assert.Equal(("approve", "project-manager"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
-        Assert.Empty(_facts.Facts.Asked);
-    }
-
-    /// <summary>Mid-lane, a protected path in the change still sends the approval to the person.</summary>
-    [Fact]
-    public async Task The_project_managers_approve_on_an_approval_gate_mid_lane_is_refused_on_a_protected_path()
-    {
-        await AtPlanApprovalWithApprovalAsync();
-        _workspace.Changed = [".github/workflows/ci.yml"];
-
-        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
-            _sequencing.DecideGateAsync("run-1", "plan-approval", "approve", null, GateDecider.ProjectManager(Repository), Cancellation));
-
-        Assert.Equal("sequencer.protected_path", refusal.Code);
-        Assert.False(_runs.Find("run-1")!.Decisions.ContainsKey("plan-approval"));
+        Assert.Empty((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
+        await AssertThePersonsAsync("plan-approval", decision);
     }
 
     [Fact]
@@ -396,7 +390,195 @@ public sealed class ProjectManagerGatesTests
 
         var answer = await _sequencing.DecideGateAsync("run-1", "personal-validation", "revise", "The workflow change is the person's.", GateDecider.ProjectManager(Repository), Cancellation);
 
-        Assert.Equal(("revise", "project-manager"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
+        AssertDelegated(answer, "revise", "entry");
+    }
+
+    /// <summary>The queueing is kept on the run's record, so a later wait answers the same.</summary>
+    [Fact]
+    public async Task A_later_wait_answers_the_delegated_decision_again()
+    {
+        await AtValidationWithApprovalAsync();
+        var decided = await ApproveAsync(GateDecider.ProjectManager(Repository));
+
+        // The queue forgets the request; the recorded decision does not.
+        _managers.Approvals.Clear();
+        var waited = await WaitAsync("personal-validation");
+
+        Assert.Equal(decided.ToJsonString(), waited.ToJsonString());
+        AssertDelegated(waited, "approve", "entry");
+    }
+
+    /// <summary>A decision a run kept before the queueing was recorded still reads, and claims no
+    /// delegation it cannot show.</summary>
+    [Fact]
+    public async Task A_decision_kept_without_its_queueing_still_reads_and_is_not_delegated()
+    {
+        await AtValidationWithApprovalAsync();
+        var run = _runs.Find("run-1")!;
+        run.Decisions["personal-validation"] = new GateDecision("approve", "Ok", null, null, SequencerSteps.ByProjectManager, "openai", "gpt-6", _time.GetUtcNow());
+        _runs.Save(run);
+
+        var answer = await WaitAsync("personal-validation");
+
+        Assert.Equal(("approve", "project-manager"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
+        Assert.False(answer.ContainsKey("delegated"));
+    }
+
+    [Fact]
+    public async Task The_persons_the_sessions_and_the_factory_stand_ins_answers_never_carry_delegated()
+    {
+        await AtValidationWithApprovalAsync();
+        var session = await _sequencing.DecideGateAsync("run-1", "personal-validation", "approve", null, Cancellation);
+        var run = _runs.Find("run-1")!;
+
+        foreach (var by in new[] { SequencerSteps.ByPerson, SequencerSteps.ByStandIn })
+        {
+            run.Decisions["personal-validation"] = new GateDecision("approve", "Ok", null, null, by, "openai", "gpt-6", _time.GetUtcNow());
+            _runs.Save(run);
+            var answer = await WaitAsync("personal-validation");
+
+            Assert.Equal(by, answer["by"]!.GetValue<string>());
+            Assert.False(answer.ContainsKey("delegated"));
+        }
+
+        Assert.Equal("session", session["by"]!.GetValue<string>());
+        Assert.False(session.ContainsKey("delegated"));
+    }
+
+    /// <summary>The runner echoes a delegated answer onto the run's record; it is no person's.</summary>
+    [Theory]
+    [InlineData("approved")]
+    [InlineData("rejected")]
+    public async Task The_runners_echo_of_a_delegated_answer_is_never_the_persons(string decision)
+    {
+        await AtValidationWithApprovalAsync();
+        _records.Record = _records.Record! with
+        {
+            Approval = new RunApproval(
+                decision, "by: stand-in, delegated — project-manager, anthropic claude-opus-5-5, queued entry at 2026-12-15T09:00:00Z", _time.GetUtcNow(), null, null),
+        };
+
+        Assert.True((await WaitAsync("personal-validation"))["pending"]!.GetValue<bool>());
+    }
+
+    /// <summary>What it names wins, its session's fills the rest, and a provider other than its
+    /// session's never borrows the session's model.</summary>
+    [Theory]
+    [InlineData(null, null, "anthropic", "claude-opus-5-5", "anthropic", "claude-opus-5-5")]
+    [InlineData(null, "claude-sonnet-5-5", "anthropic", "claude-opus-5-5", "anthropic", "claude-sonnet-5-5")]
+    [InlineData("anthropic", null, "anthropic", "claude-opus-5-5", "anthropic", "claude-opus-5-5")]
+    [InlineData("openai", "gpt-6", null, null, "openai", "gpt-6")]
+    [InlineData("openai", null, "anthropic", "claude-opus-5-5", null, null)]
+    [InlineData(null, null, "anthropic", null, null, null)]
+    [InlineData(null, "gpt-6", null, null, null, null)]
+    public void The_judge_is_what_the_project_manager_names_else_its_sessions(
+        string? provider, string? model, string? ownProvider, string? ownModel, string? judgedProvider, string? judgedModel)
+    {
+        var judge = FactorySequencing.JudgeOf(GateDecider.ProjectManager(Repository, provider, model), new ProjectManagerSession(ownProvider, ownModel, false));
+
+        Assert.Equal((judgedProvider, judgedModel), (judge?.Provider, judge?.Model));
+    }
+
+    [Theory]
+    [InlineData("approve")]
+    [InlineData("revise")]
+    public async Task A_decision_whose_judge_is_unknown_is_refused(string decision)
+    {
+        await AtValidationWithApprovalAsync();
+        _managers.Session = new ProjectManagerSession(null, null, WorkedOnRun: false);
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            _sequencing.DecideGateAsync("run-1", "personal-validation", decision, null, GateDecider.ProjectManager(Repository), Cancellation));
+
+        Assert.Equal("sequencer.judge_unknown", refusal.Code);
+        Assert.False(_runs.Find("run-1")!.Decisions.ContainsKey("personal-validation"));
+    }
+
+    [Fact]
+    public async Task The_project_managers_approve_is_refused_when_its_own_session_worked_on_the_run()
+    {
+        await AtValidationWithApprovalAsync();
+        _managers.Session = new ProjectManagerSession("anthropic", "claude-opus-5-5", WorkedOnRun: true);
+
+        await AssertPassedOnAsync("sequencer.judge_not_independent", "worked on this run");
+    }
+
+    [Fact]
+    public async Task The_project_managers_approve_is_refused_when_its_independence_cannot_be_read()
+    {
+        await AtValidationWithApprovalAsync();
+        _managers.Session = new ProjectManagerSession("anthropic", "claude-opus-5-5", WorkedOnRun: null);
+
+        await AssertPassedOnAsync("sequencer.unread_fact", "independent of the build");
+    }
+
+    /// <summary>The engine takes no delegated answer at Manual, so recording one would leave the
+    /// gate decided and the run parked: it is the person's at once.</summary>
+    [Fact]
+    public async Task At_manual_personal_validation_is_never_held_and_the_project_managers_decision_is_refused()
+    {
+        _autonomy.Record = AutonomyRecord.Default(Alias) with { Level = AutonomyLevel.Manual };
+        await AtValidationWithApprovalAsync();
+
+        Assert.Empty((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
+        await AssertPassedOnAsync("sequencer.gate_is_the_persons", "Manual");
+    }
+
+    [Theory]
+    [InlineData("approve")]
+    [InlineData("revise")]
+    [InlineData("decline")]
+    public async Task The_project_managers_decision_on_an_ask_is_refused_and_the_gate_stays_the_persons(string decision)
+    {
+        _managers.Ticks[Repository] = Tick;
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        await AtAskAsync();
+
+        await AssertThePersonsAsync("spec-approval", decision);
+    }
+
+    /// <summary>The person's answer reaches the run's record before anything waits on the gate
+    /// again; the project manager's decision never replaces it.</summary>
+    [Fact]
+    public async Task A_person_who_answered_first_keeps_the_gate_from_the_project_manager()
+    {
+        await AtValidationWithApprovalAsync();
+        _managers.OnSession = () => _records.Record = _records.Record! with
+        {
+            Approval = new RunApproval("rejected", "Split the migration.", _time.GetUtcNow(), "revise", null),
+        };
+
+        var answer = await ApproveAsync(GateDecider.ProjectManager(Repository));
+
+        Assert.Equal(("revise", "person"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
+        Assert.Null(answer["delegated"]);
+        Assert.Empty(_records.Recorded);
+    }
+
+    [Fact]
+    public async Task A_level_lowered_to_manual_while_the_gate_is_judged_leaves_it_the_persons()
+    {
+        await AtValidationWithApprovalAsync();
+        _managers.OnSession = () => _autonomy.Record = AutonomyRecord.Default(Alias) with { Level = AutonomyLevel.Manual };
+
+        await AssertPassedOnAsync("sequencer.gate_is_the_persons", "Manual");
+    }
+
+    [Fact]
+    public async Task A_decision_judged_on_an_earlier_visit_of_the_gate_is_refused()
+    {
+        await AtValidationWithApprovalAsync();
+        _managers.OnSession = () =>
+        {
+            var run = _runs.Find("run-1")!;
+            run.GateReachedAt = _time.GetUtcNow() + TimeSpan.FromMinutes(1);
+            _runs.Save(run);
+        };
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() => ApproveAsync(GateDecider.ProjectManager(Repository)));
+
+        Assert.Equal("sequencer.not_at_gate", refusal.Code);
+        Assert.Empty(_records.Recorded);
     }
 
     private async Task AtValidationWithApprovalAsync()
@@ -423,6 +605,28 @@ public sealed class ProjectManagerGatesTests
         Assert.Contains("pass it on to the person", refusal.Message, StringComparison.Ordinal);
         Assert.Empty(_records.Recorded);
         Assert.False(_runs.Find("run-1")!.Decisions.ContainsKey("personal-validation"));
+    }
+
+    private async Task AssertThePersonsAsync(string gate, string decision)
+    {
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            _sequencing.DecideGateAsync("run-1", gate, decision, null, GateDecider.ProjectManager(Repository), Cancellation));
+
+        Assert.Equal("sequencer.gate_is_the_persons", refusal.Code);
+        Assert.Contains("Pass it on to the person", refusal.Message, StringComparison.Ordinal);
+        Assert.Equal("session", (await _sequencing.DecideGateAsync("run-1", gate, decision, null, Cancellation))["by"]!.GetValue<string>());
+    }
+
+    /// <summary>The engine's shape of a delegated answer, complete.</summary>
+    private static void AssertDelegated(
+        JsonObject answer, string decision, string queued, string? at = null, string provider = "anthropic", string model = "claude-opus-5-5")
+    {
+        Assert.Equal((decision, "stand-in"), (answer["decision"]!.GetValue<string>(), answer["by"]!.GetValue<string>()));
+        Assert.Equal((provider, model), (answer["provider"]!.GetValue<string>(), answer["model"]!.GetValue<string>()));
+        var delegated = answer["delegated"]!.AsObject();
+        Assert.Equal(["to", "queued", "at"], delegated.Select(field => field.Key));
+        Assert.Equal(("project-manager", queued), (delegated["to"]!.GetValue<string>(), delegated["queued"]!.GetValue<string>()));
+        Assert.Equal(at ?? "2026-12-15T09:00:00.0000000+00:00", delegated["at"]!.GetValue<string>());
     }
 
     private Task<JsonObject> WaitAsync(string gate) => _sequencing.WaitGateAsync("run-1", gate, Cancellation);
@@ -499,6 +703,17 @@ public sealed class ProjectManagerGatesTests
 
         public Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, DateTimeOffset startedAt, CancellationToken cancellationToken = default) =>
             Task.FromResult(Approvals.GetValueOrDefault(runId));
+
+        public ProjectManagerSession? Session { get; set; } = new("anthropic", "claude-opus-5-5", WorkedOnRun: false);
+
+        /// <summary>Runs while the decision reads outside the lock.</summary>
+        public Action? OnSession { get; set; }
+
+        public Task<ProjectManagerSession?> SessionForAsync(string repository, string worktree, string runId, CancellationToken cancellationToken = default)
+        {
+            OnSession?.Invoke();
+            return Task.FromResult(Session);
+        }
     }
 
     /// <summary>The shared fact source, or one whose read fails, as a host that cannot reach

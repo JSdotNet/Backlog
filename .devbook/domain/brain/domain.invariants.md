@@ -191,7 +191,7 @@ rule: brain.cross-linking.link-is-read-back-in-either-list-style
 tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainLinkReadBackRuleProofs.A_block_list_names_its_tasks_in_the_database_as_a_flow_list_does, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBlockListLinkTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
 ```
 
-A `tasks`, `roadmap` or `repos` list the Brain's database indexes holds the same values whether the note writes it as a flow list (`[a, b]`) or as a block list (`- a` lines under the field), so a link the app appends in the note's own style is a link the app reads.
+A `tasks`, `roadmap` or `repos` list the Brain's database indexes holds the same values whether the note writes it as a flow list (`[a, b]`) or as a block list (`- a` lines under the field). So a link the app appends in the note's own style is a link the app reads.
 
 Enforced at: `BrainCorpusProfile.LinkIsReadBackInEitherListStyle` (`brain.cross-linking.link-is-read-back-in-either-list-style`), in `BrainCorpusProfile.BlockListFields`, which `DevbookGraphBuilder` hands `DevbookMarkdown.Parse()` to read block items for, and `readBlockLists` in `tools/devbook/brain.mjs`, the reference `DevbookBuilderParityTests` holds the builder to
 

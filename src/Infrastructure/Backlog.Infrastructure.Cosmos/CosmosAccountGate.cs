@@ -19,6 +19,7 @@ namespace Backlog.Infrastructure.Cosmos;
 public sealed partial class CosmosAccountGate(
     IServiceProvider services,
     IOptions<CosmosOptions> options,
+    TimeProvider time,
     ILogger<CosmosAccountGate> log)
 {
     private readonly Lock _sync = new();
@@ -44,7 +45,7 @@ public sealed partial class CosmosAccountGate(
         try
         {
             reached = await Probe()
-                .WaitAsync(TimeSpan.FromSeconds(options.Value.ReadinessTimeoutSeconds), cancellationToken)
+                .WaitAsync(TimeSpan.FromSeconds(options.Value.ReadinessTimeoutSeconds), time, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (TimeoutException budget)

@@ -6,10 +6,18 @@ namespace Backlog.Modules.Factory.Sequencing;
 /// <param name="ApprovedAt">When the person queued it.</param>
 public sealed record RunQueueApproval(string What, DateTimeOffset ApprovedAt);
 
+/// <summary>The checked-in project manager's own session, as a gate decision is held to it.</summary>
+/// <param name="Provider">The provider it runs on, or null while unknown.</param>
+/// <param name="Model">The model it runs on, or null while unknown.</param>
+/// <param name="WorkedOnRun">Whether it is one of the sessions that worked on the run, or null
+/// when the run names no session to tell it from.</param>
+public sealed record ProjectManagerSession(string? Provider, string? Model, bool? WorkedOnRun);
+
 /// <summary>
 /// What the sequencer asks about a repository's project manager (local ADR 0080 §3): whether one
-/// is checked in, so a gate goes to it first and is held for its tick, and whether a run carries
-/// the person's queue approval, inside which alone it may decide a gate.
+/// is checked in, so Personal Validation goes to it first and is held for its tick, whether a run
+/// carries the person's queue approval, inside which alone it may decide a gate, and what session
+/// judges it.
 /// </summary>
 public interface IProjectManagerGates
 {
@@ -22,6 +30,10 @@ public interface IProjectManagerGates
     /// fixer's run, a ship block's, a later run of an entry an older request queued, or work
     /// nobody queued.</summary>
     Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, DateTimeOffset startedAt, CancellationToken cancellationToken = default);
+
+    /// <summary>The session of the project manager checked in for <paramref name="repository"/>,
+    /// read against the sessions of the run; null when none is checked in or it cannot be read.</summary>
+    Task<ProjectManagerSession?> SessionForAsync(string repository, string worktree, string runId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>No project managers: nothing is held for one, and no run carries an approval one could
@@ -35,6 +47,10 @@ public sealed class NoProjectManagerGates : IProjectManagerGates
     /// <inheritdoc />
     public Task<RunQueueApproval?> ApprovalOfAsync(string repository, string worktree, string runId, Guid? entryId, DateTimeOffset startedAt, CancellationToken cancellationToken = default) =>
         Task.FromResult<RunQueueApproval?>(null);
+
+    /// <inheritdoc />
+    public Task<ProjectManagerSession?> SessionForAsync(string repository, string worktree, string runId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<ProjectManagerSession?>(null);
 }
 
 /// <summary>The spend a project manager's approval is checked against (local ADR 0080 §3 and

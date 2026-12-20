@@ -92,7 +92,8 @@ to fit and ends with a line saying so. Approve + follow-up is offered only when 
 run file names its entry, by id or by plan and item.
 
 Sessions closes an unanswered question when the gate moves on at the desktop, with
-the reason "Validation decided at the desktop". A decision the desktop recorded
+the reason "Validation decided at the desktop". Where the project manager or the
+stand-in decided the gate, the reason names that one instead. A decision the desktop recorded
 after the question went out wins over a late answer. A late Approve + follow-up
 that loses this way files no entry.
 
@@ -307,8 +308,8 @@ On the phone the person reads and answers on the Notifications screen in
   presence, an offline owner reading "delivers on wake". Its title opens the detail,
   which shows any notification, a settled one included.
 - **Answering.** Choice buttons, checkboxes for multiple choice, or a plain-text
-  box. Each box that takes words can be dictated into, one box at a time; listening
-  stops on send or on moving to another notification, words past the length limit
+  box. Each box that takes words can be dictated into, one box at a time. Listening
+  stops on send or on moving to another notification. Words past the length limit
   are left out with a note, and a phone with no speech recogniser shows the control
   unavailable. A reply or a Dismiss leaves through the device outbox as a
   `notification-reply` entry. The verdict reads "Answered from this phone",

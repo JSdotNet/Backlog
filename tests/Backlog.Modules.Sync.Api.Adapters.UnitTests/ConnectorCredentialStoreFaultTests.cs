@@ -269,6 +269,7 @@ public class ConnectorCredentialStoreFaultTests
         services.AddSingleton<CosmosClient>(new ScriptedCosmosClient(container));
         services.AddSingleton(Options.Create(new CosmosOptions()));
         services.AddSingleton<ILogger<CosmosAccountGate>>(NullLogger<CosmosAccountGate>.Instance);
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<CosmosAccountGate>();
         return services.BuildServiceProvider();
     }

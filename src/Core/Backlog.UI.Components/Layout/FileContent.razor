@@ -57,23 +57,27 @@
             {
                 @* One badge per glob, and a short label in front of them: a row of
                    paths with nothing naming it reads as a breadcrumb. *@
-                <div class="file-view__frontmatter-row" data-testid="@Suffix("applies-to")">
+                <div class="file-view__frontmatter-row file-view__frontmatter-row--set" data-testid="@Suffix("applies-to")">
                     <span class="file-view__frontmatter-label">Applies to</span>
-                    @foreach (var glob in Frontmatter.ApplyTo)
-                    {
-                        <Badge Kind="glob">@glob</Badge>
-                    }
+                    <span class="file-view__frontmatter-set">
+                        @foreach (var glob in Frontmatter.ApplyTo)
+                        {
+                            <Badge Kind="glob">@glob</Badge>
+                        }
+                    </span>
                 </div>
             }
 
             @if (Frontmatter.Tools.Count > 0)
             {
-                <div class="file-view__frontmatter-row" data-testid="@Suffix("tools")">
+                <div class="file-view__frontmatter-row file-view__frontmatter-row--set" data-testid="@Suffix("tools")">
                     <span class="file-view__frontmatter-label">Tools</span>
-                    @foreach (var tool in Frontmatter.Tools)
-                    {
-                        <Badge Kind="tool">@tool</Badge>
-                    }
+                    <span class="file-view__frontmatter-set">
+                        @foreach (var tool in Frontmatter.Tools)
+                        {
+                            <Badge Kind="tool">@tool</Badge>
+                        }
+                    </span>
                 </div>
             }
 
@@ -85,17 +89,22 @@
                lists above use. A list — `tags` — is a badge per value, because a
                badge says "one of a set" and a list is one; a single value is text,
                since a key nothing here recognises is not known to be one of
-               anything. *@
+               anything. `tags` is known to be a set, so one tag is a badge too. *@
             @foreach (var field in Frontmatter.Other)
             {
-                <div class="file-view__frontmatter-row" data-testid="@Suffix($"field-{field.Key.ToLowerInvariant()}")">
+                var isSet = IsSet(field);
+
+                <div class="@(isSet ? "file-view__frontmatter-row file-view__frontmatter-row--set" : "file-view__frontmatter-row")"
+                     data-testid="@Suffix($"field-{field.Key.ToLowerInvariant()}")">
                     <span class="file-view__frontmatter-label">@field.Label</span>
-                    @if (field.Values.Count > 1)
+                    @if (isSet)
                     {
-                        @foreach (var value in field.Values)
-                        {
-                            <Badge Kind="tag">@value</Badge>
-                        }
+                        <span class="file-view__frontmatter-set">
+                            @foreach (var value in field.Values)
+                            {
+                                <Badge Kind="tag">@value</Badge>
+                            }
+                        </span>
                     }
                     else
                     {
@@ -183,6 +192,7 @@
                           ShowDevbookStatus="@ShowDevbookStatus"
                           DevbookFolder="@DevbookFolder"
                           DevbookDocumentPath="@DevbookDocumentPath"
+                          DevbookReviewFolder="@DevbookReviewFolder"
                           OnDevbookStatusChanged="@OnDevbookStatusChanged"
                           OnDevbookNavigate="@OnDevbookNavigate"
                           DevbookHrefFor="@DevbookHrefFor"
@@ -228,6 +238,9 @@
     /// </summary>
     [Parameter]
     public MarkdownFrontmatter Frontmatter { get; set; } = MarkdownFrontmatter.None;
+
+    private static bool IsSet(MarkdownFrontmatterField field) =>
+        field.Values.Count > 1 || field.Key.Equals("tags", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether the comparison is what the region shows: asked for, and
     /// something to answer with. The pane's answer — it takes precedence over both
@@ -340,6 +353,11 @@
     /// shown, which is what a relative link in the body resolves against.</summary>
     [Parameter]
     public string? DevbookDocumentPath { get; set; }
+
+    /// <summary>The review folder the file is read in, forwarded to
+    /// <c>MarkdownView.DevbookReviewFolder</c>; null outside one.</summary>
+    [Parameter]
+    public string? DevbookReviewFolder { get; set; }
 
     /// <summary>Raised when a reader picked a different status beside a chapter's
     /// heading. Nothing here writes it.</summary>

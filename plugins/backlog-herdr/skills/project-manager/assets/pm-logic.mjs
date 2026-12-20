@@ -7,6 +7,7 @@
 // decision leaves. It queues nothing. pm-call.mjs feeds them what Backlog answered; the model
 // writes the answers and the steers itself.
 
+import { planParentsOf } from "../../orchestrator/assets/herdr-host.mjs";
 import { aboutOf as orchestratorAboutOf } from "../../orchestrator/assets/orchestrator-logic.mjs";
 import { canCleanUp, sessionHost } from "../../orchestrator/assets/session-host-port.mjs";
 
@@ -187,19 +188,6 @@ const CHILD_STATE_OF_STATUS = Object.freeze({ blocked: "waiting", done: "finishe
 export function childStateOf(row) {
   if (row?.state !== "live") return "finished";
   return CHILD_STATE_OF_STATUS[String(row.status ?? "").toLowerCase()] ?? null;
-}
-
-// The plan record each terminal address is a parent for: the plan's own terminal, and every one it
-// was resumed away from, since a child keeps the parent it was started under. Between a resume and
-// the orchestrator recording the new terminal, the live terminals in the plan's worktree stand in.
-const pathKey = (cwd) => String(cwd ?? "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
-export function planParentsOf(records = [], rows = []) {
-  const parents = new Map();
-  for (const r of records.filter((x) => x?.kind === "plan")) {
-    const found = r.terminal || !r.folder ? [] : (rows ?? []).filter((row) => row?.address && row.state === "live" && pathKey(row.cwd) === pathKey(r.folder)).map((row) => row.address);
-    for (const address of [r.terminal, r.previousTerminal, ...(r.formerTerminals ?? []), ...found].filter(Boolean)) parents.set(String(address), r);
-  }
-  return parents;
 }
 
 export function planChildRecordsOf({ records = [], rows = [], labels = {}, repositories = {}, repository }) {
@@ -517,9 +505,11 @@ export function globMatches(glob, file) {
 }
 
 // Where one held gate goes before anything is judged: a gate with no queue approval — a fixer's,
-// or a run the person did not queue — is the person's; any other is judged.
+// or a run the person did not queue — is the person's, and so is every gate but Personal
+// Validation, the only one a delegated answer counts at; any other is judged.
 export function gateRouteOf(gate) {
   if (!gate?.approval) return { route: "person", why: "no queue approval: a fixer's gate, or a run the person did not queue, is the person's" };
+  if (gate.kind && gate.kind !== "personal-validation") return { route: "person", why: `the ${gate.kind} gate asks the person: a project manager decides Personal Validation alone` };
   return { route: "judge", why: null };
 }
 
@@ -688,6 +678,13 @@ export async function pullRequestOfRecord(record, { run, repositoryOf }) {
 export function gateJudgeOf({ provider = null, model = null } = {}) {
   const named = (v) => String(v ?? "").trim() || null;
   return { provider: named(provider), model: named(model) };
+}
+
+// Whether decide_gate answered with this project manager's own approval: a stand-in's, delegated to
+// it. An app from before the delegated answer said so in `by`.
+export function approvedByManager(answered) {
+  if (answered?.decision !== "approve") return false;
+  return answered.by === "project-manager" || (answered.by === "stand-in" && answered.delegated?.to === "project-manager");
 }
 
 // decide_gate's arguments for an approval: the provider and model that judged it — the settings',
