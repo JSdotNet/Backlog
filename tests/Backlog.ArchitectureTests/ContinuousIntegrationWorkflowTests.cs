@@ -210,23 +210,24 @@ public class ContinuousIntegrationWorkflowTests
         var pattern = Regex.Match(Workflow(PullRequestWorkflow), @"node_plugin_files=.*grep -c -E '([^']+)'");
         Assert.True(pattern.Success, "pull-request.yml has no node_plugin_files pattern.");
 
-        var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(WorkflowPath(PullRequestWorkflow))!, "..", ".."));
         var separator = Path.DirectorySeparatorChar;
-        var declaring = new[] { Path.Combine(root, "src", "Infrastructure", "Backlog.Infrastructure.Mcp"), Path.Combine(root, "src", "Modules") }
+        var declaring = new[] { RepositoryRoot.Directory("src", "Infrastructure", "Backlog.Infrastructure.Mcp"), RepositoryRoot.Directory("src", "Modules") }
             .SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{separator}obj{separator}", StringComparison.Ordinal)
                 && !file.Contains($"{separator}Backlog.Modules.Sync.Api{separator}", StringComparison.Ordinal)
                 && File.ReadAllText(file).Contains("[McpServerTool(", StringComparison.Ordinal))
-            .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
             .ToArray();
         Assert.NotEmpty(declaring);
 
         var read = declaring.Concat(
         [
-            "src/Modules/Sessions/Backlog.Modules.Sessions.Abstractions/DeliverySurface.cs",
-            "src/Modules/Work/Backlog.Modules.Work.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder.cs",
+            RepositoryRoot.File("src", "Modules", "Sessions", "Backlog.Modules.Sessions.Abstractions", "DeliverySurface.cs"),
+            RepositoryRoot.File("src", "Modules", "Work", "Backlog.Modules.Work.UI", "Goals", "WeeklyReview", "WeeklyReviewChecklistBuilder.cs"),
         ]);
-        var missed = read.Where(file => !Regex.IsMatch(file, pattern.Groups[1].Value)).ToArray();
+        var missed = read
+            .Select(file => Path.GetRelativePath(RepositoryRoot.Root.FullName, file).Replace('\\', '/'))
+            .Where(file => !Regex.IsMatch(file, pattern.Groups[1].Value))
+            .ToArray();
 
         Assert.True(missed.Length == 0, $"node_plugin_files in pull-request.yml does not match {string.Join(", ", missed)}.");
     }

@@ -45,9 +45,10 @@ concurrency:
 # the theme is generated from, this workflow -- by the same job-level `if`.
 #
 # The node-plugins job runs every *.test.mjs of plugins/backlog-tools and
-# plugins/backlog-desktop. Those tests also read the other plugins' skills, the MCP
-# headers helper under tools/mcp, and the C# source of the desktop app's MCP server,
-# so a pull request that changes only one of those runs the job too.
+# plugins/backlog-desktop. Those tests also read the other plugins' skills and the C#
+# source of the desktop app's MCP server, so a pull request that changes only one of
+# those runs the job too. tools/mcp is left out: the one test that reads it skips
+# off Windows.
 jobs:
   changes:
     name: Detect code changes
@@ -88,7 +89,7 @@ jobs:
           else
             echo "herdr=false" >> "$GITHUB_OUTPUT"
           fi
-          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|tools/mcp/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+\.Adapters/(.+/)?Mcp/|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Abstractions/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+\.Adapters/(.+/)?Mcp/|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Abstractions/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$node_plugin_files" -gt 0 ]; then
             echo "node_plugins=true" >> "$GITHUB_OUTPUT"
           else
