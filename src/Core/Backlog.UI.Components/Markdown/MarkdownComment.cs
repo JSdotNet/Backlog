@@ -47,6 +47,15 @@ public sealed record MarkdownComment(
 public sealed record MarkdownCommentStart(int BlockIndex, string? Quote = null);
 
 /// <summary>
+/// What a read view raises when a reader posts a reply to a remark: which remark, and
+/// what they said.
+/// </summary>
+/// <param name="CommentId">The <see cref="MarkdownComment.Id"/> of the remark answered.</param>
+/// <param name="Body">The reply as typed, trimmed and never blank: inline Markdown, line
+/// breaks kept.</param>
+public sealed record MarkdownCommentReplied(string CommentId, string Body);
+
+/// <summary>
 /// One reply under a <see cref="MarkdownComment"/>, formatted by the host the way
 /// the comment's own timestamp is.
 /// </summary>

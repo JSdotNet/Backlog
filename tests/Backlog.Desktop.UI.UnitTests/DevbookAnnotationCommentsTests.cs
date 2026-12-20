@@ -1,6 +1,7 @@
 using System.Globalization;
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Devbook.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -97,5 +98,35 @@ public sealed class DevbookAnnotationCommentsTests
         var comments = DevbookAnnotationComments.Comments([quoted, Remark("Nothing selected.")]);
 
         Assert.Equal(["cannot hold a GitHub token safely", null], comments.Select(comment => comment.Quote));
+    }
+
+    /// <summary>A reply posted from the read view is the person's: folded under the
+    /// remark by this machine's name, read back as the last reply by "You".</summary>
+    [Fact]
+    public void A_reply_posted_from_the_view_reads_back_as_the_last_reply_by_you()
+    {
+        var store = new SessionDevbookAnnotationStore();
+        var remark = store.Add("JSdotNet/Backlog", ".devbook/arc42/01-introduction.md", 2, "someone");
+        store.Edit(remark.Id, DevbookNoteReplies.Fold("Is this the word?", DevbookLocalAuthor.AgentViaMcp, "2026-12-05T09:15:00Z", "I think so."));
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 20, 9, 30, 0, TimeSpan.Zero));
+
+        var posted = DevbookAnnotationComments.PostReply(store, new MarkdownCommentReplied(remark.Id.ToString("D"), "Agreed."), clock);
+
+        Assert.NotNull(posted);
+        var reply = Assert.Single(DevbookAnnotationComments.Comments([store.Find(remark.Id)!])).Replies![^1];
+        Assert.Equal(("You", "Agreed.", "2026-12-20T09:30:00Z"), (reply.Author, reply.Body, reply.DateTime));
+        Assert.Equal(DevbookLocalAuthor.Name, DevbookNoteReplies.Split(store.Find(remark.Id)!.Body).Replies[^1].By);
+    }
+
+    [Fact]
+    public void A_reply_to_an_id_the_view_did_not_make_writes_nothing()
+    {
+        var store = new SessionDevbookAnnotationStore();
+        var changes = 0;
+        store.Changed += () => changes++;
+
+        Assert.Null(DevbookAnnotationComments.PostReply(store, new MarkdownCommentReplied("not-an-id", "Hello?")));
+        Assert.Null(DevbookAnnotationComments.PostReply(store, new MarkdownCommentReplied(Guid.NewGuid().ToString("D"), "Hello?")));
+        Assert.Equal(0, changes);
     }
 }

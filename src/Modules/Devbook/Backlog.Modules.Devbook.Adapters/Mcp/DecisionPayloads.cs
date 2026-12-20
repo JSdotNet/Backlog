@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -40,19 +39,7 @@ public sealed record DevbookDecisionPayload(string By, string At, string Fingerp
 {
     /// <summary>The store's record as the wire spells it, or null for none.</summary>
     internal static DevbookDecisionPayload? Of(DevbookSubjectDecision? decision) =>
-        decision is null ? null : new(decision.By, Utc(decision.At), decision.Fingerprint);
-
-    /// <summary>
-    /// ISO 8601 with a <c>Z</c>, and no fraction when there is none.
-    /// <para>
-    /// Spelled here rather than left to the serializer, whose
-    /// <see cref="DateTimeOffset"/> carries an offset — <c>+00:00</c> at best, and
-    /// the machine's own at worst when a stamp came off a local clock. The
-    /// contract says UTC, so the answer says it the one way nobody misreads.
-    /// </para>
-    /// </summary>
-    internal static string Utc(DateTimeOffset at) =>
-        at.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
+        decision is null ? null : new(decision.By, DevbookTimestamp.Utc(decision.At), decision.Fingerprint);
 }
 
 /// <summary>
@@ -237,7 +224,7 @@ public sealed record DevbookNotePayload(
             remark.Resolved ? Resolved : Open,
             body,
             remark.Author,
-            DevbookDecisionPayload.Utc(remark.CreatedAt),
+            DevbookTimestamp.Utc(remark.CreatedAt),
             [.. replies.Select(reply => new DevbookNoteReplyPayload(reply.By, reply.At, reply.Body))],
             remark.Quote);
     }
