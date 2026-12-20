@@ -74,6 +74,12 @@ A change that runs nothing — `.devbook/`, `.agents/`, `.claude/`, `.github/`, 
 and `node tools/devbook/build-database.mjs --check`. Every rule here and its wrappers keep the shape
 `.agents/rules/README.md` gives.
 
+A change under `src/` that adds, renames or removes a domain type or one of its members, or moves a
+project, can leave the generated C4 levels stale, which the `c4` job of
+`.github/workflows/devbook-metadata.yml` reports as drift on the pull request. Run that job's
+commands before pushing; on drift, regenerate with `.agents/skills/c4-components.md` or
+`c4-code.md` and commit the result with the change.
+
 ## Context loading by flow and agent
 
 Every edit to a devbook folder routes through `delivery:flow-spec`; say so when it answers.
