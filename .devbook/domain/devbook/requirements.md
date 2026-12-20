@@ -1109,7 +1109,7 @@ related: [.devbook/domain/devbook/features.md#the-quality-tab]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.The_menu_lists_Architecture_first_then_each_context_with_its_blocking_count, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.The_Quality_tab_follows_the_folders_when_Architecture_is_visible, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.Architecture_comes_first_then_the_contexts_in_the_order_given, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.A_claim_blocks_the_next_level_when_a_flag_blocks_from_it_or_below, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.The_next_level_is_one_above_the_testing_level_and_never_above_guarded]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.The_menu_lists_Architecture_first_then_each_context_with_its_blocking_count, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.The_Quality_tab_follows_the_folders_when_Domain_is_visible, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.The_Quality_tab_is_absent_when_Domain_is_turned_off, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.Architecture_comes_first_then_the_contexts_in_the_order_given, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.A_claim_blocks_the_next_level_when_a_flag_blocks_from_it_or_below, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.The_next_level_is_one_above_the_testing_level_and_never_above_guarded]
 ```
 
 The system SHALL list on a repository's Quality tab Architecture first, then each bounded context, each with how many of its claims carry a flag that blocks the repository's next testing level.
@@ -1120,6 +1120,12 @@ The system SHALL list on a repository's Quality tab Architecture first, then eac
 - **When** the reader opens the Quality tab
 - **Then** it lists Architecture first and `orders` second
 - **And** `orders` counts 2
+
+#### Scenario: A repository with Domain turned off
+
+- **Given** a repository whose Domain devbook folder is turned off and whose Architecture folder is on
+- **When** the reader opens its Devbook
+- **Then** no Quality tab is shown
 
 ### Requirement: A boundary opens on its summary
 
