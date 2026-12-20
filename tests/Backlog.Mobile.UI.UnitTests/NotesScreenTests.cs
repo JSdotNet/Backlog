@@ -308,7 +308,7 @@ public sealed class NotesScreenTests
     }
 
     [Fact]
-    public void A_picked_file_is_saved_with_the_note_at_once_and_a_refused_one_stays_off_it_saying_why()
+    public async Task A_picked_file_is_saved_with_the_note_at_once_and_a_refused_one_stays_off_it_saying_why()
     {
         var clock = new FakeTimeProvider(Now);
         var tasks = new ScriptedTaskService();
@@ -316,7 +316,7 @@ public sealed class NotesScreenTests
         var app = OpenEditor(host, "notes/new?kind=note");
 
         host.Picker.Next = AttachmentPick.Of([host.Picker.Text("handout.pdf", "application/pdf", "%PDF-1.4 handout")]);
-        app.Find("[data-testid='note-choose-files']").Click();
+        await app.ClickAsync("[data-testid='note-choose-files']");
 
         // No typing delay for a pick: the note exists at once, naming the file.
         app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='note-attachments'] [data-testid='attachment-tile']")));
@@ -326,7 +326,7 @@ public sealed class NotesScreenTests
         Assert.Empty(app.FindAll("[data-testid='note-attachments'] [data-testid='attachment-tile-remove']"));
 
         host.Picker.Next = AttachmentPick.Of([host.Picker.Text("setup.exe", "application/x-msdownload", "MZ")]);
-        app.Find("[data-testid='note-choose-files']").Click();
+        await app.ClickAsync("[data-testid='note-choose-files']");
 
         app.WaitForAssertion(() => Assert.Contains(
             ".exe",
@@ -335,7 +335,7 @@ public sealed class NotesScreenTests
         Assert.NotNull(app.Find("[data-testid='note-refused-notice']"));
         Assert.Single(Assert.Single(host.Service<NoteViewProjection>().Notes()).Attachments);
 
-        app.Find("[data-testid='note-pending-attachments'] [data-testid='attachment-tile-remove']").Click();
+        await app.ClickAsync("[data-testid='note-pending-attachments'] [data-testid='attachment-tile-remove']");
         app.WaitForAssertion(() => Assert.Empty(app.FindAll("[data-testid='note-refused-notice']")));
     }
 

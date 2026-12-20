@@ -24,18 +24,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <!-- AddAzureApplicationInsights: the sync tier's component in the published model, and
          the exception alert that watches it (org ADR 0002). Publish mode only. -->
-    <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.CosmosDB" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.DevTunnels" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.CosmosDB" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.DevTunnels" Version="17.0.2" />
     <!-- AddDotnetProject: registers a project resource by path (Aspire 17, org ADR 0002). -->
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <!-- DistributedApplicationTestingBuilder: a closed-box test starts the AppHost's app model
          with it (https://aspire.dev/testing/overview/); it moves with Aspire.Hosting.AppHost. -->
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
     <!--
       The sync service's Azure sign-in: its managed identity, deployed, reads
       the signing key and the named secrets from Key Vault (local ADR 0093 §16).
@@ -51,8 +51,8 @@
       from another release binds against a different Aspire.Hosting than the
       AppHost resolves.
     -->
-    <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.1-preview.1.26602.2" />
-    <PackageVersion Include="Aspire.Hosting.Maui" Version="17.0.1-preview.1.26602.2" />
+    <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.2-preview.1.26615.6" />
+    <PackageVersion Include="Aspire.Hosting.Maui" Version="17.0.2-preview.1.26615.6" />
 
     <!--
       The client-side half of the Cosmos wiring: it reads the connection string
@@ -60,7 +60,7 @@
       Backlog.Infrastructure.Cosmos resolves. It moves with the hosting packages
       above for the same reason they move with each other.
     -->
-    <PackageVersion Include="Aspire.Microsoft.Azure.Cosmos" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Microsoft.Azure.Cosmos" Version="17.0.2" />
 
     <!--
       The client-side half of the attachment store (local ADR 0087 §9): it reads the
@@ -68,7 +68,7 @@
       the BlobContainerClient that Backlog.Modules.Sync.Api.Adapters/BlobStorage resolves.
       Moves with the hosting packages above, like the Cosmos one.
     -->
-    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.2" />
 
     <!--
       The client-side half of the realtime nudge (local ADR 0039 §4): it registers the
@@ -76,7 +76,7 @@
       URLs and publishes "pull now" through, with the managed identity as its
       credential. Moves with the hosting packages above, like the Cosmos one.
     -->
-    <PackageVersion Include="Aspire.Azure.Messaging.WebPubSub" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Messaging.WebPubSub" Version="17.0.2" />
 
     <!--
       The Android push (local ADR 0039 §4): the Notification Hubs data-plane client that
@@ -146,7 +146,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
 
     <!--
       Pinned to the version Aspire.Microsoft.Azure.Cosmos above already resolves
@@ -164,7 +164,7 @@
       CSharpSyntaxTree.ParseText and never creates a compilation, so nothing
       here has to match the SDK's own compiler version.
     -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
     <!--
       The container itself, for a test that composes a module the way a host
@@ -235,13 +235,13 @@
       only by Backlog.Desktop and the web harness so the framework reference it pulls
       in never reaches the net11.0-android head.
     -->
-    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
-    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0" />
     <!-- And the dependency-injection half between the two: AddMcpServer,
          WithTools and the request filters. Its nuspec declares no framework
          reference of any kind, which is what lets the registration both hosts
          share sit in a library instead of being written twice. -->
-    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.5.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
