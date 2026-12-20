@@ -1,6 +1,7 @@
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace Backlog.Infrastructure.Cosmos.Extensions;
@@ -101,6 +102,7 @@ public static class CosmosClientRegistration
 
         // One gate for the account, shared by every store: they reach one
         // client, so one probe answers for all of them.
+        builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<CosmosAccountGate>();
 
         return true;
