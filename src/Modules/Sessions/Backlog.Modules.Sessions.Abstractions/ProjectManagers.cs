@@ -14,6 +14,10 @@ public interface IProjectManagerPresence
     /// ever checked in for it, or the one that did reads Stalled or Not running, or was told to
     /// stop.</summary>
     Task<TimeSpan?> TickForAsync(string? repository, CancellationToken cancellationToken = default);
+
+    /// <summary>The session id the project manager checked in for <paramref name="repository"/>
+    /// checks in with, or null when <see cref="TickForAsync"/> answers none.</summary>
+    Task<string?> SessionForAsync(string? repository, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -30,7 +34,16 @@ public sealed class LoopRegisterProjectManagerPresence(ILoopRegister register, T
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
     /// <inheritdoc />
-    public async Task<TimeSpan?> TickForAsync(string? repository, CancellationToken cancellationToken = default)
+    public async Task<TimeSpan?> TickForAsync(string? repository, CancellationToken cancellationToken = default) =>
+        await PresentAsync(repository, cancellationToken).ConfigureAwait(false) is { } present
+            ? TimeSpan.FromMinutes(present.CheckIn.HeartbeatMinutes)
+            : null;
+
+    /// <inheritdoc />
+    public async Task<string?> SessionForAsync(string? repository, CancellationToken cancellationToken = default) =>
+        (await PresentAsync(repository, cancellationToken).ConfigureAwait(false))?.SessionId;
+
+    private async Task<LoopSession?> PresentAsync(string? repository, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(repository)) return null;
 
@@ -45,7 +58,7 @@ public sealed class LoopRegisterProjectManagerPresence(ILoopRegister register, T
             return null;
         }
 
-        return ProjectManagers.TickFor(loops, repository, _clock.GetUtcNow());
+        return ProjectManagers.PresentFor(loops, repository, _clock.GetUtcNow());
     }
 }
 
@@ -58,21 +71,23 @@ public static class ProjectManagers
     /// check-in names the repository, without regard to case, reading Listening or Holding and
     /// not told to stop. Of several, the most recent check-in's.
     /// </summary>
-    public static TimeSpan? TickFor(IEnumerable<LoopSession> loops, string repository, DateTimeOffset now)
+    public static TimeSpan? TickFor(IEnumerable<LoopSession> loops, string repository, DateTimeOffset now) =>
+        PresentFor(loops, repository, now) is { } present ? TimeSpan.FromMinutes(present.CheckIn.HeartbeatMinutes) : null;
+
+    /// <summary>The loop session <see cref="TickFor"/> reads the tick of, or null.</summary>
+    public static LoopSession? PresentFor(IEnumerable<LoopSession> loops, string repository, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(loops);
 
         var named = repository.Trim();
 
-        var present = loops
+        return loops
             .Where(loop => loop.CheckIn.Kind == LoopKind.ProjectManager
                 && string.Equals(loop.CheckIn.Repository?.Trim(), named, StringComparison.OrdinalIgnoreCase)
                 && loop.Command != LoopCommand.Stop
                 && LoopSessions.StateAt(loop.CheckIn, LoopProcess.Unknown, now) is LoopState.Listening or LoopState.Holding)
             .OrderByDescending(loop => loop.CheckIn.At)
             .FirstOrDefault();
-
-        return present is null ? null : TimeSpan.FromMinutes(present.CheckIn.HeartbeatMinutes);
     }
 
     /// <summary>

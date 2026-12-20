@@ -92,7 +92,8 @@ to fit and ends with a line saying so. Approve + follow-up is offered only when 
 run file names its entry, by id or by plan and item.
 
 Sessions closes an unanswered question when the gate moves on at the desktop, with
-the reason "Validation decided at the desktop". A decision the desktop recorded
+the reason "Validation decided at the desktop". Where the project manager or the
+stand-in decided the gate, the reason names that one instead. A decision the desktop recorded
 after the question went out wins over a late answer. A late Approve + follow-up
 that loses this way files no entry.
 
