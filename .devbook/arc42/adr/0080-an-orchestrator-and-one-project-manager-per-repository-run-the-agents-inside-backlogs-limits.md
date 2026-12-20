@@ -1,7 +1,7 @@
 # ADR 0080: An orchestrator and one project manager per repository run the agents, inside Backlog's limits
 
 ```meta
-date: 2026-12-17
+date: 2026-12-20
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts"]
 ```
 
@@ -22,42 +22,46 @@ by remaining limits.
 ```meta
 ```
 
-Proposed, 2026-12-04, by the flow-spec run `run-mx8gnku7-6vsh0f` that drafts it, the
-`adr-orchestration` item of the `herdr-ide` plan, run unattended. Partly built: §4–§6 are in the
-app ([Agent Limits](../../domain/sessions/domain.md#agent-limits)) — the budget, cap and kill
-switch on Settings, *Agent limits*, the failure pause and its Resume, the hold on every claim and
-on the wait, the limits and `stop` in a dispatcher's check-in, and the budget meter, Stop all
-agents and the paused repositories in the `backlog-topbar` and `backlog-queue` herdr mods. §1 is
-in the `backlog-herdr` plugin's `orchestrator` skill: it starts no request and no fixer the kill
-switch, the day's budget, an entry's cap or a repository's pause holds, delivers and routes
-nothing while the kill switch is on, reports each session it dispatched against its request and
-records it with the repository, answers the questions a project manager passes up through its
-inbox from Backlog's own figures or sends them on to the person, and ends each tick with a short
-report in its own tab. §2–§3's project manager is the plugin's `project-manager` skill, which
-heads its repository's group in the `backlog-projects` herdr mod: it queues, answers its own
-sessions' questions, passes questions up through the orchestrator's inbox, and holds to the kill
-switch and the pauses. Not yet built: §2's grant of its own, bound to one repository — the
-project manager calls under the app's Manager grant, which the app admits to `list_needs_you`,
-`list_sessions`, `start_session`, and `answer_question` for a session's own question — and §3's
-first route — a session's question still reaches the person by presence as it reaches the
-project manager. §7 is in the `backlog-herdr` plugin: the accounts and who runs under which in
-the Agents tab, the Account chip of the New session view, and the launcher's `--config-dir` and
-`--default-account`.
+Proposed, 2026-12-04, by the flow-spec run `run-mx8gnku7-6vsh0f`, the `adr-orchestration` item of
+the `herdr-ide` plan. Amended 2026-12-15, proposed, by the flow-spec run `run-mxote9tz-xlg38h`, the
+`amend-adrs` item of the `orchestrator-pm-roles` plan, and since then as [History](#history) lists.
+Both runs were unattended, so the record stays *proposed* until a person accepts it.
 
-Amended 2026-12-15, proposed, by the flow-spec run `run-mxote9tz-xlg38h`, the `amend-adrs` item
-of the `orchestrator-pm-roles` plan, run unattended ([History](#history)): the project manager
-plans and queues nothing; it checks in, watches, steers, follows up, reviews pull requests, closes
-merged entries, keeps a digest and approves a step's gate inside work the person queued (§2–§3);
-the orchestrator gains a `plans` limit and its housekeeping (§1, §4). Amended again the same day:
-releasing a finished session's resources moved from the orchestrator to the project manager (§1,
-§2), built since, as the next paragraph says. Otherwise none of the amendment is built: the `project-manager` skill described above still queues and leaves every gate to the
-person, and the orchestrator has no `plans` limit, resume, cleanup or red-branch hold.
+Every section is built and merged to `main`. The skills named below are in the `backlog-herdr`
+plugin.
 
-Partly built 2026-12-17, by the fixes from plan `orchestrator-pm-roles`'s final check
-([History](#history)). §1's room left is worked out in the orchestrator's code, and the
-orchestrator's Clean up step is gone. §2 item 9's release is the `project-manager` skill's
-Release step. §3's checks that Backlog can know itself are held back in the app, on a project
-manager's `decide_gate`. §5's usage-limit exemption is in the app.
+| Section | What is built | Where |
+| --- | --- | --- |
+| §1 | The `plans` limit, red default branch first, resume after a usage limit, idle flag, budget warning | `orchestrator` skill (#2538) |
+| §1 | Claims the worktree, tab and `backlog.worktree` label at a session's start | `orchestrator` skill (#2540) |
+| §1 | Works out the room left in code, and counts a resumed plan's children | `orchestrator` skill (#2667, #2714) |
+| §1 | Routes the questions a project manager passes up, and reports each tick | `orchestrator` skill |
+| §2 | A grant bound to one repository, and the `project-manager` loop kind | App, `mcpServer.grants.projectManagers` (#2539, #2564) |
+| §2 | Steers, follows up blocked sessions, moves merged entries to Done | `project-manager` skill (#2549) |
+| §2 | Reviews pull requests with a verdict and a merge order | `project-manager` skill (#2558) |
+| §2 | Watches a plan's child sessions, a resumed plan's older ones included | `project-manager` skill (#2562, #2708, #2714) |
+| §2 | Releases finished work, except a worktree any Claude still runs in | `project-manager` skill (#2667, #2714) |
+| §2 | The digest of every kind of record, earlier days included | App, the project manager's card (#2550, #2564, #2708) |
+| §3 | Holds questions and gates for one tick; refuses late answers and decisions | App (#2550, #2561, #2708) |
+| §3 | Records a delegated approval, tied to the request the run started from | App (#2550, #2561) |
+| §3 | Judges a gate in a fresh context | `project-manager` skill (#2558) |
+| §3 | Refuses an approval that fails a check Backlog can know itself | App, `decide_gate` (#2667) |
+| §3 | A plan's entries wait at their gates while a project manager is checked in | `execute-plan` skill (#2560) |
+| §4–§6 | Budget, cap, failure pause and kill switch, held on every claim and the wait | App, [Agent Limits](../../domain/sessions/domain.md#agent-limits) |
+| §4–§6 | Budget meter, Stop all agents, paused repositories | `backlog-topbar` and `backlog-queue` herdr mods |
+| §5 | A session stopped on a usage limit counts neither way | App (#2667) |
+| §7 | The accounts, the Account chip, the launcher's two arguments | `backlog-herdr` plugin |
+
+Three things are not built or not proved. Each is an open entry of the `orchestrator-pm-roles` plan:
+
+- **Gate approval is unused in this repository.** No run here reaches a gate Backlog holds, because
+  the repository binds no `delivery.sequencer` and commits no `.devbook/factory.json`
+  (`bind-backlog-sequencer`).
+- **A delegated approval does not count below Factory.** The delivery engine accepts it only at an
+  effective Factory or above, and below that the run parks. An entry in the `JSdotNet/devbook`
+  repository lets it count at Assisted (`engine-delegated-approval`).
+- **Nothing has run live from end to end.** Unit, component and script tests are the only proof
+  (`live-orchestration-check`).
 
 A **local** decision. Every bare ADR number below means the local one. It amends ADR 0038 §4 and
 ADR 0041 §1, as [Amends](#amends) names them; the rest of both records stands. Autonomy levels per
@@ -213,10 +217,9 @@ person queues, by a click, and it starts no session. Each tick it:
 
 No spot-check samples its answers or approvals: the digest is their record.
 
-It holds a grant of its own (ADR 0058 §3), bound to its repository: the read tools,
-`list_needs_you`, `list_sessions`, `answer_question`, `decide_gate` and `transition`, for its
-repository's entries, sessions and gates and nothing of another repository's. It holds no
-`start_session`. Releasing needs no grant: it runs on this machine through `git worktree remove`,
+It holds a grant of its own, bound to its repository (ADR 0058 §3), that reaches the tools
+[ADR 0058 §4](0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#4-scopes-decide-who-may-call-a-tool-that-is-switched-on)
+lists, and nothing of another repository's. It holds no `start_session`. Releasing needs no grant: it runs on this machine through `git worktree remove`,
 herdr's tab close and the Docker CLI, for its own repository's worktrees alone.
 
 ### 3. A question or a gate goes to the project manager first
@@ -468,6 +471,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | Status brought level with what landed: every section is built, by section and pull request, and what is not built or not proved is named. §2 points at ADR 0058 §4 for the tools a project manager's grant reaches, where it kept a shorter list. No decision changes. | The code entries of plan `orchestrator-pm-roles` left this record to one closing pass, item `close-devbook-status`. |
 | 2026-12-17 | Partly built, and §1, §2 item 9, §3 and §5 now say how. §1: Docker labels go on containers only; the room left is worked out in the orchestrator's code, less the working fixers and the plans' child sessions, and a mend starts at most two fixers a tick; the orchestrator's Clean up step is gone. §2 item 9 is the `project-manager` skill's Release step: containers go with their anonymous volumes (`docker rm -v`), the worktree's Aspire network goes by name once unused, an unlabelled container in the worktree is warned about and never removed, nothing is released while the kill switch is on or the limits are unread, and a resumed session is never touched before its new terminal is recorded. §3: Backlog refuses a project manager's `approve` with `checks_not_green` at Personal Validation, and with `protected_path`, `decision_record`, `limit_reached` or `unread_fact` at any gate; `checks_pending` is retried on the next tick within the hold; `decide_gate` records the judge's provider and model. §5: a session stopped on a usage limit counts neither way. | Plan `orchestrator-pm-roles`'s final check found release still with the orchestrator, §3's checks left to the project manager alone, and usage-limit stops pausing repositories. |
 | 2026-12-16 | §1 and §2 amended: the orchestrator claims a session's worktree, tab and Docker label at its start and releases nothing; the repository's project manager releases a finished session's worktree and its disk, tab, labelled Docker containers, volumes and networks and devcontainer, skipping a worktree with uncommitted changes, never with `docker system prune` and never another repository's. With no project manager checked in, nothing of that repository is released. The orchestrator releasing them is rejected. Not yet built. | The plan's final check (`orchestrator-pm-roles`): the person wants the owner of the work, which closes merged entries, to release what it used; the orchestrator's Clean up step released it across every repository. |
 | 2026-12-15 | §3 closed in the app: a project manager's `decide_gate` once the gate's hold has ended — or when none was set — is refused with `sequencer.hold_ended`, and its `answer_question` on a question Backlog no longer holds for it, due or published to the person, with `relay.hold_ended`; each refusal says to pass it on, and the `project-manager` skill routes a question no longer held to the person. The queue approval is tied to the request the run was started from: the request whose started session is one of the run's sessions, or a plan request whose session the session inventory reads as not finished, queued no later than the run started. The entry-id match is gone. | Plan `orchestrator-pm-roles`, item `pm-first-routing-findings`: two review findings pull request #2550 left open — the first answer wins, so a late project manager raced the person; and an old request approved a later run of the same entry. |

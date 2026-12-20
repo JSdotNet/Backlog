@@ -917,11 +917,14 @@ Press the queue icon on a prompt entry, or on a plan, to have a coding session s
 that repository's clone folder and run it, instead of copying and pasting it into a
 session by hand. A plan is queued only as a whole.
 
-The press creates a [Session Request](domain.md#session-request). A dispatcher, first
-the Manager session in Claude Desktop, picks it up and starts the session on a fixed
-brief that carries no entry text; the session then links itself to the entry. The
-**session queue** beside the Tasks list shows every open request in an order the person
-sets, and can be paused ([requirements](requirements.md#start-a-session-from-an-entry)).
+When an entry waits on unfinished or missing entries, its icon names them and the press
+[asks first](requirements.md#requirement-an-entry-waiting-on-open-entries-asks-before-it-queues).
+The bulk **Queue each** does not.
+
+The press creates a [Session Request](domain.md#session-request). A dispatcher picks it
+up and starts the session on a fixed brief without entry text; the session then links
+itself to the entry. The **session queue** beside the Tasks list shows every open request
+in the person's order, and can be paused ([requirements](requirements.md#start-a-session-from-an-entry)).
 
 ## Answer a session's question from elsewhere
 
