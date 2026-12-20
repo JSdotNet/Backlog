@@ -77,9 +77,10 @@ public static class BacklogMcpServerRegistration
         // stateless transport's per-call scopes.
         services.TryAddSingleton(provider => new McpChangeSets(provider.GetService<TimeProvider>()));
 
-        // Which repository a call reaches, for a project manager's grant bound to one (local ADR
-        // 0080 §2) and for list_needs_you narrowed to one. Each part the host did not compose reads
-        // as unknown, which a bound grant is refused on.
+        // Which repository a call reaches, for a project manager's grant bound to one
+        // (local ADR 0080 §2), and, registered as IQuestionRepositoryReader below, the repository
+        // list_needs_you names on each question it lists. Each part the host did not compose
+        // reads as unknown, which a bound grant is refused on.
         services.TryAddScoped(provider => new McpRepositoryReach(
             provider.GetService<ITaskItems>(),
             provider.GetService<IAgentSessionSource>(),
