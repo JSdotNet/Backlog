@@ -52,7 +52,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     {
         var tools = Tools(out _, out var directory);
 
-        var answer = tools.ListKnowledgeContextsFor(scope);
+        var answer = tools.ListContextsFor(scope);
 
         Assert.Equal("#brain", answer.Repository);
         Assert.Equal(BrainScope.Value, answer.RepositoryAlias);
@@ -71,7 +71,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     {
         var tools = Tools(out _, out _, brainFolder: null);
 
-        var context = Assert.Single(tools.ListKnowledgeContextsFor("#brain").Contexts);
+        var context = Assert.Single(tools.ListContextsFor("#brain").Contexts);
 
         Assert.False(context.Available);
         Assert.Equal(BrainFolderSource.NoBrainFolder, context.Message);
@@ -82,7 +82,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     {
         var tools = Tools(out _, out _, brainFolder: Path.Combine(_root.Path, "gone"));
 
-        var context = Assert.Single(tools.ListKnowledgeContextsFor("#brain").Contexts);
+        var context = Assert.Single(tools.ListContextsFor("#brain").Contexts);
 
         Assert.False(context.Available);
         Assert.Contains("not found", context.Message, StringComparison.OrdinalIgnoreCase);
@@ -96,12 +96,12 @@ public sealed class BrainScopeToolsTests : IDisposable
             new FakeDevbookAnnotationStore(),
             new FakeRepositoryDirectory([Backlog]));
 
-        var context = Assert.Single(tools.ListKnowledgeContextsFor("#brain").Contexts);
+        var context = Assert.Single(tools.ListContextsFor("#brain").Contexts);
         Assert.Equal(BrainConventions.FolderKey, context.Key);
         Assert.False(context.Available);
         Assert.False(string.IsNullOrWhiteSpace(context.Message));
 
-        var read = await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        var read = await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "#brain", NotePath, review: false, TestContext.Current.CancellationToken));
         Assert.Contains("brain.unavailable", read.Message, StringComparison.Ordinal);
 
@@ -115,7 +115,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     {
         var tools = Tools(out _, out _);
 
-        var answer = await tools.ReadKnowledgeChapterAsync(
+        var answer = await tools.ReadChapterAsync(
             "#brain", NotePath, review: false, TestContext.Current.CancellationToken);
 
         Assert.Equal("#brain", answer.Repository);
@@ -132,7 +132,7 @@ public sealed class BrainScopeToolsTests : IDisposable
         var onRepository = Notes.Note(Backlog.Alias, NotePath, blockIndex: 1, body: "A repository's remark.");
         var tools = Tools(out _, out _, notes: [onBrain, onRepository]);
 
-        var answer = await tools.ReadKnowledgeChapterAsync(
+        var answer = await tools.ReadChapterAsync(
             "#brain", NotePath, review: true, TestContext.Current.CancellationToken);
 
         var notes = answer.Blocks.SelectMany(block => block.Notes).Concat(answer.OrphanedNotes).ToList();
@@ -153,7 +153,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     {
         var tools = Tools(out _, out _);
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "#brain", path, review: false, TestContext.Current.CancellationToken));
 
         Assert.Contains(code, failure.Message, StringComparison.Ordinal);
@@ -168,13 +168,13 @@ public sealed class BrainScopeToolsTests : IDisposable
         var tools = Tools(out _, out _);
         var outside = Path.Combine(_root.Path, "outside.md");
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "#brain", outside, review: false, TestContext.Current.CancellationToken));
 
         Assert.DoesNotContain("Not the Brain", failure.Message, StringComparison.Ordinal);
         Assert.Contains("chapter.not_a_chapter", failure.Message, StringComparison.Ordinal);
 
-        var unc = await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        var unc = await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "#brain", "//server/share/x.md", review: false, TestContext.Current.CancellationToken));
 
         Assert.Contains("chapter.not_found", unc.Message, StringComparison.Ordinal);
@@ -200,7 +200,7 @@ public sealed class BrainScopeToolsTests : IDisposable
 
         var tools = Tools(out _, out _);
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "#brain", "linked/secret.md", review: false, TestContext.Current.CancellationToken));
 
         Assert.Contains("chapter.not_a_chapter", failure.Message, StringComparison.Ordinal);
@@ -277,7 +277,7 @@ public sealed class BrainScopeToolsTests : IDisposable
         Assert.Contains("Batch the uploads.", text, StringComparison.Ordinal);
 
         // What capture answers is a path the read tool takes as it is.
-        var read = await tools.ReadKnowledgeChapterAsync(
+        var read = await tools.ReadChapterAsync(
             "#brain", captured.Path, review: false, TestContext.Current.CancellationToken);
         Assert.Contains("Batch the uploads.", read.Markdown, StringComparison.Ordinal);
     }
@@ -324,10 +324,10 @@ public sealed class BrainScopeToolsTests : IDisposable
     /// <summary>The Brain is never what an empty argument means, on any of the
     /// four tools: a session that forgot its repository is told so.</summary>
     [Theory]
-    [InlineData(DevbookTools.ListKnowledgeContexts, "")]
-    [InlineData(DevbookTools.ListKnowledgeContexts, "  ")]
-    [InlineData(DevbookTools.ReadKnowledgeChapter, "")]
-    [InlineData(DevbookTools.ReadKnowledgeChapter, "  ")]
+    [InlineData(DevbookTools.ListContexts, "")]
+    [InlineData(DevbookTools.ListContexts, "  ")]
+    [InlineData(DevbookTools.ReadChapter, "")]
+    [InlineData(DevbookTools.ReadChapter, "  ")]
     [InlineData(DevbookTools.ListAnnotations, "")]
     [InlineData(DevbookTools.ListAnnotations, "  ")]
     [InlineData(DevbookTools.ResolveAnnotation, "")]
@@ -339,8 +339,8 @@ public sealed class BrainScopeToolsTests : IDisposable
 
         Func<Task> call = tool switch
         {
-            DevbookTools.ListKnowledgeContexts => () => Task.FromResult(tools.ListKnowledgeContextsFor(repository)),
-            DevbookTools.ReadKnowledgeChapter => () => tools.ReadKnowledgeChapterAsync(
+            DevbookTools.ListContexts => () => Task.FromResult(tools.ListContextsFor(repository)),
+            DevbookTools.ReadChapter => () => tools.ReadChapterAsync(
                 repository, NotePath, review: false, TestContext.Current.CancellationToken),
             DevbookTools.ListAnnotations => () => Task.FromResult(tools.ListAnnotationsOn(repository, NotePath)),
             DevbookTools.ResolveAnnotation => () => Task.FromResult(tools.ResolveAnnotationFor(repository, note.Id)),
