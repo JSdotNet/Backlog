@@ -52,7 +52,10 @@ up from its `.devbook/` markers, so the project-scope `enabledPlugins` list does
 That list holds only the agent skills org ADR 0013 installs for every session: the Aspire skills
 `aspire agent init --skills aspire` wrote (CLI first, its MCP not configured by it) and the
 `dotnet/skills` plugins. `.github/copilot/settings.json` carries the same list for Copilot.
-`.devbook/config.json` holds the bindings, phase maps, and policy the flows read.
+`.devbook/config.json` holds the bindings, phase maps, and policy the flows read, and
+`.devbook/factory.json` the lanes a run walks: steered by Backlog through
+`backlog-herdr:sequencer` while the repository's project manager is checked in, else locally with
+every gate asked in the session (local ADR 0081 §8).
 
 This repository ships three plugins of its own, installed on demand rather than auto-enabled, from
 the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
@@ -110,7 +113,9 @@ its own worktree whose whole prompt is the same fixed brief, a plan brief mapped
 `/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2), and changes no
 repository file and queues nothing: it answers its own sessions' waiting questions through Backlog,
 approves a step's gate Backlog holds for it only inside work the person queued and when every check
-passes, judged in a fresh context, and passes every other gate to the person (local ADR 0080 §3),
+passes, judged in a fresh context, after which that pull request leaves draft and
+`.github/workflows/auto-merge.yml` may merge it without the person, and passes every other gate to
+the person (local ADR 0080 §3),
 steers a stuck session of its repository with a message that never answers a gate or changes its
 brief, follows up a blocked run with a proposal to the person, reviews its repository's open pull
 requests read only, with a verdict note on the entry and a proposed merge order, moves merged
@@ -153,8 +158,9 @@ MCP servers, `mcp__plugin_delivery-surface-backlog_delivery-surface-backlog__*` 
 only when a surface answers unavailable; do not substitute chat-only tracking
 when the tools are present but erroring.
 
-Never skip Personal Validation, and never create a pull request or mark a flow complete
-without explicit user approval.
+Never skip Personal Validation, and never mark a pull request ready or a flow complete without
+explicit user approval, or a project manager's delegated approval of work the person queued (local
+ADR 0080 §3). The draft the review handoff opens needs neither.
 
 ## Runtime configuration
 

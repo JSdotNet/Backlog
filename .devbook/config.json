@@ -4,6 +4,9 @@
     "delivery.tracker": {
       "provider": "mcp",
       "server": "backlog"
+    },
+    "delivery.sequencer": {
+      "provider": "backlog-herdr:sequencer"
     }
   },
   "phases": {
