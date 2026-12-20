@@ -6,8 +6,10 @@ namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// Which repository a call reaches (an entry's, a session's, a run's or a plan's), for
-/// <see cref="McpProjectManagerAccess"/> and <c>list_needs_you</c> (local ADR 0080 §2). Fails
-/// closed: an unknown answers null or empty. Each parameter is null where the host composed none.
+/// <see cref="McpProjectManagerAccess"/> (local ADR 0080 §2), and this host's
+/// <see cref="IQuestionRepositoryReader"/>: the repository <c>list_needs_you</c> names on each
+/// question it lists, a held one placed by its session. Fails closed: an unknown answers null or
+/// empty. Each parameter is null where the host composed none.
 /// </summary>
 /// <param name="entries">The backlog's entries; null where the host composed none.</param>
 /// <param name="sessions">The session list; null where the host composed none.</param>

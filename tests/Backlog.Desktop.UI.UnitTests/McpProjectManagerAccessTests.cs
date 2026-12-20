@@ -291,6 +291,30 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         Assert.Null(await reach.RepositoryOfAsync(GateQuestion, Ct));
     }
 
+    /// <summary>What <c>list_needs_you</c> asks of the host goes through
+    /// <see cref="IQuestionRepositoryReader"/>, never the class.</summary>
+    [Fact]
+    public async Task Through_the_port_a_question_is_its_sessions_repositorys_and_a_gate_is_no_repositorys()
+    {
+        IQuestionRepositoryReader reader = Reach();
+
+        Assert.Equal(Mine, await reader.RepositoryOfAsync(MyQuestion, Ct));
+        Assert.Equal(Theirs, await reader.RepositoryOfAsync(TheirQuestion, Ct));
+        Assert.Null(await reader.RepositoryOfAsync(GateQuestion, Ct));
+    }
+
+    /// <summary>The port's own answer for a session is null: the class has to replace it for a
+    /// held question to be placed.</summary>
+    [Fact]
+    public async Task Through_the_port_a_session_is_placed_in_its_repository_not_left_unnamed()
+    {
+        IQuestionRepositoryReader reader = Reach();
+
+        Assert.Equal(Mine, await reader.RepositoryOfSessionAsync(MySession, Ct));
+        Assert.Equal(Theirs, await reader.RepositoryOfSessionAsync(TheirSession, Ct));
+        Assert.Null(await reader.RepositoryOfSessionAsync("33333333-3333-4333-8333-333333333333", Ct));
+    }
+
     /// <summary>The app makes one grant bound to each registered repository, records it under
     /// <c>mcpServer.grants.projectManagers</c>, adds one for a repository registered later, and
     /// never makes a revoked one again.</summary>
