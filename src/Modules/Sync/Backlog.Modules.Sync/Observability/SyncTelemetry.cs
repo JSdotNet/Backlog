@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Observability;
 /// <see cref="Meter"/>, named for the module rather than the host. Static because an
 /// <see cref="ActivitySource"/> is inert until a host names <see cref="Name"/> in its providers.
 /// Its attribute prefix and the owner and device ids kept off metric tags:
-/// .devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md#how-backlog-applies-it
+/// .devbook/arc42/adr/guidelines/0004-observability-and-resilience.md#how-backlog-applies-it
 /// </summary>
 public static class SyncTelemetry
 {
@@ -80,7 +80,7 @@ public static class SyncTelemetry
         description: "Remote connector access tokens issued, tagged by grant type.");
 
     /// <summary>Remote connector requests refused, by the OAuth error answered (inherited ADR
-    /// 0013: every authorization failure leaves a trace, never a token).</summary>
+    /// 0008: every authorization failure leaves a trace, never a token).</summary>
     public static readonly Counter<long> ConnectorRefused = Meter.CreateCounter<long>(
         "backlog.sync.connector.refused",
         unit: "{request}",

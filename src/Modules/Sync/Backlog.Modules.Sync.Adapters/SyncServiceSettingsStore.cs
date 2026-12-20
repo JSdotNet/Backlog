@@ -21,7 +21,7 @@ public sealed class SyncServiceSettings
 /// <remarks>
 /// The value goes straight into <see cref="HttpClient.BaseAddress"/>, where a bad one
 /// fails every request with an exception that names nothing the person typed.
-/// Decision: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md#deviations-and-gaps
+/// Decision: .devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md#deviations-and-gaps
 /// </remarks>
 public sealed class SyncServiceSettingsStore
 {

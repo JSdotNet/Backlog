@@ -105,7 +105,7 @@ public sealed class SpecManagerRegistrationTests
         Assert.True(handler.RequestCount > 1, $"Expected a retry, saw {handler.RequestCount} request(s).");
     }
 
-    /// <summary>ADR 0018: the SpecManager section of a head's configuration points the app at
+    /// <summary>Inherited ADR 0002: the SpecManager section of a head's configuration points the app at
     /// another installation — a harness at a local spec-manager.</summary>
     [Fact]
     public void The_base_url_is_bound_from_the_spec_manager_section()

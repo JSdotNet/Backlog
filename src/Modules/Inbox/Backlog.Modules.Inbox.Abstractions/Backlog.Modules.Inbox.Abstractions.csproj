@@ -2,7 +2,7 @@
 
   <!--
     The Inbox module's public surface — everything a host, an adapter or the
-    Inbox's own UI is allowed to see (ADR 0005, ADR 0009):
+    Inbox's own UI is allowed to see (inherited ADR 0003):
       DataTransferObjects/  what a caller receives instead of the aggregate, and
                             the shapes the module's outward ports are phrased in
       Services/             the facade the pane calls (IInboxItems), the two ports

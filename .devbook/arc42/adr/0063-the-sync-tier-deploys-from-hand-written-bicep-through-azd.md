@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/arc42/07-deployment-view.md", ".devbook/arc42/adr/guidelines/0003-aspire-for-web-services.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/07-deployment-view.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 c4: [backlog.cloud]
 c4-touches: [backlog.cloudDb, backlog.attachments]
 ```

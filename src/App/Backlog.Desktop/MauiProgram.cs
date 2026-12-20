@@ -152,7 +152,7 @@ public static partial class MauiProgram
             // A refresh token is a secret, so DPAPI, beside github.json under the
             // per-user Backlog folder; the connected targets above stay plain text.
             SpecManagerTokenStore = _ => new DpapiSpecManagerTokenStore(),
-            // The SpecManager section, bound by the composition (ADR 0018). The installed
+            // The SpecManager section, bound by the composition (inherited ADR 0002). The installed
             // app sets none and talks to the installation that ships.
             Configuration = builder.Configuration,
             InboxRoutingRules = _ => new InboxRoutingRulesStore(),

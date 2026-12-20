@@ -110,7 +110,7 @@ public sealed class TaskItemBlockedTests
     }
 
     /// <summary>The successor is created at the moment the clock it is handed says
-    /// (app-defaults ADR 0005), not the static one.</summary>
+    /// (app-defaults ADR 0006), not the static one.</summary>
     [Fact]
     public void A_recurrence_successor_is_created_at_the_given_clocks_now()
     {

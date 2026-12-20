@@ -97,7 +97,7 @@ public sealed class AppErrorBoundaryTests
     }
 
     /// <summary>The report's "When" is the moment the page threw, read from the host's clock
-    /// (app-defaults ADR 0005), not the moment the report is written.</summary>
+    /// (app-defaults ADR 0006), not the moment the report is written.</summary>
     [Fact]
     public void The_report_carries_the_moment_of_the_error_from_the_injected_clock()
     {

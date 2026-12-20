@@ -13,14 +13,14 @@ They come from two authors, and are kept apart for that reason alone:
 | Where | What | Numbering |
 |---|---|---|
 | `*.md` here | Decisions **Backlog took for itself** — specific to this product, taken by this repository. | Local, from 0001. |
-| `guidelines/` | Decisions **Backlog inherited** from the organization, imported on 2026-08-27 and authoritative here since. | The organization's, from 0001. |
+| `guidelines/` | Decisions **Backlog inherited** from the organization, last imported on 2026-12-20 and authoritative here since. | The organization's, from 0001. |
 
 Both sequences start at 0001, so **always say which set you mean**: inherited ADR
-0003 is Aspire, local ADR 0003 is SQLite as the canonical store.
+0003 is solution structure, local ADR 0003 is SQLite as the canonical store.
 
 A local ADR may deliberately override an inherited one. When it does it says so —
-see `0002-backlog-module-owns-the-entry-text-language.md`, which takes a position
-between inherited ADRs 0005 and 0009.
+see `0002-backlog-module-owns-the-entry-text-language.md`, which keeps a
+parser in a project that inherited ADR 0003 reserves for contracts.
 
 ## Local decisions
 
@@ -84,14 +84,14 @@ between inherited ADRs 0005 and 0009.
 - **[0055 — Calendar is a surface of its own that reads layers](0055-calendar-is-a-surface-of-its-own-that-reads-layers.md)** *(proposed, all three layers built; supersedes 0022 §1 for the Calendar; §2, §3, §6 and one Rejected bullet superseded by 0056, §4 amended by it)*
 - **[0056 — The Calendar owns its grid, and Tasks is one layer](0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md)** *(accepted, built; supersedes 0055 §2, §3, §6 in part, amends 0055 §4 and 0022 §2)*
 - **[0057 — Archify is retired, and Mermaid draws every chapter diagram](0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md)** *(accepted, built by pull request #1913; supersedes 0034, resolves TDR 0001)*
-- **[0058 — Agents and devices authenticate by grant and key, the owner by GitHub sign-in](0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md)** *(accepted, built; amended by 0059; amends 0012 §1, 0043 §7 and 0044 §6, retires 0030 §6's exception, applies guideline 0013 to the MCP surface)*
+- **[0058 — Agents and devices authenticate by grant and key, the owner by GitHub sign-in](0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md)** *(accepted, built; amended by 0059; amends 0012 §1, 0043 §7 and 0044 §6, retires 0030 §6's exception, applies guideline 0008 to the MCP surface)*
 - **[0059 — Tokenless MCP calls get the scopes the person opens to them](0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md)** *(accepted, built; amends 0058 §3, §4 and §6)*
 - **[0060 — A renamed repository takes its new name as its alias, and what is keyed by the alias follows it](0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md)** *(proposed, not yet built)*
 - **[0061 — The Events map uses online tiles and geocodes an address on save](0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)** *(accepted, not yet built; Azure Maps on the EU endpoint, beside 0023 and 0045)*
 - **[0062 — Repository automation stays PowerShell and Node, not C# file-based apps](0062-repository-automation-stays-powershell-and-node.md)** *(proposed; keeps a difference from org ADR 0001)*
 - **[0063 — The sync tier deploys from hand-written Bicep through `azd`, not `aspire publish` and `aspire deploy`](0063-the-sync-tier-deploys-from-hand-written-bicep-through-azd.md)** *(proposed; keeps a difference from org ADR 0002)*
-- **[0064 — Data access stays in infrastructure adapters, on raw SQLite and the Cosmos SDK, with no EF Core and no event outbox](0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md)** *(proposed; keeps differences from org ADRs 0003 and 0006)*
-- **[0065 — The sync clients share the service's contract assembly instead of a client generated from OpenAPI](0065-sync-clients-share-the-contract-assembly-instead-of-a-generated-client.md)** *(proposed; keeps a difference from org ADR 0004)*
+- **[0064 — Data access stays in infrastructure adapters, on raw SQLite and the Cosmos SDK, with no EF Core and no event outbox](0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md)** *(proposed; keeps differences from org ADRs 0003 and 0005)*
+- **[0065 — The sync clients share the service's contract assembly instead of a client generated from OpenAPI](0065-sync-clients-share-the-contract-assembly-instead-of-a-generated-client.md)** *(proposed; keeps a difference from org ADR 0007)*
 - **[0066 — Sync identity stays GitHub sign-in and device keys, and every anonymous sync route gets a rate limit](0066-sync-identity-stays-github-and-device-keys-and-every-anonymous-route-is-rate-limited.md)** *(proposed, rate limits not yet built; keeps one difference from org ADR 0008 and moves to its rate-limit rule)*
 - **[0067 — Each module ships its own UI project, and the apps under `src/App/` compose them](0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md)** *(proposed; keeps a difference from org ADR 0009)*
 - **[0068 — Tests keep hand-written doubles, in-memory replicas and C# Playwright](0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md)** *(proposed; keeps differences from org ADR 0010)*
@@ -108,7 +108,7 @@ between inherited ADRs 0005 and 0009.
 - **[0079 — Domain rules are named, return Result and are proved by knockout tests](0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)** *(accepted, built in PR #2300; a `JSdotNet.Domain` package family, `Result` coded by rule id, knockout proofs in `dotnet test`; §1 amended in place on 2026-12-15: the validation packages are `JSdotNet.Validation` and `JSdotNet.Validation.Blazor`; §1 and §2 amended in place on 2026-12-17: `Result` lives in its own package, `JSdotNet.Results`, whose analyzers `JSRES001` and `JSRES002` hold how a result is read, and the markers `IAggregateRoot`, `IEntity` and `IDomainEvent` live in `JSdotNet.Domain` alone; §1 amended in place on 2026-12-19, built in PR #2711: Backlog takes the five packages from nuget.org, published from `JSdotNet/app-defaults`, and holds no copy)*
 - **[0080 — An orchestrator and one project manager per repository run the agents, inside Backlog's limits](0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md)** *(proposed; every section built, not yet proved live; only the person queues; the orchestrator starts what was queued, routes, resumes and reports across projects; a project manager, under a grant bound to its repository, gets questions and gates first, watches, steers, reviews pull requests, closes merged entries, releases what finished sessions used and approves a step's gate inside work the person queued when every check passes; a daily budget, a per-item cap, `sessions` and `plans` limits, a three-failure pause and one kill switch; amends 0038 §4 and 0041 §1)*
 - **[0081 — Backlog keeps each repository's factory configuration and answers the delivery sequencer](0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md)** *(proposed, partly built; the repository commits `.devbook/factory.json`, and Backlog reads and checks it, proposes edits as pull requests and keeps the autonomy record and the person's level, raised only by a click with Windows Hello; amended 2026-12-16 (JSdotNet/devbook#489), built in PR #2617; the `factory:sequence` scope, gates on the question, waiting question and pull-request state, the Dark merge queue; amends 0038 §1 and §2; §5 amended on 2026-12-15, proposed: the project manager is the stand-in for work the person queued; §8 added on 2026-12-16, proposed: a herdr session reaches it through `backlog-herdr:sequencer` while the project manager is checked in, else walks `.devbook/factory.json`)*
-- **[0082 — Observability is wired once, and every log line is a `[LoggerMessage]`](0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md)** *(accepted, built; OpenTelemetry through `Backlog.Aspire.ServiceDefaults`, constant templates enforced by CA1848, CA2254 and `LoggerMessageRuleTests`; applies inherited 0010)*
+- **[0082 — Observability is wired once, and every log line is a `[LoggerMessage]`](0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md)** *(accepted, built; OpenTelemetry through `Backlog.Aspire.ServiceDefaults`, constant templates enforced by CA1848, CA2254 and `LoggerMessageRuleTests`; applies inherited 0004)*
 - **[0083 — Backlog calls no hosted model, and Azure Foundry leaves](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md)** *(accepted, not yet built; removes every model-backed feature, on-device dictation only, full-text devbook search, meeting transcription kept as a disabled seam; supersedes 0023, 0033, 0045 and 0070, amends 0004 and 0049)*
 
 ## Inherited decisions

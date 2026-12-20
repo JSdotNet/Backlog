@@ -5,100 +5,92 @@ index: root
 related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-constraints.md#technical-constraints"]
 ```
 
-The organization-level architecture decisions that govern Backlog's .NET code,
-imported into this repository on **2026-08-27** and **authoritative here from
-that date**.
+The organization's architecture decisions that govern Backlog's .NET code, imported
+from [`JSdotNet/app-defaults`](https://github.com/JSdotNet/app-defaults/tree/main/defaults/arc42/adr)
+on **2026-12-20** and **authoritative here from that date**.
 
-Until then these decisions were read live from the `jsdotnet-project-guidelines`
-MCP server and this repository only linked to them by number. That link is gone:
-an agent working in Backlog reads this folder, and nothing has to be fetched to
-know what governs the code.
+An agent working in Backlog reads this folder. Nothing has to be fetched to know
+what governs the code.
 
 ## What these documents are
 
 ```meta
 ```
 
-Each file states a decision the organization took, **trimmed to what applies to
-Backlog and grounded in what this repository actually does**. Three sections:
+Each file states one decision, **trimmed to its rules and grounded in what this
+repository does**. Three sections:
 
 | Section | What it holds |
 |---|---|
-| **Decision** | The rule, as it binds this repository. |
+| **Decision** | The rule, without its examples. |
 | **How Backlog applies it** | Where the rule is implemented, named by file or project. |
-| **Deviations and gaps** | Where Backlog knowingly differs, and what is not implemented yet. |
+| **Deviations and gaps** | Where Backlog differs on purpose, and what it does not follow yet. |
 
-The *Deviations and gaps* section is descriptive, not an alignment claim: it
-records what is true on the date of the import. A gap is a gap until a change
-closes it, not a violation to be argued away.
-
-### What `status` means here
-
-```meta
-```
-
-Every one of these decisions is **accepted upstream**. The `status` in the
-metadata block answers a narrower question: *does this decision govern code that
-exists in Backlog today?*
-
-- **`active`** — code in this repository applies the decision, and a change in
-  that area has to keep applying it.
-- **`proposed`** — nothing here applies it yet. The decision still binds the
-  first work that reaches its ground; it just has no shipped code to govern. Each
-  such document says which absent code that would be.
-
-A `proposed` decision is not optional and not up for reconsideration — moving it
-to `active` is a matter of writing the code it describes.
+A **deviation** is kept on purpose, and a local ADR usually says why. A **gap** is a
+gap until a change closes it. Where a plan step closes it, the file names the step.
 
 ## Relationship to the local ADRs
 
 ```meta
 ```
 
-These are architecture decision records like any other — they sit under
-`.devbook/arc42/adr/` for that reason. What separates them from their siblings is
-**authorship, not kind**:
+What separates these records from their siblings is **authorship, not kind**:
 
-- **`.devbook/arc42/adr/guidelines/`** (here) — decisions Backlog **inherited**. They
-  apply to more repositories than this one; the numbering is the organization's.
-- **`.devbook/arc42/adr/*.md`** — decisions Backlog **took for itself**, in its own
-  0001-… sequence. A local ADR may deliberately override an inherited one; it
-  says so explicitly when it does (see
-  `../0002-backlog-module-owns-the-entry-text-language.md`, which takes a
-  position between inherited ADRs 0005 and 0009).
-- **`.devbook/arc42/09-architecture-decisions.md`** — the chapter that links to both and
-  says which decision governs which part of the system.
+- **`.devbook/arc42/adr/guidelines/`** (here) holds decisions Backlog **inherited**. They
+  apply to more repositories than this one, and keep app-defaults' numbers.
+- **`.devbook/arc42/adr/*.md`** holds decisions Backlog **took for itself**, in its own
+  sequence. A local ADR may override an inherited one, and says so when it does. For
+  example, `../0002-backlog-module-owns-the-entry-text-language.md` keeps a parser in a
+  project that inherited ADR 0003 reserves for contracts.
+- **`.devbook/arc42/09-architecture-decisions.md`** links to both and says which
+  decision governs which part of the system.
 
-The two numbering sequences are independent. **Inherited ADR 0003** (Aspire) and
-**local ADR 0003** (SQLite as the canonical store) are different decisions;
-always say which set you mean.
+The two sequences are independent. **Inherited ADR 0003** (solution structure) and
+**local ADR 0003** (SQLite as the canonical store) are different decisions, so always
+say which set you mean. "Org ADR" and "app-defaults ADR" name the inherited set.
 
 ## Index
 
 ```meta
 ```
 
-| # | Decision | Status | Governs |
-|---|---|---|---|
-| [0001](0001-adopt-dotnet-10.md) | .NET 10 as target framework | `active` | every .NET project |
-| [0002](0002-central-package-management.md) | Central Package Management | `active` | `Directory.Packages.props` |
-| [0003](0003-aspire-for-web-services.md) | .NET Aspire orchestration | `active` | `src/Aspire/`, every host |
-| [0004](0004-result-objects-for-expected-failures.md) | Result objects for expected failures | `active` | `JSdotNet.Results`, module handlers |
-| [0005](0005-modular-monolith-structure.md) | Modular monolith structure | `active` | the whole `src/` layout |
-| [0006](0006-cqrs-for-api-projects.md) | Lightweight CQRS, no mediator | `active` | module feature slices |
-| [0007](0007-minimal-apis-over-controllers.md) | Minimal APIs over controllers | `active` | the sync service |
-| [0009](0009-feature-slices-module-structure.md) | Feature slices inside a module | `active` | module project layout |
-| [0010](0010-opentelemetry-observability.md) | OpenTelemetry for observability | `active` | `ServiceDefaults`, modules |
-| [0011](0011-centralized-frontend-styling-variables.md) | Centralized styling variables | `active` | `Backlog.UI.Components` |
-| [0012](0012-authentication-external-identity-providers.md) | OIDC for external identity | `proposed` | GitHub OAuth, cloud auth |
-| [0013](0013-authorization-zero-trust.md) | Zero Trust authorization | `proposed`; applied for the MCP surface by local ADR 0058 | sync service, MCP surface, module calls |
-| [0014](0014-persistence-and-repository-boundaries.md) | Persistence and repository boundaries | `active` | `Backlog.Infrastructure.Sqlite` |
-| [0015](0015-resilience-for-outbound-dependencies.md) | Resilience at adapter boundaries | `active` | GitHub, Claude calls |
-| [0017](0017-http-error-contract-and-problem-details.md) | Problem Details error contract | `proposed` | the sync API surface |
-| [0018](0018-configuration-and-options-binding.md) | Typed options, validated at startup | `proposed` | every host |
+| # | Decision | Governs |
+|---|---|---|
+| [0001](0001-platform-and-build.md) | Platform and build | every .NET project, `Directory.Packages.props` |
+| [0002](0002-aspire-configuration-and-infrastructure.md) | Aspire, configuration and infrastructure | `src/Aspire/`, every host, `infra/` |
+| [0003](0003-solution-structure.md) | Solution structure | the `src/` and `tests/` layout, every module |
+| [0004](0004-observability-and-resilience.md) | Observability and resilience | ServiceDefaults, every outbound call |
+| [0005](0005-persistence-and-messaging.md) | Persistence and messaging | the SQLite and Cosmos stores, events |
+| [0006](0006-application-layer.md) | Application layer | handlers, `JSdotNet.Results`, validation, time |
+| [0007](0007-http-api.md) | HTTP API | the sync service |
+| [0008](0008-security.md) | Security | the sync service, the MCP surface |
+| [0009](0009-frontend.md) | Frontend | the MAUI heads, `Backlog.UI.Components` |
+| [0010](0010-testing.md) | Testing | `tests/` |
+| [0011](0011-setting-up-mcp.md) | Setting up MCP | the `backlog` server, the remote `/mcp` |
+| [0012](0012-agents-in-applications.md) | Agents in applications | nothing yet: Backlog runs no agent |
+| [0013](0013-agent-ready-repository.md) | Agent-ready repository | `AGENTS.md`, `.agents/`, `.mcp.json` |
+| [0014](0014-generated-c4-model.md) | Generated C4 model | `.devbook/arc42/c4/` |
+| [0015](0015-immutable-domain-layer.md) | Immutable domain layer, proposed upstream | one pilot aggregate |
 
-Numbers are the organization's and are kept as they were, so **0008** and
-**0016** are absent by intent rather than by mistake — see below.
+## The earlier numbering
+
+```meta
+```
+
+Until 2026-12-20 this folder held 16 records under an older numbering of the
+organization. An old pull request or commit that cites one means:
+
+| Old number | Now |
+|---|---|
+| 0001 .NET 10, 0002 Central Package Management | 0001 |
+| 0003 Aspire, 0018 configuration | 0002 |
+| 0005 modular monolith, 0009 feature slices | 0003 |
+| 0010 OpenTelemetry, 0015 resilience | 0004 |
+| 0014 persistence | 0005 |
+| 0004 Result objects, 0006 CQRS | 0006 |
+| 0007 Minimal APIs, 0017 Problem Details | 0007 |
+| 0012 authentication, 0013 authorization | 0008 |
+| 0011 styling variables | 0009 |
 
 ## What was deliberately not imported
 
@@ -107,26 +99,19 @@ Numbers are the organization's and are kept as they were, so **0008** and
 
 | Not imported | Why |
 |---|---|
-| **ADR 0008 — Vertical Slice Architecture** | Superseded in physical-layout detail by ADR 0009, which is imported. Importing both would put two layouts in one folder. |
-| **ADR 0016 — Messaging and Integration-Event Delivery** | Backlog has no asynchronous messaging: sync is a request/response API and cross-module collaboration is in-process. Import it if durable messaging is ever introduced. |
-| **ADR 0019 — C# Standalone Script Files** | Repository automation here is PowerShell under `build/` and Node under `.github/tools/`. No `.cs` scripts exist to govern. |
-| **Recommendations** (C# coding style, testing unit/integration/e2e/architecture, object calisthenics, validation strategy, logging and audit logging, caching, API versioning, idempotency, background jobs, Blazor guidance, CI/CD, database migrations, feature flags, Aspire start script, Copilot instruction setup, agent skill authoring) | These are coding and process conventions rather than architecture decisions. They bite while editing code, so their home is an instruction file, not an architecture chapter. Held for a separate pass — see `.devbook/arc42/11-risks-and-technical-debt.md`. |
-| **Designs** (modular monolith architecture, pragmatic DDD, modular solution structure) | Intent and trade-off essays behind ADRs 0005/0009/0014, which are imported. The bounded-context modelling they describe is already carried by `.devbook/domain/`. |
-| **Structures** (feature-slices scaffold, folder-structure reference, minimal-API endpoint organization, simple solution structure) | Copy-paste scaffolds whose binding rules are already in ADRs 0005 and 0009. |
-| **Design and UX style guides** | Already materialized, product-specific, in `.devbook/design/`. That folder is authoritative for design; it is not duplicated here. |
+| The rest of `defaults/arc42/`, such as the handler-pipeline building block | Detail behind a decision. Read it through the `jsdotnet-app-defaults` server when building to it. |
+| `defaults/design/`, `defaults/tech/` and `defaults/ai/` | `.devbook/design/`, `.devbook/tech/` and `.devbook/ai/` hold Backlog's own. |
+| **Recommendations** of the earlier guidelines server, such as C# coding style, test conventions and validation strategy | Conventions rather than architecture decisions. They belong in `.agents/rules/`; technical debt record 0002 tracks what has no home yet. |
 
 ## Changing an inherited decision
 
 ```meta
 ```
 
-These files are a **fork, not a mirror**. There is no sync job and no upstream
-read at session start.
+These files are a **fork, not a mirror**: no job syncs them.
 
 - To record that Backlog does something different, edit the *Deviations and gaps*
-  section of the file, or write a local ADR in `.devbook/arc42/adr/` when the divergence
-  is a decision in its own right.
-- To adopt a decision that was not imported, add it here with its organization
-  number and delete its row from the table above.
-- The upstream corpus (`JSdotNet/Project-Guidelines-MCP`, `guide/`) stays the
-  organization's copy. Re-reading it is a deliberate act, not a default.
+  section, or write a local ADR when the difference is a decision in its own right.
+- To take over an upstream change, re-read the record in `JSdotNet/app-defaults` and
+  update its copy here, with the import date. That is a deliberate act, through
+  `flow-spec`.

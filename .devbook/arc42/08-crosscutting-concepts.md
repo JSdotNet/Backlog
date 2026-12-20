@@ -292,16 +292,15 @@ says how each principal is proven today.
   and stay legible otherwise. No MCP credential is stored in plaintext since local
   ADR 0058 retired the loopback token. Local ADR 0030 has the threat model.
 
-For the cloud service specifically, three inherited decisions apply:
+For the cloud service specifically, two inherited decisions apply:
 
-- identity: `.devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md`;
-- authorization: `0013-authorization-zero-trust.md`;
-- the error contract: `0017-http-error-contract-and-problem-details.md`.
+- identity and authorization: `.devbook/arc42/adr/guidelines/0008-security.md`;
+- the error contract: `.devbook/arc42/adr/guidelines/0007-http-api.md`.
 
 ## Configuration
 
 ```meta
-related: [".devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md", ".devbook/arc42/adr/guidelines/0003-aspire-for-web-services.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 ```
 
 Org ADR 0002 sets the rules: settings bind to validated options, Aspire parameters are the

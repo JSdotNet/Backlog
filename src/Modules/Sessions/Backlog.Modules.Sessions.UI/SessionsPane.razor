@@ -2520,7 +2520,7 @@ else
         _records = Services.GetService<IAgentSessionRecordStore>();
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
 
-        // The readings start at the pane's own now (app-defaults ADR 0005); a field
+        // The readings start at the pane's own now (app-defaults ADR 0006); a field
         // initialiser runs before the clock is known, so they are set here.
         _readAt = _loopsReadAt = _schedulesReadAt = _clock.GetUtcNow();
 

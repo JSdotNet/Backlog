@@ -20,9 +20,7 @@ service never looks inside either one.
 
 Accepted, 2026-09-29, by the repository owner at the Personal Validation gate of the flow-spec run that drafted it. Nothing is built yet.
 
-A **local** decision, numbered in the local sequence. Inherited ADR 0018 under
-`.devbook/arc42/adr/guidelines/` is configuration and options binding, a
-different subject. Every bare ADR number below means the local one.
+A **local** decision, numbered in the local sequence. Every bare ADR number below means the local one.
 
 The owner reported on 2026-09-29 that the roadmap does not follow them between
 their PCs. Asked how it should, they settled two choices. They are inputs here,

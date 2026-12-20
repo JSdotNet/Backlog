@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-24
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device"]
 c4: [backlog.cloud, backlog.cloudDb]
 c4-touches: [backlog.taskStore, backlog.mobile, backlog.ide, backlog.desktop.sessions]
 ```
@@ -169,7 +169,7 @@ is still on screen.
 > gone back.
 
 A **local** decision, numbered in the local sequence — not to be confused with
-inherited ADR 0005 (modular monolith structure) under `.devbook/arc42/adr/guidelines/`.
+inherited ADR 0005 (persistence and messaging) under `.devbook/arc42/adr/guidelines/`.
 Every reference below to ADR 0001–0005 without a qualifier means the local one.
 
 It **amends** local ADR 0003 rather than superseding it. ADR 0003's decision —
@@ -268,8 +268,8 @@ mobile inbox captures. What has since replaced it is under **Status**.
 task database on Azure" breaks all three. `.devbook/arc42/02-constraints.md` requires
 local-first canonical storage, requires every core workflow to run offline with
 the cloud additive only, and confines the cloud to a thin sync layer with *"no
-inbox fetching, domain CRUD, or full-text search"*. Inherited ADR 0014 puts the
-same boundary in one sentence: *"The cloud tier persists only sync-oriented
+inbox fetching, domain CRUD, or full-text search"*. Inherited ADR 0005 put the
+same boundary in one sentence when this was written: *"The cloud tier persists only sync-oriented
 state, never canonical domain data."*
 
 Moving the canonical task store into Azure would overturn all four positions,
@@ -313,7 +313,7 @@ each hold on their own:
 
 Neither container holds anything but replicated documents. No invariant is
 enforced there, no query serves the UI from them, and no domain logic runs against
-them — they are replication substrate. That is what keeps inherited ADR 0014
+them — they are replication substrate. That is what keeps inherited ADR 0005
 satisfied: the cloud copies are replicas, and the canonical record stays on the
 device that owns it.
 
@@ -753,14 +753,14 @@ needs nothing from this record, and should not wait for it.
 ### Identity
 
 **Device pairing, not an account.** `.devbook/arc42/02-constraints.md` requires that
-personal use need no login, and inherited ADR 0012 confirms device-session JWTs
+personal use need no login, and inherited ADR 0008 confirms device-session JWTs
 rather than a user identity.
 
 A first device generates an `ownerId` and a pairing secret. A second device is
 paired by entering a short code, out of band, once. Each device then holds its
 own long-lived registration credential in the OS credential store — DPAPI on
 Windows — and exchanges it for a short-lived JWT (15–60 minutes, per inherited
-ADR 0012) on each sync. The `ownerId` is the partition key of both containers.
+ADR 0008) on each sync. The `ownerId` is the partition key of both containers.
 
 **Amended 2026-11-24 by local ADR 0058 §1 and §2.** The first device enrols, and
 recovery runs, through the owner's GitHub sign-in. The `ownerId` is the pinned
@@ -783,11 +783,11 @@ service behaves; it is one check in one service, standing in front of a credenti
 that can see everything. It is also the only place the check could go, given the
 identity model this record chose: Cosmos cannot authorize a principal it has never
 heard of, and device-session JWTs are principals it has never heard of. Inherited
-ADR 0012's device sessions and per-partition data-plane authorization are not
+ADR 0008's device sessions and per-partition data-plane authorization are not
 available at the same time, and this record takes the device sessions.
 
 Managed identity still buys what it was chosen for: no connection strings, no
-account keys, nothing in configuration to leak — the posture inherited ADR 0013
+account keys, nothing in configuration to leak — the posture inherited ADR 0008
 asks for. What it does not buy is per-partition authorization, and the query-scoping
 check is the part of the service that carries that weight instead.
 
@@ -1016,7 +1016,7 @@ Positive:
 Negative:
 
 - **A modification timestamp was a schema change to a store with live user data**,
-  and this repository had no migration mechanism — the gap inherited ADR 0014
+  and this repository had no migration mechanism — the gap inherited ADR 0005
   records. This decision forced that story to be written, and it was: local ADR 0006
   names additive, idempotent bootstrapping as the mechanism, and `updated_at` and
   `deleted_at` were its first live-data change. That cost has been paid, and it was

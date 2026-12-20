@@ -866,7 +866,7 @@ public class McpEndpointGateTests
         Assert.InRange(call.At, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
     }
 
-    /// <summary>A call's record is stamped from the host's clock (app-defaults ADR 0005),
+    /// <summary>A call's record is stamped from the host's clock (app-defaults ADR 0006),
     /// not the machine's, so a pinned <see cref="TimeProvider"/> is the moment it carries.</summary>
     [Fact]
     public async Task A_call_is_recorded_at_the_moment_the_injected_clock_says()

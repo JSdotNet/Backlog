@@ -33,7 +33,7 @@ public static class SpecManagerRegistration
     /// <param name="configure">Changes to <see cref="SpecManagerOptions"/>, such as
     /// another installation's base URL.</param>
     /// <param name="configuration">The <see cref="SpecManagerOptions.SectionName"/>
-    /// section to bind the options from (ADR 0018 in <c>.devbook/arc42/adr/guidelines/</c>).
+    /// section to bind the options from (ADR 0002 in <c>.devbook/arc42/adr/guidelines/</c>).
     /// Bound before <paramref name="configure"/>, and validated when the app starts.</param>
     public static IServiceCollection AddSpecManager(
         this IServiceCollection services,

@@ -40,7 +40,7 @@ public sealed class SqliteClaudeApiRequestStoreTests : IDisposable
         Assert.Equal(Path.Combine(_root, "backlog.db"), store.DatabasePath);
     }
 
-    /// <summary>When a batch arrived is read from the injected clock (app-defaults ADR 0005),
+    /// <summary>When a batch arrived is read from the injected clock (app-defaults ADR 0006),
     /// not taken from the event, which carries its own moment.</summary>
     [Fact]
     public async Task A_batch_is_stamped_received_from_the_injected_clock()

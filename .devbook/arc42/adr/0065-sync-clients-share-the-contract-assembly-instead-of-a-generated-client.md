@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-25
-related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0007-minimal-apis-over-controllers.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.cloud]
 c4-touches: [backlog.desktop, backlog.mobile]
 ```
@@ -11,7 +11,7 @@ The desktop and the phone call the sync service through hand-written clients. Th
 clients compile against the same `Backlog.Modules.Sync.Abstractions` assembly as the
 service: its routes (`SyncRoutes`) and its request and response types. None of the
 clients is generated from the OpenAPI document, although the **Clients** rule of org
-ADR 0004 asks for that.
+ADR 0007 asks for that.
 
 ## Status
 
@@ -21,7 +21,7 @@ ADR 0004 asks for that.
 Proposed, 2026-11-25. Plan `app-defaults-rollout`, entry 37 (`backlog-deviation-adrs`).
 
 A **local** decision. It records a deliberate difference from
-[org ADR 0004: HTTP API](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/adr/0004-http-api.md),
+[org ADR 0007: HTTP API](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/adr/0007-http-api.md),
 its **Clients** rule only. The endpoint, validation and error rules of that ADR still
 apply, and plan entry 35 closes their gaps.
 
@@ -30,7 +30,7 @@ apply, and plan entry 35 closes their gaps.
 ```meta
 ```
 
-Org ADR 0004 generates every client from the OpenAPI document, so no hand-written
+Org ADR 0007 generates every client from the OpenAPI document, so no hand-written
 client can drift from the contract. The ADR assumes a client in another language, or in
 another repository, that cannot see the server's types.
 
@@ -67,7 +67,7 @@ repeated as a string or a copy in a client.
 
 A client of the sync service in another language or another repository, such as the
 VS Code extension under `src/App/Backlog.Ide.VsCode` if it ever calls the service, is
-generated from the OpenAPI document, as org ADR 0004 says.
+generated from the OpenAPI document, as org ADR 0007 says.
 
 ## Consequences
 
@@ -78,7 +78,7 @@ generated from the OpenAPI document, as org ADR 0004 says.
   types a route as a string literal escapes the check.
 - The OpenAPI document is documentation, not the source of a client. Its accuracy
   rests on the endpoint metadata.
-- An app-defaults review reads this record for the 0004 Clients row.
+- An app-defaults review reads this record for the 0007 Clients row.
 
 ## Rejected
 
@@ -97,4 +97,4 @@ generated from the OpenAPI document, as org ADR 0004 says.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-11-25 | Proposed: keep the hand-written sync clients over the shared contract assembly; a client in another language or repository is generated. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0004 Clients difference as L with no local decision. |
+| 2026-11-25 | Proposed: keep the hand-written sync clients over the shared contract assembly; a client in another language or repository is generated. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0007 Clients difference as L with no local decision. |

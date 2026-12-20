@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-24
-related: [".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/design/settings-pages.md"]
+related: [".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop]
 c4-touches: [claude]
 ```

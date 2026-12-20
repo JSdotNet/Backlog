@@ -13,8 +13,8 @@ Accepted, 2026-09-25 — the owner's decision, taken while reviewing the pull
 request that moved this repository's folders under `.devbook/`.
 
 A **local** decision, numbered in the local sequence — not to be confused with
-inherited ADR 0015 under `.devbook/arc42/adr/guidelines/`, which is about
-resilience for outbound dependencies. Every reference below to a local ADR by
+inherited ADR 0015 under `.devbook/arc42/adr/guidelines/`, which is about an
+immutable domain layer. Every reference below to a local ADR by
 bare number means the local one.
 
 It **supersedes** two sections of ADR 0004 — *Where it lives* and *The generator

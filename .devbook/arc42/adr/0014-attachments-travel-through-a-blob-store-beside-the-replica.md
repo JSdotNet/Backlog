@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-09-25
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/guidelines/0003-aspire-for-web-services.md", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/inbox/domain.md#inbox-item"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/inbox/domain.md#inbox-item"]
 c4: [backlog.attachments, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.ide, backlog.cloudDb, backlog.desktop.inbox]
 ```
@@ -45,8 +45,8 @@ beside the phone. Built by flow-code run `run-mwy3bo2q-bp42ba`: the desktop uplo
 against `IAttachmentStore` as a capture's is checked.
 
 A **local** decision, numbered in the local sequence — not to be confused with
-inherited ADR 0014 under `.devbook/arc42/adr/guidelines/`, which is about persistence
-boundaries. Every reference below to a local ADR by bare number means the local
+inherited ADR 0014 under `.devbook/arc42/adr/guidelines/`, which is about the generated
+C4 model. Every reference below to a local ADR by bare number means the local
 one. The plan item that asked for this record named it 0012; that number was
 already taken by the MCP server decision, so it is 0014.
 
@@ -81,7 +81,7 @@ stores the bytes inherits that posture or has to build a second one.
 **Two constraints bound the options.** Devices hold no Azure credential of any
 kind — only their own registration secret and the short-lived device tokens it
 mints (local ADR 0005). And the local topology has to be the deployed topology's
-shape (inherited ADR 0003): a path that works only against real Azure is one no
+shape (inherited ADR 0002): a path that works only against real Azure is one no
 test or QA run here can reach.
 
 ## Decision

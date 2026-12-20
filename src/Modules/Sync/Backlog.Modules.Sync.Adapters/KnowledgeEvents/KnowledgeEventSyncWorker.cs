@@ -354,7 +354,7 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
                     _services, () => session.SyncAsync(_lifetime.Token), _log, "knowledge event").ConfigureAwait(false)
                 : await WithdrawAsync(session).ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
             LastError = result switch
             {
                 Ok<KnowledgeEventSyncSummary>(var summary) => Completed(summary),

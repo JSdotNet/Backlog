@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// repository and report format, which a cross-cutting adapter must not know.
 /// </remarks>
 /// <param name="time">The clock the screenshot's file name is stamped from (app-defaults
-/// ADR 0005); optional because the tests build the reporter directly in many places.</param>
+/// ADR 0006); optional because the tests build the reporter directly in many places.</param>
 public sealed class FeedbackReporter(GitHubIntegration gitHub, TimeProvider? time = null)
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;

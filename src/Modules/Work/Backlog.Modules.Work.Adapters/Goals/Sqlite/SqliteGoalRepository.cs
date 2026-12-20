@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Sqlite;
 /// attachments. The row is also the travelling <c>goal</c> document (local ADR 0035 §9),
 /// kept verbatim at the stamp it arrived with; a deleted goal leaves a tombstone row.
 /// </summary>
-/// <remarks>Creates only its own table (inherited ADR 0014). A document that will not parse
+/// <remarks>Creates only its own table (inherited ADR 0005). A document that will not parse
 /// is skipped rather than rewritten, so a bad write never becomes data loss.</remarks>
 public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
 {
@@ -28,7 +28,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
 
     /// <summary>A repository over the database in the given folder, or in the default
     /// per-user app-data folder when null — the same file the tasks use.</summary>
-    /// <param name="clock">The clock a write is stamped from (app-defaults ADR 0005); the
+    /// <param name="clock">The clock a write is stamped from (app-defaults ADR 0006); the
     /// system's when not given.</param>
     public SqliteGoalRepository(string? rootDir = null, TimeProvider? clock = null)
     {

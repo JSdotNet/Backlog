@@ -86,7 +86,7 @@ public class AspireAppModelTests
         Assert.Contains("AspireUseCliBundle=true", chapter, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Org ADR 0002: a version is declared in
+    /// <summary>Org ADR 0001: a version is declared in
     /// <c>Directory.Packages.props</c> once, and a project file names the package
     /// only.</summary>
     [Fact]
@@ -104,7 +104,7 @@ public class AspireAppModelTests
             Assert.True(
                 reference.Attribute("Version") is null,
                 $"{name} pins its own version in {AppHost}.csproj. Versions are declared centrally in "
-                + "Directory.Packages.props (org ADR 0002); a project-local Version is an exception that "
+                + "Directory.Packages.props (org ADR 0001); a project-local Version is an exception that "
                 + "has to be justified with a comment.");
 
             Assert.True(

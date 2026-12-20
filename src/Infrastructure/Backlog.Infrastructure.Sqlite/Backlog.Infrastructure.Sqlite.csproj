@@ -12,7 +12,7 @@
     in that context's Backlog.Modules.<Context>.Adapters/Sqlite; an owner registers its
     setup as a SqliteBootstrap and its journalled document kinds as a
     SqliteJournalledKind, which is how the shared journal reads and restores a row it
-    does not own. Inherited ADR 0014 puts persistence in the hands of the module that
+    does not own. Inherited ADR 0005 puts persistence in the hands of the module that
     owns the data, so no adapter reads, writes, or creates another's table - what they
     share is a database file, not a schema. The one shared table set is the change
     journal's: one change set can span several owners' tables, so it belongs to none.

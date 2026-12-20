@@ -1164,7 +1164,7 @@
         : RoadmapWindow.Covering(PlanDates, Today ?? ClockToday));
 
     /// <summary>The local date when the caller passed no <see cref="Today"/>: read off the
-    /// host's <see cref="TimeProvider"/> (app-defaults ADR 0005), the system clock where
+    /// host's <see cref="TimeProvider"/> (app-defaults ADR 0006), the system clock where
     /// the host registers none.</summary>
     private DateOnly ClockToday => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 

@@ -24,7 +24,7 @@ builder.AddServiceDefaults();
 // fallback policy denies any endpoint that does not open itself.
 var generatedDevelopmentSigningKey = builder.AddSyncAuthentication();
 
-// Every non-success response is RFC 7807 (inherited ADR 0017), including the
+// Every non-success response is RFC 7807 (inherited ADR 0007), including the
 // ones the framework produces rather than an endpoint: a 401 from the bearer
 // handler and a 500 from an unhandled exception come back in the same shape as
 // a 409 from a handler.
@@ -36,7 +36,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 
 builder.Services.AddOpenApi();
 
-// Transport validation at the edge (org ADR 0004): the DataAnnotations on the request
+// Transport validation at the edge (org ADR 0007): the DataAnnotations on the request
 // records say what a body must carry before any handler runs, and a body that misses one
 // is a 400 Problem Details with an `errors` extension. What a value means — a code that
 // matches, a cursor that is the caller's — stays with the handlers and the model.
@@ -97,7 +97,7 @@ builder.Services.AddSingleton<IDeviceTokenIssuer, JwtDeviceTokenIssuer>();
 // that holds it.
 builder.Services.AddSingleton<ISyncCursorCodec, HmacSyncCursorCodec>();
 
-// The module's own activities and counters (inherited ADR 0010). ServiceDefaults
+// The module's own activities and counters (inherited ADR 0004). ServiceDefaults
 // only listens to the source named for the application, and these are named for
 // the module so the signal reads the same wherever the handlers run.
 builder.Services.AddOpenTelemetry()
@@ -125,7 +125,7 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
 
-    // The API reference over that document (org ADR 0004), on the same terms.
+    // The API reference over that document (org ADR 0007), on the same terms.
     app.MapScalarApiReference().AllowAnonymous();
 }
 

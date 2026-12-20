@@ -338,7 +338,7 @@ The observability stack wired into every host through `ServiceDefaults`.
   instrumentation (`OpenTelemetry.Extensions.Hosting`,
   `.Exporter.OpenTelemetryProtocol`, `.Instrumentation.Http`,
   `.Instrumentation.Runtime`).
-- **Why** — org ADR 0010 governs observability for the sync service, and QA
+- **Why** — org ADR 0004 governs observability for the sync service, and QA
   monitors the same wiring during the `phase-verify` stage of a `flow-*` run.
 
 ## SQLite
@@ -433,7 +433,7 @@ rating: adopted
 type: package
 version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#microsoftextensionshttp"]
-related: [".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md"]
+related: [".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md"]
 ```
 
 Standard retry, timeout, and circuit-breaker handlers for HTTP clients.

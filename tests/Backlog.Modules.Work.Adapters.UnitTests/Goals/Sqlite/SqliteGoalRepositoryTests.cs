@@ -59,7 +59,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         Assert.Empty(await _repository.ReadAllAsync(Cancellation));
     }
 
-    /// <summary>A save is stamped from the injected clock (app-defaults ADR 0005).</summary>
+    /// <summary>A save is stamped from the injected clock (app-defaults ADR 0006).</summary>
     [Fact]
     public async Task A_save_stamps_the_goal_from_the_injected_clock()
     {

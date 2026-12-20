@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-25
-related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.cloudDb]
 ```
@@ -24,8 +24,8 @@ Proposed, 2026-11-25. Plan `app-defaults-rollout`, entry 37 (`backlog-deviation-
 A **local** decision. It records a deliberate difference from two org ADRs:
 
 - [org ADR 0003: Solution Structure](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/adr/0003-solution-structure.md),
-  its `{Module}.Data.{Provider}` rule;
-- [org ADR 0006: Persistence and Messaging](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/adr/0006-persistence-and-messaging.md),
+  its `{Module}.Data.{Provider}` rule as it stood on 2026-11-25;
+- [org ADR 0005: Persistence and Messaging](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/adr/0005-persistence-and-messaging.md),
   its EF Core, migration-runner, outbox and integration-event rules.
 
 It keeps local ADR 0003 (SQLite is the canonical store) and local ADR 0006 (additive,
@@ -36,7 +36,7 @@ idempotent bootstrapping), and applies them to the org rules.
 ```meta
 ```
 
-Org ADR 0006 assumes a server app: each module's API owns a schema in a database the
+Org ADR 0005 assumes a server app: each module's API owns a schema in a database the
 AppHost hosts, a migration runner upgrades it before the API starts, and modules in
 separate deployables exchange events.
 
@@ -82,7 +82,7 @@ Backlog is mostly a client app:
    process the modules call each other's contracts. Between devices the replica and
    the phone's write outbox carry the change, as local ADR 0005 describes.
 
-This record does not decide org ADR 0006's concurrency-token rule. That rule still
+This record does not decide org ADR 0005's concurrency-token rule. That rule still
 applies: some Cosmos writes already check an ETag (`CosmosAnnotationReplica`), and
 the rest are a gap for their own change, not a deliberate difference.
 
@@ -97,7 +97,7 @@ the rest are a gap for their own change, not a deliberate difference.
   provider and no generated migration.
 - A schema change is an additive bootstrap step. Dropping or renaming a column needs
   its own decision, as local ADR 0006 says.
-- An app-defaults review reads this record for the 0003 Data and 0006 rows.
+- An app-defaults review reads this record for the 0003 Data and 0005 rows.
 
 ## Rejected
 
@@ -120,5 +120,5 @@ the rest are a gap for their own change, not a deliberate difference.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-11-25 | Proposed: keep raw SQLite and the Cosmos SDK in the infrastructure adapters, self-bootstrapping files and no inter-module outbox. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0003 and 0006 differences as L and XL with no local decision. |
+| 2026-11-25 | Proposed: keep raw SQLite and the Cosmos SDK in the infrastructure adapters, self-bootstrapping files and no inter-module outbox. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0003 and 0005 differences as L and XL with no local decision. |
 | 2026-12-02 | §1 amended: data access is in adapters per module over raw SQLite and the Cosmos SDK; the two infrastructure projects keep only what knows no context. | Local ADR 0074, accepted when plan `infra-by-technology` emptied its ratchet. |

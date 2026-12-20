@@ -98,7 +98,7 @@ internal sealed partial class CosmosSessionReplica :ISessionReplica
                 {
                     // Every CosmosException, not only the ones that mean "not there
                     // yet". Anything left unclassified would be a 500 with no code on
-                    // it (inherited ADR 0017), and the batch carrying that record
+                    // it (inherited ADR 0007), and the batch carrying that record
                     // would fail on every run for ever.
                     throw Fault(failure);
                 }

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// host merely displays needs no constant.
 /// </para>
 /// </summary>
-/// <remarks>Decision: .devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md</remarks>
+/// <remarks>Decision: .devbook/arc42/adr/guidelines/0006-application-layer.md</remarks>
 public static class TaskEntryErrorCodes
 {
     /// <summary>

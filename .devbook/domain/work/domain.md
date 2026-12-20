@@ -97,7 +97,7 @@ task. It is deliberately not an event-triggered policy, unlike the intended
 `Projection`. This context publishes no domain events yet.
 
 Guideline ADR 0006
-([Lightweight CQRS, no mediator](../../arc42/adr/guidelines/0006-cqrs-for-api-projects.md))
+([Application layer](../../arc42/adr/guidelines/0006-application-layer.md))
 rejected putting a mediator behind its handlers, so `OccurrenceSpawned` below
 is documented rather than emitted until there is machinery to carry it. The spawn does not wait on
 that machinery; an event would only tell a consumer.

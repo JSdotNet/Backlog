@@ -2,7 +2,7 @@
 
   <!--
     Repositories module — the owner of pull-request state (local ADR 0042),
-    laid out by feature slices (ADR 0009):
+    laid out by feature slices (inherited ADR 0003):
       Features/    one slice per use case: the open, merged and by-number reads, and
                    the merge, auto-merge, update-branch, mark-ready and re-run commands
       Services/    the one cache every reader shares, the IPullRequests contract over

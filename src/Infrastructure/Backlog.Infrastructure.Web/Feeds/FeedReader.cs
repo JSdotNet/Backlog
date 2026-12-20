@@ -12,7 +12,7 @@ namespace Backlog.Infrastructure.Web.Feeds;
 /// </summary>
 /// <remarks>
 /// Hand-rolled over <see cref="XDocument"/>: <c>System.ServiceModel.Syndication</c> is a
-/// dependency the solution does not carry (inherited ADR 0002).
+/// dependency the solution does not carry (inherited ADR 0001).
 /// </remarks>
 public static class FeedReader
 {

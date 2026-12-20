@@ -2,7 +2,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 
 /// <summary>
 /// The date the roadmap's components treat as today when their host passes none: the
-/// host's <see cref="TimeProvider"/> (app-defaults ADR 0005), so a test pins it with a
+/// host's <see cref="TimeProvider"/> (app-defaults ADR 0006), so a test pins it with a
 /// <c>FakeTimeProvider</c>, or the system clock where none is registered, as in Storybook.
 /// </summary>
 internal static class RoadmapToday

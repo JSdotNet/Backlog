@@ -429,7 +429,7 @@ public class DevbookAnnotationStoreTests : IDisposable
     /// moves, so no row crosses the push watermark, and the file itself is left
     /// alone until an ordinary write rewrites it whole. A startup that rewrote
     /// every repository file would be exactly the destructive automatic
-    /// migration guideline 0014 rules out, and it would buy nothing.
+    /// migration guideline 0005 rules out, and it would buy nothing.
     /// </summary>
     [Fact]
     public void Remarks_already_on_disk_take_the_canonical_name_when_the_store_reads_them()

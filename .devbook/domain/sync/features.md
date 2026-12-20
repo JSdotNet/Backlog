@@ -9,7 +9,7 @@ type: features
 ```meta
 type: feature
 feature-flag: .devbook/domain/sync/context.md#taking-part-in-sync
-related: [.devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#pairing-code, .devbook/domain/sync/requirements.md#pairing-a-device, .devbook/domain/work/domain.md#device, .devbook/domain/notifications/context.md, .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
+related: [.devbook/arc42/adr/guidelines/0008-security.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#pairing-code, .devbook/domain/sync/requirements.md#pairing-a-device, .devbook/domain/work/domain.md#device, .devbook/domain/notifications/context.md, .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
 ```
 
 ```mermaid

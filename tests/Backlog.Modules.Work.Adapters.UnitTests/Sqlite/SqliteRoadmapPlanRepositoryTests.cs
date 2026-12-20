@@ -59,7 +59,7 @@ public sealed class SqliteRoadmapPlanRepositoryTests : IDisposable
         Assert.Equal(Path.Combine(_dir, "backlog.db"), _plans.DatabasePath);
     }
 
-    /// <summary>A save is stamped from the injected clock (app-defaults ADR 0005).</summary>
+    /// <summary>A save is stamped from the injected clock (app-defaults ADR 0006).</summary>
     [Fact]
     public async Task ASaveIsStampedFromTheInjectedClock()
     {

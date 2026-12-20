@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    Central Package Management (org ADR 0002). Every package version in the
+    Central Package Management (org ADR 0001). Every package version in the
     solution is declared here once; project files reference packages by name
     only. A project-local Version attribute is an exception that has to be
     justified with a comment in that project file, not a convenience.
@@ -256,7 +256,7 @@
     -->
     <PackageVersion Include="Polly.Core" Version="8.9.1" />
     <!--
-      The sync service's API reference (org ADR 0004): it renders the OpenAPI
+      The sync service's API reference (org ADR 0007): it renders the OpenAPI
       document in Development, the only environment that maps the document.
     -->
     <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />

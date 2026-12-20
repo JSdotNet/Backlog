@@ -20,7 +20,7 @@
       YouTube/    YouTubeChannelPages, a channel page and its spellings read for
                   the channel's Atom feed
     The named client itself — its timeout, resilience pipeline and handler — is
-    registered by whoever fetches through it (inherited ADR 0015); today that is
+    registered by whoever fetches through it (inherited ADR 0004); today that is
     Backlog.Modules.Capture.Adapters. This project references no module.
   -->
   <PropertyGroup>

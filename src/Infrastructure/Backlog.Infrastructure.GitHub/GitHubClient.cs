@@ -265,7 +265,7 @@ public interface IGitHubClient
 /// leaks past this class.
 /// </summary>
 /// <param name="time">The clock a snapshot's retrieval time is read from (app-defaults
-/// ADR 0005); optional because the tests build the client directly in many places.</param>
+/// ADR 0006); optional because the tests build the client directly in many places.</param>
 public sealed partial class GitHubClient(IGitHubTransport transport, TimeProvider? time = null) : IGitHubClient
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;

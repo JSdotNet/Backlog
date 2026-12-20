@@ -12,7 +12,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace Backlog.Modules.Sync.Api.Security;
 
 /// <summary>
-/// The service's one security layer (inherited ADR 0012): options, token
+/// The service's one security layer (inherited ADR 0008): options, token
 /// validation, and the authorization policy, registered together rather than
 /// inline beside the endpoints that rely on them.
 /// </summary>
@@ -129,7 +129,7 @@ public static class SyncAuthenticationExtensions
 
         jwt.TokenValidationParameters = new TokenValidationParameters
         {
-            // Every one of these, on purpose: inherited ADR 0012 says partial
+            // Every one of these, on purpose: inherited ADR 0008 says partial
             // validation is not an option just because the issuer is our own.
             ValidateIssuer = true,
             ValidIssuer = settings.Issuer,
@@ -156,7 +156,7 @@ public static class SyncAuthenticationExtensions
             NameClaimType = SyncClaims.DeviceId,
         };
 
-        // Inherited ADR 0013 asks that authorization failures be audited. What
+        // Inherited ADR 0008 asks that authorization failures be audited. What
         // is logged is that a call failed and why the library said so, never
         // the token or any part of it.
         jwt.Events = new JwtBearerEvents

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Http.Resilience;
 namespace Backlog.Modules.Work.Adapters.SpecManager;
 
 /// <summary>
-/// The "spec-manager" <see cref="HttpClient"/> and the pipeline on it (ADR 0015 in
+/// The "spec-manager" <see cref="HttpClient"/> and the pipeline on it (ADR 0004 in
 /// <c>.devbook/arc42/adr/guidelines/</c>).
 /// <para>
 /// The default pipeline retries every method, but a client registration and a token

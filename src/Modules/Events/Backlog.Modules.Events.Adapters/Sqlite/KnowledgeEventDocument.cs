@@ -13,7 +13,7 @@ namespace Backlog.Modules.Events.Adapters.Sqlite;
 /// One knowledge event as the JSON document its row holds: the owner's local copy of the
 /// module's owned document (local ADR 0050 §2, the shape ADR 0039 §3 gives an owned document).
 /// Versioned so a later shape can be told from this one. The JSON mapping lives here and only
-/// here: no domain type carries a serialization attribute (guideline ADR 0014).
+/// here: no domain type carries a serialization attribute (guideline ADR 0005).
 /// <para>
 /// <c>removed</c> marks a removed event's tombstone. It was added within version 1: a document
 /// written before it has none and reads as not removed, and an older build ignores it.

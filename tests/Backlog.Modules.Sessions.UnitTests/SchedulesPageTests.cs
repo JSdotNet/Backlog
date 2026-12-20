@@ -80,7 +80,7 @@ public sealed class SchedulesPageTests
     }
 
     /// <summary>A host that passes no moment gets the one its clock says (app-defaults
-    /// ADR 0005), so "since" and "next" are said against a pinned now in a test.</summary>
+    /// ADR 0006), so "since" and "next" are said against a pinned now in a test.</summary>
     [Fact]
     public void Without_a_moment_the_page_reads_the_injected_clock()
     {

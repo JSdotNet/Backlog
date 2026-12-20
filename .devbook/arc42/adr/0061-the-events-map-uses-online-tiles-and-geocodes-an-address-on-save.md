@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/events/domain.md#place", ".devbook/design/component-libraries.md#diagram-and-graph-strategy", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/events/domain.md#place", ".devbook/design/component-libraries.md#diagram-and-graph-strategy", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 c4: [backlog.desktop.events]
 c4-touches: [backlog.desktop.sync, azureMaps]
 ```
@@ -153,7 +153,8 @@ it does a Claude Admin key. Entering the key is the consent: a desktop with no k
 sends nothing.
 
 - **The geocoder** sits behind a port in the Events module. Its adapter lives in a
-  project of its own, so only that project references the provider (guideline 0005).
+  project of its own, so only that project references the provider, as
+  guideline 0003 asked when this was written.
   It sends the key in the `subscription-key` header, never in the URL.
 - **The tiles** are requested by the WebView. The key rides in the tile URL, because
   an image request cannot carry a header. The URL stays inside the person's own
@@ -196,11 +197,11 @@ stateDiagram-v2
   have no point. When the person first saves the key in Settings, that act looks up
   each address not looked up yet, once, one call at a time. It is the person's own
   act, so the rule above still holds, and only one such pass runs at a time.
-- **Resilience,** per guideline 0015, sits on the adapter's `HttpClient`: a 10-second
+- **Resilience,** per guideline 0004, sits on the adapter's `HttpClient`: a 10-second
   timeout, at most one retry on a `408`, `429` or `5xx`, and a circuit breaker.
 - **Nothing personal is logged.** Telemetry carries the outcome, the status code and
   the duration. No log, trace or metric carries the address or the point, and no
-  enricher may add one (guideline 0010).
+  enricher may add one (guideline 0004).
 
 ### 6. Caching, attribution and limits
 

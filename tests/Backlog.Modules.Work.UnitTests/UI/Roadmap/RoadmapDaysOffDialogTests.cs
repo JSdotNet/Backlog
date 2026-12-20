@@ -388,7 +388,7 @@ public sealed class RoadmapDaysOffDialogTests : RoadmapBandHarness
     }
 
     /// <summary>A dialog its host passes no Today takes the date the injected clock says
-    /// (app-defaults ADR 0005), which decides what the list counts as still to come.</summary>
+    /// (app-defaults ADR 0006), which decides what the list counts as still to come.</summary>
     [Fact]
     public void A_dialog_given_no_today_reads_the_injected_clock()
     {

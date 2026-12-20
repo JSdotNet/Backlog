@@ -50,7 +50,7 @@ public class DevbookDatabaseRefresherTests : IDisposable
     }
 
     /// <summary>The generated-at stamp comes from the refresher's clock, not a
-    /// direct clock read (app-defaults ADR 0005).</summary>
+    /// direct clock read (app-defaults ADR 0006).</summary>
     [Fact]
     public async Task The_build_is_stamped_with_the_refreshers_clock()
     {

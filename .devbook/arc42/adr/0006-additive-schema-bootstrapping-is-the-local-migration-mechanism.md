@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-13
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/tech/shared.md#sqlite"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/tech/shared.md#sqlite"]
 c4: [backlog.taskStore, backlog.desktop.persistence]
 ```
 
@@ -43,8 +43,8 @@ say where that rule stops being enough.
 **The debt was recorded as missing machinery, and that is the wrong diagnosis.**
 D3 reads *"No migration mechanism for the local SQLite store. The adapter creates
 its schema and adds columns idempotently, but there is no versioned migration
-path."* Inherited ADR 0014 records the same gap, and asks for two things that
-pull in opposite directions here: *"Migrations are owned per module, created in
+path."* When this was written, inherited ADR 0005 recorded the same gap, and asked for
+two things that pull in opposite directions here: *"Migrations are owned per module, created in
 the same change as the model change that needs them, named for business
 intent"*, and *"Destructive automatic migration at startup is prohibited."*
 
@@ -139,7 +139,7 @@ a statement in the wrong record.
 
 **Anything that is not additive.** Dropping or renaming a column, narrowing a
 type, splitting or merging columns, changing a primary key, or any `UPDATE` that
-overwrites a value the previous version wrote deliberately. Inherited ADR 0014's
+overwrites a value the previous version wrote deliberately. Inherited ADR 0005's
 prohibition on destructive automatic migration at startup applies with full
 force, and this mechanism is not a way around it — it is a mechanism that cannot
 express a destructive change in the first place.
@@ -226,7 +226,7 @@ Positive:
 - **The next person hits a stated trigger.** "Is this additive?" is a question
   with an answer, where "there is no migration mechanism" was an invitation to
   either over-build or improvise.
-- Nothing is built that is not needed, and inherited ADR 0014's prohibition is
+- Nothing is built that is not needed, and inherited ADR 0005's prohibition is
   satisfied structurally rather than by care.
 
 Negative:

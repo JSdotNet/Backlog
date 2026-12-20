@@ -5433,7 +5433,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             // A save is a background act everywhere else on this pane — the
             // indicator above is the whole of what a typist is told — but a
             // reader who just asked for one field on twenty rows is owed a count
-            // of the ones that did not take (guideline 0004).
+            // of the ones that did not take (guideline 0006).
             return Result.Failure(Error.Unexpected("entry.save_failed", exception.Message));
         }
 

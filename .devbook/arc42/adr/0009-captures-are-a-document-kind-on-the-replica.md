@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-09-15
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/capture/domain.md#capture"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/capture/domain.md#capture"]
 c4: [backlog.desktop.inbox, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.ide, backlog.cloudDb, backlog.taskStore]
 ```
@@ -13,8 +13,8 @@ Accepted, and built: the Inbox module, its store, the sync intake and the
 outbox landed together on 2026-09-15.
 
 A **local** decision, numbered in the local sequence — not to be confused with
-inherited ADR 0009 under `.devbook/arc42/adr/guidelines/`, which is about feature
-slices. Every reference below to a local ADR by bare number means the local one.
+inherited ADR 0009 under `.devbook/arc42/adr/guidelines/`, which is about the
+frontend. Every reference below to a local ADR by bare number means the local one.
 
 It **narrows** local ADR 0005 on one point. That record says a capture "is a
 task in the making, so it becomes a task document in the `tasks` container
