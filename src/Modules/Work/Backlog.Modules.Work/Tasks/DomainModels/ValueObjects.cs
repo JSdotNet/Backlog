@@ -23,7 +23,7 @@ public sealed record UsageEvent(DateTimeOffset Timestamp, string Action);
 /// with <c>/</c>, without a leading <c>./</c> or <c>/</c> or quoting <c>[...]</c>; a first folder that is a
 /// devbook area gains the <c>.devbook/</c> root, and a path starting with a dot is kept. A value with
 /// neither a folder nor a <c>.md</c> ending is refused. A Brain note keeps its <c>#brain:</c> prefix, so
-/// <see cref="Value"/> is <see cref="BrainNoteAddress"/>'s one spelling (local ADR 0053).
+/// <see cref="Value"/> is <see cref="BrainNoteAddress"/>'s one spelling (local ADR 0092 §13).
 /// </summary>
 /// <remarks>Whether the page exists is not asked: a reference outlives a chapter's rename.
 /// Feature: .devbook/domain/work/features.task.md#acceptance-from-scenario-parts</remarks>
@@ -64,7 +64,7 @@ public sealed record TaskDevbookReference
         var value = text.Trim();
         if (value.Length >= 2 && value[0] == '[' && value[^1] == ']') value = value[1..^1].Trim();
 
-        // A note in the owner's Brain (local ADR 0053 §1 and §2): read by the Brain's
+        // A note in the owner's Brain (local ADR 0092 §13): read by the Brain's
         // own rule and kept in its one spelling, the prefix included, so a reader
         // routes it to the Brain before it looks anything up. One that wears the
         // prefix and names no note is refused rather than kept as a repository path

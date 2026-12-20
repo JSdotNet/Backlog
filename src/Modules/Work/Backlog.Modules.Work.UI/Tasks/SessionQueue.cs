@@ -289,7 +289,7 @@ public static class LongRunningAgents
     /// <summary>The Manager session that starts what this queue holds (local ADR 0038).</summary>
     public const string DispatchSessions = "/loop /backlog-desktop:dispatch-sessions";
 
-    /// <summary>The agent that tends the Brain folder (local ADR 0026).</summary>
+    /// <summary>The agent that tends the Brain folder (local ADR 0092 §1).</summary>
     public const string TendBrain = "/loop /backlog-tools:tend-brain";
 
     /// <summary>The agent that keeps the goals current (local ADR 0035).</summary>

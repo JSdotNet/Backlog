@@ -6,7 +6,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain's notes as a roadmap item gathers them (local ADR 0053 §3 and §5): every
+/// The Brain's notes as a roadmap item gathers them (local ADR 0092 §13): every
 /// note and chapter the Brain's own database indexes, with its title, the effort its
 /// <c>meta</c> block registered and the Roadmap Tags its <c>roadmap</c> list names —
 /// and nothing at all for a device with no Brain, or a Brain whose index will not

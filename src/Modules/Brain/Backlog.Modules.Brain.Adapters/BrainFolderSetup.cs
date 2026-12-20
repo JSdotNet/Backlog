@@ -34,7 +34,7 @@ public sealed record BrainConventionsResult(
 }
 
 /// <summary>The file-system half of setting up a Brain: reading what a chosen folder holds and scaffolding its convention.</summary>
-/// <remarks><see cref="Inspect"/> reuses <see cref="SyncedFolderDetector"/> with the opposite reading: a synced folder is the Brain's expected home (local ADR 0026).
+/// <remarks><see cref="Inspect"/> reuses <see cref="SyncedFolderDetector"/> with the opposite reading: a synced folder is the Brain's expected home (local ADR 0092 §1).
 /// <see cref="CreateConventions"/> never overwrites (<see cref="FileMode.CreateNew"/>) and takes the area folders from the <c>CONVENTIONS.md</c> the folder
 /// ends up with (.devbook/domain/brain/requirements.md#requirement-create-conventions-scaffolds-without-overwriting).</remarks>
 public sealed class BrainFolderSetup

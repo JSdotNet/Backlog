@@ -302,7 +302,7 @@ It is distinct from `Capture Source`, which says how it arrived:
   created as one.
 - `journal` — a [Journal](#journal): one day's journal lines written on the
   phone. It syncs both ways like a note, one per day, and is a journal because
-  it was created as one (local ADR 0076).
+  it was created as one (local ADR 0092 §15).
 - `article` — a web page worth reading, clipped or linked.
 - `link` — a bare URL not yet known to be an article.
 - `youtube` — a video, from the YouTube monitor or a shared link.
@@ -637,7 +637,7 @@ A note is not a *Brain note*, a
 [Knowledge Note](../brain/domain.md#knowledge-note), which is a file in
 the person's [Brain](../brain/domain.md#brain). The folder's own sync carries
 it between machines, never the task feed, so the phone does not see it
-(local ADRs 0088 §8 and 0026). Triaging a note
+(local ADRs 0088 §8 and 0092 §6). Triaging a note
 [To Brain](features.md#route-to-brain) writes a Brain note from it. The
 Capture context's [talk note](../capture/features.md#talk-note) is a note
 written on the phone. Its home is the Inbox only until the event it is attached
@@ -666,7 +666,7 @@ recording's Transcribe button is disabled.
 ```meta
 type: term
 aliases: [journal, journal note]
-related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 An Inbox Item of `Content Kind` `journal`: the lines the phone writes into one
@@ -674,7 +674,7 @@ day's journal, `- HH:MM <text>` each, one item per day, titled with the day. It 
 [Note](#note) does (local ADR 0088 §8), and is never triaged: the desktop appends
 each new line to the Brain's [journal day](../brain/domain.md#journal-day) for
 that date. A line marked `[ ]` reaches the Inbox as a capture only from the
-Brain's file, once sent (local ADR 0076 §7).
+Brain's file, once sent (local ADR 0092 §15).
 
 ### Plan tag
 

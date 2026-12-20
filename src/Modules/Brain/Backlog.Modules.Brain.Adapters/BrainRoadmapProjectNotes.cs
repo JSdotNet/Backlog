@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Answers Work's <see cref="IRoadmapProjectNotes"/> over the Brain folder (local ADR 0052 §5): the areas the conventions declare, and the move
+/// <summary>Answers Work's <see cref="IRoadmapProjectNotes"/> over the Brain folder (local ADR 0092 §12): the areas the conventions declare, and the move
 /// <see cref="IBrainNoteLinkWriter.ArchiveAsync"/> makes. A project note's first segment is the projects area's folder (the area named Projects, or
 /// <c>projects</c>), and only while the Brain has an archive area; a Brain without one is never offered the move.</summary>
 public sealed class BrainRoadmapProjectNotes : IRoadmapProjectNotes

@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <para>A read that fails takes the ref down with it: a ref with no text would open an
 /// editor on an empty buffer whose first debounce writes that emptiness over the file.</para>
 /// <para>Public, with <see cref="LoadAsync(IServiceProvider, string, string?, string?, bool, CancellationToken)"/>,
-/// so another context's panel loads a file through it (local ADR 0040 §2).</para>
+/// so another context's panel loads a file through it (local ADR 0092 §8).</para>
 /// </summary>
 public sealed record DevbookChapterContent(DevbookChapterRef? Chapter, string? Text)
 {

@@ -26,7 +26,7 @@ public static class InboxEnumMap
 
     /// <summary>The slug of <see cref="ContentKind.Journal"/>. A journal's document
     /// carries the <see cref="NoteKind"/> type with this kind beside it, as a
-    /// meeting's does (local ADR 0076 §7).</summary>
+    /// meeting's does (local ADR 0092 §15).</summary>
     public const string JournalKind = "journal";
 
     private static readonly WireTokenMap<InboxStatus> Statuses = new("inbox status", new Dictionary<InboxStatus, string>

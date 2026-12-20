@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain's journal on the desktop (local ADR 0076 §7,
+/// The Brain's journal on the desktop (local ADR 0092 §15,
 /// <c>.devbook/domain/brain/features.md#journal</c>): one file a day under
 /// <c>journal/YYYY/MM/</c>, created from the Brain's template on the day's first
 /// entry, lines appended with their time, life and task mark, the days listed newest
@@ -168,7 +168,7 @@ public sealed class BrainJournalTests : IDisposable
             days.Select(day => (day.Day, day.EntryCount)));
     }
 
-    /// <summary>ADR 0076 Verification 8: one capture per unsent task line, each
+    /// <summary>ADR 0092 §15: one capture per unsent task line, each
     /// marked sent; a second press makes none, and nothing else in the file changes.</summary>
     [Fact]
     public async Task A_task_line_is_sent_once_and_only_its_mark_changes()

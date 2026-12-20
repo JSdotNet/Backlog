@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>Picks work up from a note in the Brain: a draft task made from the note or one of its lines, linked back through <see cref="IBrainNoteLinkWriter"/>.</summary>
-/// <remarks>Rule: .devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane; the work is made before the link (local ADR 0052).
+/// <remarks>Rule: .devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane; the work is made before the link (local ADR 0092 §11).
 /// Availability is a property because the pane reads it on every render. A host that composes no pickup offers no action.</remarks>
 public interface IBrainPickup
 {

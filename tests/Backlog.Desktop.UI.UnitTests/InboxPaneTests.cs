@@ -2586,7 +2586,7 @@ public sealed class InboxPaneTests
     [Fact]
     public async Task An_empty_repository_picker_names_the_Brain_it_files_into()
     {
-        // ADR 0027: no repository ticked routes the item into the Brain, so the
+        // ADR 0092 §9: no repository ticked routes the item into the Brain, so the
         // empty picker says where the task goes rather than what it lacks.
         using var harness = Harness.Create();
         var items = SeedNewestFirst(harness, "One", "Two");

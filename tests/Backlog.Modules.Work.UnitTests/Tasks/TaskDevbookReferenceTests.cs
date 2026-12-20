@@ -46,7 +46,7 @@ public sealed class TaskDevbookReferenceTests
         Assert.Equal(reference.Value, reference.ToString());
     }
 
-    /// <summary>A note in the owner's Brain (local ADR 0053 §1 and §2) is a reference
+    /// <summary>A note in the owner's Brain (local ADR 0092 §13) is a reference
     /// too, kept in the Brain address's one spelling — the prefix and all — so no
     /// repository page can match it.</summary>
     [Theory]

@@ -2,7 +2,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>The Brain notes that link to one repository chapter: the reverse of a <see cref="BrainRepoLink"/>, read from the Brain's own database
 /// and never written anywhere. With no Brain set, or no database built yet, the answer is empty.</summary>
-/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing, local ADR 0027 §6.
+/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing, local ADR 0092 §10.
 /// A port of its own because the database is the Brain's, kept by the infrastructure that builds it; the Devbook pane only asks.</remarks>
 public interface IBrainBacklinks
 {

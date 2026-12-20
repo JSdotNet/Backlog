@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Work's <see cref="IRoadmapBrainNotes"/> over the Brain's own database (local ADR 0053 §3 and §5): every note and heading with its title,
+/// <summary>Work's <see cref="IRoadmapBrainNotes"/> over the Brain's own database (local ADR 0092 §13): every note and heading with its title,
 /// <c>effort</c> and <c>roadmap</c> list. No Brain, no database, or one that will not answer reads as null: no Brain on this device, so the item's
 /// <c>#brain:</c> refs read as unresolved.</summary>
 /// <remarks>Opened per question and read-only, as <see cref="BrainTaskLinkReader"/> is, so a rebuild landing underneath is never blocked.</remarks>

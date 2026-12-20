@@ -305,7 +305,7 @@ public sealed class DevbookReferenceResolverTests : IDisposable
         Assert.False(answer.IsBroken);
     }
 
-    /// <summary>A note in the owner's Brain (local ADR 0053 §1 and §6) is never looked
+    /// <summary>A note in the owner's Brain (local ADR 0092 §13) is never looked
     /// up in the repository's devbook, even one with a database that could answer: it
     /// comes back marked as a Brain note nobody here looked at, its path the note's
     /// path inside the Brain.</summary>

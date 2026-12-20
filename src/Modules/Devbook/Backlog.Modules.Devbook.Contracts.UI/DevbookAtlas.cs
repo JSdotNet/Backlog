@@ -368,7 +368,7 @@ public sealed record DevbookAtlasSourceEdge(string Type, string Source, string T
 /// Draws an atlas from graph rows. Public, with the two source records, because
 /// a devbook another context supplies draws its map through
 /// <see cref="Read(DevbookAtlasScope, IReadOnlyList{DevbookAtlasSourceNode}, IReadOnlyList{DevbookAtlasSourceEdge})"/>
-/// once it has added nodes of its own (local ADR 0040 §2).
+/// once it has added nodes of its own (local ADR 0092 §8).
 /// </summary>
 public static class DevbookAtlasReader
 {

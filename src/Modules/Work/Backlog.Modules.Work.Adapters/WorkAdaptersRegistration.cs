@@ -45,7 +45,7 @@ public static class WorkAdaptersRegistration
         // finished work AddWorkJoins registers. The session source is optional: it dates work its entry
         // left undated, and a host without one draws the entries' own dates, as before.
         //
-        // The Brain's notes are read through Work's own port (local ADR 0053): none
+        // The Brain's notes are read through Work's own port (local ADR 0092 §13): none
         // in a host without a Brain, the Brain's database where its adapters replace
         // this empty answer. A singleton either way — it holds no scoped service.
         services.TryAddSingleton<IRoadmapBrainNotes, NoRoadmapBrainNotes>();
@@ -57,7 +57,7 @@ public static class WorkAdaptersRegistration
                 sp.GetService<TimeProvider>(),
                 sp.GetService<IRoadmapBrainNotes>()));
 
-        // A finished plan's project note and its move to the archive (local ADR 0052 §5),
+        // A finished plan's project note and its move to the archive (local ADR 0092 §12),
         // scoped as the rollup it reads is. The Brain's areas are its adapter's answer:
         // a host that composed no Brain has none, so nothing is ever finished there.
         services.AddScoped<IRoadmapProjectNoteArchive>(sp =>

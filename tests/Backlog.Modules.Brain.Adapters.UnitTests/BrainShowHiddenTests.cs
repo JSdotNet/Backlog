@@ -3,7 +3,7 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// Show hidden kept on this device (local ADR 0026 §2; "Show hidden brings hidden
+/// Show hidden kept on this device (local ADR 0092 §2; "Show hidden brings hidden
 /// folders back", scenario "Off by default"): the shell navigation file holds it
 /// under <c>brainHiddenShown</c>, written only while on, never in the Brain folder
 /// and never through the Brain setting, and the port reads it from there and says

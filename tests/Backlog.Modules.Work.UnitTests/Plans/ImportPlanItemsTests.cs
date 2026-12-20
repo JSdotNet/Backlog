@@ -110,7 +110,7 @@ public class ImportPlanItemsTests
         Assert.Empty(result.Updated);
     }
 
-    /// <summary>A Knowledge Ref may hold a Brain address (local ADR 0053 §2), so an entry's <c>devbook:</c> tokens, a Brain address
+    /// <summary>A Knowledge Ref may hold a Brain address (local ADR 0092 §13), so an entry's <c>devbook:</c> tokens, a Brain address
     /// among them, become the new item's Knowledge Refs, as written.</summary>
     [Fact]
     public async Task ANewItem_TakesTheEntrysKnowledgeRefs_BrainAddressesIncluded()

@@ -70,7 +70,7 @@ public sealed record ResolvedDevbookReference(
 
     /// <summary>
     /// Whether the reference names a note in the owner's Brain,
-    /// <c>#brain:&lt;path&gt;[#slug]</c> (local ADR 0053), rather than a chapter of the
+    /// <c>#brain:&lt;path&gt;[#slug]</c> (local ADR 0092 §13), rather than a chapter of the
     /// repository's devbook. For one, <see cref="Path"/> is the note's path from the
     /// Brain's root — what the knowledge read takes under <c>#brain</c> — and
     /// <see cref="Folder"/> is null. It is resolved from this device's Brain alone and

@@ -977,7 +977,7 @@
 
     /// <summary>The scope's repositories, the Brain left out. Every pull request
     /// belongs to a repository, so the list reads the scope without the Brain, and the
-    /// Brain alone reads as nothing pressed (local ADR 0027, §2).</summary>
+    /// Brain alone reads as nothing pressed (local ADR 0092 §9).</summary>
     private IReadOnlyList<string> ScopedRepositories => BrainScope.Repositories(RepositoryScope);
 
     private bool Scoped => ScopedRepositories.Count > 0;

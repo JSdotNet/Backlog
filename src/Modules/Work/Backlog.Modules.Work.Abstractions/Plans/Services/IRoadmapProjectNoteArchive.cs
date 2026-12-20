@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
 /// The finished plans whose project note still sits in the Brain's projects area, and
-/// the press that moves such a note to the archive (local ADR 0052 §5,
+/// the press that moves such a note to the archive (local ADR 0092 §12,
 /// <c>.devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note</c>).
 /// Finished is <see cref="RoadmapItemRollupDto.IsFinished"/>; a project note is a resolved gathered
 /// Brain note <see cref="IRoadmapProjectNotes.CanArchive"/> answers for.

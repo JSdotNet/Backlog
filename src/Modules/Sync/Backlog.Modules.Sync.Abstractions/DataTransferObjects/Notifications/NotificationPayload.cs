@@ -33,7 +33,7 @@ public sealed record NotificationPayload<TNotification>(
 /// <summary>
 /// The repository a published notification is about, as its owner worked it out (local ADR 0039
 /// §6): the alias the owner's header scope shows, or — <see cref="Alias"/> null — the Brain, per
-/// local ADR 0027 §2. "Not known" is no value of this type: it is its absence on the payload, so
+/// local ADR 0092 §9. "Not known" is no value of this type: it is its absence on the payload, so
 /// the Brain and "not known" can never be read for one another. Which alias a notification is
 /// published under is the owner's to work out (local ADR 0085 §11).
 /// </summary>

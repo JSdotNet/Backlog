@@ -1,6 +1,6 @@
 ---
 name: tend-brain
-description: "Tend the Second Brain — the personal notes folder Backlog reads as the Brain (local ADR 0026) — by the rules it carries at its root: file a structured copy of each new input, or suggest its home where the rules leave a choice, stamp and move the original without changing its words, file a Backlog task for each remark routed to one, triage the Backlog app's inbox into the Brain, and suggest new conventions. Use when asked to tend, tidy, file, process or sort the Second Brain, the Brain, or its inbox — once, or under /loop /backlog-tools:tend-brain to keep doing it. Run from the Brain folder or pass its path; changes nothing outside that folder but Backlog tasks and plans and archived inbox items, and is no flow."
+description: "Tend the Second Brain — the personal notes folder Backlog reads as the Brain (local ADR 0092 §1) — by the rules it carries at its root: file a structured copy of each new input, or suggest its home where the rules leave a choice, stamp and move the original without changing its words, file a Backlog task for each remark routed to one, triage the Backlog app's inbox into the Brain, and suggest new conventions. Use when asked to tend, tidy, file, process or sort the Second Brain, the Brain, or its inbox — once, or under /loop /backlog-tools:tend-brain to keep doing it. Run from the Brain folder or pass its path; changes nothing outside that folder but Backlog tasks and plans and archived inbox items, and is no flow."
 argument-hint: "[path to the Brain folder; default the working directory]"
 ---
 

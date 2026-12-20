@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// Roadmap's view of the Brain's projects and archive areas (local ADR 0052 §5): which
+/// Roadmap's view of the Brain's projects and archive areas (local ADR 0092 §12): which
 /// note is a project note it can offer to archive, and the move, which keeps the
 /// file's bytes.
 /// </summary>

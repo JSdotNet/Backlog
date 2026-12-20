@@ -3,7 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The clarify queue's moves against a real Brain folder (local ADR 0076 §5,
+/// The clarify queue's moves against a real Brain folder (local ADR 0092 §14,
 /// <c>.devbook/domain/brain/features.md#clarify-queue</c>): File does what
 /// tend-brain does — the copy at the home, the original stamped and moved to
 /// <c>archive/processed/</c> — Journal appends to today's day, Trash only stamps
@@ -145,7 +145,7 @@ public sealed class BrainInboxTests : IDisposable
         Assert.True(move.Moved, move.Error);
         Assert.Equal("journal/2026/12/2026-12-01.md", move.Written);
         var day = Read("journal/2026/12/2026-12-01.md");
-        // The day is the journal's to start (local ADR 0076 §7): from the shipped
+        // The day is the journal's to start (local ADR 0092 §15): from the shipped
         // template, the note's lines appended after it.
         Assert.StartsWith("# 2026-12-01\n\n```meta\ntype: journal\ndate: 2026-12-01\n```\n", day, StringComparison.Ordinal);
         Assert.Contains("-->\n- 09:05 Gutter", day, StringComparison.Ordinal);

@@ -229,14 +229,14 @@
 }
 
 /* A tab Show hidden brought back — a folder the Brain ignores, or a dot-folder
-   (local ADR 0026 §2). Dimmed below the other tabs, pressed or not, and the
+   (local ADR 0092 §2). Dimmed below the other tabs, pressed or not, and the
    hidden badge after its name says the same in words. */
 .devbook-stack__tab-title--hidden {
     font-style: italic;
     opacity: 0.7;
 }
 
-/* The first Brain collection after the areas (local ADR 0076 §3): a divider
+/* The first Brain collection after the areas (.devbook/domain/brain/features.md#collections): a divider
    before it. The strip is the shared Tabs component's, which draws no separator,
    so the line is the title's own and decorative — the tabs either side say in
    words what they are. */
@@ -248,7 +248,7 @@
 }
 
 /* The pane's title, on the strip and only while there can be two devbooks — on
-   the Brain, or beside the Brain | repository switch (local ADR 0027 §4). One
+   the Brain, or beside the Brain | repository switch (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane). One
    quiet word, so it names the pane without competing with the tabs. */
 .devbook-stack__title {
     flex: 0 0 auto;
@@ -264,7 +264,7 @@
     align-self: center;
 }
 
-/* The Brain's life lens, at the far right of the strip (local ADR 0076 §1): it
+/* The Brain's life lens, at the far right of the strip (.devbook/domain/brain/features.md#life-lens): it
    keeps its three words whole rather than wrapping inside a segment. */
 .devbook-stack__life-lens {
     flex: 0 0 auto;

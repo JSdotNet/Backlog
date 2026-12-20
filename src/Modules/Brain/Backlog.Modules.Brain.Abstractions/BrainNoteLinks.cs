@@ -9,7 +9,7 @@ using Backlog.SharedKernel.Metadata;
 namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>The list of a note's top <c>meta</c> block the app may append to
-/// (local ADR 0052 §1, as local ADR 0083 narrows it).</summary>
+/// (local ADR 0092 §11, as local ADR 0083 narrows it).</summary>
 public enum BrainLinkField
 {
     /// <summary><c>tasks</c>: the ids of the tasks made from the note.</summary>
@@ -23,7 +23,7 @@ public sealed record BrainLinkEdit(BrainLinkOutcome Outcome, string? Text, strin
 
 /// <summary>The one edit the app makes to a note already in the Brain: one value appended to the <c>tasks</c> list of its top <c>meta</c> block,
 /// in the list's own flow or block style (a bare <c>tasks:</c> becomes a flow list), or a refusal with its reason.</summary>
-/// <remarks>Keeps .devbook/domain/brain/domain.invariants.md#cross-linking (local ADR 0052). Stricter than the devbook parse, which skips a line it cannot read:
+/// <remarks>Keeps .devbook/domain/brain/domain.invariants.md#cross-linking (local ADR 0092 §11). Stricter than the devbook parse, which skips a line it cannot read:
 /// an edit into a block the app cannot read whole could land anywhere. The top block is found as <c>DevbookMarkdown.Parse</c> finds one;
 /// this project references nothing, so those rules are spelt out here.</remarks>
 public static partial class BrainNoteLinks

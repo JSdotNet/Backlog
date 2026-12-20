@@ -4,7 +4,7 @@ namespace Backlog.SharedKernel.Devbook;
 /// The two spellings a devbook path comes in — <c>.devbook/arc42</c> and the root-level
 /// <c>.arc42</c> (local ADR 0089 §2) — and the one every comparison of two paths reads them
 /// in. Kept in the kernel so the Brain compares paths the way Devbook does without
-/// referencing it (local ADR 0040 §2). Pure: nothing here asks the disk.
+/// referencing it (local ADR 0092 §8). Pure: nothing here asks the disk.
 /// </summary>
 public static class DevbookPaths
 {

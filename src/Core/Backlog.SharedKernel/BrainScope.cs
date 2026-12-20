@@ -3,7 +3,7 @@ namespace Backlog.SharedKernel;
 /// <summary>
 /// The Brain as a member of the header's repository scope: the scope of everything
 /// filed against no repository, carried in the ordered alias list as the reserved
-/// <see cref="Value"/> (local ADR 0027 §5). The helpers here are what every reader of a
+/// <see cref="Value"/> (local ADR 0092 §9). The helpers here are what every reader of a
 /// scope list needs to know about that value.
 /// </summary>
 public static class BrainScope

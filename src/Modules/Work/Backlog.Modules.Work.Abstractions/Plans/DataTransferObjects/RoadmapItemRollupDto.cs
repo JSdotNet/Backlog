@@ -58,7 +58,7 @@ public enum RoadmapProgress
 /// <param name="StartedOn">The day it first moved to in progress, else the day its first linked AI session began; null when neither says, and for a chapter.</param>
 /// <param name="CompletedOn">The day it was ticked off, else the day its last linked AI session ended; null while open, and for a chapter.</param>
 /// <param name="CreatedOn">The local date the entry was created, the fallback start; null for a chapter.</param>
-/// <param name="UnresolvedBecause">Why the reference names nothing this reader can find (local ADR 0053 §3), or null when it resolved.</param>
+/// <param name="UnresolvedBecause">Why the reference names nothing this reader can find (local ADR 0092 §13), or null when it resolved.</param>
 public sealed record RoadmapGatheredLink(
     string Key,
     string Title,
@@ -97,7 +97,7 @@ public sealed record RoadmapGatheredLink(
 }
 
 /// <summary>
-/// Why a gathered Brain note reads as unresolved (local ADR 0053 §3) — the fact a
+/// Why a gathered Brain note reads as unresolved (local ADR 0092 §13) — the fact a
 /// reader is told, so the Brain's owner is never told that only the owner can open
 /// their own deleted note.
 /// </summary>
@@ -118,7 +118,7 @@ public enum RoadmapUnresolvedReason
 /// <summary>
 /// Everything a roadmap item gathers, de-duplicated and merged, and the arithmetic
 /// over the effort those things registered; the totals are read off the lists, so
-/// they never disagree with what is drawn. Brain notes are their own list (local ADR 0053 §5).
+/// they never disagree with what is drawn. Brain notes are their own list (local ADR 0092 §13).
 /// </summary>
 /// <remarks>Rules: .devbook/domain/work/domain.md#roadmap-item-gathering</remarks>
 /// <param name="BacklogEntries">The backlog entries gathered.</param>

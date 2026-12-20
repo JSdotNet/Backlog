@@ -1,6 +1,6 @@
 @implements IDisposable
 @* The Devbook editor and remark store a note is written through: the declared
-   edge onto the Devbook pane's published surface (local ADR 0040 §2, ADR 0085 §3).
+   edge onto the Devbook pane's published surface (local ADR 0092 §8, ADR 0085 §3).
    The viewer is the shared DevbookMarkdownView, over the kernel's chapter model. *@
 @using global::Backlog.Desktop.UI.Devbook
 @using global::Backlog.SharedKernel.Devbook
@@ -10,15 +10,15 @@
 @inject IJSRuntime JS
 
 @*
-    One Brain note, read and edited the way a repository chapter is (local ADR 0026,
+    One Brain note, read and edited the way a repository chapter is (local ADR 0092 §1,
     .devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): the same file
     view, the same DevbookMarkdownView for reading and the same DevbookChapterEditor
     for writing. What it leaves out is everything a repository chapter carries and a
     note does not — no sync scope, no scenario images, no status control. A note is
     the person's own file in their own folder, so it is always editable.
 
-    Remarks are the one thing a note keeps exactly as a chapter does (local ADR 0026
-    §3): the reader leaves one on a block, edits, resolves or deletes it, and it is
+    Remarks are the one thing a note keeps exactly as a chapter does (local ADR 0092
+    §8): the reader leaves one on a block, edits, resolves or deletes it, and it is
     stored in the same IDevbookAnnotationStore under the Brain's unscoped alias
     (BrainScope.Value), keyed by the note's path from the Brain's root — which is
     exactly where DevbookTools' list_annotations and resolve_annotation look on
@@ -60,7 +60,7 @@
         <article class="devbook-document" data-testid="brain-note" aria-label="@_document.Title" @ref="_noteElement">
             <Alert Message="@_saveError" TestId="brain-note-save-error" Role="status" />
 
-            @* Picking work up from the note (local ADR 0052): Create task, from the
+            @* Picking work up from the note (local ADR 0092 §11): Create task, from the
                note or the line the reader selected in it. It stays on screen when it
                cannot run, disabled with its reason as its title. A mouse press on the bar does not move
                the selection, so the line selected in the note is still selected
@@ -122,7 +122,7 @@
 
     /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of the note
-    /// (local ADR 0027 §6). The pane hands it on to whoever can put a repository's
+    /// (local ADR 0092 §10). The pane hands it on to whoever can put a repository's
     /// devbook on screen, since this panel reads only the Brain.
     /// </summary>
     [Parameter]
@@ -514,8 +514,8 @@
 
     /// <summary>
     /// One property's value. The <c>tasks</c> the note names are the task chips
-    /// they were (local ADR 0026 §3), and each <c>repo:</c> link in <c>related</c>
-    /// the repository chip it was (local ADR 0027 §6). Every other value is its
+    /// they were (local ADR 0092 §3), and each <c>repo:</c> link in <c>related</c>
+    /// the repository chip it was (local ADR 0092 §10). Every other value is its
     /// text, a list's items separated by commas.
     /// </summary>
     private RenderFragment PropertyValue(MetadataProperty property) => __builder =>

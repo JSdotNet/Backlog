@@ -12,7 +12,7 @@ public sealed record RoadmapFinishedPlans(IReadOnlySet<Guid> Plans, IReadOnlyLis
 }
 
 /// <summary>
-/// A finished plan's project note, still in the Brain's projects area (local ADR 0052 §5).
+/// A finished plan's project note, still in the Brain's projects area (local ADR 0092 §12).
 /// </summary>
 /// <param name="ItemId">The plan's roadmap item.</param>
 /// <param name="PlanTitle">The plan's title.</param>

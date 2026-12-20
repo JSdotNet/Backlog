@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>
-/// The adapters behind the Brain's ports (local ADR 0040 §1), registered in one
+/// The adapters behind the Brain's ports (local ADR 0092 §7), registered in one
 /// place so every host that composes the Brain composes the same thing with the
 /// same lifetimes.
 /// </summary>
@@ -35,7 +35,7 @@ public static class BrainAdapterRegistration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(settings);
 
-        // The Brain folder (local ADR 0026): where it is, kept per user and never in
+        // The Brain folder (local ADR 0092 §1): where it is, kept per user and never in
         // the folder, and the file-system work of setting one up that the Settings
         // card does. The folder picker behind its Browse is the desktop head's
         // alone; a host that registers none types the folder instead.
@@ -48,7 +48,7 @@ public static class BrainAdapterRegistration
         // conventions through the setup above — its only write.
         services.AddSingleton<IBrainSetup>(sp => new BrainSetupReader(sp.GetRequiredService<IBrainFolderSource>(), sp.GetRequiredService<BrainFolderSetup>()));
 
-        // Show hidden (local ADR 0026 §2): whether the Brain's ignored folders and
+        // Show hidden (local ADR 0092 §2): whether the Brain's ignored folders and
         // dot-folders show as tabs, kept per device in the shell's navigation file —
         // never in the Brain folder, never on the Brain setting whose change reloads
         // the Brain.
@@ -66,7 +66,7 @@ public static class BrainAdapterRegistration
         // a port of its own — registering it as a second IDevbookFolderSource would
         // replace the repository source every search, reference and annotation
         // reader resolves. Devbook reads the same folder as its personal source
-        // (local ADR 0040 §2): beside the repository source, never as one.
+        // (local ADR 0092 §8): beside the repository source, never as one.
         services.AddSingleton(sp =>
         {
             var brainSettings = sp.GetRequiredService<IBrainSettings>();
@@ -79,11 +79,11 @@ public static class BrainAdapterRegistration
         // Capture, triage's To Brain and the capture tool all go through it.
         services.AddSingleton<IBrainNoteWriter>(sp => new BrainNoteWriter(sp.GetRequiredService<BrainFolderSource>()));
 
-        // The second writer (local ADR 0052): a link appended to an existing note's
+        // The second writer (local ADR 0092 §11): a link appended to an existing note's
         // tasks or roadmap list, and a finished project note moved to the archive.
         services.AddSingleton<IBrainNoteLinkWriter>(sp => new BrainNoteLinkWriter(sp.GetRequiredService<BrainFolderSource>()));
 
-        // The third (local ADR 0076 §5): the inbox tab's clarify queue, which files
+        // The third (local ADR 0092 §14): the inbox tab's clarify queue, which files
         // a note at a home, adds it to today's journal or sets it aside, and moves
         // the stamped original to archive/processed/ as tend-brain does.
         services.AddSingleton<IBrainInbox>(sp => new BrainInbox(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>(), sp.GetRequiredService<IBrainJournal>()));
@@ -108,7 +108,7 @@ public static class BrainAdapterRegistration
         services.AddSingleton<IBrainEvents>(sp => new BrainEventsStore(sp.GetRequiredService<BrainFolderSource>()));
 
         // The Brain notes that link to a repository chapter, read in reverse from
-        // the Brain's own database (local ADR 0027 §6) — so the repository's
+        // the Brain's own database (local ADR 0092 §10) — so the repository's
         // devbook shows its owner "From your Brain" and nothing is written there.
         services.AddSingleton<IBrainBacklinks>(sp => new BrainBacklinkReader(sp.GetRequiredService<IBrainFolderSource>()));
         services.AddSingleton<IBrainTaskLinks>(sp => new BrainTaskLinkReader(sp.GetRequiredService<IBrainFolderSource>()));
@@ -117,7 +117,7 @@ public static class BrainAdapterRegistration
         // reads it today, and the weekly review is to. Read only: no writer sets it.
         services.AddSingleton<IBrainReviewDates>(sp => new BrainReviewDateReader(sp.GetRequiredService<IBrainFolderSource>()));
 
-        // The notes a roadmap item gathers (local ADR 0053), from the same database.
+        // The notes a roadmap item gathers (local ADR 0092 §13), from the same database.
         // Replace rather than TryAdd, as for To Brain below: the roadmap's
         // cross-context registration leaves an empty answer for a host without a
         // Brain, and whichever of the two runs first, this one wins. A singleton, as
@@ -125,13 +125,13 @@ public static class BrainAdapterRegistration
         services.Replace(ServiceDescriptor.Singleton<IRoadmapBrainNotes>(sp =>
             new BrainRoadmapNoteReader(sp.GetRequiredService<IBrainFolderSource>())));
 
-        // A finished plan's project note and its move to the archive (local ADR 0052
-        // §5), through the link writer above. Work's plan port; absent in a host with no
+        // A finished plan's project note and its move to the archive (local ADR 0092
+        // §12), through the link writer above. Work's plan port; absent in a host with no
         // Brain, where no plan is ever offered the move.
         services.AddSingleton<IRoadmapProjectNotes>(sp =>
             new BrainRoadmapProjectNotes(sp.GetRequiredService<BrainFolderSource>(), sp.GetRequiredService<IBrainNoteLinkWriter>()));
 
-        // The journal (local ADR 0076 §7): one file a day, its appender and its
+        // The journal (local ADR 0092 §15): one file a day, its appender and its
         // end-of-day send. A task line goes to the Inbox as a manual capture in a
         // scope of its own, the Inbox's port being scoped; a host without the Inbox
         // composes the journal and its send refuses. The send time is kept per
@@ -153,7 +153,7 @@ public static class BrainAdapterRegistration
                 return null;
             });
         });
-        // The phone's journal lines (local ADR 0076 §7): the Inbox hands each journal
+        // The phone's journal lines (local ADR 0092 §15): the Inbox hands each journal
         // note it pulls to this sink, which appends the lines the day's file lacks as
         // the phone's. A host that composes the Inbox without a Brain registers none,
         // and the lines wait in the note.

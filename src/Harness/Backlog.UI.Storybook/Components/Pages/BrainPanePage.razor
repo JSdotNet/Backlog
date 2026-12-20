@@ -3,7 +3,7 @@
 <PageTitle>Brain in the pane — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="Brain in the pane"
-           Summary="The library parts the Devbook pane draws while it shows the person's Brain instead of a repository devbook (local ADR 0027 §4): the Brain badge after the pane's title, the Brain | repository switch, the life lens and the collection tabs (local ADR 0076), the Brain setup popover, the warning for OneDrive's conflict copies, and the first-use prompt. The pane itself lives in the Devbook module and is not rendered here; every value below is handed in."
+           Summary="The library parts the Devbook pane draws while it shows the person's Brain instead of a repository devbook (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): the Brain badge after the pane's title, the Brain | repository switch, the life lens and the collection tabs, the Brain setup popover, the warning for OneDrive's conflict copies, and the first-use prompt. The pane itself lives in the Devbook module and is not rendered here; every value below is handed in."
            Guidelines="@Rules">
 
     <Story Name="Brain badge"
@@ -120,7 +120,7 @@ The first collection after the areas opens with a divider: its title wears devbo
     </Story>
 
     <Story Name="Brain notes on a roadmap item"
-           Description="BrainNoteChip, in a roadmap item's Brain notes group: a note its Knowledge Refs name as #brain:path, or one whose roadmap list names the item's tag (local ADR 0053). The Brain badge with the word Brain printed sits in front. Resolved, the label reads the note's title and pressing it opens the note in the Devbook pane, Brain side. Unresolved, the label is the address, nothing opens, and the edge is dashed with a mark whose name is the reason the gathering found, in the chip's own words: no Brain readable on this device (NotInYourBrain), a Brain that holds no such note (NotInThisBrain), or a reference that is no Brain address (NotABrainAddress)."
+           Description="BrainNoteChip, in a roadmap item's Brain notes group: a note its Knowledge Refs name as #brain:path, or one whose roadmap list names the item's tag (local ADR 0092 §13). The Brain badge with the word Brain printed sits in front. Resolved, the label reads the note's title and pressing it opens the note in the Devbook pane, Brain side. Unresolved, the label is the address, nothing opens, and the edge is dashed with a mark whose name is the reason the gathering found, in the chip's own words: no Brain readable on this device (NotInYourBrain), a Brain that holds no such note (NotInThisBrain), or a reference that is no Brain address (NotABrainAddress)."
            Code="@NoteChipCode">
         <BrainNoteChip Reference="#brain:projects/sync.md" Title="Sync rework" OnOpen="_ => { }" TestId="brain-pane-note-chip-resolved" />
         <BrainNoteChip Reference="#brain:projects/sync.md" Unresolved="true" Problem="@BrainNoteChip.NotInYourBrain" TestId="brain-pane-note-chip-no-brain" />

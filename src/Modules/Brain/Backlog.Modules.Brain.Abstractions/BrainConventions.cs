@@ -5,7 +5,7 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>The Brain's own convention: its areas, declared in <c>CONVENTIONS.md</c> then discovered, its ignored and hidden folders, and its tabs.</summary>
-/// <remarks>Syntax: .devbook/domain/brain/domain.md#para-category; rules: .devbook/domain/brain/domain.invariants.md#knowledge-note; local ADR 0026 §2.
+/// <remarks>Syntax: .devbook/domain/brain/domain.md#para-category; rules: .devbook/domain/brain/domain.invariants.md#knowledge-note; local ADR 0092 §2.
 /// Discovery lists folder and file names and never opens a file, so a OneDrive placeholder is not downloaded. The one reader of the file in the app:
 /// <c>tools/devbook/brain.mjs</c> reads it the same way for the Node writer, and <c>DevbookBuilderParityTests</c> holds the two together.</remarks>
 public static partial class BrainConventions

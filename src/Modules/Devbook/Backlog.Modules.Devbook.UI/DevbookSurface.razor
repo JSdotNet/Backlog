@@ -94,7 +94,7 @@
     /// <summary>A search result in another devbook — a repository or the Brain.</summary>
     private void OpenSearchResult(DevbookSearchOpen result) => ShowChapter(result.Source.Key, result.Reference);
 
-    /// <summary>A Brain note's <c>repo:</c> link, followed (local ADR 0027 §6).</summary>
+    /// <summary>A Brain note's <c>repo:</c> link, followed (local ADR 0092 §10).</summary>
     private void OpenRepositoryChapter(DevbookRepositoryChapter link) => ShowChapter(link.Alias, link.Reference);
 
     private void ShowChapter(string alias, string reference) =>

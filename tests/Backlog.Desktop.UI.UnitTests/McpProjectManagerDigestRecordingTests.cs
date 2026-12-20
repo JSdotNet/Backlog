@@ -74,13 +74,15 @@ public sealed class McpProjectManagerDigestRecordingTests
         var entry = (await McpProjectManagerDigestRecording.PrepareAsync(
             Mine, "decide_gate", Args(("runId", "run-1"), ("gate", "personal-validation"), ("decision", "approve")), null, null, Noon, Ct))!;
 
-        var taken = McpProjectManagerDigestRecording.Confirmed(entry, Result("""{"gate":"personal-validation","decision":"approve","by":"project-manager"}"""));
+        var taken = McpProjectManagerDigestRecording.Confirmed(entry, Result("""{"gate":"personal-validation","decision":"approve","by":"stand-in","provider":"anthropic","model":"m","delegated":{"to":"project-manager","queued":"entry","at":"2026-12-15T09:00:00Z"}}"""));
+        var standIns = McpProjectManagerDigestRecording.Confirmed(entry, Result("""{"gate":"personal-validation","decision":"approve","by":"stand-in","provider":"openai","model":"gpt-6"}"""));
         var persons = McpProjectManagerDigestRecording.Confirmed(entry, Result("""{"gate":"personal-validation","decision":"decline","by":"person"}"""));
         var refused = McpProjectManagerDigestRecording.Confirmed(entry, new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = "sequencer.not_queued_work" }] });
         var answer = entry with { Kind = ProjectManagerDigestKind.Answer };
 
         Assert.Equal(entry, taken);
         Assert.Null(persons);
+        Assert.Null(standIns);
         Assert.Null(refused);
         Assert.Equal(answer, McpProjectManagerDigestRecording.Confirmed(answer, Result("{}")));
     }

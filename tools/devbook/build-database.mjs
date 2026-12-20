@@ -9,7 +9,7 @@
 //   node tools/devbook/build-database.mjs --brain --root <brain folder> --out <file>
 //
 // `--brain` builds a Brain — the person's own notes, one folder outside every
-// repository (local ADR 0026) — under its own convention: the areas its
+// repository (local ADR 0092 §1) — under its own convention: the areas its
 // `CONVENTIONS.md` declares instead of the devbook folders, with this
 // repository's installed generator doing the parsing. `brain.mjs` says what
 // differs.

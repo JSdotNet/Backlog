@@ -189,7 +189,7 @@ public class TasksRowPickersTests
         // The empty option is "Brain", and it has to mean it: a picker that could
         // only ever move an entry between repositories would be one that made the
         // first choice permanent. Brain is filing the entry against no repository
-        // (local ADR 0027), so picking it clears the token.
+        // (local ADR 0092 §9), so picking it clears the token.
         Assert.Empty(row.PreviewRepoIds);
         Assert.DoesNotContain("repo-mark", Row(pane, row).ClassName);
     }

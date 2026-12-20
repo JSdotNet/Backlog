@@ -239,7 +239,7 @@
             </AppButton>
         }
         @* On the Brain too: one map of the whole Brain, its notes and the
-           repository chapters they link into (local ADR 0027 §6). A Brain has one
+           repository chapters they link into (local ADR 0092 §10). A Brain has one
            reading, so it offers no "All knowledge" widening. *@
         @if (VisibleAreas.Count > 0 && !IsSectionActive("tech") && !IsSectionActive(DevbookQualityView.Key) && !_searchOpen && !_reviewOpen)
         {
@@ -299,7 +299,7 @@
                Role="status"
                TestId="devbook-source-error" />
 
-        @* OneDrive kept both copies of a note it could not merge (local ADR 0026
+        @* OneDrive kept both copies of a note it could not merge (local ADR 0092
            §5). Said, and nothing more: which of the two is right is the person's
            call, so neither file is touched. Status rather than alert, because it
            is passive — nothing broke, and nothing here needs answering now. *@
@@ -449,7 +449,7 @@
                             </CascadingValue>
 
                             @* The mode's notes linking to the chapter on screen, for
-                               this reader only (local ADR 0027 §6). *@
+                               this reader only (local ADR 0092 §10). *@
                             @if (BacklinkChapterPath(area.Key) is { } backlinkPath)
                             {
                                 @_mode?.BelowRepositoryChapter(ActiveRepositoryAlias!, backlinkPath, OpenSearchResultElsewhere.HasDelegate ? _openBacklinkNote : default)
@@ -551,7 +551,7 @@
         OpenSearchResultElsewhere.InvokeAsync(new DevbookSearchOpen(DevbookSearchSource.Brain, notePath));
 
     /// <summary>The devbook another context supplies beside the repositories'
-    /// (local ADR 0040 §2), when the host composes one. Resolved rather than
+    /// (local ADR 0092 §8), when the host composes one. Resolved rather than
     /// injected, as the optional stores are: a host without one draws the
     /// repository pane alone. Its source resolves, lists and watches
     /// the folder; what it draws of its own, it draws through the mode.</summary>
@@ -902,7 +902,7 @@
 
     /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of a Brain
-    /// note (local ADR 0027 §6). The shell answers it the way it answers a task's
+    /// note (local ADR 0092 §10). The shell answers it the way it answers a task's
     /// reference — that repository's devbook on screen, at the chapter, through an
     /// <see cref="OpenReference"/> — because which repository the pane reads is
     /// the shell's to choose.
@@ -941,7 +941,7 @@
     /// <summary>
     /// The title of the task with this id in the backlog the shell holds, or null
     /// when it holds none — which a Brain note's Tasks section draws as a task
-    /// "not in this backlog" (local ADR 0026 §3). Asked of the shell because the
+    /// "not in this backlog" (local ADR 0092 §3). Asked of the shell because the
     /// tasks are another module's; unset, every task a note names is unresolved.
     /// </summary>
     [Parameter]
@@ -950,7 +950,7 @@
     /// <summary>
     /// Every task's Devbook references, for one repository, which the Domain view
     /// reads to show on a feature or requirement the tasks naming it (local ADR
-    /// 0026 §3). Asked of the shell because the tasks are another module's; unset,
+    /// 0092 §3). Asked of the shell because the tasks are another module's; unset,
     /// the view shows no task.
     /// </summary>
     [Parameter]

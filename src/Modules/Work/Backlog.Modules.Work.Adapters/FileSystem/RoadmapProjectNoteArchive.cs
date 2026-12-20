@@ -5,7 +5,7 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Work's <see cref="IRoadmapProjectNoteArchive"/> (local ADR 0052 §5) through
+/// Answers Work's <see cref="IRoadmapProjectNoteArchive"/> (local ADR 0092 §12) through
 /// Work's own ports and <see cref="IRoadmapProjectNotes"/>. Which plans were offered the
 /// move is kept in <see cref="ShellNavigationStore"/>, or for this instance's life.
 /// </summary>

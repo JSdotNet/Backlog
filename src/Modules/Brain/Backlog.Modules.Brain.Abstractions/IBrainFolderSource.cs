@@ -2,7 +2,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>The Brain as the Devbook pane reads it: its root, its areas (<see cref="BrainConventions"/>) and its conflict copies, under
 /// <see cref="BrainConventions.FolderKey"/>. <see cref="Changed"/> is raised when the Brain setting moves and after the Brain's database was rebuilt.</summary>
-/// <remarks>The Brain's own port, apart from Devbook's (local ADR 0040); its adapter also answers <c>IDevbookPersonalSource</c>, where resolving
+/// <remarks>The Brain's own port, apart from Devbook's (local ADR 0092 §7); its adapter also answers <c>IDevbookPersonalSource</c>, where resolving
 /// and listing the folder live.</remarks>
 public interface IBrainFolderSource
 {

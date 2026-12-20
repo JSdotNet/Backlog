@@ -271,7 +271,7 @@ if (app.Configuration.GetValue(EventsSeed.ConfigurationKey, false)
 // can test against the harness.
 _ = app.Services.GetRequiredService<TaskSyncWorker>();
 
-// And the journal's catch-up on start (local ADR 0076 §7), as the desktop head runs it.
+// And the journal's catch-up on start (local ADR 0092 §15), as the desktop head runs it.
 app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
 
 // And session replication's own loop, for the same reason and with the same
@@ -362,7 +362,7 @@ _ = app.Services.GetRequiredService<DevbookDatabaseRefresher>();
 // reason: the Brain is watched from startup and follows the setting.
 app.Services.GetRequiredService<BrainFolderWatch>().Start();
 
-// And the journal's end-of-day send (local ADR 0076 §7): a minute check
+// And the journal's end-of-day send (local ADR 0092 §15): a minute check
 // that sends the day's journal task lines to the Inbox at the set time.
 app.Services.GetRequiredService<BrainJournalEndOfDay>().Start();
 

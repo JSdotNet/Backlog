@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Backlog.SharedKernel;
 
 /// <summary>
-/// A note in its owner's Brain, as a plan or a task names it (local ADR 0053 §1):
+/// A note in its owner's Brain, as a plan or a task names it (local ADR 0092 §13):
 /// <c>#brain:&lt;path&gt;</c>, optionally followed by <c>#&lt;slug&gt;</c>, the path
 /// relative to the Brain folder. A reference is stored as written; the prefix is read
 /// case-insensitively, and <see cref="Value"/> writes the one spelling a reader compares on.

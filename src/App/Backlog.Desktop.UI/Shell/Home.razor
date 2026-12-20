@@ -227,10 +227,10 @@
                    The chips keep their chip classes, because the active fill, the
                    identity edge and the anchor mark all key on those. It renders
                    always, with the Brain chip alone when no repository is configured
-                   (local ADR 0027), so a person with only the Brain still has it. *@
+                   (local ADR 0092 §9), so a person with only the Brain still has it. *@
                 <ButtonGroup CssClass="header-group app-header__repository-scope" AriaLabel="Repository scope" TestId="repository-scope">
                     @* The Brain leads the scope, first and permanent: the scope of
-                       everything filed against no repository (local ADR 0027). It presses
+                       everything filed against no repository (local ADR 0092 §9). It presses
                        as a repository chip does, Ctrl included, and the anchor rules are
                        the repositories' own. It wears band 2 as its identity edge whether
                        or not the Colors switch is on, because it marks a place that is
@@ -729,7 +729,7 @@
         _brainFolders = Services.GetService<IBrainFolderSource>();
 
         // The notes of the owner's Brain that name tasks, for the rows' Brain
-        // badges (local ADR 0026 §3). Read again whenever the Brain announces a
+        // badges (local ADR 0092 §3). Read again whenever the Brain announces a
         // change, which is also how a rebuilt database is announced.
         _brainTaskLinks = Services.GetService<IBrainTaskLinks>();
         if (_brainFolders is not null && _brainTaskLinks is not null)
@@ -1476,7 +1476,7 @@
     /// pressed, and the scope it was pressed under. Keyed on the whole scope, so any chip
     /// press drops it; never remembered across a restart.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-switch-leaves-the-task-filter-alone; local ADR 0027 §5</remarks>
+    /// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-the-switch-leaves-the-task-filter-alone; local ADR 0092 §9</remarks>
     private DevbookSwitchChoice? _devbookSwitch;
 
     private sealed record DevbookSwitchChoice(string Scope, bool ShowsBrain);

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Inbox.UnitTests;
 
 /// <summary>
-/// A journal note: one day's <c>- HH:MM</c> lines the phone writes (local ADR 0076 §7,
+/// A journal note: one day's <c>- HH:MM</c> lines the phone writes (local ADR 0092 §15,
 /// .devbook/domain/inbox/domain.md#journal). It syncs as a note does, never shows in
 /// the queue, and every pull of it is handed to the journal sink, which the Brain
 /// answers by appending the day's new lines.

@@ -68,7 +68,7 @@ classDiagram
 - `Brain` is the folder the person picked, not a building block, so the diagram
   does not draw it: it holds the notes as Markdown files.
 - `ProjectRef` is written as the note's `repos` field and `TaskLink` as its
-  `tasks` field (local ADR 0026). A `repo:` link to a repository chapter is not a
+  `tasks` field (local ADR 0092 §3). A `repo:` link to a repository chapter is not a
   `ProjectRef`: it addresses one chapter. The Brain's database keeps it as an
   edge that resolves only on a machine where that repository is configured.
 - `TaskLink` references a Task by id only, never by object reference,

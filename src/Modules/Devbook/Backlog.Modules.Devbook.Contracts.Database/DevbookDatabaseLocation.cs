@@ -12,7 +12,7 @@ namespace Backlog.Modules.Devbook.Contracts.Database;
 /// folder the branch snapshots use, set through <see cref="Configure"/>. Static because the
 /// callers are; unconfigured, every answer is <see langword="null"/>. Each ask notifies a
 /// configured observer without waiting. A folder outside every repository (the Brain's,
-/// local ADR 0026) is keyed the same way — see <see cref="RegisterCorpus"/>.
+/// local ADR 0092 §4) is keyed the same way — see <see cref="RegisterCorpus"/>.
 /// </summary>
 public static class DevbookDatabaseLocation
 {

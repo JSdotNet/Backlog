@@ -155,7 +155,7 @@ public static class InboxModuleRegistration
         // the handler leaves every recording on its note without them.
         services.AddTransient<ICommandHandler<TranscribeRecordingsCommand, Result<int>>, TranscribeRecordingsCommandHandler>();
 
-        // Every journal note handed to the Brain once more on start (local ADR 0076 §7),
+        // Every journal note handed to the Brain once more on start (local ADR 0092 §15),
         // so lines held back while no Brain was set or an append failed do not wait for
         // the phone's next line. The host starts it.
         services.TryAddSingleton<InboxJournalCatchUp>();

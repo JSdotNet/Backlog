@@ -9,7 +9,7 @@ namespace Backlog.Modules.Insights.Abstractions;
 /// The Brain is a member held as <see cref="BrainScope.Value"/>: <see cref="Contains"/> never
 /// matches it, <see cref="IncludesBrain"/> asks for it, <see cref="RepositoryAliases"/> omits it.
 /// </summary>
-/// <remarks>Decision: local ADR 0027 §2</remarks>
+/// <remarks>Decision: local ADR 0092 §9</remarks>
 public sealed class RepositoryFocus : IEquatable<RepositoryFocus>
 {
     /// <summary>Every repository: nothing in focus.</summary>

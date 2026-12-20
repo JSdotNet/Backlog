@@ -2,7 +2,7 @@ using Backlog.Modules.Devbook.Chapters;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// The link writer's edit (<see cref="BrainNoteLinks.Append"/>, local ADR 0052)
+/// The link writer's edit (<see cref="BrainNoteLinks.Append"/>, local ADR 0092 §11)
 /// read back through the builder's own parse: the block it appends to is the
 /// block the parse calls the file's, and the value it adds to a flow list is the
 /// value the parse finds there — so the two cannot disagree about which block is

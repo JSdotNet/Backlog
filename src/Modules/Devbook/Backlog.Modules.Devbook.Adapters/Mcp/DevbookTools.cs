@@ -49,7 +49,7 @@ public sealed class DevbookTools(
 
     /// <summary>The personal folder's key when no personal source is composed to name it:
     /// the value the Brain's folder source answers for <see cref="IDevbookPersonalSource.FolderKey"/>,
-    /// spelt here because the Devbook references no Brain project (local ADR 0040).</summary>
+    /// spelt here because the Devbook references no Brain project (local ADR 0092 §8).</summary>
     private const string PersonalFolderKey = "brain";
 
     /// <summary>The personal folder's display name, for the same answer.</summary>

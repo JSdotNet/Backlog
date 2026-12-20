@@ -23,7 +23,7 @@ public sealed record RoadmapPlanIntakeRequestDto(
 /// <param name="Due">The <c>due:</c>, the last day inclusive.</param>
 /// <param name="After">The plan-level <c>after:</c> values.</param>
 /// <param name="Notes">The body, verbatim, or null when it is empty.</param>
-/// <param name="KnowledgeRefs">The <c>devbook:</c> values in written order — a chapter normalised as a task's, or a Brain address (local ADR 0053) as written; null or empty for none.</param>
+/// <param name="KnowledgeRefs">The <c>devbook:</c> values in written order — a chapter normalised as a task's, or a Brain address (local ADR 0092 §13) as written; null or empty for none.</param>
 public sealed record RoadmapPlanEntryDto(
     string Title,
     string Tag,

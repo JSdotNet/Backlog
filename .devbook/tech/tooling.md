@@ -400,7 +400,7 @@ app builds it are [Devbook Database](../domain/devbook/context.md).
 - **Used for** — `node tools/devbook/build-database.mjs` builds the database's
   tables from the command line. `--check` builds to a temporary file and deletes
   it, `--out <file>` writes where it is told, and `--brain --root <folder>` builds
-  a Brain (local ADR 0026) by `tools/devbook/brain.mjs`. Neither writes into a
+  a Brain (local ADR 0092 §1) by `tools/devbook/brain.mjs`. Neither writes into a
   repository.
 - **Why** — the derived layer is a generated local database built in
   app storage ([local ADR 0089 §6](../arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#6-one-database-per-repository-path-in-the-apps-storage)).

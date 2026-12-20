@@ -5,7 +5,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>A journal day's file and its lines: one file a day, <c>journal/YYYY/MM/YYYY-MM-DD.md</c>, of lines <c>- HH:MM &lt;text&gt;</c>;
 /// every other line of the file is the person's and is read past.</summary>
-/// <remarks>Term: .devbook/domain/brain/domain.md#journal-day; local ADR 0076 §7.</remarks>
+/// <remarks>Term: .devbook/domain/brain/domain.md#journal-day; local ADR 0092 §15.</remarks>
 public static partial class BrainJournalText
 {
     /// <summary>The top folder every journal day sits under, from the Brain's root.</summary>
@@ -300,7 +300,7 @@ public sealed record BrainJournalAppend(string? RelativePath, bool Created, stri
 public sealed record BrainJournalSend(int Sent, string? Error);
 
 /// <summary>
-/// The Brain's journal (local ADR 0076 §7): its days, a day's entries, the
+/// The Brain's journal (local ADR 0092 §15): its days, a day's entries, the
 /// appender, and the end-of-day send of its task lines to the Inbox. The one
 /// writer of a journal file. The phone's lines reach a day through
 /// <see cref="AppendAsync"/> with <see cref="BrainJournalSource.Phone"/>, called by
@@ -346,7 +346,7 @@ public interface IBrainJournal
 }
 
 /// <summary>
-/// The end-of-day send's time (local ADR 0076 §7): "Send journal tasks to Inbox
+/// The end-of-day send's time (local ADR 0092 §15): "Send journal tasks to Inbox
 /// at", 18:00 until the person sets another. Kept per device, like the lens.
 /// </summary>
 public interface IBrainJournalSchedule

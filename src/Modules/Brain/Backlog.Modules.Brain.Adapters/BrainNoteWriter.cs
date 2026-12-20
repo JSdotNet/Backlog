@@ -4,7 +4,7 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Answers <see cref="IBrainNoteWriter"/> over the Brain folder the person picked (local ADR 0026): a new Markdown file with the text
+/// <summary>Answers <see cref="IBrainNoteWriter"/> over the Brain folder the person picked (local ADR 0092 §11): a new Markdown file with the text
 /// <see cref="BrainNoteText.Compose"/> makes, in the inbox area or the destination the draft names (<see cref="BrainNoteDestinations.Resolve"/>).
 /// An unset or missing Brain is refused in <see cref="BrainFolderSource"/>'s words.</summary>
 /// <remarks>The Brain folder is never created here, being a setting to fix; the destination folder is. A taken name gets the next free one, except where a routed

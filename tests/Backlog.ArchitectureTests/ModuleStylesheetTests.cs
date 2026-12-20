@@ -174,7 +174,7 @@ public class ModuleStylesheetTests
             "_content/Backlog.Modules.Devbook.Contracts.UI/devbook-pane.css",
             // The pane's chrome that Devbook's panels and the Brain's mode both draw
             // on, and the chapter editor the pane publishes; neither module owns it
-            // alone, so it ships with the pane's published surface (local ADR 0040).
+            // alone, so it ships with the pane's published surface (local ADR 0092 §8).
             [".devbook-stack", ".devbook-pane", ".devbook-empty", ".devbook-document", ".devbook-chapter"],
             [],
             // The surface the stack fills is the shell's (Home.razor), and so is the

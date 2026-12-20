@@ -166,7 +166,7 @@ public sealed record DevbookReferencePayload(
     public IReadOnlyList<ScenarioPartPayload>? Parts { get; init; }
 
     /// <summary><c>#brain</c> for a note in the owner's Brain, written
-    /// <c>#brain:&lt;path&gt;[#slug]</c> (local ADR 0053): <see cref="Path"/> is then the
+    /// <c>#brain:&lt;path&gt;[#slug]</c> (local ADR 0092 §13): <see cref="Path"/> is then the
     /// note's path from the Brain's root, and the note is read with
     /// <c>read_knowledge_chapter</c>, this value as its <c>repository</c> and that path
     /// as its <c>chapterPath</c>. Null for a chapter of the repository's devbook. Added

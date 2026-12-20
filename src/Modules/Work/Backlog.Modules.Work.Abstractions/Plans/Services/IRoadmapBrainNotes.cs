@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
 /// The notes in this device's Brain, as a roadmap item may gather them
-/// (local ADR 0053 §3 and §5): a Knowledge Ref written <c>#brain:&lt;path&gt;</c> resolves
+/// (local ADR 0092 §13): a Knowledge Ref written <c>#brain:&lt;path&gt;</c> resolves
 /// against them, and gathering by tag reaches every note whose <c>roadmap</c> list names
 /// the item's tag. Only the Brain's owner gets notes back; any other reader gets null, so
 /// the item's Brain refs read as unresolved for want of a Brain. Read once per gathering.

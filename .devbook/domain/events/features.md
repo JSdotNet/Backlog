@@ -208,7 +208,7 @@ The layer changes no event: an event is not dragged to another day there.
 ```meta
 type: feature
 feature-flag: .devbook/domain/events/context.md#events-area
-related: [.devbook/domain/events/requirements.md#events-on-the-phone, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md]
+related: [.devbook/domain/events/requirements.md#events-on-the-phone, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 An **Events** tab appears once the phone holds an event, and leaves again when a

@@ -9,7 +9,7 @@ public sealed record GetInboxQuery;
 
 /// <summary>
 /// The snapshot. A journal item is left out: it is never triaged and never shows in the
-/// queue, its lines reaching the Brain's day file instead (local ADR 0076 §7).
+/// queue, its lines reaching the Brain's day file instead (local ADR 0092 §15).
 /// </summary>
 public sealed class GetInboxQueryHandler(
     IInboxItemRepository items,

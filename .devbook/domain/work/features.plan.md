@@ -125,7 +125,7 @@ offers the plan's [queue icon](../sessions/features.md#start-a-session-from-an-e
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#tagging-planned-work]
-related: [.devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/features.task.md#effort-registration, .devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/work/domain.invariants.md#roadmap-item-gathering, .devbook/arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md]
+related: [.devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/features.task.md#effort-registration, .devbook/domain/brain/features.md#topic-and-tag-grouping, .devbook/domain/work/domain.invariants.md#roadmap-item-gathering, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 **Gathering an item's work and totalling its effort**
@@ -397,7 +397,7 @@ repository and a plan is small enough to read whole.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md, .devbook/domain/brain/domain.md#cross-linking, .devbook/domain/work/features.plan.md#looking-back-at-finished-plans, .devbook/design/interaction-guidelines.md#feedback-and-toasts, .devbook/domain/work/requirements.plan.md#archiving-a-finished-plans-project-note]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#cross-linking, .devbook/domain/work/features.plan.md#looking-back-at-finished-plans, .devbook/design/interaction-guidelines.md#feedback-and-toasts, .devbook/domain/work/requirements.plan.md#archiving-a-finished-plans-project-note]
 ```
 
 Move a finished plan's project note out of the Brain's projects area and into its

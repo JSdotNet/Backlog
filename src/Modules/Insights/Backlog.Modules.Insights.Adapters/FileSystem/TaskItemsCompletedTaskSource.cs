@@ -9,7 +9,7 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// ADAPTER — answers the Insights view's <see cref="ICompletedTaskSource"/> from
 /// Work's backlog. Each <c>owner/name</c> id is resolved through the registry, by id or by
 /// alias, to the aliases the scope holds; an id the registry does not know is left out, so
-/// a task naming only such ids is the Brain's (local ADR 0027), as on the task list.
+/// a task naming only such ids is the Brain's (local ADR 0092 §9), as on the task list.
 /// </summary>
 public sealed class TaskItemsCompletedTaskSource(ITaskItems entries, TasksRepositoryDirectory repositories)
     : ICompletedTaskSource

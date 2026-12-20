@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Abstractions;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// Which notes in a Brain are a OneDrive conflict copy of another (local ADR 0026
+/// Which notes in a Brain are a OneDrive conflict copy of another (local ADR 0092
 /// §5): <c>&lt;name&gt;-&lt;MACHINE&gt;.md</c> beside <c>&lt;name&gt;.md</c> in one
 /// folder, the machine name in capitals as OneDrive writes it.
 /// </summary>

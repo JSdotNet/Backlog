@@ -228,7 +228,7 @@ related: [.devbook/domain/notifications/features.md#answering-on-the-owner-deskt
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 tests: [seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationCentreScreenTests.One_scoped_repository_lists_only_what_resolves_to_it_and_says_how_many_wait_outside, seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationCentreScreenTests.Several_scoped_repositories_list_their_union, seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationCentreScreenTests.The_brain_scoped_lists_what_resolves_to_no_repository, seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationCentreScreenTests.A_notification_whose_repository_could_not_be_worked_out_is_listed_under_any_scope, seam:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationCentreScreenTests.A_scope_pressed_while_the_centre_is_open_redraws_the_list_and_picks_what_is_still_shown]
 ```
 
@@ -340,7 +340,7 @@ The system SHALL take the repository of a notification about a task the backlog 
 
 ```meta
 type: requirement
-related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.Pairing_and_the_settings_test_are_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.An_mcp_ask_from_no_session_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_session_worked_against_no_repository_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_schedule_alert_with_no_repository_and_a_loops_alert_are_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_spec_manager_product_with_no_connected_repository_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_devbook_remark_on_no_repository_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.A_repository_this_workspace_does_not_know_is_the_brains, seam:dotnet:Backlog.Desktop.UI.UnitTests.NotificationRepositoriesTests.An_archived_repository_still_resolves]
 ```
 
@@ -760,7 +760,7 @@ The system SHALL let any paired viewer acknowledge an open alert, mark it Acknow
 
 ```meta
 type: requirement
-related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 tests: [seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_push_carries_the_repository_the_owner_worked_out, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_notification_the_owner_could_not_work_out_is_pushed_with_no_repository, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationExchangeTests.The_repository_the_owner_published_reaches_the_phone_untouched]
 ```
 

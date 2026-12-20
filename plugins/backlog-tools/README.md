@@ -31,7 +31,7 @@ they import. **Install** below says which to install where.
   itself and shows its checks, dependency order and entries, published as an artifact every
   run before the plan text is shown — a local HTML file only when the host has no artifacts. User-invoked only
   (`disable-model-invocation: true`); it never talks to the Backlog app or GitHub, except to
-  read a Brain project note given as its source (`#brain:projects/<note>.md`, local ADR 0053)
+  read a Brain project note given as its source (`#brain:projects/<note>.md`, local ADR 0092 §13)
   through the knowledge read tool under `#brain` — the plan then names the note on its `plan`
   entry and its steps as a `devbook:#brain:` token, and Import never writes into the note.
   A plan imports at two levels (ADR 0013:
@@ -132,8 +132,8 @@ they import. **Install** below says which to install where.
   repository, whose devbook is read-only (`list_annotations` answers `archived: true`, local
   ADR 0029 §4), and neither does `run-plan-item`'s short form. `run-plan-item` carries a
   short form of the same procedure for the notes an item it just ran leaves answerable.
-- **`tend-brain`** — tends a person's Brain, the personal notes folder of local ADR 0026
-  (`.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md`). Run
+- **`tend-brain`** — tends a person's Brain, the personal notes folder of local ADR 0092 §1
+  (`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`). Run
   from that folder as `/loop /backlog-tools:tend-brain` (or pass its path). It brings no
   layout of its own: every tick it reads the Brain's root rules — `AGENTS.md`, else
   `CLAUDE.md`, plus `CONVENTIONS.md` and the templates they point at. The person's words are
@@ -142,7 +142,7 @@ they import. **Install** below says which to install where.
   verbatim. The original is then stamped with the date — `filed: <ISO date>` in its metadata,
   unless the rules name a field or a filename form — and moved out of the inbox to the folder the
   rules keep for processed input, else `archive/processed/`. `skills/tend-brain/assets/filing.md`
-  holds the shapes of local ADR 0076: a copy's properties go in a fenced `meta` block, YAML front
+  holds the shapes of local ADR 0092 §3: a copy's properties go in a fenced `meta` block, YAML front
   matter converted; `life` is set only from the input's field or a `work`/`personal` folder in its
   path; a meeting note gets Summary, Decisions, Open questions and Actions over its raw notes; a
   book highlight goes under that book's note; and where the rules leave a choice of home, the

@@ -6,7 +6,7 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// A devbook the pane can show besides a repository's, supplied by another context
-/// (local ADR 0040 §2: the supplier publishes, the other context conforms). Devbook
+/// (local ADR 0092 §8: the supplier publishes, the other context conforms). Devbook
 /// draws the pane, its tabs, menu, search and atlas frame; the mode supplies the
 /// source and the parts that are its own. Resolved, not injected: a host that
 /// composes none draws no such mode.

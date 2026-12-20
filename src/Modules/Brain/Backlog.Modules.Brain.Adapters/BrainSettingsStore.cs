@@ -7,8 +7,8 @@ namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>The Brain folder setting (<c>brain-folder</c>), kept in its own per-user file beside the workspace's <c>settings.json</c>, never in the Brain folder.
 /// <see cref="BrainFolder"/> is null until somebody picks a folder, and a file that cannot be read reads as that same nothing.</summary>
-/// <remarks>Setting: .devbook/domain/brain/context.md#brain-folder (local ADR 0026). A file of its own because moving the backlog must not move the Brain,
-/// and the Brain context owns the setting (local ADR 0040).</remarks>
+/// <remarks>Setting: .devbook/domain/brain/context.md#brain-folder (local ADR 0092 §1). A file of its own because moving the backlog must not move the Brain,
+/// and the Brain context owns the setting (local ADR 0092 §7).</remarks>
 // Not on JsonFileStore<T>: it creates its folder only when it saves, and a refused save names the exception in its message.
 public sealed class BrainSettingsStore : IBrainSettings
 {

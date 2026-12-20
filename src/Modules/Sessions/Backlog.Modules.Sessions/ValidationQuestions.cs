@@ -38,7 +38,7 @@ internal static partial class ValidationQuestions
     /// <summary>
     /// What a stage update means for the question: the gate's attempt asks it on its first
     /// report with a handoff, and the gate moving on while it is unanswered closes it,
-    /// because the person decided at the desktop. Writes what it did into
+    /// because it was decided elsewhere, naming who decided. Writes what it did into
     /// <paramref name="run"/>, which the caller saves. Never throws: a question that could
     /// not be asked or closed is logged, and the stage update stands.
     /// </summary>
@@ -144,7 +144,7 @@ internal static partial class ValidationQuestions
 
                 if (!settled && Guid.TryParse(Text(asked!, "notificationId"), out var open))
                 {
-                    var closed = await port.CloseAsync(open, SessionNotificationSubjects.ValidationDecidedReason, cancellationToken).ConfigureAwait(false);
+                    var closed = await port.CloseAsync(open, DecidedReason(run), cancellationToken).ConfigureAwait(false);
 
                     if (closed is Failure { Error: var firstError })
                     {
@@ -812,6 +812,20 @@ internal static partial class ValidationQuestions
 
     private static string? Decided(JsonObject run) =>
         run["approval"] is JsonObject approval ? Text(approval, "personalValidation") : null;
+
+    /// <summary>Who decided, as the approval's note opens: <c>by: project-manager</c> or
+    /// <c>by: stand-in, delegated</c> is the project manager, any other <c>by: stand-in</c> the
+    /// stand-in, and anything else the person at the desktop.</summary>
+    private static string DecidedReason(JsonObject run)
+    {
+        var note = run["approval"] is JsonObject approval ? Text(approval, "note")?.TrimStart() : null;
+
+        if (Opens("by: project-manager") || Opens("by: stand-in, delegated")) return SessionNotificationSubjects.ValidationDecidedByProjectManagerReason;
+
+        return Opens("by: stand-in") ? SessionNotificationSubjects.ValidationDecidedByStandInReason : SessionNotificationSubjects.ValidationDecidedReason;
+
+        bool Opens(string by) => note?.StartsWith(by, StringComparison.OrdinalIgnoreCase) == true;
+    }
 
     private static DateTimeOffset? DecidedAt(JsonObject run) =>
         run["approval"] is JsonObject approval ? Instant(Text(approval, "decidedAt")) : null;

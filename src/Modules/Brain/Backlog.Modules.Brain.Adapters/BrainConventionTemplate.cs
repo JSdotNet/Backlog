@@ -4,7 +4,7 @@ namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>The convention the app ships for a new Brain: the <c>README.md</c> and <c>CONVENTIONS.md</c> that <b>Create conventions</b> writes, and the
 /// areas the second declares; reading it back is <see cref="BrainConventions"/>'s.</summary>
-/// <remarks>Rule: local ADR 0026 §2. Both files are embedded (<c>Brain/Templates/</c>) rather than built from strings, so what lands in the person's
+/// <remarks>Rule: local ADR 0092 §2. Both files are embedded (<c>Brain/Templates/</c>) rather than built from strings, so what lands in the person's
 /// folder can be reviewed as the Markdown it is.</remarks>
 public static class BrainConventionTemplate
 {
@@ -17,7 +17,7 @@ public static class BrainConventionTemplate
     private const string ResourcePrefix = "Backlog.Brain.";
 
     /// <summary>The PARA set, in tab order: what a Brain has when its
-    /// <c>CONVENTIONS.md</c> declares no areas (local ADR 0026, §2).</summary>
+    /// <c>CONVENTIONS.md</c> declares no areas (local ADR 0092 §2).</summary>
     public static IReadOnlyList<BrainArea> ParaAreas => BrainConventions.Para;
 
     /// <summary>The shipped <c>README.md</c>.</summary>
@@ -33,7 +33,7 @@ public static class BrainConventionTemplate
     /// <c>CONVENTIONS.md</c> lists under <c>## Ignore</c>.</summary>
     public const string NoteTemplatesFolder = "_templates";
 
-    /// <summary>The note templates the app ships (local ADR 0076): a meeting note,
+    /// <summary>The note templates the app ships (local ADR 0092 §2): a meeting note,
     /// a book and a journal day, each by its file name in
     /// <see cref="NoteTemplatesFolder"/>, with a fenced <c>meta</c> block holding
     /// the fields its type carries.</summary>

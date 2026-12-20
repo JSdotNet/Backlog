@@ -57,7 +57,7 @@ substage: [specify/break-down]
 feeds: [".devbook/ai/02-code.md#plan-items-pasted-into-a-session: prompt entries"]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin"]
-related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md"]
+related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md"]
 date: 2026-09-25
 ```
 
@@ -67,7 +67,7 @@ and [local ADR 0013](../arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-
 define. An agent session runs its `prompt` steps; a person does the rest. The specification
 may be a project note in the person's Brain, which the skill reads over the Backlog MCP
 server and the plan names by its address
-([local ADR 0053](../arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md)).
+([local ADR 0092 §13](../arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md)).
 
 - **Used for** — breaking a multi-session feature into roadmap items and the prompts that
   deliver them, with a review page beside the raw plan.

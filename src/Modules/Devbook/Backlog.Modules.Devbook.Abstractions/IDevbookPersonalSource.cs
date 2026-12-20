@@ -3,7 +3,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <summary>
 /// One devbook beside the repositories': unscoped, always editable, kept in one
 /// local folder outside every repository and answered by another context (local ADR
-/// 0040 §2). Registered on its own, never as a second <see cref="IDevbookFolderSource"/>,
+/// 0092 §8). Registered on its own, never as a second <see cref="IDevbookFolderSource"/>,
 /// which would replace the repository source. <see cref="IDevbookFolderSource.Changed"/>
 /// is raised when the folder moves and after its database was rebuilt.
 /// </summary>

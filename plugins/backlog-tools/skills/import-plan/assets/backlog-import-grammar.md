@@ -322,8 +322,8 @@ Read first: `<path>[#anchor]`[, `<path>[#anchor]`…][, <url>…].
 
 ## Brain note address
 
-A note in the person's Brain (local ADR 0026) is no repository file, so it has an address of
-its own (local ADR 0053, `.devbook/domain/brain/features.md#mcp-brain-scope` in the Backlog
+A note in the person's Brain (local ADR 0092 §1) is no repository file, so it has an address of
+its own (local ADR 0092 §13, `.devbook/domain/brain/features.md#mcp-brain-scope` in the Backlog
 product repository):
 
 ```
@@ -344,7 +344,7 @@ product repository):
   Brain is set, it reads as unresolved, never as an error. An assistant reads the note with
   the knowledge read tool, `repository` `#brain` and the path without its prefix.
 - Import never writes into the note. The plan's Roadmap Tag reaches the note's `roadmap` list
-  only when the person writes it there (local ADR 0052).
+  only when the person writes it there (local ADR 0092 §11).
 
 A plan made from a project note, its `plan` entry and a step:
 

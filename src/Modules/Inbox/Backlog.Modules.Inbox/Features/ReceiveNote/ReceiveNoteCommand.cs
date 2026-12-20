@@ -19,7 +19,7 @@ public sealed record ReceiveNoteCommand(InboxNoteDto Note);
 /// The desktop half of a note's two-way sync (<c>.devbook/domain/inbox/domain.md#note</c>): a new id becomes an
 /// item of kind <c>note</c>, <c>meeting</c> or <c>journal</c>, the later copy — by <see cref="InboxNoteDto.UpdatedAt"/>
 /// against <see cref="InboxItem.EditedAt"/> — replaces title, body and files, and a tombstone archives it; nothing
-/// owes the phone an acknowledgement. A journal is then handed to <see cref="IInboxJournalSink"/> (local ADR 0076 §7).
+/// owes the phone an acknowledgement. A journal is then handed to <see cref="IInboxJournalSink"/> (local ADR 0092 §15).
 /// Never fails: a note with no title is ignored, since a throw would stall the pull on that page.
 /// </summary>
 public sealed class ReceiveNoteCommandHandler(

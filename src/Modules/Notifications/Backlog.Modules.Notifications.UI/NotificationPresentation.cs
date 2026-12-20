@@ -173,7 +173,7 @@ public static class NotificationPresentation
     /// Whether a notification is in the header's scope, by the rule the Sessions list keeps:
     /// everything is while nothing is scoped; one that resolves to a scoped repository is; one
     /// that resolves to no repository is the Brain's, in while the Brain is scoped (local ADR
-    /// 0027). One the host could not resolve — left out of <paramref name="repositories"/> — is
+    /// 0092 §9). One the host could not resolve — left out of <paramref name="repositories"/> — is
     /// in under every scope, so a source that could not be read never hides a question.
     /// </summary>
     public static bool InScope(NotificationView notification, IReadOnlyList<string> scope, IReadOnlyDictionary<Guid, string?> repositories)

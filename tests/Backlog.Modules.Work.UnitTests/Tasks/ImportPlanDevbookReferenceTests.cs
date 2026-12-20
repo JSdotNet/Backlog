@@ -115,7 +115,7 @@ public sealed class ImportPlanDevbookReferenceTests
         Assert.Equal([".devbook/domain/tasks/domain.md#task"], result.Entries.Single().DevbookReferences);
     }
 
-    /// <summary>A task entry may name a note in the owner's Brain (local ADR 0053 §2):
+    /// <summary>A task entry may name a note in the owner's Brain (local ADR 0092 §13):
     /// the token lands in the field as the Brain address, beside the repository
     /// chapters, in the one spelling every writer stores.</summary>
     [Fact]

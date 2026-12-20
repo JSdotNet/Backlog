@@ -494,11 +494,11 @@ is dark only and every value in the set is one this file already carries.
 ### The Brain's accent
 
 ```meta
-related: [".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#repo-links-and-backlinks"]
+related: [".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#repo-links-and-backlinks"]
 ```
 
 The person's [Brain](../domain/brain/domain.md#brain) sits in the repository
-scope beside the repositories (local ADR 0027). It therefore takes an identity from the
+scope beside the repositories (local ADR 0092 §9). It therefore takes an identity from the
 same set rather than a hue of its own: **`color-band-2`, teal `#7FD1C1`**. Gold,
 `color-primary`, stays what marks a repository devbook.
 

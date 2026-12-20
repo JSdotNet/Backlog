@@ -8,7 +8,7 @@ namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// A task's Devbook references that name a note in the owner's Brain,
-/// <c>#brain:&lt;path&gt;[#slug]</c> (local ADR 0053 §2 and §3): answered from this
+/// <c>#brain:&lt;path&gt;[#slug]</c> (local ADR 0092 §13): answered from this
 /// device's Brain, marked as Brain notes, and never looked up in a repository — the
 /// repository resolver only ever sees them come back unverified. With no Brain they
 /// read unverified, never as an error.

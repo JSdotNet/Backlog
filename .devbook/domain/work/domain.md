@@ -341,7 +341,7 @@ for the Brain's owner, the Brain, and totals the registered story points over th
 - **By tag**: every Task filed under its [Roadmap Tag](domain.plan.md#roadmap-tag), and every
   devbook chapter whose own `roadmap` list names that tag. The item reaches
   these without naming them. For the Brain's owner, it also reaches every Brain
-  note whose `roadmap` list names the tag (local ADR 0053).
+  note whose `roadmap` list names the tag (local ADR 0092 §13).
 
 It is a service because none of this is in the item's own state: the tasks,
 Devbook and the Brain hold the entries, chapters and notes and register the

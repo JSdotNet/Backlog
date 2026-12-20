@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 Every Inbox decision is one outcome of the GTD clarify step, and every item ends
@@ -28,7 +28,7 @@ A **local** decision, numbered in the local sequence. Every bare ADR number belo
 means the local one. Numbered 0054 because 0052 is taken twice on the open
 branches and 0053 went to the Brain reference record.
 
-It **amends** two sections of ADR 0026:
+It added to two sections of the Brain record, now ADR 0092:
 
 - **§2.** The PARA default set gains `someday`, after `resources`.
 - **§3.** A note may carry a fourth field, `review`, which the app reads and
@@ -99,7 +99,7 @@ flowchart TD
 An item lives in one home. The Inbox clarifies it and lets it go. A Brain note
 holds no commitment: a checkbox in a note points at a task, it is not the task.
 A task holds no reference material: it links to the note that explains it.
-The homes are joined by links, a note's `tasks` and `roadmap` fields (ADR 0052)
+The homes are joined by links, a note's `tasks` and `roadmap` fields (ADR 0092 §3 and §8)
 and a task's links, never by copying text from one to another.
 
 The decisions, their keys and the To Brain picker (former §2) and the PARA default
@@ -131,7 +131,7 @@ Contexts, tags starting with `@` (former §5), are a tag convention of the
 
 A note may carry `review: <YYYY-MM-DD>` in its top `meta` block. The weekly
 review reads it. The app never writes it, not even through the link writer of
-ADR 0052.
+ADR 0092 §11.
 
 ### 7. An assistant captures an action into the Inbox
 
@@ -225,7 +225,7 @@ Look for tests that show these behaviours:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-15 | Create plan and Merge into a task leave the clarify tree. | ADR 0083 removed the plan drafter, and Merge was reachable only from the AI duplicate card and the triage pass. |
-| 2026-12-01 | §3's order changed: `someday` follows `resources`, and People and the journal left the default set to become collections (ADR 0076 §3). | The design draws the tabs in that order; plan `brain-lens-journal-books` built it (PR #2138). |
+| 2026-12-01 | §3's order changed: `someday` follows `resources`, and People and the journal left the default set to become collections. | The design draws the tabs in that order; plan `brain-lens-journal-books` built it (PR #2138). |
 | 2026-11-11 | §8 shown in the app: the Weekly review takeover beside the Inbox walks get clear, get current and get creative, behind the `weekly-review` flag. | Plan entry gtd-para:21. |
 | 2026-11-11 | §6 built: both database builders keep a Brain note's `review` date, and the weekly review reads the notes whose date has come. | Plan entry gtd-para:12. |
 | 2026-11-11 | §2 built: Waiting for (**w**) routes an item to a task carrying `waiting:` and `followup:`. | Plan entry gtd-para:9. |

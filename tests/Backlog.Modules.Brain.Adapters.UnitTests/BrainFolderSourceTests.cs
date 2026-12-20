@@ -6,7 +6,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain as a devbook folder (local ADR 0026): one local folder keyed
+/// The Brain as a devbook folder (local ADR 0092 §1): one local folder keyed
 /// <c>brain</c>, always editable, picked by the person and never defaulted.
 /// </summary>
 [Collection(CorpusRegistryCollection.Name)]

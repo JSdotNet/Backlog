@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
-/// A Brain note an item gathered (local ADR 0053 §5): its effort counts toward the
+/// A Brain note an item gathered (local ADR 0092 §13): its effort counts toward the
 /// item, it is never finished, and it never carries the item the way a task does.
 /// </summary>
 public class RoadmapRollupBrainNoteTests

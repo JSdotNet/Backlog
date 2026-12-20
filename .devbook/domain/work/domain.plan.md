@@ -292,7 +292,7 @@ root>`, with an optional `#slug`. No repository path starts with `#`, so a Brain
 address never matches a repository chapter. It resolves only for the Brain's
 owner, from their own Brain. For anyone else, and where no Brain is set, it
 reads as unresolved, never as an error. The address travels with the plan to the
-person's other devices, and the note's content never does (local ADR 0053).
+person's other devices, and the note's content never does (local ADR 0092 §13).
 
 It is the knowledge counterpart of the `Task Link` and behaves the same way. The
 chapter can be moved, renamed, or deleted while the plan still points at where it

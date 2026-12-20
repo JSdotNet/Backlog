@@ -4,16 +4,16 @@
 index: root
 type: context
 c4: [backlog.desktop.brain]
-related: [.devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md]
 ```
 
-The Brain is one person's own notes: one devbook-shaped folder per user, outside every repository (local ADR 0026). It is also the scope of everything that person files against no repository (local ADR 0027). Its notes are [Knowledge Notes](domain.md#knowledge-note), organized under [areas](domain.md#para-category), linked to [Work](../work/domain.task.md#task) by id and, one way, into a repository's devbook. The person and their agent own its structure, as a repository owns its devbook.
+The Brain is one person's own notes: one devbook-shaped folder per user, outside every repository (local ADR 0092 §1). It is also the scope of everything that person files against no repository (local ADR 0092 §9). Its notes are [Knowledge Notes](domain.md#knowledge-note), organized under [areas](domain.md#para-category), linked to [Work](../work/domain.task.md#task) by id and, one way, into a repository's devbook. The person and their agent own its structure, as a repository owns its devbook.
 
-What the context owns is [local ADR 0040 §1](../../arc42/adr/0040-the-brain-is-its-own-bounded-context.md#1-the-brain-is-a-bounded-context), plus the folder's `CONVENTIONS.md`.
+What the context owns is [local ADR 0092 §7](../../arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md#7-the-brain-is-a-bounded-context), plus the folder's `CONVENTIONS.md`.
 
 Outside it:
 
-- the reading machinery and the [planning fields](../devbook/domain.md#shared-value-objects), which [Devbook](../devbook/context.md) supplies and registers ([local ADR 0040 §2–3](../../arc42/adr/0040-the-brain-is-its-own-bounded-context.md#2-devbook-supplies-the-reading-machinery-as-customersupplier));
+- the reading machinery and the [planning fields](../devbook/domain.md#shared-value-objects), which [Devbook](../devbook/context.md) supplies and registers ([local ADR 0092 §8](../../arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md#8-devbook-supplies-the-reading-machinery-as-customersupplier));
 - the folder's sync between machines, which the folder's own sync product does;
 - the header scope's storage and the chip strip, which the desktop shell owns;
 - the work items a note links to, which [Work](../work/domain.task.md#task) answers;
@@ -26,7 +26,7 @@ type: setting
 key: brain.settings.json
 scope: user
 default: none
-related: [".devbook/domain/brain/features.md#brain-folder-setup", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/domain/brain/requirements.md#requirement-a-folder-that-cannot-hold-the-brain-is-refused"]
+related: [".devbook/domain/brain/features.md#brain-folder-setup", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/domain/brain/requirements.md#requirement-a-folder-that-cannot-hold-the-brain-is-refused"]
 tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderWatchTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSourceTests, unit:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_composes_the_brain_beside_the_repository_devbook]
 ```
 
@@ -70,7 +70,7 @@ It ships off, marked in development, while the Lobes atlas is finished. How a sw
 
 This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0085 §2). The Brain is a scope on Devbook's groups instead: `repository: "#brain"` reads, captures into and lists the review dates of the Brain through [`DevbookTools`](../devbook/context.md#over-mcp). `DecisionTools` and `SyncDirectionTools` refuse the scope, since the Brain keeps no workflow state and no sync direction.
 
-The scope is `#brain`, not the empty string the shell stores (local ADR 0027 §5): no GitHub owner or name holds a `#`, and a configured repository line starting with one is a comment, so it matches no repository and is checked first. From outside, `#brain:<path from the Brain's root>` addresses a note; a plan's Knowledge Ref and a task's Devbook references may hold it (local ADR 0053), and it resolves for the Brain's owner only. `capture_note` writes source `manual` and answers the note's path. `list_brain_reviews` answers the notes whose `review` date has come, a value that is no date as a warning, and under `toArchive` each finished plan's project note still in the projects area (local ADR 0052 §5). An action an assistant hears goes through `capture_to_inbox`.
+The scope is `#brain`, not the empty string the shell stores (local ADR 0092 §9): no GitHub owner or name holds a `#`, and a configured repository line starting with one is a comment, so it matches no repository and is checked first. From outside, `#brain:<path from the Brain's root>` addresses a note; a plan's Knowledge Ref and a task's Devbook references may hold it (local ADR 0092 §13), and it resolves for the Brain's owner only. `capture_note` writes source `manual` and answers the note's path. `list_brain_reviews` answers the notes whose `review` date has come, a value that is no date as a warning, and under `toArchive` each finished plan's project note still in the projects area (local ADR 0092 §12). An action an assistant hears goes through `capture_to_inbox`.
 
 ## Dependencies
 
@@ -80,13 +80,13 @@ The Brain is downstream of Devbook, whose reading machinery it uses, and of the 
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Devbook](../devbook/context.md) | Customer/Supplier (Devbook = supplier), conforming to the devbook convention as Published Language | In-process use of the supplier's reading machinery | The devbook convention (local ADR 0089 §2); local ADR 0040 §2 | Reading, indexing and rendering a note. |
-| [Devbook](../devbook/context.md) | Customer/Supplier (Devbook = supplier), read-only | In-process read of each registered repository's devbook database | The devbook database and its reader (local ADR 0089 §6); local ADR 0040 §2 | The Lobes atlas's repository devbooks. |
-| [Devbook](../devbook/context.md) | One-way reference | A [repo link](domain.md#repo-link) resolved against the configured repositories | `.devbook/domain/brain/domain.md#repo-link`; local ADR 0027 §6 | The repository chapter a note is about. |
-| [Work](../work/domain.task.md#task) | Partnership | Id-based cross-link, both ways | `.devbook/domain/brain/domain.md#cross-linking`; local ADR 0052 | The tasks and plans a note names. |
+| [Devbook](../devbook/context.md) | Customer/Supplier (Devbook = supplier), conforming to the devbook convention as Published Language | In-process use of the supplier's reading machinery | The devbook convention (local ADR 0089 §2); local ADR 0092 §8 | Reading, indexing and rendering a note. |
+| [Devbook](../devbook/context.md) | Customer/Supplier (Devbook = supplier), read-only | In-process read of each registered repository's devbook database | The devbook database and its reader (local ADR 0089 §6); local ADR 0092 §8 | The Lobes atlas's repository devbooks. |
+| [Devbook](../devbook/context.md) | One-way reference | A [repo link](domain.md#repo-link) resolved against the configured repositories | `.devbook/domain/brain/domain.md#repo-link`; local ADR 0092 §10 | The repository chapter a note is about. |
+| [Work](../work/domain.task.md#task) | Partnership | Id-based cross-link, both ways | `.devbook/domain/brain/domain.md#cross-linking`; local ADR 0092 §11 | The tasks and plans a note names. |
 | [Repositories](../repositories/context.md) | Customer/Supplier (Repositories = supplier) | Registry lookup by alias | The configured repository aliases | Resolving a repo link's alias. |
 
-The mechanism behind each row, and the one-way rules, are [Strategic rules](../../arc42/08-crosscutting-concepts.md#strategic-rules) and [local ADR 0040](../../arc42/adr/0040-the-brain-is-its-own-bounded-context.md#4-links-stay-one-way-and-neighbours-follow-the-brain).
+The mechanism behind each row, and the one-way rules, are [Strategic rules](../../arc42/08-crosscutting-concepts.md#strategic-rules) and [local ADR 0092 §10](../../arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md#10-links-run-from-the-brain-into-a-repository-never-back).
 
 - **Tasks.** When the app makes a task from a note, [Cross-Linking](domain.md#cross-linking) appends the task's id to the note's `tasks` field.
 - **Repositories.** The registry also lists the repositories whose devbooks the Lobes atlas draws. An alias the notes name that the registry does not hold is a ghost devbook there.

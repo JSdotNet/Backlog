@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md#2-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
+related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md#9-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
 ```
 
 A notification is a document one desktop instance owns and alone writes. It
@@ -222,7 +222,7 @@ out alone. The field holds one of two answers, and its absence is a third:
 | On the published notification | Means |
 | --- | --- |
 | A repository's alias | The notification is about that repository. |
-| The Brain | The owner resolved it to no repository, so it is the Brain's, per [local ADR 0027 §2](0027-the-brain-is-a-scope-beside-the-repositories.md#2-brain-is-the-scope-of-everything-filed-against-no-repository). |
+| The Brain | The owner resolved it to no repository, so it is the Brain's, per [local ADR 0092 §9](0092-the-brain-a-personal-devbook-and-its-own-context.md#9-brain-is-the-scope-of-everything-filed-against-no-repository). |
 | Nothing | The owner could not work it out. |
 
 - **The owner resolves it at push time,** by the same resolution its notification

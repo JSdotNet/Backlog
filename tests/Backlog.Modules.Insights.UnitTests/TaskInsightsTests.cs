@@ -196,7 +196,7 @@ public class TaskInsightsTests
     }
 
     /// <summary>The Brain in focus counts the tasks filed against no repository, beside
-    /// the repositories focused with it (local ADR 0027).</summary>
+    /// the repositories focused with it (local ADR 0092 §9).</summary>
     [Fact]
     public async Task The_brain_counts_the_tasks_that_name_no_repository()
     {

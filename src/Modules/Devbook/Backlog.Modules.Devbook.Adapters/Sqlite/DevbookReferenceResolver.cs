@@ -141,7 +141,7 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
         DevbookDatabase? database,
         CancellationToken cancellationToken)
     {
-        // A note in the owner's Brain (local ADR 0053 §1 and §3) is never looked up
+        // A note in the owner's Brain (local ADR 0092 §13) is never looked up
         // in a repository's devbook: this resolver cannot read a Brain, so nobody
         // looked. A host that composes a Brain answers it with an adapter of its
         // own, around this one.

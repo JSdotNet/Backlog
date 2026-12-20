@@ -225,7 +225,7 @@ public class PlanTaggingTests
     [Fact]
     public void ABrainNoteAddress_IsKeptAsWritten_OnAddAndOnUpdate()
     {
-        // Local ADR 0053 §2: a Knowledge Ref may name a note in its owner's Brain. The
+        // Local ADR 0092 §13: a Knowledge Ref may name a note in its owner's Brain. The
         // plan holds the string by value and never reads it, so the address, its case
         // and its slug survive both writes untouched.
         var plan = RoadmapPlan.Empty();

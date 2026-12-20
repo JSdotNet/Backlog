@@ -203,7 +203,7 @@ public class DevbookBuilderParityTests : IDisposable
     }
 
     /// <summary>
-    /// The same comparison on a Brain (local ADR 0026), read under its own
+    /// The same comparison on a Brain (local ADR 0092 §1), read under its own
     /// convention: the areas its <c>CONVENTIONS.md</c> declares — one called
     /// <c>design</c>, which must get none of the devbook design folder's rules —
     /// in the order its table numbers them, then the folders it does not declare
@@ -460,7 +460,7 @@ public class DevbookBuilderParityTests : IDisposable
             depends-on: [repo:devbook/.devbook/arc42/adr/0001-first.md]
             ```
 
-            Before any chapter: [the ADR](repo:backlog/.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md).
+            Before any chapter: [the ADR](repo:backlog/.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md).
 
             ## Scope
 
@@ -469,8 +469,8 @@ public class DevbookBuilderParityTests : IDisposable
             related: [projects/brain.md]
             ```
 
-            The scope chip: [ADR 0027](repo:backlog/.devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md "the scope")
-            and again [the same](repo:backlog/.devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md).
+            The scope chip: [ADR 0092 §9](repo:backlog/.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md "the scope")
+            and again [the same](repo:backlog/.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md).
 
             ### Detail
 

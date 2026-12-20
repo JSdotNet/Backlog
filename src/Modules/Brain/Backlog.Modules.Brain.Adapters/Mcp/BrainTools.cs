@@ -14,7 +14,7 @@ namespace Backlog.Modules.Brain.Adapters.Mcp;
 /// <summary>The Brain's own two tools: <c>capture_note</c>, a new note in the inbox area through <see cref="IBrainNoteWriter"/>, which never opens an existing
 /// file, and <c>list_brain_reviews</c>, the notes whose review date has come (local ADR 0054 §6).</summary>
 /// <remarks>Rule: .devbook/domain/brain/features.md#mcp-brain-scope. They need the Brain's own ports, so they ship from its adapters (local ADR 0085 §8,
-/// local ADR 0040); the rest is the <c>#brain</c> scope of the devbook tools. Always listed: the Brain has no switch of its own.</remarks>
+/// local ADR 0092 §7); the rest is the <c>#brain</c> scope of the devbook tools. Always listed: the Brain has no switch of its own.</remarks>
 [McpServerToolType]
 public sealed class BrainTools(
     IDevbookPersonalSource? brain = null,
@@ -131,8 +131,8 @@ public sealed class BrainTools(
 
         var answer = await brainReviews.DueAsync(today, cancellationToken).ConfigureAwait(false);
 
-        // A finished plan's project note still in the projects area (local ADR 0052
-        // §5): offered once in the app, and listed here every week until it moves.
+        // A finished plan's project note still in the projects area (local ADR 0092
+        // §12): offered once in the app, and listed here every week until it moves.
         var finished = projectNotes is null
             ? []
             : await projectNotes.FinishedAsync(cancellationToken).ConfigureAwait(false);

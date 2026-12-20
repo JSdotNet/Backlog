@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Brain.UI;
 
-/// <summary>The Brain as a mode of the Devbook pane (local ADR 0040 §2): Devbook draws the pane, and this draws the note panel, Capture, Show hidden,
+/// <summary>The Brain as a mode of the Devbook pane (local ADR 0092 §8): Devbook draws the pane, and this draws the note panel, Capture, Show hidden,
 /// the status bodies, the From your Brain box and the Brain's atlas.</summary>
 /// <remarks>The optional Brain ports, all singletons, are resolved on every ask rather than injected: a host that composes no writer offers no Capture,
 /// one with no Show hidden draws no switch.</remarks>
@@ -188,7 +188,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     private IBrainJournal? Journal => services.GetService<IBrainJournal>();
 
     /// <summary>Whether <paramref name="tab"/> is drawn whole, with no chapter tree: the Books shelf (<c>.devbook/domain/brain/features.md#books</c>), the Meetings, People and Events views
-    /// (<c>.devbook/domain/brain/features.md#collections</c>), the journal (local ADR 0076 §7), and the inbox area as a clarify queue (local ADR 0076 §5),
+    /// (<c>.devbook/domain/brain/features.md#collections</c>), the journal (local ADR 0092 §15), and the inbox area as a clarify queue (local ADR 0092 §14),
     /// that area picked as <see cref="BrainNoteText.InboxArea"/> picks it. Each only where the host composed its port.</summary>
     /// <remarks>Asked on every render: a name compare, no disk walk.</remarks>
     public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsMeetings(tab) || IsPeople(tab) || IsEvents(tab) || IsJournal(tab) || IsInboxQueue(tab);
@@ -367,7 +367,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     };
 
     /// <summary>The Brain notes linking to the chapter on screen, for this reader
-    /// only (local ADR 0027 §6).</summary>
+    /// only (local ADR 0092 §10).</summary>
     public RenderFragment? BelowRepositoryChapter(string repositoryAlias, string chapterPath, EventCallback<string> onOpenNote) => builder =>
     {
         builder.OpenComponent<BrainBacklinksBox>(0);

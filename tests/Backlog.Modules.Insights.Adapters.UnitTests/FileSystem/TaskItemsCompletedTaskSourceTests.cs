@@ -32,7 +32,7 @@ public class TaskItemsCompletedTaskSourceTests
 
     /// <summary>An id nothing is configured under is left out, so a task naming only
     /// such ids is filed against no configured repository — the Brain's, as the task
-    /// list reads the same row (local ADR 0027).</summary>
+    /// list reads the same row (local ADR 0092 §9).</summary>
     [Fact]
     public void Repository_ids_resolve_to_aliases_and_an_unknown_id_is_left_out()
     {

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Brain.Adapters.UnitTests;
 /// <summary>
 /// A link the writer appends to a block list is read back by the Brain's own
 /// database (<c>.devbook/domain/brain/domain.invariants.md#cross-linking</c>,
-/// local ADR 0052 §1): a note that writes its <c>tasks</c>, <c>roadmap</c> or
+/// local ADR 0092 §11): a note that writes its <c>tasks</c>, <c>roadmap</c> or
 /// <c>repos</c> as <c>- item</c> lines names them in the index exactly as one that
 /// writes <c>[a, b]</c> does — so Create task shows the Tasks chip, the task row
 /// counts the note, and a roadmap item gathers it.

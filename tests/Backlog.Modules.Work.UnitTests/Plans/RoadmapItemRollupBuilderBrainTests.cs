@@ -7,7 +7,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
-/// A roadmap item's Brain notes (local ADR 0053 §1, §3 and §5): a Knowledge Ref written
+/// A roadmap item's Brain notes (local ADR 0092 §13): a Knowledge Ref written
 /// <c>#brain:&lt;path&gt;</c> resolves from this device's Brain alone and reads as
 /// unresolved everywhere else, and gathering by tag reaches the notes whose
 /// <c>roadmap</c> list names the item's tag. Never matched against a repository's

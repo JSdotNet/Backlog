@@ -5,7 +5,7 @@ using Bunit;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// A task row's Brain badge (local ADR 0026 §3,
+/// A task row's Brain badge (local ADR 0092 §3,
 /// <c>.devbook/domain/brain/requirements.md#bi-directional-linking</c>): the teal
 /// "◆ n note" the host draws for the owner's Brain notes that name the task, which
 /// opens them. The pane asks the host by the row's stored id and draws nothing the

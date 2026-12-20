@@ -5,7 +5,7 @@
    devbook-pane.css, the chrome these sit in, and before the shell's
    app.css. */
 
-/* From your Brain (local ADR 0027 §6): under a repository chapter, the Brain notes
+/* From your Brain (local ADR 0092 §10): under a repository chapter, the Brain notes
    linking to it, in the Brain's band painting (.devbook/design/color-scheme.md
    #the-brains-accent) — a 4px band-2 leading edge on the band's 24% surface. The
    words say Brain and say who sees it, so the teal never carries either alone. */
@@ -193,7 +193,7 @@
     font-weight: var(--font-weight-semibold);
 }
 
-/* The Brain's inbox tab as a clarify queue (local ADR 0054, ADR 0076 §5): the
+/* The Brain's inbox tab as a clarify queue (local ADR 0054, ADR 0092 §14): the
    queue on the left, the note being clarified on the right; on a pane too narrow
    for both, the queue sits above. Laid out on the pane's own width. */
 .brain-inbox {
@@ -512,7 +512,7 @@
     }
 }
 
-/* The Brain's Journal tab (local ADR 0076 §7; the design's "Journal — desktop,
+/* The Brain's Journal tab (local ADR 0092 §15; the design's "Journal — desktop,
    today"): the days list, the day with its entry box, and the end-of-day card with
    the day's file, three columns that wrap to one on a narrow pane. Life and task
    marks are words on quiet pills, never colour alone. */
@@ -731,7 +731,7 @@
     gap: var(--spacing-md);
 }
 
-/* The Books shelf (local ADR 0076 §6, the canvas's "Books — shelf"): the lists
+/* The Books shelf (.devbook/domain/brain/features.md#books, the canvas's "Books — shelf"): the lists
    and Add book on one line, then the table and the selected book side by side,
    the book dropping under the table when the pane is narrow. */
 .brain-books {

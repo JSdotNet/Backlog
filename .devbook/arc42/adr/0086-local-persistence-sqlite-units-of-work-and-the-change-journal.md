@@ -351,7 +351,7 @@ of ADR 0058 §4.
 ```
 
 - **GitHub pull requests.** GitHub keeps their history, and the person reverts there.
-- **The Brain folder,** including the links the app writes into its notes (ADR 0052). Its files fit
+- **The Brain folder,** including the links the app writes into its notes (ADR 0092 §11). Its files fit
   git better than a table.
 - **The settings that ride the task feed** (ADR 0088), beyond the
   checkpoint.

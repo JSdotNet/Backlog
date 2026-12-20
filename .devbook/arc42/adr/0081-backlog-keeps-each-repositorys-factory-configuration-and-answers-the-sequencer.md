@@ -1,7 +1,7 @@
 # ADR 0081: Backlog keeps each repository's factory configuration and answers the delivery sequencer
 
 ```meta
-date: 2026-12-17
+date: 2026-12-20
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
 c4: [backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
@@ -46,7 +46,7 @@ It amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are
 
 Amended 2026-12-15, proposed, by the `amend-adrs` item of plan `orchestrator-pm-roles`: §5's
 stand-in at Personal Validation for work the person queued is the repository's project manager
-(local ADR 0080 §3). Not built: no project manager answers a gate yet.
+(local ADR 0080 §3). Built; since 2026-12-20 it answers in the engine's delegated shape.
 
 Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
 the herdr session's provider, which reaches Backlog's tools only while the repository's project
@@ -241,7 +241,7 @@ holds (ADR 0038 §4), and the runner calls it again until it answers.
 
 | Gate | Answered by | Maps to the engine |
 | --- | --- | --- |
-| `personal-validation`, `approval` | The Personal Validation question and its four answers (ADR 0039, [Asking from the contexts](../../domain/notifications/requirements.md#asking-from-the-contexts)) | Approve → `approve`; Approve + follow-up → `approve` with `followUpEntryId`; Revise → `revise` with its text; Reject → `decline` |
+| `personal-validation`, `approval` | The Personal Validation question and its four answers; `personal-validation` alone also a stand-in, below (ADR 0039, [Asking from the contexts](../../domain/notifications/requirements.md#asking-from-the-contexts)) | Approve → `approve`; Approve + follow-up → `approve` with `followUpEntryId`; Revise → `revise` with its text; Reject → `decline` |
 | `notification` · `ask` | A waiting question through MCP `ask` (ADR 0041 §1), routed by presence | the reply, as `approve` or `decline` |
 | `notification` · `inform` | A notification that holds nothing (ADR 0039) | none: the run continues |
 | `pr-checks` | Pull-request state through Repository Management's contract (ADR 0042 §2) | `cleared`, or `parked` at its timeout |
@@ -259,13 +259,38 @@ as ADR 0038 §1's 2026-10-27 amendment has it; the runner files none.
 
 **For work the person queued, the stand-in is the repository's project manager** (local
 ADR 0080 §2–§3). The person's click that queued the plan or the entry is the approval it
-stands in under. Where a project manager has checked in, it answers `personal-validation`
-and `approval` for a step of that work only when every check of local ADR 0080 §3 passes,
-and sends the gate to the person otherwise. It answers in a fresh context that never saw
-the build, on the provider and model the person configures as the record's reviewer. The
-run records the answer `by: stand-in`, naming the project manager, as delegated under the
-person's queueing. A project manager's `decide_gate` names the provider and model that judged
-the gate, its own session's when it names none, and the run records them with the decision.
+stands in under. Where a project manager has checked in, it approves `personal-validation`
+for a step of that work only when every check of local ADR 0080 §3 passes, and sends the gate
+to the person otherwise. It answers in a fresh context that never saw the build, on the
+provider and model the person configures as the record's reviewer.
+
+**Its decision is a delegated answer.** From delivery 1.47.0 the engine takes one at Personal
+Validation from an effective Assisted up. `wait_gate` and `decide_gate` answer it
+`by: stand-in`, with the judge's `provider` and `model`, and with `delegated`:
+
+| Field | Holds | Example |
+| --- | --- | --- |
+| `delegated.to` | The stand-in, always `project-manager` | `project-manager` |
+| `delegated.queued` | What the person queued | `entry`, or `plan +checkout` |
+| `delegated.at` | When they queued it, in ISO 8601 with its offset | `2026-12-20T03:15:02.0000000+01:00` |
+
+- **Backlog's record still says `project-manager`.** The run keeps the queueing with the decision,
+  so a later `wait_gate` answers the same after a restart. A decision recorded before the queueing
+  was kept answers `by: project-manager` as before, which the engine reads as no answer.
+- **No other answer carries `delegated`**: not the person's, the session's or the stand-in's at
+  Factory and Dark.
+- **The judge is always named.** `decide_gate` takes the provider and model, and fills what is left
+  out from the project manager's own session. With either still unknown it refuses the decision
+  with `sequencer.judge_unknown`.
+- **Every other gate is the person's.** The engine takes no delegated answer at an `approval` gate,
+  a `notification` `ask`, or any gate at Manual. Backlog holds none of them for a project manager
+  and refuses its decision with `sequencer.gate_is_the_persons`, saying to pass the gate on.
+- **Below Factory the engine leaves two checks to Backlog.** The judge is independent of the build:
+  a project manager whose session worked on the run may not approve it. A protected path or a
+  devbook change goes to the person. Local ADR 0080 §3 lists both with their codes.
+
+The runner echoes the answer onto the run's record with a note opening `by: stand-in, delegated`,
+which never reads as the person's answer.
 
 ### 6. A session may start without a click in two cases
 
@@ -346,8 +371,8 @@ stands.
 | No Backlog delivery grant, Backlog not answering, or the grant refused | `{ unavailable: true, reason }` |
 | The tool itself refuses | the tool's error, never `unavailable` |
 
-While the project manager steers, Backlog holds each gate for one of its ticks (local ADR 0080
-§3): the project manager approves a step inside work the person queued through `decide_gate`, or
+While the project manager steers, Backlog holds each Personal Validation from an effective
+Assisted up for one of its ticks (local ADR 0080 §3): the project manager approves a step inside work the person queued through `decide_gate`, or
 passes it to the person, and the runner's `wait_gate` long-polls for that answer (§4). On
 `unavailable` the runner walks `.devbook/factory.json` locally and asks every gate in the session.
 
@@ -427,6 +452,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §5, proposed and built: a project manager's decision answers `by: stand-in` with `provider`, `model` and `delegated: { to, queued, at }`, and the run keeps the queueing. It decides Personal Validation alone, from an effective Assisted up; an `approval` gate, an `ask` and every gate at Manual are the person's, held for no project manager and refused with `sequencer.gate_is_the_persons`. A decision whose judge stays unknown is refused. | Delivery 1.47.0 takes a delegated answer in that shape and at that gate only, and read `by: project-manager` as no answer, so the run parked. Plan `orchestrator-pm-roles`, item `send-delegated-approval`. |
 | 2026-12-17 | §5: a project manager's gate decision names the provider and model that judged it, its own session's by default, and the run records them. | Local ADR 0080 §3 has the approval judged on a configured provider and model, and nothing recorded which one judged it. Plan `orchestrator-pm-roles`'s final check. |
 | 2026-12-16 | Status: the amendment of §1 to §5 and §7 is built, in PR #2617. The versioned store and the configuration's replication are retired. The embedded contract is delivery 1.46.0's, whose rules are 1.45.0's. §8 stays not built. No decision changed. | PR #2617 merged, and the Status still called the amendment unbuilt. |
 | 2026-12-16 | §1 rewritten and retitled: the repository commits `.devbook/factory.json`; Backlog reads it from the clone or the default branch on GitHub, checks it, and proposes edits as pull requests; a refused edit stays a local draft; the store is a cache and draft holder, and git history replaces versions and Revert. The configuration's replication retires and the autonomy record keeps its own. The file holds limits, switches, reviewer and `autoMerge`; the record keeps the level and the protected paths; a committed level is refused. A one-time export opens a pull request per stored configuration. §2 maps the file and its pending pull request, and with the flag off the runner walks the file. §3 splits the record. §4 narrows `get_configuration` and `start_run` to the commit, and §5 adds the `pause` gate. §7 reads `autoMerge` from the file. Consequences and Rejected follow. Decided, not built. | Devbook's sequencer decision, amended in JSdotNet/devbook#489, commits the configuration in the repository; its contract ships in JSdotNet/devbook#490 (delivery 1.45.0). |

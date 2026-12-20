@@ -172,7 +172,7 @@
                         </ToggleButton>
 
                         @* No "No repo" chip here any more: the header's Brain chip is the
-                           one place that says "no repository" (local ADR 0027), and it
+                           one place that says "no repository" (local ADR 0092 §9), and it
                            is remembered where this chip never was. *@
                         @* What a plan has lined up to pick up: entries marked
                            `!ready` and filed under a `+plan` — see
@@ -2422,11 +2422,11 @@
 
     /// <summary>
     /// The owner's Brain notes that name an entry in their <c>tasks</c> field (local
-    /// ADR 0026 §3), asked by the entry's stored id in its lower-case GUID spelling.
+    /// ADR 0092 §3), asked by the entry's stored id in its lower-case GUID spelling.
     /// The host's to answer for the reason <see cref="LinkedWork"/> is: the notes are
     /// the Devbook's, read from the owner's own Brain, and this pane may not reach
     /// them. Unset, or answering none, a row carries no Brain badge — which is what
-    /// another reader of the same backlog sees (ADR 0027 §6).
+    /// another reader of the same backlog sees (ADR 0092 §10).
     /// </summary>
     [Parameter]
     public Func<string, IReadOnlyList<Backlog.UI.Components.Brain.BrainNoteLink>>? BrainNotesFor { get; set; }
@@ -4919,7 +4919,7 @@
                     <span class="entry-doc__devbook" role="list" aria-label="Devbook references" data-testid="entry-devbook-references">
                         @foreach (var reference in references)
                         {
-                            @* A note in the owner's Brain (local ADR 0053) wears the
+                            @* A note in the owner's Brain (local ADR 0092 §13) wears the
                                Brain's chip, not a repository chapter's: it opens on the
                                Brain side, and no devbook status applies to it. *@
                             @if (reference.IsBrainNote)

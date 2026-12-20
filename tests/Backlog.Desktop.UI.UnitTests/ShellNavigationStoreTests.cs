@@ -585,7 +585,7 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>
     /// The Brain rides the scope as its reserved empty value, in its place, through a
-    /// restart (local ADR 0027, §5): the store keeps it as written and never drops it.
+    /// restart (local ADR 0092 §9): the store keeps it as written and never drops it.
     /// </summary>
     [Fact]
     public void The_brain_survives_a_restart_as_the_empty_value_in_its_place()

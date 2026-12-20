@@ -2,7 +2,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>Finds the OneDrive conflict copies in a Brain, <c>&lt;name&gt;-&lt;MACHINE&gt;.md</c> beside <c>&lt;name&gt;.md</c>, by their names alone.
 /// Names compare exactly; only the <c>.md</c> extension compares in any case.</summary>
-/// <remarks>Rule: .devbook/domain/brain/context.md#brain-folder (Conflict copies), local ADR 0026 §5.</remarks>
+/// <remarks>Rule: .devbook/domain/brain/context.md#brain-folder (Conflict copies), local ADR 0092 §5.</remarks>
 public static class BrainConflictCopies
 {
     private const string Extension = ".md";

@@ -437,7 +437,7 @@ public static partial class DesktopCompositionRegistration
         // module says which port it starts through; the domain store lives as long
         // as one window's state does.
         AddDevbookAdapters(services);
-        // The Brain (local ADR 0026, ADR 0040), through its one registration: its
+        // The Brain (local ADR 0092 §1 and §7), through its one registration: its
         // settings file, its folder source beside the repository source, the note
         // writer, the readers over its database, Show hidden, the Inbox's To Brain
         // target, the watch that ties the setting to the devbook refresher just
@@ -825,7 +825,7 @@ public static partial class DesktopCompositionRegistration
         // the MCP reference tools: Work's port, answered over the same database and
         // folders, falling back to the Markdown where there is no database. A
         // #brain: reference is answered from the owner's own Brain where this host
-        // composes one, and is never looked up in a repository (local ADR 0053).
+        // composes one, and is never looked up in a repository (local ADR 0092 §13).
         services.AddSingleton<IDevbookReferenceResolver>(sp =>
             new BrainDevbookReferenceResolver(
                 new DevbookReferenceResolver(sp.GetRequiredService<IDevbookFolderSource>()),

@@ -5,7 +5,7 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The phone's journal lines reaching the Brain's day file (local ADR 0076 §7,
+/// The phone's journal lines reaching the Brain's day file (local ADR 0092 §15,
 /// <c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>): each line of a
 /// journal note is appended once, marked <c>#phone</c>, whatever how often the note
 /// is handed over, and the day's file is the only ledger.

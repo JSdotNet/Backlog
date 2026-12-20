@@ -46,7 +46,7 @@ public sealed class NoteViewProjection : IDisposable
 
     /// <summary>Every note and meeting still on the phone, newest change first. A note
     /// the desktop archived or deleted is not among them, and neither is a journal: it
-    /// is no Inbox note to the person (local ADR 0076 §7) — <see cref="Journals"/>
+    /// is no Inbox note to the person (local ADR 0092 §15) — <see cref="Journals"/>
     /// answers those.</summary>
     public IReadOnlyList<NoteViewRow> Notes()
     {
