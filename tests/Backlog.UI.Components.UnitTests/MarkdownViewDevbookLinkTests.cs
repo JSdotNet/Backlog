@@ -338,6 +338,61 @@ public sealed class MarkdownViewDevbookLinkTests
         Assert.Equal(".design/accessibility.md", Assert.Single(followed).Path);
     }
 
+    [Fact]
+    public void Code_in_a_web_links_words_draws_as_code_inside_the_link()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, "Never use [`EnablePreviewFeatures` here](https://learn.microsoft.com).");
+
+        var link = view.Find("a.md-link");
+        Assert.Equal("EnablePreviewFeatures here", link.TextContent);
+        Assert.Equal("EnablePreviewFeatures", link.QuerySelector("code.md-inline-code")?.TextContent);
+    }
+
+    [Fact]
+    public void Code_in_a_chapter_links_words_draws_as_code_inside_the_reference()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(
+            context,
+            "See [`color-scheme.md`](.design/color-scheme.md).",
+            parameters => parameters
+                .Add(v => v.RenderDevbookMetadata, true)
+                .Add(v => v.OnDevbookNavigate, EventCallback.Factory.Create<DevbookReference>(this, _ => { })));
+
+        var button = view.Find("button.devbook-ref--action");
+        Assert.Equal("color-scheme.md", button.TextContent);
+        Assert.NotNull(button.QuerySelector("code.md-inline-code"));
+    }
+
+    [Theory]
+    [InlineData("javascript:x", false)]
+    [InlineData("src/Program.cs", true)]
+    public void Code_in_the_words_of_a_link_nobody_can_follow_still_draws_as_code(string url, bool devbook)
+    {
+        using var context = new BunitContext();
+
+        var view = Render(
+            context,
+            $"See [`Program.cs`]({url}).",
+            parameters => parameters.Add(v => v.RenderDevbookMetadata, devbook));
+
+        Assert.Equal("Program.cs", view.Find(".md-link--inert code.md-inline-code").TextContent);
+    }
+
+    [Fact]
+    public void A_backtick_with_no_partner_in_a_links_words_stays_as_typed()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, "See [a ` mark](https://example.com).");
+
+        Assert.Equal("a ` mark", view.Find("a.md-link").TextContent);
+        Assert.Empty(view.FindAll("code"));
+    }
+
     private static IRenderedComponent<MarkdownView> Render(
         BunitContext context,
         string source,

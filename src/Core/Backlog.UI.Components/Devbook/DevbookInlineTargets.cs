@@ -57,7 +57,7 @@ public static class DevbookInlineTargets
             // it does not claim keeps the rule below.
             if (images?.Image(target, text, documentPath) is { } image) return image;
 
-            return LinkSchemes.NamesScheme(target) ? null : Inert(text, "md-image--inert");
+            return LinkSchemes.NamesScheme(target) ? null : Inert(builder => builder.AddContent(0, text), "md-image--inert");
         }
 
         var reference = kind is MarkdownInlineKind.Link
@@ -84,7 +84,7 @@ public static class DevbookInlineTargets
 
         if (kind is not MarkdownInlineKind.Link || LinkSchemes.NamesScheme(target)) return null;
 
-        return Inert(text, "md-link--inert");
+        return Inert(MarkdownRender.LinkWords(text), "md-link--inert");
     }
 
     private static RenderFragment Link(
@@ -106,11 +106,11 @@ public static class DevbookInlineTargets
     /// <c>md-link--inert</c> for a link it will not follow, <c>md-image--inert</c>
     /// for a picture it will not fetch — and a reader should meet the same two
     /// here rather than a third of this file's own.</summary>
-    private static RenderFragment Inert(string text, string className) => builder =>
+    private static RenderFragment Inert(RenderFragment words, string className) => builder =>
     {
         builder.OpenElement(0, "span");
         builder.AddAttribute(1, "class", className);
-        builder.AddContent(2, text);
+        builder.AddContent(2, words);
         builder.CloseElement();
     };
 }
