@@ -913,7 +913,7 @@ public sealed class HomeRepositoryScopeTests
         component.WaitForAssertion(() => Assert.Equal(3, component.FindAll("[data-testid='entry-acceptance-part'] button.scenario-checklist__part").Count));
 
         // When: the reader presses the third part.
-        await component.FindAll("[data-testid='entry-acceptance-part'] button.scenario-checklist__part")[2].ClickAsync(new MouseEventArgs());
+        await component.ClickAsync("[data-testid='entry-acceptance-part'] button.scenario-checklist__part", index: 2);
 
         // Then: the journey opens with its third part marked and in view.
         component.WaitForAssertion(() =>
@@ -967,10 +967,10 @@ public sealed class HomeRepositoryScopeTests
             await state.SetDevbookReferencesAsync(task, [Part]);
             await state.SelectAsync(task);
         });
-        var listed = component.WaitForElement("[data-testid='entry-acceptance-part'] button.scenario-checklist__part");
+        component.WaitForElement("[data-testid='entry-acceptance-part'] button.scenario-checklist__part");
 
         // When: the person presses the part.
-        await listed.ClickAsync(new MouseEventArgs());
+        await component.ClickAsync("[data-testid='entry-acceptance-part'] button.scenario-checklist__part");
 
         // Then: the Devbook pane shows its scenarios file with the part marked and in view.
         component.WaitForAssertion(() =>
