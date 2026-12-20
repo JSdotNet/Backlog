@@ -128,7 +128,7 @@ they import. **Install** below says which to install where.
   recoverable. A chapter or code fix an answer needs goes through the delivery gate; the skill
   itself writes and commits nothing. It never writes a fence: devbook
   contract 38 retired the `annotation` fence, the checker rejects one, and a review note is a
-  thread in Backlog's store (local ADRs 0044 and 0087 §8). It writes nothing for an archived
+  thread in Backlog's store (local ADRs 0089 §13 and 0087 §8). It writes nothing for an archived
   repository, whose devbook is read-only (`list_annotations` answers `archived: true`, local
   ADR 0029 §4), and neither does `run-plan-item`'s short form. `run-plan-item` carries a
   short form of the same procedure for the notes an item it just ran leaves answerable.

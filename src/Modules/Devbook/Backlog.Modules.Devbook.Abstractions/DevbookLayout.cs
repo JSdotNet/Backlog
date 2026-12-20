@@ -6,7 +6,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// The two places a repository can keep its devbook folders — nested under
 /// <c>.devbook/</c> with the rollup in <c>.devbook/_meta/</c>, or at the root as
 /// <c>.arc42</c>, <c>.domain</c> with <c>_meta/</c> — so a reader comparing a path
-/// against a folder accepts both (local ADR 0016). Pure except
+/// against a folder accepts both (local ADR 0089 §2). Pure except
 /// <see cref="UsesDevbookLayout"/>, which asks the disk and never throws.
 /// </summary>
 public static class DevbookLayout
@@ -15,7 +15,7 @@ public static class DevbookLayout
     public const string MetaDirectory = "_meta";
 
     /// <summary>The folder of rendered diagram artifacts another repository may still
-    /// keep beside a chapter (local ADR 0057 §4): generated, never authored.</summary>
+    /// keep beside a chapter (local ADR 0091 §3): generated, never authored.</summary>
     public const string RenderedArtifactsDirectory = DevbookPaths.RenderedArtifactsDirectory;
 
     /// <summary>

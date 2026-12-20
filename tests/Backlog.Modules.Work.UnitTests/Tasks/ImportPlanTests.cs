@@ -997,8 +997,8 @@ public sealed class ImportPlanTests
         Assert.DoesNotContain("Fancy Widgets", directory.Resolved);
     }
 
-    /// <summary>A name nothing recognises is registered on the spot, per ADR
-    /// 0004 — once for the whole plan, however many entries name it. Registering
+    /// <summary>A name nothing recognises is registered on the spot, per local ADR
+    /// 0007 — once for the whole plan, however many entries name it. Registering
     /// per entry would be the same repository asked for twice, and a registry
     /// that answered by adding it twice would be a plan quietly corrupting the
     /// workspace it introduced itself to.</summary>

@@ -10,7 +10,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 /// for an xUnit journey class, per <c>#### Scenario:</c> case whose <c>Proved by:</c>
 /// line names a journey part a spec implements.
 /// <para>A port of the derivation in <c>scenario.mjs</c> and <c>metadata.mjs</c>; problems are
-/// the checker's (local ADR 0015). A spec names its journey in a <c>// scenario:</c> line in
+/// the checker's (local ADR 0089 §7). A spec names its journey in a <c>// scenario:</c> line in
 /// its first ten, a class by <c>[Journey]</c>; specs are walked only once a pointer resolves.</para>
 /// </summary>
 internal static partial class DevbookScenarioTestEntries

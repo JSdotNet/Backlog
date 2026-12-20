@@ -3590,7 +3590,7 @@
             // The cards, lines and labels the Domain view draws its own flows with
             // (.domain-flow__box, __line, __label): a raised card in a strong
             // border, a muted line, a muted label on the page. Mermaid is the only
-            // renderer of a fence (local ADR 0057), so this is how a chapter's
+            // renderer of a fence (local ADR 0091 §1), so this is how a chapter's
             // diagram and the figure drawn from the same chapter look alike.
             primaryColor: raised,
             primaryTextColor: ink,

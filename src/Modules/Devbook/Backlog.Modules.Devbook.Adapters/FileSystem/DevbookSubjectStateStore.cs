@@ -17,7 +17,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// <see cref="DevbookSubjectRules"/>'; a refusal writes and raises nothing. Each port raises
 /// its own <c>Changed</c>; only subjects replicate.
 /// </summary>
-/// <remarks>Decision: local ADR 0044 §2 and §7. Term: .devbook/domain/devbook/domain.md#sync-unit
+/// <remarks>Decision: local ADR 0089 §9 and §14. Term: .devbook/domain/devbook/domain.md#sync-unit
 /// A relabelled repository's states follow it: local ADR 0060 §3</remarks>
 // Not on JsonFileStore<T>: one file per repository under a root that can move, not one document at one path.
 public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbookSyncDirectionStore, IRepositoryAliasKeyedStore, IJournalledDocumentStore

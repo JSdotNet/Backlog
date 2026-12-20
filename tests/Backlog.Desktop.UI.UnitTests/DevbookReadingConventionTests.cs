@@ -8,7 +8,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <c>meta</c>-driven rules on and which the rail and the panes use as it is.
 ///
 /// <para>Every case is names in, names out. Nothing is authored per repository
-/// (local ADR 0016); that a stray <c>_reading-order.json</c> changes nothing is
+/// (local ADR 0089 §2); that a stray <c>_reading-order.json</c> changes nothing is
 /// asserted where a reader could have read one — the panels, the rail and the
 /// builder.</para>
 /// </summary>

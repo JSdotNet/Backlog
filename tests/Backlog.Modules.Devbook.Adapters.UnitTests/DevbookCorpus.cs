@@ -53,7 +53,7 @@ internal static class DevbookCorpus
         Seed(temporary.DatabaseFile, temporary.RootDirectory, markdown);
 
     /// <summary>The same, with the database wherever the caller says: since local
-    /// ADR 0015 it is never under the repository root.</summary>
+    /// ADR 0089 §6 it is never under the repository root.</summary>
     public static Seeded Seed(string databasePath, string repositoryRoot, string? markdown = null)
     {
         DevbookSchemaSource.Create(databasePath, DevbookDatabaseSchema.Version);

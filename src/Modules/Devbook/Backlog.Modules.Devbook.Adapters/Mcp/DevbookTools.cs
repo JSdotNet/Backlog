@@ -63,7 +63,7 @@ public sealed class DevbookTools(
         new(PersonalFolderKey, PersonalFolderLabel, string.Empty, SupportsPathOverride: false);
 
     // OpenWorld, unlike every tool outside this class. A repository whose devbook
-    // is read from a branch snapshot (local ADR 0008) has no clone to resolve
+    // is read from a branch snapshot (local ADR 0089 §3) has no clone to resolve
     // against, and resolving one asks DevbookSnapshotAutoFetch to make sure the
     // branch has been fetched — so this answer depends on GitHub and can set a
     // download going. It never waits on one, which is why it is still Idempotent
@@ -91,7 +91,7 @@ public sealed class DevbookTools(
             .ToList();
 
         // The review folders after the sections, as the menu draws their tabs (local
-        // ADR 0077 §4), each marked so a session reads it as no area.
+        // ADR 0089 §4), each marked so a session reads it as no area.
         foreach (var path in folders.ReviewFolders(scope.Alias))
         {
             var key = DevbookReviewFolders.Key(path);

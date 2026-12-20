@@ -5,7 +5,7 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
-/// A repository's review folders (local ADR 0077 §1): repository-relative folders
+/// A repository's review folders (local ADR 0089 §4): repository-relative folders
 /// outside its devbook that the Devbook area shows for reading and remarks.
 /// <para>
 /// Shared, in the registry row beside the pull request label filter, so the list

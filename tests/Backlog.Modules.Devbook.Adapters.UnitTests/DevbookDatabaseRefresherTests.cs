@@ -5,8 +5,8 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// The app keeping a repository's database current by itself (local ADR 0015),
-/// and the degrade ladder of local ADR 0004 holding while it does.
+/// The app keeping a repository's database current by itself, and the
+/// degrade ladder holding while it does (local ADR 0089 §8).
 ///
 /// <para>Each test owns its refresher and its storage folder rather than the
 /// process-wide one, so nothing here builds into another test's database.</para>
@@ -98,7 +98,7 @@ public class DevbookDatabaseRefresherTests : IDisposable
         Assert.True(DevbookDatabaseBuilder.IsCurrent(_root, Target));
     }
 
-    /// <summary>The reading order is derived, not authored (local ADR 0016), so a
+    /// <summary>The reading order is derived, not authored (local ADR 0089 §2), so a
     /// <c>_reading-order.json</c> is no input: writing one leaves the database
     /// current and rebuilds nothing.</summary>
     [Fact]

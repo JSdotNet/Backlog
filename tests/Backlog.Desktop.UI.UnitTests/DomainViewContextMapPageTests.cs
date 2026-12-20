@@ -13,7 +13,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Domain view's Context map page, reached the way a reader reaches it: the
-/// Context map row picked (local ADR 0047). Map
+/// Context map row picked (local ADR 0090 §4). Map
 /// draws the contexts with a line per pair worded from each context's dependency
 /// tables; List names them in reading order; a card opens its context's page.
 /// </summary>

@@ -147,7 +147,7 @@ public sealed class DevbookSubjectTests
     public void An_ordinary_chapter_is_no_subject(string path) =>
         Assert.Null(DevbookSubjects.Classify(path));
 
-    /// <summary>Local ADR 0077 §3, amending ADR 0044 §1: a Markdown file directly in an
+    /// <summary>Local ADR 0089 §5: a Markdown file directly in an
     /// <c>adr/</c> or <c>tdr/</c> folder anywhere inside a review folder is a record
     /// too.</summary>
     [Theory]

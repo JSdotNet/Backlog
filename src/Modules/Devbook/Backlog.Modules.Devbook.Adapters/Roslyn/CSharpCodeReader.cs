@@ -5,7 +5,7 @@ namespace Backlog.Modules.Devbook.Adapters.Roslyn;
 
 /// <summary>
 /// Reads the Code level of a C4 component from its C# source, on demand, from
-/// syntax trees only (local ADR 0046 §3); <see cref="CSharpSyntaxModelBuilder"/>
+/// syntax trees only (local ADR 0090 §3); <see cref="CSharpSyntaxModelBuilder"/>
 /// says what that answers. <c>bin/</c> and <c>obj/</c> are skipped at any depth.
 /// <para>
 /// A read is remembered per folder while every file keeps its path, size and

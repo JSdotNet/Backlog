@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.devbook]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
+related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
 code: [src/Modules/Devbook/Backlog.Modules.Devbook.Adapters, src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions]
 ```
 
@@ -42,10 +42,10 @@ Outside it:
 
 The Devbook component of the desktop app reads a repository's devbook folders,
 from a clone or a branch snapshot, and draws their chapters in the Devbook pane. It
-owns the devbook database the app builds in its own storage (local ADR 0015) and
-the C4 zoom surface over `workspace.dsl` (local ADR 0046). Where the folders are on
+owns the devbook database the app builds in its own storage (local ADR 0089 §6) and
+the C4 zoom surface over `workspace.dsl` (local ADR 0090 §1). Where the folders are on
 disk is answered by its own `DevbookFolderSource`, over clones and branch
-snapshots. A record's workflow state lives in Backlog's subject store (local ADR 0044). Chapter 05's
+snapshots. A record's workflow state lives in Backlog's subject store (local ADR 0089 §9). Chapter 05's
 [Desktop App](../../arc42/05-building-block-view.md#desktop-app) section describes the
 database tables and the Brain's use of the same builder.
 
@@ -70,18 +70,18 @@ database tables and the Brain's use of the same builder.
   reviewed in diffs. It is `workspace.dsl` in the arc42 folder, with any files it
   includes from its `c4/` folder.
   Only what a generator produces goes into the database.
-  - Diagrams are mermaid fences in the chapters. Archify is retired (local ADR 0057),
+  - Diagrams are mermaid fences in the chapters. Archify is retired (local ADR 0091 §2),
     so no specification or rendered page sits beside them.
   - The reading order is not authored either. Both writers derive it the way the
     devbook generator does, from `index: root`, the folder's convention root and the
-    numbers in filenames (local ADR 0016).
+    numbers in filenames (local ADR 0089 §2).
   - The C4 workspace's derived half is its graph. Both writers add an `element` node per
     element and a `view` node per view, with `contains` and `relationship` edges, plus
     `embeds`, `c4` and `c4-touches` edges.
   - The app draws each view from the DSL on demand, so no rendering of it is stored.
 - **Structural and full-text only.** The database is deterministic and builds
   offline. Search is full-text; no chapter is embedded and no model is called
-  (local ADR 0004, as amended by local ADR 0083).
+  (local ADR 0089 §6, as amended by local ADR 0083).
 - **The app builds it.** A C# builder beside the reader parses the folders the
   way the devbook generator does and writes every table; the reader stays
   read-only. `tools/devbook/build-database.mjs` remains as CI's build check. It is
@@ -152,7 +152,7 @@ flowchart TB
 **Reading the chapters**
 
 - **The C4 surface reads the chapter files' own metadata**, never the database or a
-  file beside the model (local ADR 0046): which element a record names, a TDR's
+  file beside the model (local ADR 0090 §2): which element a record names, a TDR's
   severity, which ADR supersedes which, and which code a component maps to. Each
   load checks the files the model was read from, so a pull or an editor's change is
   read on the next load; a change to chapters alone keeps the parsed workspace and
@@ -255,13 +255,13 @@ catalog, and this chapter gains its `default`.
 type: feature-flag
 key: devbook-domain-view
 default: off
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md"]
 ```
 
 The switch is retired. The Domain area of the Devbook is the
 [Domain view by unit](features.md#domain-view-by-unit) for everyone: the menu lists a
 bounded context's files as units, and each row opens a page drawn for the kind of
-file it is (local ADR 0047). The key is no longer in the feature catalog in
+file it is (local ADR 0090 §4). The key is no longer in the feature catalog in
 `AppFeatures.cs`, and a `features.json` that still names it reads and saves without
 it. The chapter stays so the references to the switch keep resolving.
 
@@ -320,7 +320,7 @@ is retired after that release.
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2).
 
 - `DevbookTools`: `list_knowledge_contexts`, `read_knowledge_chapter`, `list_annotations`, `resolve_annotation`, `capture_note` and `list_brain_reviews`. The [Brain](../brain/context.md#over-mcp) is a scope on it, `#brain`, not a second group.
-- `DecisionTools`: `devbook_get_state`, `devbook_set_state`, `devbook_list_notes`, `devbook_post_note` and `devbook_resolve_note`: a subject's workflow state and its review notes (local ADR 0044).
+- `DecisionTools`: `devbook_get_state`, `devbook_set_state`, `devbook_list_notes`, `devbook_post_note` and `devbook_resolve_note`: a subject's workflow state and its review notes (local ADR 0089 §13).
 - `SyncDirectionTools`: `list_sync_directions`.
 
 All three are always listed. `DecisionTools` and `SyncDirectionTools` compose two contexts: the state, notes and directions are Devbook's, and the `repository` a call names resolves through [Work](../work/context.md#over-mcp)'s `IRepositoryDirectory`. They only combine calls; no rule of either context lives in them.

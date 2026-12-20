@@ -73,7 +73,7 @@ public static class DevbookModuleRegistration
         // clone.
         services.AddSingleton<C4DevbookStore>();
         // The Code level of the C4 zoom navigation: a component's types read from its C#
-        // source when the level is opened (local ADR 0046 §3). One reader per app,
+        // source when the level is opened (local ADR 0090 §3). One reader per app,
         // because it remembers each folder until a file in it moves.
         services.AddSingleton<CSharpCodeReader>();
         services.AddSingleton<C4DevbookCode>();

@@ -198,10 +198,10 @@ node .devbook/_tools/devbook-meta/build.mjs --check
 Never hand-edit `.devbook/_tools/`, the `AGENTS.md` markers, the `devbook-*` rule trios
 (`devbook:update` owns them), or anything under `_meta/`. The reading order is derived —
 `index: root`, the folder's convention root, then filename numbers; there is no
-`_reading-order.json` (local ADR 0016).
+`_reading-order.json` (local ADR 0089 §2).
 
 The derived layer is one SQLite database per repository path, built by the app in the
-background into its own storage and never into a repository (local ADRs 0004 and 0015) —
+background into its own storage and never into a repository (local ADR 0089 §1 and §6) —
 `%LOCALAPPDATA%\Backlog.Debug\devbook-cache\_databases\` for a debug build and the
 harness. The Devbook panels read it and degrade to the Markdown, then to scanning the
 folder, so browsing always works; search alone needs the database.

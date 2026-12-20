@@ -3,7 +3,7 @@ using Backlog.UI.Components.Diagrams;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// The Domain view's Context map page (local ADR 0047): the contexts of the map's
+/// The Domain view's Context map page (local ADR 0090 §4): the contexts of the map's
 /// Mermaid fence classified by its Subdomain landscape table, one line per pair of
 /// contexts worded by the source context's dependency row, laid out on a ring that
 /// crosses as few lines as it can, and drawn as Map and List with no pattern name.
@@ -768,8 +768,8 @@ public sealed class ContextMapTests
         var map = ContextMaps.Read(MovedSections(), []);
         Assert.Equal(
             ["ItemCaptured", "ItemTriaged", "StatusChanged", "TaskProjected", "TaskCompleted", "RoadmapItemScheduled", "AIWorkLogged",
-             "Roadmap Tag", "The devbook convention (local ADR 0016) and the planning fields a chapter carries",
-             "The devbook database of each registered repository, read through Devbook's reader (local ADR 0015)",
+             "Roadmap Tag", "The devbook convention (local ADR 0089 §2) and the planning fields a chapter carries",
+             "The devbook database of each registered repository, read through Devbook's reader (local ADR 0089 §6)",
              "Machine", "MachineId", "IMachineRegistry", "Backlog.Modules.DevPc.Abstractions",
              "MachineStatusChanged", "ComplianceUpdated",
              "The pull request contract",

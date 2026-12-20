@@ -10,7 +10,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 /// The app's builder against the Node writer, table by table, on this
 /// repository's own <c>.devbook/</c>.
 ///
-/// <para>Local ADR 0015 made the desktop app the writer of the database it reads
+/// <para>Local ADR 0089 §7 made the desktop app the writer of the database it reads
 /// and kept <c>tools/devbook/build-database.mjs</c> as the reference: it imports
 /// the devbook plugin's own generator, so when a plugin release changes how a
 /// chapter parses, that script's output changes and this test fails. That is the

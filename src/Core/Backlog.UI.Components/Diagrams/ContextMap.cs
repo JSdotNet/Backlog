@@ -7,7 +7,7 @@ using Backlog.UI.Components.Markdown;
 
 namespace Backlog.UI.Components.Diagrams;
 
-/// <summary>One bounded context of a context map (local ADR 0047).</summary>
+/// <summary>One bounded context of a context map (local ADR 0090 §4).</summary>
 /// <param name="Id">The context's node id in the map's Mermaid fence — <c>DevPc</c>
 /// for <c>DevPc[Dev PC Management]</c> — which the lines name it by.</param>
 /// <param name="Name">The node's label: <c>Dev PC Management</c>.</param>
@@ -93,7 +93,7 @@ public sealed record ContextMapSource(string Slug, string Name, string? Dependen
 /// <c>backlog.desktop.work</c>.</param>
 public sealed record ContextMapElement(string Slug, string ElementId);
 
-/// <summary>The context map as the Domain view's Context map page reads it (local ADR 0047),
+/// <summary>The context map as the Domain view's Context map page reads it (local ADR 0090 §4),
 /// from the C4 workspace or a legacy <c>context-map.md</c>.</summary>
 /// <param name="Contexts">Every context in reading order: the landscape table's rows, then
 /// fence nodes the table omits that a domain folder holds, then any other context folder

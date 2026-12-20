@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// <c>Backlog.Infrastructure.FileSystem</c>: the contract is phrased in a
 /// <see cref="GitHubRepositoryRef"/>, and where bytes land is the workspace's decision.
 /// </summary>
-/// <remarks>Decision: local ADR 0008</remarks>
+/// <remarks>Decision: local ADR 0089 §3</remarks>
 public interface IDevbookSnapshotCache
 {
     /// <summary>
@@ -138,7 +138,7 @@ public static class DevbookSnapshotSelection
     public const char ExcludePrefix = '!';
 
     /// <summary>The folder of rendered diagram artifacts another repository may
-    /// still keep beside a chapter (local ADR 0057 §4). Hundreds of kilobytes each
+    /// still keep beside a chapter (local ADR 0091 §3). Hundreds of kilobytes each
     /// and never shown, so every reader that fetches a folder whole excludes it —
     /// the area stores and the one-time devbook import alike.</summary>
     public const string RenderedArtifactsFolder = DevbookPaths.RenderedArtifactsDirectory;

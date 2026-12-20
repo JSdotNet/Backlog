@@ -8,7 +8,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// The cross-language contract ADR 0004 names as this change's main risk: the
+/// The cross-language contract ADR 0089 §7 names as this change's main risk: the
 /// schema is written by <c>tools/devbook/build-database.mjs</c> and read from
 /// C#, so it can drift silently in a way neither side can detect from the inside.
 ///
@@ -35,7 +35,7 @@ public class DevbookSchemaContractTests
     [Fact]
     public void The_embedded_schema_is_the_file_the_node_writer_loads()
     {
-        // One text for both writers (local ADR 0015): the builder's embedded copy
+        // One text for both writers (local ADR 0089 §7): the builder's embedded copy
         // and tools/devbook/devbook-schema.sql are the same file, line endings aside.
         Assert.Equal(
             DevbookSchemaSource.Ddl.ReplaceLineEndings(),

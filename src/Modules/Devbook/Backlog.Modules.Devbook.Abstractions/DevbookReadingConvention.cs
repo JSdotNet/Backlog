@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
-/// The reading order of a devbook directory from names alone (local ADR 0016): the root
+/// The reading order of a devbook directory from names alone (local ADR 0089 §2): the root
 /// first; then numbered entries by number and the rest by name, or else the convention's
 /// slots; an unnamed directory by name, ordinal by UTF-16 code unit as JavaScript sorts.
 /// <para>A port of the generator's <c>outline.mjs</c> name-only half, held to it by

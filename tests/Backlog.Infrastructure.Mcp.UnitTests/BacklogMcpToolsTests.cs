@@ -524,7 +524,7 @@ public class BacklogMcpToolsTests
     /// describe what the tool does rather than what the group would like to be
     /// true of it. The two devbook tools that resolve a devbook folder can meet
     /// a repository whose devbook is read from a branch snapshot (local ADR
-    /// 0008): <c>read_knowledge_chapter</c> fetches the named file through
+    /// 0089 §3): <c>read_knowledge_chapter</c> fetches the named file through
     /// <c>PrepareContentAsync</c> and <c>list_knowledge_contexts</c> asks the
     /// auto-fetch to make sure the branch has been indexed. The two Devbook
     /// reference tools resolve what an entry points at the same way — a page the

@@ -4,7 +4,7 @@ namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// The retrieval half of the reader: <c>chapter_fts</c>, the only search tier
-/// (local ADR 0004, local ADR 0083). Every row joins back to <c>chapter</c> for its
+/// (local ADR 0089 §6, local ADR 0083). Every row joins back to <c>chapter</c> for its
 /// path and slug: the external-content FTS table stores no address of its own.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/devbook/features.md#devbook-retrieval</remarks>

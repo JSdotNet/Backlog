@@ -10,7 +10,7 @@ namespace Backlog.Modules.Devbook.Chapters;
 /// The devbook generator's Markdown parse, ported: headings, the <c>meta</c> block under
 /// each, and the slug (<see cref="HeadingAnchor"/>). A port of <c>parseDocument</c> and
 /// <c>parseMetaBody</c> in <c>metadata.mjs</c>, held to it by <c>DevbookBuilderParityTests</c>
-/// (local ADR 0015): where JavaScript and .NET disagree on whitespace or trim, it takes
+/// (local ADR 0089 §7): where JavaScript and .NET disagree on whitespace or trim, it takes
 /// JavaScript's answer. A <c>#</c> line inside a fence starts no chapter, by the generator's
 /// fence rule: any indentation, and text after a closing marker.
 /// </summary>

@@ -70,7 +70,7 @@ and a remark is never turned into a review note.
 ```meta
 type: aggregate
 aliases: [DevbookSubjectState, IDevbookSubjectStateStore, subject state]
-related: [.devbook/domain/devbook/features.md#rendered-devbook-documents, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/domain.invariants.md#subject-state, .devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook]
+related: [.devbook/domain/devbook/features.md#rendered-devbook-documents, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/domain.invariants.md#subject-state, .devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook]
 ```
 
 The workflow state of one [Devbook Subject](#devbook-subject) in one repository,
@@ -89,7 +89,7 @@ branch states what is true of its code. Whether a debt record is planned or a
 proposal approved is a fact about the work around the chapter. So the host that
 runs the workflow keeps it, under the names the `devbook.decision@1` contract
 gives a subject. Backlog keeps it in its own store, one file per repository under
-the storage folder, never in a repository or the devbook database (local ADR 0044).
+the storage folder, never in a repository or the devbook database (local ADR 0089 §9).
 
 It is an aggregate because each subject's state changes as one: setting a state,
 approving and accepting move the state and its decisions together, and a refusal
@@ -116,7 +116,7 @@ A state with no such record is set by `devbook import`. A decision record is key
 and is skipped when no pull request did.
 
 It replicates as a whole document through a replica container of its own (local
-ADR 0044), and
+ADR 0089 §9), and
 [a subject has one id on every device](domain.invariants.md#invariant-a-subject-has-one-id-on-every-device).
 [The Subject State invariants](domain.invariants.md#subject-state) say how each
 change is stamped, which version wins, which state stays on this device, and where
@@ -149,7 +149,7 @@ value.
 A decision record is a Markdown file directly in the arc42 folder's `adr/`, and a
 debt record one directly in its `tdr/`. A Markdown file directly in an `adr/` or
 `tdr/` folder anywhere inside a [review folder](#review-folder) is one too (local
-ADR 0077). The folder's README or index and the
+ADR 0089 §4). The folder's README or index and the
 coding guidelines under `adr/guidelines/` are no records. Every other chapter is
 no subject: merged, it is in force, and its state is the branch it is on.
 
@@ -490,7 +490,7 @@ as a [Remark](#remark) of the same kind.
 ```meta
 type: term
 aliases: [review folder, review folders, ReviewFolders]
-related: [.devbook/domain/devbook/features.md#review-folders, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md]
+related: [.devbook/domain/devbook/features.md#review-folders, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 ```
 
 A folder inside a repository, outside its devbook, that the person lists for that

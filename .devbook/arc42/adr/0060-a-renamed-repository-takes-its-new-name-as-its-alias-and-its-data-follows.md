@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name", ".devbook/domain/repositories/domain.md#repository-alias", ".devbook/domain/repositories/domain.md#rename-record", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
+related: [".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name", ".devbook/domain/repositories/domain.md#repository-alias", ".devbook/domain/repositories/domain.md#rename-record", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
 c4: [backlog.desktop.persistence]
 c4-touches: [backlog.desktop.work, backlog.desktop.devbook, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.mobile, backlog.cloud]
 ```
@@ -58,7 +58,7 @@ the relabelled registry and the re-keyed stores in no fixed order.
 | --- | --- | --- | --- |
 | Roadmap plan (`RoadmapPlanDocument`) | `BandColours` keys; item and milestone Repository Scope lists | Replicated, whole document (ADR 0088 §4) | Re-keyed by the editing device |
 | Planning pace (`PlanningVelocitySettingsStore`) | `repositories` keys | Replicated, whole document (ADR 0088 §5) | Re-keyed by the editing device |
-| Devbook subject state (`DevbookSubjectStateStore`) | File per alias; document id `DevbookSubject.IdFor(alias, subject)` | Replicated (ADR 0044) | Re-keyed by the editing device: it deletes the old record and pushes only the new one. No tombstone travels |
+| Devbook subject state (`DevbookSubjectStateStore`) | File per alias; document id `DevbookSubject.IdFor(alias, subject)` | Replicated (ADR 0089 §14) | Re-keyed by the editing device: it deletes the old record and pushes only the new one. No tombstone travels |
 | Devbook sync direction map and its imported mark | Per-alias entries in the same file | Local | Re-keyed on each device, apart from the states |
 | Devbook annotations (`DevbookAnnotationStore`) | File per alias | Replicated (ADR 0087 §8) | Re-keyed by the editing device |
 | Session records (`SessionDocument`) | `RepositoryAlias` | Replicated | Resolved at read: a record of what happened |

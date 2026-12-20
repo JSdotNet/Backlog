@@ -28,7 +28,7 @@ public interface IDevbookFolderSource
     IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias);
 
     /// <summary>
-    /// The repository's review folders (local ADR 0077): repository-relative paths
+    /// The repository's review folders (local ADR 0089 §4): repository-relative paths
     /// outside its devbook, in the order the registry lists them, each resolved through
     /// this port by its <see cref="DevbookReviewFolders.Key"/>. Defaults to none.
     /// </summary>
@@ -110,7 +110,7 @@ public interface IDevbookFolderSource
 /// way, a branch's first fetch running: show it as news and reload on <see cref="IDevbookFolderSource.Changed"/>. <see cref="RepositoryArchived"/>: nothing is
 /// written, no remark either (local ADR 0029 §4) — refuse a remark on this, not on
 /// <see cref="CanEdit"/>. <see cref="Branch"/>: the branch a remark is keyed by, null for
-/// the default branch. <see cref="ReadOnly"/>: a review folder (local ADR 0077 §2).
+/// the default branch. <see cref="ReadOnly"/>: a review folder (local ADR 0089 §4).
 /// </summary>
 public sealed record DevbookFolderLocation(
     string Key,
@@ -130,7 +130,7 @@ public sealed record DevbookFolderLocation(
 {
     /// <summary>
     /// Whether a caller may write to what it just resolved: only a clone of an active
-    /// repository, and never a review folder (local ADR 0029 §4, local ADR 0077 §2). A
+    /// repository, and never a review folder (local ADR 0029 §4, local ADR 0089 §4). A
     /// branch snapshot would lose the edit at the next fetch, so the panels offer none.
     /// </summary>
     public bool CanEdit => Source is DevbookSourceKind.LocalFolder && !RepositoryArchived && !ReadOnly;

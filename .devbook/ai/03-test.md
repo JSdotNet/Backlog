@@ -99,9 +99,8 @@ This repository keeps four procedures as its own skills:
 - `diagnose` looks into an observed issue.
 - `estimate` sizes work.
 
-A wrapper per host reaches each one and fixes its goal; where each lives, how the stamp
-adopts the four, and why there is a `diagnose` and no `show` are in
-[local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status).
+A wrapper per host reaches each one and fixes its goal.
+`components.devbook.procedures` in `.devbook/config.json` names the four.
 `flow-code`'s `phase-verify` starts the application through `run` instead of guessing a
 command, and a flow walks a change through `run` and `capture`. A person on Claude Code who
 wants to see it working uses the built-in `/run`.

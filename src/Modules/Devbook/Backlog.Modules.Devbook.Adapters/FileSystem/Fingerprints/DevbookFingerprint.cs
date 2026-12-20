@@ -20,7 +20,7 @@ public sealed record DevbookChangeDelta(string Target, string Markdown);
 /// held to the shared vector by <c>ChapterFingerprintVectorTests</c>: it must agree byte for
 /// byte, so it reads as <c>metadata.mjs</c> does, not as the panels read a chapter.
 /// </summary>
-/// <remarks>Decision: local ADR 0044 §3</remarks>
+/// <remarks>Decision: local ADR 0089 §10</remarks>
 public static partial class DevbookFingerprint
 {
     /// <summary>The value of a canonical text: <c>sha256:</c> and the first eight

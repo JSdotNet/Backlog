@@ -40,7 +40,7 @@ internal sealed class BrainLobesSource(DevbookAtlasService devbookAtlas, BrainAt
             : Task.FromResult(DevbookLobesGraph.Unavailable(BrainAtlas.NoBrainFolder));
 
     /// <summary>The app's one refresher, the same that builds the Brain in the
-    /// background when it is read (local ADR 0015); a host without one — a test
+    /// background when it is read (local ADR 0089 §8); a host without one — a test
     /// host — cannot build.</summary>
     private IDevbookDatabaseRefresher? Refresher => services.GetService<IDevbookDatabaseRefresher>();
 

@@ -4,7 +4,7 @@ using Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// A review folder is read in the pane and never indexed (local ADR 0077 §4): the
+/// A review folder is read in the pane and never indexed (local ADR 0089 §4): the
 /// derived database stays the devbook's, so search, the atlas and the parity with
 /// the reference builder see only the sections. Asserted on the walk the builder
 /// fingerprints and on the graph it builds, for a folder that looks like a devbook

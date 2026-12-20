@@ -6,12 +6,12 @@
 @inject IServiceProvider Services
 
 @*
-    A review folder (local ADR 0077): a folder of the repository's own that the
+    A review folder (local ADR 0089 §4): a folder of the repository's own that the
     person asked to read here, outside every devbook section. Read-only by
     decision, not by accident — no Edit is offered whatever the switch says, so
     the file view is never handed an editor. Remarks are kept as on any chapter,
     and a record directly in an adr/ or tdr/ folder carries its state (local
-    ADR 0044 §5). The tab strip names the folder, so nothing here repeats it.
+    ADR 0089 §12). The tab strip names the folder, so nothing here repeats it.
 *@
 
 <aside class="devbook-pane review-folder-devbook" data-testid="review-folder-panel" aria-label="@($"{Folder} review folder")">
@@ -173,10 +173,10 @@
 
     private static string FileName(string path) => path[(path.LastIndexOf('/') + 1)..];
 
-    // ---- state (local ADR 0044 §5) --------------------------------------------
+    // ---- state (local ADR 0089 §12) --------------------------------------------
 
     /// <summary>
-    /// Which record the open file is, read off the one key rule (local ADR 0077 §3):
+    /// Which record the open file is, read off the one key rule (local ADR 0089 §5):
     /// a section whose configured folder holds the file makes it that section's
     /// record; otherwise a file directly in the review folder's adr/ or tdr/ is
     /// one. The state is keyed by the repository path either way — the spelling

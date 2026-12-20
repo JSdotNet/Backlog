@@ -24,7 +24,7 @@ public sealed record DevbookSubjectDecisionPayload(string By, DateTimeOffset At,
 /// module; <see cref="DevbookSubjectRecordLimits"/> holds the contract's rows.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0044 §1</remarks>
+/// <remarks>Decision: local ADR 0089 §9</remarks>
 /// <param name="RepositoryAlias">Which repository the subject is in, as its
 /// registry alias.</param>
 /// <param name="Kind"><c>proposal</c>, <c>decision</c> or <c>debt</c>.</param>
@@ -54,7 +54,7 @@ public sealed record DevbookSubjectPayload(
 /// tombstone: a subject's state is set and never deleted. <see cref="Id"/> is
 /// derived from the alias and the subject, the same on every device.
 /// </summary>
-/// <remarks>Decision: local ADR 0044 §7; rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone</remarks>
+/// <remarks>Decision: local ADR 0089 §14; rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone</remarks>
 public sealed record DevbookSubjectChange(Guid Id, DateTimeOffset UpdatedAt, DevbookSubjectPayload Subject);
 
 /// <summary>

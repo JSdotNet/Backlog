@@ -152,7 +152,7 @@ rating: adopted
 type: package
 version: "5.12.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only", ".devbook/arc42/05-building-block-view.md"]
+related: [".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only", ".devbook/arc42/05-building-block-view.md"]
 ```
 
 Roslyn's C# parser, used for syntax trees and nothing else.
@@ -164,7 +164,7 @@ Roslyn's C# parser, used for syntax trees and nothing else.
   timestamps. The package reaches only the desktop side: the mobile head does
   not reference the Devbook adapter.
 - **Why** — the Code level is syntax trees only
-  ([local ADR 0046 §3](../arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only)).
+  ([local ADR 0090 §3](../arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only)).
   Because nothing is compiled, the package version need not follow the SDK's
   compiler.
 

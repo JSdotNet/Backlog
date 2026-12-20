@@ -29,7 +29,7 @@ public enum C4InspectorRecordKind
 /// <param name="Lifecycle">A debt record's lifecycle as a reader says it — "in progress" —
 /// or null.</param>
 /// <param name="Touches">Named in the record's <c>c4-touches</c> rather than its <c>c4</c>
-/// (local ADR 0046 §2).</param>
+/// (local ADR 0090 §2).</param>
 public sealed record C4InspectorRecord(
     string Path,
     string? Number,

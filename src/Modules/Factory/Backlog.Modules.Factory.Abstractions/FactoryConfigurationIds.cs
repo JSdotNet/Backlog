@@ -6,7 +6,7 @@ namespace Backlog.Modules.Factory.Abstractions;
 /// <summary>
 /// The id a repository's factory record has, the same on every device (local ADR 0081 §1), so
 /// two desktops that each seeded a repository write one document between them, as local ADR
-/// 0044 §7 does for a devbook subject's state.
+/// 0089 §14 does for a devbook subject's state.
 /// </summary>
 public static class FactoryConfigurationIds
 {

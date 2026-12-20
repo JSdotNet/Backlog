@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-19
-related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, github, claude]
 ```
@@ -37,7 +37,7 @@ note in the section that changes:
 - ADR 0012 §1: the one bearer token becomes a grant's short-lived token (§3).
 - ADR 0030 §6: the MCP token exception is retired (§3).
 - ADR 0043 §7: a link token is minted under the `ui:open` scope (§4).
-- ADR 0044 §6: who may decide a devbook subject (§7).
+- ADR 0089 §13: who may decide a devbook subject (§7).
 
 ## Context
 
@@ -62,7 +62,7 @@ write tool.
 
 - The listener is always on: ADR 0012 §7 removed its feature flag, so switching it
   off is no longer a mitigation.
-- Agents can approve and accept a devbook change (ADR 0044 §6). The host stamps
+- Agents can approve and accept a devbook change (ADR 0089 §13). The host stamps
   each decision with the person's local author name, so an agent can sign off its
   own proposal and the record says the person did.
 - Any token holder can mint a pop-out link (ADR 0043 §7). A browser trades it for
@@ -480,7 +480,7 @@ remote-debugging port; only a Debug build listens on 9222.
 ```
 
 Approving and accepting a devbook change, and marking a subject decided or
-declined, are human actions. This amends ADR 0044 §6:
+declined, are human actions. This amends ADR 0089 §13:
 
 - `devbook_approve` and `devbook_accept` are not served over MCP. The devbook view
   gains **Approve** and **Accept** buttons in their place.
@@ -495,7 +495,7 @@ queued (ADR 0080 §3), never a devbook decision. A herdr mod's `answer_question`
 screen in another window, under the Herdr mods grant, which no person or agent path can give
 an agent (§4).
 
-*Built 2026-11-11 by entry 2 (`human-only-decisions`).* ADR 0044 §6 records how.
+*Built 2026-11-11 by entry 2 (`human-only-decisions`).* ADR 0089 §13 records how.
 
 ### 8. A remote agent reaches Backlog through OAuth 2.1 on the sync service
 
@@ -658,4 +658,4 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 | 2026-11-12 | Built §4's scopes: one named policy per scope under fallback-deny, per tool and per route, a principal on every admitted request, and an audit record naming the grant. `devbook:decide` is in no grant, token or policy. | Plan `zero-trust-auth` entry 8, Phase 1. |
 | 2026-11-11 | Accepted, when PR #1753 merged into `plan/zero-trust-auth`. | The owner accepted the record as of that merge. |
 | 2026-11-11 | Built §3's token broker and grants beside the shared token: a named pipe for the person's SID alone mints 15-minute JWTs, and the listener refuses one older than its grant's version. Scopes are not enforced yet. | Plan `zero-trust-auth` entry 7, Phase 1. |
-| 2026-11-11 | Proposed: the owner is one GitHub account matched by numeric id, devices hold hardware-bound keys, agents hold grants with 15-minute scoped tokens, Windows Hello confirms what is hard to undo, devbook decisions are human-only, and remote MCP goes through OAuth 2.1 on the sync service. Amends ADR 0012 §1, 0043 §7 and 0044 §6, and retires ADR 0030 §6's exception. | The always-on listener's one plaintext token opened every tool, including approving an agent's own devbook change. |
+| 2026-11-11 | Proposed: the owner is one GitHub account matched by numeric id, devices hold hardware-bound keys, agents hold grants with 15-minute scoped tokens, Windows Hello confirms what is hard to undo, devbook decisions are human-only, and remote MCP goes through OAuth 2.1 on the sync service. Amends ADR 0012 §1, 0043 §7 and 0089 §13, and retires ADR 0030 §6's exception. | The always-on listener's one plaintext token opened every tool, including approving an agent's own devbook change. |

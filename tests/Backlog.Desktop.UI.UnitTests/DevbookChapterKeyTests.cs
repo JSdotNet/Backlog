@@ -180,7 +180,7 @@ public sealed class DevbookChapterKeyTests
     }
 
     /// <summary>
-    /// A review folder that holds a section's configured folder (local ADR 0077 §3):
+    /// A review folder that holds a section's configured folder (local ADR 0089 §5):
     /// a file the section also reads keys under the section's conventional folder
     /// from either tab, so a remark left in one shows in the other; any other file in
     /// the review folder keys as its repository path.
@@ -197,7 +197,7 @@ public sealed class DevbookChapterKeyTests
     }
 
     /// <summary>
-    /// A root review folder named like a section's alias (local ADR 0077 §3): the
+    /// A root review folder named like a section's alias (local ADR 0089 §5): the
     /// section wins only when its configured folder holds the file, so with the
     /// sections under <c>.devbook/</c> a file in review folder <c>design</c> keys as
     /// itself, never as <c>.design/…</c>. Without the review folder listed, the

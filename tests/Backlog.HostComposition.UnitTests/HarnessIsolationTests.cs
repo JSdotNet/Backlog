@@ -102,7 +102,7 @@ public class HarnessIsolationTests
     /// The devbook database location is process-wide and each desktop host's app
     /// refresher configures it, so a host that stops must hand it back: left in
     /// place, its delegate read a disposed service provider and the next host's
-    /// import threw <see cref="ObjectDisposedException"/> (local ADR 0015's resolver;
+    /// import threw <see cref="ObjectDisposedException"/> (local ADR 0089 §6's resolver;
     /// the flaky <see cref="ImportPlanChangeSetTests"/>).
     /// </summary>
     [Fact]

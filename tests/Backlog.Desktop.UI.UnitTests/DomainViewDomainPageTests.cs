@@ -2,7 +2,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// What the Domain view's Domain page reads for one domain file beside the file
-/// itself (local ADR 0047): the Model file its "How it is built" and "Contracts on
+/// itself (local ADR 0090 §4): the Model file its "How it is built" and "Contracts on
 /// Model" links open — a split's own <c>model.&lt;name&gt;.md</c> when it has one —
 /// and the domain's name its events' heading says, the context map's own heading.
 /// </summary>

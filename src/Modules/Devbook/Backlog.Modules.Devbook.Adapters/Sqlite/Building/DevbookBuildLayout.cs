@@ -8,7 +8,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 /// folder — the two things that differ between the devbook layout (what
 /// <c>DevbookBuilderParityTests</c> compares) and the root layout (<c>.arc42</c>, … at
 /// the root, same rules). The outline is derived by <see cref="DevbookOutlineBuilder"/>
-/// (local ADR 0016).
+/// (local ADR 0089 §2).
 /// <para>A <see cref="DevbookCorpusProfile"/> may name its own folders, in order, the first
 /// containing a path being its folder; with no folder conventions none applies to
 /// them, even one called <c>design</c> (<see cref="ConventionFolderForPath"/>).</para>

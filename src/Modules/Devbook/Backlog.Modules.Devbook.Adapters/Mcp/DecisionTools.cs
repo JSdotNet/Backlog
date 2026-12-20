@@ -21,7 +21,7 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// a <see cref="DevbookAnnotation"/> on the default branch.
 /// </summary>
 /// <remarks>Rule: local ADR 0058 §7 (approve and accept are the person's; writes are
-/// stamped <see cref="DevbookLocalAuthor.AgentViaMcp"/>); local ADR 0044 §6.</remarks>
+/// stamped <see cref="DevbookLocalAuthor.AgentViaMcp"/>); local ADR 0089 §13.</remarks>
 [McpServerToolType]
 public sealed class DecisionTools(
     IDevbookSubjectStateStore subjects,
@@ -541,7 +541,7 @@ public sealed class DecisionTools(
             return "A debt record is keyed by its path alone; pullRequest belongs to a decision record.";
         }
 
-        // One key rule (local ADR 0077 §3): a section's configured folder claims the
+        // One key rule (local ADR 0089 §5): a section's configured folder claims the
         // file first, then a review folder, then the undotted alias — so review
         // folder arc42's arc42/adr/0001.md is its own record, not the section's.
         var reviewFolders = folders.ReviewFolders(scope.Alias);

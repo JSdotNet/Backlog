@@ -33,7 +33,7 @@ internal static class ChapterPaths
     /// review folder (as <see cref="DevbookReviewFolders.Setting"/>), a section's alias
     /// spelling, and last Instructions, whose empty root claims whatever is left.
     /// </summary>
-    /// <remarks>Rule: local ADR 0077 §3; aliases come after review folders, or a review
+    /// <remarks>Rule: local ADR 0089 §5; aliases come after review folders, or a review
     /// folder called <c>design</c> would read as the design section.</remarks>
     internal static (DevbookFolderSetting Folder, string RelativePath)? Split(
         IReadOnlyList<DevbookFolderSetting> folders,

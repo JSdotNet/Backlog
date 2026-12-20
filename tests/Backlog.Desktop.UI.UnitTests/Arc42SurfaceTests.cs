@@ -9,7 +9,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Architecture pane as one surface (local ADR 0046): no header row — the find field heads the left
+/// The Architecture pane as one surface (local ADR 0090 §1): no header row — the find field heads the left
 /// navigation — the zoom bar always there, the left navigation — the C4 views, the chapters that
 /// document the open view, the records — and a chapter, an ADR or a TDR opened inside
 /// the surface with its own left list and right-hand panel.
@@ -756,7 +756,7 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Equal("Containers", OpenLine(component));
     }
 
-    // ---- a record's state, from the subject store (local ADRs 0044 §5 and 0046) ----
+    // ---- a record's state, from the subject store (local ADRs 0089 §12 and 0090 §2) ----
 
     private const string DebtPath = ".arc42/tdr/0001-debt.md";
 
@@ -898,7 +898,7 @@ public sealed class Arc42SurfaceTests : IDisposable
     }
 
     /// <summary>With the status display off nothing of a subject's state is drawn
-    /// (local ADR 0044 §5), so the surface reads the record files as it did.</summary>
+    /// (local ADR 0089 §12), so the surface reads the record files as it did.</summary>
     [Fact]
     public async Task With_the_status_display_off_the_surface_reads_the_record_files()
     {

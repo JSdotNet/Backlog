@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.DevbookSubjects;
 /// One devbook subject's state as it sits in the <c>devbookSubjects</c> container: the wire
 /// payload, plus what the service adds and what Cosmos maintains —
 /// <see cref="Annotations.AnnotationDocument"/>'s envelope without its tombstone and TTL, because
-/// a subject's state is set and never deleted (local ADR 0044 §7).
+/// a subject's state is set and never deleted (local ADR 0089 §14).
 /// <para>
 /// <see cref="OwnerId"/> is the partition key. The Cosmos-reserved names carry an explicit
 /// <see cref="JsonPropertyNameAttribute"/> so a naming-policy change cannot unpartition the container.

@@ -9,7 +9,7 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The two directions of devbook subject state replication (local ADR 0044 §7): a device pushes the
+/// The two directions of devbook subject state replication (local ADR 0089 §14): a device pushes the
 /// states it set on change proposals, decision records and debt records, and pulls what its other
 /// devices set. Neither route interprets a state.
 /// <para>

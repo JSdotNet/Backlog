@@ -3,12 +3,12 @@
   <!--
     The Devbook context's adapters (local ADR 0085 §8), its folders named by technology:
       Sqlite/      Backlog.Modules.Devbook.Adapters.Sqlite - the generated devbook
-                   database (local ADRs 0004 and 0015): its builder and Building/
+                   database (local ADR 0089 §6, §7): its builder and Building/
                    rows, its refresher, its index reader, full-text search, and
                    the reference resolver Work asks; the reader, rows, schema and location are published in
                    Backlog.Modules.Devbook.Contracts.Database
       Roslyn/      Backlog.Modules.Devbook.Adapters.Roslyn - the Code level of the C4
-                   zoom navigation (local ADR 0046 §3): a component's C# files parsed
+                   zoom navigation (local ADR 0090 §3): a component's C# files parsed
                    into syntax trees, never a compilation
       FileSystem/  Backlog.Modules.Devbook.Adapters.FileSystem - the chapter
                    resolver, reader and writers, the design/ai document provider,

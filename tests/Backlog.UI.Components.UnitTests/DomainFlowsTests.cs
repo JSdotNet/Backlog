@@ -1,7 +1,7 @@
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// The row a unit's Domain page draws (local ADR 0047): a <c>stateDiagram-v2</c> read as one
+/// The row a unit's Domain page draws (local ADR 0090 §4): a <c>stateDiagram-v2</c> read as one
 /// row of states, forward transitions above it, the ways back below it, and the
 /// restore loop — the last state back to the first — round the outside; a
 /// flowchart and a sequence drawn in the same style; and a diagram none of them

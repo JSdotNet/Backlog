@@ -7,7 +7,7 @@ namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// Where a repository's devbook database is: in the app's own storage, one per
-/// repository path, never inside a repository (local ADR 0015) —
+/// repository path, never inside a repository (local ADR 0089 §6) —
 /// <c>&lt;devbook cache folder&gt;/_databases/&lt;name&gt;-&lt;hash&gt;/devbook.db</c>, the cache
 /// folder the branch snapshots use, set through <see cref="Configure"/>. Static because the
 /// callers are; unconfigured, every answer is <see langword="null"/>. Each ask notifies a

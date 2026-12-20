@@ -31,7 +31,7 @@ public static class DevbookTabKeys
         && tabKey.Length > PersonalTabPrefix.Length
         && tabKey.StartsWith(PersonalTabPrefix, StringComparison.Ordinal);
 
-    /// <summary>What every review folder's tab key starts with (local ADR 0077 §2):
+    /// <summary>What every review folder's tab key starts with (local ADR 0089 §4):
     /// the folder source's own key for the folder, so the tab resolves, lists and
     /// prepares by its key as a section's does. A stored value — the pane keeps the
     /// tab in navigation state — so a rename has to migrate it.</summary>

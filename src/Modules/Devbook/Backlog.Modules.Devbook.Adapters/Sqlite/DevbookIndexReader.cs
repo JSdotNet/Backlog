@@ -11,7 +11,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 /// The ordered reading outline of a devbook folder — path, title, status,
 /// reading order, and the directories that group them — read without opening a
 /// single Markdown file, from the database or else a committed
-/// <c>_meta/index.json</c>, in the same shape either way (local ADR 0004).
+/// <c>_meta/index.json</c>, in the same shape either way (local ADR 0089 §8).
 /// <para>
 /// Either can lag the Markdown, so every consumer pairs this reader with
 /// <see cref="IsStale"/> and re-reads only an entry whose file differs.
@@ -138,7 +138,7 @@ public sealed class DevbookIndexDocument
     /// <summary>
     /// The outline rows, which arrive flat and already ordered, rebuilt into the
     /// nested shape <see cref="DevbookIndexEntry"/> has. Nothing sorts here: the order is
-    /// the writer's ordinal (local ADR 0016), settled from <c>meta</c> this side never reads.
+    /// the writer's ordinal (local ADR 0089 §2), settled from <c>meta</c> this side never reads.
     /// </summary>
     private static List<DevbookIndexEntry> BuildTree(IReadOnlyList<DevbookOutlineRow> rows)
     {

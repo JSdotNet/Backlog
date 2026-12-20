@@ -53,7 +53,7 @@ public sealed class ChapterAccessTests : IDisposable
         Write(".arc42/notes.txt", "not a chapter\n");
         Write(".claude/worktrees/other/CLAUDE.md", "# Another checkout\n");
 
-        // A review folder (local ADR 0077): published Markdown outside the devbook.
+        // A review folder (local ADR 0089 §4): published Markdown outside the devbook.
         Write("defaults/guides/setup.md", "# Setup\n");
         Write("defaults/arc42/adr/0001-tokens.md", "# Tokens\n");
         Write("defaults/tokens.json", "{}\n");
@@ -162,7 +162,7 @@ public sealed class ChapterAccessTests : IDisposable
         Assert.Equal(expected, DevbookInstructionSources.IsInstructionSource(path));
     }
 
-    // --- Review folders (local ADR 0077 §4) ---------------------------------------
+    // --- Review folders (local ADR 0089 §4) ---------------------------------------
 
     [Theory]
     [InlineData("defaults/guides/setup.md")]
@@ -222,7 +222,7 @@ public sealed class ChapterAccessTests : IDisposable
     /// <summary>
     /// A review folder named like a section's undotted alias. A section's alias is a
     /// spelling a reader copies, not the folder the section reads, so it does not
-    /// claim the file: local ADR 0077 §3 lets a section win only where its configured
+    /// claim the file: local ADR 0089 §5 lets a section win only where its configured
     /// folder holds the file.
     /// </summary>
     [Fact]

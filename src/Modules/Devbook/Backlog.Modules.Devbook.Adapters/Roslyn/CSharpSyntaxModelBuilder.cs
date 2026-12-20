@@ -7,7 +7,7 @@ namespace Backlog.Modules.Devbook.Adapters.Roslyn;
 
 /// <summary>
 /// Turns a folder's C# files into a <see cref="CodeModel"/> from their syntax
-/// trees alone (local ADR 0046 §3). Every type declaration is a type, nested ones too;
+/// trees alone (local ADR 0090 §3). Every type declaration is a type, nested ones too;
 /// partial parts merge by namespace, containing types and name.
 /// <para><b>Uses.</b> A name in a type's declaration (not its nested types') naming a folder
 /// type of the same arity, resolved as C# looks it up as far as syntax follows (nested,

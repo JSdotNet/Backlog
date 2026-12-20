@@ -3,7 +3,7 @@ namespace Backlog.Modules.Devbook.Contracts.Database;
 /// <summary>
 /// The devbook database's contract as this side states it: the version it understands,
 /// the DDL it builds with — <c>tools/devbook/devbook-schema.sql</c>, embedded, one text for
-/// both writers (local ADR 0015) — and the tables it reads. A reader that does not
+/// both writers (local ADR 0089 §7) — and the tables it reads. A reader that does not
 /// recognise <see cref="Version"/> reads Markdown; no migrations, the database is rebuilt.
 /// </summary>
 public static class DevbookDatabaseSchema

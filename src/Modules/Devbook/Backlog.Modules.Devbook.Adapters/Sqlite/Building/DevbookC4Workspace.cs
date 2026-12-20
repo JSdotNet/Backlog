@@ -10,7 +10,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 /// <see cref="C4DslReader"/> under <see cref="C4IdMode.Generator"/>, whose
 /// identifiers are the generator's, with <see cref="DevbookC4Includes"/> resolving
 /// its <c>!include</c>s. The reader's problems are not kept: the database keeps
-/// none of them, and reporting them is the checker's job (local ADR 0015).
+/// none of them, and reporting them is the checker's job (local ADR 0089 §7).
 /// </summary>
 internal static class DevbookC4Workspace
 {

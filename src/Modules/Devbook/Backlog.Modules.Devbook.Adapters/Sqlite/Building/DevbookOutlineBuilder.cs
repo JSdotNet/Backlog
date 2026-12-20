@@ -10,7 +10,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 /// <c>outline.mjs</c>'s <c>buildOutlineDocument</c> and <c>readDirectory</c>. The
 /// name-only rules are <see cref="DevbookReadingConvention"/>'s; this adds a document's
 /// <c>index: root</c>, <c>index: exclude</c> and <c>number</c>. A written reading
-/// order is ignored (local ADR 0016).
+/// order is ignored (local ADR 0089 §2).
 /// <para>Repository areas come in <see cref="DevbookBuildLayout.Folders"/>' order, a corpus
 /// profile's in its own.</para>
 /// </summary>

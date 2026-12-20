@@ -10,7 +10,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 /// The writing side of the contract, read from the file that owns it.
 ///
 /// <para><c>tools/devbook/devbook-schema.sql</c> holds the DDL both writers load
-/// — the Node writer reads it, the app's builder embeds it (local ADR 0015). Every
+/// — the Node writer reads it, the app's builder embeds it (local ADR 0089 §7). Every
 /// database in this suite is created from the file on disk, so a column renamed
 /// there fails a test here, and <c>DevbookSchemaContractTests</c> pins the
 /// embedded copy to the same text.</para>
@@ -124,7 +124,7 @@ internal sealed class TemporaryDatabase : IDisposable
     public string RootDirectory => _temp.Path;
 
     /// <summary>The database itself, where the resolver says this root's is:
-    /// under the suite's storage folder, never inside the root (local ADR 0015).</summary>
+    /// under the suite's storage folder, never inside the root (local ADR 0089 §6).</summary>
     public string DatabaseFile { get; }
 
     /// <summary>A devbook folder inside this root, created on disk.</summary>

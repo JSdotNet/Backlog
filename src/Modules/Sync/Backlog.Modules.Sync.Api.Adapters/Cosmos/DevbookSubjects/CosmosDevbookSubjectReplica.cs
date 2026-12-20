@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.DevbookSubjects;
 
 /// <summary>
-/// The devbook subject state replica, in Cosmos DB, in its own container (local ADR 0044 §7).
+/// The devbook subject state replica, in Cosmos DB, in its own container (local ADR 0089 §14).
 /// Nothing here reads a state's fields.
 /// <para>
 /// <see cref="Annotations.CosmosAnnotationReplica"/>'s arrangement, kept as a copy rather than a

@@ -31,7 +31,7 @@ public enum DevbookSubjectKind
 /// contract could not ask for again — a blank key, a pull request on anything but a
 /// decision record or none on one, a proposal name failing <see cref="IsProposalName"/>.
 /// </summary>
-/// <remarks>Term: .devbook/domain/devbook/domain.md#devbook-subject (local ADR 0044)</remarks>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#devbook-subject (local ADR 0089 §9)</remarks>
 public sealed record DevbookSubject
 {
     private static readonly IReadOnlyList<string> ProposalStates = ["draft", "approved", "accepted"];

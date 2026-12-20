@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// The devbook folders as a map, read from the graph the metadata generator
 /// already derives — the database, else a committed <c>_meta/graph.json</c> — and
-/// never from the Markdown, so an absent index says so (local ADR 0004).
+/// never from the Markdown, so an absent index says so (local ADR 0089 §8).
 /// </summary>
 // Not a settings store: it reads a repository's devbook files, so JsonFileStore<T> does not apply.
 public sealed class DevbookAtlasService(IDevbookFolderSource source)
@@ -133,7 +133,7 @@ public sealed class DevbookAtlasService(IDevbookFolderSource source)
         if (!File.Exists(graphPath))
         {
             // The same words search uses, from the same place, because this is the
-            // same absence. It said "run the knowledge metadata tool" until ADR 0004
+            // same absence. It said "run the knowledge metadata tool" until ADR 0089 §1
             // moved the layer into the database: that tool still writes
             // `_meta/*.json`, but nothing reads them any more, so following the
             // advice would have left the atlas exactly as empty as it found it.

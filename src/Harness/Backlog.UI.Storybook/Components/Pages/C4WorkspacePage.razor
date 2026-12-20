@@ -90,7 +90,7 @@ The navigation is the host's: the explorer knows nothing of chapters. Here it is
     </Story>
 
     <Story Name="The Code level"
-           Description="`C4CodeView`, level 4 of the zoom navigation: one component's types **drawn from its C# source when it is opened**, never authored (local ADR 0046 §3). Each class box carries its stereotype — the kind with its modifiers and its base list — its name, and its members as the detail shows them, in UML's marks: + public, # protected, ~ internal, - private. A box lists up to eight members; past eight it lists seven and says how many more there are.
+           Description="`C4CodeView`, level 4 of the zoom navigation: one component's types **drawn from its C# source when it is opened**, never authored (local ADR 0090 §3). Each class box carries its stereotype — the kind with its modifiers and its base list — its name, and its members as the detail shows them, in UML's marks: + public, # protected, ~ internal, - private. A box lists up to eight members; past eight it lists seven and says how many more there are.
 
 This component's code marks no domain model, so the level opens on the **Application** lens, a tab per namespace — one here, at Public, so no tab strip; **Everything** draws every type and every use as an arrow, as the level was drawn before the lenses. Arrows are laid out by `C4LayoutEngine` as a relationship is a level up: solid where a type holds another, dashed where it inherits it, and what else a type uses is the count on its badge. **− / Fit / +** size the boxes, as they size the picture on every other level, and Fit draws them at their own size again.
 

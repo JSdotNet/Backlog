@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/domain/repositories/domain.invariants.md#repository-registry", ".devbook/domain/repositories/domain.md#repository", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/repositories/domain.md#removal-record", ".devbook/domain/repositories/features.md#repository-registry-configuration", ".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/features.md#github-integration", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/features.plan.md#reading-the-plan-by-repository", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
+related: [".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/domain/repositories/domain.invariants.md#repository-registry", ".devbook/domain/repositories/domain.md#repository", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/repositories/domain.md#removal-record", ".devbook/domain/repositories/features.md#repository-registry-configuration", ".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/features.md#github-integration", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/features.plan.md#reading-the-plan-by-repository", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/work/features.goals.md#pull-request-status"]
 c4-touches: [backlog.desktop.work, backlog.desktop.devbook, github]
 ```
 
@@ -37,7 +37,7 @@ standing records, each by link from the section that changes it:
 
 | Record | What changes |
 |---|---|
-| [ADR 0008](0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md) | "Only a clone is editable" becomes "only a clone of an active repository is editable" ([§4](#4-the-devbook-of-an-archived-repository-is-read-only)). |
+| [ADR 0089 §3](0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md) | "Only a clone is editable" becomes "only a clone of an active repository is editable" ([§4](#4-the-devbook-of-an-archived-repository-is-read-only)). |
 | [ADR 0020](0020-external-items-arrive-as-linked-tasks.md) | A connected target pauses while its repository is archived ([§5](#5-a-linked-task-target-pauses-by-derivation)). |
 | [ADR 0088 §6](0088-what-rides-the-task-feed.md) | The `repository-registry` document's row gains a field ([§1](#1-the-flag-is-one-optional-field-on-the-registry-row)). |
 | [ADR 0027](0027-the-brain-is-a-scope-beside-the-repositories.md) | The scope offers no archived repository unless "show archived" is on ([§3](#3-every-consumer-reads-the-flag)). |
@@ -136,7 +136,7 @@ This amends ADR 0027: the header scope offers an archived repository only while
 ```meta
 ```
 
-This amends ADR 0008. Only a clone of an active repository is editable. An
+This amends ADR 0089 §3. Only a clone of an active repository is editable. An
 archived repository's devbook reads from its clone or its cached snapshot, as
 before, with every edit refused.
 
@@ -221,7 +221,7 @@ Neutral:
 - **Writing the connected target's enabled setting to false.** It loses the
   setting the person had, and it pauses the target on one device only.
 - **A dated amendment note on ADR 0088 §6 alone, with no record.** It would hide the
-  changes to ADRs 0008, 0020 and 0027.
+  changes to ADRs 0089 §3, 0020 and 0027.
 
 ## Verification
 

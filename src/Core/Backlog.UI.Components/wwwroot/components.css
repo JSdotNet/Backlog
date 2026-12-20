@@ -19756,7 +19756,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 /* ---- the C4 zoom navigation ----------------------------------------------
 
    One model zoomed a level at a time, the only reading of the C4 model (local ADR
-   0046). The zoom bar heads it: the current step ringed in the primary colour, a
+   0090 §1). The zoom bar heads it: the current step ringed in the primary colour, a
    step that jumps drawn plain, a step still waiting on a selection drawn grey.  */
 
 /* A column whose frame keeps the height it asks for, so a host that gives the tab
@@ -24424,7 +24424,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 /* --- Domain view: one unit at a time --------------------------------------- */
 /*
-  The Domain page of the Domain view (local ADR 0047). An unsplit domain.md
+  The Domain page of the Domain view (local ADR 0090 §4). An unsplit domain.md
   offers its units in a chapter bar, each tab led by its type marker; a unit
   then reads as prose, cards for what it holds, rows of values, and one plain
   line per event. Monochrome: the marker and the words say the kind.
@@ -24439,7 +24439,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     min-width: 0;
 }
 
-/* The chapter bar of an unsplit domain.md (local ADR 0047 §4): a caption that
+/* The chapter bar of an unsplit domain.md (local ADR 0090 §4): a caption that
    names the file, over a segmented bar — the open unit filled and bold — with
    each aggregate or domain service led by a square in its kind's tone
    (color-scheme.md#domain-view-element-tones). The name says the kind; the
@@ -25331,7 +25331,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 /* --- Domain view: Glossary ------------------------------------------------- */
 /*
-  The Glossary unit of the Domain page (local ADR 0047). A fixed lead, then a
+  The Glossary unit of the Domain page (local ADR 0090 §4). A fixed lead, then a
   labelled find box that fills the row beside the Show pills — All, Model, Terms,
   Borrowed, one choice, each with its count. Under them two columns that wrap
   under each other on a narrow pane: the A–Z card, a bordered list of divided
@@ -25665,7 +25665,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 /* --- Domain view: flows ---------------------------------------------------- */
 /*
-  A unit's lifecycles on its Domain page (local ADR 0047): a stateDiagram-v2 drawn as
+  A unit's lifecycles on its Domain page (local ADR 0090 §4): a stateDiagram-v2 drawn as
   one row of states, each a box with its description. A move to the next state
   runs straight to it on top, a move back underneath in a dimmer tone; other
   forward arcs run in lanes above, other ways back in lanes below, the restore
@@ -26014,7 +26014,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 /*
   The Features page reads a context's features in columns by what they build
   on, one card each; the Requirements page reads one feature's requirements
-  with their scenarios as Given / When / Then rows (local ADR 0047). Monochrome,
+  with their scenarios as Given / When / Then rows (local ADR 0090 §4). Monochrome,
   as the Domain page is: a proposed card is dashed and a deprecated feature
   struck through in the box that gathers them, and each also says so in words.
   The flag and the status are information about the chapter, so each is a
@@ -29086,7 +29086,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     min-width: 0;
 }
 
-/* The Domain view's context page (local ADR 0047), one page with no tabs: its
+/* The Domain view's context page (local ADR 0090 §4), one page with no tabs: its
    dependency tables drawn as a board on top, then the Overview after its board —
    the context's badges, name and lead, the boundary as an Inside and an Outside
    card, what it holds as tiles, how well it is proved as two cards, how settled
@@ -29992,7 +29992,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     }
 }
 
-/* The Domain view's Context map page (local ADR 0047): Map draws every bounded
+/* The Domain view's Context map page (local ADR 0090 §4): Map draws every bounded
    context as a card on an ellipse with one line per pair of contexts; List names
    them in reading order. A line between two core contexts is amber, any other
    grey, a relation named and not built dashed. Pointing at or focusing a card
@@ -30561,7 +30561,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     margin: 0;
 }
 
-/* The Domain view's Model page (local ADR 0047): a class diagram drawn as each
+/* The Domain view's Model page (local ADR 0090 §4): a class diagram drawn as each
    aggregate's consistency-boundary band — the root in the middle, its composed
    parts as a tree above and below it joined by lines with the gold "owns" diamond
    on the root, what it names by id in a column outside the band on a dashed line,
@@ -31186,7 +31186,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     }
 }
 
-/* The Model page's Fields and Events tabs (local ADR 0047 §6): the technical half
+/* The Model page's Fields and Events tabs (local ADR 0090 §4): the technical half
    of a context — each class's fields grouped by kind, the relationship notes, how
    each domain service runs, and each domain event as a contract. Cards on the
    raised surface, labels in the band's small caps, types in the mono face. */
@@ -32091,7 +32091,7 @@ button.domain-field-rules[aria-expanded="true"] {
 
 /* ---- the C4 zoom explorer as the architecture surface ----
 
-   Navigation set (local ADR 0046): the bar across the top, then three
+   Navigation set (local ADR 0090 §1): the bar across the top, then three
    columns — the host's navigation, the picture, the inspector — as the design draws
    every screen. A document the host opens in place of the picture takes the picture's
    and the inspector's room. Nothing here reaches the explorer without Navigation.

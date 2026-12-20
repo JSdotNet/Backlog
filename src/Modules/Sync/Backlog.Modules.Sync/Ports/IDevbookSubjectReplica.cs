@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
 /// Where an owner's devbook subject states are kept while they travel between that person's
-/// devices (local ADR 0044 §7). Implemented outside, as <see cref="IAnnotationReplica"/> is,
+/// devices (local ADR 0089 §14). Implemented outside, as <see cref="IAnnotationReplica"/> is,
 /// with the same two operations; the desktop's subject state store is the system of record.
 /// <para>
 /// Every method takes the owner, from the caller's validated token; nothing underneath

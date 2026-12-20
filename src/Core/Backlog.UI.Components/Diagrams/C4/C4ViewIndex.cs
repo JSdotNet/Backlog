@@ -51,7 +51,7 @@ public sealed record C4ViewIndexEntry(
 }
 
 /// <summary>
-/// The architecture surface's views list (local ADR 0046 §1): the landscape and the zoom
+/// The architecture surface's views list (local ADR 0090 §1): the landscape and the zoom
 /// chain, one indented line per level down to each Code level, then the flows, the
 /// deployments, and last any second view of a level the chain already shows.
 /// <para>

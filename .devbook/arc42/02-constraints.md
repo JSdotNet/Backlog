@@ -25,7 +25,7 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 - **All capture runs locally:** Dictation is recognised on the device, and no capture is sent to a hosted model (`.devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md`).
 - **Local-first canonical storage:** Tasks live in one SQLite database, and a task's content is markdown text inside it (`.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). A second device's canonical copy reconciles through the cloud replica; neither the replica nor any other device becomes the system of record.
 - **The local store is never file-synced:** A file-sync product such as OneDrive or Dropbox corrupts the SQLite database. The file is binary and unmergeable, and WAL sidecars sync out of step with it (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`). The same holds for every derived database: the Brain folder may live in a file-sync product, so nothing derived is written into it (`.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md`).
-- **A repository devbook stays markdown-canonical:** The graph, reading outline, retrieval and diagram indexes are generated and never authoritative. A reader falls back to the markdown when they are absent (`.devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md`).
+- **A repository devbook stays markdown-canonical:** The graph, reading outline, retrieval and diagram indexes are generated and never authoritative. A reader falls back to the markdown when they are absent (`.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md`).
 - **Cloud is a thin sync/coordination layer:** This is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md#terms`). It does no inbox fetching, domain CRUD or full-text search. A replica held only to reconcile devices counts as sync state: it enforces no invariant, answers no UI query and runs no domain logic (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`).
 - **Scope-portable dot-folder contract:** A repository's devbook folders sit under
   `.devbook/` ([Devbook Folders](#devbook-folders)).
@@ -35,10 +35,10 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 ## Devbook Folders
 
 ```meta
-related: [".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md"]
+related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 ```
 
-The devbook folders, `arc42`, `domain`, `tech`, `design`, and `ai`, sit under `.devbook/` on the devbook convention, because the devbook checker supports only that layout; keeping the root-level dot-folders would have meant a fork of the generator. `components.devbook` in `.devbook/config.json` records the release and adopted folders, and `devbook:update` is its only writer. The derived layer stays a local build output (local ADRs 0004 and 0015), so nothing under `_meta/` is committed. The product still reads a root-level `.<name>` as the legacy fallback. [Local ADR 0016](adr/0016-knowledge-folders-adopt-the-devbook-convention.md) keeps the history of the move.
+The devbook folders, `arc42`, `domain`, `tech`, `design`, and `ai`, sit under `.devbook/` on the devbook convention, because the devbook checker supports only that layout; keeping the root-level dot-folders would have meant a fork of the generator. `components.devbook` in `.devbook/config.json` records the release and adopted folders, and `devbook:update` is its only writer. The derived layer stays a local build output (local ADR 0089 §1), so nothing under `_meta/` is committed. The product still reads a root-level `.<name>` as the legacy fallback. [Local ADR 0089 §2](adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md) says what the product reads from it.
 
 ## Organizational & Process Constraints
 

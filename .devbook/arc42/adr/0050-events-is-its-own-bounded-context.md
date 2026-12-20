@@ -34,8 +34,7 @@ adapters. Accepting the decision is the person's call.
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. Numbers 0048 and 0049 were skipped, because open
 meeting-recording branches claim them: `plan/meeting-recording` claims 0048 and
-one of its `meeting-recording/` branches claims 0049. ADR 0047 skipped 0046 for
-the same reason.
+one of its `meeting-recording/` branches claims 0049.
 
 ## Context
 

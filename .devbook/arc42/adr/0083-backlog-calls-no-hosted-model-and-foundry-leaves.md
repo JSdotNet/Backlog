@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/arc42/adr/0070-model-calls-stay-on-the-foundry-adapter-and-gain-an-evaluation-set.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/domain/insights/features.md#ai-providers-overview"]
+related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/arc42/adr/0070-model-calls-stay-on-the-foundry-adapter-and-gain-an-evaluation-set.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/domain/insights/features.md#ai-providers-overview"]
 c4: [backlog.desktop]
 c4-touches: [backlog.cloud, backlog.mobile, backlog.desktop.shell, backlog.desktop.inbox, backlog.desktop.insights, backlog.desktop.devbook, backlog.desktop.brain]
 ```
@@ -10,7 +10,7 @@ c4-touches: [backlog.cloud, backlog.mobile, backlog.desktop.shell, backlog.deskt
 Backlog calls no hosted model: Azure Foundry leaves the desktop, the phone, the sync
 service and the repository, and every feature that needed it is removed, not shown
 disabled. Meeting transcription alone stays, as a disabled seam with no service behind
-it. This record supersedes ADRs 0023, 0033, 0045 and 0070, and amends ADRs 0004 and 0049.
+it. This record supersedes ADRs 0023, 0033, 0045 and 0070, and amends ADRs 0089 §6 and 0049.
 
 ## Status
 
@@ -39,7 +39,7 @@ resource group `JS-AI`, served them through `Backlog.Infrastructure.AzureFoundry
 | Create plan from an item, the drafter's batch order, the Brain's Plan this project | ADR 0023 |
 | Meeting transcription and summary on the desktop | ADR 0049 |
 | Cloud dictation, relayed by the sync service | ADR 0045 |
-| Devbook search by meaning, through embeddings | ADR 0004 |
+| Devbook search by meaning, through embeddings | ADR 0089 §6 |
 | The Foundry spend provider in Insights, and its tile in Settings › AI providers | — |
 
 **It costs more than it carries.** The account, its deployments, `infra/foundry`, the
@@ -95,7 +95,7 @@ ADR 0045.
 ```
 
 Nothing computes an embedding. The devbook database keeps its structural tier, and
-search answers by words (FTS5) alone (ADR 0004).
+search answers by words (FTS5) alone (ADR 0089 §6).
 
 ### 5. Settings and Insights keep two providers
 
@@ -162,7 +162,7 @@ deploys as ADR 0087 §4 says, without them.
   phone space until a person removes the file or a transcriber is bound.
 - **Search by meaning is gone.** A query must share words with a chapter to find it.
 - **Superseded records stay as history.** ADRs 0023, 0033, 0045 and 0070 describe code
-  that leaves; ADRs 0004 and 0049 keep what still holds, and ADR 0052 drops its Roadmap Tag write.
+  that leaves; ADRs 0089 §6 and 0049 keep what still holds, and ADR 0052 drops its Roadmap Tag write.
 - **Settings files keep a dead key.** An `azure-foundry.json` left in app data is no
   longer read.
 
@@ -173,4 +173,4 @@ deploys as ADR 0087 §4 says, without them.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-15 | Accepted: Backlog calls no hosted model; Foundry and every model-backed feature leave, meeting transcription stays as a disabled seam. Supersedes ADRs 0023, 0033, 0045 and 0070; amends ADRs 0004 and 0049. | The repository owner removed Foundry to simplify deployment and cut Azure cost. |
+| 2026-12-15 | Accepted: Backlog calls no hosted model; Foundry and every model-backed feature leave, meeting transcription stays as a disabled seam. Supersedes ADRs 0023, 0033, 0045 and 0070; amends ADRs 0089 §6 and 0049. | The repository owner removed Foundry to simplify deployment and cut Azure cost. |

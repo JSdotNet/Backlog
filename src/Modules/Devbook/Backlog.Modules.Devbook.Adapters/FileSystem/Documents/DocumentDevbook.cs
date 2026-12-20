@@ -88,7 +88,7 @@ public abstract class DocumentDevbookProvider : IDisposable
     /// anchor — in <c>ai/</c> only; the rating writer refuses <c>design/</c> before the file
     /// is opened. <c>ai/</c> requires a rating, so there is no clearing verb.
     /// </summary>
-    /// <remarks>Decision: local ADR 0044 §4</remarks>
+    /// <remarks>Decision: local ADR 0089 §11</remarks>
     /// <exception cref="ArgumentException">The folder keeps no rating.</exception>
     public Task UpdateStatusAsync(string? repositoryAlias, string itemPath, string status, CancellationToken cancellationToken = default)
     {
@@ -135,7 +135,7 @@ public abstract class DocumentDevbookProvider : IDisposable
     /// sequence, and the rest by name. Names only, never a file's <c>meta</c>: this pane is
     /// the fallback that opens no Markdown to find an order.
     /// </summary>
-    /// <remarks>Decision: local ADR 0016</remarks>
+    /// <remarks>Decision: local ADR 0089 §2</remarks>
     private List<DocumentDevbookFile> OrderFiles(List<DocumentDevbookFile> files)
     {
         var byName = files.ToDictionary(f => f.FileName, StringComparer.OrdinalIgnoreCase);

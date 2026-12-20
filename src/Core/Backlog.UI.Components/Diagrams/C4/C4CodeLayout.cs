@@ -40,7 +40,7 @@ public sealed record C4CodeDiagram(
 
 /// <summary>
 /// Lays the Code level out with <see cref="C4LayoutEngine"/>, the layout every other
-/// level of the zoom navigation is drawn by (local ADR 0046 §1). Each type goes in as a
+/// level of the zoom navigation is drawn by (local ADR 0090 §1). Each type goes in as a
 /// landscape's software system, the one view kind layered on its edges, at one class-box
 /// size tall enough for up to <see cref="MaxMemberLines"/> members.
 /// <para>

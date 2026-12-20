@@ -17,7 +17,7 @@ namespace Backlog.Modules.Sync.Adapters.DevbookSubjects;
 /// A loop of its own, so one feed failing does not stop another; the mechanism is
 /// <see cref="Sessions.SessionSyncWorker"/>'s, copied.
 /// </remarks>
-/// <remarks>Decision: local ADR 0044 §7</remarks>
+/// <remarks>Decision: local ADR 0089 §14</remarks>
 public sealed partial class DevbookSubjectSyncWorker : IDisposable
 {
     /// <summary>How long after the loop starts the first cycle runs — staggered

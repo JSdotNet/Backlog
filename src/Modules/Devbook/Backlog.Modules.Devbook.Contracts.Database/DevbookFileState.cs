@@ -5,7 +5,7 @@ namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// The file-level facts the writer recorded for one Markdown file, and the drift check
-/// they exist for (local ADR 0004): <see cref="Size"/> and <see cref="Mtime"/> from one
+/// they exist for (local ADR 0089 §8): <see cref="Size"/> and <see cref="Mtime"/> from one
 /// <c>stat</c> first, <see cref="SourceHash"/> only when the time disagrees.
 /// </summary>
 /// <param name="Path">Repository-relative, <c>/</c>-separated, as the writer
@@ -82,7 +82,7 @@ public sealed record DevbookFileState(string Path, long Size, long Mtime, string
 }
 
 /// <summary>
-/// Which retrieval tier a repository has, which is the one place ADR 0004's
+/// Which retrieval tier a repository has, which is the one place ADR 0089 §8's
 /// ladder reaches the user rather than degrading quietly behind them.
 ///
 /// <para>Browsing degrades to Markdown because browsing touches the handful of
@@ -97,7 +97,7 @@ public enum DevbookRetrievalTier
     Unavailable,
 
     /// <summary>A database, so full-text search answers. The only search tier:
-    /// no chapter is embedded (local ADR 0004, as amended by local ADR 0083).</summary>
+    /// no chapter is embedded (local ADR 0089 §6).</summary>
     FullText
 }
 
@@ -114,7 +114,7 @@ public static class DevbookRetrieval
     /// <summary>
     /// The words a surface shows for <see cref="DevbookRetrievalTier.Unavailable"/>.
     /// The app builds the database itself when a repository is read (local
-    /// ADR 0015), so there is nothing for the reader to run: what they are told is
+    /// ADR 0089 §8), so there is nothing for the reader to run: what they are told is
     /// that it is on its way.
     /// </summary>
     public static string UnavailableMessage(string surface) =>

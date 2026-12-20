@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 ///
 /// <para>The route is the context folder in the menu. It is already a row, it
 /// already carries the context's path, and selecting the folder is what a tree
-/// row is for: the Domain view opens the context's page on it (local ADR 0047),
+/// row is for: the Domain view opens the context's page on it (local ADR 0090 §4),
 /// and the pane keeps that selection across a section switch.</para>
 /// </summary>
 public sealed class DevbookPaneContextOverviewTests : IDisposable

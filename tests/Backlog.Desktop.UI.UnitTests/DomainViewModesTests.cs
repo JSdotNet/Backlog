@@ -9,7 +9,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Domain view's two readings of the selected row (local ADR 0047): Unit view,
+/// The Domain view's two readings of the selected row (local ADR 0090 §4): Unit view,
 /// the pages it draws by unit, and As written, the file itself in the shared file
 /// view — where a chapter is edited, compared, remarked on and given a sync
 /// direction. A page built from more than one file opens its primary file, with

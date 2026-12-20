@@ -172,7 +172,7 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
     /// <see langword="null"/> when there is none to read.
     /// <para>Every node is returned, not just the ones with effort or a roadmap tag: a
     /// roadmap item also gathers chapters it references directly by
-    /// <c>&lt;path&gt;#&lt;slug&gt;</c> (local ADR 0004).</para>
+    /// <c>&lt;path&gt;#&lt;slug&gt;</c> (local ADR 0089 §1).</para>
     /// </summary>
     private IReadOnlyList<KnowledgeGraphNode>? ReadDatabaseNodes()
     {

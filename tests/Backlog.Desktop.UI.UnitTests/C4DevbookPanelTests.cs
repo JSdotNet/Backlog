@@ -12,7 +12,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// The C4 model beside the architecture chapters, as the panel offers it.
 /// <para>
 /// Two things are worth pinning here and nothing else is. That the pane is the
-/// architecture surface, and the only reading of the model (local ADR 0046). And that the reference works in both directions off the single
+/// architecture surface, and the only reading of the model (local ADR 0090 §1). And that the reference works in both directions off the single
 /// authored statement in <c>_c4/references.json</c> and the chapters' embeds, because
 /// the reverse direction is derived and a derivation that silently produces an empty
 /// list looks exactly like a chapter that never referenced anything.
@@ -126,7 +126,7 @@ public sealed class C4DevbookPanelTests : IDisposable
 
     /// <summary>The C4 key on: the pane is the architecture surface — no Chapters or C4
     /// tab — opening on the model, with the zoom bar and the left navigation (local ADR
-    /// 0046). No second switch is asked for.</summary>
+    /// 0090 §1). No second switch is asked for.</summary>
     [Fact]
     public async Task The_pane_is_one_surface_rather_than_tabs()
     {

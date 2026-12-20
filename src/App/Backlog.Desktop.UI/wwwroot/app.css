@@ -6348,7 +6348,7 @@ a.pull-request-detail-checks__name:hover {
 }
 
 /* A C4 view drawn inside the arc42 chapter that documents it, under the section
-   the view map names (local ADR 0046, the design's arc42 screen). A figure with its own edge: it is not part of the chapter's text,
+   the view map names (local ADR 0090 §2, the design's arc42 screen). A figure with its own edge: it is not part of the chapter's text,
    and the chapter's own fence is still drawn where the chapter writes it. */
 .md-chapter-insert {
     display: flex;

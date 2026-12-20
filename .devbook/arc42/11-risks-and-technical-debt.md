@@ -86,7 +86,7 @@ Debt that belongs to no single decision:
 - **D1:** See [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md).
 - **D2:** The screen told the user to point the folder at a synced one, the instruction behind R9. It now says the backlog is one SQLite database that must stay on a local disk, and `SettingsStorageCopyTests` pins that.
 - **D3:** [Local ADR 0086 §4](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) records the additive mechanism and the gap it leaves; the first non-additive change supersedes it.
-- **D4:** See [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md), resolved by [local ADR 0057](adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md).
+- **D4:** See [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md), resolved by [local ADR 0091 §1](adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md).
 - **D5:** See [TDR 0003](tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md).
 - **D6:** See [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md).
 - **D7–D25:** The design guidelines' known gaps: [TDRs 0005–0023](tdr/README.md#records).
