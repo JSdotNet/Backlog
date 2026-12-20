@@ -511,7 +511,7 @@ public sealed partial class McpServerWorker : IDisposable
 
         // The audit names the caller the guard's principal carries — a grant by its name and
         // id, or the escape hatch's fixed caller — and that fixed name only for a call whose
-        // principal names nobody (ADR 0093 §10).
+        // principal names nobody (ADR 0093 §14).
         builder.Services.AddBacklogMcpServer(McpAudit.SharedTokenCaller).WithHttpTransport();
 
         // The pop-out pages' own services, before the bridge: what the listener

@@ -137,6 +137,10 @@ request's title, body, branch name, logs and comments never reach it either. The
 the entry through `run-plan-item`, as an item to check. Both skills check what already landed, so a
 second dispatch does no harm.
 
+- **A ship watch has limits.** It runs at most seven days, which the configuration may only shorten,
+  and gets three rounds each for checks, branch updates and comments unless `ship.<event>.budget`
+  says otherwise. A spent limit stops it and alerts the person. A trusted person is no bot and has
+  write, maintain or admin permission on the repository.
 - **The app queues a resume or a ship request only for a run a session request started.** It joins
   the queue like any other, so a paused queue holds it and the person orders and cancels it.
 - **A plan brief ends in its landing mode, `branch`.** Entries land on the plan's integration branch,
@@ -240,6 +244,7 @@ With the queue empty, not paused, and room left, the dispatcher starts a **fixer
   on the pull request's own branch, through the repository's gate. It stops at Personal Validation,
   opens no second pull request and never merges.
 - **Its gate is the person's** (§17).
+- **At most two start in one tick.**
 - **Only the orchestrator starts update fixers,** in the project manager's merge order, else oldest
   first.
 
@@ -259,7 +264,7 @@ handoff <owner/repo> <absolute clone folder> /backlog-tools:execute-plan +<tag> 
 
 The dispatcher reads the reports of its own plan sessions only, and starts each line once. It refuses
 a line when its prompt has another shape, its tag is not the plan it started that session for, or its
-folder is no main checkout whose `origin` is that repository. It then follows the plan read-only
+folder is no main checkout whose `origin` is that repository. A paused queue starts no hand-off. It then follows the plan read-only
 through `get_plan_items`.
 
 ### 8. A question is registered through `ask`, and presence decides when Backlog publishes it
@@ -434,7 +439,8 @@ It is the dispatcher of §4 and §6, and the only agent that starts a session fr
 - **Routing.** It settles what Backlog's limits answer about a budget, a cap, capacity, a pause or a
   plan across repositories, and passes the rest to the person.
 - **A red default branch first.** It starts none of that repository's requests while its default branch
-  fails, and starts the branch's fixer before anything else.
+  fails, and starts the branch's fixer before anything else. That fixer's brief is fixed too: the
+  repository, the branch and its head commit.
 - **Resuming.** A session stopped on a usage limit resumes once the limit resets, in its own worktree.
   No session that ended another way is resumed.
 - **Claiming.** It creates the session's worktree and tab, and every container the session starts
@@ -471,7 +477,8 @@ nothing and starts no session. Each tick it:
 **Releasing is careful.** It removes the worktree, the tab, the containers, volumes and networks with
 the worktree's label, and the worktree's own Aspire network. It skips a worktree with uncommitted
 changes, only warns about an unlabelled container, and never runs `docker system prune`. It releases
-nothing while the kill switch is on or the limits cannot be read. Where no project manager runs,
+nothing while the kill switch is on or the limits cannot be read. It leaves a resumed session alone
+until the orchestrator recorded its new terminal. Where no project manager runs,
 nothing is released.
 
 Its grant is bound to its repository and has no `start_session` (ADR 0093 §11).
@@ -535,7 +542,7 @@ hand-off, a resume.
 - **Per-item cap.** Once an entry's sessions spent it, the entry gets no further session, and the
   person is asked what to do.
 
-A reached limit stops no running session. How many run at once is the orchestrator's own policy,
+Both count uncached tokens, and the day is the UTC day. A reached limit stops no running session. How many run at once is the orchestrator's own policy,
 passed when the person starts it: `sessions`, 10 by default, with fixers and a plan's child sessions
 counted, and `plans`, 2 by default.
 
@@ -623,6 +630,10 @@ endpoint too.
 ```
 
 - **Raising is a click in the desktop app with Windows Hello,** asked every time (ADR 0093 §17).
+- **One level at a time, and only when the repository is ready.** The committed ceiling must allow the
+  target. Factory and Dark also need a daily budget, required pull-request checks, a protected default
+  branch and at least one protected path. The raise is refused before Windows Hello while one is
+  missing, and a fact that cannot be read counts as missing.
 - **Lowering is one click,** and takes effect at the next gate of every run in flight.
 - **Nothing else raises one:** no tool, import, sync pull, phone answer or settings file. The checker
   refuses a `level` in the committed file.
@@ -634,8 +645,8 @@ endpoint too.
 ```meta
 ```
 
-The scope admits `get_configuration`, `next_step`, `complete_step`, `wait_gate` and `decide_gate`,
-and only the Backlog delivery grant holds it. `start_run` stays under `runs:write`.
+The scope admits `get_configuration`, `next_step`, `complete_step`, `wait_gate`, `decide_gate` and
+`list_held_gates`, and only the Backlog delivery grant holds it. `start_run` stays under `runs:write`.
 
 - **`get_configuration` takes `repository` and `commit`** and answers the file at that commit, with the
   person's level merged in. A commit without the file answers `{ none: true }`, and the run follows the
@@ -657,7 +668,8 @@ and only the Backlog delivery grant holds it. `start_run` stays under `runs:writ
 | `dependencies`, `no-impediment`, `in-iteration` | Work's own state | `cleared`, or `parked` at its timeout |
 | `pause` | Pause and Resume on the Factory map; never in the file | `cleared` once resumed |
 
-The first answer wins, from chat or from a paired device. The run records who answered: the person, the
+The first answer wins, from chat or from a paired device, and only one given after the run reached
+the gate counts. The run records who answered: the person, the
 session or a stand-in. A fact gate that times out parks the run and asks the person whether to
 continue.
 
@@ -700,7 +712,8 @@ through a pull request, and pauses the repository until the target is green agai
 - **Open pull requests.** `start_run` refuses at the limit, or while they cannot be counted. Runs that
   have yet to open theirs count too.
 - **Failures in a row.** Runs that end blocked pause the repository at the limit, and only the person's
-  Resume lifts it.
+  Resume lifts it. Only runs pinned at Factory or Dark count; a lower one neither counts nor breaks
+  the row. A red target's pause sits beneath this one and never replaces it.
 
 **At Factory the ship flow queues no session.** A failing check, a conflict or a trusted comment stops
 the watch and goes to the person. The **spot-check share** asks the person **Looks right** or
@@ -717,7 +730,7 @@ Backlog's tool of the same name and returns the answer as it stands.
 | Case | Answer |
 | --- | --- |
 | The project manager's heartbeat ticked within the last 40 minutes | Backlog's answer, under the delivery grant |
-| No heartbeat that fresh, no grant, or Backlog not answering | `{ unavailable: true, reason }` |
+| No heartbeat that fresh, no grant, a refused grant, or Backlog not answering | `{ unavailable: true, reason }` |
 | The tool itself refuses | The tool's error, never `unavailable` |
 
 On `unavailable` the runner walks the committed file and asks every gate in the session. The skill

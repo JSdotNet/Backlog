@@ -12,7 +12,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <see cref="RefusalAsync"/> refuses a call reaching another repository, or one whose
 /// repository <see cref="McpRepositoryReach"/> cannot read.
 /// </summary>
-/// <remarks>Decision: local ADR 0094 §16.</remarks>
+/// <remarks>Decision: local ADR 0093 §11.</remarks>
 public static class McpProjectManagerAccess
 {
     /// <summary>The claim a token of a grant bound to one repository carries: the repository,

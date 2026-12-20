@@ -306,6 +306,7 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 | `agents:grant` | Answering other agents' requests (§12) | None |
 | `herdr:mods` | Its own list, below | The Herdr mods grant |
 
+- **The retired names still resolve.** `tasks:read`, `tasks:write` and `tasks:admin` read as `work:*`.
 - **An argument may need a second scope.** A `notify` or `ask` call with images also needs
   `runs:write` (ADR 0039 §8), because an image is read off the person's disk.
 - **The app's own Manager grant reaches more:** `list_needs_you`, `list_sessions`, `start_session`,
@@ -358,7 +359,7 @@ asking again.
 - **`--register` makes a pending grant,** which gets no token. A name has one open request at most,
   five may be open at once, and a declined name waits a day.
 - **`--request`, or the `request_access` tool, asks for more scopes** and opens the request window.
-  It changes nothing. The tool needs a scope beyond `telemetry:write` and `notify:ask`, and a
+  It changes nothing. The tool needs a scope beyond `telemetry:write`, `notify:ask` and `herdr:mods`, and a
   tokenless caller never reaches it.
 - **Never itself.** No pipe command and no tool changes the caller's own grant. **Allow** sits only
   in the desktop window, behind Windows Hello.
