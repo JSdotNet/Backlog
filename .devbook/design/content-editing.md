@@ -144,7 +144,7 @@ Anything not in these tables falls under `#unsupported-syntax-preservation`.
 ### References in a Devbook Chapter
 
 ```meta
-related: [".devbook/design/content-editing.md#inline-constructs", ".devbook/design/component-libraries.md#c4-workspaces", ".devbook/domain/devbook/requirements.md#requirement-a-screenshot-that-cannot-be-drawn-says-why"]
+related: [".devbook/design/content-editing.md#inline-constructs", ".devbook/design/component-libraries.md#c4-workspaces", ".devbook/domain/devbook/requirements.md#requirement-a-link-between-a-review-folders-pages-opens-in-it", ".devbook/domain/devbook/requirements.md#requirement-a-screenshot-that-cannot-be-drawn-says-why"]
 ```
 
 A devbook chapter names other chapters in its prose. The read view of a chapter MUST
@@ -156,8 +156,9 @@ a task's body also draws a journey's screenshot.
 | Code span | A chapter by its full path, such as `.devbook/domain/sessions/domain.md` | A reference the reader can follow |
 | Code span | Anything else, a relative path included | Code |
 | Link | A chapter, resolved against the chapter it is written in | A reference the reader can follow |
+| Link | A Markdown file of the [review folder](../domain/devbook/domain.md#review-folder) the page is read in | A reference the reader can follow |
 | Link | An address with a scheme | The link or text `#inline-constructs` draws |
-| Link | A relative path that reaches no chapter | Its words as plain text |
+| Link | Any other relative path | Its words as plain text |
 | Image | A C4 view the model holds (`c4:`), in an `arc42/` chapter | The view |
 | Image | A journey's screenshot (`scenario:`, or `shot:` in the journey's own file) | The screenshot, or [why it cannot be drawn](../domain/devbook/requirements.md#requirement-a-screenshot-that-cannot-be-drawn-says-why) |
 | Image | Any other address with a scheme | What it draws outside a chapter |

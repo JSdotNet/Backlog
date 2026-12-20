@@ -192,6 +192,7 @@
                           ShowDevbookStatus="@ShowDevbookStatus"
                           DevbookFolder="@DevbookFolder"
                           DevbookDocumentPath="@DevbookDocumentPath"
+                          DevbookReviewFolder="@DevbookReviewFolder"
                           OnDevbookStatusChanged="@OnDevbookStatusChanged"
                           OnDevbookNavigate="@OnDevbookNavigate"
                           DevbookHrefFor="@DevbookHrefFor"
@@ -352,6 +353,11 @@
     /// shown, which is what a relative link in the body resolves against.</summary>
     [Parameter]
     public string? DevbookDocumentPath { get; set; }
+
+    /// <summary>The review folder the file is read in, forwarded to
+    /// <c>MarkdownView.DevbookReviewFolder</c>; null outside one.</summary>
+    [Parameter]
+    public string? DevbookReviewFolder { get; set; }
 
     /// <summary>Raised when a reader picked a different status beside a chapter's
     /// heading. Nothing here writes it.</summary>
