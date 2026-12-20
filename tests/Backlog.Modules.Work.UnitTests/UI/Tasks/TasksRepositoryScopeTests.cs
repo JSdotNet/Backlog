@@ -60,7 +60,7 @@ public class TasksRepositoryScopeTests
 
     // --- The Brain ---------------------------------------------------------------
     //
-    // The scope of everything filed against no repository (local ADR 0027): a member
+    // The scope of everything filed against no repository (local ADR 0092 §9): a member
     // of the same ordered set, held as the reserved empty value, so the anchor, Ctrl
     // and the remembered order apply to it as they do to a repository.
 
@@ -206,7 +206,7 @@ public class TasksRepositoryScopeTests
 
     /// <summary>A remembered scope comes back with the Brain in the place it was stored
     /// in — the anchor when it was first — and an alias no longer configured dropped
-    /// beside it (ADR 0027, §5).</summary>
+    /// beside it (ADR 0092 §9).</summary>
     [Fact]
     public async Task A_remembered_brain_comes_back_in_its_place()
     {

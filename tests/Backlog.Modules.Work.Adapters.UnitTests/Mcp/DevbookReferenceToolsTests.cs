@@ -52,7 +52,7 @@ public class DevbookReferenceToolsTests
         Assert.Equal("backlog", Assert.Single(resolver.Resolved).Alias);
     }
 
-    /// <summary>A note in the owner's Brain (local ADR 0053) comes back marked with
+    /// <summary>A note in the owner's Brain (local ADR 0092 §13) comes back marked with
     /// the scope the knowledge read takes for the Brain, its path the note's path from
     /// the Brain's root — what <c>read_knowledge_chapter</c> is handed as
     /// <c>chapterPath</c> under <c>#brain</c>. A repository chapter carries no

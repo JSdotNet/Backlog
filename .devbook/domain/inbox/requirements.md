@@ -1571,7 +1571,7 @@ type: requirements
 related: [.devbook/domain/inbox/features.md#route-to-brain]
 ```
 
-> Local ADR 0026 decides the route.
+> Local ADR 0092 §6 decides the route.
 
 ### Requirement: To Brain writes the item as a note in the Brain's inbox area
 
@@ -1859,7 +1859,7 @@ The system SHALL bring a meeting made on the phone into the desktop Inbox as an 
 
 ```meta
 type: requirements
-related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: A day's journal lines are one journal item saved on the phone first

@@ -39,7 +39,7 @@ public enum ContentKind
     /// created as one. Appended, for the reason <see cref="Note"/> was.</summary>
     Meeting,
 
-    /// <summary>One day's journal lines the phone wrote (local ADR 0076 §7,
+    /// <summary>One day's journal lines the phone wrote (local ADR 0092 §15,
     /// <c>.devbook/domain/inbox/domain.md#journal</c>). It syncs as a <see cref="Note"/>
     /// does, is never triaged and never shows in the queue: the desktop appends its
     /// lines to the Brain's day file. Appended, for the reason <see cref="Note"/> was.</summary>

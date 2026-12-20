@@ -8,7 +8,7 @@ namespace Backlog.Modules.Brain.UI;
 
 /// <summary>Whether a Brain note's <c>repo:</c> link can be followed on this machine, asked of the configured repositories through <see cref="IDevbookFolderSource"/>:
 /// it resolves when its alias names a repository configured here whose devbook shows the section the path lies in; anything else is the dashed chip, never an error.</summary>
-/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-an-unknown-alias-is-not-an-error, local ADR 0027 §6.
+/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-an-unknown-alias-is-not-an-error, local ADR 0092 §10.
 /// Asked only when a note holds a <c>repo:</c> link, so a note with none never touches the repository source.</remarks>
 public sealed class BrainRepoLinkResolver(IDevbookFolderSource folders)
 {

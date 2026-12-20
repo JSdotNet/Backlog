@@ -138,7 +138,7 @@ public sealed class WorkLinksProjection
     /// (<see cref="BrainScope.Value"/>) takes in a session placed in no registered
     /// repository, never a pull request.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/sessions/features.md#from-a-tasks-side-panel; local ADR 0027 §2</remarks>
+    /// <remarks>Rule: .devbook/domain/sessions/features.md#from-a-tasks-side-panel; local ADR 0092 §9</remarks>
     public IReadOnlyList<LooseWork> Loose(IReadOnlyCollection<string> scope)
     {
         var loose = new List<LooseWork>();

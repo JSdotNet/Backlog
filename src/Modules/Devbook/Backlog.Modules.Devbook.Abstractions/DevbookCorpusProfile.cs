@@ -4,7 +4,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// How a folder handed to Devbook's database builder is read.
 /// <see cref="Repository"/> is the devbook layout every repository uses; another
 /// context supplies its own by deriving from this and registering its folder
-/// (<c>DevbookDatabaseLocation.RegisterCorpus</c> in <c>Backlog.Modules.Devbook.Adapters</c>) — local ADR 0040 §2,
+/// (<c>DevbookDatabaseLocation.RegisterCorpus</c> in <c>Backlog.Modules.Devbook.Adapters</c>) — local ADR 0092 §8,
 /// the hook Devbook's builder offers, so that it never names what a profile
 /// reads. Identity is by reference: one instance per profile.
 /// </summary>
@@ -35,7 +35,7 @@ public abstract class DevbookCorpusProfile
 
     /// <summary>Whether <c>repo:</c> links are kept as edges: a prose link as a
     /// <c>repo-link</c> edge, and a <c>repo:</c> reference kept with no node behind
-    /// it (local ADR 0027 §6).</summary>
+    /// it (local ADR 0092 §10).</summary>
     public virtual bool ReadsCrossCorpusLinks => false;
 
     /// <summary>
@@ -43,7 +43,7 @@ public abstract class DevbookCorpusProfile
     /// field with no value, then one <c>- item</c> line per value — read as if
     /// written <c>[a, b]</c>. The devbook parse skips those lines, so none by
     /// default; the Brain's are the lists the app appends to in either style
-    /// (local ADR 0052 §1).
+    /// (local ADR 0092 §11).
     /// </summary>
     public virtual IReadOnlyCollection<string> BlockListFields => [];
 

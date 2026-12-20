@@ -17,7 +17,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// that composes no Brain setting still renders the page, and draws no card.
 /// </para>
 /// </summary>
-/// <remarks>Rule: .devbook/domain/brain/features.md#brain-folder-setup; local ADR 0026</remarks>
+/// <remarks>Rule: .devbook/domain/brain/features.md#brain-folder-setup; local ADR 0092 §1</remarks>
 public partial class StorageSettingsPage
 {
     private IBrainSettings? _brainSettings;

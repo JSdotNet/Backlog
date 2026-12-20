@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Abstractions;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// The areas of a Brain (local ADR 0026 §2): the ones its <c>CONVENTIONS.md</c>
+/// The areas of a Brain (local ADR 0092 §2): the ones its <c>CONVENTIONS.md</c>
 /// declares, or the PARA set when it declares none, then every other top folder
 /// holding a note, minus the folders its <c>Ignore</c> section lists —
 /// <c>requirements.md#the-areas-are-the-declared-ones-then-the-discovered-ones</c>
@@ -534,7 +534,7 @@ public class BrainConventionsTests : IDisposable
         Assert.Equal(["archive/processed"], BrainConventions.IgnoredPaths(markdown));
     }
 
-    /// <summary>ADR 0076 Verification 3: a lens folder is no tab, and its
+    /// <summary>A lens folder is no tab, and its
     /// sub-folder named like an area merges into that area's tab.</summary>
     [Fact]
     public void A_lens_folder_is_no_tab_and_merges_into_the_areas_it_names()

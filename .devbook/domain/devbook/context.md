@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.devbook]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
+related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
 code: [src/Modules/Devbook/Backlog.Modules.Devbook.Adapters, src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions]
 ```
 
@@ -12,7 +12,7 @@ Devbook reads the devbook folders a repository carries beside its code: their
 Markdown and `meta` blocks in place. It builds their database, renders their
 chapters and searches them. It supplies the same machinery to the
 [Brain](../brain/context.md), the person's own devbook-shaped folder and a
-bounded context of its own (local ADR 0040).
+bounded context of its own (local ADR 0092 §7).
 
 Inside the boundary:
 
@@ -121,7 +121,7 @@ stateDiagram-v2
 ```
 
 - **The Brain is built the same way, under its own convention** (local ADR
-  0026). Its database sits under `_databases/`, keyed by the Brain folder's
+  0092 §1). Its database sits under `_databases/`, keyed by the Brain folder's
   absolute path. Nothing derived is written into the folder, which is often
   synced. Its folders are the areas its `CONVENTIONS.md` declares, then every
   other top folder holding a note, minus the folders it lists under `Ignore`.

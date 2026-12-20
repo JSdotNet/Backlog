@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.notifications]
-related: [.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/tech/cloud.md#azure-web-pubsub, .devbook/tech/cloud.md#azure-notification-hubs]
+related: [.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/tech/cloud.md#azure-web-pubsub, .devbook/tech/cloud.md#azure-notification-hubs]
 code: [src/Modules/Notifications]
 ```
 
@@ -239,7 +239,7 @@ viewer's reply takes the same path, so the owner checks every answer alike. The
 port the screens go through is [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters).
 
 The centre's list follows the header's repository scope, by the rule the
-Sessions list keeps (local ADR 0027), as
+Sessions list keeps (local ADR 0092 §9), as
 [its requirement](requirements.md#requirement-the-centre-follows-the-headers-repository-scope)
 says. A notification carries no repository of its own. The host works it out at read time
 from what its producer left on it:

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// Offers, once per plan and device, to move a finished plan's project note to the Brain's
 /// archive through a toast whose one button is <see cref="ActionLabel"/>.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-that-finishes-is-offered-the-archive-move-once (local ADR 0052 §5)</remarks>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-that-finishes-is-offered-the-archive-move-once (local ADR 0092 §12)</remarks>
 public sealed class ProjectNoteArchiveOffers : IDisposable
 {
     /// <summary>The words on the toast's button.</summary>

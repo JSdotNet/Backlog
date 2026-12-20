@@ -19,7 +19,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 internal static partial class DevbookGraphBuilder
 {
     /// <summary>The scheme a link into a repository devbook starts with (local
-    /// ADR 0027 §6).</summary>
+    /// ADR 0092 §10).</summary>
     public const string RepoScheme = "repo:";
 
     /// <summary>The edge a <c>repo:</c> link draws in the prose of a corpus that

@@ -3,7 +3,7 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// The Brain context, as the Inbox is allowed to see it (local ADR 0026, local ADR 0040): takes a routed item as a new
+/// The Brain context, as the Inbox is allowed to see it (local ADR 0092 §6 and §7): takes a routed item as a new
 /// note and says where it put it — the <c>ItemTriaged</c> knowledge route of <c>.devbook/domain/brain/context.md#dependencies</c>,
 /// realised as a call. Answered in <c>src/Infrastructure</c>; a host without it — the mobile head — answers
 /// <see cref="InboxErrors.BrainUnavailableCode"/> from To Brain and routes nothing.

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Brain.UI;
 /// The application's <see cref="IDevbookLobesSource"/>: the Brain the host
 /// composes, and the configured repositories with a devbook to read, in the
 /// registry's order. The Brain conforms to the Lobes atlas Devbook draws (local
-/// ADR 0040 §2), so the Brain registers it in place of Devbook's empty one.
+/// ADR 0092 §8), so the Brain registers it in place of Devbook's empty one.
 /// </summary>
 internal sealed class BrainLobesSource(DevbookAtlasService devbookAtlas, BrainAtlas brainAtlas, DevbookScope scope, IServiceProvider services) : IDevbookLobesSource
 {

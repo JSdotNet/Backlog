@@ -7,7 +7,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
 /// A Brain note's <c>repo:</c> links read as links, and read in reverse as the
-/// backlinks a repository chapter shows its owner (local ADR 0027 §6,
+/// backlinks a repository chapter shows its owner (local ADR 0092 §10,
 /// <c>.devbook/domain/brain/requirements.md#repo-links-and-backlinks</c>): from
 /// the Brain's own database, never from the repository.
 /// </summary>

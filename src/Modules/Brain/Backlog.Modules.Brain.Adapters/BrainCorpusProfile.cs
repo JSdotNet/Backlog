@@ -8,7 +8,7 @@ namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>
 /// The Brain's corpus profile: how Devbook's builder reads the Brain folder
-/// (local ADR 0040 §2 — Devbook supplies the hook, the Brain conforms). It reads
+/// (local ADR 0092 §8 — Devbook supplies the hook, the Brain conforms). It reads
 /// the folders its conventions file declares and discovers, writes a
 /// <c>brain</c> fingerprint line, lists placeholders, applies no devbook folder
 /// convention, keeps <c>repo:</c> links, and adds the note fields.
@@ -60,7 +60,7 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     public override bool ReadsCrossCorpusLinks => true;
 
     /// <summary>The lists a note names its links in, read in either list style:
-    /// the link writer keeps a block list one (local ADR 0052 §1), so the index
+    /// the link writer keeps a block list one (local ADR 0092 §11), so the index
     /// reads it back — <c>BLOCK_LIST_FIELDS</c> in <c>tools/devbook/brain.mjs</c>.</summary>
     public override IReadOnlyCollection<string> BlockListFields
     {

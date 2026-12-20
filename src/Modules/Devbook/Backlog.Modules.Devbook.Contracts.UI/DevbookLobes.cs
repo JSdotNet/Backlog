@@ -170,7 +170,7 @@ public sealed record DevbookLobesDevbookSource(
 /// The devbook half of the Lobes read: the edge kinds the atlas draws, where a
 /// devbook chapter sits, and the ids every scope's nodes are keyed by. The
 /// personal devbook that links into the registered ones conforms to these when it
-/// puts the whole graph together (local ADR 0040 §2: the context that supplies
+/// puts the whole graph together (local ADR 0092 §8: the context that supplies
 /// the personal devbook reads it, and Devbook draws it). Pure: nothing here opens
 /// a database.
 /// </summary>

@@ -699,7 +699,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     }
 
     /// <summary>
-    /// The Brain beside the repositories (local ADR 0026, ADR 0027): its source is a
+    /// The Brain beside the repositories (local ADR 0092 §1 and §9): its source is a
     /// port of its own over the Brain setting, the one repository folder source is
     /// still the repository's, and the watch that ties the setting to the refresher
     /// resolves and follows the setting once started.

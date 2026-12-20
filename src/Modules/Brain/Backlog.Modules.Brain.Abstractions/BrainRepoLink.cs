@@ -3,7 +3,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>A link from a Brain note into a repository devbook, written <c>repo:&lt;alias&gt;/&lt;devbook path&gt;[#slug]</c> in a note's <c>related</c> or its body.</summary>
-/// <remarks>Term: .devbook/domain/brain/domain.md#repo-link; local ADR 0027 §6. Read here once for the note's chip, the resolver and the backlink query.
+/// <remarks>Term: .devbook/domain/brain/domain.md#repo-link; local ADR 0092 §10. Read here once for the note's chip, the resolver and the backlink query.
 /// The alias is everything before the first <c>/</c>: an alias never holds one, while the devbook path after it always does.</remarks>
 /// <param name="Raw">The link as it was written, scheme included.</param>
 /// <param name="Alias">The repository alias, as written.</param>

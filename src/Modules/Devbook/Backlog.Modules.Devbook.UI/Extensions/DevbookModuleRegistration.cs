@@ -45,7 +45,7 @@ public static class DevbookModuleRegistration
         services.AddSingleton(sp => new DevbookCopilotCli(copilotCliLauncher(sp)));
         services.AddSingleton<DevbookScope>();
         // The Lobes atlas's one read, IDevbookLobesSource, is the personal
-        // devbook's to register (local ADR 0040 §2); the takeover resolves it, so
+        // devbook's to register (local ADR 0092 §8); the takeover resolves it, so
         // a host that composes none draws an atlas with nothing to map.
         // One search over the Brain and every configured repository's devbook.
         // Built from what the host composed, so a host with no Brain or no model

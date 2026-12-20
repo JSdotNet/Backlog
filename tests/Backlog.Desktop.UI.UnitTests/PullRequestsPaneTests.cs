@@ -185,7 +185,7 @@ public sealed class PullRequestsPaneTests : IDisposable
 
     /// <summary>
     /// Every pull request belongs to a repository, so the list reads the scope without
-    /// the Brain (local ADR 0027, §2): the Brain alone reads as nothing pressed, and
+    /// the Brain (local ADR 0092 §9): the Brain alone reads as nothing pressed, and
     /// every repository's pull requests are listed.
     /// </summary>
     [Fact]

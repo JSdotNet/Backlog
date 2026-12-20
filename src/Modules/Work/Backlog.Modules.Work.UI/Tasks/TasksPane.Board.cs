@@ -182,7 +182,7 @@ public partial class TasksPane
         if (byAlias.TryGetValue(string.Empty, out var none))
         {
             // Titled with the name the header's scope gives the same tasks: Brain is
-            // the scope of everything filed against no repository (local ADR 0027).
+            // the scope of everything filed against no repository (local ADR 0092 §9).
             columns.Add(new TaskBoardColumn(NoRepositoryColumn, Backlog.SharedKernel.BrainScope.Name, none));
         }
 

@@ -108,7 +108,7 @@ public sealed class EntryDevbookReferencesTests
         Assert.Equal("docs", host.State.DevbookRepositoryAliasFor(row));
     }
 
-    /// <summary>A note in the owner's Brain (local ADR 0053) wears the Brain's chip, not
+    /// <summary>A note in the owner's Brain (local ADR 0092 §13) wears the Brain's chip, not
     /// a repository chapter's: titled from the Brain when it resolved, the address and
     /// the reason when it did not, and removable either way.</summary>
     [Fact]

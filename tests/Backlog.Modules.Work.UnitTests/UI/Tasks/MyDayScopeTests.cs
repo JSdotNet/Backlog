@@ -79,7 +79,7 @@ public sealed class MyDayScopeTests
     /// header was already answering the question people were asking it. "Ready in a
     /// plan" is the second: the work a plan has lined up. The "No repo" chip that sat
     /// between them is gone: the header's Brain chip answers that part of the question
-    /// now (local ADR 0027), so no chip on the bar reads "No repo".
+    /// now (local ADR 0092 §9), so no chip on the bar reads "No repo".
     /// </para>
     /// </summary>
     [Fact]

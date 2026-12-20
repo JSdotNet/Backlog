@@ -154,7 +154,7 @@ deploys as ADR 0087 §4 says, without them.
 - **Merge into a task is removed.** It was reachable only from the AI duplicate card
   and the triage pass.
 - **The Brain writes no Roadmap Tag into a note.** Plan this project was its only
-  writer; ADR 0052's link writer appends task ids alone.
+  writer; ADR 0092 §11's link writer appends task ids alone.
 - **Recordings are not transcribed on download.** Transcription becomes a person's
   press on the recording row's Transcribe button, disabled with "No transcription
   service is set up" until a service is bound (ADR 0049).
@@ -162,7 +162,7 @@ deploys as ADR 0087 §4 says, without them.
   phone space until a person removes the file or a transcriber is bound.
 - **Search by meaning is gone.** A query must share words with a chapter to find it.
 - **Superseded records stay as history.** ADRs 0023, 0033, 0045 and 0070 describe code
-  that leaves; ADRs 0089 §6 and 0049 keep what still holds, and ADR 0052 drops its Roadmap Tag write.
+  that leaves; ADRs 0089 §6 and 0049 keep what still holds, and ADR 0092 §11 drops its Roadmap Tag write.
 - **Settings files keep a dead key.** An `azure-foundry.json` left in app data is no
   longer read.
 

@@ -113,7 +113,7 @@ public class DesktopDomainBoundaryTests
     /// </summary>
     private static readonly (string Context, string Named, string Relationship)[] AllowedNaming =
     [
-        ("Brain", "Devbook", "Customer/Supplier: the Brain's screens render on the Devbook pane through its mode extension point (local ADR 0040 §2; .devbook/domain/context-map.md)"),
+        ("Brain", "Devbook", "Customer/Supplier: the Brain's screens render on the Devbook pane through its mode extension point (local ADR 0092 §8; .devbook/domain/context-map.md)"),
     ];
 
     /// <summary>Every ordered pair of two different contexts.</summary>

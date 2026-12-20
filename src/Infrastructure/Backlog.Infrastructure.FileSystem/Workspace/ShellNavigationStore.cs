@@ -233,7 +233,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// kept as written; the shell drops one not configured when it restores them.
     /// <para>
     /// The Brain is kept here as the reserved <see cref="BrainScope.Value"/>, the empty
-    /// string, in its place (local ADR 0027, §5): no configured alias is ever empty, so
+    /// string, in its place (local ADR 0092 §9): no configured alias is ever empty, so
     /// the value cannot be a repository's. Nothing here drops or rewrites it.
     /// </para>
     /// </summary>
@@ -291,7 +291,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public bool ShowArchivedRepositories { get; private set; }
 
     /// <summary>Whether the Brain's hidden folders — the ignored ones and the
-    /// dot-folders — show as tabs in the Devbook pane, Show hidden (local ADR 0026
+    /// dot-folders — show as tabs in the Devbook pane, Show hidden (local ADR 0092
     /// §2): off until turned on on this device. Read through the Devbook module's
     /// <c>IBrainShowHidden</c>.</summary>
     public bool BrainHiddenShown { get; private set; }
@@ -308,13 +308,13 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public string? BrainLifeLens { get; private set; }
 
     /// <summary>When the Brain's journal sends its task lines to the Inbox on this
-    /// device (local ADR 0076 §7), as stored — <c>HH:mm</c> — or null for the
+    /// device (local ADR 0092 §15), as stored — <c>HH:mm</c> — or null for the
     /// default, 18:00. Read through the Brain module's <c>IBrainJournalSchedule</c>,
     /// which says what a stored value means.</summary>
     public string? BrainJournalSendAt { get; private set; }
 
     /// <summary>The roadmap items, by id, this device has offered to move a finished
-    /// plan's project note to the archive (local ADR 0052 §5): each is offered once,
+    /// plan's project note to the archive (local ADR 0092 §12): each is offered once,
     /// whatever the person did with the offer. Empty until the first offer.</summary>
     public IReadOnlyList<string> RoadmapArchiveOffered { get; private set; }
 

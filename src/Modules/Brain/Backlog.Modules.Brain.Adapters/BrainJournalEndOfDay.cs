@@ -7,7 +7,7 @@ namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>The journal's end of day: once a day, at the time <see cref="IBrainJournalSchedule"/> holds, every open task line up to today goes to the
 /// Inbox through <see cref="IBrainJournal"/>; a machine off or asleep at the time sends at the first check after it.</summary>
-/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-a-task-line-is-sent-to-the-inbox-once, local ADR 0076 §7. A singleton with its own
+/// <remarks>Rule: .devbook/domain/brain/requirements.md#requirement-a-task-line-is-sent-to-the-inbox-once, local ADR 0092 §15. A singleton with its own
 /// one-minute timer, not a hosted service, because neither desktop head has a generic host; each head calls <see cref="Start"/> after <c>Build()</c>.</remarks>
 public sealed partial class BrainJournalEndOfDay : IDisposable
 {

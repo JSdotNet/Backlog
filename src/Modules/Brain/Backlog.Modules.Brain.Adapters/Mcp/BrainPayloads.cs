@@ -16,7 +16,7 @@ public sealed record CapturedNotePayload(string Path, string Title);
 /// <param name="Due">The notes whose review date is that day or earlier, oldest first.</param>
 /// <param name="Warnings">The notes whose <c>review</c> value is no date, left out of <paramref name="Due"/>.</param>
 /// <param name="ToArchive">The project notes of finished plans still in the projects
-/// area, to move to the archive (local ADR 0052 §5); empty where no Brain or no plan
+/// area, to move to the archive (local ADR 0092 §12); empty where no Brain or no plan
 /// reads them.</param>
 public sealed record BrainReviewsPayload(
     string On,

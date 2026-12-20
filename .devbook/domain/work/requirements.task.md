@@ -2377,7 +2377,7 @@ When both sides rewrote a task's title, or both its metadata line, the system SH
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md]
+related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: A part passes only on the journey as it stands
@@ -2726,7 +2726,7 @@ The system SHALL draw a recurring task on the Calendar on its due date only, and
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md]
+related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The scope narrows to one on the roadmap and Tools

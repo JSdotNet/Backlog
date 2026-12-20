@@ -3,7 +3,7 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// Inspecting a Brain folder and scaffolding its convention (local ADR 0026,
+/// Inspecting a Brain folder and scaffolding its convention (local ADR 0092 §1,
 /// <c>.devbook/domain/brain/requirements.md#brain-folder-setup</c>): the sync
 /// product said as information, the two convention files looked for, and
 /// <b>Create conventions</b> writing what is missing and never overwriting.
@@ -50,7 +50,7 @@ public sealed class BrainFolderSetupTests : IDisposable
         Assert.Null(status.SyncedBy);
     }
 
-    /// <summary>The requirement's first scenario, and ADR 0026's Verification 4.</summary>
+    /// <summary>The requirement's first scenario, and ADR 0092 §2's Create conventions.</summary>
     [Fact]
     public void Create_conventions_scaffolds_an_empty_folder()
     {
@@ -119,7 +119,7 @@ public sealed class BrainFolderSetupTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(_brain, "_templates")), "a convention that does not ignore _templates gets no templates");
     }
 
-    /// <summary>Local ADR 0076: each note template carries a fenced meta block
+    /// <summary>Local ADR 0092 §3: each note template carries a fenced meta block
     /// naming its type and the fields that type holds.</summary>
     [Theory]
     [InlineData("meeting-note.md", "type: meeting-note", new[] { "date:", "customer:", "attendees:" })]
@@ -167,7 +167,7 @@ public sealed class BrainFolderSetupTests : IDisposable
         Assert.Contains("My own line.", File.ReadAllText(readme), StringComparison.Ordinal);
     }
 
-    /// <summary>ADR 0026's Verification 6, for this half: setting a Brain up
+    /// <summary>ADR 0092 §4, for this half: setting a Brain up
     /// writes Markdown and folders, and nothing derived.</summary>
     [Fact]
     public void Create_conventions_writes_no_database_into_the_folder()

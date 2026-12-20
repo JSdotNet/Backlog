@@ -2,7 +2,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>Writes a link into a note already in the Brain, and moves a finished project note into the archive area; <see cref="IBrainNoteWriter"/> only creates notes.
 /// A note is named by its path relative to the Brain's root, as <see cref="BrainNoteWrite.RelativePath"/> names one. A refusal is answered in words, never thrown.</summary>
-/// <remarks>Rule: .devbook/domain/brain/domain.md#cross-linking, local ADR 0052; the text edit is <see cref="BrainNoteLinks.Append"/>'s.</remarks>
+/// <remarks>Rule: .devbook/domain/brain/domain.md#cross-linking, local ADR 0092 §11; the text edit is <see cref="BrainNoteLinks.Append"/>'s.</remarks>
 public interface IBrainNoteLinkWriter
 {
     /// <summary>Appends <paramref name="taskId"/> to the note's <c>tasks</c> list.</summary>

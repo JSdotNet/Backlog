@@ -8,7 +8,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The rollup adapter's Brain read (local ADR 0053): the owner's notes, asked once per
+/// The rollup adapter's Brain read (local ADR 0092 §13): the owner's notes, asked once per
 /// gathering — once for a whole plan, not once per item — and a host with no Brain
 /// port reads as a device with no Brain.
 /// </summary>

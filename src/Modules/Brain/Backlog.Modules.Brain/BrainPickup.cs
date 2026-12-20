@@ -10,8 +10,8 @@ namespace Backlog.Modules.Brain;
 
 /// <summary>Answers <see cref="IBrainPickup"/>: a Brain note made into backlog work, over Work's
 /// <see cref="ITaskItems"/> and the Brain's <see cref="IBrainNoteLinkWriter"/>.</summary>
-/// <remarks>Here because only an adapter may see the Brain, Tasks and the Inbox at once (local ADR 0040 §1);
-/// a refused link never undoes the work (<c>.devbook/domain/brain/requirements.md#requirement-a-refused-link-keeps-the-work</c>); the task's <c>#brain:</c> reference: local ADR 0053 §2.</remarks>
+/// <remarks>Here because only an adapter may see the Brain, Tasks and the Inbox at once;
+/// a refused link never undoes the work (<c>.devbook/domain/brain/requirements.md#requirement-a-refused-link-keeps-the-work</c>); the task's <c>#brain:</c> reference: local ADR 0092 §13.</remarks>
 public sealed class BrainPickup : IBrainPickup
 {
     /// <summary>What Create task answers while no Brain folder is set.</summary>

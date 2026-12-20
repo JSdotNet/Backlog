@@ -7,7 +7,7 @@ description: How run-plan-item reads the Brain notes an entry references before 
 
 Read them after the `Read first:` references and before any work.
 
-- A reference written `#brain:<path>[#heading]` (local ADR 0053) is a note in the person's own
+- A reference written `#brain:<path>[#heading]` (local ADR 0092 §13) is a note in the person's own
   Brain. `list_devbook_references` answers it with `scope: "#brain"` and `path` the note's path
   from the Brain's root.
 - Read it with `read_knowledge_chapter`, `repository` `#brain` and that `path` as `chapterPath`,

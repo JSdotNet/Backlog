@@ -3049,7 +3049,7 @@ button.devbook-chip__label:focus-visible {
 }
 
 /*
-  A Brain note's link into a repository devbook (local ADR 0027 §6,
+  A Brain note's link into a repository devbook (local ADR 0092 §10,
   .devbook/design/color-scheme.md#the-brains-accent). Resolved, it is gold: the
   `live` tone's ink and edge, unfilled, because following it is the reader acting
   (#badge-and-chip-tones, the followable-badge rule). Unresolved, it is `quiet`
@@ -3121,7 +3121,7 @@ button.devbook-chip__label:focus-visible {
     white-space: nowrap;
 }
 
-/* A task row's Brain notes (local ADR 0026 §3): a teal "◆ n note" badge in the
+/* A task row's Brain notes (local ADR 0092 §3): a teal "◆ n note" badge in the
    Brain's band painting, the list of notes under it when there are several.
    See color-scheme.md#the-brains-accent. */
 .brain-notes-badge {
@@ -3187,7 +3187,7 @@ button.devbook-chip__label:focus-visible {
     background: color-mix(in srgb, var(--color-band-2) 24%, var(--color-background));
 }
 
-/* A Brain note something holds — a roadmap item gathering it (local ADR 0053) — as a
+/* A Brain note something holds — a roadmap item gathering it (local ADR 0092 §13) — as a
    chip: the DevbookReferenceChip shape with the Brain badge in front, so the word
    Brain is printed and the band-2 teal never says it alone
    (color-scheme.md#the-brains-accent). Unresolved — no Brain on this device, or the
@@ -3260,7 +3260,7 @@ button.brain-note-chip__label:focus-visible {
     cursor: help;
 }
 
-/* The Domain view's Brain and task links (local ADR 0026 §3, ADR 0027 §6). The
+/* The Domain view's Brain and task links (local ADR 0092 §3 and §10). The
    notes badge on a model part or a glossary term and the From your Brain box
    under a unit, feature or term are the Brain's own teal; the task chips on a
    feature or requirement are gold (TaskLinkChip, the `live` tone), dashed when

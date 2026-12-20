@@ -29,7 +29,7 @@ public static class InboxAdaptersRegistration
 
         // To Brain: refused in words, and nothing written, until a host composes
         // the Brain — Backlog.Modules.Brain.Adapters' registration then replaces
-        // this with the target over the Brain's note writer (local ADR 0040).
+        // this with the target over the Brain's note writer (local ADR 0092 §7).
         services.TryAddScoped<IInboxBrainTarget, NoBrainTarget>();
 
         // To Event, over Events' published contract and its flag. Both optional:

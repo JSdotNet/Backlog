@@ -10,7 +10,7 @@ namespace Backlog.Modules.Brain.UI.Extensions;
 
 /// <summary>
 /// The Brain module's one registration (guideline ADR 0003): its adapters and the
-/// mode it adds to the Devbook pane (local ADR 0040 §2). Called once, from the
+/// mode it adds to the Devbook pane (local ADR 0092 §8). Called once, from the
 /// shared desktop composition; a head adds only what is its own — the folder
 /// picker and starting the folder watch.
 /// </summary>
@@ -40,7 +40,7 @@ public static class BrainModuleRegistration
         services.TryAddSingleton(sp => new BrainAtlas(sp.GetRequiredService<IDevbookFolderSource>()));
         services.TryAddSingleton<IDevbookPaneMode>(sp => new BrainPaneMode(sp, sp.GetRequiredService<IDevbookPersonalSource>()));
         // Ctrl+J from anywhere: the journal's quick jot, rendered by the shell's
-        // layout outside every page (local ADR 0076 §7). It draws nothing in a host
+        // layout outside every page (local ADR 0092 §15). It draws nothing in a host
         // that composes no journal.
         // Once, however often this runs: overlays are many, one per id.
         if (!services.Any(descriptor => descriptor.ImplementationInstance is ShellOverlay { Id: QuickJotOverlayId }))

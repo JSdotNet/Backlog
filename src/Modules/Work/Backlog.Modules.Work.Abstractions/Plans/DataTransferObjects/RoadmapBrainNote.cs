@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
 /// <summary>One Brain note or chapter, reduced to what a roadmap gathering reads; its content never
-/// enters the plan (local ADR 0053 §5).</summary>
+/// enters the plan (local ADR 0092 §13).</summary>
 /// <param name="Path">The note's path inside the Brain folder, with <c>/</c> separators.</param>
 /// <param name="Slug">The chapter's heading slug, or null for the note as a whole.</param>
 /// <param name="Title">What to show for it.</param>

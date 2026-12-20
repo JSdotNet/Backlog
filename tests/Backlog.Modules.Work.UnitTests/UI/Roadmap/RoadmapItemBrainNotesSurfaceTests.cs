@@ -8,7 +8,7 @@ using Bunit;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// A roadmap item's Brain notes in its editor (local ADR 0053): a group of their own,
+/// A roadmap item's Brain notes in its editor (local ADR 0092 §13): a group of their own,
 /// apart from the repository's chapters, each a Brain chip. A resolved chip opens the
 /// note, raised as its path inside the Brain; an unresolved one shows its address,
 /// opens nothing, and says why in words.

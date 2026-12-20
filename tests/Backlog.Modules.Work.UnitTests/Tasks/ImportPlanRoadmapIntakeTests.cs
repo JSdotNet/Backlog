@@ -123,7 +123,7 @@ public sealed class ImportPlanRoadmapIntakeTests
         Assert.Equal(4, Live(store).Count);
     }
 
-    /// <summary>A Knowledge Ref may hold a Brain address (local ADR 0053 §2), so a <c>plan</c> entry's <c>devbook:</c> tokens become
+    /// <summary>A Knowledge Ref may hold a Brain address (local ADR 0092 §13), so a <c>plan</c> entry's <c>devbook:</c> tokens become
     /// the item's Knowledge Refs, a Brain address among them, rather than being
     /// dropped. A repository reference is normalised as a task's is; a Brain address
     /// is kept as written.</summary>
@@ -156,7 +156,7 @@ public sealed class ImportPlanRoadmapIntakeTests
         Assert.Empty(Assert.Single(Assert.Single(intake.Requests).Entries).KnowledgeRefs ?? []);
     }
 
-    /// <summary>A task holds a Brain address too (local ADR 0053 §2): a task entry
+    /// <summary>A task holds a Brain address too (local ADR 0092 §13): a task entry
     /// writing one is imported with it in its Devbook references, where a
     /// <c>#brain:</c> value naming no note is still refused whole, as any reference
     /// naming no page is.</summary>

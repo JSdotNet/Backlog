@@ -722,7 +722,7 @@ public sealed class ImportPlanCommandHandler(
     /// reported, so one of them cannot refuse a document whose tasks would otherwise go down.
     /// </para>
     /// </summary>
-    /// <remarks>Decision: local ADR 0053 §2</remarks>
+    /// <remarks>Decision: local ADR 0092 §13</remarks>
     private static string? FirstInvalidKnowledgeReference(IReadOnlyList<EntryTextParser.ParsedEntry> planEntries) =>
         planEntries
             .Where(parsed => PlanTags(parsed.Tags).Count == 1)

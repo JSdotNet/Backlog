@@ -112,7 +112,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(["First step", "Second step"], await StepTitlesAsync(item));
     }
 
-    /// <summary>Local ADR 0053 §2 — a Knowledge Ref may hold a Brain address — through the real adapter: a <c>plan</c> entry's
+    /// <summary>Local ADR 0092 §13 — a Knowledge Ref may hold a Brain address — through the real adapter: a <c>plan</c> entry's
     /// <c>devbook:</c> tokens land on the new item's Knowledge Refs, and in a host that
     /// composed no Brain the Brain address is still gathered, unresolved.</summary>
     [Fact]

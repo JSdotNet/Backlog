@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// and the devbook chapters (the devbook database, else <c>_meta/graph.json</c>);
 /// <see cref="RoadmapItemRollupBuilder"/> owns the arithmetic (local ADR 0085 §8). Linked
 /// sessions are read only to date an entry with no <c>started:</c> or <c>completed:</c>;
-/// the Brain (local ADR 0053) once per gathering, a host with none leaving
+/// the Brain (local ADR 0092 §13) once per gathering, a host with none leaving
 /// <c>#brain:</c> refs unresolved.
 /// </summary>
 public sealed class RoadmapItemRollupService : IRoadmapItemRollup

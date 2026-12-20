@@ -6,7 +6,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// The Brain is its own bounded context, and Devbook knows nothing of it (local ADR
-/// 0040, Verification 2).
+/// 0092 §8).
 ///
 /// <para>
 /// The Brain conforms to Devbook: it reads, indexes and renders its notes with
@@ -52,7 +52,7 @@ public sealed partial class BrainModuleBoundaryTests
 
     /// <summary>
     /// Devbook members that keep a name saying Brain, accepted under scope decision
-    /// Q1 of the ADR 0040 change: each carries no Brain type and none of the Brain's
+    /// Q1 of the change behind local ADR 0092 §8: each carries no Brain type and none of the Brain's
     /// words, and shell code or tests address it by that name. They are listed so the
     /// acceptance is explicit — <see cref="Accepted_residue_names_no_brain_concept"/>
     /// proves each still matches no forbidden pattern, so none of them is an exemption.
@@ -84,7 +84,7 @@ public sealed partial class BrainModuleBoundaryTests
         Assert.True(
             offenders.Count == 0,
             "Devbook names a Brain concept. The Brain conforms to Devbook, never the other way "
-            + "(local ADR 0040); move the code to the Brain projects, or reword the comment:\n"
+            + "(local ADR 0092 §8); move the code to the Brain projects, or reword the comment:\n"
             + string.Join('\n', offenders));
     }
 
@@ -104,7 +104,7 @@ public sealed partial class BrainModuleBoundaryTests
         Assert.True(
             offenders.Count == 0,
             "A Devbook project references a Brain project or opens its internals to one "
-            + "(local ADR 0040):\n" + string.Join('\n', offenders));
+            + "(local ADR 0092 §8):\n" + string.Join('\n', offenders));
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed partial class BrainModuleBoundaryTests
         Assert.True(
             offenders.Count == 0,
             "A Brain file or folder is back under Devbook; it belongs in src/Modules/Brain "
-            + "(local ADR 0040):\n" + string.Join('\n', offenders));
+            + "(local ADR 0092 §8):\n" + string.Join('\n', offenders));
     }
 
     [Fact]

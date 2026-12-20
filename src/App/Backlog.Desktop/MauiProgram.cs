@@ -174,7 +174,7 @@ public static partial class MauiProgram
                 Machine = sp.GetRequiredService<IMachineRegistry>().Current
             },
             // Beside settings.json in the same per-user folder, and never in the
-            // Brain folder itself (local ADR 0026).
+            // Brain folder itself (local ADR 0092 §1).
             BrainSettings = _ => new BrainSettingsStore(Path.Combine(appData, BrainSettingsStore.FileName)),
             FolderEditorLauncher = _ => new VsCodeFolderEditorLauncher(),
             // The MSIX head can manage its own updates when packaged; it degrades to
@@ -374,7 +374,7 @@ public static partial class MauiProgram
         // And annotation replication's loop, the third sibling, on the same terms.
         _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
 
-        // And the journal's catch-up (local ADR 0076 §7): every journal note handed to the
+        // And the journal's catch-up (local ADR 0092 §15): every journal note handed to the
         // Brain once on this start, so phone lines held back while no Brain was set, or an
         // append failed, reach their day without waiting for the phone's next line.
         app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
@@ -544,10 +544,10 @@ public static partial class MauiProgram
 
         // And the Brain's folder watch, after the refresher it hands the folder
         // to: it watches the folder the Brain setting names and follows the
-        // setting from here on (local ADR 0026 §4).
+        // setting from here on (local ADR 0092 §4).
         app.Services.GetRequiredService<BrainFolderWatch>().Start();
 
-        // And the journal's end-of-day send (local ADR 0076 §7): a minute check
+        // And the journal's end-of-day send (local ADR 0092 §15): a minute check
         // that sends the day's journal task lines to the Inbox at the set time.
         app.Services.GetRequiredService<BrainJournalEndOfDay>().Start();
 

@@ -6,7 +6,7 @@ using Backlog.SharedKernel.Metadata;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>One note in the Brain's inbox area as the clarify queue lists it (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADR 0054, local ADR 0076 §5).</summary>
+/// <summary>One note in the Brain's inbox area as the clarify queue lists it (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADR 0054, local ADR 0092 §14).</summary>
 /// <param name="Path">Its path from the Brain's root, with <c>/</c>.</param>
 /// <param name="Title">Its title heading, else its first line with words — never its file name.</param>
 /// <param name="Type">Its <c>type</c> field; null when it names none.</param>
@@ -54,7 +54,7 @@ public sealed record BrainInboxGroup(string Name, IReadOnlyList<BrainInboxNote> 
 /// </summary>
 public static partial class BrainInboxNotes
 {
-    /// <summary>The field tend-brain writes a choice of home into (ADR 0076 §5).</summary>
+    /// <summary>The field tend-brain writes a choice of home into (ADR 0092 §14).</summary>
     public const string SuggestedField = "suggested";
 
     /// <summary>The field a processed original is stamped with (tend-brain's default).</summary>
@@ -66,7 +66,7 @@ public static partial class BrainInboxNotes
     /// <summary>Where a processed original goes, from the Brain's root.</summary>
     public const string ProcessedFolder = "archive/processed";
 
-    /// <summary>The folder journal days are kept under (ADR 0076 §7).</summary>
+    /// <summary>The folder journal days are kept under (ADR 0092 §15).</summary>
     public const string JournalFolder = "journal";
 
     /// <summary>The groups, in the order the queue lists them; any other type

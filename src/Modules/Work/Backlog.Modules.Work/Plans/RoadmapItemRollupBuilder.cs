@@ -52,7 +52,7 @@ public static class RoadmapItemRollupBuilder
     /// <param name="knowledge">Every knowledge node.</param>
     /// <param name="sessions">The AI sessions by id, read only to date an undated entry. Null, or a
     /// linked session missing from it, leaves the entry's dates as Tasks recorded them.</param>
-    /// <param name="brainNotes">This device's Brain notes (local ADR 0053), or null where no Brain is
+    /// <param name="brainNotes">This device's Brain notes (local ADR 0092 §13), or null where no Brain is
     /// readable: every <c>#brain:</c> ref then reads unresolved and no note is gathered by tag.
     /// An empty list is a Brain that holds nothing.</param>
     public static RoadmapItemRollupDto Build(
@@ -274,7 +274,7 @@ public static class RoadmapItemRollupBuilder
             if (string.IsNullOrWhiteSpace(reference)) continue;
 
             // A Brain address is the Brain's, routed out before the graph is asked: a
-            // repository's devbook never answers for a note (local ADR 0053 §1 and §6), not
+            // repository's devbook never answers for a note (local ADR 0092 §13), not
             // even through a node that happens to share the string.
             if (BrainNoteAddress.Is(reference)) continue;
 
@@ -303,7 +303,7 @@ public static class RoadmapItemRollupBuilder
     /// <summary>
     /// The owner's Brain notes the item reaches: its <c>#brain:</c> refs, in the
     /// person's order, then every note whose <c>roadmap</c> list names its tag
-    /// (local ADR 0053 §5). A ref naming no note here is still listed, titled by its address,
+    /// (local ADR 0092 §13). A ref naming no note here is still listed, titled by its address,
     /// with no effort, and marked unresolved with the reason. Keys are the address in its one
     /// spelling, so a ref and a tag match of the same note meet.
     /// </summary>

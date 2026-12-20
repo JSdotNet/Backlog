@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain's corpus profile (local ADR 0040 §2): the folders Devbook's builder
+/// The Brain's corpus profile (local ADR 0092 §8): the folders Devbook's builder
 /// reads the Brain under, the inputs and tag its fingerprint records, and the
 /// fields a note's node carries — one <c>para</c> per node, the folder unless the
 /// block says otherwise, plus <c>repos</c> and <c>tasks</c>

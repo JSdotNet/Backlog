@@ -24,13 +24,13 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 
 - **All capture runs locally:** Dictation is recognised on the device, and no capture is sent to a hosted model (`.devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md`).
 - **Local-first canonical storage:** Tasks live in one SQLite database, and a task's content is markdown text inside it (`.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). A second device's canonical copy reconciles through the cloud replica; neither the replica nor any other device becomes the system of record.
-- **The local store is never file-synced:** A file-sync product such as OneDrive or Dropbox corrupts the SQLite database. The file is binary and unmergeable, and WAL sidecars sync out of step with it (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`). The same holds for every derived database: the Brain folder may live in a file-sync product, so nothing derived is written into it (`.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md`).
+- **The local store is never file-synced:** A file-sync product such as OneDrive or Dropbox corrupts the SQLite database. The file is binary and unmergeable, and WAL sidecars sync out of step with it (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`). The same holds for every derived database: the Brain folder may live in a file-sync product, so nothing derived is written into it (`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`).
 - **A repository devbook stays markdown-canonical:** The graph, reading outline, retrieval and diagram indexes are generated and never authoritative. A reader falls back to the markdown when they are absent (`.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md`).
 - **Cloud is a thin sync/coordination layer:** This is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md#terms`). It does no inbox fetching, domain CRUD or full-text search. A replica held only to reconcile devices counts as sync state: it enforces no invariant, answers no UI query and runs no domain logic (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`).
 - **Scope-portable dot-folder contract:** A repository's devbook folders sit under
   `.devbook/` ([Devbook Folders](#devbook-folders)).
   The Brain is one folder per user, outside every repository
-  (`.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md`).
+  (`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`).
 
 ## Devbook Folders
 

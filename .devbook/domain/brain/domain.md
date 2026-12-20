@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/work/domain.task.md#task, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/domain/brain/domain.md#brain, .devbook/domain/brain/domain.invariants.md#knowledge-note]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#brain, .devbook/domain/brain/domain.invariants.md#knowledge-note]
 aliases: [KnowledgeNote, Brain note]
 ```
 
@@ -29,7 +29,7 @@ The lifecycle states (Created, Organized, Linked, Archived) are workflow phases,
 
 An organized unit of project knowledge stored as Markdown, and the boundary for its own organization and links. Its rules are in [its invariants](domain.invariants.md#knowledge-note).
 
-A Knowledge Note lives in the [Brain](#brain) as one Markdown file, a devbook chapter like any other. It keeps the devbook `meta` block and adds three fields to the block (local ADR 0026). Local ADR 0054 adds an optional fourth, `review`, read from the top block only:
+A Knowledge Note lives in the [Brain](#brain) as one Markdown file, a devbook chapter like any other. It keeps the devbook `meta` block and adds three fields to the block (local ADR 0092 §3). Local ADR 0054 adds an optional fourth, `review`, read from the top block only:
 
 | Field | Holds | Value object |
 |---|---|---|
@@ -37,15 +37,15 @@ A Knowledge Note lives in the [Brain](#brain) as one Markdown file, a devbook ch
 | `repos` | The repositories a project note concerns. Project notes only. | [Project Ref](#project-ref) |
 | `tasks` | The tasks the note links to. | [Task Link](#task-link) |
 | `review` | An optional `YYYY-MM-DD` the weekly review reads, to look at the note again. The Brain's database keeps it as written. The app answers which notes' dates have come, today over `list_brain_reviews`, and a value that is no date is a warning beside them. The app never writes it. | none |
-| `life` | Optional: `work` or `personal`, which the life lens filters by; else derived from the note's path (local ADR 0076 §1). | [Life](#life) |
+| `life` | Optional: `work` or `personal`, which the life lens filters by; else derived from the note's path. | [Life](#life) |
 
-The fields live in the note's fenced `meta` block only. YAML `---` front matter is not read: a note with only front matter has no fields to the app (local ADR 0076 §4). A note's `type` puts it in a [Collection](#collection); a [Book](#book) adds fields of its own.
+The fields live in the note's fenced `meta` block only. YAML `---` front matter is not read: a note with only front matter has no fields to the app (local ADR 0092 §3). A note's `type` puts it in a [Collection](#collection); a [Book](#book) adds fields of its own.
 
 The file is the note. What the app derives from it stays out of the folder ([Nothing derived lands in the folder](requirements.md#requirement-nothing-derived-lands-in-the-folder)). The folder's own sync carries the note between machines, not the task feed, which tells it apart from an Inbox [Note](../inbox/domain.md#note) (local ADR 0088 §8). An Inbox Note waits for triage, and triaging it **To Brain** makes a Knowledge Note of it.
 
 As any devbook chapter, a note may also carry the two [planning fields](../devbook/domain.md#shared-value-objects), an Effort and a `roadmap` list. Devbook registers and owns them; the person writes them.
 
-The person and their agent write the note, and the pane saves the person's own edits. Of its own accord, the app changes an existing note in two ways only (local ADR 0052):
+The person and their agent write the note, and the pane saves the person's own edits. Of its own accord, the app changes an existing note in two ways only (local ADR 0092 §11 and §12):
 
 - **A link.** [Cross-Linking](#cross-linking) appends a task id to the `tasks` field ([Only the tasks list changes](domain.invariants.md#invariant-only-the-tasks-list-changes)).
 - **An archive move.** When the plan a project note names in its `roadmap` list is done, the person may press to move the note's file into the Brain's archive area. The move changes no byte inside the file, and a Brain without an archive area gets no offer.
@@ -72,7 +72,7 @@ A link from a note to one Task, by the task's stored id. A note writes it as one
 
 A Task Link is not an address and not an edge. The Brain's database keeps a note's `tasks` values on the note's own node, as written. The app reads them from there both ways: the tasks a note names, and the notes that name a task. A task's record carries no note.
 
-A Task Link is written into the note, either by the person or their agent, or by [Cross-Linking](#cross-linking) when the app makes a task from the note ([A present value is not added again](domain.invariants.md#invariant-a-present-value-is-not-added-again), local ADR 0052).
+A Task Link is written into the note, either by the person or their agent, or by [Cross-Linking](#cross-linking) when the app makes a task from the note ([A present value is not added again](domain.invariants.md#invariant-a-present-value-is-not-added-again), local ADR 0092 §11).
 
 ### Tag
 
@@ -89,7 +89,7 @@ It is **this context's own** vocabulary: a person invents a `#keyword` to find n
 ```meta
 type: value-object
 aliases: [PARACategory, Brain area, para]
-related: [.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#brain-folder-setup]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/brain/features.md#brain-folder-setup]
 ```
 
 The area a note is organized under: one top folder of the [Brain](#brain), shown as one tab. The list is open, with two parts:
@@ -97,7 +97,7 @@ The area a note is organized under: one top folder of the [Brain](#brain), shown
 - the **declared areas**: those the Brain's `CONVENTIONS.md` declares, each with its name, folder and place in the tab order, or the PARA set when it declares none;
 - the **discovered areas**: every other top folder that holds at least one note anywhere below it, named after its folder, with no `Holds`.
 
-A dot-folder is never an area, and [a note sits in one area](domain.invariants.md#invariant-a-note-sits-in-one-area). Equality is by folder name. Local ADR 0026 records why the folders on disk decide the areas and `CONVENTIONS.md` only adds to them.
+A dot-folder is never an area, and [a note sits in one area](domain.invariants.md#invariant-a-note-sits-in-one-area). Equality is by folder name. Local ADR 0092 §2 records why the folders on disk decide the areas and `CONVENTIONS.md` only adds to them.
 
 `CONVENTIONS.md` declares the areas under a heading named `Areas`, at any level. It writes them as a table with a `Folder` column (optionally `Area` or `Name`, `Holds` and `Order`) or as a list. A list item names the folder in backticks.
 
@@ -111,16 +111,14 @@ When `CONVENTIONS.md` declares no areas, the PARA set applies ([The areas are th
 
 - `_inbox`: notes not yet filed; where a capture lands.
 - `projects`: active work with a goal and a deadline.
-- `someday`: possibilities not committed to (local ADR 0054).
 - `areas`: ongoing responsibilities without a deadline.
 - `resources`: reference material and collected knowledge.
-- `people`: notes about the people the work involves.
-- `journal`: dated entries.
+- `someday`: possibilities not committed to (local ADR 0054).
 - `archive`: inactive notes preserved for future search.
 
-The Inbox's Someday decision files into `someday` ([The PARA default holds someday after projects](requirements.md#requirement-the-para-default-holds-someday-after-projects), local ADR 0054).
+The Inbox's Someday decision files into `someday` ([The PARA default holds someday after resources](requirements.md#requirement-the-para-default-holds-someday-after-resources), local ADR 0054).
 
-A top folder `CONVENTIONS.md` lists in its `## Lens` table is a [lens folder](#lens-folder), not an area. Its first-level subfolder named like an area's folder belongs to that area; its other notes are grouped under the `areas` area by the lens folder's name (local ADR 0076 §2).
+A top folder `CONVENTIONS.md` lists in its `## Lens` table is a [lens folder](#lens-folder), not an area. Its first-level subfolder named like an area's folder belongs to that area; its other notes are grouped under the `areas` area by the lens folder's name.
 
 The name stays *PARA Category* because PARA is the default vocabulary a person starts from. A Brain with its own areas still files one area per note.
 
@@ -136,7 +134,7 @@ Origin of the note: `inbox` (routed **To Brain** from triage), `manual` (written
 
 ```meta
 type: enum
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#life-lens]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#life-lens]
 aliases: [life, life lens]
 ```
 
@@ -146,7 +144,7 @@ Which of the person's lives a note belongs to: `work` or `personal`. A note's `l
 
 ```meta
 type: value-object
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#collections]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#collections]
 aliases: [collection, Collections]
 ```
 
@@ -156,14 +154,14 @@ A view of every note of one `type`, wherever it is filed: a name, the note `type
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.invariants.md#cross-linking]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.invariants.md#cross-linking]
 ```
 
-Cross-Linking writes a link from a Knowledge Note to a Task into the note. When the app makes a task from a note, the service appends the task's id to the note's `tasks` field (local ADR 0052). It writes no plan's Roadmap Tag (local ADR 0083). It is a service because the link crosses two contexts: the note is the Brain's, and the task it names is not.
+Cross-Linking writes a link from a Knowledge Note to a Task into the note. When the app makes a task from a note, the service appends the task's id to the note's `tasks` field (local ADR 0092 §11). It writes no plan's Roadmap Tag (local ADR 0083). It is a service because the link crosses two contexts: the note is the Brain's, and the task it names is not.
 
 The service only appends, and only to that list ([Only the tasks list changes](domain.invariants.md#invariant-only-the-tasks-list-changes)). A missing field is added as the last line of the block. Its rules are in [its invariants](domain.invariants.md#cross-linking).
 
-It is a second writer beside capture, which only creates notes ([local ADR 0052 §6](../../arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md#6-capture-stays-create-only-and-the-link-writer-is-a-second-port)). Removing or reordering a link stays the person's edit to the note.
+It is a second writer beside capture, which only creates notes ([local ADR 0092 §11](../../arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md#11-the-app-appends-a-task-id-to-a-note-and-changes-nothing-else-in-it)). Removing or reordering a link stays the person's edit to the note.
 
 Invocation semantics: invoked when the app makes a task from a note. [An unparsable block is not written](domain.invariants.md#invariant-an-unparsable-block-is-not-written), and the caller is told why.
 
@@ -178,10 +176,10 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [Brain, Second Brain, SecondBrain, brain scope, Brain scope]
-related: [.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/12-glossary.md#terms, .devbook/domain/brain/features.md#brain-scope]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/12-glossary.md#terms, .devbook/domain/brain/features.md#brain-scope]
 ```
 
-The person's own notes: one devbook-shaped folder per user, outside every repository, whose [Knowledge Notes](#knowledge-note) are organized under its [areas](#para-category). Those are the ones its `CONVENTIONS.md` declares, then every other top folder that holds a note. The app builds its database into its own storage, never into the folder. It names its own bounded context (local ADR 0040). *Second Brain* is an alias: until 2026-09-15 it named the whole Devbook context, and now means only the person's own notes.
+The person's own notes: one devbook-shaped folder per user, outside every repository, whose [Knowledge Notes](#knowledge-note) are organized under its [areas](#para-category). Those are the ones its `CONVENTIONS.md` declares, then every other top folder that holds a note. The app builds its database into its own storage, never into the folder. It names its own bounded context (local ADR 0092 §7). *Second Brain* is an alias: until 2026-09-15 it named the whole Devbook context, and now means only the person's own notes.
 
 **Brain** is also the scope of everything filed against no repository: the first chip of the header's repository scope. Pressed, it narrows every view that reads the scope to the tasks with no repository, and opens the Brain in the Devbook pane. Both senses are one person's own things, work with no repository and notes outside every repository, which is why they share a name. Where the scope is stored, Brain is the empty string, a value no repository alias can take.
 
@@ -190,17 +188,17 @@ The person's own notes: one devbook-shaped folder per user, outside every reposi
 ```meta
 type: term
 aliases: [lens folder, Work folder, Personal folder]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#life-lens]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#life-lens]
 ```
 
-A top folder of the person's Brain, such as `Work/` or `Personal/`, that `CONVENTIONS.md` lists in its `## Lens` table with a [life](#life) value. It is kept as the person made it and never migrated, and it is no tab: its notes show in the area tabs with its life (local ADR 0076 §2).
+A top folder of the person's Brain, such as `Work/` or `Personal/`, that `CONVENTIONS.md` lists in its `## Lens` table with a [life](#life) value. It is kept as the person made it and never migrated, and it is no tab: its notes show in the area tabs with its life.
 
 ### Book
 
 ```meta
 type: term
 aliases: [book, book note, Books]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#books]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#books]
 ```
 
 A [Knowledge Note](#knowledge-note) of `type: book`. Its `meta` block carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (a `YYYY-MM` month or a list of them), `rating`, 1 to 5, only when read, and an optional `cover`. A cover is an image path relative to the note that stays inside the Brain, or an http(s) URL. Its body is the person's note on the book.
@@ -210,7 +208,7 @@ A [Knowledge Note](#knowledge-note) of `type: book`. Its `meta` block carries `a
 ```meta
 type: term
 aliases: [meeting note, meeting-note, Meetings]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#meetings, .devbook/domain/inbox/domain.md#meeting]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#meetings, .devbook/domain/inbox/domain.md#meeting]
 ```
 
 A [Knowledge Note](#knowledge-note) of `type: meeting-note`. Its `meta` block carries `life`, `date`, `customer`, `attendees` and `tasks`, the tasks made from it. Its body holds Summary, Decisions, Open questions, Actions as `- [ ]` items and the notes as taken under Raw notes. It is **to process** while it sits in the inbox area and **processed** once filed anywhere else. An Inbox [Meeting](../inbox/domain.md#meeting) is an item on the phone, not this note.
@@ -220,7 +218,7 @@ A [Knowledge Note](#knowledge-note) of `type: meeting-note`. Its `meta` block ca
 ```meta
 type: term
 aliases: [person note, People]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#people, .devbook/domain/brain/domain.md#meeting-note]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#people, .devbook/domain/brain/domain.md#meeting-note]
 ```
 
 A [Knowledge Note](#knowledge-note) of `type: person`, about one person the work or life involves. Its heading is the person's name, and its `meta` block carries `role`, `organisation` and `life`. Its body holds the Brain owner's own notes on them. A [meeting note](#meeting-note) names the person in its `attendees`; that name is not a person note until one is written.
@@ -254,17 +252,17 @@ A [Knowledge Note](#knowledge-note) of `type: conference-session`, about one ses
 ```meta
 type: term
 aliases: [journal day, journal line, journal file]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#journal, .devbook/domain/inbox/domain.md#journal]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#journal, .devbook/domain/inbox/domain.md#journal]
 ```
 
-One day's journal: a Brain file `journal/YYYY/MM/YYYY-MM-DD.md` of lines `- HH:MM <text>`. A line may end `#work` or `#personal`, and ends `#phone` when the phone wrote it. A line meant as a task starts `[ ]` after its time, and `[>]` once that task was sent. A line the phone sent a photo with ends, after its tags, with an image link to the photo's copy in the month's `att/` folder, `![](att/YYYY-MM-DD-HHmm.jpg)`. The desktop appends the lines the phone wrote into the day's Inbox [journal](../inbox/domain.md#journal) note. A `[ ]` line, once sent, becomes an Inbox capture, and the file changes only to mark it sent (local ADR 0076 §7).
+One day's journal: a Brain file `journal/YYYY/MM/YYYY-MM-DD.md` of lines `- HH:MM <text>`. A line may end `#work` or `#personal`, and ends `#phone` when the phone wrote it. A line meant as a task starts `[ ]` after its time, and `[>]` once that task was sent. A line the phone sent a photo with ends, after its tags, with an image link to the photo's copy in the month's `att/` folder, `![](att/YYYY-MM-DD-HHmm.jpg)`. The desktop appends the lines the phone wrote into the day's Inbox [journal](../inbox/domain.md#journal) note. A `[ ]` line, once sent, becomes an Inbox capture, and the file changes only to mark it sent (local ADR 0092 §15).
 
 ### Repo link
 
 ```meta
 type: term
 aliases: [repo link, RepoLink, From your Brain]
-related: [.devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/brain/features.md#repo-links-and-backlinks]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#repo-links-and-backlinks]
 ```
 
 A link from a Brain note into a repository devbook, written `repo:<alias>/<devbook path>[#slug]` in the note's `related` or body. It runs one way: a repository devbook never links into a Brain. Its reverse is the **From your Brain** list, the Brain notes a repository chapter shows as linking to it. Who sees that list, and what reading it writes, is [Backlinks reach only the owner and write nothing](requirements.md#requirement-backlinks-reach-only-the-owner-and-write-nothing).

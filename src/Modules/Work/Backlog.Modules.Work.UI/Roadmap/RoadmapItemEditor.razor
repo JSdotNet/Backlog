@@ -18,7 +18,7 @@
 @using global::Backlog.UI.Components.Icons
 @using global::Backlog.UI.Components.Integrations
 @* BrainNoteChip and the #brain: address its gathered Brain notes are keyed by
-   (local ADR 0053): the library's chip and the shared kernel's spelling, never a
+   (local ADR 0092 §13): the library's chip and the shared kernel's spelling, never a
    Brain project. *@
 @using global::Backlog.UI.Components.Brain
 @using BrainNoteAddress = global::Backlog.SharedKernel.BrainNoteAddress
@@ -185,7 +185,7 @@
             }
 
             @* Free-typed chapter references — a path, or a path and a heading slug, or a
-               note in the owner's Brain written #brain:<path> (local ADR 0053). Stored
+               note in the owner's Brain written #brain:<path> (local ADR 0092 §13). Stored
                as written and never resolved, so a reference to something not yet
                written is an ordinary state rather than an error. *@
             <TagMultiSelect Label="Knowledge"
@@ -274,7 +274,7 @@
                         </div>
                     }
 
-                    @* The owner's Brain notes (local ADR 0053), apart from the repository's
+                    @* The owner's Brain notes (local ADR 0092 §13), apart from the repository's
                        chapters: they are read from this device's Brain alone. Each is a
                        Brain chip; a resolved one opens the note in the Devbook pane, an
                        unresolved one shows its address and says why it does not open. *@

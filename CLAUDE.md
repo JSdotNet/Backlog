@@ -266,7 +266,7 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   dispatches the app's session requests (local ADR 0038) and delivers the answers the app
   accepted to the sessions waiting on them (local ADR 0041); started by the person under `/loop`, no flow.
 - `plugins/backlog-tools/skills/tend-brain/SKILL.md` — tends a person's Brain folder (local
-  ADR 0026) by its own root rules, once or under `/loop`; no flow.
+  ADR 0092 §1) by its own root rules, once or under `/loop`; no flow.
 - `plugins/backlog-herdr/skills/orchestrator/SKILL.md` — the herdr dispatcher: the same
   session requests and answers as `dispatch-sessions`, each session a herdr tab in its own
   worktree; started by the person under `/loop`, no flow.

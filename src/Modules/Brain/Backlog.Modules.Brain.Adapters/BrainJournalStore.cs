@@ -6,7 +6,7 @@ using Backlog.Modules.Brain.Abstractions;
 namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>Answers <see cref="IBrainJournal"/> over the Brain folder: one file a day, appended a line at a time and rewritten only to mark a task line sent
-/// (.devbook/domain/brain/domain.md#journal-day, local ADR 0076 §7). A Brain unset or missing is refused in <see cref="BrainFolderSource"/>'s words.</summary>
+/// (.devbook/domain/brain/domain.md#journal-day, local ADR 0092 §15). A Brain unset or missing is refused in <see cref="BrainFolderSource"/>'s words.</summary>
 /// <remarks>Writes are serialised in this process, so the box, Ctrl+J and the end-of-day send never interleave on one file.
 /// A task line is marked sent only once its capture succeeds, so a failed capture leaves it open for the next send.</remarks>
 /// <param name="brain">The Brain folder, resolved on every call.</param>
@@ -250,7 +250,7 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
 
     /// <summary>
     /// The notes a task line's Inbox capture carries: where it came from, as a
-    /// <c>#brain:</c> reference to the day's file (local ADR 0053), the line and the
+    /// <c>#brain:</c> reference to the day's file (local ADR 0092 §13), the line and the
     /// time — the link back to the day and the line.
     /// </summary>
     public static string InboxNotes(DateOnly day, BrainJournalLine line)

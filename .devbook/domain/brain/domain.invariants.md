@@ -78,7 +78,7 @@ tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainRuleProo
 ```
 
 Every undeclared, unignored top folder of one plain segment with a `.md` note below it outside a dot-folder is an area, listed after the declared areas by folder name, ordinal and case-insensitive.
-A note filed into a new top folder is never hidden for want of a line in `CONVENTIONS.md` (local ADR 0026).
+A note filed into a new top folder is never hidden for want of a line in `CONVENTIONS.md` (local ADR 0092 §2).
 
 Enforced at: `BrainConventions.DiscoveredAreasFollowTheDeclaredOnes` (`brain.knowledge-note.discovered-areas-follow-the-declared-ones`), in `BrainConventions.Resolve()`, in `Backlog.Modules.Brain.Abstractions`
 
@@ -99,7 +99,7 @@ Enforced at: `BrainConventions.IgnoredFolderIsNeverAnArea` (`brain.knowledge-not
 
 ```meta
 type: invariant
-related: [.devbook/domain/brain/domain.md#life, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/domain.md#life, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 rule: brain.knowledge-note.life-is-its-field-else-its-folder
 tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Rules.BrainRuleProofs.The_life_field_wins_over_the_folder, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.The_field_wins_else_the_first_life_folder_decides, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCorpusProfileTests.A_files_life_is_its_field_else_its_folder_and_comes_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.The_database_carries_each_notes_life_and_the_reader_answers_it_by_path, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
 ```
@@ -151,7 +151,7 @@ Enforced at: `BrainConventions.OneAreaFolderIsOneTab` (`brain.knowledge-note.one
 
 ```meta
 type: invariants
-related: [.devbook/domain/brain/domain.md#cross-linking, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md]
+related: [.devbook/domain/brain/domain.md#cross-linking, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 > The rules [Cross-Linking](domain.md#cross-linking) keeps when it writes a link

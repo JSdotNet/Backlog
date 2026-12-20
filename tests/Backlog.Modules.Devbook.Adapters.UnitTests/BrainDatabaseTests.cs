@@ -9,7 +9,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain's database (local ADR 0026 §3–§4): built under the Brain's own
+/// The Brain's database (local ADR 0092 §3 and §4): built under the Brain's own
 /// convention, into the app's storage keyed by the folder's absolute path, and
 /// kept current by the refresher watching the folder.
 /// </summary>

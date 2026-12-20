@@ -438,7 +438,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 - `Work` and `Brain` are a deliberate `Partnership`: both
   keep only foreign ids, and the [Cross-Linking](../domain/brain/domain.md#cross-linking) service coordinates the links.
 - `Brain` is downstream of `Devbook` as a Customer/Supplier, not a Shared Kernel
-  (local ADR 0040). It conforms to the devbook convention and reads, indexes and
+  (local ADR 0092 §8). It conforms to the devbook convention and reads, indexes and
   renders its notes through Devbook's machinery. A need of its own enters through
   a hook Devbook offers, and Devbook knows no PARA, area or capture. Its repo links
   run one way, into a repository chapter, and its backlinks are read from the

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>
 /// <see cref="IBrainTaskLinks"/> over the Brain's own database in the app's storage
-/// (local ADR 0026 §3 and §4): the <c>tasks</c> values the builder stored as node
+/// (local ADR 0092 §3 and §4): the <c>tasks</c> values the builder stored as node
 /// attributes, read forwards for a note and in reverse for a task.
 /// <para>
 /// Opened per question, as <see cref="BrainBacklinkReader"/> is, so a rebuild

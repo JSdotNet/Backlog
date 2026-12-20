@@ -5,9 +5,9 @@ using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Resolves the Brain, one folder outside every repository (local ADR 0026), as one devbook folder keyed <see cref="BrainConventions.FolderKey"/>:
+/// <summary>Resolves the Brain, one folder outside every repository (local ADR 0092 §1), as one devbook folder keyed <see cref="BrainConventions.FolderKey"/>:
 /// always a <see cref="DevbookSourceKind.LocalFolder"/> and editable, its areas those of <see cref="BrainConventions"/>. It answers the unscoped question,
-/// no alias or the empty alias the shell stores for the Brain scope (local ADR 0027 §5). An unset or missing folder answers unavailable, never an exception.</summary>
+/// no alias or the empty alias the shell stores for the Brain scope (local ADR 0092 §9). An unset or missing folder answers unavailable, never an exception.</summary>
 /// <remarks>Beside <c>DevbookFolderSource</c>, not inside it: the Brain shares none of a repository's settings, clones or snapshots.
 /// <c>brainFolder</c> is asked on every resolve; its owner calls <see cref="NotifyContentChanged"/> when it changes.</remarks>
 public sealed class BrainFolderSource : IBrainFolderSource, IDevbookPersonalSource
@@ -56,7 +56,7 @@ public sealed class BrainFolderSource : IBrainFolderSource, IDevbookPersonalSour
     public bool RootPresent() => BrainFolderPresent();
 
     /// <summary>The Brain's tabs (<see cref="BrainConventions.ReadLayout"/>, local
-    /// ADR 0076): its areas, a lens folder's sub-folders merged into the area they
+    /// ADR 0092 §2): its areas, a lens folder's sub-folders merged into the area they
     /// name and the rest grouped under Areas, then — after a divider — one tab per
     /// collection, listing every note of its <c>type</c> the Brain's database
     /// knows, beside the folder named after it. A dated tab lists newest

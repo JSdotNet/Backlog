@@ -332,7 +332,7 @@ flowchart LR
 - **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0086 §10).
 - **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Work's goal and impediment groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
-- **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0040).
+- **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0092 §8).
 - **Repositories' group** is `RepositoryTools` (`list_repositories`) in its adapters: each configured repository's owner/name, alias, local clone folder and archived flag, never a token, for the herdr New session view and the aliases the bell mode names its project groups by (local ADR 0058 §4).
 - **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
@@ -377,7 +377,7 @@ The `demo` and `demo_link` tables (schema 5) pair each `*.demo.html` with its pa
 
 Devbook.UI's `C4DevbookCode` hands it the folders a building block names in `code`, spelled from the repository root. It maps the model for `C4CodeView` in the component library, tagging each type with its namespace, its visibility and the domain role its base list names — aggregate root, entity or value object. `C4CodeLens` groups the types into the tabs of the Domain, Application and Everything lenses; `C4CodeView` draws a tab as class boxes laid out by `C4LayoutEngine`, beside a type panel with the component's decision records. A component no building block names code for stops at level 3, and a branch snapshot carries no source to read. The Devbook component's own block, [`building-blocks/devbook.md`](../domain/devbook/context.md), names its code folder; the [building-blocks index](building-blocks/README.md) lists every block.
 
-The same builder reads the Brain (local ADR 0026) under `BrainCorpusProfile`, which `Backlog.Modules.Brain.Adapters` derives from the Devbook Abstractions' `DevbookCorpusProfile`:
+The same builder reads the Brain (local ADR 0092 §1) under `BrainCorpusProfile`, which `Backlog.Modules.Brain.Adapters` derives from the Devbook Abstractions' `DevbookCorpusProfile`:
 
 ```mermaid
 flowchart LR
@@ -400,13 +400,13 @@ flowchart LR
   Source --> Pane
 ```
 
-- **Areas, not devbook folders.** The builder indexes the areas `BrainConventions` (Brain Abstractions) resolves (local ADR 0026 §2): those the Brain's `CONVENTIONS.md` declares, or the PARA set. Every other top folder holding a note follows. The `Ignore` section of `CONVENTIONS.md` comes off the whole list. No devbook folder convention applies. `para`, `repos` and `tasks` become node attributes, and a `repo:` link in `related` or prose is stored as an edge whose target is no node.
+- **Areas, not devbook folders.** The builder indexes the areas `BrainConventions` (Brain Abstractions) resolves (local ADR 0092 §2): those the Brain's `CONVENTIONS.md` declares, or the PARA set. Every other top folder holding a note follows. The `Ignore` section of `CONVENTIONS.md` comes off the whole list. No devbook folder convention applies. `para`, `repos` and `tasks` become node attributes, and a `repo:` link in `related` or prose is stored as an edge whose target is no node.
 - **A port of its own.** `BrainFolderSource`, in `Backlog.Modules.Brain.Adapters`, resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource` in Devbook's adapters. The pane reads it through `IBrainFolderSource` in the Brain Abstractions, beside `IDevbookFolderSource` in the Devbook Abstractions. The repository source stays the one registration every search, reference and annotation reader resolves. `AddBrainAdapters` builds the source over `IBrainSettings.BrainFolder`.
 - **The watch.** Both heads resolve `BrainFolderWatch` after `Build()` and call `Start()`. It raises the source's `Changed` after a setting change or a Brain rebuild.
 - **Its own root.** `BrainDatabaseLocation`, in the Brain's adapters, records the folder in `DevbookDatabaseLocation`'s corpus registry (`Devbook.Contracts.Database`), so it gets its own database in app storage. `BrainConflictCopies` (Brain Abstractions) finds OneDrive conflict pairs from note names alone.
 - **Parity.** `tools/devbook/brain.mjs` is the Node side of the same convention, compared on a Brain fixture.
 
-The `repo:` edges are read back by four readers (local ADR 0027 §6):
+The `repo:` edges are read back by four readers (local ADR 0092 §10):
 
 ```mermaid
 flowchart LR

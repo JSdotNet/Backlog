@@ -11,11 +11,11 @@
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <!-- The task database a devbook store journal test writes its change journal to. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
-    <!-- The Brain's conventions, note text and link types (local ADR 0040), whose
+    <!-- The Brain's conventions, note text and link types (local ADR 0092 §7), whose
          suites live here beside the Brain database they describe. -->
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <!-- The Brain's corpus profile, database location and readers (local ADR
-         0040), which the Brain database suites here build and read through. -->
+         0092 §7), which the Brain database suites here build and read through. -->
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Devbook rule's [ProofFact] runs with the
          rule on and knocked out, and the coverage gates fail a rule without one. -->

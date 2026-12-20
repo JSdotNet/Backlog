@@ -126,7 +126,7 @@
          Copilot, Claude, dotnet and winget CLIs. The head composes it with its
          MCP endpoint source. -->
     <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
-    <!-- The Brain's published surface (local ADR 0040): this head answers its
+    <!-- The Brain's published surface (local ADR 0092 §7): this head answers its
          folder picker port with the Windows folder dialog. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <!-- The feed readers behind the Inbox's Capture button, and the delivery
@@ -135,7 +135,7 @@
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The Brain's adapters (local ADR 0040): this head names where the Brain
+    <!-- The Brain's adapters (local ADR 0092 §7): this head names where the Brain
          setting is kept and starts the Brain folder watch. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />

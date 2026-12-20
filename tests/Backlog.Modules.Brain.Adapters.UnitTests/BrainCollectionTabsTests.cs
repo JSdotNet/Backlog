@@ -48,7 +48,7 @@ public sealed class BrainCollectionTabsTests : IDisposable
         Write("areas/cookbook.md", "# Cookbook\n\n```meta\ntype: [book, recipe]\n```\n");
     }
 
-    /// <summary>ADR 0076 Verification 4 and 5: every book shows in Books wherever
+    /// <summary>Collections (<c>.devbook/domain/brain/features.md#collections</c>): every book shows in Books wherever
     /// it is filed, a list-valued type among them, and a note with only front
     /// matter has no type. A processed original is listed for the menu to hide
     /// behind the tab's ignored paths, which Show hidden lifts.</summary>

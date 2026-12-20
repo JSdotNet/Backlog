@@ -553,7 +553,7 @@ public sealed class HomeRepositoryScopeTests
 
     // --- The Brain ---------------------------------------------------------------------
     //
-    // The scope leads with a permanent Brain chip (local ADR 0027): the scope of
+    // The scope leads with a permanent Brain chip (local ADR 0092 §9): the scope of
     // everything filed against no repository, pressed and remembered as a repository is.
 
     /// <summary>The Brain chip leads the scope, behind a divider, wearing band 2 as its
@@ -666,7 +666,7 @@ public sealed class HomeRepositoryScopeTests
 
     /// <summary>The Brain is written into shell-navigation.json as its reserved empty
     /// value, in its place, and a fresh shell reopens on it — the anchor when it was
-    /// first (ADR 0027, §5).</summary>
+    /// first (ADR 0092 §9).</summary>
     [Fact]
     public void The_brain_is_remembered_in_its_place()
     {
@@ -1095,7 +1095,7 @@ public sealed class HomeRepositoryScopeTests
     [Fact]
     public void Following_a_repo_link_opens_the_repository_chapter_and_keeps_the_scope()
     {
-        const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
+        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-repo-link-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
@@ -1125,7 +1125,7 @@ public sealed class HomeRepositoryScopeTests
     [Fact]
     public void Following_a_repo_link_to_the_anchor_from_the_switch_leaves_the_brain()
     {
-        const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
+        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-repo-link-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
@@ -1206,7 +1206,7 @@ public sealed class HomeRepositoryScopeTests
     /// devbook, handed to <paramref name="act"/> and cleaned up after.</summary>
     private void WithRepoLinkBrain(Action<IRenderedComponent<Home>> act)
     {
-        const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
+        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-repo-link-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));
@@ -1237,7 +1237,7 @@ public sealed class HomeRepositoryScopeTests
     public async Task A_repository_chapter_found_on_the_Brain()
     {
         // Given: the pane shows the Brain, and a search lists a chapter of backlog.
-        const string Adr = ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md";
+        const string Adr = ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md";
         using var temp = new TemporaryDirectory("backlog-search-result-brain");
         var brainFolder = temp.Path;
         Directory.CreateDirectory(Path.Combine(brainFolder, "work"));

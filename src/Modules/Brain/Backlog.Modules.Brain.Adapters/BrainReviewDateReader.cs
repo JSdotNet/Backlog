@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary><see cref="IBrainReviewDates"/> over the Brain's own database (local ADR 0054 §6, local ADR 0026 §4): the <c>review</c> values kept as written,
+/// <summary><see cref="IBrainReviewDates"/> over the Brain's own database (local ADR 0054 §6, local ADR 0092 §4): the <c>review</c> values kept as written,
 /// read as dates here. A value that is no date is a warning, never a failure; no Brain, no database, or one that will not answer reads as
 /// <see cref="BrainReviewsDue.None"/>. Read-only.</summary>
 /// <remarks>Opened per question, as <see cref="BrainTaskLinkReader"/> is, so a rebuild landing underneath is never blocked.</remarks>

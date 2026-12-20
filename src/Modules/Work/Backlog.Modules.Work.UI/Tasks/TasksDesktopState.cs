@@ -562,7 +562,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>Whether the Brain — everything filed against no repository — is in the scope,
     /// as the reserved <see cref="BrainScope.Value"/> member of
     /// <see cref="SelectedRepositoryAliases"/>.</summary>
-    /// <remarks>Decision: local ADR 0027.</remarks>
+    /// <remarks>Decision: local ADR 0092 §9.</remarks>
     public bool BrainInScope => _selectedRepositoryAliases.Contains(BrainScope.Value, StringComparer.Ordinal);
 
     /// <summary>Whether the Brain is the scope's anchor — the first chip taken.</summary>
@@ -1116,7 +1116,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// by the rules the list itself narrows by: one filed only under archived
     /// repositories is out while show archived is off (local ADR 0029); an empty scope
     /// takes every other; the Brain takes one that resolves to no repository (local ADR
-    /// 0027); a repository takes one that names it. What the Calendar asks of the window
+    /// 0092 §9); a repository takes one that names it. What the Calendar asks of the window
     /// (local ADR 0056 §2), which has ids rather than a row.
     /// </summary>
     public bool RepositoriesInScope(IReadOnlyList<string> repositoryIds)
@@ -3959,7 +3959,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(reference);
 
-        // A Brain address (#brain:…, local ADR 0053) names no repository page; it is
+        // A Brain address (#brain:…, local ADR 0092 §13) names no repository page; it is
         // compared in its one spelling, the one the task stores.
         if (Backlog.SharedKernel.BrainNoteAddress.TryParse(reference, out var brain)) return brain.Value;
         if (reference.Length == 0 || reference[0] is '.' or '/' or '#') return reference;

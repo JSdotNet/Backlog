@@ -4,10 +4,10 @@ using Backlog.Modules.Brain.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Answers <see cref="IBrainNoteLinkWriter"/> over the Brain folder the person picked (local ADR 0052): the link writer beside <see cref="BrainNoteWriter"/>.
+/// <summary>Answers <see cref="IBrainNoteLinkWriter"/> over the Brain folder the person picked (local ADR 0092 §11): the link writer beside <see cref="BrainNoteWriter"/>.
 /// A note is named by its path relative to the Brain's root; one outside it, not <c>.md</c>, or not there is refused. Cancellation is thrown, never a refusal.</summary>
 /// <remarks>Bytes in, bytes out: strict UTF-8, BOM kept aside, edited by <see cref="BrainNoteLinks.Append"/>, written to a dot-file and moved over the note.
-/// One write at a time; a note changed since it was read is refused (best effort: the pane does not take this gate). The archive move (local ADR 0052 §5) is one
+/// One write at a time; a note changed since it was read is refused (best effort: the pane does not take this gate). The archive move (local ADR 0092 §12) is one
 /// non-overwriting <see cref="File.Move(string, string, bool)"/> into the conventions' archive area; which note is finished is the caller's to decide.</remarks>
 public sealed class BrainNoteLinkWriter : IBrainNoteLinkWriter
 {

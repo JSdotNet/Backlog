@@ -23,8 +23,8 @@ The target values are indicative and need validation against real usage.
 | Q8 | **Search performance** | Full-text search across all domains on the desktop. | Returns from the local devbook SQLite database with no cloud round-trip. |
 | Q9 | **Portability** | Same domain data accessed at workspace, repo, and project scope. | The dot-folder contract (`.inbox/`) and each repository's `.devbook/` resolve consistently at every scope. |
 
-- **Q9:** The Brain is one folder per user outside every repository (local ADRs 0026 and
-  0027), so it has no per-scope copy.
+- **Q9:** The Brain is one folder per user outside every repository (local ADR 0092 §1 and
+  §9), so it has no per-scope copy.
 
 These scenarios should be reviewed once MVP scope per domain and per channel is
 defined (see `.devbook/arc42/11-risks-and-technical-debt.md`).

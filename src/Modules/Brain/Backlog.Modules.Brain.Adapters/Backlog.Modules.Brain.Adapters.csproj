@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Brain's adapters (local ADR 0040 §1, local ADR 0085 §8): the Brain
+    The Brain's adapters (local ADR 0092 §7, local ADR 0085 §8): the Brain
     setting's file, its folder source, the note writer, the folder watch, the
     corpus profile Devbook's builder reads the Brain under, the backlink,
     task-link and roadmap note readers over its database, Events' note-link read,
@@ -47,7 +47,7 @@
     <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
     <!-- Roadmap's IRoadmapBrainNotes port, answered over the Brain's database: a
          roadmap item's #brain: refs and its tag reach the owner's notes (local ADR
-         0053). -->
+         0092 §13). -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <!-- Devbook's published database read surface: the corpus registry and the
          reader, for the database location and the readers over the Brain's
@@ -60,13 +60,13 @@
 
   <ItemGroup>
     <!-- The convention Create conventions writes into a new Brain (local ADR
-         0026), kept as the Markdown it is so what lands in the person's folder
+         0092 §1), kept as the Markdown it is so what lands in the person's folder
          can be reviewed as written. Named by file rather than by folder path so
          BrainConventionTemplate does not depend on where the files sit; the
          resource names are unchanged by the move. -->
     <EmbeddedResource Include="Templates\*.md" LogicalName="Backlog.Brain.%(Filename)%(Extension)" />
     <!-- The note templates Create conventions writes into the Brain's _templates
-         folder (local ADR 0076): a meeting, a book and a journal day. -->
+         folder (local ADR 0092 §2): a meeting, a book and a journal day. -->
     <EmbeddedResource Include="Templates\_templates\*.md" LogicalName="Backlog.Brain._templates.%(Filename)%(Extension)" />
   </ItemGroup>
 

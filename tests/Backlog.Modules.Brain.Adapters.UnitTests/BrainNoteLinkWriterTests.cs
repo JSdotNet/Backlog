@@ -3,7 +3,7 @@ using System.Text;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The link writer (local ADR 0052) against real note files, each case in LF and
+/// The link writer (local ADR 0092 §11) against real note files, each case in LF and
 /// in CRLF: the Cross-Linking invariants
 /// (<c>.devbook/domain/brain/domain.invariants.md#cross-linking</c>) — only the
 /// two lists change, a present value is not added again, an unparsable block is

@@ -8,11 +8,11 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Work's <see cref="IDevbookReferenceResolver"/> with a task's <c>#brain:</c> references answered from the owner's own Brain (local ADR 0053 §2 and §3):
+/// <summary>Work's <see cref="IDevbookReferenceResolver"/> with a task's <c>#brain:</c> references answered from the owner's own Brain (local ADR 0092 §13):
 /// <see cref="DevbookReferenceState.Page"/> or <see cref="DevbookReferenceState.Chapter"/>, or <see cref="DevbookReferenceState.UnknownPage"/> where this Brain holds
 /// no such note. No Brain, no database, or one that will not answer leaves them <see cref="DevbookReferenceState.Unverified"/>, as a non-owner sees them.</summary>
 /// <remarks>Decorates the repository resolver, which leaves every <c>#brain:</c> reference unverified. The picker offers the repository's targets alone,
-/// keeping the two scopes apart (local ADR 0027).</remarks>
+/// keeping the two scopes apart (local ADR 0092 §9).</remarks>
 public sealed class BrainDevbookReferenceResolver : IDevbookReferenceResolver
 {
     private readonly IDevbookReferenceResolver _repositories;

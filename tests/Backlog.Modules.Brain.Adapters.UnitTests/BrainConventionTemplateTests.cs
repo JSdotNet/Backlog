@@ -40,7 +40,7 @@ public sealed class BrainConventionTemplateTests
         Assert.Equal(["archive/processed"], BrainConventions.IgnoredPaths(BrainConventionTemplate.Conventions));
     }
 
-    /// <summary>Local ADR 0076: the shipped file declares the five collections and
+    /// <summary>Local ADR 0092 §2: the shipped file declares the five collections and
     /// an empty lens table, whose example sits in a comment and is no row.</summary>
     [Fact]
     public void The_shipped_conventions_declare_five_collections_and_an_empty_lens()

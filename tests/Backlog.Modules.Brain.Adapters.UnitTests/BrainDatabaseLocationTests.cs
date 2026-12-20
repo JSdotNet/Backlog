@@ -8,7 +8,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain's side of Devbook's corpus registry (local ADR 0040 §2): the folder
+/// The Brain's side of Devbook's corpus registry (local ADR 0092 §8): the folder
 /// recorded as the Brain is built under <see cref="BrainCorpusProfile"/>, a moved
 /// folder leaves no stale Brain behind, and a Brain database built before the
 /// builder took a profile still counts as current — its fingerprint text is the

@@ -6,7 +6,7 @@ using Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// The corpus profile Devbook's builder reads a folder under (local ADR 0040 §2):
+/// The corpus profile Devbook's builder reads a folder under (local ADR 0092 §8):
 /// the repository's devbook layout by default, or a profile another context
 /// supplies — which names its own folders and adds a tagged line to the inputs
 /// fingerprint — and the registry that says which root is read under which.

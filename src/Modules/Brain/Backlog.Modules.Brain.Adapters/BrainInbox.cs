@@ -5,7 +5,7 @@ using Backlog.Modules.Brain.Abstractions;
 namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>Answers <see cref="IBrainInbox"/> over the Brain folder the person picked: the clarify queue's notes, and the moves it makes with one
-/// (local ADR 0076 §5, local ADR 0054), as tend-brain does them (<c>plugins/backlog-tools/skills/tend-brain/assets/filing.md</c>).</summary>
+/// (local ADR 0092 §14, local ADR 0054), as tend-brain does them (<c>plugins/backlog-tools/skills/tend-brain/assets/filing.md</c>).</summary>
 /// <remarks>The copy is written first and never over another file; the stamped original is written beside the processed ones before the inbox file is deleted,
 /// so a move that fails half way leaves the note in the inbox. A taken name gets the next free one (.devbook/domain/brain/context.md#brain-folder).</remarks>
 public sealed class BrainInbox : IBrainInbox
@@ -25,7 +25,7 @@ public sealed class BrainInbox : IBrainInbox
     /// <param name="brain">The Brain folder.</param>
     /// <param name="clock">Today, and a journal line's time.</param>
     /// <param name="journal">The journal's one writer, which the Journal outcome
-    /// appends through (local ADR 0076 §7); a journal over the same folder when
+    /// appends through (local ADR 0092 §15); a journal over the same folder when
     /// none is given.</param>
     public BrainInbox(BrainFolderSource brain, TimeProvider? clock = null, IBrainJournal? journal = null)
     {
@@ -200,7 +200,7 @@ public sealed class BrainInbox : IBrainInbox
 
     /// <summary>
     /// A home below a top folder the Brain already has that is no area — a lens
-    /// folder such as <c>Work/</c> (ADR 0076 §2), which tend-brain may suggest
+    /// folder such as <c>Work/</c> (.devbook/domain/brain/domain.md#lens-folder), which tend-brain may suggest
     /// filing under — or null. Plain segments only, as an area's home takes: never
     /// empty, a dot-folder, rooted or holding a colon; never the archive.
     /// </summary>

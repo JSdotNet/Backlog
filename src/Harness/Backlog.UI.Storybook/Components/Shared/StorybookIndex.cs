@@ -394,7 +394,7 @@ internal static class StorybookIndex
             new("devbook/remark-marks", "Remark marks", "DevbookRemarkMark: a page with margin remarks marked in the Devbook menu — an open count, a quiet ring once all are resolved, nothing without — and a folder carrying the mark of the pages beneath it."),
 
             // After Review notes, last in the chapter: the Brain is a devbook of the
-            // person's own (local ADR 0026), and this is where its folder is chosen.
+            // person's own (local ADR 0092 §1), and this is where its folder is chosen.
             // It draws a TextField, two AppButtons and an Alert, all introduced in
             // Input and action and Feedback above, and its own card.
             new("devbook/brain-folder", "Brain folder", "BrainFolderCard: where the person's Brain lives — a folder outside every repository, picked once — whether it is synced, that its database never is, and Create conventions while its README or CONVENTIONS is missing."),
@@ -407,7 +407,7 @@ internal static class StorybookIndex
             new("devbook/brain-pane", "Brain in the pane", "The Devbook pane on the Brain: the Brain badge after its title, the Brain | repository switch, the life lens, the Brain setup popover, the collection tabs, the warning for OneDrive's conflict copies, and the prompt to set up a Brain."),
 
             // The five Brain tabs that draw a whole surface of their own (local ADR
-            // 0076), after the pane whose tab strip opens them: the inbox's clarify
+            // 0092 §2), after the pane whose tab strip opens them: the inbox's clarify
             // queue, the books shelf, the meetings, the people and the journal, the phone's Journal pages with
             // it. Each is a module's or the phone app's view and cannot render here,
             // so each is drawn from library parts only — Badge, SearchBox, AppButton,

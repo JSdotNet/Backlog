@@ -6,7 +6,7 @@ using Backlog.Modules.Devbook.Abstractions;
 
 namespace Backlog.Modules.Brain.UI;
 
-/// <summary>The Brain's atlas (local ADR 0027 §6): its notes and links from the Brain's own database, each <c>repo:</c> link an edge to a repository chapter
+/// <summary>The Brain's atlas (local ADR 0092 §10): its notes and links from the Brain's own database, each <c>repo:</c> link an edge to a repository chapter
 /// node labelled with its alias and dashed where this machine cannot follow it (<see cref="BrainRepoLinkResolver"/>). No Brain, no database, or one that
 /// will not open says so rather than drawing an empty map; nothing is read from or written to a repository.</summary>
 /// <remarks>Rule: .devbook/domain/brain/features.md#atlas-edges.</remarks>

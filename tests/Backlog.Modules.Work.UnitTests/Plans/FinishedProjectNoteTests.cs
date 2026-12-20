@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
 /// Which notes a finished plan offers to archive, and how its Knowledge Refs follow a
-/// moved note (local ADR 0052 §5).
+/// moved note (local ADR 0092 §12).
 /// </summary>
 public sealed class FinishedProjectNoteTests
 {

@@ -59,7 +59,7 @@ areas, as plain folders. They are not areas: see [Review folders](#review-folder
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so]
+related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/brain/requirements.md#requirement-the-pane-follows-the-anchor-and-defaults-to-the-brain, .devbook/domain/devbook/requirements.md#requirement-a-repository-with-nothing-to-browse-says-so]
 ```
 
 Switch between areas and between repositories, so what the pane shows belongs to

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
+related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
 c4: [backlog.desktop.shell]
 c4-touches: [backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights]
 ```
@@ -300,9 +300,9 @@ Inbox joins the takeovers of section 4 with the Escape exception above, the
 positive consequence of side panes beside every view holds for the Devbook alone,
 and the negative consequence that the Inbox cannot be read alone no longer holds.
 
-**2026-10-13: the repository scope gains the Brain.** ADR 0027 makes the Brain
+**2026-10-13: the repository scope gains the Brain.** ADR 0092 §9 makes the Brain
 the scope of everything filed against no repository
-(`.devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md`).
+(`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`).
 The decision is recorded there. Three things change here:
 
 - **The Identity region leads with the Brain chip.** The header's repository
@@ -313,7 +313,7 @@ The decision is recorded there. Three things change here:
   shows the Brain.
 - **`repositoryScope` may hold the reserved Brain value.** In
   `shell-navigation.json` the empty string `""` stands for Brain, in its place in
-  the order. ADR 0027 §5 holds its migration table.
+  the order. ADR 0092 §9 says what each stored value reopens as.
 
 What changes in this record: section 3's Devbook pane has something to show with
 no repository scoped, and the shell's remembered scope may name the Brain.
@@ -343,7 +343,7 @@ Devbook has the screen returns the reader to the workspace, as for the Inbox.
 **The side-pane machinery goes.** `GlobalPane`, `GlobalPaneSelection`, the
 side-pane slots, the viewport rule that counted how many panes fit, and the
 draggable side-pane edge are removed. The Brain scope of the 2026-10-13
-amendment and ADR 0027 is unchanged; only where the Devbook is shown changes.
+amendment and ADR 0092 §9 is unchanged; only where the Devbook is shown changes.
 
 **The persisted state migrates.** `shell-navigation.json` may now hold `Devbook`
 as `lastSurface`, restored on a fresh shell like the other surfaces. A file from

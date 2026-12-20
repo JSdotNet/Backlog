@@ -8,7 +8,7 @@ namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// The Brain setting wired to the Brain's source and to the refresher's folder
-/// watch (local ADR 0026 §4): the watch follows the setting — started, re-pointed,
+/// watch (local ADR 0092 §4): the watch follows the setting — started, re-pointed,
 /// stopped — and open panels hear about every move and every rebuilt database.
 /// The folder watch itself is the boundary replaced here; the setting, the source
 /// and the refresher are the real ones.

@@ -200,7 +200,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     /// save that it never waits in the queue (<see cref="IsJournal"/>).</summary>
     public bool IsNote => Kind is ContentKind.Note or ContentKind.Meeting or ContentKind.Journal;
 
-    /// <summary>A day's journal lines from the phone (local ADR 0076 §7): never
+    /// <summary>A day's journal lines from the phone (local ADR 0092 §15): never
     /// triaged and never in the queue, its lines appended to the Brain's day file.</summary>
     public bool IsJournal => Kind is ContentKind.Journal;
 
@@ -647,7 +647,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     /// Records that the item became a note in the person's Brain
     /// (<c>.devbook/domain/inbox/features.md#route-to-brain</c>): the same terminal step as
     /// <see cref="RouteToBacklog"/>, with <see cref="RoutingDomain.Devbook"/> and no repository or task.
-    /// A note stays on the phone as the Inbox note it was (local ADR 0026 §6); any other replica capture is acknowledged away.
+    /// A note stays on the phone as the Inbox note it was (local ADR 0092 §6); any other replica capture is acknowledged away.
     /// </summary>
     public Result RouteToBrain(DateTimeOffset now) =>
         Route(new RoutingTarget(RoutingDomain.Devbook, [], [], now), now);

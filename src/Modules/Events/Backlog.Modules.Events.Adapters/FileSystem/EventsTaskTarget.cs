@@ -11,7 +11,7 @@ namespace Backlog.Modules.Events.Adapters.FileSystem;
 /// Answers Events' <see cref="IEventTaskTarget"/> over Work's published <see cref="ITaskItems"/>
 /// and <see cref="ITaskChangeSignal"/>: the one place an event's prep or harvest task becomes entry text.
 /// The text is the title line and the type word only: nothing names the event (local ADR 0050 §3), and
-/// no <c>repo:</c> token, so it lands under the Brain scope (local ADR 0027 §2). The title is one line,
+/// no <c>repo:</c> token, so it lands under the Brain scope (local ADR 0092 §9). The title is one line,
 /// whitespace runs folded, so it cannot start a step, entry or fence.
 /// </summary>
 internal sealed partial class EventsTaskTarget(ITaskItems tasks, ITaskChangeSignal signal, TimeProvider? clock = null) : IEventTaskTarget

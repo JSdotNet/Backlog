@@ -7,7 +7,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// (<c>.devbook/domain/brain/features.md#lobes-atlas</c>): the Brain and every
 /// registered devbook, read in one go, and a word whenever either changed. The
 /// context that supplies the personal devbook implements it; Devbook only draws
-/// what it hands back (local ADR 0040 §2).
+/// what it hands back (local ADR 0092 §8).
 /// </summary>
 public interface IDevbookLobesSource
 {
@@ -38,7 +38,7 @@ public interface IDevbookLobesSource
 /// The <see cref="IDevbookLobesSource"/> of a host that composes no personal
 /// devbook: an atlas with nothing to map, that cannot build anything. The
 /// takeover falls back to it when the context that supplies the personal devbook
-/// registered no source of its own (local ADR 0040 §2).
+/// registered no source of its own (local ADR 0092 §8).
 /// </summary>
 internal sealed class UnavailableLobesSource : IDevbookLobesSource
 {

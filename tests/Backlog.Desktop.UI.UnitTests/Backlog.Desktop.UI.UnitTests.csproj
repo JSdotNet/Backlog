@@ -48,7 +48,7 @@
          had a folder in Backlog.Desktop.UI, so its types say
          Backlog.Modules.Devbook.Abstractions. -->
     <Using Include="Backlog.Modules.Devbook.Abstractions" />
-    <!-- The Brain publishes its own ports (local ADR 0040), which the Brain mode
+    <!-- The Brain publishes its own ports (local ADR 0092 §7), which the Brain mode
          of the Devbook pane and the shell's Brain card still read. -->
     <Using Include="Backlog.Modules.Brain.Abstractions" />
     <!-- And its adapters, which the Brain harness composes for real. -->

@@ -250,8 +250,8 @@ public sealed partial class DevbookDatabase : IDisposable
 
     /// <summary>
     /// Every edge a Brain note draws into a repository devbook — a <c>repo:</c>
-    /// entry in <c>related</c>, or a <c>repo:</c> link in prose (local ADR 0027
-    /// §6) — with the note it comes from: the source node's type, path, label and
+    /// entry in <c>related</c>, or a <c>repo:</c> link in prose (local ADR 0092
+    /// §10) — with the note it comes from: the source node's type, path, label and
     /// line, and the title of the file it is in. In note path, then line order.
     /// Empty for a repository's database, which stores no such edge.
     /// </summary>
@@ -276,7 +276,7 @@ public sealed partial class DevbookDatabase : IDisposable
                 Text(reader, 7)));
 
     /// <summary>
-    /// Every task a Brain note names in a <c>tasks</c> field (local ADR 0026 §3),
+    /// Every task a Brain note names in a <c>tasks</c> field (local ADR 0092 §3),
     /// with the note it is in: the file's path and title, whichever of the file's
     /// blocks carried the field. In note path, then line, then the field's own
     /// order. Empty for a repository's database, which stores no such field.

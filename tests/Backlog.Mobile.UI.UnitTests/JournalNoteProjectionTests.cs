@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// The phone's journal (local ADR 0076 §7,
+/// The phone's journal (local ADR 0092 §15,
 /// .devbook/domain/inbox/features.md#journal-on-the-phone): one journal note a day,
 /// titled with the day, each line stamped <c>- HH:MM</c> and added as its last line,
 /// saved on the phone first and pushed as a note document of the journal kind. It is

@@ -112,7 +112,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     public static bool IsPersonalTabKey(string? tabKey) => DevbookTabKeys.IsPersonalTabKey(tabKey);
 
     /// <summary>
-    /// The rail over the personal devbook, the Brain (local ADR 0040 §2): one root per tab
+    /// The rail over the personal devbook, the Brain (local ADR 0092 §8): one root per tab
     /// its source answers (<see cref="IDevbookPersonalSource.Tabs"/>), in that order, keyed
     /// <see cref="PersonalTabKey"/>, each listing that folder's chapters by name, with paths
     /// relative to the devbook's root. A tab whose folder is missing is a root that says so;

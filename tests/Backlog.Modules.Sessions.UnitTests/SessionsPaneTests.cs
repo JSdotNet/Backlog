@@ -1518,7 +1518,7 @@ public sealed class SessionsPaneTests
     /// <summary>
     /// The Brain in the scope keeps the sessions worked against no configured
     /// repository — the Claude session that recorded none and was placed in no clone —
-    /// and none of a configured repository's (local ADR 0027).
+    /// and none of a configured repository's (local ADR 0092 §9).
     /// </summary>
     [Fact]
     public void The_brain_keeps_the_sessions_of_no_configured_repository()
