@@ -85,8 +85,9 @@ internal sealed class FakeWorkspace : IRunWorkspace
 
     public Task<RunBranches> ReadBranchesAsync(string worktree, CancellationToken cancellationToken = default) => Task.FromResult(Branches);
 
+    /// <summary><see cref="Changed"/>, or null with no target branch to diff against, as git's reads.</summary>
     public Task<IReadOnlyList<string>?> ReadChangedPathsAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Changed);
+        Task.FromResult(targetBranch is null ? null : Changed);
 
     public Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default) => Task.FromResult(StackConfig);
 
@@ -111,6 +112,21 @@ internal sealed class FakeRunRecords : IRunRecords
     {
         Recorded.Add((approval, note));
         return Task.CompletedTask;
+    }
+
+    /// <summary>Every held Personal Validation question the sequencer asked to be put to the person.</summary>
+    public List<(string Worktree, string RunId)> AskedHeld { get; } = [];
+
+    /// <summary>How many asks to answer unsettled, as a publish that fails leaves the question held.</summary>
+    public int UnsettledAsks { get; set; }
+
+    public Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+    {
+        AskedHeld.Add((worktree, runId));
+        if (UnsettledAsks <= 0) return Task.FromResult(true);
+
+        UnsettledAsks--;
+        return Task.FromResult(false);
     }
 }
 

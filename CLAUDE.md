@@ -54,7 +54,7 @@ That list holds only the agent skills org ADR 0013 installs for every session: t
 `dotnet/skills` plugins. `.github/copilot/settings.json` carries the same list for Copilot.
 `.devbook/config.json` holds the bindings, phase maps, and policy the flows read, and
 `.devbook/factory.json` the lanes a run walks: steered by Backlog through
-`backlog-herdr:sequencer` while the repository's project manager is checked in, else locally with
+`backlog-herdr:sequencer` when a run starts while the repository's project manager is checked in, else locally with
 every gate asked in the session (local ADR 0081 §8).
 
 This repository ships three plugins of its own, installed on demand rather than auto-enabled, from

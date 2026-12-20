@@ -1,7 +1,7 @@
 # ADR 0058: Agents and devices authenticate by grant and key, the owner by GitHub sign-in
 
 ```meta
-date: 2026-12-19
+date: 2026-12-20
 related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, github, claude]
@@ -284,7 +284,7 @@ old name a grant, a token or a request still carries reads as its new one.
 | `work:read` | `find_item`, `read_item`, `list_entries`, `get_plan_items`, `get_planned_work` (and `get_roadmap`, its alias since ADR 0073 §10), `list_goals`, `list_change_sets` | every agent |
 | `work:write` | `create_item`, `comment`, `transition`, `set_blocked`, goal attach and detach, `capture_note`, `propose_restore` | coding agents |
 | `work:admin` | `delete_goal`, `clear_notifications`, any bulk change | none |
-| `devbook:read` | `read_knowledge_chapter`, `list_annotations`, `devbook_get_state`, `devbook_list_notes`, `list_sync_directions` | every agent |
+| `devbook:read` | `devbook_read_chapter`, `list_annotations`, `devbook_get_state`, `devbook_list_notes`, `list_sync_directions` | every agent |
 | `devbook:write` | `resolve_annotation`, `devbook_post_note`, `devbook_resolve_note`, `devbook_set_state` to `draft` | coding agents |
 | `devbook:decide` | approve, accept, a decided or declined state | never an agent (§7) |
 | `runs:write` | the delivery surface tools, `link_*`, `list_run_usage` | delivery flows |
@@ -326,7 +326,7 @@ unless what it reaches is the grant's own repository's:
 
 | Tools | What must be the repository's own |
 | --- | --- |
-| `list_entries`, `list_knowledge_chapters`, `read_knowledge_chapter`, `list_needs_you`, `list_sessions`, `list_held_gates`, `record_digest`, `list_digest` | the `repository` named |
+| `list_entries`, `devbook_list_chapters`, `devbook_read_chapter`, `list_needs_you`, `list_sessions`, `list_held_gates`, `record_digest`, `list_digest` | the `repository` named |
 | `find_item` | the entry, or the repository named |
 | `read_item`, `comment`, `transition` | the entry |
 | `get_plan_items` | every entry of the plan |
@@ -624,6 +624,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §4 names the devbook reads `devbook_read_chapter` and `devbook_list_chapters`, not `read_knowledge_chapter` and `list_knowledge_chapters`. The scopes and the project manager's repository check are unchanged, and each old name still answers as an alias. | Local ADR 0073 §10 renamed the tools, and the plan `orchestrator-pm-roles` fourth final check found this record still naming the old ones. |
 | 2026-12-19 | §3, §4 and §7: each repository's project manager has a grant of its own, bound to that repository, with a fixed tool list and no `start_session`. It may answer its sessions' questions and decide their gates. The `sessions:dispatch` row no longer names the project manager. | Local ADR 0080 §2 gives it that grant, built in plan `orchestrator-pm-roles` entries 2, 3 and 17, and this record still had it calling under the Manager grant. The plan's final check found the gap. |
 | 2026-12-14 | §4: reading a decision's or debt's workflow state, `devbook_get_state`, is on the Herdr mods grant's fixed list of reads. It stays `devbook:read` and reads only; setting a state is not on the list. | The herdr Devbook tab's ADR view draws a record's status track from its workflow state. PR #2466 added the tool to the grant without a row; plan `herdr-devbook-tab` entry 20 records it. |
 | 2026-12-08 | §4: `clear_notifications`, which settles the owner desktop's open notifications older than a cutoff on the person's request, is placed under `work:admin` as a bulk change, so §6's Windows Hello asks on every call. No scope is added. | An agent could not clean up older notifications for the person. Flow-code run `run-mxf3m052-z86q7l`. |

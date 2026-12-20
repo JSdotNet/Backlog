@@ -29,7 +29,8 @@ flow-spec run `run-mviose3i-v0k24o` that drafted it, the `record-decision` item 
 The 2026-12-15 amendment, §6's `update-pr-branch` fixer for each pull request a merge left
 behind, is built in `backlog-herdr`'s `orchestrator` skill alone (#2559, #2563). Claude Desktop's
 `dispatch-sessions` starts none. As built it detects no merge: it takes each open pull request on
-the default branch, drafts included, that GitHub reads as behind or in conflict. The person decided
+the default branch, drafts included, that is behind the default branch's head by GitHub's compare,
+or that GitHub reads as in conflict. The person decided
 its cap on 2026-12-20 (`decide-update-fixer-cap`), as built.
 
 The 2026-12-04 amendment, the two request kinds the app creates without a click (§1, §2),
@@ -370,6 +371,10 @@ the same limits, the dispatcher lists each clone folder's open pull requests and
 - not watched: no session the port lists is working on it, no fixer for it is still
   open, and it has had fewer than two fixers.
 
+A session watches a pull request only in its own repository. A listed session whose repository
+cannot be named still counts as watching, so a second fixer never pushes beside it. A Claude
+Desktop session names none, so its repository is read from its folder.
+
 The fixer starts through the port's Start, in the clone folder, in its own worktree,
 named `CI fix <owner/name>#<number>`, which is how a later List sees it. Its brief is fixed and
 built from the repository, the number and the head commit alone: watch your pull
@@ -397,6 +402,10 @@ through the repository's gate, push to that branch and stop at Personal Validati
 second pull request and never merge. Like a red pull request's fixer, it starts only once
 the queue is empty, under the same limits, counted by the dispatcher itself, and its gate is
 the person's (local ADR 0080 §3).
+
+A pull request is behind when GitHub's compare of the default branch's head with its head counts
+commits behind. GitHub's `BEHIND` merge state alone is not enough: it is reported only where
+branch protection requires branches to be up to date.
 
 **An update fixer has a cap of its own:** two per pull request for each head commit of the default
 branch. A later merge moves that head, so it allows two more. A red pull request's fixers keep
@@ -550,6 +559,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §6: behind is read from GitHub's compare of the default branch's head with the pull request's head, not from its merge state alone. A session watches a pull request only in its own repository; a row with no repository still watches, and a Claude Desktop row's repository is read from its folder. | GitHub reported this repository's behind pull requests as `BLOCKED`, so none got an update fixer; and a session on `other/repo#12` held `this/repo#12`. Plan `orchestrator-pm-roles`'s fourth final check. |
 | 2026-12-20 | §6 amended: an update fixer's cap is two per pull request for each head of the default branch, so a later merge allows two more; a red pull request's cap of two is unchanged. §6 names the orchestrator as the one that starts update fixers. Status: the 2026-12-15 amendment is built, in `backlog-herdr` alone. Two update fixers per pull request in total is rejected. §1 no longer ties the Manager grant to a project manager, which has a grant of its own. | The person decided it (`decide-update-fixer-cap`, plan `orchestrator-pm-roles`): "the same test as above" also capped update fixers at two ever, which the build does not do. |
 | 2026-12-15 | Proposed, §6 amended: after a pull request merges, the dispatcher also starts an `update-pr-branch` fixer for each unmerged pull request of the repository, on its own branch and not watched, that the merge left behind its base or in conflict, in the merge order the repository's project manager proposed (local ADR 0080 §2), oldest first where none did. Its brief is fixed and built from the repository, the number and the head commit alone; it starts after the queue, under the same limits, and its gate is the person's. | Plan `orchestrator-pm-roles`, item `amend-adrs`: nobody kept a repository's open pull requests current once another merged. |
 | 2026-12-14 | §1 names `start_session` under the app's Herdr mods and Manager grants beside the click, where it still said no MCP tool creates a request. No behaviour changes: the 2026-12-03 row and local ADR 0080 §2 had already let both grants call it. | The Sessions invariant and requirement cited §1 and so contradicted the tool. Plan `three-level-spec` entry `session-request-invariant`. |
