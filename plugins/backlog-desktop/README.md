@@ -217,7 +217,8 @@ Code has loaded the plugin from this checkout it lays its declarations in the ig
 `.claude-plugin/types/`, and `tsc -p plugins/backlog-desktop` type-checks the module. Function hooks
 are early access in Claude Code: a release can change the API, and the pane is what breaks.
 
-Its `node --test` suites run with `node --test plugins/backlog-desktop/tests/*.test.mjs`.
+Its `node --test` suites run with `node --test plugins/backlog-desktop/tests/*.test.mjs`, and in the
+`node-plugins` job of `.github/workflows/pull-request.yml`; the `*.test.ts` run in no workflow.
 
 The plugin ships both manifests: `.claude-plugin/plugin.json` for Claude Code, carrying the
 module's `types` and the dependency on `backlog-tools`, and `.github/plugin/plugin.json` for
