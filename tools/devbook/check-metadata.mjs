@@ -31,7 +31,7 @@
 // listed, exactly, in `comment-link-fixtures.json` beside this file.
 //
 // The root-level layout (`.domain/`, `.arc42/`, ...) and the predecessor
-// generator that validated it are retired (local ADR 0016); only the folders
+// generator that validated it are retired (local ADR 0089 §2); only the folders
 // under `.devbook/` are gated.
 
 import { execFileSync } from 'node:child_process';
@@ -59,7 +59,7 @@ export { DEVBOOK_FOLDERS };
 
 /** Generated output and vendored trees hold no authored `meta` blocks. `_meta`
  *  is JSON rather than Markdown and `_archify` is another repository's leftover
- *  Archify renders (local ADR 0057 §4), but both are skipped by name so a future
+ *  Archify renders (local ADR 0091 §3), but both are skipped by name so a future
  *  `.md` in either cannot quietly join the corpus. */
 const SKIPPED_DIRECTORIES = new Set(['_meta', '_archify', 'node_modules', '.git']);
 

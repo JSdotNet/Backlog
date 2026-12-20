@@ -93,11 +93,11 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
 
     /// <summary>
     /// The repository-relative folders outside the devbook that the Devbook area shows
-    /// for reading and remarks (local ADR 0077), each spelled as
+    /// for reading and remarks (local ADR 0089 §4), each spelled as
     /// <see cref="ReviewFolderPath"/> saves it. Empty is none. Shared in the registry,
     /// unlike <see cref="DevbookFolders"/>, whose sections may name an absolute path.
     /// </summary>
-    /// <remarks>Decision: local ADR 0077 §1</remarks>
+    /// <remarks>Decision: local ADR 0089 §4</remarks>
     public IReadOnlyList<string> ReviewFolders { get; init; } = [];
 
     /// <summary>
@@ -113,7 +113,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// otherwise the clone unless <see cref="UseLocalDevbookFolder"/> is false. An
     /// unanswered choice reads as the clone so a repository with one stays editable.
     /// </summary>
-    /// <remarks>Decision: local ADR 0008</remarks>
+    /// <remarks>Decision: local ADR 0089 §3</remarks>
     public DevbookSourceKind DevbookSource =>
         !string.IsNullOrWhiteSpace(CloneDirectory) && (UseLocalDevbookFolder ?? true)
             ? DevbookSourceKind.LocalFolder

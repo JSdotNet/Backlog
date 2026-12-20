@@ -366,7 +366,7 @@ public sealed class DecisionToolsTests
         Assert.Empty(store.Written);
     }
 
-    // --- Review folders (local ADR 0077 §3, §4) -----------------------------------
+    // --- Review folders (local ADR 0089 §5, §4) -----------------------------------
 
     private const string ReviewDebtPath = "defaults/arc42/tdr/0001-spacing.md";
     private const string ReviewDecisionPath = "defaults/arc42/adr/0001-tokens.md";
@@ -461,7 +461,7 @@ public sealed class DecisionToolsTests
         Assert.Empty(store.Written);
     }
 
-    /// <summary>A root review folder named like a section's alias (local ADR 0077 §3):
+    /// <summary>A root review folder named like a section's alias (local ADR 0089 §5):
     /// with the sections under <c>.devbook/</c>, its records are its own, keyed by
     /// their repository path — not read as the section's.</summary>
     [Theory]

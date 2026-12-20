@@ -395,9 +395,9 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
     }
 
     /// <summary>
-    /// A review folder (local ADR 0077 §2), resolved as a section is: the clone or
+    /// A review folder (local ADR 0089 §4), resolved as a section is: the clone or
     /// the snapshot of the repository's devbook branch, by the same choice (ADR
-    /// 0008). Only a folder the registry lists resolves, so a key kept in navigation
+    /// 0089 §3). Only a folder the registry lists resolves, so a key kept in navigation
     /// state after the folder was removed reads as gone rather than as whatever is
     /// at that path.
     /// </summary>
@@ -430,7 +430,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
     /// rather wait goes through <see cref="PrepareListingAsync"/>. Whether the folder exists
     /// is asked of the index, not the disk.
     /// </summary>
-    /// <remarks>Refresh is never a precondition: local ADR 0004</remarks>
+    /// <remarks>Refresh is never a precondition: local ADR 0089 §8</remarks>
     private DevbookFolderLocation ResolveBranch(string key, DevbookFolderSetting folder, GitHubRepositoryRef repository)
     {
         var branch = repository.DevbookBranch;
@@ -605,7 +605,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
     /// <summary>The files every listing needs, wherever they sit: the generated
     /// titles where a repository commits them. The reading order needs nothing
     /// fetched — it is derived from the names the index already lists (local ADR
-    /// 0016), and a <c>_reading-order.json</c> on a branch is ignored.</summary>
+    /// 0089 §2), and a <c>_reading-order.json</c> on a branch is ignored.</summary>
     private static readonly string[] ListingFiles =
     [
         DevbookSnapshotSelection.AnyDepth("_meta/index.json")

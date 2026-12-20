@@ -67,7 +67,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     }
 
     /// <summary>
-    /// One review folder's tab (local ADR 0077 §2): the folder listed as it is, its
+    /// One review folder's tab (local ADR 0089 §4): the folder listed as it is, its
     /// subfolders and Markdown files, with none of an area's conventions — no
     /// outline, no generated titles, no domain units or instruction roots. Listed
     /// through the folder source by the tab's own key, so it is read from the clone
@@ -307,7 +307,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         var tree = source.FileTree(location);
         var fullPath = location.FullPath;
 
-        // The Domain area lists each bounded context by unit (local ADR 0047).
+        // The Domain area lists each bounded context by unit (local ADR 0090 §4).
         var domainUnits = string.Equals(areaKey, "domain", StringComparison.Ordinal);
 
         // The walk itself on the pool. It is a directory listing plus one read of
@@ -613,7 +613,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     /// One level of the rail in reading order: the entries in the order the folder
     /// convention reads them (<see cref="DevbookReadingConvention"/>, from their names
     /// alone), then anything it did not place, sorted as the rail sorts; a
-    /// <c>_reading-order.json</c> is never read (local ADR 0016).
+    /// <c>_reading-order.json</c> is never read (local ADR 0089 §2).
     /// <paramref name="rootDocument"/> still opens a directory the convention has no entry for.
     /// </summary>
     private static List<(string DiskPath, DevbookMenuNode Node)> Order(
@@ -839,7 +839,7 @@ public sealed record DevbookMenuNode(
     public bool HasChildren => Children.Count > 0;
 
     /// <summary>The number the row shows beside its label, or null for none —
-    /// how many pages a kind's row holds in the Domain view (local ADR 0047).</summary>
+    /// how many pages a kind's row holds in the Domain view (local ADR 0090 §4).</summary>
     public int? Count { get; init; }
 }
 

@@ -13,7 +13,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 /// <summary>
 /// <see cref="IDevbookReferenceResolver"/> over a repository's devbook: the
 /// generated database first, else the page read through
-/// <see cref="IDevbookFolderSource.PrepareContentAsync"/> (local ADR 0004). Here because
+/// <see cref="IDevbookFolderSource.PrepareContentAsync"/> (local ADR 0089 §8). Here because
 /// <see cref="HeadingAnchor"/>, the generator's slug rule, is ported here and nowhere else.
 /// <para>When nobody can look the answer is <see cref="DevbookReferenceState.Unverified"/>, not a
 /// broken link. Nothing throws: a value that is no reference comes back

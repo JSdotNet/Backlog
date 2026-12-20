@@ -8,7 +8,7 @@ This chapter links to the decision records rather than restating them. Two sets 
 - **Inherited decisions** in `.devbook/arc42/adr/guidelines/` are trimmed copies of the organization's ADRs, imported on 2026-12-20 and authoritative here since. Nothing is fetched at read time.
 - **Local decisions** in `.devbook/arc42/adr/` are Backlog's own.
 
-Both start at 0001, so name the folder when citing one: *guidelines 0004* is observability, *local ADR 0004* is the generated devbook database.
+Both start at 0001, so name the folder when citing one: *guidelines 0012* is agents in applications, *local ADR 0012* is the MCP server in the desktop app.
 
 The ASP.NET-specific inherited decisions govern the **sync service** directly; the modules, shared kernel and shared component library are .NET too (*Beyond the sync service*). The TypeScript IDE channel stays outside the .NET decision set.
 
@@ -65,7 +65,7 @@ related: [".devbook/arc42/04-solution-strategy.md"]
 
 - **Local-first storage**, with one canonical local store per corpus: a SQLite
   database for tasks (local ADR 0086 §1), and markdown for a repository's knowledge
-  folders with a generated layer over it (local ADR 0004).
+  folders with a generated layer over it (local ADR 0089 §1).
 - **Thin cloud, rich desktop** splits the responsibilities.
 - **Conflict policy** follows the glossary's *Last-write-wins* (`.devbook/arc42/12-glossary.md#terms`).
 - **Capture and Inbox** stay one pipeline, with a possible later split.

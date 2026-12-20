@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    What Devbook publishes of the generated devbook database (local ADRs 0004 and
-    0015) to another context's adapters and screens (local ADR 0085 §5): the
+    What Devbook publishes of the generated devbook database (local ADR 0089
+    §6, §7) to another context's adapters and screens (local ADR 0085 §5): the
     read-only reader DevbookDatabase and its rows, the schema version and keys it
     reads by, the registry that says where a repository's or a corpus folder's
     database is (DevbookDatabaseLocation), and IDevbookDatabaseRefresher, the
@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The one schema text both writers load (local ADR 0015): the Node writer
+    <!-- The one schema text both writers load (local ADR 0089 §7): the Node writer
          reads this file, DevbookDatabaseSchema here embeds it for the builder. The
          LogicalName is explicit and kept through each move (local ADR 0085 §4), so
          DevbookDatabaseSchema's constant does not drift from the file. -->

@@ -70,7 +70,7 @@ public sealed class Arc42DevbookStore : IDisposable
 
     /// <summary>
     /// Set a decision or debt record's state in the subject store, never the chapter
-    /// (local ADR 0044 §4), so a branch snapshot takes it too; an archived repository
+    /// (local ADR 0089 §11), so a branch snapshot takes it too; an archived repository
     /// refuses it before the store is asked (local ADR 0029 §4). The store is handed in
     /// so the panel's own resolution is the one written to.
     /// Every no is an outcome, never a throw (guideline ADR 0006):
@@ -211,9 +211,9 @@ public static class Arc42DevbookReader
     /// <summary>
     /// The chapters on disk, for a folder nothing has indexed: recursive, so <c>adr/</c>,
     /// <c>tdr/</c> and <c>adr/guidelines/</c> are found as the menu finds them, and
-    /// underscored segments left out on the menu's rule (<c>_archify</c>: local ADR 0057 §4).
+    /// underscored segments left out on the menu's rule (<c>_archify</c>: local ADR 0091 §3).
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md#how-a-reader-degrades</remarks>
+    /// <remarks>Rule: .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#8-a-refresh-is-never-a-precondition-and-every-reader-degrades-to-the-markdown</remarks>
     private static List<string> ScannedPaths(string arc42Directory, string rootDirectory) =>
         [.. Directory.EnumerateFiles(arc42Directory, "*.md", Recursive)
             .Where(path => !IsUnderscored(Path.GetRelativePath(arc42Directory, path)))

@@ -15,7 +15,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Domain area is the <see cref="DomainView"/> frame, which names the page the
-/// selected menu row opens (local ADR 0047), and nothing else. The New domain view
+/// selected menu row opens (local ADR 0090 §4), and nothing else. The New domain view
 /// switch (<c>devbook-domain-view</c>) that once chose between it and the old panel
 /// is retired: it is no longer in the catalog, a features.json that still names it
 /// reads and saves without it, and the view draws with no feature settings composed

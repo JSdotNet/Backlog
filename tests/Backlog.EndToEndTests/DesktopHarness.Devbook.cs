@@ -20,7 +20,7 @@ internal sealed partial class DesktopHarness
     /// <summary>Opens one Architecture chapter of the scoped repository the way a
     /// reader does: from the architecture surface's left navigation, by the title it
     /// lists the chapter under. The surface owns the navigation for this section, so
-    /// the pane draws no menu of its own there (local ADR 0046). Its arc42 group lists
+    /// the pane draws no menu of its own there (local ADR 0090 §1). Its arc42 group lists
     /// every chapter under its heading, so the line is there to press.</summary>
     public async Task OpenArchitectureChapterAsync(Regex title)
     {

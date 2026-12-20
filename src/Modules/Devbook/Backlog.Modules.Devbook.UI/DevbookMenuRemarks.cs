@@ -35,7 +35,7 @@ public sealed class DevbookMenuRemarks
     /// The key the read view keeps <paramref name="node"/>'s remarks under, or null for a
     /// row that is no page or a Brain row. A section row prefixes the area's conventional
     /// folder (<c>.domain/orders/context.md</c>), a review-folder row its review folder
-    /// (local ADR 0077 §3), an instructions row is its path; a unit row's anchor is dropped.
+    /// (local ADR 0089 §5), an instructions row is its path; a unit row's anchor is dropped.
     /// </summary>
     public static string? ChapterKey(DevbookMenuNode node)
     {

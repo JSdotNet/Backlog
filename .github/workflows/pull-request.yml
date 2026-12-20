@@ -121,7 +121,7 @@ jobs:
           cache-dependency-path: '**/packages.lock.json'
 
       # DevbookBuilderParityTests runs tools/devbook/build-database.mjs to hold
-      # the app's C# builder to it (local ADR 0015), and the writer needs
+      # the app's C# builder to it (local ADR 0089 §7), and the writer needs
       # node:sqlite, which is Node 22.5 or later. Pinned rather than left to
       # whatever the runner image ships, so the comparison cannot silently stop
       # running when the image changes.

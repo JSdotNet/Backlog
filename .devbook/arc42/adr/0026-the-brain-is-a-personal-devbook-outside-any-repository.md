@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/domain/devbook/context.md", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category"]
+related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/domain/devbook/context.md", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.desktop.inbox, backlog.mobile]
 ```
@@ -48,14 +48,13 @@ disk are the tabs, and `CONVENTIONS.md` is an overlay with an `Ignore` list.
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one.
 
-This record **builds on** three earlier decisions:
+This record **builds on** three sections of ADR 0089:
 
-- **ADR 0004.** The Markdown is canonical. The derived layer is generated and
+- **§1.** The Markdown is canonical. The derived layer is generated and
   disposable, and a reader falls back down the degrade ladder when it is absent.
-- **ADR 0015.** The database lives in the app's storage, keyed by the normalized
+- **§6.** The database lives in the app's storage, keyed by the normalized
   absolute path, and the app builds it in C#.
-- **ADR 0016.** The devbook convention: a fenced `meta` block per chapter,
-  `annotation` fences, `index: root`, and a derived reading order.
+- **§2.** The devbook convention: `index: root` and a derived reading order.
 
 It **amends** the *Scope-portable dot-folder contract* row of
 `.devbook/arc42/02-constraints.md#technical-constraints`. That row put a `.brain/`
@@ -73,8 +72,8 @@ built reads such a folder. A person's notes span repositories, so a folder per
 repository splits them.
 
 **A devbook already has the reading machinery.** The app reads a repository's
-devbook folders, builds their database in its own storage (ADR 0015), and
-renders chapters, links and annotations (ADR 0016). A personal notes folder in
+devbook folders, builds their database in its own storage (ADR 0089 §6), and
+renders chapters, links and remarks (ADR 0089 §2, §5). A personal notes folder in
 the same shape reuses all of it.
 
 **People keep notes in a synced folder.** OneDrive is the likely home. A
@@ -98,7 +97,7 @@ flowchart LR
     I["Inbox note (task feed, ADR 0088 §8)"] -->|"triage: To Brain"| B["Brain folder (Markdown, user-picked)"]
     B -->|"folder's own sync"| B2["Same folder on another machine"]
     B --> A["App builds the database"]
-    A --> S["App storage, one per absolute path (ADR 0015)"]
+    A --> S["App storage, one per absolute path (ADR 0089 §6)"]
     S --> P["Brain pane: areas as tabs"]
     B -->|"conflict copy found"| W["Warning in the pane"]
 ```
@@ -169,7 +168,7 @@ the folder note templates usually live in.
 ```meta
 ```
 
-A Brain note keeps the devbook `meta` block and `annotation` fences (ADR 0016).
+A Brain note keeps the devbook `meta` block.
 It adds three fields:
 
 | Field | Holds |
@@ -190,10 +189,10 @@ reads. The app never writes it.
 ```
 
 The app builds the Brain's database into its own storage, one per absolute
-path, exactly as ADR 0015 does for a repository. Nothing derived is written into
+path, exactly as ADR 0089 §6 does for a repository. Nothing derived is written into
 the folder. A synced folder therefore never carries SQLite.
 
-The database stays disposable (ADR 0004). When it is absent, the pane reads the
+The database stays disposable (ADR 0089 §1). When it is absent, the pane reads the
 Markdown.
 
 ### 5. Conflict copies are shown, never merged
@@ -253,7 +252,7 @@ Neutral:
   their place in the constraint. The Brain is the one folder per user this
   record describes.
 - **A moved folder gets a new database.** The key is the absolute path (ADR
-  0015), so a new path builds a new one and the old one is orphaned.
+  0089 §6), so a new path builds a new one and the old one is orphaned.
 
 ## Rejected
 

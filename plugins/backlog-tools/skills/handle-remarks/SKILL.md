@@ -8,7 +8,7 @@ description: Handle the private reading notes (remarks) a person left on this re
 Open and shape the reply per `../../resources/skill-reply.md`.
 
 A review note lives in Backlog's note store, answered through the `backlog` MCP server
-(`.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md`,
+(`.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md`,
 `.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`). Devbook contract 38
 retired the `annotation` fence: the checker rejects one, so this skill writes no file at all.
 

@@ -10,9 +10,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// A review folder in the Devbook pane (local ADR 0077 §2–§3): one tab per folder
+/// A review folder in the Devbook pane (local ADR 0089 §4–§5): one tab per folder
 /// the registry lists, after the section tabs, opening onto a read-only panel
-/// whose records in adr/ and tdr/ carry their state (local ADR 0044 §5).
+/// whose records in adr/ and tdr/ carry their state (local ADR 0089 §12).
 /// </summary>
 public sealed class ReviewFolderDevbookTests : IDisposable
 {
@@ -144,7 +144,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
     }
 
     /// <summary>requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state.
-    /// A decision record's state is read-only in the panel (ADR 0077 §3, ADR 0044 §5).</summary>
+    /// A decision record's state is read-only in the panel (local ADR 0089 §5, §12).</summary>
     [Fact]
     public void A_decision_record_in_a_review_folder()
     {
@@ -284,7 +284,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Assert.Equal(DevbookSourceKind.Branch, context.Services.GetRequiredService<IDevbookFolderSource>().Resolve(DevbookReviewFolders.Key("defaults"), "app-defaults").Source);
     }
 
-    // --- keys (local ADR 0077 §3) ------------------------------------------------------
+    // --- keys (local ADR 0089 §5) ------------------------------------------------------
 
     /// <summary>A root review folder named like a section's alias, the sections at
     /// their <c>.devbook/</c> defaults: a remark from the review tab stays on the
@@ -368,7 +368,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             architecture.Find(".file-view__header select[aria-label='Change the debt state'] option[selected]").GetAttribute("value")));
     }
 
-    /// <summary>ADR 0077 adds review folders independently of the sections: a
+    /// <summary>ADR 0089 §4 adds review folders independently of the sections: a
     /// repository that reads no section still has its review tabs.</summary>
     [Fact]
     public void A_review_tab_shows_when_no_section_is_configured()

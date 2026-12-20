@@ -29,7 +29,7 @@ The lifecycle states (Created, Organized, Linked, Archived) are workflow phases,
 
 An organized unit of project knowledge stored as Markdown, and the boundary for its own organization and links. Its rules are in [its invariants](domain.invariants.md#knowledge-note).
 
-A Knowledge Note lives in the [Brain](#brain) as one Markdown file, a devbook chapter like any other. It keeps the devbook `meta` block and `annotation` fences (local ADR 0016) and adds three fields to the block (local ADR 0026). Local ADR 0054 adds an optional fourth, `review`, read from the top block only:
+A Knowledge Note lives in the [Brain](#brain) as one Markdown file, a devbook chapter like any other. It keeps the devbook `meta` block and adds three fields to the block (local ADR 0026). Local ADR 0054 adds an optional fourth, `review`, read from the top block only:
 
 | Field | Holds | Value object |
 |---|---|---|

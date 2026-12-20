@@ -81,7 +81,7 @@ The system SHALL open a result in the devbook it came from, moving the pane to t
 
 ```meta
 type: requirements
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
 > What a [review folder](domain.md#review-folder) promises. An archived
@@ -173,7 +173,7 @@ The system SHALL offer no edit on a review folder's file, even when the reposito
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/devbook/domain.md#devbook-subject]
+related: [.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#devbook-subject]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_decision_record_in_a_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.Any_other_file]
 ```
 
@@ -282,7 +282,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md]
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_records_state_is_drawn_read_only_from_the_store, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_state_that_arrives_while_the_record_is_open_is_drawn, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.With_the_status_display_off_no_record_state_is_drawn, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.The_authored_status_reads_as_a_badge_and_nothing_writes_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPanelsReadOnlyBranchTests.The_arc42_panel_sets_a_debt_records_state_on_a_branch_and_writes_no_file, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.The_line_states_the_kind_who_and_when, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.A_subject_with_options_is_offered_where_the_status_cannot_be_edited, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.A_subject_with_no_options_is_shown_and_not_offered, seam:dotnet:Backlog.UI.Components.UnitTests.MetadataSubjectStateTests.With_the_status_hidden_the_subject_state_is_not_drawn]
 ```
 
@@ -390,7 +390,7 @@ The system SHALL open a decision record in an `adr/` folder as its parts: the st
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store]
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_decision_record_opens_as_its_parts, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_linked_debt_shows_its_severity_and_its_file_lifecycle, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.The_stored_state_wins_over_the_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.With_status_switched_off_no_state_is_drawn, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionDebtBadgeTests.A_link_that_resolves_to_no_debt_record_has_no_badge, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordPartsTests.A_consequence_resolves_its_debt_link_to_a_repository_path]
 ```
 
@@ -1204,7 +1204,7 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#choosing-where-the-devbook-is-read-from]
 ```
 
-> The source field is the local clone or a branch, read from GitHub (local ADR 0008).
+> The source field is the local clone or a branch, read from GitHub (local ADR 0089 §3).
 
 ### Requirement: Typing narrows the sources
 
@@ -1557,7 +1557,7 @@ type: requirements
 related: [.devbook/domain/devbook/features.md#c4-zoom-navigation]
 ```
 
-> No switch gates these (local ADR 0046). Each has its cases written
+> No switch gates these (local ADR 0090 §1). Each has its cases written
 > inline until a journey proves it.
 
 ### Requirement: The architecture panel is always the architecture surface
@@ -1773,7 +1773,7 @@ The system SHALL draw a component's Code level when opened, from the source in t
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_root_tab_draws_what_the_root_holds_and_stubs_other_roots_and_shared_types, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Roots_that_share_a_name_are_titled_with_their_namespace, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.Another_root_is_a_stub_drawn_by_name]
 ```
 
@@ -1797,7 +1797,7 @@ The Domain lens SHALL give each aggregate root a tab that draws what the root ho
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_root_tab_draws_what_the_root_holds_and_stubs_other_roots_and_shared_types, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_domain_without_shared_or_unowned_types_has_neither_tab, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_domain_lens_has_a_tab_per_root_then_shared_then_unowned]
 ```
 
@@ -1819,7 +1819,7 @@ The Domain lens SHALL draw types that two or more roots hold on a Shared tab, an
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.The_application_lens_has_a_tab_per_namespace, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_namespace_that_is_the_shared_one_is_titled_by_its_last_segment, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.The_application_lens_has_a_tab_per_namespace]
 ```
 
@@ -1841,7 +1841,7 @@ The Application lens SHALL draw the types the Domain lens leaves out in one tab 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#3-the-code-level-is-syntax-trees-only]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Only_holds_and_inherits_are_arrows_and_none_ends_on_an_enum, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_use_not_drawn_is_counted_on_the_badge_with_the_names_it_stands_for, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_use_across_namespaces_is_counted_on_the_badge, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.A_badge_counts_only_the_types_the_detail_draws, unit:dotnet:Backlog.UI.Components.UnitTests.C4CodeLensTests.Everything_at_the_all_detail_is_every_type_and_every_use, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.A_badge_counts_the_uses_not_drawn_and_names_them, seam:dotnet:Backlog.UI.Components.UnitTests.C4CodeViewTests.Everything_is_opt_in_and_draws_every_use]
 ```
 
@@ -2609,10 +2609,10 @@ The system SHALL list beside the Complexity scatter the six technologies that re
 
 ```meta
 type: requirements
-related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md]
+related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md]
 ```
 
-> The requirements of the Domain area read by unit (local ADR 0047), the only
+> The requirements of the Domain area read by unit (local ADR 0090 §4), the only
 > Domain view since the [New domain view](context.md#new-domain-view) switch was retired: the
 > Context map, a context's page with its neighbours and its Overview, Domain,
 > Features, Requirements, Model, the Glossary and the Brain and task links.
@@ -3499,7 +3499,7 @@ The system SHALL draw each `stateDiagram-v2` a domain chapter opens with, unless
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md]
+related: [.devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md]
 tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.About_draws_the_lifecycle_and_the_members_flows_the_chapter_opens_with, seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.A_service_page_draws_the_process_its_chapter_opens_with, seam:dotnet:Backlog.UI.Components.UnitTests.DomainUnitPageTests.A_unit_that_draws_nothing_has_no_flow_section, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.A_chapter_opens_with_its_flows_titled_by_their_bold_line, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.A_flow_with_no_bold_line_is_titled_by_its_chapter, seam:dotnet:Backlog.UI.Components.UnitTests.DomainFlowFiguresTests.Every_diagram_in_the_repository_domain_files_is_drawn_in_the_lifecycle_style]
 ```
 

@@ -3,7 +3,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
-/// How a review folder (local ADR 0077 §2) is named to the folder source: by the key
+/// How a review folder (local ADR 0089 §4) is named to the folder source: by the key
 /// <c>review/&lt;path&gt;</c>, the same key its Devbook tab carries, so a caller
 /// resolves, lists and prepares one through <see cref="IDevbookFolderSource"/> as it
 /// does a section. The prefix is stored in navigation state, so never rename it.

@@ -150,7 +150,7 @@ family, and [a spent one presented again revokes it](domain.invariants.md#invari
 ```meta
 type: domain-service
 aliases: [TaskChangePrecedence, AnnotationChangePrecedence, DevbookSubjectChangePrecedence, KnowledgeEventChangePrecedence, last-write-wins]
-related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
+related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
 ```
 
 Decides whether a pushed copy of a document may replace the copy the replica
@@ -170,7 +170,7 @@ There are five copies of the rule: `TaskChangePrecedence` for the task feed,
 `FactoryConfigurationChangePrecedence` for the factory feed, which carries only the autonomy
 record and compares the stamp alone as the devbook subject copy does (local ADR 0081 §1). The change records
 share a shape and not a type, and the rule is four lines (local ADRs 0087 §8 and
-0044). The devbook subject copy
+0089 §14). The devbook subject copy
 [compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone), and so does
 [the knowledge event copy](domain.invariants.md#invariant-a-knowledge-events-later-stamp-wins-alone). Both replica adapters of a feed, the
 in-memory one and the Cosmos one, call the same copy, so they cannot disagree

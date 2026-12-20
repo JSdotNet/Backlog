@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0001-platform-and-build.md", ".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/tech/tooling.md"]
+related: [".devbook/arc42/adr/guidelines/0001-platform-and-build.md", ".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/tech/tooling.md"]
 c4: [backlog]
 ```
 

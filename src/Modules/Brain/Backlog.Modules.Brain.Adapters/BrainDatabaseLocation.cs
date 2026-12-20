@@ -6,7 +6,7 @@ namespace Backlog.Modules.Brain.Adapters;
 /// under <see cref="BrainCorpusProfile"/>: the Brain's side of Devbook's corpus
 /// registry (<see cref="DevbookDatabaseLocation.RegisterCorpus"/>, local ADR 0040
 /// §2). The database is keyed by the folder's absolute path like a repository's,
-/// in the app's storage and never in the folder (local ADR 0026, ADR 0015).
+/// in the app's storage and never in the folder (local ADR 0026, ADR 0089 §6).
 /// </summary>
 public static class BrainDatabaseLocation
 {

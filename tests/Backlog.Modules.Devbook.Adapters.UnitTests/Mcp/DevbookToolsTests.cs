@@ -142,7 +142,7 @@ public sealed class DevbookToolsTests : IDisposable
     }
 
     /// <summary>Each review folder is listed after the sections and marked as one
-    /// (local ADR 0077 §4), resolved by its own key; a section is never marked.</summary>
+    /// (local ADR 0089 §4), resolved by its own key; a section is never marked.</summary>
     [Fact]
     public void Knowledge_contexts_list_each_review_folder_marked_as_one()
     {

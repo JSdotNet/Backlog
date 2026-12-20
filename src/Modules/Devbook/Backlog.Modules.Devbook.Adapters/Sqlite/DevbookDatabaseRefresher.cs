@@ -8,7 +8,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
 /// Keeps each repository's devbook database current, in the background, when
-/// the repository is read — the "on open" refresh of local ADR 0015. An ask schedules
+/// the repository is read — the "on open" refresh of local ADR 0089 §8. An ask schedules
 /// a check and returns at once, so nothing waits on a build; a rebuild happens only
 /// when <see cref="DevbookDatabaseBuilder.IsCurrent"/> says no.
 /// <para>One check per repository at a time, none within <see cref="QuietInterval"/> of the

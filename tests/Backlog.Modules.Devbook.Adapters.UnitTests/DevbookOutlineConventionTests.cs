@@ -8,7 +8,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 /// can apply layered on top: <c>index: root</c>, <c>index: exclude</c> and a
 /// <c>number</c> field.
 ///
-/// <para>Nothing about the order is authored (local ADR 0016). The fixture carries
+/// <para>Nothing about the order is authored (local ADR 0089 §2). The fixture carries
 /// a <c>_reading-order.json</c> at every level, each declaring an order the
 /// convention disagrees with, and none of them shows.</para>
 /// </summary>

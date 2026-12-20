@@ -125,7 +125,7 @@ public sealed class DevbookOpenAnnotationTests : IDisposable
     {
         // tools/devbook/build-database.mjs counts nothing with a generator that
         // has no annotation index, and the builder matches it: a review note is
-        // a thread in the app's own store (local ADR 0044), not a fence.
+        // a thread in the app's own store (local ADR 0089 §13), not a fence.
         var file = _temp.Combine(Path.Replace('/', System.IO.Path.DirectorySeparatorChar));
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
         File.WriteAllText(file, Markdown);

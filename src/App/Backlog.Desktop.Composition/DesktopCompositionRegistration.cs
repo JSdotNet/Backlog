@@ -793,7 +793,7 @@ public static partial class DesktopCompositionRegistration
 
         // The devbook database: built by the app into the same cache folder as the
         // snapshots, one per repository path, in the background when a repository
-        // is first read (local ADR 0015). Each head resolves it after Build(), which
+        // is first read (local ADR 0089 §8). Each head resolves it after Build(), which
         // is what points every database reader at that folder. No chapter is
         // embedded (local ADR 0083).
         // The workspace store is resolved here, not in the delegate: the delegate
@@ -816,7 +816,7 @@ public static partial class DesktopCompositionRegistration
 
         // Retrieval by words, the only tier (local ADR 0083). An adapter over the
         // generated database rather than over the Markdown: search is the one
-        // capability ADR 0004's ladder does not let degrade to a corpus scan, so
+        // capability ADR 0089 §8's ladder does not let degrade to a corpus scan, so
         // where there is no database it reports that in words instead of
         // answering slowly or answering nothing.
         services.AddSingleton<IDevbookSearch>(sp =>

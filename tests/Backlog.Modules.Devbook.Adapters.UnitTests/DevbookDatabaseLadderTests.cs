@@ -4,7 +4,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// ADR 0004's degradation ladder, one test per rung.
+/// ADR 0089 §8's degradation ladder, one test per rung.
 ///
 /// <para>The ladder is the reason the database is safe to read unattended, so it
 /// is not a set of error paths bolted on afterwards — it is the design. Each rung
@@ -179,7 +179,7 @@ public class DevbookDatabaseLadderTests
     /// The one rung a user sees. Browsing degrades to Markdown because it touches
     /// the files on screen; search cannot, because scanning the corpus per query is
     /// a hang rather than a fallback. So the answer is words, and the words say
-    /// the index is on its way — the app builds it (local ADR 0015).
+    /// the index is on its way — the app builds it (local ADR 0089 §8).
     /// </summary>
     [Fact]
     public void Rung_six_no_database_means_search_is_unavailable_and_says_so()

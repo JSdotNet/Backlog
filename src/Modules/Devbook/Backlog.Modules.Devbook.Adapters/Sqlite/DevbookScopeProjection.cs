@@ -4,7 +4,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
-/// One scope's reading of the unprojected graph (local ADR 0004): the folder's nodes, the
+/// One scope's reading of the unprojected graph (local ADR 0089 §6): the folder's nodes, the
 /// boundary nodes its outbound references reach, and the edges between them, restating
 /// <c>projectScope</c> in <c>.devbook/_tools/devbook-meta/graph.mjs</c>, pinned by tests.
 /// <list type="bullet">

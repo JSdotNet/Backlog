@@ -6,7 +6,7 @@ using Backlog.UI.Components.Diagrams.C4;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The Code level of the C4 zoom navigation, read for the Devbook (local ADR 0046 §3): which
+/// The Code level of the C4 zoom navigation, read for the Devbook (local ADR 0090 §3): which
 /// components have code folders, their types read from the source by
 /// <see cref="CSharpCodeReader"/>, and the decision and debt records linked to them.
 /// <para>

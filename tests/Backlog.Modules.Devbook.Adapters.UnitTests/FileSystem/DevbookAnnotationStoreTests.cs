@@ -805,7 +805,7 @@ public class DevbookAnnotationStoreTests : IDisposable
     }
 
     /// <summary>A remark in a root review folder named like a section's alias (local
-    /// ADR 0077 §3) stays on that file: with the sections under <c>.devbook/</c>, the
+    /// ADR 0089 §5) stays on that file: with the sections under <c>.devbook/</c>, the
     /// review folder's <c>design/brief.md</c> is not the section's
     /// <c>.devbook/design/brief.md</c>, in either direction.</summary>
     [Theory]

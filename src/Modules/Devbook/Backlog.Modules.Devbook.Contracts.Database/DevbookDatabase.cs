@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
-/// The read side of the generated devbook database (local ADR 0004, local ADR 0015).
+/// The read side of the generated devbook database (local ADR 0089 §6, §7).
 /// It never writes: opened <see cref="SqliteOpenMode.ReadOnly"/>, since a create would
 /// turn "absent" into "present and empty". Open, ask, dispose, unpooled: the builder
 /// moves a file over this one, which Windows refuses while it is open. No database, no

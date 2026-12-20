@@ -6,7 +6,7 @@ allowed-tools: Bash(node:*), Bash(git status:*), Bash(git diff:*)
 Check the derived devbook layer for this repository.
 
 The database the app reads is **one generated SQLite file per repository path**
-(local ADR 0004 for what it is, local ADR 0015 for where and who writes it). The
+(local ADR 0089 §6 for what and where it is, §7 for who writes it). The
 app builds it itself, in the background, when a repository's devbook is first read
 and whenever an input changed, into its own storage — never into the repository:
 

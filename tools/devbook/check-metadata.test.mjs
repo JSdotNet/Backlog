@@ -187,7 +187,7 @@ test('a rating outside tech/ and ai/ blocks', async () => {
 });
 
 test('a root-level folder is not a devbook folder and is not gated', async () => {
-    // Local ADR 0016 retired the root layout and `.backlog` with it, and the
+    // This repository left the root layout (local ADR 0089 §2), and the
     // predecessor generator that validated `.domain/`, `.arc42/`, `.tech/` and
     // `.design/` is gone. A stray root-level folder is somebody's own: invalid
     // metadata in it blocks nothing.

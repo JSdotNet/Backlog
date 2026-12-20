@@ -1249,7 +1249,7 @@ public sealed partial class GitHubSettingsStore
     /// saves it, or says why it is refused and saves nothing; persisted as it is made.
     /// A shared write, refused while the registry is unreadable.
     /// </summary>
-    /// <remarks>Decision: local ADR 0077 §1</remarks>
+    /// <remarks>Decision: local ADR 0089 §4</remarks>
     /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
     /// <param name="path">The folder as the person typed it.</param>
     public Result AddReviewFolder(string alias, string? path)
@@ -1813,7 +1813,7 @@ public sealed partial class GitHubSettingsStore
                         // request label filter lives, so it travels with the row.
                         PullRequestLabels = identity.PullRequestLabels ?? [],
 
-                        // Shared, and for the same reason (local ADR 0077 §1): a
+                        // Shared, and for the same reason (local ADR 0089 §4): a
                         // review folder is a path inside the repository.
                         ReviewFolders = identity.ReviewFolders ?? [],
 
@@ -2400,7 +2400,7 @@ public sealed partial class GitHubSettingsStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? PullRequestLabels { get; set; }
 
-        /// <summary>The repository's review folders (local ADR 0077 §1). Omitted while
+        /// <summary>The repository's review folders (local ADR 0089 §4). Omitted while
         /// empty, for the reason <see cref="Account"/> is; a build from before review
         /// folders drops it on its next write, the narrowing local ADR 0029 §6 accepts
         /// for <see cref="Archived"/>.</summary>

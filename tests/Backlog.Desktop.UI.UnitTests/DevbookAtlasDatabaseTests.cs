@@ -13,7 +13,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// visible from the map itself: that a folder scope keeps the boundary nodes its
 /// outbound references reach, exactly as the scoped <c>graph.json</c> did, and that
 /// a repository with no database still says the index has not been generated rather
-/// than drawing an empty map. That message is the one rung of ADR 0004's ladder a
+/// than drawing an empty map. That message is the one rung of ADR 0089 §8's ladder a
 /// reader is meant to see, and slice 4's search-unavailable state is modelled on
 /// it.</para>
 /// </summary>

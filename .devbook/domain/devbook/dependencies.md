@@ -10,7 +10,7 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
 | [Sync](../sync/context.md), for remarks | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0087 §8 | Carrying a [Remark](domain.md#remark) to the person's other desktops. |
-| [Sync](../sync/context.md), for subject states | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0044 | Carrying a [Subject State](domain.md#subject-state) to the person's other desktops. |
+| [Sync](../sync/context.md), for subject states | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0089 §14 | Carrying a [Subject State](domain.md#subject-state) to the person's other desktops. |
 
 - **Sync, for remarks:** A remark travels on a task's terms: whole, and never
   moved backwards by a push.
@@ -24,7 +24,7 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Brain](../brain/context.md) | Customer/Supplier (Brain = customer), the devbook convention as Published Language | In-process reuse ([Devbook building block](context.md)) | The devbook convention (local ADR 0016); local ADR 0040 | Reading, indexing, rendering and searching a Brain note like a chapter. |
+| [Brain](../brain/context.md) | Customer/Supplier (Brain = customer), the devbook convention as Published Language | In-process reuse ([Devbook building block](context.md)) | The devbook convention (local ADR 0089 §2); local ADR 0040 | Reading, indexing, rendering and searching a Brain note like a chapter. |
 | [Work](../work/domain.plan.md#plan) | Customer/Supplier (Work = customer) | Read-side gather | `.devbook/domain/devbook/domain.md#shared-value-objects` | Chapters resolvable by reference or tag, with their `effort` and `roadmap`. |
 
 - **Brain:** The Brain also relies on its three fields (`para`, `repos`, `tasks`)

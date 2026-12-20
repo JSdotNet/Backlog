@@ -70,7 +70,7 @@ public sealed record C4LinkedRecord(
 
     /// <summary>
     /// Whether a decision's state means it is in force. A decision's state is the
-    /// host's (local ADR 0044) — <c>proposed</c>, <c>decided</c>, <c>declined</c> —
+    /// host's (local ADR 0089 §9) — <c>proposed</c>, <c>decided</c>, <c>declined</c> —
     /// and a merged record with none stored stands, so no state counts as accepted, as
     /// <c>decided</c> and a file's own <c>accepted</c> do. Anything else — proposed,
     /// declined, superseded — does not.
@@ -92,7 +92,7 @@ public sealed record C4ElementLink(string ElementId, C4LinkKind Kind, C4LinkedRe
 
 /// <summary>
 /// The chapters' <c>c4</c>, <c>c4-touches</c> and <c>code</c> fields, resolved against
-/// the workspace (local ADR 0046 §2). Read from the chapter text, not the devbook
+/// the workspace (local ADR 0090 §2). Read from the chapter text, not the devbook
 /// database, which keeps neither <c>severity</c> nor <c>code</c> and is absent on a
 /// branch snapshot. Handed text, never a folder: <see cref="C4DevbookStore"/> reads.
 /// </summary>

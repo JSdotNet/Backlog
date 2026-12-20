@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// An arc42 chapter drawing the C4 views it documents, under the sections
 /// <c>_c4/references.json</c> names, and flagging where its own C4 fence and the model
-/// part ways (local ADR 0046).
+/// part ways (local ADR 0090 §2).
 /// <para>
 /// The view is drawn with its Model / Chapter fence toggle
 /// and the way into the zoom navigation. A harness of its own rather than a share of

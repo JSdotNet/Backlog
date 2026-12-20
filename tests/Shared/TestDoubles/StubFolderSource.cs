@@ -52,7 +52,7 @@ internal sealed class StubFolderSource : IDevbookFolderSource
 
     public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => _folders;
 
-    /// <summary>The review folders the registry lists (local ADR 0077); none unless a
+    /// <summary>The review folders the registry lists (local ADR 0089 §4); none unless a
     /// test names them. Only the list is answered: nothing here resolves one.</summary>
     public IReadOnlyList<string> ReviewFolderPaths { get; set; } = [];
 

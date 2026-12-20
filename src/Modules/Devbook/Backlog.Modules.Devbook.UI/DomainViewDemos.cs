@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Abstractions;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The click demos a Domain view page owns (local ADR 0047), each a Demo reading in the
+/// The click demos a Domain view page owns (local ADR 0090 §4), each a Demo reading in the
 /// page's Reading group, as DevbookDemos answers it. A folder row owns context.md's demo,
 /// a Behaviour row the demos of the files it replaces, each once; the context map owns none.
 /// </summary>

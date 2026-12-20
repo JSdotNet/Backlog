@@ -12,7 +12,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>
 /// Builds a repository's devbook database — the app's own writer (local
-/// ADR 0015) — with the rows <c>tools/devbook/build-database.mjs</c> writes for the
+/// ADR 0089 §7) — with the rows <c>tools/devbook/build-database.mjs</c> writes for the
 /// same corpus, held to it by <c>DevbookBuilderParityTests</c>. No chapter is
 /// embedded: search is full-text alone (local ADR 0083).
 /// <para>It does not validate: <c>problem</c> holds only what the build could not use. It is
@@ -276,7 +276,7 @@ public static class DevbookDatabaseBuilder
                     // block's `rating`, else a legacy `status` as written. And
                     // no chapter carries an open note: the `annotation` fence is
                     // retired and a review note is a thread in the app's own
-                    // store (local ADR 0044), as tools/devbook/build-database.mjs
+                    // store (local ADR 0089 §13), as tools/devbook/build-database.mjs
                     // writes it.
                     Bind(insert,
                         ("$path", relativePath), ("$folder", folderKind), ("$slug", chapter.Slug), ("$level", chapter.Level),

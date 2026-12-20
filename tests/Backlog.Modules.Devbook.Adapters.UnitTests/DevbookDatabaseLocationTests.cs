@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
-/// Where a repository's database is (local ADR 0015): under the app's devbook
+/// Where a repository's database is (local ADR 0089 §6): under the app's devbook
 /// cache folder, keyed by the repository's path, never inside the repository.
 /// </summary>
 public class DevbookDatabaseLocationTests

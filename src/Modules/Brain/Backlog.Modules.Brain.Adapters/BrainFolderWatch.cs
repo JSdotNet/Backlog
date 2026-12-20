@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Keeps the Brain's folder watch and its open panels in step with the Brain setting (local ADR 0026 §4, local ADR 0015): once <see cref="Start"/>ed
+/// <summary>Keeps the Brain's folder watch and its open panels in step with the Brain setting (local ADR 0026 §4, local ADR 0089 §8): once <see cref="Start"/>ed
 /// it watches the folder the setting names (<see cref="BrainDatabaseRefresherExtensions.WatchBrain"/>), moves the watch when the setting moves, and tells open
 /// panels through <see cref="IDevbookFolderSource.NotifyContentChanged"/> then and after every rebuild. A folder set but not there is looked for again every
 /// <see cref="DefaultMissingFolderRetry"/> until it appears.</summary>

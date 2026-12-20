@@ -261,8 +261,8 @@ public sealed class AppFeatureSettingsStoreTests
 
     /// <summary>
     /// The C4 switches are retired: the architecture surface is always on, the only
-    /// reading of the C4 model (local ADR 0046). So is <c>"archify-diagrams"</c>, with
-    /// Archify itself (local ADR 0057). A file written while any of them was on still
+    /// reading of the C4 model (local ADR 0090 §1). So is <c>"archify-diagrams"</c>, with
+    /// Archify itself (local ADR 0091 §1). A file written while any of them was on still
     /// loads, the choices beside them keep, and the next save carries no retired key.
     /// </summary>
     [Fact]

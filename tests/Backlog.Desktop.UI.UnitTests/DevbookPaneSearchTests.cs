@@ -15,7 +15,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The search surface in the Devbook pane, and the one state local ADR 0004's
+/// The search surface in the Devbook pane, and the one state local ADR 0089 §8's
 /// degradation ladder shows a user.
 ///
 /// <para>Every other knowledge consumer degrades quietly: no index means it reads

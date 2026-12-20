@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// Runs the one-time devbook import (local ADR 0044 §8): for each registered repository
+/// Runs the one-time devbook import (local ADR 0089 §15): for each registered repository
 /// this device has not imported yet, plans the default branch's snapshot
 /// (<see cref="DevbookMarkdownImport"/>) and writes it through the stores' import write.
 /// A repository is marked in the <see cref="IDevbookImportLedger"/> only when its import

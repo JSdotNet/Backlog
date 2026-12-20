@@ -691,7 +691,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// </summary>
     private string Canonical(string alias, string? chapterPath)
     {
-        // The review folders too (local ADR 0077 §3): a remark on review folder
+        // The review folders too (local ADR 0089 §5): a remark on review folder
         // design's brief.md is not one on the section's .design/brief.md.
         var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias), _folders?.ReviewFolders(alias));
 

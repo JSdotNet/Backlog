@@ -39,7 +39,7 @@ public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolde
         var sections = Folders(repositoryAlias);
 
         // The repository's review folders after its sections, one tab each, named
-        // by the path the registry lists (local ADR 0077 §2). They are no areas —
+        // by the path the registry lists (local ADR 0089 §4). They are no areas —
         // no outline, no conventions — but a tab is what the pane draws them as,
         // and they are listed independently of the sections, so a repository that
         // reads no section still has them.

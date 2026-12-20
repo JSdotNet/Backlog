@@ -454,7 +454,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         return store;
     }
 
-    // --- A review folder (local ADR 0077 §2) ------------------------------------
+    // --- A review folder (local ADR 0089 §4) ------------------------------------
 
     /// <summary>The list the menu draws a tab per folder from is the registry's, read
     /// through the port, so Devbook never reaches for the repository itself.</summary>

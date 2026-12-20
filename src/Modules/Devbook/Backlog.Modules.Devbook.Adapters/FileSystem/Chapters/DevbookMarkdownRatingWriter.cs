@@ -11,7 +11,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 /// <c>status</c>-only line to <c>rating</c>; adds a <c>rating</c> line or fence otherwise.
 /// Another folder or a decision rung is refused before the file is opened.</para>
 /// </summary>
-/// <remarks>Decision: local ADR 0044 §4. Rule: .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read</remarks>
+/// <remarks>Decision: local ADR 0089 §11. Rule: .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read</remarks>
 internal static class DevbookMarkdownRatingWriter
 {
     /// <summary>Set the heading's rating, inserting the field — or the whole

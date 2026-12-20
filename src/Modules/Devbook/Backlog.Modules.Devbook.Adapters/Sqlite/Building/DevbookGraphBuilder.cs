@@ -14,7 +14,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 /// per reference outside the devbook folders; <c>contains</c> edges down the headings,
 /// and one per <c>depends-on</c>, <c>feature-flag</c>, <c>setting</c>, <c>related</c>
 /// and labelled <c>feeds</c> entry. Only what the database stores is ported; lint and
-/// unresolved references are the checker's (local ADR 0015).
+/// unresolved references are the checker's (local ADR 0089 §7).
 /// </summary>
 internal static partial class DevbookGraphBuilder
 {
@@ -264,7 +264,7 @@ internal static partial class DevbookGraphBuilder
         // `feature-flag` and `roadmap` only when non-empty (the generator's
         // asList), `aliases` and `alternatives` whenever stated, then `tests`
         // only when non-empty — the test identifiers a requirement or invariant
-        // is proved by, which the Domain view reads (local ADR 0047). These are
+        // is proved by, which the Domain view reads (local ADR 0090 §4). These are
         // the authored entries; the `e2e:playwright` entries a `Proved by:`
         // pointer derives are appended by AppendTests once the corpus is read.
         if (node.References.TryGetValue("feature-flag", out var flags)) node.Attributes.Add(("feature-flag", flags));

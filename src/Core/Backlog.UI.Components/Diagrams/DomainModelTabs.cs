@@ -12,7 +12,7 @@ namespace Backlog.UI.Components.Diagrams;
 public sealed record DomainModelOpening(string Tab, string? Event);
 
 /// <summary>
-/// The Model page's tab for the anchor of the link that opened it (local ADR 0047):
+/// The Model page's tab for the anchor of the link that opened it (local ADR 0090 §4):
 /// an event's slug — <c>taskprojected</c> — opens Events on that event's contract,
 /// <c>events</c> opens Events, <c>fields</c> opens Fields where the model file has
 /// a <c>## Fields</c> chapter, and anything else, or none, opens Diagram. No

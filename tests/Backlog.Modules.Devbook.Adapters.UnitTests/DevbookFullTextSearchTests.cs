@@ -16,7 +16,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 /// Devbook nothing could link to, follow, or cite.</para>
 ///
 /// <para><b>No index is a sentence, not an empty list.</b> This is the last rung
-/// of local ADR 0004's ladder and the only one a user ever sees. Every other
+/// of local ADR 0089 §8's ladder and the only one a user ever sees. Every other
 /// consumer degrades to Markdown because it is showing a handful of files;
 /// search cannot, so it says so — and names the command that fixes it, because
 /// "unavailable" without a next step is a dead end.</para>

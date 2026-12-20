@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-29
-related: [".devbook/domain/brain/context.md", ".devbook/domain/devbook/context.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
+related: [".devbook/domain/brain/context.md", ".devbook/domain/devbook/context.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 ```
 
 The Brain is a bounded context of its own, beside Devbook. It may link into a
@@ -96,7 +96,7 @@ repo links and their backlinks, task links, the Brain's MCP scope, and the
 
 Devbook is upstream and the Brain is its customer. Devbook supplies the Markdown
 and `meta` reader, the database builder and refresher, the chapter viewer,
-search and remarks. The Brain conforms to the devbook convention (ADR 0016) as a
+search and remarks. The Brain conforms to the devbook convention (ADR 0089 §2) as a
 published language. The same reader also serves the Brain the devbook database
 of every registered repository, read-only, for the Lobes atlas: a read, one way,
 that writes nothing into a repository.

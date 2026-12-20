@@ -80,8 +80,8 @@ The Brain is downstream of Devbook, whose reading machinery it uses, and of the 
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Devbook](../devbook/context.md) | Customer/Supplier (Devbook = supplier), conforming to the devbook convention as Published Language | In-process use of the supplier's reading machinery | The devbook convention (local ADR 0016); local ADR 0040 §2 | Reading, indexing and rendering a note. |
-| [Devbook](../devbook/context.md) | Customer/Supplier (Devbook = supplier), read-only | In-process read of each registered repository's devbook database | The devbook database and its reader (local ADR 0015); local ADR 0040 §2 | The Lobes atlas's repository devbooks. |
+| [Devbook](../devbook/context.md) | Customer/Supplier (Devbook = supplier), conforming to the devbook convention as Published Language | In-process use of the supplier's reading machinery | The devbook convention (local ADR 0089 §2); local ADR 0040 §2 | Reading, indexing and rendering a note. |
+| [Devbook](../devbook/context.md) | Customer/Supplier (Devbook = supplier), read-only | In-process read of each registered repository's devbook database | The devbook database and its reader (local ADR 0089 §6); local ADR 0040 §2 | The Lobes atlas's repository devbooks. |
 | [Devbook](../devbook/context.md) | One-way reference | A [repo link](domain.md#repo-link) resolved against the configured repositories | `.devbook/domain/brain/domain.md#repo-link`; local ADR 0027 §6 | The repository chapter a note is about. |
 | [Work](../work/domain.task.md#task) | Partnership | Id-based cross-link, both ways | `.devbook/domain/brain/domain.md#cross-linking`; local ADR 0052 | The tasks and plans a note names. |
 | [Repositories](../repositories/context.md) | Customer/Supplier (Repositories = supplier) | Registry lookup by alias | The configured repository aliases | Resolving a repo link's alias. |

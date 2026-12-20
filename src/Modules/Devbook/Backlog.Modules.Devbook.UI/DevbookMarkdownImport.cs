@@ -15,7 +15,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// What a repository's default branch still writes into its Markdown that Backlog keeps
 /// in its own stores, read once into a plan: each subject's workflow state from its
-/// <c>meta</c> block, and each open <c>annotation</c> fence as a remark (local ADR 0044 §8).
+/// <c>meta</c> block, and each open <c>annotation</c> fence as a remark (local ADR 0089 §15).
 /// Pure, over files from <see cref="DevbookImportFiles"/>. What it cannot know is flagged
 /// per row (<see cref="DevbookImportedSubject.NeedsPullRequest"/>, the <c>NeedsCommitTime</c>
 /// flags); what it will not import is in <see cref="DevbookImportPlan.Skipped"/>. Blocks are

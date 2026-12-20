@@ -76,7 +76,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
         Assert.True(DevbookLayout.UsesDevbookLayout(_temp.Path));
     }
 
-    /// <summary>Local ADR 0015: in either layout the database is the app's, keyed
+    /// <summary>Local ADR 0089 §6: in either layout the database is the app's, keyed
     /// by the repository path, and a file left inside the repository by the old
     /// writer is not it.</summary>
     [Fact]
@@ -116,7 +116,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
     {
         var folder = Arrange(withDatabase: false);
 
-        // ADR 0004's last rung: nothing indexed, so the panels scan the folder.
+        // ADR 0089 §8's last rung: nothing indexed, so the panels scan the folder.
         Assert.Null(DevbookIndexDocument.TryRead(folder));
         Assert.True(File.Exists(Path.Combine(folder, "inbox", "domain.md")));
     }

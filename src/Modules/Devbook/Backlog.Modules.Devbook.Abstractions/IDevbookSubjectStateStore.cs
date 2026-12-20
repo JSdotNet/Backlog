@@ -8,7 +8,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// clock; <see cref="Apply"/> writes a replicated document as it arrived. Refusing an
 /// archived repository is the caller's (local ADR 0029 §4).
 /// </summary>
-/// <remarks>Term: .devbook/domain/devbook/domain.md#subject-state (local ADR 0044)</remarks>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#subject-state (local ADR 0089 §9)</remarks>
 public interface IDevbookSubjectStateStore
 {
     /// <summary>Raised after any write, on whichever thread wrote. Never raised

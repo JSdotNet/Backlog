@@ -319,7 +319,7 @@ rating: adopted
 type: tool
 version: "1.40.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#json", ".devbook/tech/ai-development.md#devbook-plugin"]
-related: [".devbook/tech/tooling.md#github-actions", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
+related: [".devbook/tech/tooling.md#github-actions", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 ```
 
 The devbook plugin's checker for the `meta` blocks and the references between
@@ -344,7 +344,7 @@ chapters.
   reference.
 - **Caveat** — it checks the `.devbook/` layout only. The product still reads a
   root-level `.domain/` or `.arc42/` as the legacy fallback, but no check
-  covers one (local ADR 0016).
+  covers one (local ADR 0089 §2).
 
 | Workflow | Runs | Owned by | Fails a pull request on |
 |---|---|---|---|
@@ -389,7 +389,7 @@ The devbook plugin's deterministic package scanners, materialized at
 rating: adopted
 type: tool
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#sqlite"]
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/domain/devbook/context.md"]
+related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/domain/devbook/context.md"]
 ```
 
 The two writers of the generated devbook database: the desktop app's C# builder
@@ -403,8 +403,7 @@ app builds it are [Devbook Database](../domain/devbook/context.md).
   a Brain (local ADR 0026) by `tools/devbook/brain.mjs`. Neither writes into a
   repository.
 - **Why** — the derived layer is a generated local database built in
-  app storage (local ADRs [0004](../arc42/adr/0004-knowledge-index-is-a-generated-local-database.md)
-  and [0015](../arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md)).
+  app storage ([local ADR 0089 §6](../arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#6-one-database-per-repository-path-in-the-apps-storage)).
 - **Package facts** — `node:sqlite` provides SQLite and FTS5, so the Node writer
   adds no dependency. It imports the devbook-meta generator rather than forking
   it. The schema is one text, `tools/devbook/devbook-schema.sql`, which the Node
@@ -419,7 +418,7 @@ rating: retired
 type: tool
 version: "2.16.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#mermaid"]
-related: [".devbook/tech/tooling.md#ajv", ".devbook/tech/tooling.md#simple-icons", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md"]
+related: [".devbook/tech/tooling.md#ajv", ".devbook/tech/tooling.md#simple-icons", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
 date: 2026-11-19
 ```
 
@@ -429,7 +428,7 @@ A JSON-IR diagram renderer, once vendored under `tools/archify/`.
   specification and rendered a self-contained HTML artifact from it, which the
   desktop app showed in place of the mermaid behind the `archify-diagrams` flag.
 - **Why `retired`** — Mermaid draws every chapter diagram
-  ([local ADR 0057](../arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md)).
+  ([local ADR 0091 §2](../arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md)).
 
 ## c4hero
 
@@ -479,7 +478,7 @@ JSON Schema validation.
   rendered, through the validators `tools/archify/scripts/generate-validators.mjs`
   generated.
 - **Why `retired`** — Archify was its only user, and it leaves with it (local
-  ADR 0057).
+  ADR 0091 §2).
 
 ## simple-icons
 
@@ -496,4 +495,4 @@ The brand-mark icon set.
 - **Used for** — nothing now. It supplied the technology marks Archify drew into
   an artifact, generated into the renderer by `generate-brand-marks.mjs`.
 - **Why `retired`** — Archify was its only user, and it leaves with it (local
-  ADR 0057).
+  ADR 0091 §2).

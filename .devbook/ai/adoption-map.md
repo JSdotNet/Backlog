@@ -181,8 +181,9 @@ hand-off its `feeds` records.
 ## What the adoption left out
 
 The parts of the stack left out on purpose have no chapter, because nobody works that way
-here; [local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status)
-names each and why. The `security-review` schedule stays a
+here: `devbook-derived`, because nothing derived is committed
+([local ADR 0089 §1](../arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#1-the-markdown-is-canonical-and-the-index-is-derived)), and
+`devbook-collaboration`. The `security-review` schedule stays a
 [candidate](05-unattended-runs.md#scheduled-security-review).
 
 ## AI development vocabulary

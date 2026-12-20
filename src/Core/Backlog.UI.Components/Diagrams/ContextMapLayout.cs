@@ -7,7 +7,7 @@ public sealed record ContextMapCard(ContextMapContext Context, double X, double 
 /// other, in the map's own units.</summary>
 public sealed record ContextMapStroke(ContextMapLine Line, double X1, double Y1, double X2, double Y2, bool Core);
 
-/// <summary>Where the Context map's Map tab draws each card and line (local ADR 0047):
+/// <summary>Where the Context map's Map tab draws each card and line (local ADR 0090 §4):
 /// every context on one ellipse, in the order that crosses the fewest lines, since on
 /// a convex ring the order alone decides the crossings. A card a line would run beneath
 /// steps away from it, or the ring grows until the line clears.</summary>

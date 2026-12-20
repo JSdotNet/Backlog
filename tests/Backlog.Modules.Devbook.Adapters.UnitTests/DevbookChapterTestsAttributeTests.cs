@@ -7,7 +7,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 /// <c>tests</c>, one per identifier and in the order written, read back through
 /// <see cref="DevbookDatabase.Attributes(string)"/>. The Domain view tells a
 /// proved requirement from one no test is linked to by these rows (local
-/// ADR 0047); <see cref="DevbookBuilderParityTests"/> holds the Node writer to
+/// ADR 0090 §4); <see cref="DevbookBuilderParityTests"/> holds the Node writer to
 /// the same rows.
 /// </summary>
 [Collection(SqlitePoolClearingCollection.Name)]

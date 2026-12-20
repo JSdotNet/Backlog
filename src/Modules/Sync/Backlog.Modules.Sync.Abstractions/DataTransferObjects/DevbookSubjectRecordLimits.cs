@@ -6,7 +6,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// The kind names and state rows copy <c>devbook.decision@1</c>, because this project may not
 /// reference the Devbook module; the desktop's suite holds the two copies against each other.
 /// </summary>
-/// <remarks>Decision: local ADR 0044 §7</remarks>
+/// <remarks>Decision: local ADR 0089 §14</remarks>
 public static class DevbookSubjectRecordLimits
 {
     /// <summary>The longest repository alias, as for a remark.</summary>

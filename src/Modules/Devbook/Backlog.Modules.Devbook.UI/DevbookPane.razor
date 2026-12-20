@@ -1043,7 +1043,7 @@
 
     /// <summary>
     /// Whether the Architecture section draws its own left navigation: it is the
-    /// architecture surface (local ADR 0046), whose design has one left navigation on every screen — the C4 views, the
+    /// architecture surface (local ADR 0090 §1), whose design has one left navigation on every screen — the C4 views, the
     /// chapters that document the open view, the records — so this pane's chapter
     /// menu stands down for that section rather than stand beside a second one. The
     /// surface lists every chapter itself, with the badges the menu never had.
@@ -1911,7 +1911,7 @@
     /// <summary>The Brain is always a folder on this machine, so it always offers
     /// the editor; a repository does unless its devbook is a branch snapshot, and
     /// one that is not found reads as yes.</summary>
-    /// <remarks>Decision: local ADR 0008</remarks>
+    /// <remarks>Decision: local ADR 0089 §3</remarks>
     private bool CanOpenActiveFolder => BrainMode
         ? PersonalSource is not null
         : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
@@ -2749,7 +2749,7 @@
             "design" => @<DesignDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("design", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "ai" => @<AiDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("ai", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter" />,
-            @* The Domain area read by unit (local ADR 0047). *@
+            @* The Domain area read by unit (local ADR 0090 §4). *@
             "domain" => @<DomainView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("domain", SelectedChapterPath)" OnNavigateToChapter="SelectChapter"
                                      TaskReferencesFor="@TaskReferencesFor"
                                      TaskTitleFor="@TaskTitleFor"
@@ -2760,7 +2760,7 @@
                level, each opening its chapter with the Proof fold open. *@
             DevbookQualityView.Key => @<DevbookQualityView RepositoryAlias="@ActiveRepositoryAlias" OnOpenClaim="OpenClaim" />,
             "instructions" => @<InstructionsDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,
-            @* A review folder (local ADR 0077 §2): a plain folder read for review,
+            @* A review folder (local ADR 0089 §4): a plain folder read for review,
                never edited, in a panel of its own rather than any area's. *@
             _ when DevbookTabKeys.TryReviewFolder(section, out var reviewFolder) =>
                 @<ReviewFolderDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" Folder="@reviewFolder" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,

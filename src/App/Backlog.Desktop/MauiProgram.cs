@@ -539,7 +539,7 @@ public static partial class MauiProgram
         // And the devbook database refresher, which is nothing until something
         // reads a devbook: resolving it configures where every reader looks for a
         // repository's database, so it has to exist before the first pane opens.
-        // It schedules nothing at startup (local ADR 0015).
+        // It schedules nothing at startup (local ADR 0089 §8).
         _ = app.Services.GetRequiredService<DevbookDatabaseRefresher>();
 
         // And the Brain's folder watch, after the refresher it hands the folder

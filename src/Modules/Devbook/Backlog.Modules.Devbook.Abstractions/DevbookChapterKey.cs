@@ -99,7 +99,7 @@ public static class DevbookChapterKey
     /// folder gives the section's key; else a review folder gives the path itself, spelled
     /// as the registry lists it; else <see cref="Canonical(string?, IReadOnlyList{DevbookFolderSetting}?)"/>.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-one-file-keeps-one-key-the-sections-first (local ADR 0077 §3)</remarks>
+    /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-one-file-keeps-one-key-the-sections-first (local ADR 0089 §5)</remarks>
     public static string Canonical(string? chapterPath, IReadOnlyList<DevbookFolderSetting>? folders, IReadOnlyCollection<string>? reviewFolders)
     {
         if (reviewFolders is not { Count: > 0 }) return Canonical(chapterPath, folders);

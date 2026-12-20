@@ -555,7 +555,7 @@ Rules:
 ## Domain View Element Tones
 
 ```meta
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/design/accessibility.md#contrast"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/design/accessibility.md#contrast"]
 ```
 
 The [Domain view by unit](../domain/devbook/features.md#domain-view-by-unit)

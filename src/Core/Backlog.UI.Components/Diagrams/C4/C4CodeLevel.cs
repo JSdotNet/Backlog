@@ -3,7 +3,7 @@ namespace Backlog.UI.Components.Diagrams.C4;
 /// <summary>
 /// What the Code level of the C4 zoom navigation draws for one component: the types its code
 /// folders declare, the uses between them, and the decision and debt records linked to
-/// the component, already put into words by the host (local ADR 0046 §3).
+/// the component, already put into words by the host (local ADR 0090 §3).
 /// </summary>
 /// <param name="Component">The component's name, as the model spells it.</param>
 /// <param name="Folders">The repository-relative code folders the types were read from.</param>

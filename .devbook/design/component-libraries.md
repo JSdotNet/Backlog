@@ -215,7 +215,7 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 ## Diagram and Graph Strategy
 
 ```meta
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md", ".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md"]
+related: [".devbook/tech/technology-graph.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md"]
 ```
 
 Backlog should solve diagrams in layers instead of relying on one component suite:
@@ -232,7 +232,7 @@ Backlog should solve diagrams in layers instead of relying on one component suit
 | Full general-purpose diagram editor | **diagrams.net / draw.io** (optional future) | Consider only when a broad GUI editor outweighs Markdown-first diagrams. |
 
 - **Mermaid:** it is the only renderer for a fence. Archify, which offered a
-  second rendering, is retired (local ADR 0057); see `#archify-artifacts` below.
+  second rendering, is retired (local ADR 0091 §1); see `#archify-artifacts` below.
 - **c4hero and the first-party renderer:** the app draws wherever a chapter
   embeds a view as `![…](c4:<view key>)`. Mermaid cannot be themed into the
   shape a C4 view wants: it sizes its own boxes, draws no glyph and writes every
@@ -292,7 +292,7 @@ A reviewer should be able to unplug the mouse and lose nothing but the picture.
 ### C4 workspaces
 
 ```meta
-related: [".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md"]
+related: [".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md"]
 ```
 
 A C4 view is not a chapter diagram: it is one view of a model authored beside the
@@ -328,7 +328,7 @@ affordances, described in
   so it stays out of the chapter list even though the section that embeds it draws
   it inline. With no workspace the surface shows its chapters alone, with no
   picture. The surface replaced the earlier **C4** tab and is always on (local ADR
-  0046).
+  0090 §1).
 - **Every gesture has a control beside it:** drilling in by clicking a box is
   invisible to a keyboard. `accessibility.md#target-sizes-and-text` is the rule;
   a shape in an SVG is not a focusable target, so the pointer cannot be the only
@@ -353,10 +353,10 @@ arrangement, the DSL subset, and what the drawing cannot say.
 ### Archify artifacts
 
 ```meta
-related: [".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md", ".devbook/design/design-principles.md", ".devbook/design/accessibility.md"]
+related: [".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/design/design-principles.md", ".devbook/design/accessibility.md"]
 ```
 
-Retired. Local ADR 0057 retires Archify, so a chapter diagram carries no artifact,
+Retired. Local ADR 0091 §2 retires Archify, so a chapter diagram carries no artifact,
 no renderer switch and no out-of-date notice: Mermaid draws it.
 
 ### Click demos

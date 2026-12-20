@@ -39,7 +39,7 @@ internal sealed class FakeDevbookFolderSource(string rootPath, params DevbookFol
     public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) =>
         repositoryAlias is null ? [] : folders;
 
-    /// <summary>The repository's review folders (local ADR 0077), each read from
+    /// <summary>The repository's review folders (local ADR 0089 §4), each read from
     /// <c>rootPath</c> by its key as the real source reads it from the clone.</summary>
     public IReadOnlyList<string> ReviewFolderPaths { get; init; } = [];
 

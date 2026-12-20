@@ -40,7 +40,7 @@ comes from a plugin, out of three marketplaces:
 - **Adopted by** — every session on every machine that works on the repository.
 - **Evidence** — the two settings files and the stamps under `components` in
   `.devbook/config.json`.
-- **Limits** — `devbook-derived` is not used, because local ADR 0004 keeps the derived layer a
+- **Limits** — `devbook-derived` is not used, because local ADR 0089 §1 keeps the derived layer a
   build output and commits nothing under `_meta/`. Neither the `knowledge-base` nor the
   `claude-desktop` plugin appears in the repository or in any instruction file.
   `.tools/ai-tools.json` still records the retired `JSdotNet/Copilot` marketplace and its
@@ -185,7 +185,7 @@ type: plugin
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#devbook-plugin", ".devbook/tech/ai-development.md#devbook-procedures"]
-related: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec", ".devbook/ai/03-test.md#devbook-checks-around-a-flow", ".devbook/ai/03-test.md#repository-procedures", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
+related: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec", ".devbook/ai/03-test.md#devbook-checks-around-a-flow", ".devbook/ai/03-test.md#repository-procedures", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md"]
 date: 2026-12-01
 ```
 
@@ -204,6 +204,5 @@ repository procedures.
 - **Adopted by** — every devbook change and every flow that checks one.
 - **Evidence** — the stamp and its migration ledger; the `devbook-meta.yml` and
   `devbook-metadata.yml` workflows on every pull request.
-- **Limits** — the plugin also ships `prototype`, which this repository has not adopted;
-  how the procedures came into it is in
-  [local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status).
+- **Limits** — the plugin also ships `prototype`, which this repository has not adopted.
+  `components.devbook.procedures` names the four it has.

@@ -17,7 +17,7 @@ internal static class DevbookBuildFiles
     /// <summary>Generated output and vendored trees: they hold no authored
     /// Markdown, and the chapter walk skips them. <c>_archify</c> stays although
     /// this repository has none left: other repositories may still carry the
-    /// folder (local ADR 0057 §4).</summary>
+    /// folder (local ADR 0091 §3).</summary>
     private static readonly HashSet<string> SkippedDirectories = new(StringComparer.Ordinal) { "_meta", DevbookLayout.RenderedArtifactsDirectory, "node_modules", ".git" };
 
     /// <summary>

@@ -65,7 +65,7 @@ The structured-metadata format embedded in Markdown documents.
 rating: adopted
 type: format
 depends-on: [".devbook/tech/shared.md#markdown"]
-related: [".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md"]
+related: [".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
 ```
 
 Diagram-as-text notation embedded directly in Markdown.
@@ -74,7 +74,7 @@ Diagram-as-text notation embedded directly in Markdown.
   `.devbook/arc42`, and domain model/flow diagrams in `.devbook/domain`.
 - **Why** — diagrams stay reviewable in the same diff as their prose, and GitHub
   and the app's Devbook viewer render them natively. The Devbook pane draws every
-  chapter diagram with Mermaid and offers no second renderer (local ADR 0057).
+  chapter diagram with Mermaid and offers no second renderer (local ADR 0091 §1).
 
 ## .NET Runtime
 

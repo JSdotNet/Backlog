@@ -7,7 +7,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>
 /// <c>DevbookIndexDocument</c> against the generated database, which is where
-/// local ADR 0004 moved the reading outline.
+/// local ADR 0089 §1 moved the reading outline.
 ///
 /// <para>What these hold is the property the rest of Devbook depends on: the
 /// shape a caller gets back is the same whichever rung answered. The panels ask
@@ -260,7 +260,7 @@ public sealed class DevbookIndexDatabaseTests : IDisposable
     /// <summary>
     /// The writer's DDL, read out of <c>tools/devbook/devbook-schema.sql</c>.
     /// Copying it into C# would make this fixture agree with a schema nobody
-    /// writes, which is precisely the drift ADR 0004 asks to be pinned.
+    /// writes, which is precisely the drift ADR 0089 §7 asks to be pinned.
     /// </summary>
     private static string WriterSchema() => DevbookDatabaseSchema.Ddl;
 

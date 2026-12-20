@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/devbook/context.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/devbook/context.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 c4: [backlog.cloud, backlog.cloudDb, backlog.attachments]
 c4-touches: [backlog.taskStore, backlog.mobile, backlog.ide, backlog.desktop, backlog.desktop.sessions, backlog.desktop.inbox, backlog.desktop.devbook, github]
 ```
@@ -71,7 +71,7 @@ so whatever carries the state has to be reachable that way.
 | Session records | One writer each, a field whitelist (§6) |
 | Remarks on devbook chapters | The task terms, in a container of their own (§8) |
 | Notifications and their replies | ADR 0039 |
-| Devbook subject state, knowledge events, factory configurations | ADRs 0044, 0050 and 0081 |
+| Devbook subject state, knowledge events, factory configurations | ADRs 0089 §14, 0050 and 0081 |
 | The files of a capture, a note and a notification | Beside the replica, in a blob store (§9) |
 
 Four things stay on the device, on purpose:
@@ -81,7 +81,7 @@ Four things stay on the device, on purpose:
 - **Workspace settings.** They describe one machine's disk. The repository registry and the
   GitHub account identities hold no path and no secret, so they travel (ADR 0088 §6 and §7).
 - **Feature flags.** A flag records how one machine is being tried out.
-- **The derived devbook layer.** It is regenerated on each machine, never shipped (ADR 0004).
+- **The derived devbook layer.** It is regenerated on each machine, never shipped (ADR 0089 §1).
 
 ### 2. The store is Cosmos DB, with one container per kind of record
 
@@ -96,7 +96,7 @@ partitioned on `/ownerId`. A container that has to find out the owner is partiti
 | `tasks` | `/ownerId` | Tasks and the documents of ADR 0088 |
 | `sessions` | `/ownerId` | Session records (§6) |
 | `annotations` | `/ownerId` | Remarks (§8) |
-| `devbookSubjects`, `knowledgeEvents`, `factoryConfigurations` | `/ownerId` | ADRs 0044, 0050 and 0081 |
+| `devbookSubjects`, `knowledgeEvents`, `factoryConfigurations` | `/ownerId` | ADRs 0089 §14, 0050 and 0081 |
 | `notifications`, `notificationReplies` | `/ownerId` | ADR 0039 |
 | `devices`, `pairingCodes` | `/id` | The device registry (§11) |
 | `assertionReplays`, `connectorCredentials` | `/id` | ADR 0058 §2 and §8 |
@@ -288,7 +288,7 @@ repository-relative path, never by a folder on disk. The branch is null for the 
   the name.
 - **`IDevbookAnnotationStore` is the port.** `Add`, `Edit`, `SetResolved` and `Delete` stamp the
   remark. `Apply` writes a replicated copy at its own stamp. `ImportIfAbsent` writes only under
-  an id the store never held, tombstones included. ADR 0044 §8 uses it once per repository to
+  an id the store never held, tombstones included. ADR 0089 §15 uses it once per repository to
   turn each open fence into a remark. Backlog never writes a fence.
 - **A live remark with no text is a draft.** It is kept so closing the pane loses nothing, and
   never pushed.
@@ -478,7 +478,7 @@ the Storage screen says so. The check covers the whole root, not one file in it.
 | Per-field merge | The domain has no rule for reconciling two statuses. |
 | A rank kept on the device | Leaving one field out of a whole-document push is per-field merge by another name. |
 | Accepting the rank cascade | It reverts real edits on another machine, with nothing shown. |
-| A remark in the generated devbook database | The generator recreates it, and the app never writes it (ADR 0004). |
+| A remark in the generated devbook database | The generator recreates it, and the app never writes it (ADR 0089 §1). |
 | A remark in `backlog.db`, or on the task feed | A task-shaped document has no honest place for an alias, a path and a block index. |
 | A remark as an `annotation` fence | It writes into a governed folder, and cannot exist on a branch snapshot. |
 | Image bytes inside the capture document | It covers only small pictures, and bills every byte on write, on the feed and on each pull. |

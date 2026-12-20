@@ -434,7 +434,7 @@ devbook for its
   run `node .devbook/_tools/devbook-meta/build.mjs --check`.
 - The Technology view needs no editing of its own. The app reads the technologies
   and edges from the layer files, so it draws the same graph with or without the
-  devbook database (local ADR 0004).
+  devbook database (local ADR 0089 §1).
 
 Full authoring rules: `.agents/rules/devbook-tech.md`.
 

@@ -286,7 +286,7 @@ public static partial class DomainChapterContracts
     };
 
     /// <summary>The first sentence of the invocation prose, plain and as the
-    /// chapter writes it (ADR 0047 §5): a list's items read as one paragraph, the
+    /// chapter writes it (ADR 0090 §4): a list's items read as one paragraph, the
     /// full stop dropped.</summary>
     internal static string? Caption(string? invocation)
     {

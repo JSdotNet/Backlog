@@ -17,7 +17,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// The C4 model beside the architecture chapters: the file side of the pure reader,
 /// finding the clone and its <c>workspace.dsl</c>. Nothing is written to the repository.
-/// Links to the model are read from the chapters (local ADR 0046 §2); a folder with no
+/// Links to the model are read from the chapters (local ADR 0090 §2); a folder with no
 /// <c>workspace.dsl</c> gets a model derived in memory from its chapters' C4 fences.
 /// </summary>
 public sealed class C4DevbookStore : IDisposable
@@ -36,7 +36,7 @@ public sealed class C4DevbookStore : IDisposable
 
     /// <summary>
     /// The authored map from view key to the chapters that view documents, merged with the
-    /// embeds while it exists (local ADR 0046 §2). A view a chapter embeds needs no entry here.
+    /// embeds while it exists (local ADR 0090 §2). A view a chapter embeds needs no entry here.
     /// </summary>
     public const string ReferenceFile = "references.json";
 

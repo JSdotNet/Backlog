@@ -9,7 +9,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// who is acting and when — the host's author and clock, never a caller's — and hands
 /// back the state to write or the refusal, which carries no state.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-a-refused-operation-writes-nothing (local ADR 0044 §6)</remarks>
+/// <remarks>Rule: .devbook/domain/devbook/domain.invariants.md#invariant-a-refused-operation-writes-nothing (local ADR 0089 §9)</remarks>
 public static partial class DevbookSubjectRules
 {
     private const string Draft = "draft";
@@ -144,7 +144,7 @@ public static partial class DevbookSubjectRules
     /// blocks. Separate from <see cref="Approve"/> and <see cref="Accept"/> because the
     /// remarks are another store's: the caller hands them over.
     /// </summary>
-    /// <remarks>Rule: local ADR 0044 §6</remarks>
+    /// <remarks>Rule: local ADR 0089 §13</remarks>
     public static DevbookSubjectOutcome? OpenQuestion(
         string? repositoryAlias,
         DevbookSubject subject,

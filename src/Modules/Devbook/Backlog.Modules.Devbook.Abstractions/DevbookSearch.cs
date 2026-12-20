@@ -32,7 +32,7 @@ public sealed record DevbookSearchHit(DevbookChapterAddress Chapter, string Exce
 /// What a search surface gets back, including the one case where the honest
 /// answer is a sentence rather than a list: a repository with no generated index has
 /// no search, and <see cref="UnavailableMessage"/> names what is missing — never an
-/// empty list, which reads as "nothing matched" (local ADR 0004).
+/// empty list, which reads as "nothing matched" (local ADR 0089 §8).
 /// </summary>
 /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-source-with-no-database-is-named</remarks>
 public sealed record DevbookSearchAnswer(IReadOnlyList<DevbookSearchHit> Hits, string? UnavailableMessage)

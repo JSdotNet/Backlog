@@ -82,7 +82,7 @@ public partial class AgentContextPointerTests
     }
 
     /// <summary>
-    /// The design rules moved to <c>.devbook/design/</c> under local ADR 0016; a bare
+    /// The design rules moved to <c>.devbook/design/</c> under local ADR 0089 §2; a bare
     /// <c>.design</c> folder no longer exists.
     /// </summary>
     [Theory]

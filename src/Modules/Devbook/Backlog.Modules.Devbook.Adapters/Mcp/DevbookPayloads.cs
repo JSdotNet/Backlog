@@ -20,7 +20,7 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// Null while it is available.</param>
 /// <param name="Pending">The folder is on its way rather than absent — a branch
 /// whose first fetch is running. News, not an error.</param>
-/// <param name="ReviewFolder">The folder is a review folder (local ADR 0077): a plain
+/// <param name="ReviewFolder">The folder is a review folder (local ADR 0089 §4): a plain
 /// folder outside the devbook, read for review, never an area.</param>
 public sealed record KnowledgeContextPayload(
     string Key,
