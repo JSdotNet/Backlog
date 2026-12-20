@@ -226,7 +226,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         });
     }
 
-    /// <summary>An archived repository is not read from GitHub (local ADR 0029), so the
+    /// <summary>An archived repository is not read from GitHub (local ADR 0102), so the
     /// retired repository GitHub refuses puts no "Couldn't read" line on the pane.</summary>
     [Fact]
     public void An_archived_repository_is_not_read_and_names_no_failure()
@@ -477,7 +477,7 @@ public sealed class PullRequestsPaneTests : IDisposable
     /// <summary>A merge from the pane is Repositories' command, which reads
     /// the repository again itself; the rows the pane then takes, and the merged pull
     /// request's answer by number, come from that one re-read and send nothing of their
-    /// own (local ADR 0042, V10).</summary>
+    /// own (local ADR 0102, V10).</summary>
     [Fact]
     public async Task A_merge_from_the_pane_reads_its_repository_once_and_the_pane_takes_its_rows_from_that_read()
     {
@@ -873,7 +873,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         });
     }
 
-    /// <summary>One status, one verdict (local ADR 0042): the row's chip wears the label
+    /// <summary>One status, one verdict (local ADR 0102): the row's chip wears the label
     /// and the tone Repositories' verdict gives the pull request's status —
     /// the same the session card and a task's row wear for it.</summary>
     [Theory]
@@ -900,7 +900,7 @@ public sealed class PullRequestsPaneTests : IDisposable
     }
 
     /// <summary>
-    /// One pull request, one verdict, on all three screens (local ADR 0042, V2): the Pull
+    /// One pull request, one verdict, on all three screens (local ADR 0102, V2): the Pull
     /// requests pane, a task's row and a session's card place it by one rule
     /// (<see cref="PullRequestStacks.PlaceAmong"/>) over its repository's whole open
     /// list, so they agree on its label and on whether it waits on another —
@@ -3545,7 +3545,7 @@ public sealed class PullRequestsPaneTests : IDisposable
             PreferredMergeMethod: GitHubMergeMethod.Squash,
             UpdatedAt: updated ?? Noon.AddMinutes(-number))
         {
-            // The open list and the read by number both name it (local ADR 0042).
+            // The open list and the read by number both name it (local ADR 0102).
             DefaultBranch = "main"
         };
 

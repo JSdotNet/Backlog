@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
 /// Work's port on the pull request a branch opened (<see cref="BranchPullRequests"/>,
-/// local ADR 0042 §4): the Plans view's heading finds its <c>plan/&lt;name&gt;</c>
+/// local ADR 0102 §11): the Plans view's heading finds its <c>plan/&lt;name&gt;</c>
 /// branch's pull request through Repositories' contract — the open list first, then
 /// the recently merged one — and a host with no contract answers nothing.
 /// </summary>

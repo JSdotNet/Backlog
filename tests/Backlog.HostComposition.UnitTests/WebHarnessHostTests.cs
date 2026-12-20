@@ -363,7 +363,7 @@ public class WebHarnessHostTests
     }
 
     /// <summary>
-    /// The repository alias follower (local ADR 0060 §3) resolves, over one alias-keyed
+    /// The repository alias follower (local ADR 0102 §4) resolves, over one alias-keyed
     /// store per kind of data kept under an alias, and each is the instance the app reads
     /// rather than a second copy beside it: a re-key into a copy would change nothing anyone
     /// sees. The roadmap's store comes from its module, over the plan repository.
@@ -418,7 +418,7 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// Every reader of a pull request goes through Repositories' one contract
-    /// (local ADR 0042): the harness composes the module, one instance for the process,
+    /// (local ADR 0102): the harness composes the module, one instance for the process,
     /// with GitHub behind it rather than the module's not-configured fallbacks, and the
     /// settled-fact memory on disk rather than in memory.
     /// </summary>
@@ -450,7 +450,7 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// Which task a session or a pull request belongs to is Tasks' answer over the
-    /// circuit's own Tasks state (local ADR 0042, V8): one lookup per circuit, over the
+    /// circuit's own Tasks state (local ADR 0102, V8): one lookup per circuit, over the
     /// state that circuit draws, so two visitors never match over each other's rows.
     /// </summary>
     [Fact]
@@ -491,12 +491,12 @@ public class WebHarnessHostTests
     }
 
     /// <summary>
-    /// Events is composed with its pane behind the switch (local ADR 0050 §6): the shared
+    /// Events is composed with its pane behind the switch (local ADR 0101 §6): the shared
     /// composition adds the module and <c>AddSqlite</c> answers its two store ports with the
     /// rooted SQLite adapters. The one shell surface it registers is the Events takeover, gated
     /// on the <c>events</c> flag; with the default feature file that switch reads as off, so the
     /// catalog offers nothing of it. No settings section of it is registered.
-    /// The events read contract and the Calendar's Events layer port over it (local ADR 0055
+    /// The events read contract and the Calendar's Events layer port over it (local ADR 0099
     /// §2) are composed too, and with the switch off the Calendar is offered no events.
     /// </summary>
     [Fact]
@@ -561,7 +561,7 @@ public class WebHarnessHostTests
     }
 
     /// <summary>
-    /// The Calendar is its own module's view (local ADR 0055, local ADR 0056): one view-group
+    /// The Calendar is its own module's view (local ADR 0099, local ADR 0099): one view-group
     /// surface with id <c>calendar</c> at order 30 from Calendar.UI, no Tasks part, the
     /// window's scope, its Tasks port answered from Tasks, its Plans and
     /// working-week ports answered from Roadmap and its Events port answered from Events, all
@@ -582,7 +582,7 @@ public class WebHarnessHostTests
         Assert.Equal("Backlog.Modules.Calendar.UI", calendar.Component.Assembly.GetName().Name);
 
         // No part: the Calendar draws its own grid, so Tasks offers nothing to host (local
-        // ADR 0056 §1), and the window's scope the grid is narrowed and coloured by is the
+        // ADR 0099 §3), and the window's scope the grid is narrowed and coloured by is the
         // shell's, one per window.
         Assert.Null(Type.GetType("Backlog.UI.Components.Calendar.CalendarTasksLayer, Backlog.UI.Components"));
         Assert.IsType<Backlog.Desktop.UI.Shell.ShellCalendarWindowScope>(
@@ -606,7 +606,7 @@ public class WebHarnessHostTests
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>());
         // The Tasks layer's port over Tasks' ITaskItems, and its layer, one of each per
-        // window, as ITaskItems is (local ADR 0056 §2).
+        // window, as ITaskItems is (local ADR 0099 §2).
         Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks>(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>());
         Assert.NotSame(
@@ -753,7 +753,7 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// The desktop harness opens a popped-out surface in a browser tab of its own
-    /// (local ADR 0043 §7): it composes <see cref="Backlog.Desktop.UI.Shell.IShellWindows"/>
+    /// (local ADR 0098 §10): it composes <see cref="Backlog.Desktop.UI.Shell.IShellWindows"/>
     /// per circuit, so <c>Home</c> draws the ⧉, and the address a ⧉ opens renders the
     /// Devbook under the popped-out window's slim header rather than "not available".
     /// </summary>

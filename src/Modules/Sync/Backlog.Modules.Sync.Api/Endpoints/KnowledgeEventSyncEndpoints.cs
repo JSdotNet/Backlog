@@ -8,7 +8,7 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The two directions of knowledge event replication (local ADR 0050 §2): a desktop pushes
+/// The two directions of knowledge event replication (local ADR 0101 §2): a desktop pushes
 /// the events and series it changed, and every device of the owner — the other desktops to
 /// converge, the phone to read — pulls what was pushed.
 /// <para>

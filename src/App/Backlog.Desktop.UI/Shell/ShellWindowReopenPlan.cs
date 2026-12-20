@@ -4,7 +4,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// The remembered windows to reopen at start, and the ones to drop (local ADR 0043 §5).
+/// The remembered windows to reopen at start, and the ones to drop (local ADR 0098 §7).
 /// A pure answer, so the head's window code only acts on it: what reopens is decided
 /// where a test can reach it.
 /// </summary>

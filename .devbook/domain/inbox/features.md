@@ -139,7 +139,7 @@ Review unprocessed items one by one or in batch and take an action per item.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/requirements.md#columns, .devbook/domain/inbox/requirements.md#clarify-outcomes, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/inbox/scenarios.md#triage-the-inbox-to-zero]
+related: [.devbook/domain/inbox/requirements.md#columns, .devbook/domain/inbox/requirements.md#clarify-outcomes, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/inbox/scenarios.md#triage-the-inbox-to-zero]
 ```
 
 Each decision on an item is one outcome of the GTD clarify step, so every item
@@ -327,7 +327,7 @@ Routing is the terminal outcome of triage
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.task.md#task-creation, .devbook/domain/inbox/domain.md#itemtriaged, .devbook/domain/inbox/domain.md#attachment-folder, .devbook/domain/inbox/requirements.md#route-to-tasks, .devbook/domain/inbox/requirements.md#clarify-outcomes, .devbook/domain/work/domain.md#waiting-for, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/work/features.task.md#task-creation, .devbook/domain/inbox/domain.md#itemtriaged, .devbook/domain/inbox/domain.md#attachment-folder, .devbook/domain/inbox/requirements.md#route-to-tasks, .devbook/domain/inbox/requirements.md#clarify-outcomes, .devbook/domain/work/domain.md#waiting-for, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxWaitingForTests]
 ```
 
@@ -403,7 +403,7 @@ instead. Confirm routes the batch once; Cancel changes nothing.
 ```meta
 type: sub-feature
 aliases: [Route to Devbook, To Brain]
-related: [.devbook/domain/brain/features.md#knowledge-capture, .devbook/domain/brain/features.md#capture-into-the-brain, .devbook/domain/inbox/requirements.md#route-to-brain, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
+related: [.devbook/domain/brain/features.md#knowledge-capture, .devbook/domain/brain/features.md#capture-into-the-brain, .devbook/domain/inbox/requirements.md#route-to-brain, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBrainTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.Routing_the_same_item_again_reuses_the_untouched_note_it_wrote, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteDestinationsTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests.Keep_as_knowledge_says_why_it_cannot_be_taken_while_no_brain_is_set]
 ```
 
@@ -460,7 +460,7 @@ and the item's downloaded files go with it unless a task holds them.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#archive]
-related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/inbox/features.md#capture-attachments, .devbook/domain/inbox/requirements.md#capture-to-inbox-over-mcp, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/inbox/features.md#capture-attachments, .devbook/domain/inbox/requirements.md#capture-to-inbox-over-mcp, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Mcp.InboxToolsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxMcpToolsOverSqliteTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.An_item_captured_and_archived_over_mcp_reaches_the_open_inbox_without_moving_the_selection, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxDesktopStateTests.A_write_outside_the_pane_is_announced_only_while_a_loaded_state_listens, unit:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.An_inbox_capture_made_outside_the_window_reloads_its_inbox]
 ```
 

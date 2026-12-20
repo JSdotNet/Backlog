@@ -247,7 +247,7 @@
     private bool CanEdit => _model?.CanEdit ?? true;
 
     /// <summary>Whether the repository is archived, which refuses a sync direction
-    /// too (local ADR 0029 §4); a branch snapshot of an active one takes it.</summary>
+    /// too (local ADR 0102 §2); a branch snapshot of an active one takes it.</summary>
     private bool RepositoryArchived => _model is { RepositoryArchived: true };
 
     /// <summary>
@@ -734,7 +734,7 @@
 
     /// <summary>The scope cascaded over <paramref name="file"/>: a direction may be
     /// set wherever the repository is not archived — on a branch snapshot too,
-    /// since it is the map's and no file changes (local ADR 0029 §4).</summary>
+    /// since it is the map's and no file changes (local ADR 0102 §2).</summary>
     private DevbookSyncScope SyncScope(DocumentDevbookFile file, DevbookSyncReading sync) =>
         sync.Scope(DocumentPath(file), RepositoryArchived ? null : WriteSyncAsync);
 

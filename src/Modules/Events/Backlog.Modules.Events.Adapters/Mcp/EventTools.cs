@@ -12,7 +12,7 @@ namespace Backlog.Modules.Events.Adapters.Mcp;
 /// <c>add_knowledge_event</c>: adds a knowledge event through
 /// <see cref="IEventsPane.AddAsync(NewKnowledgeEventDto, CancellationToken)"/>, never the database, so
 /// the pane's rules refuse with the same code. This class only reads the text arguments a model sends.
-/// Its own group behind <c>events</c> (local ADR 0050 §6).
+/// Its own group behind <c>events</c> (local ADR 0101 §6).
 /// </summary>
 /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write</remarks>
 [McpServerToolType]

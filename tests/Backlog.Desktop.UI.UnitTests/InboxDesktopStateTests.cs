@@ -40,7 +40,7 @@ public sealed class InboxDesktopStateTests : IDisposable
     }
 
     /// <summary>
-    /// Scenario "Show archived is on" for the Inbox's repository pickers (local ADR 0029,
+    /// Scenario "Show archived is on" for the Inbox's repository pickers (local ADR 0102,
     /// §3): an archived repository is offered only while show archived is on, and then
     /// says so; a host with no show-archived choice offers the active ones.
     /// </summary>

@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.sync]
-related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/capture/domain.md#capture, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#ownerid, .devbook/domain/work/domain.task.md#task, .devbook/domain/sessions/features.md#sessions-from-another-machine]
+related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/capture/domain.md#capture, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#ownerid, .devbook/domain/work/domain.task.md#task, .devbook/domain/sessions/features.md#sessions-from-another-machine]
 code: [src/Modules/Sync]
 ```
 
@@ -33,7 +33,7 @@ Inside the boundary:
   - the notification feed with its reply mailbox (local
     [ADR 0039](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md));
   - the knowledge event feed (local
-    [ADR 0050](../../arc42/adr/0050-events-is-its-own-bounded-context.md));
+    [ADR 0101](../../arc42/adr/0101-events-its-own-context-and-its-map.md));
 - telling a device to pull: the Web PubSub nudge to desktops and the
   Android push to phones;
 - the push installation registry: one installation per phone, deleted when the
@@ -362,7 +362,7 @@ containers and adapters are the
 | [Devbook](../devbook/domain.md#subject-state) | OHS + Published Language (Sync = supplier) | Replica push and pull | The subject-state documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0089 §14 | A subject's state comes back whole, under Change Precedence with no tombstone. |
 | [Notifications](../notifications/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull, a reply mailbox, and push-only nudges | The Notifications documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0039 | Each notification has one writer, and a reply reaches only its own owner. |
 | [Inbox](../inbox/domain.md#inbox-item) | Customer/Supplier (Inbox = customer of the intake channel) | Async handoff through an intake port and an outbox | local ADR 0087 §7; attachments, local ADR 0087 §9 | A capture reaches the desktop once, keyed by its own id. |
-| [Events](../events/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Events documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0050 | A document comes back whole under Change Precedence, a removed event as a tombstone. |
+| [Events](../events/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Events documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0101 | A document comes back whole under Change Precedence, a removed event as a tombstone. |
 
 The routes, workers and merges behind each row are the
 [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block
@@ -373,7 +373,7 @@ and the [Desktop App](../../arc42/05-building-block-view.md#desktop-app)'s Sync 
   - GitHub settings (local ADR 0088 §6 and §7);
   - notes (local ADR 0088 §8);
   - Work's `goal` and `impediment` documents, with the phone's `stand-up-context` and `impediment-edit` (local ADR 0097 §7, §8);
-  - the phone's `event-attachment-request`, which a desktop hands to Events (local ADR 0050).
+  - the phone's `event-attachment-request`, which a desktop hands to Events (local ADR 0101).
 
   A `sprint-series` document an older build pushed is read and dropped, never taken as a task.
 - **Sessions:** Only whitelisted metadata travels.

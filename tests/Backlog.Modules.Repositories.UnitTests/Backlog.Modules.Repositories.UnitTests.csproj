@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Repositories, tested at its published surface (local ADR 0042): the one
+    Repositories, tested at its published surface (local ADR 0102): the one
     verdict per pull request, its stack, its merge offer, the label filter and the
     feature key; and the IPullRequests contract over its one cache and its commands,
     against fakes of the ports GitHub, the registry and the settled-fact memory answer.

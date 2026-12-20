@@ -7,7 +7,7 @@ namespace Backlog.Modules.Repositories.Adapters.FileSystem;
 
 /// <summary>
 /// The disk half of <see cref="ISettledPullRequestStore"/>: merged pull requests remembered across
-/// a restart in app storage, never in a repository (local ADR 0042 §3).
+/// a restart in app storage, never in a repository (local ADR 0102 §10).
 /// <para>
 /// One small JSON file per pull request, under one folder per repository in lower case, as
 /// <see cref="PullRequestFinishMemory"/> lays them out: every process of the app on the machine

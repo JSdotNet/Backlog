@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Calendar.UnitTests;
 
 /// <summary>
-/// The Tasks layer's read policy (local ADR 0056 §2, after local ADR 0055 §3): the Calendar
+/// The Tasks layer's read policy (local ADR 0099 §2, after local ADR 0099 §4): the Calendar
 /// reads the tasks in its window only when a read is owed — on arriving, after a task was
 /// written, on a new day, and when the grid shows days the last read did not cover — and
 /// fails closed: no Show tasks box before the first read lands, and a read that fails

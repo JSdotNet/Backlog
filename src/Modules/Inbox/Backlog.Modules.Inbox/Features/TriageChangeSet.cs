@@ -4,7 +4,7 @@ namespace Backlog.Modules.Inbox.Features;
 
 /// <summary>
 /// The change set a triage decision writes under (local ADR 0086 §7): the item it clarifies and the home it
-/// becomes (local ADR 0054 §1) are one change set. A decision inside a wider change set, such as an agent's
+/// becomes (local ADR 0100 §1) are one change set. A decision inside a wider change set, such as an agent's
 /// MCP call, joins it; one with none current is the person's gesture, labelled by the item it decided.
 /// </summary>
 internal static class TriageChangeSet

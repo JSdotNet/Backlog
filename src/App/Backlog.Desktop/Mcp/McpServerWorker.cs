@@ -27,7 +27,7 @@ namespace Backlog.Desktop.Mcp;
 /// <summary>
 /// The loopback Streamable HTTP MCP listener the desktop head serves from inside its own
 /// process, on <c>127.0.0.1</c> only (local ADR 0093 §1), and the pop-out pages at
-/// <c>/window/{surfaceId}</c> beside it (local ADR 0043 §7, <see cref="SurfaceWindowPages"/>).
+/// <c>/window/{surfaceId}</c> beside it (local ADR 0098 §10, <see cref="SurfaceWindowPages"/>).
 /// </summary>
 /// <remarks>
 /// Constructed rather than hosted, like <c>TaskSyncWorker</c> (local ADR 0093 §2). The web
@@ -537,7 +537,7 @@ public sealed partial class McpServerWorker : IDisposable
         // dispatch would already have read somebody's backlog.
         app.Use(GuardAsync);
 
-        // The pop-out pages and their files (local ADR 0043 §7), behind the same
+        // The pop-out pages and their files (local ADR 0098 §10), behind the same
         // Use: a page is held to the Origin check, and its bearer token is the link
         // token's cookie, because a browser loading a page has none to send.
         SurfaceWindowPages.Map(app);
@@ -949,7 +949,7 @@ public sealed partial class McpServerWorker : IDisposable
         }
 
         // And, for the pop-out pages, everything else the head composed (local ADR
-        // 0043 §7): a pane injects whatever it needs, so no list read off a few
+        // 0098 §10): a pane injects whatever it needs, so no list read off a few
         // constructors would do. A Blazor circuit is one scope of this container, so
         // the desktop scope opened above is one per circuit — a page has a window's
         // own view state, as a native window does. A head that registered no

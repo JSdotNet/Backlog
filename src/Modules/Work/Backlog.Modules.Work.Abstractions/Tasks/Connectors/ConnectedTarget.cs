@@ -113,7 +113,7 @@ public sealed record ConnectedTarget(string ConnectorId, string Target, bool Ena
     /// it is archived; null otherwise. A target with one is paused: the sync, its
     /// timer and its card's Sync now all read this, so the pause is derived on every
     /// read and never written — <see cref="Enabled"/> keeps what the person set, and
-    /// Unarchive resumes the sync with nothing to undo (local ADR 0029 §5).
+    /// Unarchive resumes the sync with nothing to undo (local ADR 0102 §2).
     /// </summary>
     public TasksRepositoryRef? ArchivedRepository(bool targetIsRepository, IRepositoryDirectory? repositories) =>
         repositories is not null && FilesUnder(targetIsRepository) is { } named

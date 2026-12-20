@@ -29,7 +29,7 @@ public sealed class SettingsRepositoryRenameTests
 {
     /// <summary>
     /// A repository whose alias is still its old name takes the new name as its
-    /// alias (local ADR 0060 §1). That is a rename, not a merge, though the alias
+    /// alias (local ADR 0102 §3). That is a rename, not a merge, though the alias
     /// changed: the note says "Renamed", names the alias it now answers to, and sits
     /// on the card under that alias. The old alias still finds the repository.
     /// </summary>
@@ -227,7 +227,7 @@ public sealed class SettingsRepositoryRenameTests
 
     /// <summary>The Rename control sits before Remove: the one that keeps
     /// everything, then the one that keeps nothing — with Archive, which keeps
-    /// everything and stops reading it, between them (local ADR 0029).</summary>
+    /// everything and stops reading it, between them (local ADR 0102).</summary>
     [Fact]
     public void Rename_sits_before_Remove_on_the_card()
     {
@@ -419,7 +419,7 @@ public sealed class SettingsRepositoryRenameTests
 
     /// <summary>
     /// A rename keeps the clone folder and changes the id - and here the alias,
-    /// which was the old name (local ADR 0060 §1) - and the clone's status hangs
+    /// which was the old name (local ADR 0102 §3) - and the clone's status hangs
     /// on the id: a clone is "ready" only when its origin is the repository the
     /// row names. So the status the card had for the old name is not kept for the
     /// new one - it is asked again.

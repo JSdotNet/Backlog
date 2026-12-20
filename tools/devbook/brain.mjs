@@ -9,7 +9,7 @@
 // it declares none, then every other top folder holding a note, minus the
 // folders its `Ignore` section lists (local ADR 0092 §2). A note adds three
 // fields — `para`, `repos` and `tasks` — its top block may name a fourth,
-// `review` (local ADR 0054 §6), kept as written, a file keeps its `life`
+// `review` (local ADR 0100 §6), kept as written, a file keeps its `life`
 // (.devbook/domain/brain/domain.md#life) from its field or its folders, and it may link into a repository devbook
 // with `repo:<alias>/<devbook path>[#slug]` (local ADR 0092 §10), which no Brain
 // database can resolve: those links are stored as edges whose target is no node.
@@ -665,7 +665,7 @@ export async function loadBrainGenerator(brainRoot, base) {
  *  does not override it — a file always has one, a chapter only when it says.
  *  A file also keeps its top block's `review` as `String(value)` writes it:
  *  whether it is a date is the reader's question, so an unreadable one is stored
- *  and reported there as a warning, never refused here (local ADR 0054 §6). */
+ *  and reported there as a warning, never refused here (local ADR 0100 §6). */
 function applyBrainFields(node, meta, area, isFile, relPath = null, lens = []) {
     const para = meta?.para;
     if (para !== null && para !== undefined) node.para = String(para);

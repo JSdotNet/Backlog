@@ -15,7 +15,7 @@ using HarnessEventMapTiles = DesktopHarness::Backlog.Desktop.WebHarness.HarnessE
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// The desktop harness's Events map fixture (local ADR 0061): a seed of events across the
+/// The desktop harness's Events map fixture (local ADR 0101): a seed of events across the
 /// list's sections, states and lookups, a geocoder answering from a fixed table, and tiles from
 /// the harness's own origin — so the map draws, and Look up now answers, with no Azure key and
 /// no network. Over a workspace of the test's own (<see cref="IsolatedHarnessFactory{TEntryPoint}"/>).

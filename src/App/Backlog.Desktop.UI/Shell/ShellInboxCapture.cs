@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// stays free of Capture's types. One per window, held outside the surface as
 /// <see cref="InboxDesktopState"/> is: the surface re-mounts and would drop a run's result.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §5</remarks>
+/// <remarks>Decision: local ADR 0098 §7</remarks>
 public sealed class ShellInboxCapture
 {
     /// <summary>Where a failed re-read of the Inbox after a capture is reported.</summary>

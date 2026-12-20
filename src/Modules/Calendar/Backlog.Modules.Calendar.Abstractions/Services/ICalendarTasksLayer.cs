@@ -3,8 +3,8 @@ using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
-/// The Tasks layer as the Calendar reads it (local ADR 0056 §2, the read policy of local
-/// ADR 0055 §3): the last read of <see cref="ICalendarTasks"/>, read again only when one is
+/// The Tasks layer as the Calendar reads it (local ADR 0099 §2, the read policy of local
+/// ADR 0099 §4): the last read of <see cref="ICalendarTasks"/>, read again only when one is
 /// owed — on arriving, after a task was written, on a new day, and when the grid shows days
 /// the last read did not cover — never on every render. One per window.
 /// </summary>

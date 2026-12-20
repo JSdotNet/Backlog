@@ -129,7 +129,7 @@ public interface ITaskItems
     /// as it now stands; only the due date moves.
     /// <para>
     /// For a caller that holds no text to rewrite, such as the Calendar moving a task
-    /// to the day it was dropped on (local ADR 0056 §2).
+    /// to the day it was dropped on (local ADR 0099 §2).
     /// </para>
     /// <para>
     /// A refusal by default, so a double that keeps no due-date command still composes.
@@ -221,7 +221,7 @@ public interface ITaskItems
     /// <paramref name="oldId"/> on the next start and register it back as a directory-less repository.
     /// </para>
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-a-rename-re-points-what-was-filed-against-the-old-name (local ADR 0060)</remarks>
+    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-a-rename-re-points-what-was-filed-against-the-old-name (local ADR 0102)</remarks>
     Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -231,7 +231,7 @@ public interface ITaskItems
     /// many tasks changed. Exactly one of the two is asked for; anything else is refused.
     /// A move keeps every issue link; a drop deletes nothing; finished work is left alone. Idempotent.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-archiving-offers-to-move-or-drop-the-open-tasks (local ADR 0029)</remarks>
+    /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-archiving-offers-to-move-or-drop-the-open-tasks (local ADR 0102)</remarks>
     Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default);
 
     /// <summary>Brings in a plan — a block of entry text naming more than one

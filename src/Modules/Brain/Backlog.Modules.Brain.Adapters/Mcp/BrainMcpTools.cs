@@ -14,7 +14,7 @@ public static class BrainMcpTools
     public const string BrainChanges = "BrainFolderSource.NotifyContentChanged, called by the note writer and the folder watcher: the Brain panels";
 
     /// <summary>
-    /// <c>capture_note</c> and <c>list_brain_reviews</c> (local ADR 0054 §6). Always listed:
+    /// <c>capture_note</c> and <c>list_brain_reviews</c> (local ADR 0100 §6). Always listed:
     /// the Brain has no switch of its own — it is a scope of the devbook tools, behind the
     /// same (absent) key.
     /// </summary>

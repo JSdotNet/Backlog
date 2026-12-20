@@ -7,7 +7,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers <see cref="ICalendarTasks"/> (local ADR 0056 §2) from Work's published
+/// ADAPTER — answers <see cref="ICalendarTasks"/> (local ADR 0099 §2) from Work's published
 /// <see cref="ITaskItems"/>: the live tasks due in the window, and every block of planned
 /// hours in it, dated task or not.
 /// </summary>

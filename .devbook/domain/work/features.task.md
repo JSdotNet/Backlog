@@ -298,7 +298,7 @@ and [link the task](features.goals.md#linking-what-an-impediment-holds-back) to 
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#waiting-for-someone, .devbook/domain/work/domain.md#waiting-for, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/work/requirements.task.md#waiting-for-someone, .devbook/domain/work/domain.md#waiting-for, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryWaitingForTests.The_waiting_for_survives_the_canonical_rewrite, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryWaitingForTests.A_passed_follow_up_date_reads_overdue, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteTaskWaitingForTests.A_database_written_before_the_waiting_for_columns_still_opens_and_reads, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaWaitingForTests.A_waiting_for_survives_the_json_document, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.WaitingForToolsTests.List_entries_names_who_an_entry_waits_on_and_when_to_follow_up, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.WaitingForScopeTests.Three_waiting_tasks, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.WaitingForScopeTests.The_editor_clears_the_follow_up_date_alone_or_the_whole_waiting_for]
 ```
 
@@ -352,7 +352,7 @@ policy, and what it will promise is in
 ```meta
 type: sub-feature
 feature-flag: .devbook/domain/work/context.md#github-integration
-related: [.devbook/domain/work/requirements.task.md#projection, .devbook/domain/work/dependencies.md, .devbook/domain/repositories/features.md#github-access-resolution, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port]
+related: [.devbook/domain/work/requirements.task.md#projection, .devbook/domain/work/dependencies.md, .devbook/domain/repositories/features.md#github-access-resolution, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own]
 ```
 
 **The background check of a linked pull request**
@@ -459,7 +459,7 @@ and [a sync creates no Roadmap Item](requirements.task.md#requirement-a-sync-nev
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.task.md#search-filter-and-organize, .devbook/domain/brain/features.md#bi-directional-linking, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#brain-scope, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/sessions/features.md#start-a-session-from-an-entry]
+related: [.devbook/domain/work/requirements.task.md#search-filter-and-organize, .devbook/domain/brain/features.md#bi-directional-linking, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#brain-scope, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/sessions/features.md#start-a-session-from-an-entry]
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.An_unpressed_plan_waiting_for_a_session_carries_the_mark_and_says_so, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.The_pressed_plan_keeps_its_waiting_chip_and_wears_no_mark_while_another_waiting_plan_does, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.With_nothing_queued_the_trigger_still_shows_muted_at_0_and_the_panel_says_nothing_is_waiting, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.With_the_action_not_offered_there_is_no_queue_on_the_bar, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_board_view_lays_the_tasks_out_in_columns_under_the_filter_bar_and_is_remembered_with_its_columns, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_tab_shows_the_grid_in_its_own_region_and_is_remembered, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_view_is_remembered_and_a_fresh_shell_instance_reopens_on_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_scope_comes_back_anchor_first_with_the_devbook_option_offered, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_repository_removed, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_plural_scope_restored_onto_the_roadmap_collapses_to_the_anchor, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_scope_change_is_remembered_and_every_repository_writes_no_key, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.A_pressed_plan_can_be_copied_as_its_tag, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.No_plan_and_general_tags_offer_no_plan_to_copy, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.Pressing_a_plan_further_along, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.A_plan_press_hands_the_focus_back_to_the_moved_chip]
 ```
 
@@ -480,7 +480,7 @@ device remembers.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
+related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 ```
 
 Read the Tasks list by plan, beside a plan rail of **Now, across plans**, each plan
@@ -504,7 +504,7 @@ order, independent of recency or priority. Where a task nobody ranked lands is
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#next-actions, .devbook/domain/work/domain.task.md#readiness, .devbook/domain/work/domain.md#context, .devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#waiting-for, .devbook/domain/brain/domain.md#para-category, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/work/requirements.task.md#next-actions, .devbook/domain/work/domain.task.md#readiness, .devbook/domain/work/domain.md#context, .devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#waiting-for, .devbook/domain/brain/domain.md#para-category, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.NextActionsScopeTests.The_slice_keeps_the_next_actions_grouped_by_context_then_no_context, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.NextActionsScopeTests.The_area_chips_narrow_the_slice_and_name_the_unfiled_tasks, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.NextActionsScopeTests.The_slice_composes_with_the_repository_scope, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.NextActionsScopeTests.The_area_picker_suggests_the_brain_areas_first_then_the_areas_in_use, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.EntryContextTagTests.A_context_on_the_metadata_line_survives_the_canonical_rewrite]
 ```
 
@@ -533,7 +533,7 @@ dragged to another column makes the status change the
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#tasks-on-the-calendar, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/calendar/features.md#planned-hours, .devbook/domain/calendar/domain.md#calendar-layer, .devbook/domain/work/domain.md#due-date, .devbook/domain/work/domain.md#planned-hours, .devbook/domain/calendar/context.md#show-tasks, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md]
+related: [.devbook/domain/work/requirements.task.md#tasks-on-the-calendar, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/calendar/features.md#planned-hours, .devbook/domain/calendar/domain.md#calendar-layer, .devbook/domain/work/domain.md#due-date, .devbook/domain/work/domain.md#planned-hours, .devbook/domain/calendar/context.md#show-tasks, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md]
 ```
 
 See each task with a [Due Date](domain.md#due-date) in range as the

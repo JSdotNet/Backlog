@@ -2,7 +2,7 @@
 
   <!--
     The Repositories module's public surface — everything a host or an
-    adapter is allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md, local ADR 0042):
+    adapter is allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md, local ADR 0102):
       DataTransferObjects/  a pull request's status as every reader receives it —
                             the pane, the session card, a task's row, Goals —
                             and the listings that carry it

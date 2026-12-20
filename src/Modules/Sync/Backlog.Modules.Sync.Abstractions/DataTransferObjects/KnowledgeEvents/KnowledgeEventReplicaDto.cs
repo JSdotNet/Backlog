@@ -31,7 +31,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 /// stamp the later copy wins by.</param>
 /// <param name="Removed">Whether the person removed the event: the copy is its tombstone, and
 /// every device leaves it out. Absent reads as not removed.</param>
-/// <param name="Address">Where an in-person event is held, or null (local ADR 0061). Absent
+/// <param name="Address">Where an in-person event is held, or null (local ADR 0101). Absent
 /// reads as the venue alone. The phone ignores it.</param>
 /// <param name="Lookup">What geocoding answered for <paramref name="Address"/>; with an address
 /// and none, it reads as not looked up yet.</param>
@@ -98,7 +98,7 @@ public sealed record EventCostReplicaDto(decimal Amount, string Currency);
 public sealed record EventSeriesReplicaDto(Guid Id, string Name, string? Organiser, string? Link, DateTimeOffset UpdatedAt);
 
 /// <summary>
-/// The <c>events</c> switch as the phone reads it (local ADR 0050 §6): one per owner, at
+/// The <c>events</c> switch as the phone reads it (local ADR 0101 §6): one per owner, at
 /// <see cref="WellKnownId"/>, written by the desktop whose switch last moved. The latest write
 /// wins, so the phone honours the latest switch any desktop made. The phone offers its Events
 /// screen unless the copy it holds says off; holding none is the area on.

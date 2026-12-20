@@ -93,7 +93,7 @@ public static class RoadmapModuleRegistration
             sp.GetService<IPlanningVelocitySettings>(),
             sp.GetRequiredService<RoadmapPlanGate>()));
 
-        // The plan as a store the repository alias follower re-keys (local ADR 0060 §3).
+        // The plan as a store the repository alias follower re-keys (local ADR 0102 §4).
         // Resolved only by a host that runs the follower, and that host registers the
         // plan's repository.
         services.AddSingleton<IRepositoryAliasKeyedStore>(sp => new RoadmapAliasKeyedStore(

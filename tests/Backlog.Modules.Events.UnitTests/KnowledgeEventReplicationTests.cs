@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>
-/// The published replication port (local ADR 0050 §2): every event and series this device
+/// The published replication port (local ADR 0101 §2): every event and series this device
 /// changed since a watermark, as the whole document that travels, and another device's copy
 /// taken only when it is later — keeping its stamp — and refused when it does not read as an
 /// event at all. Resolved through <c>AddEventsModule()</c> over the host's replica stores.

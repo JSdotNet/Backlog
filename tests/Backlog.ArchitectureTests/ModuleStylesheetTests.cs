@@ -40,7 +40,7 @@ public class ModuleStylesheetTests
 
     /// <summary>The Devbook pane, with the Brain's mode on it, renders on the
     /// desktop only: the MAUI head, the web harness and a window of its own
-    /// (DevbookSurfaceRegistration, AtlasSurfaceRegistration; local ADR 0043).
+    /// (DevbookSurfaceRegistration, AtlasSurfaceRegistration; local ADR 0098).
     /// No mobile head references the Devbook or Brain UI.</summary>
     private static readonly string[] DevbookHosts =
     [
@@ -89,7 +89,7 @@ public class ModuleStylesheetTests
                 ".roadmap-timeline__group-content:has(> .roadmap-pace)",
                 ".roadmap-timeline__group--slotted:has(.roadmap-pace__hint) .roadmap-timeline__group-name"
             ],
-            // The view the band fills is the shell's (Home.razor, local ADR 0022).
+            // The view the band fills is the shell's (Home.razor, local ADR 0098 §3).
             [".roadmap-view > .roadmap-band"],
             // Only the desktop UI references the Roadmap module; neither mobile
             // head renders the band.
@@ -148,7 +148,7 @@ public class ModuleStylesheetTests
             // A new stylesheet, never in app.css, so the shell keeps no rule of it.
             [],
             // The Factory tab renders on the desktop only: the MAUI head, the web harness
-            // and a window of its own (local ADR 0043 §4).
+            // and a window of its own (local ADR 0098 §6).
             [
                 "src/App/Backlog.Desktop/wwwroot/index.html",
                 "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
@@ -162,7 +162,7 @@ public class ModuleStylesheetTests
             // A new stylesheet, never in app.css, so the shell keeps no rule of it.
             [],
             // The Events takeover renders on the desktop only: the MAUI head, the web
-            // harness and a window of its own (local ADR 0043 §4).
+            // harness and a window of its own (local ADR 0098 §6).
             [
                 "src/App/Backlog.Desktop/wwwroot/index.html",
                 "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",

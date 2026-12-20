@@ -3,7 +3,7 @@ using Backlog.Modules.Events.Adapters.AzureMaps;
 namespace Backlog.Modules.Events.Adapters.UnitTests.AzureMaps;
 
 /// <summary>
-/// The Azure Maps key at rest (local ADR 0061 §4, local ADR 0030): entered in Settings, sealed
+/// The Azure Maps key at rest (local ADR 0101 §9, local ADR 0102 §7): entered in Settings, sealed
 /// under the signed-in Windows user like the Claude admin key, opened on read; the endpoint, the
 /// api-versions and the tileset stay legible settings beside it.
 /// </summary>

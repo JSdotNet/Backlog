@@ -10,10 +10,10 @@ namespace Backlog.Modules.Work.Adapters.Goals.FileSystem;
 
 /// <summary>
 /// Work's <see cref="IGoalPullRequestReader"/> through <see cref="IPullRequests"/> (local ADR
-/// 0042 §5; .devbook/domain/work/features.goals.md#pull-request-status). Keeps nothing of its
+/// 0102 §11; .devbook/domain/work/features.goals.md#pull-request-status). Keeps nothing of its
 /// own and never throws: one the contract cannot answer is <see cref="LinkedPullRequestState.Unknown"/>
 /// with nothing else; one in an archived repository answers what was kept, flagged
-/// <see cref="GoalPullRequestDto.InArchivedRepository"/> (local ADR 0029).
+/// <see cref="GoalPullRequestDto.InArchivedRepository"/> (local ADR 0102).
 /// </summary>
 /// <param name="pullRequests">The contract, resolved per call; null reads nothing.</param>
 /// <param name="repositories">The registry, resolved per call; null flags none archived.</param>

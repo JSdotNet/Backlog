@@ -116,7 +116,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The one DPAPI seal every per-user secret is kept under (local ADR 0030).
+    <!-- The one DPAPI seal every per-user secret is kept under (local ADR 0102 §7).
          Compiled in from the GitHub technology project rather than referenced, so
          this project, which the phone composes, stays free of that assembly and the
          copy cannot drift. -->

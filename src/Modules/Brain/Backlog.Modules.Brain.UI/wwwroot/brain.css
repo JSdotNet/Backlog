@@ -193,7 +193,7 @@
     font-weight: var(--font-weight-semibold);
 }
 
-/* The Brain's inbox tab as a clarify queue (local ADR 0054, ADR 0092 §14): the
+/* The Brain's inbox tab as a clarify queue (local ADR 0100, ADR 0092 §14): the
    queue on the left, the note being clarified on the right; on a pane too narrow
    for both, the queue sits above. Laid out on the pane's own width. */
 .brain-inbox {

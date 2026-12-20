@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
-/// An archived repository (local ADR 0029): a third, reversible state beside active
+/// An archived repository (local ADR 0102): a third, reversible state beside active
 /// and removed, that keeps everything the repository is.
 /// <para>
 /// The flag is shared, in the registry row beside the alias and the hue, so it travels

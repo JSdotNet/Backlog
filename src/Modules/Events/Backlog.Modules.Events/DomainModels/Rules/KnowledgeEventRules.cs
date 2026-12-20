@@ -114,7 +114,7 @@ public static class KnowledgeEventRules
 
     /// <summary>
     /// A geocoder answer never moves the lookup back: Placed leaves only when the address
-    /// changes, and Address not found only on a match (local ADR 0061 §5). Checked, never enforced.
+    /// changes, and Address not found only on a match (local ADR 0101 §10). Checked, never enforced.
     /// </summary>
     public static readonly Guard<(AddressLookup Held, AddressLookup Answer)> LookupNeverMovesBack =
         Rule.Guard<(AddressLookup Held, AddressLookup Answer)>(

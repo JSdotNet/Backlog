@@ -7325,7 +7325,7 @@
           screen and at least one failed, or the browser says it went offline;
           TilesReachable(true) when a tile loads again. Tiles that fail beside
           drawn ones — a 429 on the strip a pan uncovered — stay blank and say
-          nothing (ADR 0061 §6). "On screen" is the tiles Leaflet loaded and has
+          nothing (ADR 0101 §11). "On screen" is the tiles Leaflet loaded and has
           not unloaded since, from its public tileload and tileunload events;
         - MapUnavailable() when Leaflet itself could not be loaded.
 
@@ -7334,7 +7334,7 @@
         the newest of each winning, so marks that arrive during the first load
         are still framed and the map does not open on a stale URL.
 
-        The tile URL may carry a key (ADR 0061 §4). It is handed to Leaflet and
+        The tile URL may carry a key (ADR 0101 §9). It is handed to Leaflet and
         nowhere else: never logged, never put on an attribute of ours.
     */
     const backlogTileMaps = new Map();

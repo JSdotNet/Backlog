@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// the pace document that travels, stamped by <c>updatedAt</c>, carrying <c>workingWeek</c>;
 /// a pulled copy replaces it whole, unknown keys kept.
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.md#pace (local ADRs 0096, 0088 §5, 0096 and 0060).</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.md#pace (local ADRs 0096, 0088 §5 and 0102).</remarks>
 // Not on JsonFileStore<T>: a stamped replica document, written whole as it arrived with keys this build does not read.
 public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepositoryAliasKeyedStore
 {
@@ -476,7 +476,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
         return Task.FromResult(true);
     }
 
-    // --- A relabelled repository (local ADR 0060 §3) --------------------------
+    // --- A relabelled repository (local ADR 0102 §4) --------------------------
 
     AliasKeyedStoreKind IRepositoryAliasKeyedStore.Kind => AliasKeyedStoreKind.Replicated;
 

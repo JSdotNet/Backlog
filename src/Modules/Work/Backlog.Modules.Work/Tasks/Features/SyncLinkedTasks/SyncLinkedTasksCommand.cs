@@ -60,7 +60,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
 
     /// <summary>The target files its tasks under a repository the person archived.
     /// The pause is derived from the registry on every run and never written to the
-    /// target, so Unarchive resumes the sync with nothing to undo (local ADR 0029
+    /// target, so Unarchive resumes the sync with nothing to undo (local ADR 0102
     /// §5).</summary>
     public static readonly Error RepositoryArchived = Error.Validation(
         "linked_tasks.repository_archived",

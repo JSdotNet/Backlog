@@ -170,7 +170,7 @@ internal static class TasksTestHost
     }
 
     /// <summary>
-    /// Tasks' pull-request port the way the hosts compose it (local ADR 0042 §4): the
+    /// Tasks' pull-request port the way the hosts compose it (local ADR 0102 §11): the
     /// adapter over Repositories' real module, over the GitHub source, over
     /// <paramref name="gitHub"/> — so what a test's client says GitHub holds is what the
     /// task row reads, through the one cache, on <paramref name="clock"/>.

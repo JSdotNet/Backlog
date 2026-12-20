@@ -8,7 +8,7 @@ namespace Backlog.Modules.Repositories.UnitTests;
 /// do, the lane and tone each puts it in, the acts each offers, how a stacked pull request
 /// names the one it waits on, and that a merged one is Merged and a closed one has none.
 /// <para>
-/// Moved from the shell with the verdict (local ADR 0042), the cases unchanged and the
+/// Moved from the shell with the verdict (local ADR 0102), the cases unchanged and the
 /// fixtures written as the module's <see cref="PullRequestStatus"/>.
 /// </para>
 /// </summary>

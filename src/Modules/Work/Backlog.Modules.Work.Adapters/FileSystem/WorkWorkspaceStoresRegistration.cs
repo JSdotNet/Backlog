@@ -19,7 +19,7 @@ public static class WorkWorkspaceStoresRegistration
 
         // Which entries a merged pull request's finish is settled for, so a restart
         // neither moves an entry to Done twice nor forgets a move still owed (local ADR
-        // 0042 §3). The folder the task list's outcome memory kept, unchanged, so what
+        // 0102 §10). The folder the task list's outcome memory kept, unchanged, so what
         // it settled stays settled; under the activity cache, in a folder of its own
         // inside it, so it never meets a repository's folder there.
         services.AddSingleton<IPullRequestFinishMemory>(sp => new PullRequestFinishMemory(

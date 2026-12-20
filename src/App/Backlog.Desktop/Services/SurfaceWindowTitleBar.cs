@@ -3,7 +3,7 @@ using Backlog.Desktop.UI.Shell;
 namespace Backlog.Desktop.Services;
 
 /// <summary>
-/// A popped-out window's native title bar (local ADR 0043 §4): the window's title,
+/// A popped-out window's native title bar (local ADR 0098 §6): the window's title,
 /// then — just left of the system's caption buttons — the toggles
 /// <see cref="SurfaceWindowCaption"/> answers for it. Built and touched on the main thread only.
 /// </summary>

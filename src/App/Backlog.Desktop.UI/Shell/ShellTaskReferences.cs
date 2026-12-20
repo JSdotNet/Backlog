@@ -12,7 +12,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// an entry through the window's navigator. Which entry is asked of Tasks
 /// (<see cref="ITaskLookup"/>) over that window's <see cref="TasksDesktopState"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0042 §9</remarks>
+/// <remarks>Decision: local ADR 0102 §11</remarks>
 public sealed class ShellTaskReferences
 {
     /// <summary>The test id of the toast for an entry this workspace does not hold.</summary>

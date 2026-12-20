@@ -5,7 +5,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// <summary>
 /// Answers the shared kernel's <see cref="IShowArchivedRepositories"/> from the device's
 /// <see cref="ShellNavigationStore"/>, under its <c>showArchivedRepositories</c> key: per
-/// device and never synced (local ADR 0029, §3), on the footing of the roadmap's view
+/// device and never synced (local ADR 0102 §2), on the footing of the roadmap's view
 /// choices (local ADR 0096 §11).
 /// Read from the store on every access; <see cref="Changed"/> fires only when the choice
 /// moves. Without a store the choice is held for the life of this instance.

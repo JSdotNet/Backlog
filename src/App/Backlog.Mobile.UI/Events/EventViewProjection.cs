@@ -11,7 +11,7 @@ namespace Backlog.Mobile.UI.Events;
 /// <see cref="IEventViewStore"/>, one record per id by the later stamp, and read back as
 /// <see cref="PhoneEvent"/>s. A reader only; attaching a Talk note goes through
 /// <see cref="EventNoteAttachments"/>. <see cref="IsOffered"/> follows the latest
-/// <c>events</c> switch a desktop moved (local ADR 0050 §6). One per device, a singleton.
+/// <c>events</c> switch a desktop moved (local ADR 0101 §6). One per device, a singleton.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-the-phone-reads-events</remarks>
 public sealed class EventViewProjection : IDisposable

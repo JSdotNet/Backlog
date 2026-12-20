@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 /// <summary>
 /// A context — where or with what a task can be done — is a tag whose name starts
 /// with <c>@</c>, written <c>#@pc</c> (<c>.devbook/domain/work/domain.md#context</c>). It parses as the tag
-/// <c>@pc</c> and survives the canonical rewrite (ADR 0054, verification 6).
+/// <c>@pc</c> and survives the canonical rewrite (ADR 0100, verification 6).
 /// </summary>
 public class EntryContextTagTests
 {

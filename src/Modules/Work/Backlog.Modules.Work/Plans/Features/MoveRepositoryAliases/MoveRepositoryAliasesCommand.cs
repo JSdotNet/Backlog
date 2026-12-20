@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Plans.Features.MoveRepositoryAliases;
 
 /// <summary>Moves the plan's data under each relabelled repository's old alias to its
-/// new one (local ADR 0060 §3), the whole mapping at once.</summary>
+/// new one (local ADR 0102 §4), the whole mapping at once.</summary>
 /// <param name="OldToNew">The mapping, applied at once.</param>
 /// <param name="KeepStamp">Save at the stamp the stored plan already carries rather than
 /// as a new version: a backstop move, which every device makes to its own copy.</param>

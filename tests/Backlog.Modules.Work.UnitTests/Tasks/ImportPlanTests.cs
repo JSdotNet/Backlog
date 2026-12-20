@@ -941,7 +941,7 @@ public sealed class ImportPlanTests
     /// <summary>An import that names an archived repository files its entries under
     /// that repository and leaves it archived: Register never unarchives, and the
     /// report names it so the reader learns the work went somewhere Backlog no
-    /// longer reads (local ADR 0029).</summary>
+    /// longer reads (local ADR 0102).</summary>
     [Fact]
     public async Task An_import_naming_an_archived_repository_files_under_it_leaves_it_archived_and_reports_it()
     {

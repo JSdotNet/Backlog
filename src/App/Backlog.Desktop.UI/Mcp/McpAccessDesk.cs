@@ -629,7 +629,7 @@ public static class McpAccessRules
 }
 
 /// <summary>
-/// Brings the request window forward (local ADR 0093 §12, ADR 0043): a pop-out on the request,
+/// Brings the request window forward (local ADR 0093 §12, ADR 0098): a pop-out on the request,
 /// or the one already open on it, focused. The desktop head answers it over its windows.
 /// </summary>
 public interface IAgentRequestWindows

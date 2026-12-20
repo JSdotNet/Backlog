@@ -74,7 +74,7 @@ Enforced at: `GitHubSettingsStore.RenameKeepsArchived` (`repositories.repository
 
 ```meta
 type: invariant
-related: [.devbook/domain/repositories/domain.md#repository-alias, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+related: [.devbook/domain/repositories/domain.md#repository-alias, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 rule: repositories.repository-registry.rename-relabels-only-an-old-name-alias
 tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.A_rename_keeps_an_alias_somebody_chose, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_relabels_a_repository_whose_alias_is_its_old_name_and_records_the_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_keeps_a_custom_alias_and_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_change_of_owner_or_of_case_alone_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_onto_a_name_another_repository_answers_to_takes_the_owner_name_form, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_merge_moves_the_renamed_alias_to_the_kept_one_even_when_it_was_custom]
 ```

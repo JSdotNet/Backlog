@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Calendar as its own module's view (local ADR 0055, local ADR 0056), drawing its own
+/// The Calendar as its own module's view (local ADR 0099, local ADR 0099), drawing its own
 /// grid from the layers it reads through its own ports: the tasks and their hours, narrowed
 /// and coloured by the window's scope, a chip opening the task in Tasks, a drop and an hours
 /// edit written through the Tasks port; the plans — the bars, the milestones and the shelf —
@@ -494,7 +494,7 @@ public sealed class CalendarSurfaceTests
         Assert.Empty(surface.FindAll(".task-calendar__event"));
     }
 
-    // --- The Tasks layer (local ADR 0056) ------------------------------------------
+    // --- The Tasks layer (local ADR 0099) ------------------------------------------
 
     private static readonly Guid ShipId = Guid.Parse("a5d6b0c1-37e4-4b0a-9a51-2f1e7c0d4e11");
 
@@ -554,7 +554,7 @@ public sealed class CalendarSurfaceTests
     }
 
     /// <summary>Show tasks is on by default, offered only while there are tasks to show;
-    /// unticked, the chips and their hours go and the choice is kept (local ADR 0056 §4).</summary>
+    /// unticked, the chips and their hours go and the choice is kept (local ADR 0099 §4).</summary>
     [Fact]
     public async Task Show_tasks_is_on_by_default_and_unticking_it_hides_the_chips_and_hours_and_is_remembered()
     {
@@ -580,7 +580,7 @@ public sealed class CalendarSurfaceTests
     }
 
     /// <summary>A host without Tasks still has a Calendar: the plans and the events draw,
-    /// and there is no Show tasks to offer (ADR 0056 Verification 4).</summary>
+    /// and there is no Show tasks to offer (ADR 0099 Verification 4).</summary>
     [Fact]
     public async Task Without_tasks_the_calendar_draws_the_plans_and_events_and_offers_no_show_tasks()
     {
@@ -650,7 +650,7 @@ public sealed class CalendarSurfaceTests
     }
 
     /// <summary>A type filter set in Tasks does not narrow the Calendar, and none of the
-    /// Tasks view comes along: no filter bar, no detail panel, no tray, no My Day (ADR 0056
+    /// Tasks view comes along: no filter bar, no detail panel, no tray, no My Day (ADR 0099
     /// Verification 7).</summary>
     [Fact]
     public async Task A_tasks_filter_does_not_reach_the_calendar_and_nothing_of_the_tasks_view_draws_there()
@@ -743,7 +743,7 @@ public sealed class CalendarSurfaceTests
 
     /// <summary>Requirement "Dragging a task to another day moves its due date",
     /// .devbook/domain/work/requirements.task.md: a chip dropped on another day writes its
-    /// due date through the port (ADR 0056 Verification 6).</summary>
+    /// due date through the port (ADR 0099 Verification 6).</summary>
     [Fact]
     public async Task A_drag_to_Friday()
     {
@@ -798,7 +798,7 @@ public sealed class CalendarSurfaceTests
         Assert.Equal([(ShipId, wednesday)], tasks.DueWrites);
     }
 
-    /// <summary>A refused drop is said in a toast, and the chip stays on its day (ADR 0056
+    /// <summary>A refused drop is said in a toast, and the chip stays on its day (ADR 0099
     /// Verification 6).</summary>
     [Fact]
     public async Task A_refused_drop_is_said_in_a_toast_and_the_chip_stays_on_its_day()
@@ -925,7 +925,7 @@ public sealed class CalendarSurfaceTests
         });
     }
 
-    /// <summary>Pressing a chip asks this window's navigator for the task in Tasks (ADR 0056
+    /// <summary>Pressing a chip asks this window's navigator for the task in Tasks (ADR 0099
     /// Verification 8).</summary>
     [Fact]
     public async Task Pressing_a_chip_asks_the_windows_navigator_for_the_task_in_tasks()

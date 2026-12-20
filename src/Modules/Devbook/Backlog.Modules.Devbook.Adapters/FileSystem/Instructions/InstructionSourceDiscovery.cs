@@ -64,7 +64,7 @@ public sealed class InstructionSourceDiscovery
         var location = folders?.Resolve("instructions", repository.Alias);
         var fromBranch = location?.Source is DevbookSourceKind.Branch;
         // A branch snapshot is never edited, and neither is an archived repository's
-        // clone (local ADR 0029 §4): the same answer the port gives every other area.
+        // clone (local ADR 0102 §2): the same answer the port gives every other area.
         var canEdit = !fromBranch && location is not { RepositoryArchived: true };
 
         if (fromBranch && location is not { Available: true })
@@ -283,7 +283,7 @@ public sealed record InstructionRepository(
 /// <param name="CanEdit">Whether these documents may be written to. False for a
 /// branch snapshot, which is a copy of somebody's commit — an edit to it would
 /// survive exactly until the next fetch, and for an archived repository's clone (local
-/// ADR 0029 §4). Defaults to true so that every caller predating branch loading keeps
+/// ADR 0102 §2). Defaults to true so that every caller predating branch loading keeps
 /// offering the edit it always offered.</param>
 public sealed record InstructionSourceListing(
     string? LocalRoot,

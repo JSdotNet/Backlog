@@ -11,7 +11,7 @@ using Polly.Timeout;
 namespace Backlog.Modules.Events.Adapters.AzureMaps;
 
 /// <summary>
-/// The Events module's geocoder over Azure Maps Search's Get Geocoding (local ADR 0061 §1, §4, §5):
+/// The Events module's geocoder over Azure Maps Search's Get Geocoding (local ADR 0101 §8, §9 and §10):
 /// the address's four parts go out as structured parameters (country via <see cref="AzureMapsCountry"/>),
 /// the key in the <c>subscription-key</c> header, never in the URL.
 /// A match is the first <c>High</c> or <c>Medium</c> confidence feature finer than a province.
@@ -25,7 +25,7 @@ public sealed partial class AzureMapsGeocoder(
     TimeProvider time) : IAddressGeocoder
 {
     /// <summary>The feature types that place an address only at province or country level
-    /// (ADR 0061 §5). Every other type Get Geocoding answers is finer.</summary>
+    /// (ADR 0101 §10). Every other type Get Geocoding answers is finer.</summary>
     private static readonly HashSet<string> CoarseTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "AdminDivision1",
@@ -39,7 +39,7 @@ public sealed partial class AzureMapsGeocoder(
         var current = settings.Current;
         if (!current.IsConfigured)
         {
-            // No key is no consent: nothing leaves the machine (ADR 0061 §4).
+            // No key is no consent: nothing leaves the machine (ADR 0101 §9).
             Log(Outcome.NoKey, status: null, elapsed: TimeSpan.Zero);
             return GeocodeAnswer.Failed;
         }

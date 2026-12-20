@@ -7,7 +7,7 @@ namespace Backlog.Modules.Repositories.Adapters.GitHub;
 
 /// <summary>
 /// Repositories' pull-request source, answered by GitHub through <see cref="GitHubIntegration"/>
-/// (local ADR 0042): the open list, the read by number, the recently merged list and the acts,
+/// (local ADR 0102): the open list, the read by number, the recently merged list and the acts,
 /// one repository per call, mapped by <see cref="GitHubPullRequestStatuses"/>. Only the read by
 /// number, the pinned read, carries what the verdict and the acts need; it names at most
 /// <see cref="ReadBatchSize"/> numbers a query, and the default branch for each answer. A server

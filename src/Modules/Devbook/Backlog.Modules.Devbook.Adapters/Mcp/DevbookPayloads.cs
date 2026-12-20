@@ -134,7 +134,7 @@ public sealed record ChapterDemoPayload(
     bool? Exists);
 
 /// <summary>The live, typed-into notes on one chapter.</summary>
-/// <param name="Archived">Whether the repository is archived (local ADR 0029
+/// <param name="Archived">Whether the repository is archived (local ADR 0102
 /// §4). Its notes still list, because a remark already kept stays readable, but
 /// its devbook is read-only: no <c>annotation</c> fence is written into it and
 /// <c>resolve_annotation</c> refuses its notes. False for the Brain.</param>

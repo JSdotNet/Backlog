@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The Calendar's Tasks layer port, answered over Tasks' published port (local ADR 0056
+/// The Calendar's Tasks layer port, answered over Tasks' published port (local ADR 0099
 /// §2, <c>.devbook/domain/calendar/requirements.md</c>): the dated tasks due in the window
 /// and every block of planned hours in it, in the Calendar's words; the due date and the
 /// hours written back through <see cref="ITaskItems"/>; and, in a host composed without
@@ -59,7 +59,7 @@ public sealed class TasksCalendarTasksTests
 
     /// <summary>Requirement "An archived task is not on the Calendar",
     /// .devbook/domain/work/requirements.task.md: an archived task leaves the Calendar,
-    /// its hours with it (local ADR 0029).</summary>
+    /// its hours with it (local ADR 0102).</summary>
     [Fact]
     public async Task An_archived_task()
     {
@@ -128,7 +128,7 @@ public sealed class TasksCalendarTasksTests
             read.Tasks.Select(task => (task.Title, task.Repeats, string.Join(',', task.RepositoryIds))));
     }
 
-    /// <summary>The tray went with ADR 0056, but an undated task's hours still draw: they
+    /// <summary>The tray went with ADR 0099, but an undated task's hours still draw: they
     /// are why the hours are a list of their own.</summary>
     [Fact]
     public async Task The_hours_in_the_window_are_read_from_dated_and_undated_tasks_alike()

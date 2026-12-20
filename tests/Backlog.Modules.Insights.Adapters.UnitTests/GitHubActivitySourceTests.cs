@@ -112,7 +112,7 @@ public sealed class GitHubActivitySourceTests : IDisposable
         Assert.True(report.Complete);
     }
 
-    /// <summary>An archived repository is not read from GitHub (local ADR 0029), and
+    /// <summary>An archived repository is not read from GitHub (local ADR 0102), and
     /// leaving it out is no shortfall: the report stays complete.</summary>
     [Fact]
     public async Task An_archived_repository_is_not_read_and_the_report_stays_complete()

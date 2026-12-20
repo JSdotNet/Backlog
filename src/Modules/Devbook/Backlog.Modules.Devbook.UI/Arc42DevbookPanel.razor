@@ -233,7 +233,7 @@
     private bool CanEdit => _catalog?.CanEdit ?? true;
 
     /// <summary>Whether this repository is archived, which leaves its remarks
-    /// readable and nothing more (local ADR 0029 §4) — see
+    /// readable and nothing more (local ADR 0102 §2) — see
     /// <see cref="DevbookRemarkControls"/>.</summary>
     private bool RepositoryArchived => _catalog is { RepositoryArchived: true };
 
@@ -825,7 +825,7 @@
 
     /// <summary>The scope cascaded over <paramref name="document"/>: a direction
     /// may be set wherever the repository is not archived — on a branch snapshot
-    /// too, since it is the map's and no file changes (local ADR 0029 §4).</summary>
+    /// too, since it is the map's and no file changes (local ADR 0102 §2).</summary>
     private DevbookSyncScope SyncScope(DevbookDocument document, DevbookSyncReading sync) =>
         sync.Scope(document.Path, RepositoryArchived ? null : ChangeSyncAsync);
 
@@ -1535,7 +1535,7 @@
     /// The open record's state as the file view's header draws it, or null for an
     /// ordinary chapter, or with the status display switched off. A debt record's
     /// state is offered, a decision record's only shown; an archived repository
-    /// offers none (local ADR 0029 §4).
+    /// offers none (local ADR 0102 §2).
     /// </summary>
     /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-records-state-is-shown-from-the-apps-store</remarks>
     private MetadataSubjectState? SubjectState(DevbookDocument? document)

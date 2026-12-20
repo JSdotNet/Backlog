@@ -551,7 +551,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
             // before the column, which no answer filed.
             new("tasks", "source_notification_id", "TEXT NULL"),
 
-            // Who the task waits on and the day to follow up (local ADR 0054 §4): free
+            // Who the task waits on and the day to follow up (local ADR 0100 §4): free
             // text and a date like completed_on. Null on a row from before the
             // columns, which waited on nobody.
             new("tasks", "waiting_for", "TEXT NULL"),

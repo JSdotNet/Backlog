@@ -5,7 +5,7 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Tests;
 
 /// <summary>
-/// Repositories' contract (local ADR 0042) as a reader of it sees it: the pull
+/// Repositories' contract (local ADR 0102) as a reader of it sees it: the pull
 /// requests a test says GitHub holds, each repository a test says refused, and every
 /// read and command asked of it, in order. It keeps nothing between reads — the one
 /// cache is the module's, and its own tests prove it — so a reader's test counts what

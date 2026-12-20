@@ -8,7 +8,7 @@ using Backlog.Modules.Work.Tasks.Services;
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
-/// Setting or clearing a task's due date as a use case of its own (local ADR 0056 §2): the
+/// Setting or clearing a task's due date as a use case of its own (local ADR 0099 §2): the
 /// write a day dragged on the Calendar asks for, without the Calendar saving the task's
 /// text. Only the due date moves.
 /// </summary>

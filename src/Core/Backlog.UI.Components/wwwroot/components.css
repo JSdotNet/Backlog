@@ -2111,13 +2111,31 @@ button.md-check {
     color: var(--color-text-secondary);
 }
 
+/* The chip is a tint of the text rather than a surface token: prose sits on every
+   surface, and a token would vanish on the one it names. Cloned, so a span that
+   wraps is a whole chip on each line. */
 .md-inline-code {
     font-family: var(--font-family-mono);
     font-size: 0.9em;
-    padding: 0 var(--spacing-xs);
+    padding: 0.1em var(--spacing-xs);
     border-radius: var(--border-radius-sm);
-    background: var(--color-background);
+    background: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
     color: var(--color-text-primary);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+/* Inside a link the chip stays and the ink is the link's, so the link colour
+   alone says what can be followed. */
+.md-link .md-inline-code,
+.md-link--inert .md-inline-code {
+    color: inherit;
+}
+
+/* A reference is already monospace and small; the chip adds no second step down. */
+.devbook-ref .md-inline-code {
+    color: inherit;
+    font-size: inherit;
 }
 
 .md-divider {
@@ -12780,9 +12798,8 @@ select.field__input {
    things, which is as much chrome as
    .devbook/design/design-principles.md#low-chrome-content-first allows for something a
    reader passes on the way to the body. */
-/* A wrapping row of facts rather than a stack of them: a date and a handful of
-   tags are a line, not a list. The description takes a line of its own above
-   them, since it is a sentence. */
+/* Single facts share a line; the description and every set take a line of their
+   own. */
 .file-view__frontmatter {
     display: flex;
     flex-wrap: wrap;
@@ -12814,24 +12831,35 @@ select.field__input {
     color: var(--color-text-secondary);
 }
 
-/* A file naming a dozen globs wraps down the strip instead of pushing a second
-   scrollbar under the pane. */
 .file-view__frontmatter-row {
     display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+.file-view__frontmatter-row--set {
+    flex: 1 0 100%;
+}
+
+/* The badges wrap inside their own box, so a second line starts under the first
+   badge and not under the label. */
+.file-view__frontmatter-set {
+    display: flex;
+    flex: 1 1 0;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--spacing-xs);
     min-width: 0;
 }
 
 /* What a key the strip has no field of its own for actually said. Text and not a
    badge: a badge says "one of a set", and a key nothing here recognises is not
-   known to be one of anything. Reads as the description does, because that is
-   what it is — the file saying something about itself in its own words. */
+   known to be one of anything. In the primary ink, so the value and not its label
+   is what the eye lands on. */
 .file-view__frontmatter-value {
     min-width: 0;
     font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    color: var(--color-text-primary);
     overflow-wrap: anywhere;
 }
 
@@ -12842,7 +12870,7 @@ select.field__input {
    unavailable control. Same finding this stylesheet already records above, in the
    note on the integration chips. */
 .file-view__frontmatter-label {
-    font-family: var(--font-family-mono);
+    flex: none;
     font-size: var(--font-size-xs);
     color: var(--color-secondary);
 }
@@ -23215,7 +23243,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
    The status dots differ in shape as well as colour — a hollow ring for a draft —
    so they still read apart without the colour. */
 
-/* The Calendar's own region (local ADR 0056 §1), in the workspace's main column where
+/* The Calendar's own region (local ADR 0099 §3), in the workspace's main column where
    the Tasks pane used to hold the grid. It owns the scrollbar, so a tall month scrolls
    under the header, and it is what a drag's edge-scroll walks up to. */
 .calendar-view {
@@ -23626,7 +23654,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     margin-left: auto;
 }
 
-/* Show tasks leads the layer boxes (local ADR 0056 §4): it takes the push to the end
+/* Show tasks leads the layer boxes (local ADR 0099 §4): it takes the push to the end
    of the bar, and the boxes after it sit a gap apart as Show events does after Show
    plans. */
 .task-calendar__show-tasks {
@@ -33560,7 +33588,7 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
 
 /* The legend (left) and the attribution (right) share the foot. When they
    would meet, the row wraps and the legend stands above the attribution, so
-   neither covers the other and the attribution stays visible (ADR 0061 §6). */
+   neither covers the other and the attribution stays visible (ADR 0101 §11). */
 .tile-map__foot {
     grid-column: 1;
     grid-row: 3;

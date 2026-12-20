@@ -15,7 +15,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// and a host or test with its own store gets its own; held weakly, it goes with the store.
 /// </para>
 /// </summary>
-/// <remarks>Term: .devbook/domain/events/domain.md#address-lookup; local ADR 0061 §5</remarks>
+/// <remarks>Term: .devbook/domain/events/domain.md#address-lookup; local ADR 0101 §10</remarks>
 public sealed class KeyFirstAddressPass
 {
     private static readonly ConditionalWeakTable<AzureMapsSettingsStore, KeyFirstAddressPass> PerStore = new();

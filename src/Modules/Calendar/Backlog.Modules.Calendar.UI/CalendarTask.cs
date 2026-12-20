@@ -5,7 +5,7 @@ namespace Backlog.Modules.Calendar.UI;
 
 /// <summary>
 /// One task as the Calendar's grid places it, on its due date; mapped from
-/// <c>CalendarTaskDto</c>. A task with no due date is not on the Calendar (local ADR 0056 §2).
+/// <c>CalendarTaskDto</c>. A task with no due date is not on the Calendar (local ADR 0099 §2).
 /// </summary>
 /// <param name="Id">The task's id; what a click and a drop report back.</param>
 /// <param name="Title">What the chip says.</param>

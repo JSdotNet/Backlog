@@ -14,7 +14,7 @@ namespace Backlog.Desktop.WebHarness;
 /// Only while <see cref="ConfigurationKey"/> is on, off by default because every worktree's
 /// harness shares the <c>Backlog.Debug</c> workspace; it never writes the installed app's.
 /// </summary>
-/// <remarks>Decision: local ADR 0061</remarks>
+/// <remarks>Decision: local ADR 0101</remarks>
 internal static class EventsSeed
 {
     /// <summary>The configuration value that turns the seed on.</summary>

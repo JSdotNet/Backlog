@@ -50,7 +50,7 @@ public sealed class BandColours
 
     /// <summary>
     /// The choices with each repository the registry relabelled under its new alias
-    /// (local ADR 0060 §3), or this instance when <paramref name="oldToNew"/> names no
+    /// (local ADR 0102 §4), or this instance when <paramref name="oldToNew"/> names no
     /// repository chosen for. The whole mapping applies at once; a new alias that has a
     /// colour keeps it, and where two aliases move onto one that has none, the
     /// ordinal-first of them gives it its colour.

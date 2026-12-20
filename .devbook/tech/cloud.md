@@ -147,7 +147,7 @@ and [Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-
 ```meta
 rating: candidate
 type: service
-related: [".devbook/tech/desktop.md#leaflet", ".devbook/arc42/03-context-and-scope.md#external-interfaces", ".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md"]
+related: [".devbook/tech/desktop.md#leaflet", ".devbook/arc42/03-context-and-scope.md#external-interfaces", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md"]
 alternatives: ["MapTiler", "OpenStreetMap tiles and Nominatim", "OpenFreeMap"]
 ```
 
@@ -159,7 +159,7 @@ adapters, `Backlog.Modules.Events.Adapters/AzureMaps/`. Built; the account is no
   - **Search**, Get Geocoding: the point for an event address, once per saved change.
 - **Why** — Backlog already runs in Azure, the free tier covers one person's map, and
   the EU endpoint keeps the address in the EU
-  ([local ADR 0061](../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)).
+  ([local ADR 0101](../arc42/adr/0101-events-its-own-context-and-its-map.md)).
 
 ## Azure Cosmos DB
 

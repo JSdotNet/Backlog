@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Calendar.UnitTests;
 
 /// <summary>
-/// The Events layer's read policy (local ADR 0055 §3): the Calendar reads the knowledge
+/// The Events layer's read policy (local ADR 0099 §4): the Calendar reads the knowledge
 /// events only when a read is owed — on arriving, after a feature switched, and on a new
 /// day — and fails closed: no Show events box before the first read says the Events area
 /// is on, and a read that fails leaves the tasks on the Calendar with no bars.

@@ -10,7 +10,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// The phone's knowledge events (<c>.devbook/domain/events/requirements.md#events-on-the-phone</c>,
-/// local ADR 0050 §2): the owner's knowledge event feed pulled page by page and folded per id by
+/// local ADR 0101 §2): the owner's knowledge event feed pulled page by page and folded per id by
 /// the later stamp, held while the phone holds an event, listed as the upcoming events — not
 /// Skipped, last day today or later, soonest first, undated after — and read one at a time with
 /// the name of its series. A service from before the feed reads as nothing yet.

@@ -13,7 +13,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// Under the storage folder so the marks move with a moved backlog, as the states and remarks
 /// do; not replicated, since each device imports for itself. An unreadable file counts as no
 /// marks, and the import then runs again and writes nothing new. A relabelled repository's
-/// mark moves to its new alias (local ADR 0060 §3).
+/// mark moves to its new alias (local ADR 0102 §4).
 /// </para>
 /// </summary>
 // Not on JsonFileStore<T>: its file follows the storage root, asked on every call, and that store holds one fixed path.
@@ -78,7 +78,7 @@ public sealed class DevbookImportLedger : IDevbookImportLedger, IRepositoryAlias
         }
     }
 
-    // --- A relabelled repository (local ADR 0060 §3) --------------------------
+    // --- A relabelled repository (local ADR 0102 §4) --------------------------
 
     AliasKeyedStoreKind IRepositoryAliasKeyedStore.Kind => AliasKeyedStoreKind.Local;
 

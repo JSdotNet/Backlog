@@ -10,7 +10,7 @@ namespace Backlog.Modules.Capture.Features.RunCapture;
 /// at that one source and nothing else.</summary>
 /// <param name="Only">A source to run on its own, whatever the settings say:
 /// an import, which is run with a file rather than switched on and polled
-/// (local ADR 0017). Null for the Capture button's run, where which sources and
+/// (local ADR 0100). Null for the Capture button's run, where which sources and
 /// what they point at is the settings port's answer at the moment the run
 /// starts.</param>
 public sealed record RunCaptureCommand(MonitoredSource? Only = null);

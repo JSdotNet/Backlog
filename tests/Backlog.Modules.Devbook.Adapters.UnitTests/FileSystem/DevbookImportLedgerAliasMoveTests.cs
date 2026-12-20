@@ -4,7 +4,7 @@ using Backlog.Modules.Devbook.Adapters.FileSystem;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The one-time devbook import's marks follow a relabelled repository (local ADR 0060
+/// The one-time devbook import's marks follow a relabelled repository (local ADR 0102
 /// §3, local stores): a repository imported under its old alias is not imported again
 /// under its new one. Each device keeps its own marks, so the ledger is local.
 /// </summary>

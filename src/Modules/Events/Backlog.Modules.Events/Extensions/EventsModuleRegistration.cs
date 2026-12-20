@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Events.Extensions;
 
 /// <summary>
-/// The module's composition root (guideline ADR 0003, local ADR 0050 §7). A host calls
+/// The module's composition root (guideline ADR 0003, local ADR 0101 §7). A host calls
 /// <see cref="AddEventsModule"/> once.
 /// Registers <see cref="IKnowledgeEvents"/> and <see cref="IKnowledgeEventReader"/> as singletons, like the
 /// host's <see cref="IKnowledgeEventRepository"/> and <see cref="IEventSeriesRepository"/> they wrap, and
@@ -28,7 +28,7 @@ public static class EventsModuleRegistration
         services.TryAddSingleton<IKnowledgeEvents, KnowledgeEvents>();
         services.TryAddScoped<IEventsPane, EventsPane>();
 
-        // The map's provider ports (local ADR 0061 §4): until the host registers the Azure Maps
+        // The map's provider ports (local ADR 0101 §9): until the host registers the Azure Maps
         // adapter, a saved address is sent nowhere and the map has no tiles, as with no map key.
         // TryAdd, so a host that registered its adapter first keeps it.
         services.TryAddSingleton<IAddressGeocoder, NoAddressGeocoder>();
@@ -45,10 +45,10 @@ public static class EventsModuleRegistration
         services.TryAddSingleton<IKnowledgeEventReader, KnowledgeEventReader>();
 
         // The replication port the sync client's knowledge event exchange reads and writes
-        // through (local ADR 0050 §2), over the host's replica stores when it registered them.
+        // through (local ADR 0101 §2), over the host's replica stores when it registered them.
         services.TryAddSingleton<IKnowledgeEventReplication, KnowledgeEventReplication>();
 
-        // Where the sync client applies the phone's attachment requests (local ADR 0050 §3):
+        // Where the sync client applies the phone's attachment requests (local ADR 0101 §3):
         // a Talk note linked to an event, over the host's event repository.
         services.TryAddSingleton<IEventAttachmentRequests, EventAttachmentRequests>();
 

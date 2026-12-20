@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 /// <c>"HH:mm:ss"</c> and offsets <c>"hh:mm:ss"</c>; an unset value is left out. An absent list
 /// reads as none; a value outside its set, or an id other than the envelope's, does not read.
 /// </summary>
-/// <remarks>Decision: local ADR 0050 §2</remarks>
+/// <remarks>Decision: local ADR 0101 §2</remarks>
 public static class KnowledgeEventDocuments
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
@@ -93,7 +93,7 @@ public static class KnowledgeEventDocuments
     }
 
     /// <summary>The change that carries <paramref name="copy"/>, the <c>events</c> switch a desktop
-    /// last moved (local ADR 0050 §6).</summary>
+    /// last moved (local ADR 0101 §6).</summary>
     public static KnowledgeEventChange ToChange(EventsAreaReplicaDto copy)
     {
         ArgumentNullException.ThrowIfNull(copy);

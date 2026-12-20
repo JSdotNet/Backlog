@@ -9,7 +9,7 @@ namespace Backlog.Modules.Repositories.Adapters.GitHub;
 /// <summary>
 /// The registry's named environments, kept on this device in <c>environments.json</c> beside
 /// <c>github.json</c>, keyed on <c>owner/name</c> and read through the registry's renames, as
-/// local ADR 0060 has it. Per device: a launch link is often a command or folder on this machine.
+/// local ADR 0102 has it. Per device: a launch link is often a command or folder on this machine.
 /// <para>
 /// A file that cannot be read answers null, so the module never writes over it; a row with a type
 /// or link kind this build does not know is dropped alone. A failed write keeps the edit for this

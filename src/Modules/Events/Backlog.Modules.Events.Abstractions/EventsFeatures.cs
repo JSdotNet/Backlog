@@ -2,7 +2,7 @@ namespace Backlog.Modules.Events.Abstractions;
 
 /// <summary>
 /// The feature key Events owns (<c>.devbook/arc42/08-crosscutting-concepts.md#feature-enablement</c>,
-/// local ADR 0050 §6).
+/// local ADR 0101 §6).
 /// <para>
 /// One key, per device like every flag: off, the whole Events area is withdrawn and nothing of
 /// it shows. Its status — Dev — is authored in the settings catalog with every other feature's.

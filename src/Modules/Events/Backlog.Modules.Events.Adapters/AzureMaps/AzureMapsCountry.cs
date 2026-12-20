@@ -6,7 +6,7 @@ namespace Backlog.Modules.Events.Adapters.AzureMaps;
 
 /// <summary>
 /// The ISO 3166-1 alpha-2 code a typed country names, for Get Geocoding's <c>countryRegion</c>
-/// (local ADR 0061 §1): "Belgium", "België", "be" and "BEL" all read as <c>BE</c>. Codes are taken as
+/// (local ADR 0101 §8): "Belgium", "België", "be" and "BEL" all read as <c>BE</c>. Codes are taken as
 /// they are; names match English and native region names, ignoring case, accents, spaces and a leading
 /// "the". Anything else is null, so the parameter is left out.
 /// </summary>

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// A merged pull request as it is remembered across a restart, a settled fact (local ADR 0042 §3):
+/// A merged pull request as it is remembered across a restart, a settled fact (local ADR 0102 §10):
 /// where it went and when, what a reader draws it with, and the head branch and closing issues
 /// its task and session are found by. It carries no checks, reviews or mergeability: a stale one
 /// would offer a merge GitHub would now refuse.

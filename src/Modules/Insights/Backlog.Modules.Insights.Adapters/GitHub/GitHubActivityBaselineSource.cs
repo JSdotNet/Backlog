@@ -9,7 +9,7 @@ namespace Backlog.Modules.Insights.Adapters.GitHub;
 /// the port never carries a login. A repository Settings does not hold is skipped; a refusal
 /// leaves its share out and marks the answer incomplete, never a silent zero.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §5</remarks>
 internal sealed class GitHubActivityBaselineSource(
     IGitHubActivityBaselineClient baseline,
     IGitHubIdentityClient identity,
@@ -37,7 +37,7 @@ internal sealed class GitHubActivityBaselineSource(
             .Select(repository => current.Find(repository.Alias))
             .OfType<GitHubRepositoryRef>()
 
-            // An archived repository is not read from GitHub (local ADR 0029).
+            // An archived repository is not read from GitHub (local ADR 0102).
             .Where(reference => !reference.Archived)
             .GroupBy(
                 reference => GitHubActivitySource.AuthorOf(current, reference, login),

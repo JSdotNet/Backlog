@@ -8,7 +8,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers <see cref="ICalendarEvents"/> (local ADR 0055 §2) from
+/// ADAPTER — answers <see cref="ICalendarEvents"/> (local ADR 0099 §2) from
 /// <see cref="IKnowledgeEventReader"/>, putting the decided events in the Calendar's words; an
 /// event with no start keeps its key dates but draws no bar.
 /// </summary>

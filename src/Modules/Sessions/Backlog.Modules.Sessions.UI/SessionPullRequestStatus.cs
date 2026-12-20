@@ -6,7 +6,7 @@ namespace Backlog.Modules.Sessions.UI;
 /// How a pull request a session shipped stands, as the host read it: the readiness
 /// verdict's chip label, the badge tone it wears, the pull request's title, and the
 /// one-sentence reason behind the verdict. Handed in by the host: the verdict is
-/// Repositories' one rule (<c>PullRequestVerdict</c>, local ADR 0042).
+/// Repositories' one rule (<c>PullRequestVerdict</c>, local ADR 0102).
 /// </summary>
 /// <param name="Label">The verdict chip's text, such as "Checks running".</param>
 /// <param name="Tone">One of the badge tone scale's names — quiet, live, alert, fault,

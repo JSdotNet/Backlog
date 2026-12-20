@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>This device's knowledge event progress and its <c>events</c> switch across a restart,
 /// and the update the worker and a cycle both write through without writing back each other's
-/// old value (local ADR 0050 §6).</summary>
+/// old value (local ADR 0101 §6).</summary>
 public sealed class FileKnowledgeEventSyncStateStoreTests : IDisposable
 {
     private static readonly DateTimeOffset Noon = new(2026, 11, 18, 12, 0, 0, TimeSpan.Zero);

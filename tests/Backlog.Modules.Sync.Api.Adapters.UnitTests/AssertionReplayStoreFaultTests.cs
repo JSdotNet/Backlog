@@ -96,6 +96,7 @@ public class AssertionReplayStoreFaultTests
         services.AddSingleton(client);
         services.AddSingleton(Options.Create(new CosmosOptions()));
         services.AddSingleton<ILogger<CosmosAccountGate>>(NullLogger<CosmosAccountGate>.Instance);
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<CosmosAccountGate>();
         return services.BuildServiceProvider();
     }

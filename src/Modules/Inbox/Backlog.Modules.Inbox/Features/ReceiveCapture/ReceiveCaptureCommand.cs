@@ -25,7 +25,7 @@ public sealed record ReceiveCaptureCommand(InboxCaptureDto Capture);
 /// with no title is ignored. Person and tags land through <see cref="InboxItem.SetTags"/>, a person among the tags dropped
 /// (.devbook/domain/inbox/domain.invariants.md#invariant-a-person-among-capture-tags-is-refused). Files: the item is saved
 /// before any byte is fetched, and a failed file waits for Retry (.devbook/domain/inbox/requirements.md#capture-attachments).
-/// Both attachment ports and the logger are optional. A stated content kind and list are an import manifest's facts (local ADR 0017).
+/// Both attachment ports and the logger are optional. A stated content kind and list are an import manifest's facts (local ADR 0100).
 /// </summary>
 public sealed class ReceiveCaptureCommandHandler(
     IInboxItemRepository items,

@@ -5,7 +5,7 @@ namespace Backlog.Modules.Factory.Adapters.Repositories;
 
 /// <summary>
 /// The open pull requests limit's count (local ADR 0094 §27), through Repositories' one contract
-/// (local ADR 0042): the open and draft pull requests <see cref="IPullRequests.ListOpenAsync"/>
+/// (local ADR 0102): the open and draft pull requests <see cref="IPullRequests.ListOpenAsync"/>
 /// lists for the repository — the count the Factory map's figure shows. A repository the listing
 /// failed, or a read that threw, answers null, which refuses the run.
 /// </summary>

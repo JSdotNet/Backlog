@@ -9,7 +9,7 @@ using static Backlog.Modules.Repositories.UnitTests.Fakes.Statuses;
 namespace Backlog.Modules.Repositories.UnitTests;
 
 /// <summary>
-/// The open and recently merged lists of <see cref="IPullRequests"/> (local ADR 0042
+/// The open and recently merged lists of <see cref="IPullRequests"/> (local ADR 0102
 /// §3): through the same cache as the reads by number, so a pull request the pane
 /// listed is not read again by the next reader who asks for it by number (V3).
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class PullRequestListTests
         Assert.Equal([$"list {BacklogRepository}"], _github.Calls);
     }
 
-    /// <summary>The module decides which repositories are listed (local ADR 0042 §1): a
+    /// <summary>The module decides which repositories are listed (local ADR 0102 §9): a
     /// name no one registered — a session's pull request upstream, a pin in a repository
     /// since dropped — is not listed, however a caller names it, and is no failure. Its
     /// pull requests are still read by number.</summary>

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Events.Adapters.UnitTests.AzureMaps;
 /// and Get Geocoding's <c>countryRegion</c> takes an ISO 3166-1 alpha-2 code. The adapter turns
 /// the typed country into its code — an alpha-2 code as is, an English or native name ignoring
 /// case and accents — and sends no country at all when it names none, rather than a value the
-/// service cannot read (local ADR 0061 §1, §5).
+/// service cannot read (local ADR 0101 §8 and §10).
 /// </summary>
 public sealed class AzureMapsCountryTests
 {

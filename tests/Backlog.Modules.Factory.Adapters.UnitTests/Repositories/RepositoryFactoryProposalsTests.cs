@@ -7,7 +7,7 @@ using Backlog.Tests;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Repositories;
 
 /// <summary>
-/// The Factory's configuration proposals through Repository Management (local ADRs 0042 and 0094 §22): the alias becomes its <c>owner/name</c>, the file is
+/// The Factory's configuration proposals through Repository Management (local ADRs 0102 and 0094 §22): the alias becomes its <c>owner/name</c>, the file is
 /// <c>.devbook/factory.json</c> on the proposal's branch, a later edit is a commit on the pending
 /// pull request's branch, and the pending pull request's state is read through
 /// <see cref="Backlog.Modules.Repositories.Abstractions.Services.IPullRequests"/> — unknown, never

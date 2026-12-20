@@ -40,8 +40,10 @@ Apply the gate literally:
 - **A phase skill is not a flow.** Loading `phase-personal-validation` or another phase directly
   bypasses the run record and the Personal Validation gate.
 
-Whatever the engine: never skip Personal Validation, and never open a pull request or
-call a run complete without the person's explicit approval.
+Whatever the engine: never skip Personal Validation, and never mark a pull request ready or
+call a run complete without the person's explicit approval, or a project manager's delegated
+approval of work the person queued (local ADR 0094 §17). The draft the review handoff opens needs
+neither.
 
 ## What the flows lean on
 
@@ -73,6 +75,12 @@ A change that runs nothing — `.devbook/`, `.agents/`, `.claude/`, `.github/`, 
 `node .devbook/_tools/devbook-meta/build.mjs --check`, `node tools/devbook/check-metadata.mjs`
 and `node tools/devbook/build-database.mjs --check`. Every rule here and its wrappers keep the shape
 `.agents/rules/README.md` gives.
+
+A change under `src/` that adds, renames or removes a domain type or one of its members, or moves a
+project, can leave the generated C4 levels stale, which the `c4` job of
+`.github/workflows/devbook-metadata.yml` reports as drift on the pull request. Run that job's
+commands before pushing; on drift, regenerate with `.agents/skills/c4-components.md` or
+`c4-code.md` and commit the result with the change.
 
 ## Context loading by flow and agent
 

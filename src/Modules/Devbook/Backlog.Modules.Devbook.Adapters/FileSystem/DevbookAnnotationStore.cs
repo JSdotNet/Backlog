@@ -331,7 +331,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// already under another alias in place; a <see cref="AliasMoveOrigin.Backstop"/> keeps
     /// the stamp and keeps the later copy, as the replica merge would.
     /// </summary>
-    /// <remarks>Decision: local ADR 0060 §3</remarks>
+    /// <remarks>Decision: local ADR 0102 §4</remarks>
     Task<bool> IRepositoryAliasKeyedStore.MoveAliasesAsync(
         IReadOnlyDictionary<string, string> oldToNew,
         AliasMoveOrigin origin,
@@ -486,7 +486,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
         if (!saved && revision is not null) _journal!.Withdraw(revision);
 
         // A remark is held under one alias. A copy that arrives under another —
-        // relabelled on a device that moved it first (local ADR 0060 §3) — leaves
+        // relabelled on a device that moved it first (local ADR 0102 §4) — leaves
         // the file it was in rather than answering under both.
         foreach (var other in _files.Values)
         {
@@ -765,7 +765,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
 
     /// <summary>
     /// A remark is held under one alias. Two files can still both hold it after a
-    /// relabel whose old file would not be deleted (local ADR 0060 §3): the later copy
+    /// relabel whose old file would not be deleted (local ADR 0102 §4): the later copy
     /// is kept and the other forgotten, in memory only, so an edit never lands on the
     /// stale one. The next write to that file drops it from disk.
     /// </summary>

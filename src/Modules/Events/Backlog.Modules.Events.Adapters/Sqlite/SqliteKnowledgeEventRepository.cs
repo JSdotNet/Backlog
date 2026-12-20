@@ -14,7 +14,7 @@ namespace Backlog.Modules.Events.Adapters.Sqlite;
 /// <summary>
 /// Local-first <see cref="IKnowledgeEventRepository"/>: one row per knowledge event in
 /// <c>events_knowledge_events</c>, in the same SQLite database the tasks live in (local ADR 0086 §1,
-/// ADR 0050 §2), each row the whole event as one JSON document beside its state.
+/// ADR 0101 §2), each row the whole event as one JSON document beside its state.
 /// Creates only its own table, under its own schema stamp (local ADR 0086 §4); a document that will not
 /// parse is skipped, never rewritten. Also answers <see cref="IKnowledgeEventReplicaStore"/>, comparing
 /// stamps as their stored <c>"O"</c> UTC strings. A removed event keeps its row, left out by

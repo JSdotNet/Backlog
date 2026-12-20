@@ -5,7 +5,7 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Tasks.Features.SetTaskDue;
 
 /// <summary>
-/// Sets the day a task is due on, or clears it for null, and nothing else (local ADR 0056
+/// Sets the day a task is due on, or clears it for null, and nothing else (local ADR 0099
 /// §2).
 /// <para>
 /// The Due row writes the same field by rewriting the metadata line and saving the text.

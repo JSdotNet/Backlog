@@ -171,7 +171,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     /// <summary>
     /// Records what geocoding answered for <paramref name="address"/>: Placed with its
     /// <paramref name="point"/>, Address not found, or Not looked up yet when no answer came back
-    /// (local ADR 0061 §5). An answer for an address the event does not hold any more
+    /// (local ADR 0101 §10). An answer for an address the event does not hold any more
     /// (<see cref="KnowledgeEventRules.LookupLandsOnItsAddress"/>) or one that would move the lookup
     /// back (<see cref="KnowledgeEventRules.LookupNeverMovesBack"/>) succeeds and changes nothing.
     /// Refused when the point disagrees with the answer (<see cref="Place.PointWhenPlaced"/>).

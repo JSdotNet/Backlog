@@ -2471,7 +2471,7 @@
     /// The state the last GitHub check read goes in the tooltip, which is also the
     /// accessible name; the ink is <see cref="WorkLinkClass"/>'s. One never read says nothing.
     /// An open or draft one, behind the GitHub gate, adds marks and words for its checks,
-    /// auto-merge and review, led by Repositories' verdict label (local ADR 0042), which
+    /// auto-merge and review, led by Repositories' verdict label (local ADR 0102), which
     /// replaces the state word and the words it already covers.
     /// </summary>
     private IntegrationLinkRef Link(EntryRow row, EntryPullRequestLink pr) =>
@@ -2541,7 +2541,7 @@
     /// <summary>
     /// A recorded pull request's state as the colour of its mark and number: merged the
     /// success ink (<c>.devbook/design/color-scheme.md</c>), closed the disabled ink, open
-    /// and draft the link colour plus their verdict's tone (local ADR 0042). The words
+    /// and draft the link colour plus their verdict's tone (local ADR 0102). The words
     /// are in the tooltip, so colour is never the only carrier.
     /// </summary>
     private string WorkLinkClass(EntryRow row, EntryPullRequestLink pr)
@@ -6078,7 +6078,7 @@
     /// of the first, and with nothing pressed the list is already every type. Only
     /// the types with open work in view get a chip, the pressed one always, and none
     /// at all while that is just one. It narrows the rows the list and the Board read;
-    /// the Calendar draws every task's type (local ADR 0056 §4).
+    /// the Calendar draws every task's type (local ADR 0099 §4).
     /// </summary>
     private RenderFragment? RenderTypeGroup()
     {

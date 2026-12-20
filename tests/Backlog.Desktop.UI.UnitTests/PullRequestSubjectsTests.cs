@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// The Sessions context's pull request activity closing the notifications about a pull
 /// request once a reading finds it merged or closed, and answering the startup probe's
-/// question about it through Repositories' contract (local ADR 0042,
+/// question about it through Repositories' contract (local ADR 0102,
 /// <c>.devbook/domain/notifications/domain.md#subject</c>).
 /// </summary>
 public sealed class PullRequestSubjectsTests

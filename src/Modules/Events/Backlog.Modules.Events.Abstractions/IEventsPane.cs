@@ -58,7 +58,7 @@ public interface IEventsPane
     /// <summary>
     /// Sets where the event happens, or clears it with null, and answers the event as saved, before any
     /// geocoder call; an address still Not looked up yet is then sent once, outside the caller's call
-    /// (local ADR 0061 §5). <see cref="IsLookingUp"/> is true meanwhile and <see cref="Changed"/> is
+    /// (local ADR 0101 §10). <see cref="IsLookingUp"/> is true meanwhile and <see cref="Changed"/> is
     /// raised once it is over. The cancellation token covers the save only.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved</remarks>

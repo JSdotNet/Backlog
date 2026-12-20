@@ -184,7 +184,7 @@ rating: adopted
 type: tool
 version: "1.65.2"
 depends-on: [".devbook/tech/shared.md#blazor-server", ".devbook/tech/desktop.md#webview2"]
-related: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/tech/shared.md#net-aspire", ".devbook/tech/testing.md#xunit-v3"]
+related: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/shared.md#net-aspire", ".devbook/tech/testing.md#xunit-v3"]
 ```
 
 Browser automation for end-to-end validation.
@@ -199,7 +199,7 @@ Browser automation for end-to-end validation.
     starts isolated. They reach that AppHost through the Aspire CLI for its URLs, its logs and
     its resource commands, such as `forget-pairing` before a conference day. They
     skip unless `BACKLOG_E2E=1`.
-- **Why** — being Playwright-drivable is one of the two reasons ADR 0001 chose
+- **Why** — being Playwright-drivable is one of the two reasons ADR 0098 §1 chose
   MAUI Blazor Hybrid over plain WinUI 3.
   - QA reaches it as an MCP server supplied by the `qa` plugin.
   - A scenario worth repeating is checked in as a test, because an MCP walk leaves

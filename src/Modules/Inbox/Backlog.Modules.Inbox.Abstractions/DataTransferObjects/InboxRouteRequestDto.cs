@@ -17,8 +17,8 @@ namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 /// the captures themselves are not changed. Null or empty when there are none.</param>
 /// <param name="DueOn">On a single route, the due date every entry is given; null for none, and always null in a batch.</param>
 /// <param name="InMyDayOn">On a single route, the day every entry is picked for in My Day; null for none, and always null in a batch.</param>
-/// <param name="CompletedOn">On Done now, the day the one entry is ticked off and made Done (local ADR 0054); null otherwise.</param>
-/// <param name="WaitingFor">On Waiting for, who every entry waits on and the optional follow-up day (local ADR 0054 §4); null otherwise.</param>
+/// <param name="CompletedOn">On Done now, the day the one entry is ticked off and made Done (local ADR 0100); null otherwise.</param>
+/// <param name="WaitingFor">On Waiting for, who every entry waits on and the optional follow-up day (local ADR 0100 §4); null otherwise.</param>
 public sealed record InboxRouteRequestDto(
     Guid InboxItemId,
     string Title,

@@ -3,7 +3,7 @@ using Backlog.Modules.Capture.Adapters.Import;
 namespace Backlog.Modules.Capture.Adapters.UnitTests;
 
 /// <summary>
-/// Reading an inbox import manifest (local ADR 0017). The fixtures are shaped
+/// Reading an inbox import manifest (local ADR 0100). The fixtures are shaped
 /// on Microsoft Graph's <c>todoTask</c> — its base64 <c>id</c>, a
 /// <c>createdDateTime</c> with seven fractional digits, a linked resource's
 /// <c>webUrl</c>, a category as a tag — because that is what the generating

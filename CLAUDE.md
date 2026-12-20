@@ -52,7 +52,10 @@ up from its `.devbook/` markers, so the project-scope `enabledPlugins` list does
 That list holds only the agent skills org ADR 0013 installs for every session: the Aspire skills
 `aspire agent init --skills aspire` wrote (CLI first, its MCP not configured by it) and the
 `dotnet/skills` plugins. `.github/copilot/settings.json` carries the same list for Copilot.
-`.devbook/config.json` holds the bindings, phase maps, and policy the flows read.
+`.devbook/config.json` holds the bindings, phase maps, and policy the flows read, and
+`.devbook/factory.json` the lanes a run walks: steered by Backlog through
+`backlog-herdr:sequencer` while the repository's project manager is checked in, else locally with
+every gate asked in the session (local ADR 0094 §28).
 
 This repository ships three plugins of its own, installed on demand rather than auto-enabled, from
 the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
@@ -63,85 +66,10 @@ the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
 | `plugins/backlog-desktop` | `execute-plan`, `dispatch-sessions`, the scheduled-run report hooks and the plan-progress band and pane | Claude Desktop, beside `backlog-tools` |
 | `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, `execute-plan`, which runs a plan through child sessions of its herdr tab, `sequencer`, a `delivery.sequencer@1` provider that relays to Backlog, `pr-walkthrough`, which walks the person through a pull request before they review it, and `pr-review`, which drafts the remarks of a review for the person to decide | herdr, beside `backlog-tools` |
 
-Each README says what it holds. None of their twenty skills, nor their hooks, changes the
-paragraph above; the plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`)
-only read the calls an `execute-plan` run makes. `import-plan` and `import-inbox` are user-invoked
-(`disable-model-invocation: true`) and one-shot: each writes an import file for the Backlog
-app, so neither is a flow and neither goes through the gate. `run-plan-item` is
-model-invoked when a plan item is pasted in, but it runs the item's instructions *through*
-the gate — the matching flow — rather than adding an execution path beside it.
-`execute-plan` is user-invoked and changes nothing itself: it hands each prompt
-entry of a plan to a nested session — or, where the host refuses to start one, a
-background sub-agent that parks at the gate — that runs it through `run-plan-item`, so every entry
-still passes the gate and its own Personal Validation, moved onto a draft pull request: a run is
-always unattended. `backlog-herdr`'s `execute-plan` is the same for herdr: each entry session is a
-child of the plan's herdr tab (`hc run --bg`), briefed from the same shared assets.
-`final-check` is user-invoked: run once a plan has landed, it reviews what each entry
-implemented against the session's specification and runs the build and tests, and that review
-changes nothing; the gaps the person then accepts are fixed in that session through the gate, so
-it is no flow and adds no path beside it.
-`catch-up` is model- or user-invoked in a session that has already produced work: it brings the
-branch level with its base, then re-checks that session's artifacts, import plans, branch and pull
-requests against what landed and republishes a stale artifact or plan view to its same link. It is
-no flow: a merge conflict it resolves is part of updating the branch, and any other repository
-change it makes runs through the gate.
-`close-merged` is model-invoked when asked to close the merged items; it only moves the entries
-whose pull request merged into the default branch or a `plan/` branch to Done, so it is no flow.
-`handle-remarks` is model-invoked when asked to handle or answer the Devbook remarks; it answers
-each note in the app's store — a default-branch note by a reply through `devbook_post_note` and
-`devbook_resolve_note`, any other in the session report and closed with `resolve_annotation` —
-writes no `annotation` fence and commits nothing: a chapter fix an answer needs goes through the
-gate.
-`dispatch-sessions` is started by the person alone (model-invocable only so `/loop` can run it)
-and changes no file: started once as
-`/loop /backlog-desktop:dispatch-sessions` in a pinned Claude Desktop session, it turns each
-session request the app queues into a new session whose whole prompt is the app's fixed
-`run-plan-item` or `execute-plan` brief, so that session meets the gate like a pasted entry (local
-ADR 0094 §1). It also hands each answer the app accepted for a waiting session back to that session
-as a message (local ADR 0094 §9), which runs nothing new. With the queue empty it starts a fixer session, on a fixed
-brief from the repository, number and head commit alone, for each bot-opened pull request whose
-checks failed and that no session watches (local ADR 0094 §6); the fixer meets the gate itself. It is no flow and adds no execution path
-beside the gate.
-`orchestrator` (`backlog-herdr`) is the same dispatcher for herdr, started as
-`/loop /backlog-herdr:orchestrator` in a pinned herdr tab: each session it starts is a herdr tab in
-its own worktree whose whole prompt is the same fixed brief, a plan brief mapped to
-`/backlog-herdr:execute-plan` with its tag and landing kept, so it too is no flow and adds no path beside the gate.
-`project-manager` (`backlog-herdr`) is started by the person once per repository, as
-`/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0094 §16), and changes no
-repository file and queues nothing: it answers its own sessions' waiting questions through Backlog,
-approves a step's gate Backlog holds for it only inside work the person queued and when every check
-passes, judged in a fresh context, and passes every other gate to the person (local ADR 0094 §17),
-steers a stuck session of its repository with a message that never answers a gate or changes its
-brief, follows up a blocked run with a proposal to the person, reviews its repository's open pull
-requests read only, with a verdict note on the entry and a proposed merge order, moves merged
-entries to Done and releases the worktree, tab and labelled Docker resources of its repository's
-finished sessions, so it is no flow and adds no path beside the gate.
-`sequencer` (`backlog-herdr`) is invoked by delivery's flow-runner, once per operation, where a
-repository binds it as its `delivery.sequencer` provider; it relays the operation to Backlog and
-returns the answer, writes nothing and is no flow: it answers inside a flow already past the gate.
-`pr-walkthrough` (`backlog-herdr`) is user-invoked and changes no repository: it reads a pull
-request as the repository's GitHub account, posts nothing, never checks out the branch, and keeps
-its walkthrough and the person's remarks under the herdr app home, so it is no flow.
-`pr-review` (`backlog-herdr`) is user-invoked and changes no repository: it reads a pull request the
-same way, drafts its remarks beside the person's under the herdr app home and posts nothing, so it
-is no flow.
-`tend-brain` is model- or user-invoked and changes only the Brain folder it runs in, outside every
-repository, by the rules that folder carries, plus the Backlog `task` and `plan` entries it files for the
-follow-ups the person routes there or the app's inbox holds, and the app inbox items it archives
-once their Brain copy exists — so it is no flow and never meets the gate.
-`weekly-cost-analysis` is model-invoked and changes nothing: it reads the `backlog` server's
-`list_run_usage` and ends on a report of what the window's runs cost, so it is no flow.
-`weekly-review` is model- or user-invoked and changes nothing: it reads the Inbox, the Brain and
-the backlog over the `backlog` server and ends on the GTD weekly review checklist (local ADR 0054
-§8) — each line an entry or note and the action to take — so it is no flow.
-`track-goals` is model- or user-invoked, once or under `/loop`, and changes no file: it writes
-only goal attachments through the `backlog` server — and an impediment, a goal, a pull request
-link or a move between goals only on the person's yes (local ADR 0097) — then reports where each goal stands, so it is
-no flow.
-`devbook-sweep` is the target of a repository's local devbook sweep routine, unattended by
-design: it reads each sync unit's direction from the `backlog` MCP server and lands every change
-as a draft pull request a person validates, the way `delivery-schedule`'s scheduled skills do —
-so it is no flow and adds no execution path beside the gate.
+Each README says what it holds. None of their twenty skills, nor their hooks, is a flow or adds
+an execution path beside the gate: one that changes this repository does it through the matching
+flow. `.agents/rules/plugin-skills.md` says what each may change and who starts it; read it
+before invoking one of them or editing under `plugins/`.
 
 ## Delivery surfaces
 
@@ -151,8 +79,9 @@ MCP servers, `mcp__plugin_delivery-surface-backlog_delivery-surface-backlog__*` 
 only when a surface answers unavailable; do not substitute chat-only tracking
 when the tools are present but erroring.
 
-Never skip Personal Validation, and never create a pull request or mark a flow complete
-without explicit user approval.
+Never skip Personal Validation, and never mark a pull request ready or a flow complete without
+explicit user approval, or a project manager's delegated approval of work the person queued (local
+ADR 0094 §17). The draft the review handoff opens needs neither.
 
 ## Runtime configuration
 
@@ -181,6 +110,11 @@ dotnet test Backlog.slnx
 ```
 
 `.claude/skills/run-backlog/SKILL.md` names the resources whose healthy state is `NotStarted`.
+
+An agent isolated in its own worktree has a Bash command refused when Claude Code cannot verify
+that it stays there. Give each git command its own call with literal arguments — no shell
+variable, `$(…)` or loop around it — and write a script with the Write tool to the scratchpad,
+then run it by path, rather than in a heredoc.
 
 ## Devbook
 
@@ -242,7 +176,8 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
 - `.agents/rules/mcp-usage.md` — guidance authority order and which MCP servers remain in use.
 - `.claude/skills/run-backlog/SKILL.md` — the `run` procedure; `.agents/skills/` holds the
   `capture`, `diagnose` and `estimate` procedures.
-- The skills *Delivery gate* describes:
+- `.agents/rules/plugin-skills.md` — what each skill of the three plugins may change, who starts
+  it, and how it meets the gate:
   - `plugins/backlog-tools/skills/catch-up/SKILL.md`
   - `plugins/backlog-tools/skills/close-merged/SKILL.md`
   - `plugins/backlog-tools/skills/devbook-sweep/SKILL.md`

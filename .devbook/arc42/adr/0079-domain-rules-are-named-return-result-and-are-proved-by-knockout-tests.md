@@ -113,7 +113,7 @@ writing `return error;` and a validator writes `return errors;`.
 
 Inherited [ADR 0006](guidelines/0006-application-layer.md) asks for this: a failure carries
 its errors as data. The shape follows the union of the Nijhuis template's
-[ADR 0096](https://github.com/BasNijhuis/Awesome-Opinionated-.NET-React-SSR-Template/blob/main/docs/adr/0020-result-as-csharp-union.md).
+[ADR 0020](https://github.com/BasNijhuis/Awesome-Opinionated-.NET-React-SSR-Template/blob/main/docs/adr/0020-result-as-csharp-union.md).
 
 A result is read with a `switch` expression, which CS8509 checks for a missing case. Two
 analyzers in `JSdotNet.Results`, both errors, hold a project that takes that package or

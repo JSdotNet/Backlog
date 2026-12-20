@@ -18,7 +18,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// with what it points at is no pointer. Only the folder is a module port; devbook rows
 /// a settings file still carries are ignored.
 /// </summary>
-/// <remarks>Decision: local ADR 0060 §3 (the backup repository follows a relabel)</remarks>
+/// <remarks>Decision: local ADR 0102 §4 (the backup repository follows a relabel)</remarks>
 public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -31,7 +31,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>Serializes the file's writes, and the backup repository's
     /// read-modify-write, between the UI thread and the alias follower's (local ADR
-    /// 0060 §3). Re-entrant, so a setter that holds it may save.</summary>
+    /// 0102 §4). Re-entrant, so a setter that holds it may save.</summary>
     private readonly Lock _settingsGate = new();
 
     private readonly Func<string, SyncedFolderMatch?> _detectSyncedFolder;
@@ -114,7 +114,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         // defaults to, is the Sessions adapters' call (local ADR 0094 §8).
         StoredPresence = settings?.Notifications?.ToStored();
 
-        // Absent reads as on, and as no hint shown yet (local ADR 0043 §5).
+        // Absent reads as on, and as no hint shown yet (local ADR 0098 §7).
         KeepRunningInTray = settings?.Tray?.KeepRunning ?? true;
         TrayHintShown = settings?.Tray?.HintShown ?? false;
 
@@ -298,7 +298,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public event Action? PresenceChanged;
 
     /// <summary>Whether closing the main window hides it to the notification area and
-    /// keeps the app — and the MCP server — running (local ADR 0043 §5). On until
+    /// keeps the app — and the MCP server — running (local ADR 0098 §7). On until
     /// somebody turns it off; off, closing the main window quits the app.</summary>
     public bool KeepRunningInTray { get; private set; }
 
@@ -827,7 +827,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         return saveError;
     }
 
-    // --- A relabelled repository (local ADR 0060 §3) --------------------------
+    // --- A relabelled repository (local ADR 0102 §4) --------------------------
 
     AliasKeyedStoreKind IRepositoryAliasKeyedStore.Kind => AliasKeyedStoreKind.Local;
 

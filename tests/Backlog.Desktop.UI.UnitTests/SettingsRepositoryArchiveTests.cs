@@ -14,7 +14,7 @@ using Backlog.Modules.Devbook.Adapters.FileSystem;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Archive and Unarchive on a repository's row in Settings (local ADR 0029;
+/// Archive and Unarchive on a repository's row in Settings (local ADR 0102;
 /// requirements "Archiving a repository"): the row stays, marked Archived; the last
 /// active repository cannot be archived and says why; archiving offers to move or
 /// drop the open tasks, and Keep leaves the offer on the archived row; and GitHub's

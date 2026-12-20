@@ -2,7 +2,7 @@ namespace Backlog.Modules.Events.Abstractions;
 
 /// <summary>
 /// The Brain, as Events is allowed to read it (<c>.devbook/domain/events/context.md</c>, local
-/// ADR 0050 §3): which notes are at the paths an event links, with their titles, and which notes
+/// ADR 0101 §3): which notes are at the paths an event links, with their titles, and which notes
 /// the person can pick from. Read only; nothing is written to a note. A port declared here and
 /// answered in <c>src/Infrastructure</c>; a host without a Brain answers that every note is
 /// missing.

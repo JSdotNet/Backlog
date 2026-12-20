@@ -5,7 +5,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Calendar.Services;
 
 /// <summary>
-/// The Events layer's read policy (local ADR 0055 §3): the last read of
+/// The Events layer's read policy (local ADR 0099 §4): the last read of
 /// <see cref="ICalendarEvents"/>, and when the next one is owed. Without a port nothing is
 /// offered or read.
 /// </summary>

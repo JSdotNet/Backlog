@@ -2,10 +2,10 @@
 
   <!--
     The Calendar's adapters (local ADR 0085 §8). The Calendar owns no data (local ADR
-    0055 §6): every layer it draws is answered here, over a source's published surface.
+    0099 §3): every layer it draws is answered here, over a source's published surface.
       FileSystem/  the Plans layer and working week over Roadmap's ports, the Tasks layer
-                   over Tasks' ITaskItems (local ADR 0056 §2), and the Events layer over
-                   Events' read contract (local ADR 0055 §2)
+                   over Tasks' ITaskItems (local ADR 0099 §2), and the Events layer over
+                   Events' read contract (local ADR 0099 §2)
     CalendarAdaptersRegistration is the one call the composition roots make. The
     sources never see the Calendar, and the Calendar's module sees none of this project.
   -->

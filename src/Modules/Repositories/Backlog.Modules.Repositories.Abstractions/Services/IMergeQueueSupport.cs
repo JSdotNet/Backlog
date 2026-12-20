@@ -31,7 +31,7 @@ public sealed record BranchChecks(string? Head, BranchCheckState State)
 /// <summary>
 /// The checks on a branch's newest commit — what the merge queue watches on a target branch for
 /// two hours after each merge (local ADR 0094 §27). Repositories owns it, beside the pull
-/// request's own checks (local ADR 0042). Never throws for GitHub's sake: an outage answers
+/// request's own checks (local ADR 0102). Never throws for GitHub's sake: an outage answers
 /// <see cref="BranchChecks.Unknown"/>, which turns nothing red.
 /// </summary>
 public interface IBranchChecks

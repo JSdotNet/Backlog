@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
 /// The open tasks of a repository being archived, moved to another repository or
-/// dropped (local ADR 0029; requirements "Archiving a repository"). Only open work
+/// dropped (local ADR 0102; requirements "Archiving a repository"). Only open work
 /// moves — Draft, Ready and In progress — because finished work is history and
 /// still counts toward pace under the repository it was done in. Moving replaces
 /// the one filing and nothing else: an issue link still points into the repository

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Events.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// One knowledge event as it travels between devices, whole (local ADR 0050 §2). Plain data with no
+/// One knowledge event as it travels between devices, whole (local ADR 0101 §2). Plain data with no
 /// serialization attribute; adapters map it to the wire copy in <c>Backlog.Modules.Sync.Abstractions</c>
 /// (local ADR 0085 §11).
 /// </summary>

@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// A task's waiting-for rides the replica document as two plain members of its
 /// own, because the <c>waiting:</c> and <c>followup:</c> tokens live on the
-/// metadata line, which never crosses the wire (local ADR 0054 §4).
+/// metadata line, which never crosses the wire (local ADR 0100 §4).
 /// </summary>
 public sealed class TaskReplicaWaitingForTests
 {

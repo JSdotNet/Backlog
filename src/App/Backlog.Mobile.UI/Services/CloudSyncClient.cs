@@ -195,7 +195,7 @@ public sealed class CloudSyncClient(HttpClient http)
 
     /// <summary>
     /// One page of the owner's knowledge event feed from <paramref name="since"/>, or from the
-    /// beginning when it is null (local ADR 0050 §2) — the same paging and the same
+    /// beginning when it is null (local ADR 0101 §2) — the same paging and the same
     /// <see cref="SyncUnavailableException"/> as <see cref="PullTasksAsync"/>. Null when the
     /// service answers a bare 404: one deployed before the feed, which has nothing yet rather
     /// than a failure to report.

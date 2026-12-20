@@ -2,7 +2,7 @@
 
   <!--
     The Repositories module's outbound adapters (local ADR 0085 §8, local ADR
-    0042), each in a folder named for the technology or the exchange:
+    0102), each in a folder named for the technology or the exchange:
       GitHub/  the pull-request source and its status mapping, the registered
                repositories and the named environments, all over the GitHub
                client and its settings store

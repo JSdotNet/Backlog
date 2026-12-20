@@ -12,7 +12,7 @@ namespace Backlog.Modules.Events.Adapters.UnitTests.Sqlite;
 
 /// <summary>
 /// The stored knowledge events: one row per event in <c>events_knowledge_events</c>, the whole
-/// event as one JSON document (local ADR 0050 §2, the shape ADR 0039 §3 gives an owned
+/// event as one JSON document (local ADR 0101 §2, the shape ADR 0039 §3 gives an owned
 /// document). What goes in comes back out field for field, saving again keeps one row with its
 /// first-saved stamp and a later <c>updated_at</c>, and a row that will not parse is skipped
 /// rather than failing the read.

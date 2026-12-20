@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0010-testing.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md", ".devbook/arc42/07-deployment-view.md#release", ".devbook/tech/tooling.md#github-actions", ".devbook/tech/testing.md#playwright", ".devbook/ai/03-test.md"]
+related: [".devbook/arc42/adr/guidelines/0010-testing.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md", ".devbook/arc42/07-deployment-view.md#release", ".devbook/tech/tooling.md#github-actions", ".devbook/tech/testing.md#playwright", ".devbook/ai/03-test.md"]
 ```
 
 The nightly evidence run gains a job on `ubuntu-latest` that runs `Backlog.EndToEndTests`
@@ -104,7 +104,7 @@ blocks at level 2, as any failed test does.
 - **Level 2 means something for the nightly.** The 60 skips and 35 missing links go;
   what is left blocking is a real failure.
 - **The rest of the suite stays where it is.** Several tests guard on
-  `OperatingSystem.IsWindows` (the DPAPI envelope of ADR 0030 among them) and would pass
+  `OperatingSystem.IsWindows` (the DPAPI envelope of ADR 0102 §7 among them) and would pass
   on Linux without proving anything, so the unit suite keeps its Windows job.
 
 ## Rejected

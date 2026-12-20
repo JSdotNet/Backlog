@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// harnesses, so both sides of a pairing keep the same overridable path and the same fallback
 /// where DPAPI does not exist. The shipped heads register their own store instead.
 /// </summary>
-/// <remarks>Decision: local ADR 0030 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §7</remarks>
 public static class DeviceCredentialStoreFactory
 {
     /// <summary>

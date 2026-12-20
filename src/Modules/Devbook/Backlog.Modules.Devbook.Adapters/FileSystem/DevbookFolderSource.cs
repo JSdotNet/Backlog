@@ -141,7 +141,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         // there was one: no evidence, and GitHub is never asked for it.
         if (EvidenceRefOf(repository) is not { } evidenceRef) return Task.FromResult<DevbookEvidence?>(null);
 
-        // An archived repository is not read from GitHub (local ADR 0029 §4): the
+        // An archived repository is not read from GitHub (local ADR 0102 §2): the
         // evidence it fetched before is served as it is, and none is none.
         if (!repository.Archived) _evidenceFetch.Ensure(repository, evidenceRef, hasSnapshot: true);
 
@@ -315,7 +315,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
     /// snapshot, else null, the name taken as given. Stamped once here so no answer about an
     /// archived repository leaves the flag off.
     /// </summary>
-    /// <remarks>Decision: local ADR 0029 §4</remarks>
+    /// <remarks>Decision: local ADR 0102 §2</remarks>
     private static DevbookFolderLocation Stamped(DevbookFolderLocation location, GitHubRepositoryRef repository) =>
         location with
         {
@@ -346,7 +346,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
 
     /// <summary>The repository an unscoped question is answered for, or null
     /// when it is answered for none: the default repository — the first active
-    /// one (local ADR 0029) — in the devbook-only composition, nothing everywhere
+    /// one (local ADR 0102) — in the devbook-only composition, nothing everywhere
     /// else.</summary>
     private string? FallbackAlias() =>
         _useRepositoryFallbackWhenNoAlias ? _settings.Current.DefaultRepository?.Alias : null;
@@ -452,7 +452,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
             : $"{repository.FullName} ({label})";
         var snapshot = _snapshots.TryRead(repository, branch);
 
-        // An archived repository is not read from GitHub (local ADR 0029 §4): the
+        // An archived repository is not read from GitHub (local ADR 0102 §2): the
         // snapshot on disk is served as it is, and with none there is nothing on
         // its way to wait for, so the answer says why instead of "fetching".
         if (repository.Archived)
@@ -522,7 +522,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         var location = Resolve(key, repositoryAlias);
 
         // Served as it is: the files an archived repository's snapshot has are the
-        // ones it reads, and nothing is asked of GitHub for it (local ADR 0029 §4).
+        // ones it reads, and nothing is asked of GitHub for it (local ADR 0102 §2).
         if (location.RepositoryArchived || BranchRepository(location) is not { } repository) return location;
 
         if (_snapshots!.TryRead(repository, repository.DevbookBranch) is null)

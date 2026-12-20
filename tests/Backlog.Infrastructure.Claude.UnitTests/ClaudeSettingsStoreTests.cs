@@ -36,7 +36,7 @@ public class ClaudeSettingsStoreTests
         Assert.True(account.LooksLikeAdminKey);
     }
 
-    // --- The key at rest (local ADR 0030) ----------------------------------------
+    // --- The key at rest (local ADR 0102 §7) ----------------------------------------
 
     /// <summary>
     /// The admin key is sealed under the signed-in Windows user rather than written

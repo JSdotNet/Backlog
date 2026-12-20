@@ -8,7 +8,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers <see cref="ICalendarPlans"/> (local ADR 0055 §2) from Work's plan
+/// ADAPTER — answers <see cref="ICalendarPlans"/> (local ADR 0099 §2) from Work's plan
 /// abstractions. A window started on a day goes through
 /// <see cref="IRoadmapPlanning.ImportPlanItemsAsync"/>, the shelf's own door, so the roadmap
 /// places it. <see cref="Changed"/> follows the plan, its gathered work and the pace.

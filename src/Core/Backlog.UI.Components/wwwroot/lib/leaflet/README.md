@@ -8,7 +8,7 @@ sha1 `23fae724e282fa25745aff82ca4d394748db7d8d`). BSD 2-Clause, see `LICENSE`.
 `components.js` loads `leaflet.js` and `leaflet.css` from here the first time a `TileMap`
 has a tile source. Every host serves this folder as
 `_content/Backlog.UI.Components/lib/leaflet/` through the library's static web assets, so
-the library loads with the network down; only the tiles need it (local ADR 0061).
+the library loads with the network down; only the tiles need it (local ADR 0101).
 
 Leaflet draws the tiles and handles panning and zooming, nothing else. `TileMap` turns off
 its zoom control, its attribution control and its keyboard handler, and draws the pins, edge
@@ -36,7 +36,7 @@ nothing else reads it.
 1. Pick the version and read its changelog for changes to `L.map` options, `setView`,
    `fitBounds`, `getCenter`, `getZoom`, `getSize`, and the tile layer's `tileload`,
    `tileerror`, `loading` and `load` events, which `components.js` uses. Stay on the 1.x line
-   until 2.0 is stable (local ADR 0061 §2).
+   until 2.0 is stable (local ADR 0101 §8).
 2. In a new, empty directory outside the repository, run
    `npm pack leaflet@<version> --ignore-scripts`, then extract the tarball with
    `tar -xzf leaflet-<version>.tgz`. Run nothing from the package. Check the tarball's

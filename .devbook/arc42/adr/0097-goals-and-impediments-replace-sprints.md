@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/domain/work/context.md", ".devbook/domain/work/domain.goal.md#goal", ".devbook/domain/work/domain.goal.md#goal-progress", ".devbook/domain/work/domain.goal.md#goal-forecast", ".devbook/domain/work/domain.goal.md#goal-attachment", ".devbook/domain/work/domain.goal.invariants.md#goal", ".devbook/domain/work/domain.impediment.md#impediment", ".devbook/domain/work/domain.impediment.md#holds-back", ".devbook/domain/work/domain.impediment.md#stand-up-reading", ".devbook/domain/work/domain.impediment.invariants.md#impediment", ".devbook/domain/work/domain.md#iteration", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.md#planned", ".devbook/domain/work/domain.md#settled", ".devbook/domain/work/domain.md#ready-to-resolve", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-stand-up", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/domain/work/features.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/domain/work/features.goals.md#goals-on-the-phone", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/domain/work/requirements.goals.md#tracking-an-impediment", ".devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.task.md#plans-view", ".devbook/domain/work/requirements.task.md#plans-view", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.session-log.md#session-identity", ".devbook/arc42/08-crosscutting-concepts.md#strategic-rules", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md"]
+related: [".devbook/domain/work/context.md", ".devbook/domain/work/domain.goal.md#goal", ".devbook/domain/work/domain.goal.md#goal-progress", ".devbook/domain/work/domain.goal.md#goal-forecast", ".devbook/domain/work/domain.goal.md#goal-attachment", ".devbook/domain/work/domain.goal.invariants.md#goal", ".devbook/domain/work/domain.impediment.md#impediment", ".devbook/domain/work/domain.impediment.md#holds-back", ".devbook/domain/work/domain.impediment.md#stand-up-reading", ".devbook/domain/work/domain.impediment.invariants.md#impediment", ".devbook/domain/work/domain.md#iteration", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.md#planned", ".devbook/domain/work/domain.md#settled", ".devbook/domain/work/domain.md#ready-to-resolve", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-stand-up", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/domain/work/features.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/domain/work/features.goals.md#goals-on-the-phone", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/domain/work/requirements.goals.md#tracking-an-impediment", ".devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.task.md#plans-view", ".devbook/domain/work/requirements.task.md#plans-view", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.session-log.md#session-identity", ".devbook/arc42/08-crosscutting-concepts.md#strategic-rules", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.shell, backlog.desktop.insights, backlog.desktop.sessions, backlog.desktop.mcp, backlog.desktop.sync, backlog.mobile, backlog.cloud, backlog.taskStore]
 ```
@@ -175,7 +175,7 @@ never stored; resolving stays the person's move. The moves the aggregate allows 
 `passed/total` and approvals as `approvals/required`. The required count is the larger of the base
 branch's protection rule and every ruleset pull request rule, read through GraphQL on the base
 ref; a token that cannot read them leaves it unknown. Repositories publishes the status and Work
-reads it through that contract (ADR 0042 §5); Work never calls GitHub for it.
+reads it through that contract (ADR 0102 §11); Work never calls GitHub for it.
 
 ### 7. The phone reads, and edits impediments only
 
@@ -220,7 +220,7 @@ attachment of an unknown kind out of the goal.
 ```meta
 ```
 
-The In progress view became **Goals** and lost its Now board. Goals is a main view in ADR 0022's
+The In progress view became **Goals** and lost its Now board. Goals is a main view in ADR 0098 §3's
 sense and leads the view switch, `Goals | Tasks | Board | Roadmap`; `Sessions | Pull requests`
 stay a fused group of their own. Goals, impediments and the stand-up are always on: the
 `progress` and later `goals` flags are retired, and the impediment tools ride the Tasks key.
@@ -272,7 +272,7 @@ error codes became `work.*`. Kept, as names of a thing: the sync kinds `goal`, `
 
 The List layout always shows the plan rail, so no grouping is stored; a `tasksGrouping` an earlier
 build wrote to the shell navigation file is ignored and dropped on the next write. The layout
-choice is stored per window (ADR 0043). The rail and its rows are Work's
+choice is stored per window (ADR 0098). The rail and its rows are Work's
 ([Plans view](../../domain/work/features.task.md#plans-view)).
 
 ### 14. A plan is queued only as a whole, and its entry state is derived

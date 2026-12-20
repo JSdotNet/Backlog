@@ -3,7 +3,7 @@ using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
-/// The Plans layer port the Calendar owns (local ADR 0055 §2): each planned window, each
+/// The Plans layer port the Calendar owns (local ADR 0099 §2): each planned window, each
 /// milestone and the shelf, and starting a shelf plan's window on a day. The windows are
 /// the roadmap's own, so nothing in the Calendar sizes one.
 /// </summary>

@@ -5,7 +5,7 @@ namespace Backlog.Modules.Events;
 
 /// <summary>
 /// The geocoder an in-person event's address is sent to, once, when the person saves it new or
-/// changed or presses Look up now (local ADR 0061 §3, §5). Only the address's four parts go out:
+/// changed or presses Look up now (local ADR 0101 §9 and §10). Only the address's four parts go out:
 /// never the venue name, the title or anything else about the event.
 /// Offline, no key, a timeout, a <c>429</c> or a <c>5xx</c> is <see cref="GeocodeAnswer.Failed"/>, never
 /// <see cref="GeocodeAnswer.NotFound"/>, answered rather than thrown; an adapter never logs the address
@@ -35,7 +35,7 @@ public sealed record GeocodeAnswer
     public MapPoint? Point { get; }
 
     /// <summary>A usable match: the first answer of High or Medium confidence finer than a
-    /// province (ADR 0061 §5), at <paramref name="point"/>.</summary>
+    /// province (ADR 0101 §10), at <paramref name="point"/>.</summary>
     public static GeocodeAnswer Placed(MapPoint point)
     {
         ArgumentNullException.ThrowIfNull(point);

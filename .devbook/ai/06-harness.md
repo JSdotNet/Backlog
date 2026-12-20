@@ -175,7 +175,7 @@ marketplace.
   marketplace (`plugins/backlog-tools/README.md`).
 - **Evidence** — the plans imported and run through `import-plan` and `run-plan-item`.
 - **Limits** — none of the skills is a flow: each one that changes the repository does so
-  through the gate, as `CLAUDE.md` says skill by skill.
+  through the gate, as `.agents/rules/plugin-skills.md` says skill by skill.
 
 ## Devbook convention and its tools
 

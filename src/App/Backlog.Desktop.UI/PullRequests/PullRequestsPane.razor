@@ -9,7 +9,7 @@
    component library's reference record shares one too, and is not used here. *@
 @using PullRequestStatus = Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestStatus
 @using PullRequestReference = Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestReference
-@* Which task a pull request belongs to is Work's answer (local ADR 0042, V8), asked
+@* Which task a pull request belongs to is Work's answer (local ADR 0102, V8), asked
    in Work's own words; the shell hands the question on. *@
 @using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion
 @using TaskIssueReference = Backlog.Modules.Work.Abstractions.Tasks.Services.TaskIssueReference
@@ -34,7 +34,7 @@
     wherever GitHub already holds an auto-merge the verdict's acts do not withdraw,
     because that undoes a request rather than making one.
 
-    It is Repositories' screen (local ADR 0042): the pull requests of every
+    It is Repositories' screen (local ADR 0102): the pull requests of every
     registered repository, drawn from that context's status and verdict, which the
     session card and a task's row read too. It reads and acts only through that
     context's contract, IPullRequests, so the pane, a task's row and Goals share
@@ -834,7 +834,7 @@
         };
     }
 
-    // Every act is one of Repositories' commands (local ADR 0042 §3), which
+    // Every act is one of Repositories' commands (local ADR 0102 §10), which
     // acts on the status it keeps for the pull request and reads its repository again.
 
     private Task UpdateBranchAsync(PullRequestStatus pull) =>
@@ -945,7 +945,7 @@
     /// The pull request with the parent it waits on — what the verdict and the merge rule
     /// read to name the parent and hold back a merge — or null where its place cannot be
     /// told. Placed by the one rule a task's row and a session's card place it by too
-    /// (<see cref="PullRequestStacks.PlaceAmong"/>, local ADR 0042 V2), over the whole
+    /// (<see cref="PullRequestStacks.PlaceAmong"/>, local ADR 0102 V2), over the whole
     /// kept open list of every active repository, whatever the scope: a parent outside the
     /// scope still has to merge first, and a row, a card and this pane that placed one
     /// pull request differently would give it different verdicts.

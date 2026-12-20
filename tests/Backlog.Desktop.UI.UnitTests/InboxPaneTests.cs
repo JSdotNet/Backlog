@@ -863,7 +863,7 @@ public sealed class InboxPaneTests
     // --- The acts -----------------------------------------------------------
 
     /// <summary>Beside Move to backlog the detail offers a due date and Add to
-    /// My Day, and the route asks for exactly what was chosen (local ADR 0054).</summary>
+    /// My Day, and the route asks for exactly what was chosen (local ADR 0100).</summary>
     [Fact]
     public async Task Move_to_backlog_from_the_detail_carries_the_due_date_and_my_day_chosen_beside_it()
     {

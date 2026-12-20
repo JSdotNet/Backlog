@@ -9,7 +9,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>
 /// The grants the desktop app keeps in <c>mcp-grants.json</c> (local ADR 0093 §10), each with
-/// a secret sealed under the Windows user the way every stored credential is (local ADR 0030).
+/// a secret sealed under the Windows user the way every stored credential is (local ADR 0102 §7).
 /// </summary>
 public sealed class FileMcpGrantStoreTests : IDisposable
 {

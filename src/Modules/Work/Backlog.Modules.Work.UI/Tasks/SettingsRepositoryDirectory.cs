@@ -23,7 +23,7 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
     /// <see cref="GitHubSettings.Find"/>'s rule, asked of the store itself: a
     /// name with a <c>/</c> is an id, anything else an alias, and an id the
     /// registry remembers renaming away answers with the repository it became
-    /// (local ADR 0060). No bare-name fallback onto <c>Name</c>: an alias-less line
+    /// (local ADR 0102). No bare-name fallback onto <c>Name</c>: an alias-less line
     /// already takes the name as its alias, and a third branch lets two repositories
     /// answer to one word.</summary>
     public TasksRepositoryRef? Resolve(string name)
@@ -88,7 +88,7 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
     }
 
     /// <summary>A configured repository in Work's terms, its archived flag included
-    /// (local ADR 0029).</summary>
+    /// (local ADR 0102).</summary>
     private static TasksRepositoryRef ToTasks(GitHubRepositoryRef repository) =>
         new(repository.Alias, repository.Owner, repository.Name) { IsArchived = repository.Archived };
 
@@ -101,6 +101,6 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
     /// regard to case, anything else against the alias exactly — both sides of
     /// that comparison having been through the same normalization, the stored one
     /// when it was configured and this one just now. The store's own lookup, so an id
-    /// a rename retired still resolves (local ADR 0060).</summary>
+    /// a rename retired still resolves (local ADR 0102).</summary>
     private GitHubRepositoryRef? Find(string name) => settings.Current.Find(name);
 }

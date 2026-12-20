@@ -29,6 +29,7 @@
                   AllowCopy="true"
                   ShowFrontmatter="true"
                   DevbookDocumentPath="@content.Path"
+                  DevbookReviewFolder="@Folder"
                   OnDevbookNavigate="NavigateDevbookReferenceAsync"
                   CanEditDevbookStatus="false"
                   ShowDevbookStatus="@_switches.StatusShown"
@@ -67,8 +68,8 @@
     [Parameter]
     public string? SelectedPath { get; set; }
 
-    /// <summary>Raised when a reader follows a reference out of the file; the host
-    /// decides whether a section holds it.</summary>
+    /// <summary>Raised when a reader follows a reference in the file, to another page of
+    /// this folder or to a section's chapter; the host opens it.</summary>
     [Parameter]
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
 
@@ -98,7 +99,7 @@
         ? "This review folder cannot be read"
         : "Pick a file in this review folder to read it";
 
-    /// <summary>No remark control while the repository is archived (local ADR 0029 §4).</summary>
+    /// <summary>No remark control while the repository is archived (local ADR 0102 §2).</summary>
     private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemark, ResolveRemark, EditRemark, DeleteRemark, RemoveResolvedRemarks);
 
     protected override void OnInitialized()
@@ -337,8 +338,10 @@
         }
     }
 
+    /// <summary>A page of this folder opens in its tab, asked first: a folder named
+    /// <c>design</c> would otherwise read as the Design section.</summary>
     private Task NavigateDevbookReferenceAsync(DevbookReference reference) =>
-        DevbookChapterLink.From(reference) is { } target ? OnNavigateToChapter.InvokeAsync(target) : Task.CompletedTask;
+        (DevbookChapterLink.ForReviewFolder(Folder, reference) ?? DevbookChapterLink.From(reference)) is { } target ? OnNavigateToChapter.InvokeAsync(target) : Task.CompletedTask;
 
     public void Dispose()
     {

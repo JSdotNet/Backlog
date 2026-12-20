@@ -103,7 +103,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private readonly ILinkedSessionStates? _sessionStates;
 
     /// <summary>Where the pull requests a task links to are read and merged:
-    /// Repositories' contract, through Work's own port (local ADR 0042 §4), so the task
+    /// Repositories' contract, through Work's own port (local ADR 0102 §11), so the task
     /// list shares the one cache every other reader of a pull request reads. Null in a
     /// list built with none, as <see cref="_sessionStates"/> is: nothing is read, kept or
     /// acted on, and the badges draw with no state. See <see cref="ReadPullRequestsAsync"/>.</summary>
@@ -132,7 +132,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// host that composes none. See <see cref="OnTaskWritten"/>.</summary>
     private readonly ITaskChangeSignal? _taskWrites;
 
-    /// <summary>Show archived, per device (local ADR 0029, §3); null in a host that
+    /// <summary>Show archived, per device (local ADR 0102 §2); null in a host that
     /// composes none, where <see cref="_showArchivedHere"/> holds it for this instance.</summary>
     private readonly IShowArchivedRepositories? _showArchived;
     private bool _showArchivedHere;
@@ -380,7 +380,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// The task type the view is narrowed to — prompts, tasks, ideas or tests — or
     /// null for every type. A scope like the source: a task has exactly one type, so
     /// pressing another lets go of the first, and it narrows the one set of rows the
-    /// list and the Board read; the Calendar draws every type (local ADR 0056 §4). Held here with the other filters,
+    /// list and the Board read; the Calendar draws every type (local ADR 0099 §4). Held here with the other filters,
     /// so switching views keeps it.
     /// </summary>
     public EntryType? SelectedType { get; private set; }
@@ -593,7 +593,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// sort are off while it is on. Composes with every other scope, and the area chips
     /// (<see cref="AreaFilters"/>) narrow it by <see cref="SelectedArea"/>.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-next-actions-are-grouped-by-their-first-context
-    /// (local ADR 0054 §4).</remarks>
+    /// (local ADR 0100 §4).</remarks>
     public bool NextActionsOnly { get; private set; }
 
     /// <summary>Whether the list is drawn in an order that is not the rank — the
@@ -970,7 +970,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>
     /// The repositories the scope chips, the Board's columns and the pickers offer, in
     /// the configured order: every one while <see cref="ShowArchivedRepositories"/> is
-    /// on, the active ones otherwise (local ADR 0029, §3). An archived one stays
+    /// on, the active ones otherwise (local ADR 0102 §2). An archived one stays
     /// configured either way: its tasks still resolve, wear its hue and count. It is
     /// only not offered.
     /// </summary>
@@ -982,7 +982,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public bool HasArchivedRepositories => _gitHub.Repositories.Any(repository => repository.Archived);
 
     /// <summary>
-    /// Show archived (local ADR 0029, §3): whether the archived repositories, and the
+    /// Show archived (local ADR 0102 §2): whether the archived repositories, and the
     /// tasks filed only under them, are offered where they are otherwise hidden. Read
     /// from the device's choice on every access rather than held, so a shell the Router
     /// built afresh draws what was left.
@@ -1038,7 +1038,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>
     /// Whether the row is filed only under archived repositories while show archived is
     /// off. Such a task leaves the list, the Board and the Calendar with its repository
-    /// (local ADR 0029; the person's answer on the task list). A row that also names an
+    /// (local ADR 0102; the person's answer on the task list). A row that also names an
     /// active repository stays, under that one; a row that resolves to none is the
     /// Brain's.
     /// </summary>
@@ -1114,10 +1114,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// Whether a task filed under <paramref name="repositoryIds"/> — the ids its text
     /// names, as a row's <c>PreviewRepoIds</c> — is in this window's repository scope,
     /// by the rules the list itself narrows by: one filed only under archived
-    /// repositories is out while show archived is off (local ADR 0029); an empty scope
+    /// repositories is out while show archived is off (local ADR 0102); an empty scope
     /// takes every other; the Brain takes one that resolves to no repository (local ADR
     /// 0092 §9); a repository takes one that names it. What the Calendar asks of the window
-    /// (local ADR 0056 §2), which has ids rather than a row.
+    /// (local ADR 0099 §2), which has ids rather than a row.
     /// </summary>
     public bool RepositoriesInScope(IReadOnlyList<string> repositoryIds)
     {
@@ -1138,7 +1138,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>The band colour of the first of <paramref name="repositories"/> — ids,
     /// aliases or <c>owner/name</c> — that the window colours, or null when none does and
     /// for every one while the colours are hidden. What the Calendar marks a chip, an
-    /// hours block and a plan bar with (local ADR 0056 §2).</summary>
+    /// hours block and a plan bar with (local ADR 0099 §2).</summary>
     public int? RepositoryColourForAny(IReadOnlyList<string> repositories)
     {
         ArgumentNullException.ThrowIfNull(repositories);
@@ -1485,7 +1485,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>Whether <see cref="InitializeAsync"/> has read the list once in this
     /// window. A surface shown in a window whose shell loads nothing — a popped-out
-    /// one (local ADR 0043 §4) — loads it while this is false.</summary>
+    /// one (local ADR 0098 §6) — loads it while this is false.</summary>
     public bool HasLoaded { get; private set; }
 
     public void SetStatusFilter(string? wire)
@@ -1547,7 +1547,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// Widens the repository scope so <paramref name="row"/> is in it: its repository —
     /// or the Brain, for an entry filed against none — joins the ones already scoped,
     /// and every one already there stays. What an entry opened from outside the list
-    /// asks for (local ADR 0043 §6, <c>entry=</c>). Nothing changes, and nothing is
+    /// asks for (local ADR 0098 §9, <c>entry=</c>). Nothing changes, and nothing is
     /// announced, when the scope is every repository or already holds the row; any
     /// other filter in the row's way is <see cref="Reveal"/>'s.
     /// </summary>
@@ -1624,7 +1624,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         if (!RepositoryRegistryReadable) return;
 
         // A repository archived since is dropped the same way while show archived is
-        // off (local ADR 0029, §3): there is no chip for it to be pressed on.
+        // off (local ADR 0102 §2): there is no chip for it to be pressed on.
         if (!ReplaceRepositoryScope(FollowedRepositoryScope(repositoryAliases))) return;
 
         ApplyFilter();
@@ -1633,7 +1633,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// The scope as the registry names it now: each alias as its repository answers
-    /// to it, so one relabelled since (local ADR 0060) is named by its new alias in
+    /// to it, so one relabelled since (local ADR 0102) is named by its new alias in
     /// its place, and one that resolves to nothing, or is archived and not shown, is
     /// left out. <see cref="SelectedRepositoryAliases"/> follows a relabel only at the
     /// next filter; this is what to write down before then, so a superseded alias is
@@ -2977,7 +2977,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         // The repository the picker shows, which is the one a pick replaces: the first
         // one offered right now, so an archived repository hidden by show archived is
-        // kept rather than silently swapped out (local ADR 0029, §3).
+        // kept rather than silently swapped out (local ADR 0102 §2).
         var shown = ShownRepositoryFor(row) ?? RepositoryFor(row);
 
         var targets = new List<string>();
@@ -3156,7 +3156,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private readonly RowsReading<IReadOnlyList<TaskLookupCandidate>> _lookupCandidates = new();
 
     /// <summary>The rows as the Tasks lookup matches over them, for the screens that ask which
-    /// task a session or a pull request belongs to (local ADR 0042). The same list instance
+    /// task a session or a pull request belongs to (local ADR 0102). The same list instance
     /// until something it was read from may have moved (<see cref="RowsReading{T}"/>);
     /// every <see cref="Changed"/> counts, since links, source or status change in place.</summary>
     IReadOnlyList<TaskLookupCandidate> ITaskLookupCandidates.Candidates =>
@@ -3456,7 +3456,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Writes every save still waiting on its debounce, then disposes whether or not
-    /// the flush did: the end a window's scope gives its state (local ADR 0043 §5).
+    /// the flush did: the end a window's scope gives its state (local ADR 0098 §7).
     /// <see cref="Dispose"/> alone is the synchronous end and writes nothing.</summary>
     /// <remarks>The main window's own close is not covered: MAUI ends its scope without
     /// waiting while the app quits.</remarks>
@@ -4559,9 +4559,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>Reads the pull requests <paramref name="wanted"/> picks out of the list in one
     /// read through <see cref="ILinkedPullRequestStates"/>, and writes each answer onto every
     /// row that records it, looked up again by id after every write. A pull request of an
-    /// archived repository is not read (local ADR 0029), nor a number GitHub does not know;
+    /// archived repository is not read (local ADR 0102), nor a number GitHub does not know;
     /// a read another overtook while it was out is dropped.</summary>
-    /// <remarks>Decision: local ADR 0042 §4. One read per repository, never one per pull
+    /// <remarks>Decision: local ADR 0102 §11. One read per repository, never one per pull
     /// request in list order, so a new merge never waits behind every older one.</remarks>
     /// <param name="wanted">Which of each row's pull requests to read.</param>
     /// <param name="fresh">True when a person asked — the sync button: GitHub is asked
@@ -4737,7 +4737,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             if (KnownFinal(row, pr)) return false;
 
             // A close stays closed for the run, as it always has. Not kept across a
-            // restart (local ADR 0042 §3 keeps only the merge), so a launch reads it once.
+            // restart (local ADR 0102 §10 keeps only the merge), so a launch reads it once.
             if (state == LinkedPullRequestState.Closed) return false;
         }
 
@@ -5024,7 +5024,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public Task MergeNowAsync(EntryRow row, EntryPullRequestLink pr) =>
         ActOnPullRequestAsync(row, pr, (states, key) => states.MergeNowAsync(key), "Couldn't merge the pull request.");
 
-    /// <summary>One merge act, through Repositories' contract (local ADR 0042 §3), and the
+    /// <summary>One merge act, through Repositories' contract (local ADR 0102 §10), and the
     /// read that follows it whether the act worked or not, so the link shows the outcome
     /// or a status that moved since the menu was drawn. A refusal is a toast naming the
     /// entry, never the row's GitHub line, which is the issue's.</summary>
@@ -5857,7 +5857,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// what Repositories keeps, so the list opens with its merged links coloured before
     /// GitHub is asked, and offline too. Only the merge: a restored link draws no checks
     /// mark and offers no merge until it is read. A read already on the row wins.</summary>
-    /// <remarks>Decision: local ADR 0042 §3. A restored merge counts as acted on only for the
+    /// <remarks>Decision: local ADR 0102 §10. A restored merge counts as acted on only for the
     /// entries <see cref="SettleMerge"/> settled; any other is owed the move
     /// (.devbook/domain/work/requirements.task.md#requirement-a-merge-moves-a-prompt-entry-to-done-once).</remarks>
     private void RestoreRememberedOutcomes(EntryRow row)
@@ -5949,7 +5949,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         IEnumerable<EntryRow> rows = Rows;
 
         // Before every scope: a task filed only under an archived repository is out of
-        // view while show archived is off, whatever the chips hold (local ADR 0029).
+        // view while show archived is off, whatever the chips hold (local ADR 0102).
         if (!ShowArchivedRepositories)
         {
             rows = rows.Where(row => !RowHiddenWithArchivedRepository(row));
@@ -6177,7 +6177,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// (<see cref="BrainScope.Value"/>), which names no repository. A relabelled repository
     /// stays under the alias it now answers to; two merged ones leave the kept one once.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-repository-scope-is-remembered-on-this-device
-    /// (local ADR 0029 §3, local ADR 0060). Applied at the next filter rather than on a
+    /// (local ADR 0102 §2, local ADR 0102). Applied at the next filter rather than on a
     /// registry event; the shell writes <see cref="FollowedRepositoryAliases"/> meanwhile.</remarks>
     private void ForgetStaleRepositoryScope() =>
         ReplaceRepositoryScope(FollowedRepositoryScope(_selectedRepositoryAliases));
@@ -6680,7 +6680,7 @@ public sealed class EntryRow
     /// is absent. Never in the entry's text or its replica, for the reason
     /// <see cref="Snapshot"/> is not. A merge is Repositories' settled fact,
     /// kept on this device in app storage, so a restart draws it before GitHub is asked
-    /// (<see cref="ILinkedPullRequestStates.Kept"/>, local ADR 0042 §3); any other state
+    /// (<see cref="ILinkedPullRequestStates.Kept"/>, local ADR 0102 §10); any other state
     /// is read again each launch.</summary>
     public IReadOnlyDictionary<EntryPullRequestLink, LinkedPullRequestState> PullRequestStates { get; set; } =
         new Dictionary<EntryPullRequestLink, LinkedPullRequestState>();

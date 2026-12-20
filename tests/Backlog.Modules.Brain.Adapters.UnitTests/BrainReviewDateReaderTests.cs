@@ -6,7 +6,7 @@ using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
-/// The Brain notes whose review date has come (local ADR 0054 §6,
+/// The Brain notes whose review date has come (local ADR 0100 §6,
 /// <c>.devbook/domain/brain/domain.md#knowledge-note</c>): the <c>review</c> date a
 /// note's top <c>meta</c> block names, built into the Brain's own database and read
 /// back as dates — a value that is no date a warning beside them, never a failure,

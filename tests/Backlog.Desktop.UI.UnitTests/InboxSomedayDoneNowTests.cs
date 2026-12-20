@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Someday (<c>s</c>) and Done now (<c>n</c>) decisions on the Inbox pane
-/// (local ADR 0054; <c>.devbook/domain/inbox/features.md#per-item-triage-actions</c>):
+/// (local ADR 0100; <c>.devbook/domain/inbox/features.md#per-item-triage-actions</c>):
 /// on the decision bar, in triage mode and from the keyboard, each routing the
 /// item once and undone like every other decision, and listed in the Shortcuts
 /// dialog.

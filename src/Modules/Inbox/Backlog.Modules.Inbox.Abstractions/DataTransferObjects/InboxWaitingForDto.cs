@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// What the Waiting for decision (<c>w</c>, local ADR 0054 §4) gives every task
+/// What the Waiting for decision (<c>w</c>, local ADR 0100 §4) gives every task
 /// it makes: who the work waits on, free text, and an optional day to follow up.
 /// The Work side writes them as the entry's <c>waiting:</c> and
 /// <c>followup:</c> tokens (<c>.devbook/domain/work/domain.md#waiting-for</c>).

@@ -2,6 +2,7 @@ using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Infrastructure.Cosmos.UnitTests;
 
@@ -20,6 +21,8 @@ public class CosmosAccountGateTests
     /// <summary>The caller's failure, which the gate throws as it is made.</summary>
     private static readonly Func<Exception?, Exception> Unavailable =
         cause => new StoreUnavailable(Message, cause);
+
+    private static readonly TimeSpan Budget = TimeSpan.FromSeconds(1);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -52,10 +55,11 @@ public class CosmosAccountGateTests
     public async Task An_account_that_never_answers_is_the_callers_failure_once_the_budget_passes()
     {
         var never = new TaskCompletionSource<AccountProperties>();
-        var gate = Gate(new ScriptedAccount(_ => never.Task));
+        var time = new FakeTimeProvider();
+        var waiting = Gate(new ScriptedAccount(_ => never.Task), time).WaitUntilReachable(Unavailable, Cancellation).AsTask();
 
-        var refusal = await Assert.ThrowsAsync<StoreUnavailable>(
-            () => gate.WaitUntilReachable(Unavailable, Cancellation).AsTask());
+        time.Advance(Budget);
+        var refusal = await Assert.ThrowsAsync<StoreUnavailable>(() => waiting);
 
         Assert.Equal(Message, refusal.Message);
         Assert.IsType<TimeoutException>(refusal.InnerException);
@@ -69,10 +73,15 @@ public class CosmosAccountGateTests
     {
         var never = new TaskCompletionSource<AccountProperties>();
         var account = new ScriptedAccount(_ => never.Task);
-        var gate = Gate(account);
+        var time = new FakeTimeProvider();
+        var gate = Gate(account, time);
 
-        await Assert.ThrowsAsync<StoreUnavailable>(() => gate.WaitUntilReachable(Unavailable, Cancellation).AsTask());
-        await Assert.ThrowsAsync<StoreUnavailable>(() => gate.WaitUntilReachable(Unavailable, Cancellation).AsTask());
+        for (var caller = 0; caller < 2; caller++)
+        {
+            var waiting = gate.WaitUntilReachable(Unavailable, Cancellation).AsTask();
+            time.Advance(Budget);
+            await Assert.ThrowsAsync<StoreUnavailable>(() => waiting);
+        }
 
         Assert.Equal(1, account.Reads);
     }
@@ -94,13 +103,14 @@ public class CosmosAccountGateTests
         Assert.Equal(2, account.Reads);
     }
 
-    private static CosmosAccountGate Gate(CosmosClient account)
+    private static CosmosAccountGate Gate(CosmosClient account, TimeProvider? time = null)
     {
         var services = new ServiceCollection().AddSingleton(account).BuildServiceProvider();
 
         return new CosmosAccountGate(
             services,
-            Options.Create(new CosmosOptions { ReadinessTimeoutSeconds = 1 }),
+            Options.Create(new CosmosOptions { ReadinessTimeoutSeconds = (int)Budget.TotalSeconds }),
+            time ?? new FakeTimeProvider(),
             NullLogger<CosmosAccountGate>.Instance);
     }
 

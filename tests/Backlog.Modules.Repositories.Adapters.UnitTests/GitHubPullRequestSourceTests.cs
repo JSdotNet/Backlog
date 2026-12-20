@@ -8,7 +8,7 @@ namespace Backlog.Modules.Repositories.Adapters.UnitTests;
 
 /// <summary>
 /// Repositories' pull-request source and registry answered from GitHub
-/// (local ADR 0042): the read by number through the pinned read, at most twenty-five
+/// (local ADR 0102): the read by number through the pinned read, at most twenty-five
 /// numbers a query, with the REST read backfilling a merged answer's default branch and
 /// standing in for a server that refused the pinned read; every refusal said as a
 /// failure rather than thrown; and the registry's archived repositories.

@@ -79,7 +79,7 @@ public sealed class GitHubPullRequestProposals(Func<string, GitHubRepositoryRef?
     }
 
     /// <summary>Why nothing is sent for <paramref name="repository"/>: it is not registered, or
-    /// it is archived (local ADR 0029); null when it may be written to.</summary>
+    /// it is archived (local ADR 0102); null when it may be written to.</summary>
     private Error? Refusal(string repository) => _findRepository(repository) switch
     {
         null => PullRequestErrors.Refused($"{repository} is not a registered repository, so Backlog cannot propose a change to it."),

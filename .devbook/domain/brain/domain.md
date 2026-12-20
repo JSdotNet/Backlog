@@ -29,7 +29,7 @@ The lifecycle states (Created, Organized, Linked, Archived) are workflow phases,
 
 An organized unit of project knowledge stored as Markdown, and the boundary for its own organization and links. Its rules are in [its invariants](domain.invariants.md#knowledge-note).
 
-A Knowledge Note lives in the [Brain](#brain) as one Markdown file, a devbook chapter like any other. It keeps the devbook `meta` block and adds three fields to the block (local ADR 0092 §3). Local ADR 0054 adds an optional fourth, `review`, read from the top block only:
+A Knowledge Note lives in the [Brain](#brain) as one Markdown file, a devbook chapter like any other. It keeps the devbook `meta` block and adds three fields to the block (local ADR 0092 §3). Local ADR 0100 adds an optional fourth, `review`, read from the top block only:
 
 | Field | Holds | Value object |
 |---|---|---|
@@ -89,7 +89,7 @@ It is **this context's own** vocabulary: a person invents a `#keyword` to find n
 ```meta
 type: value-object
 aliases: [PARACategory, Brain area, para]
-related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/brain/features.md#brain-folder-setup]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/brain/features.md#brain-folder-setup]
 ```
 
 The area a note is organized under: one top folder of the [Brain](#brain), shown as one tab. The list is open, with two parts:
@@ -113,10 +113,10 @@ When `CONVENTIONS.md` declares no areas, the PARA set applies ([The areas are th
 - `projects`: active work with a goal and a deadline.
 - `areas`: ongoing responsibilities without a deadline.
 - `resources`: reference material and collected knowledge.
-- `someday`: possibilities not committed to (local ADR 0054).
+- `someday`: possibilities not committed to (local ADR 0100).
 - `archive`: inactive notes preserved for future search.
 
-The Inbox's Someday decision files into `someday` ([The PARA default holds someday after resources](requirements.md#requirement-the-para-default-holds-someday-after-resources), local ADR 0054).
+The Inbox's Someday decision files into `someday` ([The PARA default holds someday after resources](requirements.md#requirement-the-para-default-holds-someday-after-resources), local ADR 0100).
 
 A top folder `CONVENTIONS.md` lists in its `## Lens` table is a [lens folder](#lens-folder), not an area. Its first-level subfolder named like an area's folder belongs to that area; its other notes are grouped under the `areas` area by the lens folder's name.
 

@@ -21,7 +21,7 @@ related: [".devbook/arc42/03-context-and-scope.md#business-context"]
 ## Architectural Risks
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 | # | Risk | Mitigation direction |
@@ -29,14 +29,14 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 | R5 | **Last-write-wins** edit conflicts can silently lose concurrent edits across devices. | Surface conflicts to the user; consider field-level merge for high-value fields. |
 | R6 | The generated devbook database can lag the markdown it is built from. | A reader serves a drifted file from its markdown, and a background check rebuilds the database (`.devbook/arc42/08-crosscutting-concepts.md#devbook-database`). |
 | R7 | Multiple candidate stacks are still open for some channels, especially mobile (.NET MAUI vs. Blazor PWA/Hybrid). | Decide and record the remaining stack choices via ADRs before deep implementation to avoid rework. |
-| R8 | The device holds external credentials, listed below the table. | Local ADR 0030 seals every one with the OS. |
+| R8 | The device holds external credentials, listed below the table. | Local ADR 0102 §7 seals every one with the OS. |
 | R9 | **File-syncing the local SQLite store corrupts it.** | Local ADR 0087 replaces file sync with the sync service. Keep the workspace root on a local disk. |
 | R10 | **A replica of personal task content moves into Azure**, which changes the threat model. | Partition-scoped device tokens, managed identity with a Cosmos data-plane role, and Key Vault. |
 | R11 | **Two agents editing one entry** on one device: the later save silently overwrites the earlier. | A task save, delete or reorder refuses a write based on an older `updated_at` (local ADR 0086 §12). |
 
 - **R5:** [Local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) accepts the loss: it resolves whole documents, not fields.
 - **R7:** The desktop client is intended to be Windows-only and close to the .NET stack.
-- **R8:** The credentials are GitHub tokens, Claude keys, and the spec-manager tokens. [Local ADR 0030](adr/0030-stored-credentials-go-through-the-os-protected-envelope.md) says how each is sealed and what the seal does not stop. [Local ADR 0093 §10](adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#10-a-local-agent-holds-a-grant-and-a-broker-mints-its-tokens) replaces a sync device's secret with a non-exportable key and retires the MCP loopback token.
+- **R8:** The credentials are GitHub tokens, Claude keys, and the spec-manager tokens. [Local ADR 0102 §7](adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md) says how each is sealed and what the seal does not stop. [Local ADR 0093 §10](adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#10-a-local-agent-holds-a-grant-and-a-broker-mints-its-tokens) replaces a sync device's secret with a non-exportable key and retires the MCP loopback token.
 - **R9:** This has happened: a workspace root on OneDrive produced conflicted database copies and silently reverted committed status edits. [Local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) tells the failure, rejects a per-device database filename, and puts detection on the root. The sync service is built and provisioned by hand, but its delivery pipeline and a second device's real use are unproven (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). `SyncedFolderDetector` warns without preventing, and misses a provider folder moved away from `%USERPROFILE%`, Google Drive mounted as a drive letter, and non-Windows machines. A backup ([local ADR 0086 §14](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)) makes the loss recoverable without lessening the hazard.
 - **R10:** See [local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md).
 - **R11:** See [local ADR 0086 §12](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#12-a-checkpoint-and-a-stale-save-is-refused).
@@ -58,7 +58,7 @@ Debt that belongs to no single decision:
 | D3 | ~~**No migration mechanism for the local SQLite store**~~ — **story written, residual gap narrowed.** | **There is no mechanism for a non-additive change.** |
 | D4 | ~~**Archify artifacts are invisible on a branch-sourced repository.**~~ — **resolved by retiring Archify.** | None: every diagram is drawn by Mermaid, from a branch or a clone. |
 | D5 | **The devbook check still prints warnings, and a set of prose findings stands deliberately** (2026-09-26). | The check is not a zero-warning signal, and agents read the deferred prose as current. |
-| D6 | **The side panel reads sessions outside `ILinkedSessionStates`** (2026-11-02, the follow-up local ADR 0042 named). | One session's badge and side panel card can briefly disagree, and each refresh reads the record twice. |
+| D6 | **The side panel reads sessions outside `ILinkedSessionStates`** (2026-11-02, the follow-up local ADR 0102 named). | One session's badge and side panel card can briefly disagree, and each refresh reads the record twice. |
 | D7 | **The save indicator builds three of the five states, under different words** (2026-11-30, [TDR 0005](tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md)). | The words a person reads differ from the vocabulary the design states, and a reader of the code and of the guideline meets two names for the failed state. |
 | D8 | **The save indicator has no Offline or Conflict state** (2026-11-30, [TDR 0006](tdr/0006-the-save-indicator-has-no-offline-or-conflict-state.md)). | A save that cannot reach the sync service, or meets a concurrent edit, has no state of its own to show. |
 | D9 | **The icon set has no size tokens and lacks the status icons** (2026-11-30, [TDR 0007](tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md)). | Icon sizes are set per component rather than from the scale, the save indicator falls back to a dot, and emoji glyphs render differently per platform. |

@@ -2,7 +2,7 @@ namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 
 /// <summary>
 /// What a single Move to backlog may also set on every task it makes (local
-/// ADR 0054): a <see cref="DueOn"/> date, and whether the tasks go into My Day.
+/// ADR 0100): a <see cref="DueOn"/> date, and whether the tasks go into My Day.
 /// My Day is a choice about today, so it is asked for as a yes and the module
 /// dates it with its own clock rather than taking a date from the screen. A
 /// batch route takes neither.

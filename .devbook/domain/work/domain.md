@@ -619,7 +619,7 @@ already used on a task. They are suggestions: what the person types stands.
 ```meta
 type: term
 aliases: [waiting_for, waiting, followup, follow-up date]
-related: [.devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#reminder, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#reminder, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 Who a task waits on, and when to chase them. It is free text naming a person or
@@ -631,7 +631,7 @@ the person's next actions until the waiting-for is cleared, which returns it.
 It is not an [Impediment](domain.impediment.md#impediment): an Impediment
 holds back a goal and has its own lifecycle, and a waiting-for
 creates none. The Inbox's **Waiting for** decision makes a task with one.
-Decided in local ADR 0054. The task stores it and the Tasks pane's
+Decided in local ADR 0100. The task stores it and the Tasks pane's
 [Waiting slice](features.task.md#waiting-for-someone) lists it. The
 [Next actions slice](features.task.md#next-actions) leaves it out.
 
@@ -640,7 +640,7 @@ Decided in local ADR 0054. The task stores it and the Tasks pane's
 ```meta
 type: term
 aliases: [context tag]
-related: [.devbook/domain/work/domain.md#area, .devbook/design/content-editing.md#structured-metadata-sigils, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/work/features.task.md#next-actions]
+related: [.devbook/domain/work/domain.md#area, .devbook/design/content-editing.md#structured-metadata-sigils, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/work/features.task.md#next-actions]
 ```
 
 Where or with what a task can be done, in GTD's sense: at the computer, on the
@@ -651,7 +651,7 @@ the title reads as a context too.
 
 It is a convention on tags, not a field, and a person who uses no contexts sees
 nothing of it. It is not an [Area](#area), which files the task, nor the bare `@`
-token of the metadata line. Decided in local ADR 0054. The
+token of the metadata line. Decided in local ADR 0100. The
 [Next actions slice](features.task.md#next-actions) groups by it.
 
 ### Due Date

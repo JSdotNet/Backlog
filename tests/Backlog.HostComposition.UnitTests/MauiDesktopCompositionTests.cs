@@ -91,7 +91,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// With scopes validated too, as a Debug build of the head now builds its provider,
-    /// the head is accepted: window state is scoped (local ADR 0043, §5), and nothing a
+    /// the head is accepted: window state is scoped (local ADR 0098 §7), and nothing a
     /// singleton is constructed from reaches it.
     /// <para>
     /// And every worker and service <c>MauiProgram</c> resolves from the root after
@@ -234,7 +234,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     }
 
     /// <summary>
-    /// One set of window state per window (local ADR 0043, §5): each scope, as each
+    /// One set of window state per window (local ADR 0098 §7): each scope, as each
     /// window's BlazorWebView opens one, gets its own panes' state, and inside a window
     /// every pane, the footer and the toast tray ask for the same one. The data under
     /// them is the process's: the task change signal is one object for every window.
@@ -257,7 +257,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.Same(tasks, first.ServiceProvider.GetRequiredService<ISaveStatusSource>());
         Assert.NotSame(tasks, second.ServiceProvider.GetRequiredService<TasksDesktopState>());
         // Which task a session or a pull request belongs to is Tasks' answer over that
-        // window's one state (local ADR 0042, V8): one lookup per window, as its rows are.
+        // window's one state (local ADR 0102, V8): one lookup per window, as its rows are.
         Assert.Same(tasks, first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookupCandidates>());
         Assert.Same(
             first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookup>(),
@@ -291,7 +291,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.Same(
             first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>());
-        // The Calendar's layers (local ADR 0055): the Plans port and its read policy are a
+        // The Calendar's layers (local ADR 0099): the Plans port and its read policy are a
         // window's, as the roadmap ports they read are; the working week is the process's.
         Assert.NotSame(
             first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>(),
@@ -834,7 +834,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         services.TryAddSingleton<Backlog.Modules.Notifications.UI.NotificationCentreRequests>();
 
         // The link tokens the MCP listener admits a browser to its pop-out pages by,
-        // registered by the head beside McpServerWorker (local ADR 0043 §7).
+        // registered by the head beside McpServerWorker (local ADR 0098 §10).
         services.TryAddSingleton<Backlog.Desktop.UI.Mcp.WindowLinkTokens>();
 
         // What open_window opens and links to, registered by the head beside them: no

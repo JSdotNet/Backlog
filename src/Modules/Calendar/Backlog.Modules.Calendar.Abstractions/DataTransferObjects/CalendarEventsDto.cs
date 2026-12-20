@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// The knowledge events in the Calendar's own shape (local ADR 0055 §2). No record carries
+/// The knowledge events in the Calendar's own shape (local ADR 0099 §2). No record carries
 /// an event id: the Calendar opens and writes nothing, so it keys what it draws by position.
 /// </summary>
 /// <param name="Events">Every decided event that has a start, in the order the events

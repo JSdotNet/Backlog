@@ -1798,10 +1798,10 @@ The system SHALL resolve a remark over MCP only under the scope it was left in, 
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/domain.md#knowledge-note, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/domain.md#knowledge-note, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
-> Local ADR 0054 decides these. Only the first is built. The tab order follows plan `brain-lens-journal-books`: `someday` moved after `resources`, and People and the journal became collections.
+> Local ADR 0100 decides these. Only the first is built. The tab order follows plan `brain-lens-journal-books`: `someday` moved after `resources`, and People and the journal became collections.
 
 ### Requirement: The PARA default holds someday after resources
 
@@ -2045,7 +2045,7 @@ The system SHALL open, on Ctrl+J anywhere in the app, a box whose entry is appen
 
 ```meta
 type: requirement
-related: [.devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_task_line_is_sent_once_and_only_its_mark_changes, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_capture_that_fails_leaves_its_line_open_and_later_days_wait, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_day_after_the_one_asked_for_is_not_sent, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.The_end_of_day_sends_once_after_the_set_time, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.The_send_time_is_18_00_until_set_and_kept_per_device, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Send_to_inbox_now_sends_the_task_lines_and_marks_them_sent]
 ```
 
@@ -2933,7 +2933,7 @@ The system SHALL file an inbox note only at the home its `suggested` field names
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The inbox tab is the clarify queue

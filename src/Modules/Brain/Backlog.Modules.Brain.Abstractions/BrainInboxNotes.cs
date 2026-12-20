@@ -6,7 +6,7 @@ using Backlog.SharedKernel.Metadata;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
-/// <summary>One note in the Brain's inbox area as the clarify queue lists it (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADR 0054, local ADR 0092 §14).</summary>
+/// <summary>One note in the Brain's inbox area as the clarify queue lists it (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADR 0100, local ADR 0092 §14).</summary>
 /// <param name="Path">Its path from the Brain's root, with <c>/</c>.</param>
 /// <param name="Title">Its title heading, else its first line with words — never its file name.</param>
 /// <param name="Type">Its <c>type</c> field; null when it names none.</param>

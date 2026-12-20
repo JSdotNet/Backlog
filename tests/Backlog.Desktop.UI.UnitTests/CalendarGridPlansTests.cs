@@ -236,7 +236,7 @@ public sealed class CalendarGridPlansTests : IDisposable
         ]));
 
         // The shelf is the aside's one section: undated tasks are not on the Calendar
-        // (local ADR 0056 §4).
+        // (local ADR 0099 §4).
         var shelf = calendar.Find("[data-testid='cal-shelf']");
         Assert.Contains("Plans without a window", shelf.TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("Tasks without a due date", calendar.Markup, StringComparison.Ordinal);

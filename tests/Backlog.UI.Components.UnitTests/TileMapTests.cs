@@ -153,7 +153,7 @@ public sealed class TileMapTests
         Assert.Empty(context.JSInterop.Invocations["backlogTileMap.fit"]);
     }
 
-    /// <summary>A tile URL can carry the provider's key (ADR 0061 §4); it crosses
+    /// <summary>A tile URL can carry the provider's key (ADR 0101 §9); it crosses
     /// the interop and goes nowhere else.</summary>
     [Fact]
     public async Task The_tile_url_never_reaches_the_markup()

@@ -1489,7 +1489,7 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
 
     /// <summary>The venue saves on the pause like any text, with the address the event holds;
     /// that save is the next save of a place not looked up yet, so it sends the address again
-    /// (local ADR 0061 §5) — the whole stored address, never a part being typed.</summary>
+    /// (local ADR 0101 §10) — the whole stored address, never a part being typed.</summary>
     [Fact]
     public async Task A_venue_typed_while_the_address_is_not_looked_up_yet_saves_on_the_pause_and_sends_the_held_address()
     {

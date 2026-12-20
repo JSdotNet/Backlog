@@ -14,7 +14,7 @@ namespace Backlog.Desktop.Services;
 /// redirected too, a sign-in start opens hidden (<see cref="StartedAtSignIn"/>), and any
 /// other activation is left as it was.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §5 and §7. Static: it runs in <c>Program.Main</c> ahead of
+/// <remarks>Decision: local ADR 0098 §7 and §10. Static: it runs in <c>Program.Main</c> ahead of
 /// the container, until <see cref="Attach"/> hands over to <see cref="BacklogLinkActivation"/>.
 /// An unpackaged build reads the link off its command line, keyed by its folder per worktree.</remarks>
 internal static class BacklogLinkInstance

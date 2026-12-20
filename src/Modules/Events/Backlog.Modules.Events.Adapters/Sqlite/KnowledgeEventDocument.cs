@@ -11,7 +11,7 @@ namespace Backlog.Modules.Events.Adapters.Sqlite;
 
 /// <summary>
 /// One knowledge event as the JSON document its row holds: the owner's local copy of the
-/// module's owned document (local ADR 0050 §2, the shape ADR 0039 §3 gives an owned document).
+/// module's owned document (local ADR 0101 §2, the shape ADR 0039 §3 gives an owned document).
 /// Versioned so a later shape can be told from this one. The JSON mapping lives here and only
 /// here: no domain type carries a serialization attribute (guideline ADR 0005).
 /// <para>
@@ -130,7 +130,7 @@ internal sealed record EventDateDocument(DateOnly Date, TimeOnly? Time, TimeSpan
 
 /// <summary>
 /// A <see cref="Modules.Events.DomainModels.Place"/> as stored. The address, its lookup and its
-/// point were added within version 1 (local ADR 0061): a document written before them holds a
+/// point were added within version 1 (local ADR 0101): a document written before them holds a
 /// venue and nothing more and reads as that venue, and an older build ignores them. An address
 /// whose lookup is left out reads as not looked up yet, what any new address is.
 /// </summary>

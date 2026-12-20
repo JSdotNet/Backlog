@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// What the Lobes atlas surface reads from the window it is shown in (local ADR 0043
+/// What the Lobes atlas surface reads from the window it is shown in (local ADR 0098
 /// §1, §5; <c>.devbook/domain/brain/features.md#lobes-atlas</c>): the window's
 /// repository scope, which the atlas draws, and the way to narrow it to one member.
 /// <para>

@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// the task's chips read them — which the Domain view shows on the features and
 /// requirements they name. What the shell handed the Devbook pane as
 /// <c>TaskReferencesFor</c> before the Devbook became a registered surface (local ADR
-/// 0043 §1).
+/// 0098 §2).
 /// </summary>
 public sealed class ShellDevbookTaskReferences(TasksDesktopState state) : IDevbookTaskReferences
 {

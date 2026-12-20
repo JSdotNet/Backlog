@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/events/domain.invariants.md#knowledge-event, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md]
+related: [.devbook/domain/events/domain.invariants.md#knowledge-event, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
 aliases: [KnowledgeEvent, Events]
 ```
 
@@ -92,7 +92,7 @@ Equality is by value.
 The point is found by geocoding: the app sends the address to an online
 geocoder [once, when the person saves it new or changed](requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved),
 and keeps the answer on the event as its Address Lookup. The venue name is never geocoded. Why the address leaves the machine, and to
-whom, is [the online map decision](../../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md).
+whom, is [the online map decision](../../arc42/adr/0101-events-its-own-context-and-its-map.md).
 
 ### Address
 
@@ -348,7 +348,7 @@ its Harvest [Event Task Link](#event-task-link). Marking the event Harvested
 [raises no notification](requirements.md#requirement-the-harvest-raises-no-notification).
 
 Marking the event Harvested also gives each Talk note one home, the Brain (local
-ADR 0085 §3, ADR 0054), as
+ADR 0085 §3, ADR 0100), as
 [the requirement](requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain) says. A note is
 open in the Inbox while Unprocessed or Deferred. It is written through the Brain's
 note writer, as To Brain writes one, and its [Note Link](#note-link) becomes a Brain

@@ -94,7 +94,7 @@ public sealed partial class GitHubSettingsStore
         // arrived, so one a newer build added survives until this build next saves.
         document["updatedAt"] = JsonValue.Create(inbound.UpdatedAt);
 
-        // The alias moves are a union rather than last-write-wins (local ADR 0060
+        // The alias moves are a union rather than last-write-wins (local ADR 0102
         // §2): a device that relabelled while another did has already re-keyed its
         // replicated stores, and dropping its moves would leave that data under an
         // alias nothing resolves. The rows still follow the newer copy.

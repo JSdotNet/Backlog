@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.repositories]
-related: [.devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 Repositories maintains a [registry](domain.md#repository-registry) of development repositories and tracks their health across the portfolio, so outdated or at-risk repositories surface without manual investigation. Health covers:
@@ -21,7 +21,7 @@ It also owns the state of the registered repositories' pull requests:
 - the stack it sits in;
 - the [merge commands](domain.md#merge-command) that act on it.
 
-A pull request is a fact about a registered repository. This context already decides which repositories are read from GitHub, and with which account. Health counts the open pull requests of a repository; readiness says what each one waits on. Both come from the same reads. Local [ADR 0042](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#1-repository-management-owns-pull-request-state) widens the subject this way.
+A pull request is a fact about a registered repository. This context already decides which repositories are read from GitHub, and with which account. Health counts the open pull requests of a repository; readiness says what each one waits on. Both come from the same reads. Local [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract) widens the subject this way.
 
 It reads each registered repository's technologies, their ratings and approved versions from that repository's devbook `tech/` folder, through [Devbook](../devbook/context.md)'s reader, for [portfolio technology adoption](features.md#portfolio-technology-adoption) (local ADR 0085 §1). The registry is built; scanning, health scoring and that read are planned.
 
@@ -57,13 +57,13 @@ Outside it:
 ```meta
 type: feature-flag
 key: pull-requests
-related: [".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md"]
+related: [".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md"]
 tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.RepositoriesFeaturesTests.The_pull_requests_key_keeps_the_value_it_was_stored_under]
 ```
 
 With the `pull-requests` flag on, the shell offers the pull requests pane, with its lanes, detail panel and acts. Off, the pane is not offered, and a task's side panel names only sessions under its linked work.
 
-The flag is marked `DEV` in the feature catalog in `AppFeatures.cs`, the settings screen's mark for a feature still under construction ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)). A person's choice is kept in `features.json` beside the app's other per-device choices. The key is declared as `RepositoriesFeatures.PullRequests` in this context's `.Abstractions` project. Local [ADR 0042](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#7-the-flag-pull-requests-moves-owner-and-keeps-its-key) moved the declaration here from `SessionFeatures` and kept the key, so a stored choice still applies. It is retired when the pane leaves `DEV`.
+The flag is marked `DEV` in the feature catalog in `AppFeatures.cs`, the settings screen's mark for a feature still under construction ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)). A person's choice is kept in `features.json` beside the app's other per-device choices. The key is declared as `RepositoriesFeatures.PullRequests` in this context's `.Abstractions` project. Local [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract) moved the declaration here from `SessionFeatures` and kept the key, so a stored choice still applies. It is retired when the pane leaves `DEV`.
 
 ## Over MCP
 

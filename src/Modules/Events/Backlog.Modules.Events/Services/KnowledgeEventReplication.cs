@@ -7,7 +7,7 @@ namespace Backlog.Modules.Events.Services;
 
 /// <summary>
 /// The published <see cref="IKnowledgeEventReplication"/> port: each event and each series one
-/// whole document, the later stamp winning per id (local ADR 0050 §2, the devbook subject
+/// whole document, the later stamp winning per id (local ADR 0101 §2, the devbook subject
 /// feed's terms of local ADR 0089 §14).
 /// Which copy wins is decided where it is written
 /// (<see cref="IKnowledgeEventReplicaStore.SaveReplicatedAsync"/>), so a pane save during a merge is

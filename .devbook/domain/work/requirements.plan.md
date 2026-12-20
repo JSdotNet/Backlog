@@ -1941,7 +1941,7 @@ The system SHALL draw each arrow that doubles back within one row returning unde
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md]
+related: [.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Escape_in_the_roadmap, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Closing_the_Inbox]
 ```
 

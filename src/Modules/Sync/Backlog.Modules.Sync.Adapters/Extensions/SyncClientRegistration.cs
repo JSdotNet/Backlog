@@ -189,7 +189,7 @@ public static class SyncClientRegistration
         // pin one handler chain for the life of the process. The state they share
         // is the host's ITaskSyncStateStore, which is where the singleton belongs.
         // The phone's requests a pull dealt with — impediment edits and attachment requests —
-        // waiting for the push that retires them (local ADR 0097 §7, ADR 0050 §3). A
+        // waiting for the push that retires them (local ADR 0097 §7, ADR 0101 §3). A
         // singleton: the merge that adds and the session that sends are transient, and must
         // meet in one queue. It takes the held-request store AddKnowledgeEventSyncStore
         // registers, where a head registered one.
@@ -498,7 +498,7 @@ public static class SyncClientRegistration
     }
 
     /// <summary>
-    /// Adds knowledge event replication (local ADR 0050 §2) on top of <see cref="AddSyncClient"/>:
+    /// Adds knowledge event replication (local ADR 0101 §2) on top of <see cref="AddSyncClient"/>:
     /// the replica client, the merge, the exchange and the loop that runs it.
     /// <para>
     /// Opt-in: it takes the <see cref="IEventReplication"/> Events answers (<c>AddEventsSync()</c>,

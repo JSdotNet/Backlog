@@ -8,8 +8,8 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// Puts the Work module's two task views in the shell as view-group
-/// <see cref="ShellSurface"/>s (local ADR 0043 §1): Tasks and Board, the one task list
-/// read two ways. The Calendar is its own module's surface (local ADR 0056).
+/// <see cref="ShellSurface"/>s (local ADR 0098 §2): Tasks and Board, the one task list
+/// read two ways. The Calendar is its own module's surface (local ADR 0099).
 /// </summary>
 /// <remarks>
 /// Safe to call twice, so a second composition does not trip the catalog's duplicate-id

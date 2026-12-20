@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Adapters.SpecManager;
 /// base URL: the client registration and, while someone is signed in, the token
 /// pair.
 /// <para>
-/// A port of its own because a refresh token is a long-lived secret (local ADR 0030).
+/// A port of its own because a refresh token is a long-lived secret (local ADR 0102 §7).
 /// </para>
 /// </summary>
 public interface ISpecManagerTokenStore

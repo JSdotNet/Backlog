@@ -5,7 +5,7 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Modules.Factory.Adapters.Repositories;
 
 /// <summary>
-/// What the merge queue does on GitHub, through Repositories' published surface (local ADR 0042):
+/// What the merge queue does on GitHub, through Repositories' published surface (local ADR 0102):
 /// the merge is <see cref="IPullRequests.MergeAsync"/> — the repository's preferred merge method,
 /// as every other merge in Backlog — the target's checks are <see cref="IBranchChecks"/>, and the
 /// revert is <see cref="IPullRequestReverts"/>.

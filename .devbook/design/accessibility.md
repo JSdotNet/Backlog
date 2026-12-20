@@ -334,7 +334,7 @@ related: [".devbook/design/component-libraries.md", ".devbook/arc42/04-solution-
 
 | Channel | Accessibility notes |
 |---|---|
-| Desktop — .NET MAUI Blazor Hybrid | UI is Razor in WebView2 (ADR 0001): use ARIA for the app content, same as the IDE webviews. |
+| Desktop — .NET MAUI Blazor Hybrid | UI is Razor in WebView2 (ADR 0098 §1): use ARIA for the app content, same as the IDE webviews. |
 | Mobile — .NET MAUI Blazor Hybrid | UI is Razor in a `BlazorWebView`: use ARIA for the app content, as on desktop. |
 | IDE webviews (VS Code / VS) | Use ARIA; announce via `aria-live`; keep focus visible against the webview surface. |
 

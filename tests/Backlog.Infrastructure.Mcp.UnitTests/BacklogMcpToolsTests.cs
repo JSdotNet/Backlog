@@ -153,19 +153,19 @@ public class BacklogMcpToolsTests
                 // The person's request to clear older notifications, behind the same key.
                 "clear_notifications",
 
-                // The Inbox's captures: list, read, archive once filed, and capture an action (local ADR 0054).
+                // The Inbox's captures: list, read, archive once filed, and capture an action (local ADR 0100).
                 "list_inbox_items",
                 "read_inbox_item",
                 "archive_inbox_item",
                 "capture_to_inbox",
 
-                // Events: add a knowledge event as the pane's Add does (local ADR 0050).
+                // Events: add a knowledge event as the pane's Add does (local ADR 0101).
                 "add_knowledge_event",
 
                 // Backlog's repositories, for the herdr New session view (local ADR 0093 §11).
                 "list_repositories",
 
-                // The surface windows (local ADR 0043 §7).
+                // The surface windows (local ADR 0098 §10).
                 "open_window",
 
                 // An agent asking the person for more (local ADR 0093 §12).
@@ -214,9 +214,9 @@ public class BacklogMcpToolsTests
         Assert.Equal(NotificationsFeatures.Notifications, BacklogMcpTools.Notifications.FeatureKey);
         // The Inbox is always on: its flag is retired, so its tools carry no key.
         Assert.Null(BacklogMcpTools.Inbox.FeatureKey);
-        // Events is withdrawn whole by its own key (local ADR 0050 §6).
+        // Events is withdrawn whole by its own key (local ADR 0101 §6).
         Assert.Equal(EventsFeatures.Events, BacklogMcpTools.Events.FeatureKey);
-        // open_window has no flag (local ADR 0043 §7): a surface's own flag hides it in the catalog.
+        // open_window has no flag (local ADR 0098 §10): a surface's own flag hides it in the catalog.
         Assert.Null(BacklogMcpTools.Windows.FeatureKey);
     }
 
@@ -236,7 +236,7 @@ public class BacklogMcpToolsTests
     /// The groups of an area no switch turns off carry no key at all: the backlog,
     /// the roadmap and the devbook are permanent, Goals has no switch of its own
     /// (local ADR 0097 §9), the Inbox's flag is retired, and <c>open_window</c> is
-    /// ungated (local ADR 0043 §7). The keys the groups name are four: sessions, the
+    /// ungated (local ADR 0098 §10). The keys the groups name are four: sessions, the
     /// session request queue's <c>session-requests</c>, the notification tools'
     /// <c>notifications</c>, and the Events tool's <c>events</c>.
     /// </para>
@@ -617,7 +617,7 @@ public class BacklogMcpToolsTests
     }
 
     /// <summary>
-    /// The Events tool answers to the <c>events</c> key alone (local ADR 0050 §6): off, it is
+    /// The Events tool answers to the <c>events</c> key alone (local ADR 0101 §6): off, it is
     /// absent from <c>tools/list</c> and a call to it is refused as an unknown tool, in any
     /// case, while every other group stays; on, it is listed and callable again.
     /// </summary>

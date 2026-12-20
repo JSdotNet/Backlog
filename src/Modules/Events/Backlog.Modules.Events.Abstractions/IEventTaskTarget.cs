@@ -3,7 +3,7 @@ namespace Backlog.Modules.Events.Abstractions;
 
 /// <summary>
 /// Tasks, as Events is allowed to see them (<c>.devbook/domain/events/context.md</c>, local ADR
-/// 0050 §3): a place that files a task with no repository, so it lands under the Brain scope, and
+/// 0101 §3): a place that files a task with no repository, so it lands under the Brain scope, and
 /// answers what a task id is called and where it stands. A port declared here and answered in
 /// <c>src/Infrastructure</c> over Work's published contract, never a reference to Work.
 /// <para>

@@ -327,7 +327,7 @@ public sealed class EventScreenTests
     }
 
     /// <summary>The withdrawal (<c>.devbook/domain/events/requirements.md#requirement-no-events-screen-while-the-area-is-off</c>,
-    /// local ADR 0050 §6): a phone that holds events offers no Events screen once the latest
+    /// local ADR 0101 §6): a phone that holds events offers no Events screen once the latest
     /// switch a desktop moved says off — no tab, no event on the page a person is still on, no
     /// event named on a note — and offers it again once a later switch says on.</summary>
     [Fact]

@@ -17,7 +17,7 @@ internal sealed record ListOpenPullRequestsQuery(IReadOnlyCollection<string>? Re
 /// (<see cref="PullRequestStacks.WithParents"/>). An unregistered or archived repository is left
 /// out with no failure; its pull requests are still read by number.
 /// </summary>
-/// <remarks>Rule: local ADR 0042 §1; .devbook/domain/repositories/requirements.md#requirement-github-reads-skip-an-archived-repository</remarks>
+/// <remarks>Rule: local ADR 0102 §9; .devbook/domain/repositories/requirements.md#requirement-github-reads-skip-an-archived-repository</remarks>
 internal sealed class ListOpenPullRequestsQueryHandler(PullRequestCache cache, IRegisteredRepositories registry)
     : IQueryHandler<ListOpenPullRequestsQuery, PullRequestListing>
 {

@@ -1081,7 +1081,7 @@ related: [.devbook/domain/work/features.task.md#projection]
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.task.md#issue-projection-and-state-read-back, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port]
+related: [.devbook/domain/work/features.task.md#issue-projection-and-state-read-back, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own]
 tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.GitHubPushFlowTests.A_merge_into_the_default_branch, seam:dotnet:Backlog.Desktop.UI.UnitTests.GitHubPushFlowTests.A_task_entry]
 ```
 

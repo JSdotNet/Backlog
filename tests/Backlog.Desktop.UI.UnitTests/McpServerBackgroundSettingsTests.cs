@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The MCP server page's third card (local ADR 0043 §5): keep running in the tray
+/// The MCP server page's third card (local ADR 0098 §8): keep running in the tray
 /// when the main window closes, and start Backlog at sign-in. The startup task is a
 /// stand-in at <see cref="IStartupRegistration"/>; the tray switch writes a real
 /// <see cref="WorkspaceSettingsStore"/> over a folder of the test's own.

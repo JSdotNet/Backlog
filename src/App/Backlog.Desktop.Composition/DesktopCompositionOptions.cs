@@ -165,7 +165,7 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, ClaudeSettingsStore> ClaudeSettings { get; init; }
 
     /// <summary>The Azure Maps key the Events map's tiles and address lookups use (local ADR
-    /// 0061 §4): the per-user <c>azure-maps.json</c> in the installed app; one under the content
+    /// 0101 §9): the per-user <c>azure-maps.json</c> in the installed app; one under the content
     /// root in the harness, so a key typed there is not the installed app's.</summary>
     public required Func<IServiceProvider, AzureMapsSettingsStore> AzureMapsSettings { get; init; }
 
@@ -203,7 +203,7 @@ public sealed class DesktopCompositionOptions
     /// store. <see cref="ServiceLifetime.Scoped"/> in both heads.
     /// </summary>
     /// <remarks>
-    /// One scope per window (local ADR 0043 §5) or per circuit: a singleton would show one
+    /// One scope per window (local ADR 0098 §7) or per circuit: a singleton would show one
     /// window's toasts in every other. Data and change signals stay singletons.
     /// </remarks>
     public required ServiceLifetime WindowStateLifetime { get; init; }

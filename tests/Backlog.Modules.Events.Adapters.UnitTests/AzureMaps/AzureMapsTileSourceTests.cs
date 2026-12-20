@@ -3,7 +3,7 @@ using Backlog.Modules.Events.Adapters.AzureMaps;
 namespace Backlog.Modules.Events.Adapters.UnitTests.AzureMaps;
 
 /// <summary>
-/// Where the Events map's tiles come from (local ADR 0061 §1, §4, §6): with no key, none, so the
+/// Where the Events map's tiles come from (local ADR 0101 §8, §9 and §11): with no key, none, so the
 /// map shows its missing-key note and requests nothing; with a key, Render's Get Map Tile on the
 /// EU endpoint as 256-pixel raster road tiles, the key in the URL because an image request cannot
 /// carry a header, and the attribution the provider requires.

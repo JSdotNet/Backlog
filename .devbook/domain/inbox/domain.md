@@ -339,7 +339,7 @@ Lifecycle state of an Inbox Item:
 
 ```meta
 type: enum
-related: [.devbook/domain/capture/domain.md#capture-source, .devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md]
+related: [.devbook/domain/capture/domain.md#capture-source, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 aliases: [CaptureSource, source, channel]
 ```
 

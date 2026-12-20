@@ -51,7 +51,7 @@ public sealed record PullRequestApprovals(PullRequestReviewDecision Decision, in
 public sealed record PullRequestHandle(string NodeId, string? HeadSha, PullRequestMergeMethod MergeMethod);
 
 /// <summary>
-/// One pull request as Repositories reports it to every reader (local ADR 0042 §2), so the same
+/// One pull request as Repositories reports it to every reader (local ADR 0102 §9), so the same
 /// pull request gives the same verdict wherever it appears (<see cref="PullRequestVerdict"/>).
 /// The positional fields are the identity and the branches; the rest are init, so a fixture
 /// states only what it needs.

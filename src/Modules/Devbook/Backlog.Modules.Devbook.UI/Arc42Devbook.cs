@@ -71,7 +71,7 @@ public sealed class Arc42DevbookStore : IDisposable
     /// <summary>
     /// Set a decision or debt record's state in the subject store, never the chapter
     /// (local ADR 0089 §11), so a branch snapshot takes it too; an archived repository
-    /// refuses it before the store is asked (local ADR 0029 §4). The store is handed in
+    /// refuses it before the store is asked (local ADR 0102 §2). The store is handed in
     /// so the panel's own resolution is the one written to.
     /// Every no is an outcome, never a throw (guideline ADR 0006):
     /// <see cref="DevbookSubjectOutcome.Refused"/> or <see cref="DevbookSubjectOutcome.Archived"/>,
@@ -246,7 +246,7 @@ public static class Arc42DevbookReader
 /// branch snapshot; the panel then leaves out the status selector and renders
 /// the chapter read-only.</param>
 /// <param name="RepositoryArchived">Whether the repository these documents
-/// belong to is archived (local ADR 0029 §4). The panel then takes no new
+/// belong to is archived (local ADR 0102 §2). The panel then takes no new
 /// remark, which <paramref name="CanEdit"/> alone does not decide: a branch
 /// snapshot of an active repository still takes remarks.</param>
 /// <param name="Branch">The branch these documents were read from, as the remark

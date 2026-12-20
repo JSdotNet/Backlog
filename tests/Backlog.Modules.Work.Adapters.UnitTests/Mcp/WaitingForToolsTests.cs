@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Mcp;
 /// <summary>
 /// A task's waiting-for as a session reads it: <c>list_entries</c> and
 /// <c>read_item</c> both name who the entry waits on and the follow-up date
-/// (local ADR 0054 §4).
+/// (local ADR 0100 §4).
 /// </summary>
 public class WaitingForToolsTests
 {

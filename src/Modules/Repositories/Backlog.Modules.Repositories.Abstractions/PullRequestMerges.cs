@@ -5,7 +5,7 @@ namespace Backlog.Modules.Repositories.Abstractions;
 /// <summary>
 /// The one merge act a pull request is offered, whichever screen offers it: the pull
 /// requests list, or a task's row. One vocabulary for both, because both are asking the
-/// same question of the same status (local ADR 0042).
+/// same question of the same status (local ADR 0102).
 /// </summary>
 public enum PullRequestMergeChoice
 {

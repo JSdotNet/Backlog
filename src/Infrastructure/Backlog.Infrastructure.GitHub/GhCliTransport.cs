@@ -14,7 +14,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// switched to: a bound repository goes through <see cref="TokenTransport"/>, and
 /// <see cref="ResolvingGitHubTransport"/> tries the borrowed github.com token first.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §3</remarks>
+/// <remarks>Decision: local ADR 0102 §6</remarks>
 public sealed partial class GhCliTransport : IGitHubTransport
 {
     private readonly string _executable;

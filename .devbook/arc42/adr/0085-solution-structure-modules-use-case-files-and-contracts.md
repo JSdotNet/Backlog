@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0009-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0009-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.desktop, backlog.mobile, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.desktop.devPc, backlog.desktop.sync]
 c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
 ```
@@ -171,7 +171,7 @@ Backlog.Modules.Work/
 with the code that ships its tools.
 
 **The UI stays with its module.** A module's screens live in its own `.UI` project and register
-their surfaces there (ADR 0043). The shared components are `src/Core/Backlog.UI.Components`. The
+their surfaces there (ADR 0098). The shared components are `src/Core/Backlog.UI.Components`. The
 heads and shells under `src/App/` compose the module libraries, and the hosts under
 `src/Harness/` serve them in a browser. Only shell-wide chrome goes in a `src/App/` shell. This
 meets inherited ADR 0009's rule that the UI is its own app: no UI code is in an Api project. A
@@ -221,7 +221,7 @@ A command or query that other code sends is declared in `.Contracts` instead (§
 - **wire records**, such as those of §11.
 
 Two things beside them stay. A rule several callers apply is published as a pure function, as
-the entry text parser (ADR 0096) and the pull request verdict (ADR 0042) are. Sync's participant
+the entry text parser (ADR 0096) and the pull request verdict (ADR 0102) are. Sync's participant
 ports are interfaces in Sync's contracts, because Sync and the owner both need them (§11).
 
 `Backlog.Modules.Devbook.Contracts.Database` and `.Contracts.UI` stay: each publishes a surface
@@ -423,7 +423,7 @@ covered with no change. An exception carries a written reason.
 - **Fold Sync's adapters too.** §11 says what each host would then carry.
 - **A mediator.** A handler interface and one `Decorate` helper give the same pipeline.
 - **Move every module's UI into one project under `src/App/`.** It would undo the module-owned
-  surfaces of ADR 0043, and the tests would have to police folders inside one project.
+  surfaces of ADR 0098, and the tests would have to police folders inside one project.
 - **An owner's contracts project for the payloads the phone reads.** It puts an exchange format
   in the owner.
 - **A replication port that only maps.** Sync would keep deciding replies and closures for the
@@ -433,7 +433,7 @@ covered with no change. An exception carries a written reason.
   were the evidence for the merge.
 - **Keep old context names in stored values.** A stored `roadmap` or `progress` token keeps the
   old boundary alive in every database and feed.
-- **Keep a Talk note in the Inbox.** It breaks ADR 0054's one-home rule.
+- **Keep a Talk note in the Inbox.** It breaks ADR 0100's one-home rule.
 
 ## Consequences
 

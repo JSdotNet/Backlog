@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
 /// Remembers, per surface id, where that surface's last popped-out window stood, so the
-/// next one opens there (local ADR 0043 §5), whether it was kept on top of other windows,
+/// next one opens there (local ADR 0098 §7), whether it was kept on top of other windows,
 /// and the popped-out windows a person chose to remember, to reopen on the next start.
 /// Nothing else reopens: a window is remembered only once its Remember toggle is pressed.
 /// Its own file, <c>shell-windows.json</c>, written through <see cref="QueuedFileWrites"/>,

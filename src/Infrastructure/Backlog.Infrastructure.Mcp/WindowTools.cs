@@ -14,7 +14,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// surface or query key the catalog does not offer is refused before anything is opened
 /// or minted, and the refusal lists the ids it does offer.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §7</remarks>
+/// <remarks>Decision: local ADR 0098 §10</remarks>
 /// <param name="catalog">The surfaces on offer, and the query keys each accepts.</param>
 /// <param name="host">What this host can open and link to.</param>
 [McpServerToolType]
@@ -26,7 +26,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     internal const string Desktop = "desktop";
     internal const string Web = "web";
 
-    /// <summary>The query keys of local ADR 0043 §6 the tool takes, in the order a link
+    /// <summary>The query keys of local ADR 0098 §9 the tool takes, in the order a link
     /// carries them.</summary>
     internal const string PlanKey = "plan";
     internal const string EntryKey = "entry";
@@ -153,7 +153,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
             $"target must be \"{Desktop}\" or \"{Web}\"; it was '{target}'."))
     };
 
-    /// <summary>The query a link carries, in local ADR 0043 §6's order, each key one the
+    /// <summary>The query a link carries, in local ADR 0098 §9's order, each key one the
     /// surface registered. A plan tag loses its <c>+</c>, which the surface reads either
     /// way, so one plan has one link.</summary>
     private static Dictionary<string, string> Query(

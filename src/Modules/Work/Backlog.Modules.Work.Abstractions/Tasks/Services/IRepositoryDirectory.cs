@@ -21,7 +21,7 @@ public sealed record TasksRepositoryRef(string Alias, string Owner, string Name)
     public string Id => $"{Owner}/{Name}";
 
     /// <summary>
-    /// Whether the repository is archived (local ADR 0029). An init property rather
+    /// Whether the repository is archived (local ADR 0102). An init property rather
     /// than a positional one, so every existing construction still reads as active.
     /// <para>
     /// The directory still lists and resolves an archived repository: finished work

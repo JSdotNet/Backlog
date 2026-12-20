@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
+related: [".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
 c4: [backlog.desktop.sessions, backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
 ```
@@ -20,14 +20,16 @@ engine from it.
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except what this section
 names. §15 to §28 and some later changes to §2 to §9 were still proposed in the records they come
-from, and this record takes them over as built.
+from, and this record takes them over as built. This repository binds `backlog-herdr:sequencer` and
+commits `.devbook/factory.json` since 2026-12-20, the version the app kept: the default lanes, with
+the Feature lane's Review reading each slice while Implement builds the next.
 
 | Not built, or not proved | Where |
 | --- | --- |
 | No stand-in reviewer on another provider is registered, so at Factory and Dark a Personal Validation waits for the person | §26 |
 | The map draws no work in the lanes | §23 |
-| This repository binds no `delivery.sequencer` and commits no `.devbook/factory.json`, so no run here reaches a gate Backlog holds | §17, §25 |
-| A delegated approval needs delivery 1.47.0; with an older plugin the run parks below Factory | §26 |
+| Gate approval needs the `factory` flag on in the app; it is off by default, and without it Backlog holds no gate | §17, §22 |
+| A delegated approval needs delivery 1.47.0 on the machine that runs the session; with an older plugin the run parks below Factory | §26 |
 | Nothing has run live from end to end; unit, component and script tests are the only proof | §15 to §21 |
 
 A **local** decision. Every bare ADR number below means the local one.
@@ -511,8 +513,22 @@ budget. Inside it the project manager approves a gate only when:
 
 The approval names the request the run started from, and an older request approves no later run. It is
 judged in a fresh context that never saw the build, on a provider and model the person configures. A
-failed check sends the gate to the person with the reason. **A fixer's gate, a merge, a decision
-record, a protected path and a change of scope or budget are always the person's.**
+failed check sends the gate to the person with the reason. **A fixer's gate, a decision record, a
+protected path and a change of scope or budget are always the person's.**
+
+**An approved pull request may merge without the person.** Once a project manager approves a run's
+Personal Validation, that run takes a pull request that targets `main` out of draft, and this
+repository's `.github/workflows/auto-merge.yml`, which merges every pull request that is not a draft
+once its required checks pass, may then merge it. The workflow merges, never an agent. Such a change
+reaches `main` unseen by a person: only the checks above, the fresh-context judge and the required
+checks stand before it, and the digest names it afterwards. A commit pushed after the approval, such
+as a branch update or a check fix, has only the required checks before it. Every other merge into
+`main` stays the person's:
+
+- a pull request no project manager approved, including one whose approval Backlog refused;
+- a stacked pull request whose base moved to `main` after its approval, because the approval judged
+  another head commit;
+- a plan's closing pull request from its `plan/` branch.
 
 Backlog refuses the approval itself where it can know better:
 
@@ -615,7 +631,7 @@ and the telemetry settings (ADR 0093 §8), so its spend counts against §18.
 ```meta
 ```
 
-The `factory` surface (ADR 0043 §1) is a takeover behind the flag `factory`, off by default. It shows
+The `factory` surface (ADR 0098 §2) is a takeover behind the flag `factory`, off by default. It shows
 the selected repository's lanes as a map or a grid, an edit's pending pull request, the editor for
 lanes, steps, gates and autonomy, and four figures against their limits: tokens today, runs under way,
 blocked runs in a row and open pull requests.
@@ -664,7 +680,7 @@ The scope admits `get_configuration`, `next_step`, `complete_step`, `wait_gate`,
 | `personal-validation`, `approval` | The Personal Validation question ([Asking from the contexts](../../domain/notifications/requirements.md#asking-from-the-contexts)); the first also by a stand-in | `approve`, `approve` with `followUpEntryId`, `revise` with its text, or `decline` |
 | `notification` · `ask` | A waiting question (§8) | `approve` or `decline` |
 | `notification` · `inform` | A notification that holds nothing | Nothing: the run continues |
-| `pr-checks` | Pull-request state (ADR 0042 §2) | `cleared`, or `parked` at its timeout |
+| `pr-checks` | Pull-request state (ADR 0102 §9) | `cleared`, or `parked` at its timeout |
 | `dependencies`, `no-impediment`, `in-iteration` | Work's own state | `cleared`, or `parked` at its timeout |
 | `pause` | Pause and Resume on the Factory map; never in the file | `cleared` once resumed |
 
@@ -688,7 +704,15 @@ manager (§17).
 
 No other answer carries `delegated`. A decision whose judge is unknown is refused with
 `sequencer.judge_unknown`. One at a gate that is the person's is refused with
-`sequencer.gate_is_the_persons`.
+`sequencer.gate_is_the_persons`. An approval takes a pull request that targets `main` out of draft,
+and the repository's own auto-merge workflow may then merge it (§17).
+
+**A gate in `.devbook/config.json` is not one of these.** The engine holds it beside its phase, on a
+lane as in the built-in order, and Backlog never sees it. This repository's `create-pr` gate, with
+`unattended: proceed`, asks the person in an attended run and lets an unattended one go on. A session
+Backlog's dispatcher starts for an entry is unattended: its launcher sets `BACKLOG_UNATTENDED`, which
+`run-plan-item` reads. The gate stays out of the lanes: as a lane's `approval` gate it would hold every
+queued run for the person.
 
 ### 27. Backlog's merge queue merges, and no agent does
 
@@ -703,6 +727,9 @@ At Dark, and at Factory once the file turns `autoMerge` on, the queue merges a p
 
 It reads the head again just before the merge. It merges one at a time per target branch, with the
 repository's own merge method, up to the repository's merges per day.
+
+**Below Factory the queue merges nothing.** The repository's own auto-merge workflow is not the queue,
+reads neither these limits nor `autoMerge`, and may merge what a project manager approved (§17).
 
 **It watches the target's checks for two hours.** When they turn red it reverts the newest merge
 through a pull request, and pauses the repository until the target is green again.
@@ -733,7 +760,9 @@ Backlog's tool of the same name and returns the answer as it stands.
 | No heartbeat that fresh, no grant, a refused grant, or Backlog not answering | `{ unavailable: true, reason }` |
 | The tool itself refuses | The tool's error, never `unavailable` |
 
-On `unavailable` the runner walks the committed file and asks every gate in the session. The skill
+On `unavailable` the runner walks the committed file and asks every gate in the session. A host
+without the `backlog-herdr` plugin, such as Claude Desktop, finds no provider behind the binding and
+does the same. The skill
 decides nothing and adds no path beside the delivery gate.
 
 ## Why
@@ -783,8 +812,10 @@ Orchestration:
 
 - **A project manager that starts sessions, or queues from the goals.** Two agents would start work, and
   one would start work nobody asked for.
-- **A project manager that answers every gate.** A merge or a decision record was never in what the
-  click approved.
+- **A project manager that answers every gate.** A decision record, a protected path or a change of
+  scope or budget was never in what the click approved.
+- **An approved pull request staying in draft until the person merges it.** The person declined it on
+  2026-12-20: every queued step would still wait on them.
 - **The orchestrator answering every question, watching progress or releasing resources.** It knows no
   repository's plan.
 - **A spot-check of delegated approvals.** It asks again for what the click approved.
@@ -820,8 +851,9 @@ The factory:
   on any other.
 - **Red-check fixers are counted by session name.** A renamed one no longer counts.
 - **A schedule that never ran is invisible,** and one disabled after its last report reads Missed once.
-- **A wrong delegated approval lands a step the person did not see.** The checks bound it, and the digest
-  names the line that settled it.
+- **A wrong delegated approval reaches `main` with no person having looked.** The checks bound it, and
+  the digest names the line that settled it, but no one re-checks it before auto-merge lands it.
+  Undoing it is a revert.
 - **A steer is the project manager's own text.** Its grant keeps it inside one repository.
 - **A wide plan fills the sessions** and holds back single entries.
 - **A second account without telemetry settings slips past the daily budget.**
@@ -837,6 +869,7 @@ The factory:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-20 | One record for agent sessions, merging ADRs 0038, 0041, 0051, 0080 and 0081. | Plan `backlog-solution-refactor`. |
+| 2026-12-20 | §17: a pull request whose Personal Validation a project manager approved leaves draft, and this repository's auto-merge workflow may merge it into `main` without the person; every other merge stays the person's, and no agent merges. §26: a gate in `.devbook/config.json` stays the engine's. §27: the auto-merge workflow is not the merge queue. §28 names a host without the plugin. Status: this repository binds the sequencer and commits `.devbook/factory.json`. Carried from ADRs 0080 and 0081 as amended on `main`. | The person chose auto-merge for what a project manager approved, in their words "Start with auto-merge". Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
 | 2026-12-20 | A project manager decides Personal Validation alone; an update fixer's cap counts per default-branch head. | The engine takes a delegated answer at that gate only. |
 | 2026-12-16 | The factory configuration moves into `.devbook/factory.json`, and herdr gets its own sequencer provider. | A team shares one order through git. |
 | 2026-12-15 | A project manager approves gates inside queued work, and only the person queues. | Plan `orchestrator-pm-roles`. |

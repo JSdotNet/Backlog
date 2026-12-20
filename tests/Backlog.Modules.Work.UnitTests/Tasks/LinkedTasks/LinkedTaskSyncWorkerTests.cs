@@ -55,7 +55,7 @@ public sealed class LinkedTaskSyncWorkerTests
 
     /// <summary>A target whose repository is archived is not asked for, and no
     /// attempt is stamped, so the first tick after Unarchive syncs it rather than
-    /// waiting out an interval nobody ran (local ADR 0029 §5).</summary>
+    /// waiting out an interval nobody ran (local ADR 0102 §2).</summary>
     [Fact]
     public async Task A_tick_skips_a_target_whose_repository_is_archived_until_it_is_unarchived()
     {

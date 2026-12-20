@@ -2,7 +2,7 @@
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/domain/repositories/features.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 > What this context's features guarantee, one chapter per feature. Each
@@ -12,12 +12,12 @@ related: [.devbook/domain/repositories/features.md, .devbook/arc42/adr/0029-an-a
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
+related: [.devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 > The requirements of an [archived repository](domain.md#archived-repository):
 > what stops reading it as active work, what keeps working, and what Unarchive
-> brings back (local ADR 0029). The rules the registry itself holds are
+> brings back (local ADR 0102). The rules the registry itself holds are
 > [its invariants](domain.invariants.md#repository-registry).
 
 ### Requirement: Archive and Unarchive are offered on the repository's row
@@ -384,7 +384,7 @@ The system SHALL not read an archived repository's devbook when it imports the r
 
 ```meta
 type: requirement
-related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
+related: [.devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 tests: [seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_repository_is_read_and_never_written, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_outcome_is_answered_as_repository_archived, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookReadOnlyBranchTests.A_subject_state_on_an_archived_repository_is_refused_and_nothing_is_kept, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPanelsReadOnlyBranchTests.The_arc42_panel_shows_a_debt_records_state_read_only_on_an_archived_repository]
 ```
 
@@ -631,7 +631,7 @@ related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook
 
 > The checks and approvals marks of the [pull request status](domain.md#pull-request-status)
 > this context publishes. They moved here from Goals with the status itself (local
-> [ADR 0042](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#2-one-published-contract-for-status-and-verdict)).
+> [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#9-repositories-owns-pull-request-state-and-publishes-one-contract)).
 > What Work promises about a goal's rows is in
 > [its requirements](../work/requirements.goals.md#pull-request-status).
 
@@ -1130,7 +1130,7 @@ The system SHALL ask each workflow run behind a failed check to re-run once, go 
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#rename-record, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+related: [.devbook/domain/repositories/features.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#rename-record, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 > What a rename and a merge promise. Which alias a rename takes is

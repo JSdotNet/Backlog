@@ -14,7 +14,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The task row through Repositories' one contract (local ADR 0042 §4, V10):
+/// The task row through Repositories' one contract (local ADR 0102 §11, V10):
 /// the task list, the Pull requests pane and Goals composed over one module, the way
 /// the hosts compose them, over one GitHub client that counts what it is sent. A merge
 /// from the row is what the pane and Goals read next, with no read of their own; a

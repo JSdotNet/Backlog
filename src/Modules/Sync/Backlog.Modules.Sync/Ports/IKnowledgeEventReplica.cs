@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Ports;
 
 /// <summary>
 /// Where an owner's knowledge events and event series are kept while they travel between
-/// that person's devices (local ADR 0050 §2). Declared here and implemented outside, as
+/// that person's devices (local ADR 0101 §2). Declared here and implemented outside, as
 /// <see cref="IDevbookSubjectReplica"/> is, with the same two operations and nothing beside
 /// them: each desktop's own event store is its system of record, and this is a relay.
 /// <para>

@@ -220,7 +220,7 @@ public sealed class SqliteRoadmapPlanReplicaTests : IDisposable
     }
 
     /// <summary>
-    /// A repository-alias backstop move (local ADR 0060 §3) is the same re-key every
+    /// A repository-alias backstop move (local ADR 0102 §4) is the same re-key every
     /// device makes to its own copy, so it is stored at the copy's own stamp: stamped
     /// now, a stale copy would outrank the relabelling device's plan.
     /// </summary>

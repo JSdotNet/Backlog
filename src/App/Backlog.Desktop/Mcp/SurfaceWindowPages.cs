@@ -12,7 +12,7 @@ namespace Backlog.Desktop.Mcp;
 
 /// <summary>
 /// Every service the desktop head composed, as it registered them, so the MCP
-/// listener can forward what a page served from it asks for (local ADR 0043 §7).
+/// listener can forward what a page served from it asks for (local ADR 0098 §10).
 /// <para>
 /// A snapshot the head takes just before it builds its container, because a built
 /// <see cref="IServiceProvider"/> cannot be asked what it holds — only whether it
@@ -32,7 +32,7 @@ public sealed class DesktopServiceRegistrations(IReadOnlyList<ServiceDescriptor>
 /// that page loads. A page is held to the <c>Origin</c> check, a loopback <c>Host</c> and
 /// the link token's cookie, never a bearer token; see <see cref="AdmitAsync"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §7. Takes no MAUI type, so the test project that compiles
+/// <remarks>Decision: local ADR 0098 §10. Takes no MAUI type, so the test project that compiles
 /// the worker from source compiles this beside it.</remarks>
 internal static partial class SurfaceWindowPages
 {
@@ -109,7 +109,7 @@ internal static partial class SurfaceWindowPages
     /// the token; any other page request needs the cookie. A refused load answers
     /// <see cref="ExpiredPage"/>. A listener without <paramref name="tokens"/> admits nothing.
     /// </summary>
-    /// <remarks>Decision: local ADR 0043 §7.</remarks>
+    /// <remarks>Decision: local ADR 0098 §10.</remarks>
     public static async Task<bool> AdmitAsync(HttpContext context, WindowLinkTokens? tokens)
     {
         ArgumentNullException.ThrowIfNull(context);

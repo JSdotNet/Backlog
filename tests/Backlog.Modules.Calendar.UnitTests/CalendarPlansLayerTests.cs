@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Calendar.UnitTests;
 
 /// <summary>
-/// The Plans layer's read policy (local ADR 0055 §3): a read of the roadmap's plans
+/// The Plans layer's read policy (local ADR 0099 §4): a read of the roadmap's plans
 /// gathers the backlog per plan, so the Calendar reads only when one is owed — on
 /// arriving, after the plans or a feature changed, and on a new day — and a read that
 /// fails leaves the tasks on the Calendar with no bars.

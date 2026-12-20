@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// A popped-out window (local ADR 0043 §3, §4, §6): the slim header over one
+/// A popped-out window (local ADR 0098 §5, §6 and §9): the slim header over one
 /// surface from the catalog, "not available" for an id the catalog does not offer,
 /// a jump that switches what the window shows, and Show in main window.
 /// <para>
@@ -138,7 +138,7 @@ public sealed class SurfaceWindowTests
     }
 
     /// <summary>
-    /// Escape in a popped-out window closes nothing (local ADR 0043 §4): the window
+    /// Escape in a popped-out window closes nothing (local ADR 0098 §6): the window
     /// marks no surface for the document-level listener, registers none with it — that
     /// listener is one per WebView, and only the main window's shell owns it — and a
     /// press inside the surface neither closes the window nor asks the main window for
@@ -198,7 +198,7 @@ public sealed class SurfaceWindowTests
 
     /// <summary>
     /// A task written outside this window — the MCP server, or the main window's
-    /// list, through the process-wide task signal (local ADR 0043 §5) — reloads the
+    /// list, through the process-wide task signal (local ADR 0098 §7) — reloads the
     /// window's own list, and what the window shows follows.
     /// </summary>
     [Fact]
@@ -412,7 +412,7 @@ public sealed class SurfaceWindowTests
 
     /// <summary>
     /// Keep on top and Remember this window live in the head's native title bar
-    /// (local ADR 0043 §4; <see cref="SurfaceWindowCaption"/> decides them), so the
+    /// (local ADR 0098 §6; <see cref="SurfaceWindowCaption"/> decides them), so the
     /// slim header draws neither, even where the head can do both. What is left reads
     /// title, scope chips, Show in main window.
     /// </summary>
@@ -446,7 +446,7 @@ public sealed class SurfaceWindowTests
     }
 
     /// <summary>
-    /// The surface is handed no close of its own (local ADR 0043 §4): the OS close
+    /// The surface is handed no close of its own (local ADR 0098 §6): the OS close
     /// button closes the window, so a ✕ the surface drew would only repeat it. A
     /// surface that offers a close while it has a delegate therefore draws none here.
     /// </summary>

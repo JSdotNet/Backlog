@@ -8,7 +8,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
 /// How the per-user <c>github.json</c> keeps the two secrets it holds — an
-/// account's pasted token and a repository's token — at rest (local ADR 0030).
+/// account's pasted token and a repository's token — at rest (local ADR 0102 §7).
 /// <para>
 /// Asserted against the file's text rather than through <c>Current</c> alone, in
 /// the idiom <see cref="RepositoryRegistrySplitTests"/> established: a store that

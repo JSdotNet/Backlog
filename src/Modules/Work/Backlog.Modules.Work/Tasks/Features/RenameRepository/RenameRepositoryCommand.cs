@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Tasks.Features.RenameRepository;
 /// as a directory-less repository. Idempotent; tombstoned entries are left alone.
 /// </para>
 /// </summary>
-/// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-a-rename-re-points-what-was-filed-against-the-old-name (local ADR 0060)</remarks>
+/// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-a-rename-re-points-what-was-filed-against-the-old-name (local ADR 0102)</remarks>
 public sealed record RenameRepositoryCommand(string OldId, string NewId)
 {
     public static readonly Error BlankId = Error.Validation(

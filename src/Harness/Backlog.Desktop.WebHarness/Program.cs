@@ -173,7 +173,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     WindowStateLifetime = ServiceLifetime.Scoped
 });
 
-// The Events map (local ADR 0061) without Azure: when Events:FakeMap is true, the default in
+// The Events map (local ADR 0101) without Azure: when Events:FakeMap is true, the default in
 // this harness's Development settings, a geocoder answering from a fixed table of towns and
 // tiles served from this harness's own origin replace the Azure Maps adapter the composition
 // registered. After the composition on purpose: its geocoder is a typed client, registered
@@ -223,7 +223,7 @@ builder.Services.AddTaskConnector<HarnessTaskConnector>();
 // already closing.
 builder.Services.AddBacklogMcpServer(McpAudit.HarnessCaller).WithHttpTransport();
 // The ⧉ on a header item opens /window/{surfaceId} in a new browser tab (local ADR
-// 0043 §7). Each tab is its own circuit and so its own scope; nothing more is needed
+// 0098 §10). Each tab is its own circuit and so its own scope; nothing more is needed
 // for a tab to be a window with view state of its own. It is the same class the
 // desktop app's served pages use; this host opens no tab under a window key, so
 // SurfaceWindow never asks it to close or retitle one.
@@ -290,7 +290,7 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubject
 // And factory configuration replication's loop (local ADR 0094 §22), on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker>();
 
-// And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
+// And knowledge event replication's loop (local ADR 0101 §2), on the same terms.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
 // And the one-time devbook import, on the same terms and for the same reason the

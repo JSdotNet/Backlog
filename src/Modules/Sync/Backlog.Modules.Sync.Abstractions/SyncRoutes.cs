@@ -136,7 +136,7 @@ public static class SyncRoutes
     /// a cursor. Bearer.</summary>
     public const string Notifications = "/notifications";
 
-    /// <summary>The knowledge event replica (local ADR 0050 §2): POST pushes a batch of the
+    /// <summary>The knowledge event replica (local ADR 0101 §2): POST pushes a batch of the
     /// events and event series a desktop changed, GET pulls the owner's feed from a cursor —
     /// the desktops to converge, the phone to read. Bearer, and the shape of
     /// <see cref="DevbookSubjects"/>, over its own container. A service older than the client

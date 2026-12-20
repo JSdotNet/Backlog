@@ -439,7 +439,7 @@ The system SHALL neither list nor run the event page source while the `events` f
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#import-manifest, .devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md]
+related: [.devbook/domain/capture/features.md#import-manifest, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 ### Requirement: An import adds only the items not already there

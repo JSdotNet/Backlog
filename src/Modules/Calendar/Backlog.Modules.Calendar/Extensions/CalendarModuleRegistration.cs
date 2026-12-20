@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Calendar.Extensions;
 
 /// <summary>
-/// The Calendar module's composition root (guideline ADR 0003, local ADR 0055 §6).
+/// The Calendar module's composition root (guideline ADR 0003, local ADR 0099 §3).
 /// </summary>
 public static class CalendarModuleRegistration
 {
@@ -16,7 +16,7 @@ public static class CalendarModuleRegistration
     /// the layers' read policies, each Scoped — one per window: the Plans layer, as the
     /// <see cref="ICalendarPlans"/> port it reads is, the Events layer over
     /// <see cref="ICalendarEvents"/>, and the Tasks layer over <see cref="ICalendarTasks"/>
-    /// (local ADR 0056 §2). Each port is optional: a host that composed none gets
+    /// (local ADR 0099 §2). Each port is optional: a host that composed none gets
     /// a layer that offers nothing. Safe to call twice.
     /// </summary>
     public static IServiceCollection AddCalendarModule(this IServiceCollection services)

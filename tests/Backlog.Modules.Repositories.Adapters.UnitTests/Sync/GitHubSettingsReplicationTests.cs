@@ -264,7 +264,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
     }
 
     /// <summary>The alias moves ride the registry document as its renames do (local ADR
-    /// 0060 §2), so the other device resolves the old alias as soon as the registry
+    /// 0102 §3), so the other device resolves the old alias as soon as the registry
     /// lands.</summary>
     [Fact]
     public async Task The_alias_moves_travel_in_the_registry_document()
@@ -288,7 +288,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
 
     /// <summary>A relabel made on one device reaches the other as a registry it applies,
     /// which is no local edit: the editing device re-keys the replicated stores, so
-    /// the receiving one announces no move of its own (local ADR 0060 §3).</summary>
+    /// the receiving one announces no move of its own (local ADR 0102 §4).</summary>
     [Fact]
     public async Task A_relabel_carried_from_another_device_is_not_announced_as_a_local_move()
     {
@@ -356,7 +356,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
         File.WriteAllText(path, json);
     }
 
-    /// <summary>Archiving is a registry write (local ADR 0029), so it travels in the
+    /// <summary>Archiving is a registry write (local ADR 0102), so it travels in the
     /// registry document with no sync code of its own, and so does the Unarchive that
     /// follows it — with this device's machine half left where it was.</summary>
     [Fact]

@@ -133,7 +133,7 @@ public sealed class ImportPlanDialogRoadmapTests
     }
 
     /// <summary>An import that filed entries under an archived repository says so,
-    /// and says the repository stays archived (local ADR 0029).</summary>
+    /// and says the repository stays archived (local ADR 0102).</summary>
     [Fact]
     public void An_import_filed_under_an_archived_repository_says_it_stays_archived()
     {

@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 /// <param name="MergedOn">The day it merged, in local time; null unless merged.</param>
 /// <param name="Checks">How the head commit's checks stand; null where it has none or they were not read.</param>
 /// <param name="Approvals">The approvals it has and its base branch requires; null only for one nothing read.</param>
-/// <param name="InArchivedRepository">Its repository is archived, so the answer is the last kept (local ADR 0029); a held-back one there is never settled. Defaulted.</param>
+/// <param name="InArchivedRepository">Its repository is archived, so the answer is the last kept (local ADR 0102); a held-back one there is never settled. Defaulted.</param>
 /// <param name="ReviewRequested">An open or draft pull request asks for the viewer's review, as GitHub last said; false when unread, merged, closed or archived. Defaulted.</param>
 /// <param name="Title">Its title as the status read answered it; null for one nothing read. In-process only, never written to the <c>stand-up-context</c> document. Last and defaulted.</param>
 public sealed record GoalPullRequestDto(

@@ -14,7 +14,7 @@ public sealed record TaskIssueReference(string RepositoryFullName, int Number);
 /// <summary>
 /// One pull request, open or merged, as the lookup asks about it: what a screen that
 /// lists pull requests knows of one, in Work's own words, so Work never names
-/// Repositories' types (local ADR 0042 §4).
+/// Repositories' types (local ADR 0102 §11).
 /// </summary>
 /// <param name="ClosingIssues">The issues the pull request says it closes.</param>
 /// <param name="SessionId">The session the asking screen matched the pull request to,
@@ -30,7 +30,7 @@ public sealed record PullRequestTaskQuestion(
 /// <summary>
 /// Which task a session or a pull request belongs to, and which pull requests the
 /// tasks link — asked by the shell's other screens, which list sessions and pull
-/// requests but hold no task rows of their own (local ADR 0042, V8).
+/// requests but hold no task rows of their own (local ADR 0102, V8).
 /// <para>
 /// Answered synchronously over the window's Tasks rows: the screens ask once per cell
 /// they draw, so the lookup matches over plain values the Tasks state already holds and

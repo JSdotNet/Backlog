@@ -125,7 +125,7 @@ public sealed class ResolveAnnotationTests
     [Fact]
     public void A_note_on_an_archived_repository_is_refused()
     {
-        // Local ADR 0029 §4: no annotation fence is written into an archived
+        // Local ADR 0102 §2: no annotation fence is written into an archived
         // devbook, so no note there can have been answered the way this tool's
         // contract requires, and resolving one would lose the remark.
         var note = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 2, body: "Does this still hold?");

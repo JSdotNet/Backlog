@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
 /// One day's planned hours merged into an entry's blocks — the rule the Tasks detail panel
-/// and the Calendar (local ADR 0056 §2) both write by, so the two never disagree on what a
+/// and the Calendar (local ADR 0099 §2) both write by, so the two never disagree on what a
 /// day edit saves.
 /// </summary>
 public static class PlannedHoursMerge

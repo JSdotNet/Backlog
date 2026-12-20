@@ -11,7 +11,7 @@ public sealed record FactoryProposal(string Repository, int Number, string Url);
 /// <summary>
 /// How the Factory proposes a change to a repository's <c>.devbook/factory.json</c> (local ADR
 /// 0094 §22): a pull request from its own <c>factory/&lt;alias-slug&gt;</c> branch, opened
-/// and read through Repository Management, which owns pull request state (local ADR 0042).
+/// and read through Repository Management, which owns pull request state (local ADR 0102).
 /// Nothing is ever written to the default branch, or to a branch a run uses, and nothing throws
 /// for GitHub's sake: a refusal is a failed result worded for a person.
 /// </summary>

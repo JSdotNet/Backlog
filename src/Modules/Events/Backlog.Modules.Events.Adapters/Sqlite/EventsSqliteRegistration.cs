@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Events.Adapters.Sqlite;
 
-/// <summary>Events' stores in <c>backlog.db</c> (local ADR 0050 §2): the knowledge
+/// <summary>Events' stores in <c>backlog.db</c> (local ADR 0101 §2): the knowledge
 /// events and the event series.</summary>
 public static class EventsSqliteRegistration
 {

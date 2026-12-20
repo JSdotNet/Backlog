@@ -8,7 +8,7 @@ namespace Backlog.Tests;
 
 /// <summary>
 /// Repositories' contract composed the way the hosts compose it (local ADR
-/// 0042): the real module, over the GitHub source and registry, over the
+/// 0102): the real module, over the GitHub source and registry, over the
 /// <see cref="GitHubIntegration"/> a test already holds — so what that test's client
 /// says GitHub holds is what every reader of the contract reads, through the one cache.
 /// </summary>

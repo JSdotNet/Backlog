@@ -35,7 +35,7 @@ public sealed class TasksRepositoryDirectoryTests : IDisposable
 
     /// <summary>An archived repository stays in the directory, marked, so finished work
     /// keeps counting and the reconcile pass neither re-registers nor orphans its ids
-    /// (local ADR 0029). Hiding it is each picker's question, not the directory's.</summary>
+    /// (local ADR 0102). Hiding it is each picker's question, not the directory's.</summary>
     [Fact]
     public void An_archived_repository_is_still_offered_and_resolved_marked_archived()
     {

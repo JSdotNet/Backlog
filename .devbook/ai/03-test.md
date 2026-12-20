@@ -153,15 +153,18 @@ substage: [verify/acceptance]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#delivery-engine"]
 related: [".devbook/ai/concepts.md#human-in-the-loop"]
-date: 2026-09-25
+date: 2026-12-20
 ```
 
 The repository owner looks at the change and approves it in the session before any pull
-request opens or any flow is marked complete. For code, the owner gets the running
+request is marked ready or any flow is marked complete. For code, the owner gets the running
 application and the review links; for documentation, a summary of the changed chapters.
 
 - **Used for** — every flow, documentation and code alike.
 - **Adopted by** — every flow run; configuration may add gates, but the engine refuses to
   let it remove this one.
 - **Evidence** — the approval and the owner's own words recorded on each run.
-- **Limits** — an unattended run parks at this gate rather than approving itself.
+- **Limits** — an unattended run parks at this gate rather than approving itself. For work the
+  owner queued, the repository's project manager may approve it instead, and that pull request may
+  then merge unseen by the owner (local
+  [ADR 0094 §17](../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first)).

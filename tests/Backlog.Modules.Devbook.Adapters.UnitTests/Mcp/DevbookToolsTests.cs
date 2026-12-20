@@ -380,7 +380,7 @@ public sealed class DevbookToolsTests : IDisposable
 
     /// <summary>
     /// The notes of an archived repository still list — remarks already kept
-    /// stay readable (local ADR 0029 §4) — and the answer says the repository is
+    /// stay readable (local ADR 0102 §2) — and the answer says the repository is
     /// archived, which is the one fact the handle-remarks skill refuses on.
     /// </summary>
     [Fact]

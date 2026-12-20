@@ -41,7 +41,7 @@ public sealed class InboxDesktopState : IDisposable
     private readonly IInboxItems _inbox;
     private readonly GitHubSettingsStore _gitHubSettings;
 
-    /// <summary>Show archived, per device (local ADR 0029, §3); null in a host that
+    /// <summary>Show archived, per device (local ADR 0102 §2); null in a host that
     /// composes none, which offers the active repositories only.</summary>
     private readonly IShowArchivedRepositories? _showArchived;
     private readonly IBacklogTagSource _backlogTags;
@@ -388,7 +388,7 @@ public sealed class InboxDesktopState : IDisposable
     /// and the alias is what a reader recognises. Read on every access rather
     /// than cached, so a repository added in Settings is offered at once. An
     /// archived repository is offered only while show archived is on, and then
-    /// says so (local ADR 0029, §3).</summary>
+    /// says so (local ADR 0102 §2).</summary>
     public IReadOnlyList<SelectorOption> RepositoryOptions =>
         [.. OfferedRepositories().Select(repository =>
             new SelectorOption(repository.FullName, ArchivedRepositoryLabel.Of(repository.Alias, repository.Archived)))];
@@ -1347,7 +1347,7 @@ public sealed class InboxDesktopState : IDisposable
     public Task RouteToBrainAsync(string? folder) => RouteToBrainAsync(folder, ToBrainLabel);
 
     /// <summary>
-    /// Someday (<c>s</c>, local ADR 0054): To Brain with the Brain's
+    /// Someday (<c>s</c>, local ADR 0100): To Brain with the Brain's
     /// <c>someday</c> area chosen, in one press — no picker. Everything else is
     /// To Brain's: routed once, the toast names the area and the note, the undo
     /// returns the item and leaves the note. A Brain whose areas have no
@@ -1387,7 +1387,7 @@ public sealed class InboxDesktopState : IDisposable
     }
 
     /// <summary>
-    /// Done now (<c>n</c>, local ADR 0054 — the two-minute rule): routes the
+    /// Done now (<c>n</c>, local ADR 0100 — the two-minute rule): routes the
     /// selected item to one task created already ticked, Done and
     /// <c>completed:</c> today, carrying the item's id as its provenance, and
     /// moves on as Move to backlog does. A due date or My Day chosen beside Move
@@ -1425,7 +1425,7 @@ public sealed class InboxDesktopState : IDisposable
     }
 
     /// <summary>
-    /// Waiting for (<c>w</c>, local ADR 0054 §4): routes the selected item as Move to backlog does, every task waiting on
+    /// Waiting for (<c>w</c>, local ADR 0100 §4): routes the selected item as Move to backlog does, every task waiting on
     /// <paramref name="who"/>, free text, with the optional <paramref name="followUpOn"/> day to chase them; moves on and
     /// undoes as Move to backlog does. A blank who, or one holding a backtick, is not sent. In triage the ticked
     /// repositories are written first, and the undo puts back the ones the item had.

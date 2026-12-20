@@ -65,7 +65,7 @@ public static class FactoryAdaptersRegistration
                 ? new GitHubAutonomyRepositoryFacts(alias => settings.Current.Find(alias), safeguards)
                 : new UnknownAutonomyRepositoryFacts());
         // An edit that passes is proposed as a pull request through Repository Management (local
-        // ADRs 0042 and 0094 §22), by the registry's owner/name. A host without the registry
+        // ADRs 0102 and 0094 §22), by the registry's owner/name. A host without the registry
         // gets the module's unavailable proposals, and keeps every passing edit as a draft.
         services.TryAddSingleton<IFactoryProposals>(sp =>
             sp.GetService<GitHubSettingsStore>() is { } repositories

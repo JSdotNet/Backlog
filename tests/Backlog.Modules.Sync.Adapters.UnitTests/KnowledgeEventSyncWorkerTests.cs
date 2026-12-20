@@ -16,7 +16,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
 /// The knowledge event loop's three gates — the <c>sync</c> switch, the <c>events</c> area and
-/// a paired device (local ADR 0050 §6) — its schedule, and what it shows when the service is
+/// a paired device (local ADR 0101 §6) — its schedule, and what it shows when the service is
 /// older than the client: nothing wrong.
 /// </summary>
 public sealed class KnowledgeEventSyncWorkerTests

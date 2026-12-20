@@ -55,7 +55,7 @@ public static class ImportPlanResultSentence
         }
 
         // Filed there all the same, and the repository is left archived (local ADR
-        // 0029): this sentence is the only place the reader learns the work went
+        // 0102): this sentence is the only place the reader learns the work went
         // somewhere Backlog does not read.
         if (result.ArchivedRepositories is { Count: > 0 } archived)
         {

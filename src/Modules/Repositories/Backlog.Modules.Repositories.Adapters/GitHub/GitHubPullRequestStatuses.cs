@@ -6,7 +6,7 @@ namespace Backlog.Modules.Repositories.Adapters.GitHub;
 
 /// <summary>
 /// This adapter's pull request records mapped to Repositories' published status and back
-/// (local ADR 0042), one mapping for every reader, so each hands the verdict the same status.
+/// (local ADR 0102), one mapping for every reader, so each hands the verdict the same status.
 /// <see cref="ToGitHub"/> rebuilds the record the acts on <see cref="GitHubIntegration"/> take,
 /// for as long as the screens still act through it.
 /// </summary>

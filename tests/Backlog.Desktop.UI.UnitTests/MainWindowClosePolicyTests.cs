@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>Closing the main window hides it while the app keeps running in the tray,
-/// and quits otherwise (local ADR 0043 §5).</summary>
+/// and quits otherwise (local ADR 0098 §8).</summary>
 public sealed class MainWindowClosePolicyTests
 {
     [Theory]

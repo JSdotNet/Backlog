@@ -127,7 +127,7 @@ public sealed class SqliteRegistrationTests
         Assert.Same(store, provider.GetRequiredService<Backlog.Modules.Notifications.INotificationRepository>());
     }
 
-    /// <summary>Events' two owned documents (local ADR 0050 §2): each port one rooted
+    /// <summary>Events' two owned documents (local ADR 0101 §2): each port one rooted
     /// singleton, the same instance on every resolve.</summary>
     [Fact]
     public void The_knowledge_event_and_event_series_stores_are_each_one_rooted_singleton()

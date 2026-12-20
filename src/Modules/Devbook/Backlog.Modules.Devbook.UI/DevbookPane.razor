@@ -108,7 +108,7 @@
                typed text until its Value changes. *@
             @* The field's keys are the field's. The Combobox keeps the Escape that
                closes its list, and passes on the one that clears its text; the
-               Devbook takes the screen and closes on Escape (local ADR 0022,
+               Devbook takes the screen and closes on Escape (local ADR 0098 §3,
                amendment of 2026-10-15), so that second Escape would clear the field
                and throw the reader out of the Devbook with the same press. The
                wrapper draws nothing (display: contents) and ends Blazor's walk
@@ -1387,12 +1387,11 @@
     /// </summary>
     private IReadOnlyList<DevbookArea> VisibleAreas => _visibleAreas ??= BrainMode ? _brainAreas : WithQuality(Scope.VisibleAreas(RepositoryAlias));
 
-    /// <summary>A repository's folders, then the Quality tab when Domain or
-    /// Architecture is among them: it reads their rule chapters, so it shows whenever
-    /// either does. It is no folder — the menu, the atlas and the folder button leave
-    /// it out.</summary>
+    /// <summary>A repository's folders, then the Quality tab when Domain is among
+    /// them: its reading fails without that folder. It is no folder — the menu, the
+    /// atlas and the folder button leave it out.</summary>
     private static IReadOnlyList<DevbookArea> WithQuality(IReadOnlyList<DevbookArea> areas) =>
-        areas.Any(area => area.Key is "domain" or "arc42")
+        areas.Any(area => area.Key is "domain")
             ? [.. areas, new DevbookArea(DevbookQualityView.Key, DevbookQualityView.Label)]
             : areas;
 

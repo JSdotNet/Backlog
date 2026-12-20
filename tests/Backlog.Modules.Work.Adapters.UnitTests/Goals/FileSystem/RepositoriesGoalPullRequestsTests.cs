@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem;
 
 /// <summary>
 /// Work's goal pull request reader, answered through Repositories' contract
-/// (<see cref="RepositoriesGoalPullRequests"/>, local ADR 0042 §5, V6): state,
+/// (<see cref="RepositoriesGoalPullRequests"/>, local ADR 0102 §11, V6): state,
 /// merge day, the check counts and failing check names, and the approvals against what
 /// the base branch requires (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>).
 /// What it keeps, and for how long, is the contract's one cache; this reader asks it by

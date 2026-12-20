@@ -39,7 +39,7 @@ internal sealed record ImportManifestReading(
     IReadOnlyList<string> Problems);
 
 /// <summary>
-/// Reads an inbox import manifest — Markdown with front matter, local ADR 0017;
+/// Reads an inbox import manifest — Markdown with front matter, local ADR 0100;
 /// every key's rule is in the generating skill's grammar,
 /// <c>plugins/backlog-tools/skills/import-inbox/assets/inbox-import-manifest.md</c>.
 /// Never throws for what is in the file: an unreadable item is skipped and named in a proofreading

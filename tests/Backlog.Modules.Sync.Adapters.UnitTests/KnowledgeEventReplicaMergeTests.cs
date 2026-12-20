@@ -183,7 +183,7 @@ public sealed class KnowledgeEventReplicaMergeTests
         Assert.Contains(log.Lines, line => line.Message.Contains(foreign.Id.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>The switch is the phone's to read (local ADR 0050 §6): a desktop passes over it
+    /// <summary>The switch is the phone's to read (local ADR 0101 §6): a desktop passes over it
     /// without a word and files nothing, so its own flag never follows another's.</summary>
     [Fact]
     public async Task The_events_switch_is_passed_over_without_a_word()

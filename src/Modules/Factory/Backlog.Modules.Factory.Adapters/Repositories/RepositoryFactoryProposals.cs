@@ -7,7 +7,7 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Modules.Factory.Adapters.Repositories;
 
 /// <summary>
-/// The Factory's configuration proposals through Repository Management's contracts (local ADR 0042):
+/// The Factory's configuration proposals through Repository Management's contracts (local ADR 0102):
 /// written and opened through <see cref="IPullRequestProposals"/>, read through
 /// <see cref="IPullRequests"/>. Nothing throws for GitHub's sake: a refusal is a failed result,
 /// and a state that cannot be read is <see cref="FactoryPendingState.Unknown"/>.

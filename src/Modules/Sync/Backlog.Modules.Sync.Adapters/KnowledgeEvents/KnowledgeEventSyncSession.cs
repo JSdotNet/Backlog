@@ -29,13 +29,13 @@ public sealed record KnowledgeEventSyncSummary(int Pushed, int Pulled, int Appli
     /// everything.</summary>
     public bool NotYetServed { get; init; }
 
-    /// <summary>Whether this exchange sent this desktop's <c>events</c> switch (local ADR 0050
+    /// <summary>Whether this exchange sent this desktop's <c>events</c> switch (local ADR 0101
     /// §6).</summary>
     public bool AreaSent { get; init; }
 }
 
 /// <summary>
-/// One exchange with the knowledge event replica (local ADR 0050 §2): push what this device's
+/// One exchange with the knowledge event replica (local ADR 0101 §2): push what this device's
 /// events and series changed, pull what other desktops changed.
 /// <see cref="DevbookSubjects.DevbookSubjectSyncSession"/>'s loop over this feed, copied rather
 /// than shared so the feeds fail separately; a bare 404 reads as "not yet served".
@@ -105,7 +105,7 @@ public sealed partial class KnowledgeEventSyncSession
 
     /// <summary>
     /// Sends this desktop's <c>events</c> switch when it moved and the replica does not have it
-    /// yet (local ADR 0050 §6), alone in its request, so a service that refuses the kind refuses
+    /// yet (local ADR 0101 §6), alone in its request, so a service that refuses the kind refuses
     /// nothing else. Answers whether it sent one. The switch is marked sent only while it still
     /// stands as sent: a move made during the request is sent on the next exchange.
     /// </summary>

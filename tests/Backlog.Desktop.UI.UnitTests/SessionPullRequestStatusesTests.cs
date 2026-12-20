@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// What the sessions list's pull request card is told about a pull request: where it
 /// points on GitHub, and Repositories' one verdict on it — the label and tone
-/// the pull requests pane gives the same status (local ADR 0042) — read through the
+/// the pull requests pane gives the same status (local ADR 0102) — read through the
 /// module's contract, never the GitHub adapter.
 /// </summary>
 public sealed class SessionPullRequestStatusesTests
@@ -106,7 +106,7 @@ public sealed class SessionPullRequestStatusesTests
     /// <summary>
     /// The card and the task row place a pull request by one rule
     /// (<see cref="PullRequestStacks.PlaceAmong"/>), so they give it one verdict (local
-    /// ADR 0042, V2) — the same label, or none on both where its place cannot be told —
+    /// ADR 0102, V2) — the same label, or none on both where its place cannot be told —
     /// whether or not its repository's open list holds it.
     /// </summary>
     [Theory]

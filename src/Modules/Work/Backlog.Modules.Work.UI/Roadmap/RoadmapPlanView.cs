@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// <param name="Colour">Which of the sanctioned identity hues this repository wears,
 /// 1 to 5, or null for a band drawn neutral; handed in, as Settings resolved it
 /// (<c>.devbook/design/color-scheme.md#band-identity-tokens</c>).</param>
-/// <param name="Archived">The repository is archived (local ADR 0029 §3): still configured,
+/// <param name="Archived">The repository is archived (local ADR 0102 §2): still configured,
 /// but its band is drawn greyed with only its finished work unless show archived is on.</param>
 public sealed record PlannedRepository(string Alias, string Title, int? Colour = null, bool Archived = false);
 
@@ -52,7 +52,7 @@ public sealed record RoadmapTimelineModel(
             : null;
 
     /// <summary>The parts of an archived repository taken off the chart while show
-    /// archived is off (local ADR 0029). Never drawn; kept so an item is still measured
+    /// archived is off (local ADR 0102). Never drawn; kept so an item is still measured
     /// over all of its parts.</summary>
     public IReadOnlyList<RoadmapBar> HiddenBars { get; init; } = [];
 
@@ -500,7 +500,7 @@ public static class RoadmapPlanView
 
     /// <summary>
     /// The parts with an archived repository's hidden work taken out, never re-homed, while
-    /// show archived is off (local ADR 0029 §3): its open work, and its finished work — drawn
+    /// show archived is off (local ADR 0102 §2): its open work, and its finished work — drawn
     /// where it ran, or a part whose tasks all ran — outside the window the timeline draws.
     /// </summary>
     /// <remarks>

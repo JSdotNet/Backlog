@@ -10,8 +10,8 @@ namespace Backlog.Modules.Inbox.Features.RouteToBacklog;
 /// records where they went (.devbook/domain/inbox/features.md#route-to-tasks).
 /// <paramref name="EntryType"/> is one of <see cref="InboxEntryTypes.All"/>, case-insensitive, or null for a task.
 /// <paramref name="Schedule"/> is the due date and My Day given to every entry; null for neither.
-/// <paramref name="DoneNow"/> is Done now: one entry, made Done and ticked today (local ADR 0054).
-/// <paramref name="WaitingFor"/> is Waiting for: every entry made with who it waits on (local ADR 0054 §4).</summary>
+/// <paramref name="DoneNow"/> is Done now: one entry, made Done and ticked today (local ADR 0100).
+/// <paramref name="WaitingFor"/> is Waiting for: every entry made with who it waits on (local ADR 0100 §4).</summary>
 public sealed record RouteToBacklogCommand(
     Guid Id,
     string? EntryType = null,

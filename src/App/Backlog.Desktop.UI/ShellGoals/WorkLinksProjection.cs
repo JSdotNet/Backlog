@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.ShellGoals;
 /// <summary>
 /// What a task's "Sessions and pull requests" section is asked to draw, worked out from
 /// the task list, the session record and the pull requests Repositories'
-/// contract answered (local ADR 0042).
+/// contract answered (local ADR 0102).
 /// <para>
 /// Apart from any rendering so the rules have one home: which session and pull request
 /// belong to which entry, what is left over as not linked to a task, and every sentence
@@ -326,7 +326,7 @@ public sealed class WorkLinksProjection
     };
 
     // The task list's own read of a link, in Work's words (its port onto
-    // Repositories' contract, local ADR 0042 §4).
+    // Repositories' contract, local ADR 0102 §11).
     private static IntegrationArtifactState Map(LinkedPullRequestState state) => state switch
     {
         LinkedPullRequestState.Draft => IntegrationArtifactState.Draft,

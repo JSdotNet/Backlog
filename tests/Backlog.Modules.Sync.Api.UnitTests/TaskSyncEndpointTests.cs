@@ -58,7 +58,7 @@ public class TaskSyncEndpointTests : IDisposable
 
     /// <summary>A task's waiting-for — who it waits on and the follow-up day — goes
     /// through the service and arrives on the other device as it was pushed (local
-    /// ADR 0054 §4). The metadata line never crosses the wire, so the two members
+    /// ADR 0100 §4). The metadata line never crosses the wire, so the two members
     /// are all there is of it.</summary>
     [Fact]
     public async Task A_waiting_for_reaches_the_other_device()

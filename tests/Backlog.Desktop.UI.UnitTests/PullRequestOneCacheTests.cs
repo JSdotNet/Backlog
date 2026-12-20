@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// One cache for every reader of a pull request (local ADR 0042 §3, V3): a task's side
+/// One cache for every reader of a pull request (local ADR 0102 §10, V3): a task's side
 /// panel and the Goals view read the same pull request through Repositories'
 /// contract, composed as the hosts compose it over one GitHub client that counts what it
 /// is sent — and within the minute GitHub is asked about it once.

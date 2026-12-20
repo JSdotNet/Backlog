@@ -162,7 +162,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='devbook-subject-state-select']"));
     }
 
-    /// <summary>Archived (local ADR 0029 §4): the file reads, and neither a remark
+    /// <summary>Archived (local ADR 0102 §2): the file reads, and neither a remark
     /// nor a state is offered.</summary>
     [Fact]
     public void An_archived_repository_withdraws_remarks_and_state()
@@ -283,6 +283,108 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         file.WaitForAssertion(() => Assert.Contains("Read from the branch.", file.Markup, StringComparison.Ordinal));
         Assert.Equal(DevbookSourceKind.Branch, context.Services.GetRequiredService<IDevbookFolderSource>().Resolve(DevbookReviewFolders.Key("defaults"), "app-defaults").Source);
     }
+
+    // --- links (requirements.md#requirement-a-link-between-a-review-folders-pages-opens-in-it) ---
+
+    [Fact]
+    public async Task A_link_to_another_page_of_the_folder()
+    {
+        await using var context = Pane();
+        var component = await OpenLinksPageAsync(context);
+
+        await FollowAsync(component, "ADR 1");
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", component.Find("[id='tab-review/defaults']").GetAttribute("aria-selected"));
+            Assert.Contains("One file per device.", component.Find("[data-testid='review-folder-panel']").TextContent, StringComparison.Ordinal);
+        });
+        Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == DevbookPane.RevealHeadingFunction);
+    }
+
+    [Theory]
+    [InlineData("Steps", "steps", "guides/setup.md", "How the defaults are set up.")]
+    [InlineData("Further down", "further-down", "links.md", "Links of every kind.")]
+    public async Task A_link_to_a_heading(string link, string slug, string page, string text)
+    {
+        await using var context = Pane();
+        var component = await OpenLinksPageAsync(context);
+
+        await FollowAsync(component, link);
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Contains(text, component.Find("[data-testid='review-folder-panel']").TextContent, StringComparison.Ordinal);
+            var reveal = Assert.Single(context.JSInterop.Invocations, call => call.Identifier == DevbookPane.RevealHeadingFunction);
+            Assert.Equal([slug, page], reveal.Arguments.Skip(1));
+        });
+    }
+
+    [Fact]
+    public async Task A_link_into_the_devbook()
+    {
+        await using var context = Pane();
+        var component = await OpenLinksPageAsync(context);
+
+        await FollowAsync(component, "Colours");
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", component.Find("#tab-design").GetAttribute("aria-selected"));
+            Assert.Contains("Palette prose.", component.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public async Task A_link_that_leaves_both()
+    {
+        await using var context = Pane();
+        var component = await OpenLinksPageAsync(context);
+
+        var inert = component.FindAll("[data-testid='review-folder-panel'] .md-link--inert").Select(link => link.TextContent.Trim());
+
+        Assert.Equal(["Secret", "Outside", "Picture", "Script"], inert);
+    }
+
+    /// <summary>A folder named like a section's undotted alias: its pages are its own,
+    /// so the link stays in its tab rather than opening the Design section.</summary>
+    [Fact]
+    public void A_link_in_a_folder_named_like_a_section_stays_in_the_folder()
+    {
+        using var context = AliasPanel("design", arc42Path: null, out _, out _);
+        DevbookChapterLink? followed = null;
+        var component = context.Render<ReviewFolderDevbookPanel>(parameters => parameters
+            .Add(panel => panel.RepositoryAlias, "backlog")
+            .Add(panel => panel.Folder, "design")
+            .Add(panel => panel.SelectedPath, "brief.md")
+            .Add(panel => panel.OnNavigateToChapter, target => followed = target));
+
+        component.WaitForElement("button.devbook-ref--action").Click();
+
+        Assert.Equal(new DevbookChapterLink("review/design", "design/tdr/0001-x.md", null), followed);
+        Assert.Equal("tdr/0001-x.md", followed!.RelativePath);
+    }
+
+    private static async Task<IRenderedComponent<DevbookPane>> OpenLinksPageAsync(BunitContext context)
+    {
+        var component = context.Render<DevbookPane>(parameters => parameters
+            .Add(pane => pane.RepositoryAlias, "backlog"));
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[id='tab-review/defaults']")));
+        await component.InvokeAsync(() => component.Find("[id='tab-review/defaults']").Click());
+
+        component.WaitForAssertion(() => Assert.NotEmpty(LinksRow()));
+        await component.InvokeAsync(() => LinksRow().First().Click());
+        component.WaitForAssertion(() => Assert.Contains("Links of every kind.", component.Markup, StringComparison.Ordinal));
+        return component;
+
+        IEnumerable<AngleSharp.Dom.IElement> LinksRow() =>
+            component.FindAll(".devbook-menu__item--file").Where(item => item.TextContent.Contains("Links", StringComparison.Ordinal));
+    }
+
+    private static Task FollowAsync(IRenderedComponent<DevbookPane> component, string words) =>
+        component.InvokeAsync(() => component.FindAll("[data-testid='review-folder-panel'] button.devbook-ref--action")
+            .Single(link => link.TextContent.Trim() == words)
+            .Click());
 
     // --- keys (local ADR 0089 §5) ------------------------------------------------------
 
@@ -409,7 +511,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             File.WriteAllText(Path.Combine(root, ".devbook", section, "index.md"), "# Section\n");
         }
 
-        Write(root, "design/brief.md", "# Brief\n\nThe review folder's brief.\n");
+        Write(root, "design/brief.md", "# Brief\n\nThe review folder's brief, and [its debt](tdr/0001-x.md).\n");
         Write(root, "design/tdr/0001-x.md", "# TDR 0001: X\n\nA debt.\n");
         Write(root, "arc42/adr/0001-x.md", "# ADR 0001: X\n\nA decision.\n");
         Write(root, "docs/arch/tdr/0001-x.md", "# TDR 0001: X\n\nA moved debt.\n");
@@ -525,7 +627,20 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, "defaults", "adr"));
         Directory.CreateDirectory(Path.Combine(root, "defaults", ".hidden"));
         File.WriteAllText(Path.Combine(root, "defaults", "guide.md"), "# Guide\n\nHow the defaults are read.\n");
-        Write(root, "defaults/guides/setup.md", "# Setup\n\nHow the defaults are set up.\n");
+        Write(root, "defaults/guides/setup.md", "# Setup\n\nHow the defaults are set up.\n\n## Steps\n\nOne by one.\n");
+        Write(root, "defaults/links.md", """
+            # Links
+
+            Links of every kind.
+
+            [ADR 1](adr/0001-use-sqlite.md), [Steps](guides/setup.md#steps), [Further down](#further-down),
+            [Colours](../.design/colors.md), [Secret](../secret.md), [Outside](../../outside.md),
+            [Picture](picture.png), [Script](javascript:alert).
+
+            ## Further down
+
+            The end.
+            """);
         File.WriteAllText(Path.Combine(root, "defaults", ".hidden", "skip.md"), "# Skip\n");
         File.WriteAllText(Path.Combine(root, DebtRecord), "# TDR 0001: Sync lag\n\nThe deployed service lags.\n");
         File.WriteAllText(Path.Combine(root, DecisionRecord), "# ADR 0001: Use SQLite\n\nOne file per device.\n");

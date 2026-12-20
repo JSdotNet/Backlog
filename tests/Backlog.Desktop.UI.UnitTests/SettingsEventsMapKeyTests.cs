@@ -13,7 +13,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Events page of the Settings screen: the Azure Maps key the Events map draws its tiles
-/// and looks up addresses with (local ADR 0061 §4), kept the way the Claude admin key is -
+/// and looks up addresses with (local ADR 0101 §9), kept the way the Claude admin key is -
 /// sealed at rest, never shown again, set and forgotten - and the pass its first save starts
 /// over the addresses saved before it (<c>.devbook/domain/events/domain.md#address-lookup</c>).
 /// </summary>
@@ -176,7 +176,7 @@ public sealed class SettingsEventsMapKeyTests
     /// <summary>
     /// One pass at a time per app: a key forgotten and saved again while the first save's pass
     /// still runs joins that pass, so no waiting address goes to Azure Maps twice at once
-    /// (local ADR 0061 §5).
+    /// (local ADR 0101 §10).
     /// </summary>
     [Fact]
     public async Task A_second_first_save_while_the_pass_runs_joins_it()

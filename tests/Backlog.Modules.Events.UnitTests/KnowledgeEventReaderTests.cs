@@ -6,7 +6,7 @@ using Backlog.Modules.Events.Services;
 namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>
-/// The events read contract (local ADR 0050 §7, <c>.devbook/domain/events/context.md</c>): the
+/// The events read contract (local ADR 0101 §7, <c>.devbook/domain/events/context.md</c>): the
 /// decided events — Considering, Going, Attended and Harvested — with their days, their place
 /// and their key dates, as another context may read them. Spotted and Skipped stay off it, so
 /// nothing reaches the Calendar unasked

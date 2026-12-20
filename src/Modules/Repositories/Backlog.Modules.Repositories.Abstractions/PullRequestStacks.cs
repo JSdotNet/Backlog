@@ -194,7 +194,7 @@ public sealed class PullRequestStacks
 
     /// <summary>
     /// One pull request read by number, placed in its stack — the one rule every single-pull-request
-    /// screen places it by, so it reads the verdict the pane gives it (local ADR 0042 §6). No parent
+    /// screen places it by, so it reads the verdict the pane gives it (local ADR 0102 §11). No parent
     /// when merged, closed or based on the default branch; else the parent <paramref name="openList"/>
     /// gives it, or the open pull request whose head it is based on; else no parent with a list, and
     /// null without one, since neither its place nor its verdict can be told.

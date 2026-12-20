@@ -1255,7 +1255,7 @@ related: [.devbook/domain/work/features.goals.md#pull-request-status, .devbook/d
 > What the checks and approvals marks show, and how a screen reader hears them, is
 > [Repositories'](../repositories/requirements.md#pull-request-status),
 > which publishes the status (local
-> [ADR 0042](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#5-progresss-reader-goes-through-the-contract)).
+> [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)).
 > Goals promises only that its rows carry that status.
 
 ### Requirement: A goal's pull request row shows the status Repositories publishes
