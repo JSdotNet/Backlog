@@ -50,7 +50,8 @@ stand-in at Personal Validation for work the person queued is the repository's p
 
 Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
 the herdr session's provider, which reaches Backlog's tools only while the repository's project
-manager is checked in, and the Context reads delivery 1.46.0's binding shapes. Built, in PR #2613;
+manager is checked in, and the Context reads delivery 1.46.0's binding shapes. Since 2026-12-20 only
+starting a run needs that check-in; an operation on a run Backlog holds is relayed whatever it reads. Built, in PR #2613;
 this repository binds it and commits `.devbook/factory.json` since 2026-12-20, the version the app
 kept: the default lanes, with the Feature lane's Review reading each slice while Implement builds
 the next. The 2026-12-16 amendment of §1 and §2 moves the configuration into
@@ -143,7 +144,9 @@ the repository's file holds them, while the protected paths stay until a later c
 them. The checker refuses a committed `level` as `shape`.
 
 **Every run pins what it started with.** `start_run` records the commit and the file's text at it,
-the lane Scope chose, the target branch fixed at Update Base, and the level it applies (§3). A
+the lane Scope chose, the target branch fixed at Update Base, and the level it applies (§3). The
+target is the branch's `gh-merge-base`, which herdr's starters write, else its upstream. A run
+that starts with neither reads it once more when an approval comes; a known target never moves. A
 later merge, a retargeted entry or a raised level never reaches a run in flight. The one exception
 is a lower level, which a running run takes at its next gate, so a run never gains autonomy and
 loses it at once.
@@ -374,14 +377,15 @@ merges a revert pull request the same way, without pausing the repository.
 ```
 
 A herdr session binds `{ "provider": "backlog-herdr:sequencer" }`. The skill takes each of the six
-operations and its arguments, unchanged, to Backlog's own tools of the same name (§4) while the
-repository's project manager steers (local ADR 0080 §2–§3), and returns Backlog's answer as it
-stands.
+operations and its arguments, unchanged, to Backlog's own tools of the same name (§4), and returns
+Backlog's answer as it stands. Starting a run needs the repository's project manager to steer
+(local ADR 0080 §2–§3).
 
 | Case | Answer |
 | --- | --- |
-| The project manager's heartbeat, `~/.config/herdr-app/backlog/project-manager/checked-in/<owner__name>.json`, ticked within the last 40 minutes — the rule `execute-plan`'s `managerOf` applies | Backlog's answer: the operation forwarded to the app's loopback listener (ADR 0012) under the Backlog delivery grant's `factory:sequence` (§4, ADR 0058 §4) |
-| No heartbeat that fresh | `{ unavailable: true, reason }` |
+| `get_configuration` or `start_run`, and the project manager's heartbeat, `~/.config/herdr-app/backlog/project-manager/checked-in/<owner__name>.json`, ticked within the last 40 minutes — the rule `execute-plan`'s `managerOf` applies | Backlog's answer: the operation forwarded to the app's loopback listener (ADR 0012) under the Backlog delivery grant's `factory:sequence` (§4, ADR 0058 §4) |
+| `get_configuration` or `start_run`, and no heartbeat that fresh | `{ unavailable: true, reason }` |
+| `next_step`, `complete_step`, `wait_gate` or `decide_gate` on a run Backlog already holds, whatever the heartbeat | Backlog's answer, forwarded the same way |
 | No Backlog delivery grant, Backlog not answering, or the grant refused | `{ unavailable: true, reason }` |
 | The tool itself refuses | the tool's error, never `unavailable` |
 
@@ -389,7 +393,8 @@ While the project manager steers, Backlog holds each Personal Validation from an
 Assisted up for one of its ticks (local ADR 0080 §3): the project manager approves a step inside work the person queued through `decide_gate`, or
 passes it to the person, and the runner's `wait_gate` long-polls for that answer (§4). On
 `unavailable` the runner walks `.devbook/factory.json` locally and asks every gate in the session.
-A host without the `backlog-herdr` plugin, such as Claude Desktop, finds no provider behind the
+A run whose project manager stops mid-run keeps its relay, and Backlog routes its gates to the
+person (local ADR 0041). A host without the `backlog-herdr` plugin, such as Claude Desktop, finds no provider behind the
 binding and does the same.
 
 The repository is the operation's `repository` argument, else the checkout's `origin` as
@@ -468,6 +473,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §8: an operation on a run Backlog already holds is relayed whatever the project manager's heartbeat; only `get_configuration` and `start_run` answer unavailable without one. §1: the target branch is read from the branch's `gh-merge-base`, then its upstream, and read once more at approval when still unknown. | A run whose project manager went quiet answered unavailable mid-run, against the text that it keeps waiting; and herdr's worktrees have no upstream, so every approval was refused for an unknown target. Plan `orchestrator-pm-roles`'s fourth final check. |
 | 2026-12-20 | Status: §8 is built, and this repository binds the provider and commits `.devbook/factory.json`. §5 says an approval takes the pull request out of draft, and that a gate in `.devbook/config.json` stays the engine's. §7 says the repository's own auto-merge workflow is not the merge queue, and who approves below Factory. §8 names a host without the plugin. | The person chose auto-merge for what a project manager approved (local ADR 0080 §3), and the `create-pr` gate had to keep working on the lanes. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
 | 2026-12-20 | §5, proposed and built: a project manager's decision answers `by: stand-in` with `provider`, `model` and `delegated: { to, queued, at }`, and the run keeps the queueing. It decides Personal Validation alone, from an effective Assisted up; an `approval` gate, an `ask` and every gate at Manual are the person's, held for no project manager and refused with `sequencer.gate_is_the_persons`. A decision whose judge stays unknown is refused. | Delivery 1.47.0 takes a delegated answer in that shape and at that gate only, and read `by: project-manager` as no answer, so the run parked. Plan `orchestrator-pm-roles`, item `send-delegated-approval`. |
 | 2026-12-17 | §5: a project manager's gate decision names the provider and model that judged it, its own session's by default, and the run records them. | Local ADR 0080 §3 has the approval judged on a configured provider and model, and nothing recorded which one judged it. Plan `orchestrator-pm-roles`'s final check. |
