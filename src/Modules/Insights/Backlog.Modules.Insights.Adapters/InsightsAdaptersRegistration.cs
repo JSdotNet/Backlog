@@ -45,7 +45,7 @@ public static class InsightsAdaptersRegistration
         // AddWorkAdapters() registered first.
         services.AddScoped<IPlanProgressSource, RoadmapPlanProgressSource>();
 
-        // The hours worked, split by office hours (local ADR 0019, §7): a singleton over
+        // The hours worked, split by office hours (local ADR 0096 §11): a singleton over
         // singletons — the activity source, the working week, the clock and the feature
         // switches — as Work's actual hours over the same stretches is. Each is
         // optional, so a host that composed no Sessions activity still resolves the port

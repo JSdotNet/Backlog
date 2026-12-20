@@ -242,7 +242,7 @@ public sealed class ReplicatedAgentActivitySourceTests
     /// <summary>
     /// A record's human turns come back as the instants they travelled as, sorted and
     /// clipped to the horizon on the limit hits' terms: on it is inside. They are what
-    /// lets this device count the hours the person worked on the other one (ADR 0019 §6).
+    /// lets this device count the hours the person worked on the other one (ADR 0096 §11).
     /// </summary>
     [Fact]
     public async Task Human_turns_come_back_sorted_and_clipped_to_the_horizon()

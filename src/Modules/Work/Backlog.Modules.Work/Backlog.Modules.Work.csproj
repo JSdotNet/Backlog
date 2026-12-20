@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Work module — the Work bounded context (.devbook/domain/work, local ADRs 0085 §1 and 0075 §1): the Task, the Plan, the Goal and the Impediment, four aggregates in
+    Work module — the Work bounded context (.devbook/domain/work, local ADRs 0085 §1 and 0097 §1): the Task, the Plan, the Goal and the Impediment, four aggregates in
     one context. Tasks, Roadmap Planning and Goals merged into it, so each keeps its own
     folder and namespace:
       Tasks/     Backlog.Modules.Work.Tasks — the Task aggregate, its slices and services
@@ -9,7 +9,7 @@
       Goals/     Backlog.Modules.Work.Goals — the Goal and Impediment aggregates, the
                  stand-up and the iteration; they read Work's tasks and pace in process
                  (GoalTasks, StandUpPace), where adapters in Backlog.Infrastructure.FileSystem
-                 answered them while Goals was a module of its own (local ADR 0075 §3)
+                 answered them while Goals was a module of its own (local ADR 0097 §1)
       Services/  Backlog.Modules.Work.Services — where the task and the plan meet: the
                  plan's tags offered to the task picker, Import's plan entries laid out
                  on the plan, the shelf of imported plans, the finished work a measured
@@ -30,7 +30,7 @@
     <RootNamespace>Backlog.Modules.Work</RootNamespace>
     <!-- The Work component's one-line description in the C4 workspace:
          devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
-    <Description>Tasks, plans, goals and impediments (local ADRs 0085 §1, 0075): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up.</Description>
+    <Description>Tasks, plans, goals and impediments (local ADRs 0085 §1, 0097): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up.</Description>
     <C4Tags>Core</C4Tags>
   </PropertyGroup>
 

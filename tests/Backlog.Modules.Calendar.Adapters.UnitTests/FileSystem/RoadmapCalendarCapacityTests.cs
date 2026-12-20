@@ -8,8 +8,8 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The Calendar's day capacity, answered from the Roadmap's working week (local ADR 0019).
-/// One worked weekday toggled off changes that date alone (§5): it answers no hours, the
+/// The Calendar's day capacity, answered from the Roadmap's working week (local ADR 0096).
+/// One worked weekday toggled off changes that date alone (§9): it answers no hours, the
 /// days beside it keep the week's, and the Calendar hears of it.
 /// <para>
 /// Real stores over a temp directory, as <see cref="PlanningVelocityWorkingWeekTests"/>

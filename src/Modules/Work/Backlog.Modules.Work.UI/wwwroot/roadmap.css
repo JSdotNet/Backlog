@@ -71,7 +71,7 @@
     font-size: var(--font-size-lg);
 }
 
-/* The Hours and Completed switches on the roadmap's toolbar (local ADR 0019, §4): the
+/* The Hours and Completed switches on the roadmap's toolbar (local ADR 0096 §11): the
    switch and its one-word name on the toolbar's centre line, at the size of the
    buttons beside it. */
 .roadmap-band__hours,
@@ -358,7 +358,7 @@
     align-items: start;
 }
 
-/* The Days off dialog (local ADR 0019, §4): two ways to add a date, then the dates set,
+/* The Days off dialog (local ADR 0096 §11): two ways to add a date, then the dates set,
    each a part of its own under a small heading. Every action applies at once, so there
    is no footer. */
 .roadmap-days-off__intro {
@@ -412,7 +412,7 @@
     color: var(--color-text-secondary);
 }
 
-/* The hours report a begun head's hours open (local ADR 0019, §6): a week of working
+/* The hours report a begun head's hours open (local ADR 0096 §11): a week of working
    days, each a small heading with its total and then its stretches, one line each:
    when, how long, how many prompts, and the sessions it was worked in. The day whose
    head was pressed is marked. A bounded height, so a busy week scrolls inside the

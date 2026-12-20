@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
+related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
 c4: [backlog.desktop.shell]
 c4-touches: [backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights]
 ```
@@ -30,7 +30,7 @@ merged into `plan/task-views` (pull requests #1040, #1044, #1043 and #1045); the
 deferred pieces step 18 settled landed in pull request #1134.
 
 > **Superseded in part, 2026-10-17, by
-> [ADR 0035](0035-goals-and-impediments-replace-sprints.md) (proposed).** §2's
+> [ADR 0097](0097-goals-and-impediments-replace-sprints.md).** §2's
 > **In progress** view becomes the **Goals** view, in the same place, without its
 > Now board of needs-you sessions and pull requests. The rest of this record stands.
 

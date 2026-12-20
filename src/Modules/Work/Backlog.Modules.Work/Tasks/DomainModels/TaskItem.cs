@@ -687,7 +687,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// <summary>Marks this task deleted, leaving it behind as a tombstone rather
     /// than removing it; every read hides it. Deleting it again keeps the first instant,
     /// so the tombstone's retention is not extended. <see cref="Restore"/> undoes it.</summary>
-    /// <remarks>Term: .devbook/domain/work/domain.md#tombstone (local ADR 0020 §5)</remarks>
+    /// <remarks>Term: .devbook/domain/work/domain.md#tombstone (local ADR 0096 §15)</remarks>
     public Result MarkDeleted()
     {
         if (DeletedAt is not null) return Result.Success();
@@ -853,7 +853,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// machine has to hear it. Which is also why the sync calls this only when the
     /// reference it would write differs from the one held: a sync that restamped
     /// every task it read would make an idle machine win last-write-wins over real
-    /// edits made elsewhere (ADR 0020, §5).
+    /// edits made elsewhere (ADR 0096 §15).
     /// </para></summary>
     public Result SetSourceRef(SourceRef? sourceRef)
     {

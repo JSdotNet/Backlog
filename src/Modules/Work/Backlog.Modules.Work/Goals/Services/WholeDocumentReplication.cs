@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
 /// The published <see cref="IGoalReplication"/> port: each goal as one whole document, last
-/// write wins on each goal's own stamp (local ADRs 0088 §2 and 0035 §9).
+/// write wins on each goal's own stamp (local ADRs 0088 §2 and 0097 §8).
 /// <para>
 /// <b>Two goals may hold one item after a pull.</b> Two desktops that each attached the
 /// same task to a different goal offline both keep theirs. The pull leaves both as they
@@ -24,7 +24,7 @@ internal sealed class ImpedimentReplication(IImpedimentReplicaStore? store, Impe
 
 /// <summary>
 /// One Goals document kind replicated whole, last write wins on each document's own
-/// stamp (local ADRs 0088 §2 and 0035 §9) — the goals' and the impediments' alike. A
+/// stamp (local ADRs 0088 §2 and 0097 §8) — the goals' and the impediments' alike. A
 /// later copy is written through the store verbatim; an equal or older one writes nothing.
 /// Written inside <see cref="GoalsGate"/>, so it cannot land between a command's load and save.
 /// </summary>

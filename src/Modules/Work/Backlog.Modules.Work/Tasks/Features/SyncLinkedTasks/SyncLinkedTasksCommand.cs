@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 /// an item that is gone. The handler names no connector: it finds the one whose descriptor
 /// carries <see cref="ConnectorId"/> among those the host registered.
 /// </summary>
-/// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0020 §2 to §6 and §9)</remarks>
+/// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0096 §12 to §16 and §18)</remarks>
 public sealed record SyncLinkedTasksCommand(string ConnectorId, string Target);
 
 /// <summary>What one sync did, counted per task.</summary>
@@ -132,7 +132,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
 
             // A linked task the person deleted stays deleted. The tombstone is what
             // says so, and the sync never makes the id again — unless it went with
-            // the rest of its source's tasks (ADR 0020, §5). That one is restored and
+            // the rest of its source's tasks (ADR 0096 §15). That one is restored and
             // then updated from the item like any other, past the first-sync cut-off,
             // which only decides what is new enough to make: this task existed.
             if (existing?.DeletedAt is not null)
@@ -181,7 +181,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
 
             // A quiet sync stays quiet: a task nothing changed on is not saved, so its
             // UpdatedAt does not move and an idle machine never wins last-write-wins
-            // over a real edit made elsewhere (ADR 0020, §5).
+            // over a real edit made elsewhere (ADR 0096 §15).
             if (entry.IsNew)
             {
                 await tasks.SaveAsync(entry.Task, cancellationToken);
@@ -236,7 +236,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     /// target's <see cref="ConnectedTarget.StatusMap"/> entry for the name, else
     /// <see cref="NormalisedSourceStates.DefaultTaskStatus"/>. A Dropped item is never mapped.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-dropped-item-is-archived-whatever-the-map-holds (local ADR 0020 §4)</remarks>
+    /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-dropped-item-is-archived-whatever-the-map-holds (local ADR 0096 §14)</remarks>
     internal static EntryStatus StatusFor(ConnectedTarget target, NormalisedSourceState state, string? stateName) =>
         state != NormalisedSourceState.Dropped && target.MappedStatusOf(stateName) is { } mapped
             ? mapped
@@ -356,7 +356,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
         task.SetImportPlanId(PlanTagOf(tags));
 
         // Copied once, here, and never again: the person owns the body, the tags,
-        // the effort and the due date from now on (ADR 0020, §4).
+        // the effort and the due date from now on (ADR 0096 §14).
         if (item.Effort is >= 0)
         {
             _ = task.SetEffort(item.Effort) switch
@@ -632,7 +632,7 @@ public sealed partial class SyncLinkedTasksCommandHandler(
     // --- Labels ---------------------------------------------------------------
 
     /// <summary>
-    /// Labels as tags, by Backlog's own sigil rule (ADR 0020, §6): a label starting
+    /// Labels as tags, by Backlog's own sigil rule (ADR 0096 §16): a label starting
     /// with <c>+</c> is the plan tag of that name, stored <c>+slug</c>; any other is
     /// a general tag, stored bare. Only the first plan label becomes the plan tag, so
     /// no task counts in two plans; answers whether there were more.

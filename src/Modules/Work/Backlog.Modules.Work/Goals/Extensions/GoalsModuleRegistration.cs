@@ -22,7 +22,7 @@ namespace Backlog.Modules.Work.Goals.Extensions;
 /// </summary>
 /// <remarks>
 /// <see cref="IGoalRepository"/> and <see cref="IImpedimentRepository"/> are the host's to register.
-/// Tasks and pace are read in process (<see cref="GoalTasks"/>, <see cref="StandUpPace"/>; local ADR 0075 §3).
+/// Tasks and pace are read in process (<see cref="GoalTasks"/>, <see cref="StandUpPace"/>; local ADR 0097 §1).
 /// </remarks>
 public static class GoalsModuleRegistration
 {
@@ -34,7 +34,7 @@ public static class GoalsModuleRegistration
         services.TryAddSingleton<GoalsGate>();
         services.TryAddSingleton<IGoalPullRequestReader, UnreadPullRequests>();
 
-        // Goals (local ADR 0035). The repository and the replica store are the host's.
+        // Goals (local ADR 0097). The repository and the replica store are the host's.
         services.TryAddSingleton<GoalSaved>();
         services.AddScoped<GoalChanges>();
         services.AddScoped<ListGoalsQueryHandler>();
@@ -46,7 +46,7 @@ public static class GoalsModuleRegistration
             sp.GetRequiredService<AttachWorkCommandHandler>(),
             sp.GetRequiredService<GoalSaved>()));
 
-        // The stand-up (local ADR 0035). The iteration setting is the host's, and the
+        // The stand-up (local ADR 0097). The iteration setting is the host's, and the
         // module's own keeps Week in memory; the tasks and the pace are read in process.
         services.TryAddSingleton<IIterationSettings, InMemoryIterationSettings>();
         services.TryAddScoped(sp => new GoalTasks(
@@ -72,7 +72,7 @@ public static class GoalsModuleRegistration
             sp.GetRequiredService<GoalSaved>(),
             sp.GetRequiredService<GoalsGate>()));
 
-        // Impediments (local ADR 0035 §5). Composed through factories
+        // Impediments (local ADR 0097 §5). Composed through factories
         // so a host that keeps no impediments still builds: the repository is the host's,
         // and is asked for only when a call needs it.
         services.TryAddSingleton<ImpedimentSaved>();
@@ -96,7 +96,7 @@ public static class GoalsModuleRegistration
             sp.GetRequiredService<GoalsGate>()));
 
         // What the phone reads the stand-up with and writes impediments through (local
-        // ADR 0035 §8): the stand-up context document, and the impediment edits it queues.
+        // ADR 0097 §7): the stand-up context document, and the impediment edits it queues.
         services.TryAddSingleton<IStandUpContextSource>(sp => new StandUpContextSource(
             sp.GetRequiredService<IServiceScopeFactory>(),
             sp.GetRequiredService<IGoalRepository>(),

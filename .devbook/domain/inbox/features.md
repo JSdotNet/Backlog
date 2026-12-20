@@ -370,7 +370,7 @@ and the item is [routed once the event exists](requirements.md#requirement-to-ev
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#route-to-tasks, .devbook/domain/inbox/features.md#act-on-several-at-once]
-related: [.devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/requirements.md#route-a-batch-to-tasks, .devbook/domain/work/features.task.md#import, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
+related: [.devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/requirements.md#route-a-batch-to-tasks, .devbook/domain/work/features.task.md#import, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests]
 ```
 

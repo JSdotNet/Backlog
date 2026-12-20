@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Work's adapters (local ADR 0085 §8): the SQLite repositories behind its tasks, its stored roadmap plan, its goals and its impediments, the tasks, work_plan, work_goal and work_impediment tables in backlog.db (the goal stores under Goals/, folded in from Goals' adapters, local ADR 0075 §3), the task store's answer to Notifications' startup probe, the spec-manager connector (SpecManager/), and the GitHub issues connector (GitHub/).
+    Work's adapters (local ADR 0085 §8): the SQLite repositories behind its tasks, its stored roadmap plan, its goals and its impediments, the tasks, work_plan, work_goal and work_impediment tables in backlog.db (the goal stores under Goals/, folded in from Goals' adapters, local ADR 0097 §1), the task store's answer to Notifications' startup probe, the spec-manager connector (SpecManager/), and the GitHub issues connector (GitHub/).
 
     The tables are the context's own (inherited ADR 0005) and keep their names (local
     ADR 0085 §4); the file, the open, the stamp and the change journal they share are
@@ -37,7 +37,7 @@
     <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
     <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- GitHub/: GitHubConnector answers ITaskConnector (local ADR 0020) from the GitHub
+    <!-- GitHub/: GitHubConnector answers ITaskConnector (local ADR 0096) from the GitHub
          client's issue search and the repositories its settings store configures. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
   </ItemGroup>
@@ -53,7 +53,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- SpecManager/: the spec-manager connector (local ADR 0020) — OAuth sign-in with PKCE
+    <!-- SpecManager/: the spec-manager connector (local ADR 0096) — OAuth sign-in with PKCE
          on a loopback redirect, the REST client behind the named "spec-manager" client, and
          ITaskConnector over a product's backlog; its questions arrive as notifications
          (Questions/). Work alone uses it, so it has no technology project of its own

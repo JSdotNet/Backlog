@@ -4,7 +4,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
 /// Searching one repository's issues — what the GitHub connector fetches linked
-/// tasks with (local ADR 0020).
+/// tasks with (local ADR 0096).
 /// <para>
 /// Two queries: every open issue, and, from the second sync on, every issue closed
 /// since the last one. Both go through <c>search/issues</c> with a <c>repo:</c>

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// a usage-limit refusal, and whether the person made it. The same fold serves both agents.
 /// <para>
 /// <paramref name="IsHumanTurn"/> is not <paramref name="IsPrompt"/>: a prompt is anything
-/// that ended a wait, a human turn is the person (local ADR 0019 §6).
+/// that ended a wait, a human turn is the person (local ADR 0096 §11).
 /// </para>
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#human-turn</remarks>

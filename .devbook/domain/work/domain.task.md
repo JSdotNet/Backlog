@@ -79,7 +79,7 @@ it is one logical item with one priority and one status. The rules it holds are 
 
 A task that stands for an item in an outside system carries a [Source Ref](#source-ref)
 and is a [Linked Task](domain.md#linked-task). The source then owns its title, status
-and assignee (local ADR 0020).
+and assignee (local ADR 0096).
 
 The task also carries two attributes that place it in the person's own working
 set rather than in any external system:
@@ -187,7 +187,7 @@ reuse the mechanism of filing against a
 [the plan id keeps its sigil](domain.task.invariants.md#invariant-a-plan-id-keeps-its-sigil).
 A plan written under a general `#slug` before the sigil existed is a
 different plan from one written under `+slug`
-(`.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`).
+(`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`).
 
 A task filed as a
 [follow-up after an entry](features.task.md#filing-a-follow-up-after-an-entry) carries
@@ -263,7 +263,7 @@ that nothing creates yet. Equality is by value. It points outward, where the
 ```meta
 type: value-object
 aliases: [SourceRef, source_ref]
-related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#task-connector, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#task-connector, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Where a [Linked Task](domain.md#linked-task) came from. Equality is by value. A task has at

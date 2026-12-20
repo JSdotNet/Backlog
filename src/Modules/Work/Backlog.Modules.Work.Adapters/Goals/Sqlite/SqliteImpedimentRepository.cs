@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Sqlite;
 /// <summary>
 /// Local-first <see cref="IImpedimentRepository"/>: one row per impediment in
 /// <c>work_impediment</c>, each the whole impediment as one JSON document. The row is also
-/// the travelling <c>impediment</c> document (local ADR 0035 §9), kept verbatim at the
+/// the travelling <c>impediment</c> document (local ADR 0097 §8), kept verbatim at the
 /// stamp it arrived with.
 /// </summary>
 /// <remarks>Creates only its own table (inherited ADR 0005). A document that will not parse
@@ -116,7 +116,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
 
     /// <summary>Stores another device's impediment verbatim, at the stamp it arrived with —
     /// except that a version 1 copy over a local one holding back pull requests or plans
-    /// keeps them (<see cref="ImpedimentDocument.CarryOver"/>, local ADR 0035 §9), still at
+    /// keeps them (<see cref="ImpedimentDocument.CarryOver"/>, local ADR 0097 §8), still at
     /// the inbound stamp, so the merge is never pushed back as a change of its own. Refused,
     /// with nothing written, when the text is not an impediment this build can read or names
     /// another one than the copy claims.</summary>
@@ -244,7 +244,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
     /// for (local ADR 0086 §1 and §4), under its own stamp. An existing <c>backlog.db</c>
     /// gains the table and loses nothing. A file holding <c>goals_impediments</c> or
     /// <c>progress_impediments</c> has their rows copied over, <c>goals_impediments</c> first
-    /// so its rows win, and those tables stay unread (local ADR 0075 §5).
+    /// so its rows win, and those tables stay unread (local ADR 0097 §12).
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(
         owner: "work_impediment",

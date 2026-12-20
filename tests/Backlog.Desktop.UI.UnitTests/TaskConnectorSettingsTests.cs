@@ -9,7 +9,7 @@ using static Backlog.Desktop.UI.UnitTests.LinkedTaskSourcesTests;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Connectors settings page (ADR 0020 §9): connect a repository or a product,
+/// The Connectors settings page (ADR 0096 §18): connect a repository or a product,
 /// edit how it syncs, disconnect it. Drawn from the connectors' descriptors and the
 /// connected targets alone, so it is rendered here with a fake connector.
 /// </summary>

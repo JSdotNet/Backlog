@@ -157,7 +157,7 @@ Beside the number sit two marks, checks passed over total and approvals over req
 ```meta
 type: feature
 feature-flag: .devbook/domain/repositories/context.md#pull-requests
-related: [.devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/sessions/features.md#the-work-a-run-is-linked-to, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/sessions/features.md#the-work-a-run-is-linked-to, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestLabelFilterTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests]
 ```
 

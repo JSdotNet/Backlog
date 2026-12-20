@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Goals.DomainModels;
 
 /// <summary>
 /// Something outside the person's own work that holds it back, tracked until it is
-/// resolved (<c>.devbook/domain/work/domain.impediment.md#impediment</c>, local ADR 0035 §5).
+/// resolved (<c>.devbook/domain/work/domain.impediment.md#impediment</c>, local ADR 0097 §5).
 /// Each of its rules is named in <see cref="ImpedimentRules"/> (local ADR 0079).
 /// <para>
 /// It names what it holds back by identity alone (<see cref="HoldsBack"/>); the goal is read

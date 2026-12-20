@@ -67,7 +67,7 @@ public interface IPlanningPace
 
     /// <summary>
     /// Blocks <paramref name="date"/> when it is worked, or unblocks it when it is not —
-    /// what pressing a day column's head does (local ADR 0019, §§4 and 5). Raises
+    /// what pressing a day column's head does (local ADR 0096 §9 and §11). Raises
     /// <see cref="Changed"/> when it took, so every bar still sized by its effort is
     /// placed again at once. Returns <c>null</c> when saved, a refusal when the host keeps
     /// no week, and a warning when it took but could not be written for next time.
@@ -76,7 +76,7 @@ public interface IPlanningPace
 
     /// <summary>
     /// Makes every date from <paramref name="from"/> through <paramref name="through"/> a
-    /// day off — what adding a range in the Days off dialog does (local ADR 0019, §4): a
+    /// day off — what adding a range in the Days off dialog does (local ADR 0096 §11): a
     /// date the pattern works is blocked, one it leaves off holds no override. One change
     /// for the whole range, so <see cref="Changed"/> is raised once and the bars are placed
     /// again once. Returns <c>null</c> when saved or nothing changed, a refusal for a range
@@ -134,7 +134,7 @@ public interface IPlanningVelocitySettings
 
     /// <summary>
     /// The person's working week, which a week of every pace means and every window is
-    /// counted through (local ADR 0019). It travels with the pace, so every device sizes
+    /// counted through (local ADR 0096). It travels with the pace, so every device sizes
     /// the same bars. <see cref="Changed"/> is raised when it changes too. The default
     /// week for a host that keeps none.
     /// </summary>
@@ -142,7 +142,7 @@ public interface IPlanningVelocitySettings
 
     /// <summary>
     /// Blocks <paramref name="date"/> when it is worked, or unblocks it when it is not
-    /// (local ADR 0019, §5), in the week <see cref="WorkingWeek"/> answers, and raises
+    /// (local ADR 0096 §9), in the week <see cref="WorkingWeek"/> answers, and raises
     /// <see cref="Changed"/>. Returns <c>null</c> when stored, or why not. A host that
     /// keeps no week has none to change, and says so.
     /// </summary>
@@ -150,7 +150,7 @@ public interface IPlanningVelocitySettings
 
     /// <summary>
     /// Makes every date from <paramref name="from"/> through <paramref name="through"/> a
-    /// day off (<see cref="WorkingHours.WithDaysOff"/>; local ADR 0019, §4) in the week
+    /// day off (<see cref="WorkingHours.WithDaysOff"/>; local ADR 0096 §11) in the week
     /// <see cref="WorkingWeek"/> answers, as one change: one write and one
     /// <see cref="Changed"/>. Returns <c>null</c> when stored or nothing changed, or why
     /// not. A host that keeps no week has none to change, and says so.

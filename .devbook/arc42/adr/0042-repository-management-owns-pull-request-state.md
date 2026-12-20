@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-19
-related: [".devbook/domain/repositories/context.md", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/repositories/features.md#one-verdict-per-pull-request", ".devbook/domain/repositories/features.md#github-integration", ".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/arc42/05-building-block-view.md", ".devbook/domain/sessions/context.md", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0031-github-calls-resolve-their-account-per-repository-and-never-store-a-gh-token.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md"]
+related: [".devbook/domain/repositories/context.md", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/repositories/features.md#one-verdict-per-pull-request", ".devbook/domain/repositories/features.md#github-integration", ".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/arc42/05-building-block-view.md", ".devbook/domain/sessions/context.md", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0031-github-calls-resolve-their-account-per-repository-and-never-store-a-gh-token.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md"]
 ```
 
 Repository Management owns the state of every pull request Backlog reads. It owns
@@ -23,7 +23,7 @@ Accepted, 2026-11-02, at the code gate of PR #1617, which merged that day. Propo
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. It adds a boundary and supersedes nothing. It amends one edge
-of ADR 0035 §7: Progress reads pull-request status through this contract, not from
+of ADR 0097 §6: Progress reads pull-request status through this contract, not from
 GitHub directly (§4).
 
 ## Context
@@ -158,7 +158,7 @@ The contract publishes one status shape per pull request and one verdict over it
 | Stack parent | the open pull request this one is stacked on, if any |
 | Review requested | whether a pending review request names the viewer directly, never a team; false in an archived repository |
 
-The checks and approvals marks move here from Progress. ADR 0035 §7 defined them, and
+The checks and approvals marks move here from Progress. ADR 0097 §6 defined them, and
 they are now this context's published status shape. Progress's rows show the status
 Repository Management publishes.
 
@@ -230,9 +230,9 @@ as it did before it had one.
 Progress keeps `IGoalPullRequestReader`. Its adapter,
 `Backlog.Modules.Work.Adapters/Goals/FileSystem/RepositoriesGoalPullRequests.cs`, calls no
 `GitHubIntegration` member and reads Repository Management's contract instead. That amends
-ADR 0035 §7's edge from GitHub to Progress: GitHub now reaches Progress through this
-context. The goal rows, the stand-up and the `stand-up-context` document of ADR 0035
-§8 read the same status they read today.
+ADR 0097 §6's edge from GitHub to Progress: GitHub now reaches Progress through this
+context. The goal rows, the stand-up and the `stand-up-context` document of ADR 0097
+§7 read the same status they read today.
 
 ### 6. The pull requests pane and the session card read the contract
 
@@ -282,7 +282,7 @@ through its own module's port. It never calls a pull-request member of
 take an adapter.
 
 `Backlog.Modules.Tasks.UI` keeps its reference to `Backlog.Infrastructure.GitHub` for
-now, because it also reads issues and the GitHub settings through it (ADR 0020, ADR
+now, because it also reads issues and the GitHub settings through it (ADR 0096, ADR
 0031). Only its pull-request calls move.
 
 ### 9. Tasks publishes a lookup from a session or a pull request to its task
@@ -442,8 +442,8 @@ The test classes sit in `Backlog.ArchitectureTests`, `Backlog.Desktop.UI.UnitTes
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-19 | Out of scope gains the herdr plugin's pull request readers. The decision is unchanged. | Plan `herdr-menu-modes` added readers outside the desktop app. |
-| 2026-12-03 | Note: the edge table names Work's goals as the reader. Elsewhere this record keeps its wording; read Progress as Work's goals. | Progress was renamed Goals (local ADR 0085, History, 2026-11-26), and Goals merged into Work (local ADR 0075). |
-| 2026-12-03 | `RepositoriesGoalPullRequests` paths name `Work.Adapters/Goals/FileSystem/`. | Local ADRs 0085 §8 and 0075 moved it. |
+| 2026-12-03 | Note: the edge table names Work's goals as the reader. Elsewhere this record keeps its wording; read Progress as Work's goals. | Progress was renamed Goals (local ADR 0085, History, 2026-11-26), and Goals merged into Work (local ADR 0097). |
+| 2026-12-03 | `RepositoriesGoalPullRequests` paths name `Work.Adapters/Goals/FileSystem/`. | Local ADRs 0085 §8 and 0097 moved it. |
 | 2026-11-19 | Context's reader 4 marks `TasksDesktopState.ReadPullRequestStatusAsync` as deleted. Only tests called it, and PR #1911 removed it. The decision is unchanged. | Plan `codebase-pruning` step 3 deleted the member, and step 17 brought this record level with the code. |
 | 2026-11-03 | §2's table gains Review requested, which PR #1637 added to the status (`ViewerReviewRequested`, carried to Progress as `GoalPullRequestDto.ReviewRequested`) so a row can say "your review". | The status grew a field after acceptance, and §2 is the list the domain chapter points at. |
 | 2026-11-02 | Accepted at the code gate of PR #1617, which merged that day. Status, Decision, §1, §3, §4, §5, §9, Consequences and Verification now describe the built code, and Verification names the tests behind each item. Two Consequences bullets are done and removed: the stale code comments, and chapter 05 and `workspace.dsl` gaining the module. The follow-up links TDR 0004. | The devbook still called the record proposed and not built after PR #1617 merged, and named the types the build retired. |

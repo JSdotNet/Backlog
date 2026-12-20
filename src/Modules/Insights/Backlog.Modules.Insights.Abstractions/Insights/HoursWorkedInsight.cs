@@ -2,7 +2,7 @@ namespace Backlog.Modules.Insights.Abstractions.Insights;
 
 /// <summary>
 /// The hours worked over one stretch of local dates — a day or a calendar week — split
-/// by office hours, beside the hours planned (local ADR 0019, §7).
+/// by office hours, beside the hours planned (local ADR 0096 §11).
 /// </summary>
 /// <param name="From">The first local date, inclusive.</param>
 /// <param name="Through">The last local date, inclusive. For the week today falls in,

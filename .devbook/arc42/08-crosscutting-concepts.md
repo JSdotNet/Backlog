@@ -6,7 +6,7 @@
 ## Storage and Sync
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach"]
 ```
 
 - **Local-first, one canonical local store.** The desktop's own store is the single
@@ -29,18 +29,18 @@ Optional cloud sync carries this state between a person's devices. Every kind ri
 | Phone capture | kind `capture` in `tasks` | the desktop takes it into the Inbox and acknowledges it by tombstone; a tombstone beats a live copy whatever the stamps | local ADR 0087 §7 |
 | Note | kind `note` in `tasks` | the later edit wins, in both directions | local ADR 0088 §8 |
 | Roadmap plan | kind `work-plan` in `tasks`; `roadmap-plan`, its name before local ADR 0085 §4, is still read | last-write-wins on `work_plan.updated_at` | local ADRs 0088 §4 and 0085 §1 |
-| Planning pace and working week | kind `planning-pace` in `tasks`, with a `workingWeek` key | last-write-wins | local ADRs 0088 §5 and 0019 |
+| Planning pace and working week | kind `planning-pace` in `tasks`, with a `workingWeek` key | last-write-wins | local ADRs 0088 §5 and 0096 |
 | Repository registry | kind `repository-registry` in `tasks` | last-write-wins | local ADR 0088 §6 |
 | GitHub accounts | kind `github-accounts` in `tasks`, never a token | last-write-wins | local ADR 0088 §7 |
 | My Day preferences | kind `my-day-preferences` in `tasks`, written by a desktop and folded read-only by the phone | last-write-wins | local ADR 0088 §9 |
-| Goal | kind `goal` in `tasks`, one document per goal under its own id | last-write-wins per goal on its `updated_at` | local ADR 0088's arrangement, local ADR 0035 |
-| Impediment | kind `impediment` in `tasks`, one document per impediment under its own id | last-write-wins per impediment on its `updated_at` | local ADR 0088's arrangement, local ADR 0035 |
+| Goal | kind `goal` in `tasks`, one document per goal under its own id | last-write-wins per goal on its `updated_at` | local ADR 0088's arrangement, local ADR 0097 |
+| Impediment | kind `impediment` in `tasks`, one document per impediment under its own id | last-write-wins per impediment on its `updated_at` | local ADR 0088's arrangement, local ADR 0097 |
 | Session records | a record in the `sessions` container | not reconciled: one machine writes each ([Session Record Sync](#session-record-sync)) | local ADR 0087 |
 | Remarks on devbook chapters | a remark in the `annotations` container | the task container's last-write-wins and tombstone terms | local ADR 0087 §8 |
 | Devbook subject state | one document per subject in the `devbookSubjects` container, under an id every device derives alike | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0089 §14 |
 | Autonomy record | one document per repository of kind `autonomy` in the `factoryConfigurations` container, under an id every device derives alike, one version holding the record as JSON; the factory configuration is committed in the repository and does not replicate | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted; the desktop applies a pulled autonomy level only when it is lower and a person set it later, and shows a higher one as another device's | local ADR 0094 §22 |
 | Knowledge event, event series and the `events` switch | a document in the `knowledgeEvents` container, kind `knowledge-event`, `event-series` or `events-area` (one per owner) | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0050 |
-| Event attachment request | kind `event-attachment-request` in `tasks`, written by the phone | a desktop with Events on applies it, then tombstones it; others hold it | local ADR 0050, on ADR 0035 §8's terms |
+| Event attachment request | kind `event-attachment-request` in `tasks`, written by the phone | a desktop with Events on applies it, then tombstones it; others hold it | local ADR 0050, on ADR 0097 §7's terms |
 | Notifications and replies | a notification in the `notifications` container, a reply in `notificationReplies` | not reconciled; see [Notifications](#notifications) | local ADR 0039 |
 
 - **The phone's impediment edits go through the device outbox.**
@@ -518,12 +518,12 @@ related: [.devbook/arc42/05-building-block-view.md]
   field, tag, status or entry-text token names one, and attaching work to a goal
   changes nothing on it. A task's blocked mark is the task's alone and raises no
   impediment, and no task stores an impediment id
-  (`.devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md`,
+  (`.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md`,
   which keeps the boundary of
-  `.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md` inside Work).
+  `.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md` inside Work).
 
   A goal publishes no event; its edges out of Work are Customer/Supplier reads of
-  Repositories and Sessions. The Sessions edge is local ADR 0037's.
+  Repositories and Sessions. The Sessions edge is local ADR 0097's.
 - `Sync` carries other contexts' documents without interpreting them.
   It stores each one whole under its [Owner](../domain/sync/domain.md#owner), orders
   pushed copies by stamp and tombstone

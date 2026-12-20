@@ -2,7 +2,7 @@ namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 
 /// <summary>
 /// The published language of <c>ItemTriaged</c> when the route is Tasks (<c>.devbook/domain/inbox/domain.md#itemtriaged</c>),
-/// in the Inbox's own words; the entry text is Work's grammar (local ADR 0002), known only to the
+/// in the Inbox's own words; the entry text is Work's grammar (local ADR 0096), known only to the
 /// <see cref="Services.IInboxBacklogTarget"/> adapter.
 /// </summary>
 /// <param name="InboxItemId">The item being routed; stamped on every entry as its <c>SourceInboxId</c>.</param>

@@ -74,7 +74,7 @@ public static class SessionRecordMapping
                         usage.OutputTokens,
                         usage.CacheCreationInputTokens,
                         usage.CacheReadInputTokens))],
-            // Instants only, never the turn (ADR 0019 §6): null with the other lists
+            // Instants only, never the turn (ADR 0096 §11): null with the other lists
             // where there is no record, ascending and cut from the front otherwise.
             activity is null ? null : Newest(activity.HumanTurns.Order(), SessionRecordLimits.HumanTurnsPerList));
     }

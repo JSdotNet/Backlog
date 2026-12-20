@@ -173,7 +173,7 @@ public sealed class TaskFoldTests
         Assert.Empty(rows);
     }
 
-    /// <summary>A goal a desktop synced (local ADR 0035 §9) is never listed as a task.</summary>
+    /// <summary>A goal a desktop synced (local ADR 0097 §8) is never listed as a task.</summary>
     [Fact]
     public void A_goal_document_is_never_a_row()
     {

@@ -305,7 +305,7 @@ public class WorkingHoursSettingsStoreTests : IDisposable
         Assert.Equal(SettingsFile, Store().SettingsPath);
     }
 
-    // --- Day overrides (local ADR 0019, §§3 and 5) ---------------------------
+    // --- Day overrides (local ADR 0096 §9 and §10) ---------------------------
 
     private static readonly DateOnly Friday9Oct = new(2026, 10, 9);
     private static readonly DateOnly Saturday10Oct = new(2026, 10, 10);
@@ -355,7 +355,7 @@ public class WorkingHoursSettingsStoreTests : IDisposable
         Assert.Equal(TimeSpan.FromHours(8.5), Store().Current.WorkedOn(Friday9Oct));
     }
 
-    // --- The Days off dialog's writes (local ADR 0019, §4) --------------------
+    // --- The Days off dialog's writes (local ADR 0096 §11) --------------------
 
     private static readonly DateOnly Monday12Oct = new(2026, 10, 12);
     private static readonly DateOnly Saturday17Oct = new(2026, 10, 17);

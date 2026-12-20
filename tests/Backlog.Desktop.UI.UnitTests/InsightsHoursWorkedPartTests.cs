@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The dashboard's Hours worked part (local ADR 0019, §7): the hours worked split into
+/// The dashboard's Hours worked part (local ADR 0096 §11): the hours worked split into
 /// inside and outside office hours against the hours planned, per day over four weeks and
 /// per calendar week over twelve, and "unavailable" rather than a zero when the hours
 /// cannot be read.

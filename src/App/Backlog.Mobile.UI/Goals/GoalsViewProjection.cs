@@ -20,7 +20,7 @@ public sealed record GoalView(GoalDto Goal, DateTimeOffset? CreatedAt, IReadOnly
 /// and an impediment edit queued through the <see cref="DeviceOutbox"/> for a desktop to apply.
 /// A projection plus a queue, never a second store. One per device, a singleton.
 /// </summary>
-/// <remarks>Decision: local ADR 0035 §8</remarks>
+/// <remarks>Decision: local ADR 0097 §7</remarks>
 public sealed class GoalsViewProjection : IDisposable
 {
     private readonly IGoalsViewStore _store;
@@ -162,7 +162,7 @@ public sealed class GoalsViewProjection : IDisposable
 
     /// <summary>
     /// Whether a desktop has sent the stand-up yet. Goals are always on
-    /// (local ADR 0035 §10), and a desktop writes the
+    /// (local ADR 0097 §9), and a desktop writes the
     /// stand-up context once it has a goal, so the Stand-up tab and its pages show while
     /// the phone holds one, and say there is no stand-up yet while it holds none.
     /// </summary>
@@ -406,7 +406,7 @@ public sealed class GoalsViewProjection : IDisposable
         };
 
         // Every edit retired: a desktop answered each one, and pushes the impediment it changed
-        // before the tombstones, so the copy held now is its verdict (local ADR 0035 §8).
+        // before the tombstones, so the copy held now is its verdict (local ADR 0097 §7).
         // Otherwise a newer copy that bears out none of the chain is the desktop's answer to
         // it; one that bears out part of it is progress, and the rest waits for the copy or
         // the tombstones after it.

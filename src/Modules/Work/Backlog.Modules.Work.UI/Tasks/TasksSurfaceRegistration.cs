@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <remarks>
 /// Safe to call twice, so a second composition does not trip the catalog's duplicate-id
 /// refusal. Also adds the per-window <see cref="TasksViewWiring"/> and
-/// <see cref="PlanImpedimentReader"/> (local ADR 0075 §3).
+/// <see cref="PlanImpedimentReader"/> (local ADR 0097 §1).
 /// </remarks>
 public static class TasksSurfaceRegistration
 {

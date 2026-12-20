@@ -714,7 +714,7 @@ public sealed class ContextMapTests
 
         var layout = ContextMapLayout.Arrange(map);
 
-        // Goals folded into Work (local ADR 0075 §7); the Calendar composition is a card too.
+        // Goals folded into Work (local ADR 0097 §12); the Calendar composition is a card too.
         Assert.Equal(13, layout.Cards.Count);
         Assert.DoesNotContain(map.Contexts, c => c.Slug == "goals");
         Assert.Contains(map.Contexts, c => c.Slug == "brain" && c.Kind == "core");

@@ -180,7 +180,7 @@
                         @foreach (var column in Span.Columns)
                         {
                             @* A day's head blocks or unblocks its date where the host listens
-                               (local ADR 0019, §4): a real button, so a click, Enter and Space
+                               (local ADR 0096 §11): a real button, so a click, Enter and Space
                                all press it, named for what pressing it does. It sits in the
                                axis, outside every row the script marks as a slot, and the
                                script ignores a press on any button besides — so pressing a
@@ -210,7 +210,7 @@
                             }
 
                             @* A begun head's actual hours open the report behind them, where
-                               the host listens (local ADR 0019, §6). A layer of its own over
+                               the host listens (local ADR 0096 §11). A layer of its own over
                                the head rather than a button inside it: a day head is already
                                a button, and one button may not hold another. The layer lays
                                out the head's three lines again, the first two unseen, so the
@@ -252,7 +252,7 @@
 
                             @* The days off, where the axis is ruled in days, shaded down
                                the chart at their own width: the axis stays time, so a bar
-                               still spans the days off inside it (local ADR 0019). A
+                               still spans the days off inside it (local ADR 0096). A
                                coarser column has no room to show two days of seven. *@
                             @foreach (var day in Span.Columns.Where(IsDayOff))
                             {
@@ -580,7 +580,7 @@
 
     /// <summary>
     /// The hours planned on each date, for the heads to show and the dates not worked
-    /// to be shaded (local ADR 0019). A date at zero is not worked. Per date rather than
+    /// to be shaded (local ADR 0096). A date at zero is not worked. Per date rather than
     /// per weekday, because a person blocks a single Friday or unblocks a single
     /// Saturday. Left unset, the axis says nothing about a working week. The caller's,
     /// as a plain function, because this library knows no working week of its own.
@@ -597,7 +597,7 @@
     public Func<DateOnly, bool>? IsOverridden { get; set; }
 
     /// <summary>
-    /// The hours actually worked on each date that has begun (local ADR 0019 §6), shown on a
+    /// The hours actually worked on each date that has begun (local ADR 0096 §11), shown on a
     /// begun day or week head in place of its planned hours; a date missing counts none.
     /// Null when the host cannot state them: a begun head then shows no figure at all.
     /// </summary>
@@ -606,7 +606,7 @@
 
     /// <summary>
     /// Whether the day and week heads carry their hours line — the host's "Hours" switch
-    /// (local ADR 0019, §4). On by default. Off, no head shows an hours figure and the
+    /// (local ADR 0096 §11). On by default. Off, no head shows an hours figure and the
     /// axis loses the line, while the days off stay shaded and every column keeps its
     /// width. Has no effect without <see cref="PlannedHoursOn"/>.
     /// </summary>
@@ -623,7 +623,7 @@
 
     /// <summary>
     /// Raised with a column's first date when the actual hours on its head are pressed,
-    /// so the host can show the working stretches they add up from (local ADR 0019, §6).
+    /// so the host can show the working stretches they add up from (local ADR 0096 §11).
     /// With a listener, the hours of every begun day or week head that shows them are a
     /// button of their own, beside the day head's own button rather than inside it.
     /// </summary>
@@ -2442,7 +2442,7 @@
     /// its hours, and whether the person blocked or unblocked the date — "Friday 9 October
     /// 2026 · not worked · blocked". A head still to come says its planned hours as its
     /// head does, "· 8.5h". A head that has begun says both figures the head never shows
-    /// together (local ADR 0019, §4): "Tuesday 29 September 2026 · 6.2h worked of 8.5h
+    /// together (local ADR 0096 §11): "Tuesday 29 September 2026 · 6.2h worked of 8.5h
     /// planned". Said whether or not the Hours switch shows them on the head.
     /// </summary>
     private string ColumnTitle(RoadmapColumn column)
@@ -2483,7 +2483,7 @@
 
     /// <summary>
     /// The one hours figure a day or week head shows, unit and all, or null where it shows
-    /// none (local ADR 0019 §4, §6): planned hours on a head still to come, actual hours on
+    /// none (local ADR 0096 §11): planned hours on a head still to come, actual hours on
     /// a begun one, nothing on a begun head whose actual hours are unread. Nothing for a
     /// month or quarter, with no working week, or with the Hours switch off.
     /// </summary>

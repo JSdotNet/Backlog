@@ -1,6 +1,6 @@
 namespace Backlog.Modules.Insights.Abstractions.Services;
 
-/// <summary>One local date's hours worked, split by that date's office hours (local ADR 0019 §7).</summary>
+/// <summary>One local date's hours worked, split by that date's office hours (local ADR 0096 §11).</summary>
 /// <param name="Date">The local date.</param>
 /// <param name="Inside">The part of the person's working stretches on this date inside its
 /// office hours; zero on a date with no office hours.</param>

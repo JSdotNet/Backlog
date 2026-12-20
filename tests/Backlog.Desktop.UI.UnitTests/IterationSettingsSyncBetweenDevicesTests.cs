@@ -75,7 +75,7 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
         Assert.Equal(new IterationChoice("two-weeks", Monday19), new IterationSettingsStore(b.SettingsPath).Choice);
     }
 
-    /// <summary>ADR 0075 §5: a desktop still on a build from before the iteration moved into
+    /// <summary>ADR 0097 §12: a desktop still on a build from before the iteration moved into
     /// Work writes its settings in the shape that build knew, under the kind
     /// <c>iteration-settings</c> and the constant id. A desktop on this build applies them
     /// through Work's replication port, reads two weeks from that Monday, and reads the copy

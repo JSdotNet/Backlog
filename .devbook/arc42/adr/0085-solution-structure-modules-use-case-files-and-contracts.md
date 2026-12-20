@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0009-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0009-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.desktop, backlog.mobile, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.desktop.devPc, backlog.desktop.sync]
 c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
 ```
@@ -76,7 +76,7 @@ Notification Hubs.
 | Not classified yet | Factory (ADR 0094 §22), which has a module and no `domain/` chapter |
 
 - **Work** holds tasks, plans and goals, with **Task**, **Plan**, **Goal** and **Impediment**
-  as separate aggregates (ADR 0075 for the last two). A task owns its execution priority, a
+  as separate aggregates (ADR 0097 for the last two). A task owns its execution priority, a
   plan its planning priority and sequence, and neither writes or derives the other's value.
   Capacity belongs to Work: pace, the working week and day overrides.
 - **Insights** reads Work, Sessions, Repositories and Dev PCs, and owns no work. Team
@@ -221,7 +221,7 @@ A command or query that other code sends is declared in `.Contracts` instead (§
 - **wire records**, such as those of §11.
 
 Two things beside them stay. A rule several callers apply is published as a pure function, as
-the entry text parser (ADR 0002) and the pull request verdict (ADR 0042) are. Sync's participant
+the entry text parser (ADR 0096) and the pull request verdict (ADR 0042) are. Sync's participant
 ports are interfaces in Sync's contracts, because Sync and the owner both need them (§11).
 
 `Backlog.Modules.Devbook.Contracts.Database` and `.Contracts.UI` stay: each publishes a surface
@@ -461,7 +461,7 @@ covered with no change. An exception carries a written reason.
 | 2026-12-20 | §4: an alias a renamed MCP tool keeps may be left out of the tool list. The MCP tools `list_knowledge_contexts`, `list_knowledge_chapters` and `read_knowledge_chapter` are renamed `devbook_list_contexts`, `devbook_list_chapters` and `devbook_read_chapter`, and the `backlog-tools` and `backlog-herdr` plugins switched. Each old name still answers, under the same scope and grants, but `tools/list` leaves it out, unlike `get_roadmap`. Carried from main, where it amended ADR 0073 §10. | The tools serve the devbook, and their siblings already say so. An old name in the list would offer an agent the same tool twice. |
 | 2026-12-20 | One record for the solution structure, merging ADRs 0067, 0073, 0074 and 0078. New: `Domain/` folders, one file per use case, `.Contracts`, no façades, a response per use case, the handler pipeline, and `.Adapters` folded into each module but Sync, which replaces 0074 §4. | Plan `backlog-solution-refactor`, after the inherited ADRs were imported again on 2026-12-20. |
 | 2026-12-03 | One participant port per owning context carries the owner's decisions, and the wire payloads live in Sync's contracts (was ADR 0078). Copy-ordering rules stay in Sync. | Sync still called five owners' services directly. |
-| 2026-12-03 | Goals merged into Work, reversing ADR 0073 §4 ([ADR 0075](0075-goals-merge-into-work-and-the-roadmap-draws-them.md)). | A goal is drawn and planned beside the work it holds. |
+| 2026-12-03 | Goals merged into Work, reversing ADR 0073 §4 ([ADR 0097](0097-goals-and-impediments-replace-sprints.md)). | A goal is drawn and planned beside the work it holds. |
 | 2026-12-02 | Infrastructure by technology accepted: every exception list in `InfrastructureKnowsNoContextTests` is empty (was ADR 0074). §9's table of workspace stores was recorded. | The last move of plan `infra-by-technology`. |
 | 2026-12-02 | The task feed writes the plan under `work-plan`; desktop and phone still read `roadmap-plan`. | Every paired device runs a build that reads `work-plan`. |
 | 2026-11-27 | Infrastructure named by technology and one `.Adapters` project per context proposed (was ADR 0074). | Infrastructure should not know the boundary. |

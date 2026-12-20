@@ -12,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
 /// <summary>
-/// What the module gives the phone (local ADR 0035 §8,
+/// What the module gives the phone (local ADR 0097 §7,
 /// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>), as a host composes it
 /// through <c>AddGoalsModule()</c>: the stand-up context a desktop sends — the pull
 /// request statuses the goals count, the pace, the working week and the iteration choice —

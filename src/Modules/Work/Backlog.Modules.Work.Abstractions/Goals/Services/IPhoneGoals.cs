@@ -45,7 +45,7 @@ public enum ImpedimentEditOutcome
 /// Where the sync client hands an <c>impediment-edit</c> document the phone wrote: one change
 /// to an impediment's state, check-again date or note, applied through the module's own
 /// impediment features (<c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>, local
-/// ADR 0035 §8).
+/// ADR 0097 §7).
 /// </summary>
 public interface IImpedimentEditIntake
 {

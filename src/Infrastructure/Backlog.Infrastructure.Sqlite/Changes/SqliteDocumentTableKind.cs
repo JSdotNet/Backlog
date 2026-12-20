@@ -40,7 +40,7 @@ public sealed class SqliteDocumentTableKind(
     {
         ArgumentNullException.ThrowIfNull(connection);
 
-        // A renamed table is filled from its old name by its own setup (local ADR 0075 §5):
+        // A renamed table is filled from its old name by its own setup (local ADR 0097 §12):
         // run it first, so a file no store has opened since the rename reads the row where
         // the restore will write it.
         await SqliteSchema.EnsureSetUpAsync(connection, schema, cancellationToken).ConfigureAwait(false);

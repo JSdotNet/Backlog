@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 /// <param name="Manual">The pace the reader typed, in story points a week — the
 /// fallback every scope shares. Always positive.</param>
 /// <param name="LastTwoWeeks">Effort finished in the last 14 days, over the working hours
-/// in them, times the hours of a working week (local ADR 0019) — the effort over 2 weeks.</param>
+/// in them, times the hours of a working week (local ADR 0096) — the effort over 2 weeks.</param>
 /// <param name="LastFourWeeks">The same over the last 28 days and 4 weeks.</param>
 /// <param name="LastEightWeeks">The same over the last 56 days and 8 weeks.</param>
 /// <param name="Source">The stretch the reader chose. <see cref="PaceSource.Manual"/>
@@ -27,7 +27,7 @@ public sealed record PlanningPacesDto(
     private decimal? _own;
 
     /// <summary>The working week these paces are counted in — a week of the pace is the
-    /// hours of this week (local ADR 0019). The default week when the reader never set
+    /// hours of this week (local ADR 0096). The default week when the reader never set
     /// one; a week with no working hours reads as the default too.</summary>
     public WorkingHours Week
     {
@@ -113,7 +113,7 @@ public sealed record CompletedEffortDto(DateOnly CompletedOn, int Effort)
 public sealed record PacesInUseDto(decimal Global, IReadOnlyDictionary<string, decimal> ByRepository)
 {
     /// <summary>The working week every pace here is counted in, and every window it
-    /// sizes is counted through (local ADR 0019). The default week when the reader never
+    /// sizes is counted through (local ADR 0096). The default week when the reader never
     /// set one; a week with no working hours reads as the default too.</summary>
     public WorkingHours Week
     {

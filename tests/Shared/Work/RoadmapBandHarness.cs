@@ -33,7 +33,7 @@ public abstract class RoadmapBandHarness : IDisposable
         Settings = new WorkspaceSettingsStore(_root, Path.Combine(_root, "settings.json"));
         RepositorySettings = new GitHubSettingsStore(Path.Combine(_root, "github.json"));
         // Carrying the device's working week, as the desktop host composes it, so a day
-        // head pressed on the band has a week to block the date in (local ADR 0019, §5).
+        // head pressed on the band has a week to block the date in (local ADR 0096 §9).
         WorkingWeek = new WorkingHoursSettingsStore(Path.Combine(_root, "working-hours", "working-hours.json"));
         PaceFile = new PlanningVelocitySettingsStore(Path.Combine(_root, "velocity", "planning-velocity.json"), workingHours: WorkingWeek);
 

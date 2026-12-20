@@ -150,7 +150,7 @@ type: plugin
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin", ".devbook/tech/ai-development.md#claude-code-hooks"]
-related: [".devbook/ai/01-plan.md#import-plans", ".devbook/ai/02-code.md#plan-items-pasted-into-a-session", ".devbook/ai/02-code.md#session-telemetry-to-the-app", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md"]
+related: [".devbook/ai/01-plan.md#import-plans", ".devbook/ai/02-code.md#plan-items-pasted-into-a-session", ".devbook/ai/02-code.md#session-telemetry-to-the-app", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md"]
 date: 2026-12-01
 ```
 

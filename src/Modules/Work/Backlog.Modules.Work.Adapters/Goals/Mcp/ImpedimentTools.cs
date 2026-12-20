@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 
 /// <summary>
 /// The impediment operations a session performs beside <c>set_blocked</c>
-/// (.devbook/domain/work/features.goals.md#impediments-for-agents, local ADR 0035 §5).
+/// (.devbook/domain/work/features.goals.md#impediments-for-agents, local ADR 0097 §5).
 /// An instance per call: <see cref="IImpediments"/> is scoped.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/work/requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment</remarks>

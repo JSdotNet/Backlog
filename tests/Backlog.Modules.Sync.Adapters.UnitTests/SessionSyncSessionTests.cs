@@ -408,8 +408,8 @@ public sealed class SessionSyncSessionTests
     }
 
     /// <summary>
-    /// The person's human turns travel as the twentieth whitelisted field (ADR 0019
-    /// §6): instants and nothing else, so another machine can count the hours worked
+    /// The person's human turns travel as the twentieth whitelisted field (ADR 0096
+    /// §11): instants and nothing else, so another machine can count the hours worked
     /// in this session without a word of what was said in it.
     /// </summary>
     [Fact]

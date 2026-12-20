@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
 /// <summary>
-/// One working day of the hours report a begun head opens (local ADR 0019, §6): the
+/// One working day of the hours report a begun head opens (local ADR 0096 §11): the
 /// actual hours the head shows, and the working stretches they add up from.
 /// </summary>
 /// <param name="Date">The working day, which runs from 04:00 local on this date to 04:00

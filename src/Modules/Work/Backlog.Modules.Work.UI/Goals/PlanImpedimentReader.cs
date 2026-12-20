@@ -6,8 +6,8 @@ namespace Backlog.Modules.Work.UI.Goals;
 
 /// <summary>
 /// The open impediments as last read, which the Tasks pane names a Blocked plan's
-/// impediment by (local ADR 0035 §5; local ADR 0072 §2–§3), read in process: an impediment
-/// is Work's own (local ADR 0075 §3). Kept for the pane's renders to ask without waiting:
+/// impediment by (local ADR 0097 §5; local ADR 0097 §13), read in process: an impediment
+/// is Work's own (local ADR 0097 §1). Kept for the pane's renders to ask without waiting:
 /// read once at the start and again each time an impediment is stored, and the watchers
 /// raised after each reading lands. Registered per window by <c>AddTasksSurfaces</c>; with
 /// no impediment port composed, a Blocked plan reads plain Blocked.

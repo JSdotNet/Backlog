@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// herdr mods' grant alone (<c>herdr:mods</c>, local ADR 0093 §11), decided by
 /// <see cref="SessionStartRules"/> as the Tasks pane's offer is, and refused as not available
 /// while <see cref="IEntrySessionRequests.IsOffered"/> is false.</summary>
-/// <remarks>Rule: local ADR 0072 §4 (a plan is queued only as a whole).
+/// <remarks>Rule: local ADR 0097 §14 (a plan is queued only as a whole).
 /// An instance per call: <see cref="ITaskItems"/> is registered scoped and the SDK builds this
 /// class out of the request's scope, so nothing here may be held on a singleton.</remarks>
 /// <param name="entries">The Tasks port, read for the entry.</param>

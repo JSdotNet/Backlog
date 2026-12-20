@@ -214,7 +214,7 @@ as a new task and keeps the finished one as the record;
 type: feature
 depends-on: [.devbook/domain/work/features.task.md#refinement-and-prioritization]
 setting: .devbook/domain/work/context.md#clear-my-day-overnight
-related: [.devbook/domain/work/features.task.md#scheduling-and-recurrence, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/domain.md#my-day, .devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/domain.plan.md#roadmap-item]
+related: [.devbook/domain/work/features.task.md#scheduling-and-recurrence, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/domain.md#my-day, .devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/domain.plan.md#roadmap-item]
 ```
 
 **Today's order**
@@ -285,7 +285,7 @@ they are one task, but finishing one step can unblock three.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.goals.md#raising-an-impediment, .devbook/domain/work/features.goals.md#linking-what-an-impediment-holds-back, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.goals.md#raising-an-impediment, .devbook/domain/work/features.goals.md#linking-what-an-impediment-holds-back, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 Mark a task blocked by hand, with the day, when something outside the backlog holds
@@ -378,7 +378,7 @@ also checked in the background, and a merge
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
 Connect a GitHub repository or a spec-manager product, and every open item in it
@@ -396,7 +396,7 @@ age cut-off, whether the title follows, and the sync interval.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Each enabled target syncs on its own timer, every fifteen minutes unless it sets
@@ -409,7 +409,7 @@ backlog has no "changed since" question.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/requirements.task.md#requirement-a-target-connected-again-keeps-its-tasks-from-delete-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it, .devbook/domain/work/requirements.task.md#requirement-a-deleted-linked-task-is-never-made-again, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/requirements.task.md#requirement-a-target-connected-again-keeps-its-tasks-from-delete-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it, .devbook/domain/work/requirements.task.md#requirement-a-deleted-linked-task-is-never-made-again, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 ```mermaid
@@ -435,7 +435,7 @@ unlike a task deleted on its own.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 A connected target with deleted linked tasks offers **Restore deleted tasks** on its
@@ -448,7 +448,7 @@ on every device. The next sync brings each up to date.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Dropped and not built: it would have turned a linked task into a Roadmap Item. The owner decided against it, and the target setting for what happened to the original task was removed. A linked
@@ -480,7 +480,7 @@ device remembers.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
+related: [.devbook/domain/work/scenarios.task.md#fill-a-plan-and-tick-its-work-off, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.task.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#import, .devbook/domain/work/features.task.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
 ```
 
 Read the Tasks list by plan, beside a plan rail of **Now, across plans**, each plan
@@ -571,7 +571,7 @@ outstanding and reports its progress. Every
 ```meta
 type: sub-feature
 feature-flag: .devbook/domain/sessions/context.md#session-requests
-related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 Queue a coding session that runs a prompt in its repository's clone folder, without
@@ -598,7 +598,7 @@ AI was put to work on it.
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.task.md#task-creation, .devbook/domain/work/features.task.md#task-dependencies, .devbook/domain/work/features.task.md#multi-repo-targeting]
-related: [.devbook/domain/work/features.task.md#prompt-features, .devbook/domain/work/features.task.md#sub-items-and-steps, .devbook/domain/work/features.task.md#filing-a-task-against-a-roadmap-tag, .devbook/domain/work/domain.task.md#task-type, .devbook/domain/work/domain.task.md#task-status, .devbook/domain/repositories/features.md#repository-registration, .devbook/domain/inbox/domain.md#triage, .devbook/domain/work/requirements.task.md#import, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md]
+related: [.devbook/domain/work/features.task.md#prompt-features, .devbook/domain/work/features.task.md#sub-items-and-steps, .devbook/domain/work/features.task.md#filing-a-task-against-a-roadmap-tag, .devbook/domain/work/domain.task.md#task-type, .devbook/domain/work/domain.task.md#task-status, .devbook/domain/repositories/features.md#repository-registration, .devbook/domain/inbox/domain.md#triage, .devbook/domain/work/requirements.task.md#import, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 ```mermaid

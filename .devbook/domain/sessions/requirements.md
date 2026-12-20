@@ -393,7 +393,7 @@ related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry, .d
 > order the Requested ones, warns when no dispatcher has been heard, and pauses and resumes the queue. The dispatcher side is the wait route and the claim,
 > mark and list tools a Manager session uses.
 >
-> Local ADR 0072 adds the plan-entry, docked-queue and queue-filter requirements below,
+> Local ADR 0097 adds the plan-entry, docked-queue and queue-filter requirements below,
 > built on the plan branch `plan/plan-first-tasks`.
 
 ### Requirement: Only the app or a grant it made requests a session
@@ -804,7 +804,7 @@ The system SHALL keep handing out answer deliveries, accepting a held claim's re
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_plan_entry_s_row, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.An_unplanned_prompt]
 ```
 
@@ -857,7 +857,7 @@ The system SHALL name the unfinished entries an entry waits on in the accessible
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_ready_prompt_of_a_queued_plan_is_queued_with_the_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_the_plan_session_runs_is_in_the_plan_session_with_its_stage, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_in_progress_with_a_linked_session_is_in_the_plan_session_without_a_stage, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_the_run_held_for_an_unreadable_source_is_held_for_you, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_task_or_test_entry_is_left_for_you_however_the_plan_stands, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.An_entry_whose_pull_request_merged_into_the_plan_branch_has_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_pull_request_merged_into_the_default_branch_is_not_a_landing_on_the_plan_branch, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.While_its_plan_is_queued_a_plan_entry_s_row_says_so_and_its_refused_icon_is_lit, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_plan_entry_in_a_plan_session_says_so_on_its_row, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_plan_entry_in_a_plan_session_names_the_stage_its_run_reports_on_its_row]
 ```
 
@@ -892,7 +892,7 @@ The system SHALL show a queued plan's entry as Queued with plan while ready, In 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_waiting_on_another_entry_of_an_unqueued_plan_is_waiting, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_waiting_on_nothing_in_an_unqueued_plan_is_ready, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_prompt_that_is_not_ready_and_in_no_session_waits_even_in_a_queued_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.The_tasks_state_reads_waiting_from_its_own_dependency_chain, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_plan_nobody_queued, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_that_landed]
 ```
 
@@ -915,7 +915,7 @@ The system SHALL show a plan entry as Done once Done or Archived, as Waiting whi
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_finished_entry_is_done_even_after_it_landed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_task_or_test_entry_is_left_for_you_however_the_plan_stands, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_held_prompt_stays_held_while_the_run_reports_a_stage_for_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.A_waiting_prompt_of_a_queued_plan_still_waits, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_held_entry_the_run_reports_on]
 ```
 
@@ -931,7 +931,7 @@ The system SHALL give a plan entry the first state that holds, in the order Done
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.A_wide_pane, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.A_narrow_pane]
 ```
 
@@ -955,7 +955,7 @@ The session queue SHALL dock beside the Tasks list, grouped as Needs you, Runnin
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_an_entry_request_filters_the_list_to_that_entry_and_Show_all_lets_go, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_draft_filters_the_list_to_its_entry, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_request_selects_that_plan_on_the_rail, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_entry_from_Without_plan_selects_its_plan_on_the_rail_and_opens_the_entry]
 ```
 
@@ -985,7 +985,7 @@ The system SHALL filter the Tasks list to a queue item's entry, or to its plan f
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Folded_the_queue_keeps_the_entry_it_filtered_the_list_to_with_Show_all_on_the_bar]
 ```
 

@@ -723,7 +723,7 @@ public class EntryTextParserTests
     /// A <c>repo:</c> value containing a <c>/</c> lexes verbatim, because the
     /// token grammar splits on the FIRST colon only. That is what lets
     /// <c>repo_ids</c> hold an <c>owner/name</c> identity without the parser
-    /// needing a grammar change or an opinion about the value — which per ADR 0002
+    /// needing a grammar change or an opinion about the value — which per ADR 0096
     /// it may not have, living in <c>.Abstractions</c> where no registry is
     /// visible.
     /// </summary>
@@ -1682,7 +1682,7 @@ public class EntryTextParserTests
     // --- Plan entries --------------------------------------------------------
     //
     // `plan` is the fourth bare type word and the one that does not classify a
-    // task: it describes a roadmap item (ADR 0013 ruling 2). It parses into the
+    // task: it describes a roadmap item (ADR 0096 §4). It parses into the
     // same shape as every other entry and says so through Kind, and it never
     // fills in Type — the enum a task is stored with has no row for it, which is
     // the whole point of reading it as a kind instead.

@@ -168,7 +168,7 @@ The system SHALL drop an archived repository from a remembered scope when the sc
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.LinkedTaskSyncWorkerTests.A_tick_skips_a_target_whose_repository_is_archived_until_it_is_unarchived, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_target_whose_repository_is_archived_is_paused_with_no_fetch_and_nothing_written]
 ```
 

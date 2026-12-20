@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// The Tasks pane's <see cref="IPlanEntryStages"/> (local ADR 0072 §2), answered out of the
+/// The Tasks pane's <see cref="IPlanEntryStages"/> (local ADR 0097 §13), answered out of the
 /// delivery runs this machine recorded: each run under way or parked that names a Backlog
 /// entry by its stored id gives that entry the stage it is on. A cross-context join, here
 /// for the reason <see cref="SessionQueueAttentionReader"/> is: the Tasks pane may not

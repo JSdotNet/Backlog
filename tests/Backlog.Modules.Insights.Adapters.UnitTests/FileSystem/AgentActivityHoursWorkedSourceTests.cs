@@ -10,7 +10,7 @@ namespace Backlog.Modules.Insights.Adapters.UnitTests.FileSystem;
 /// <summary>
 /// The Dashboard's hours worked: the person's working stretches on each date, split
 /// into the time inside that date's office hours and the time outside them, beside the
-/// date's planned hours (local ADR 0019, §7; verification 40 and 41).
+/// date's planned hours (local ADR 0096 §11; verification 40 and 41).
 /// <para>
 /// Every test runs on a named zone, for <see cref="RoadmapActualHoursTests"/>' reason:
 /// a split at 04:00 or at the end of the day asserted against an unknown zone is

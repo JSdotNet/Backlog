@@ -109,7 +109,7 @@ public sealed class RoadmapPlanProgressSource(
     /// <summary>
     /// <paramref name="item"/>'s parts as the outlook projects them: each part's open
     /// estimated work, its repository's pace in use and the parts it waits on — formed by
-    /// <see cref="RoadmapItemParts"/>, the one place parts are formed (local ADR 0013 §4).
+    /// <see cref="RoadmapItemParts"/>, the one place parts are formed (local ADR 0096 §6).
     /// </summary>
     /// <remarks>
     /// Formed as the work would be laid out by its effort, whatever placed the item, since

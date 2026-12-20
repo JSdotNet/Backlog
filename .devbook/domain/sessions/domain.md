@@ -1428,7 +1428,7 @@ what state: a task's linked-session badge, or a roadmap entry dated by its sessi
 ```meta
 type: term
 aliases: [human turn, HumanTurn]
-related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/work/domain.md#working-stretch, .devbook/domain/work/domain.md#actual-hours, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/work/domain.md#working-stretch, .devbook/domain/work/domain.md#actual-hours, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_prompt_the_person_made_is_a_human_turn_and_its_prompt_source_is_not_what_says_so, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_task_notification_or_a_hand_back_is_not_a_human_turn, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_scheduled_tasks_opening_prompt_is_not_a_human_turn, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.An_answer_to_the_agents_question_is_a_human_turn_and_no_other_tool_result_is, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.Human_turns_are_kept_with_the_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_transcript_counts_its_human_turns_and_nothing_else, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_transcript_that_records_no_human_turn_has_no_turn_count, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_copilot_session_has_no_turn_count]
 ```
 

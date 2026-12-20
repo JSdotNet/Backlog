@@ -1,7 +1,7 @@
 # ADR 0003: Solution structure
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0003 (as of 2026-12-20,
@@ -49,7 +49,7 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
   `Backlog.Modules.<Context>` project, an `.Abstractions` project that publishes its contracts, and
   an `.Adapters` project.
 - Work is split into areas, `Tasks/`, `Plans/` and `Goals/`, each with its own domain, features and
-  repository ports (local ADR 0085 §1, local ADR 0075).
+  repository ports (local ADR 0085 §1, local ADR 0097).
 - Capture, Inbox, Repositories, Sync and Work group their handlers by feature, one folder per use case
   under `Features/`.
 - The boundaries are tests, not review alone: `ModuleBoundaryTests`, `ModuleSurfaceTests`,
@@ -73,7 +73,7 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
   know no context and that the modules' adapters are written over (local ADR 0085 §9).
 - **Rules several callers apply sit in the contracts project** as pure functions, although the
   decision keeps logic out of it. `EntryTextParser` is there because the entry text format is the
-  published contract (local ADR 0002), and `PullRequestVerdict.Of` and its siblings because three
+  published contract (local ADR 0096), and `PullRequestVerdict.Of` and its siblings because three
   readers share one rule (local ADR 0042).
 
 **Gaps plan `backlog-solution-refactor` closes:**

@@ -42,7 +42,7 @@ public sealed record RoadmapPlanDto(
 /// <param name="PlacedByImport">Which rule an import placed the window by; null once a person placed it.</param>
 /// <param name="EndPinned">Whether a person fixed the end; otherwise started work's end is a forecast.</param>
 /// <param name="CompletedOn">The day a person said it was done, or null; see <see cref="RoadmapItemCompletion"/>.</param>
-/// <param name="MyDayOn">The day a person put this item's plan on My Day, or null (local ADR 0072 §8).</param>
+/// <param name="MyDayOn">The day a person put this item's plan on My Day, or null (local ADR 0097 §15).</param>
 public sealed record RoadmapItemDto(
     Guid Id,
     string Title,

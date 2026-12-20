@@ -34,7 +34,7 @@ internal sealed class RecordingEventAttachments : IEventAttachmentRequests
 /// The <c>event-attachment-request</c> the phone writes on the task feed to attach a Talk note
 /// to a knowledge event (<c>.devbook/domain/events/domain.md#attachment-request</c>): handed to
 /// Events, then retired with a tombstone once Events has answered — on the terms the
-/// <c>impediment-edit</c> travels on (local ADR 0035 §8). Never a task; held on the replica by a
+/// <c>impediment-edit</c> travels on (local ADR 0097 §7). Never a task; held on the replica by a
 /// desktop without Events or with the <c>events</c> area off.
 /// </summary>
 public sealed class EventAttachmentRequestSyncTests

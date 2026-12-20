@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// connectors' descriptors and the connected targets.
 /// <para>
 /// Every screen reads a connector through its descriptor and nothing else (ADR
-/// 0020 §3) — the badge, the Source filter, the settings page — so this is the one
+/// 0096 §13) — the badge, the Source filter, the settings page — so this is the one
 /// place a <see cref="SourceRef"/> becomes something a screen draws, and a
 /// connector added later needs no change to any of them.
 /// </para>

@@ -4,7 +4,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// A roadmap day head is a real <c>&lt;button&gt;</c> that must not look like one (local
-/// ADR 0019, §4; requirement "A day head does not look like a button").
+/// ADR 0096 §11; requirement "A day head does not look like a button").
 ///
 /// <para>The head became a button so a click, Enter and Space press it and a screen
 /// reader announces it. Everything the browser gives a button then has to be taken back

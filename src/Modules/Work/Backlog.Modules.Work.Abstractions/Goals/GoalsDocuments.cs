@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Abstractions.Goals;
 
 /// <summary>
 /// The JSON of the Goals documents a head reads without the module behind it: the
-/// <c>goal</c> and <c>impediment</c> documents the desktop's store writes (local ADR 0035 §9),
+/// <c>goal</c> and <c>impediment</c> documents the desktop's store writes (local ADR 0097 §8),
 /// read here in the shape that store keeps — camel case, dates as <c>yyyy-MM-dd</c>, kinds
 /// and states by name — and the two documents this surface defines whole,
 /// <see cref="StandUpContextDto"/> and <see cref="ImpedimentEditDto"/>. Each reader answers

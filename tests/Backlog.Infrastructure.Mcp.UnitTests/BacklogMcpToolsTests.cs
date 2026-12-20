@@ -97,14 +97,14 @@ public class BacklogMcpToolsTests
                 // A scheduled run's report (local ADR 0094 §11).
                 "report_schedule_run",
 
-                // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0035).
+                // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0097).
                 "raise_impediment",
                 "set_impediment_state",
                 "link_to_impediment",
                 "unlink_from_impediment",
 
                 // Work's goals: read them and their iterations, set, edit, attach, detach,
-                // delete (local ADR 0035).
+                // delete (local ADR 0097).
                 "list_goals",
                 "read_iterations",
                 "create_goal",
@@ -235,7 +235,7 @@ public class BacklogMcpToolsTests
     /// <para>
     /// The groups of an area no switch turns off carry no key at all: the backlog,
     /// the roadmap and the devbook are permanent, Goals has no switch of its own
-    /// (local ADR 0035 §10), the Inbox's flag is retired, and <c>open_window</c> is
+    /// (local ADR 0097 §9), the Inbox's flag is retired, and <c>open_window</c> is
     /// ungated (local ADR 0043 §7). The keys the groups name are four: sessions, the
     /// session request queue's <c>session-requests</c>, the notification tools'
     /// <c>notifications</c>, and the Events tool's <c>events</c>.
@@ -751,7 +751,7 @@ public class BacklogMcpToolsTests
     /// </para>
     /// <para>
     /// One delete is named, and it is not an entry's: <c>delete_goal</c> removes a goal
-    /// and leaves every task, plan and pull request it held as it was (local ADR 0035 §6).
+    /// and leaves every task, plan and pull request it held as it was (local ADR 0097 §2).
     /// It is excepted by name, on <see cref="GoalTools"/> alone, so a second delete
     /// anywhere still fails here and has to be argued for in this list.
     /// <c>archive_inbox_item</c> is the other name excepted: it archives an Inbox capture, which stays

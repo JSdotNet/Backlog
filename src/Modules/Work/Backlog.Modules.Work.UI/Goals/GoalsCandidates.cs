@@ -3,7 +3,7 @@ using Backlog.UI.Components.Goals;
 
 namespace Backlog.Modules.Work.UI.Goals;
 
-/// <summary>One of the shell's tasks as the Goals view reads it, read on every asking (local ADR 0035 §6).</summary>
+/// <summary>One of the shell's tasks as the Goals view reads it, read on every asking (local ADR 0097 §2).</summary>
 /// <param name="Id">The task's stored id.</param>
 /// <param name="Title">What the task reads.</param>
 /// <param name="Status">Its status as a dot: <see cref="GoalTaskStatus.Doing"/> or, blocked, <see cref="GoalTaskStatus.Blocked"/>.</param>

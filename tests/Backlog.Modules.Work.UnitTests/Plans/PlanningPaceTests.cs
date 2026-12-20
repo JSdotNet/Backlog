@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Plans.UnitTests;
 /// <summary>
 /// The reader's paces: the typed one, and three measured from finished effort over
 /// the last two, four and eight weeks, today included — per working week: the effort
-/// over the working hours in the stretch, times the hours of a week (local ADR 0019).
+/// over the working hours in the stretch, times the hours of a week (local ADR 0096).
 /// </summary>
 public class PlanningPaceTests
 {
@@ -41,7 +41,7 @@ public class PlanningPaceTests
         Assert.Equal(2m, paces.Manual);
     }
 
-    /// <summary>ADR 0019 Verification 5: 20 points finished over the four-week stretch
+    /// <summary>ADR 0096 §10: 20 points finished over the four-week stretch
     /// measure 5 a week — on the default week and on any other pattern, because every
     /// stretch is whole weeks.</summary>
     [Theory]
@@ -81,7 +81,7 @@ public class PlanningPaceTests
         };
     }
 
-    /// <summary>ADR 0019 Verification 6: a week with no worked day measures as the
+    /// <summary>ADR 0096 §10: a week with no worked day measures as the
     /// default week, and the paces read with it carry the default week.</summary>
     [Fact]
     public async Task AnEmptyWeek_MeasuresAsTheDefaultWeek()
@@ -201,9 +201,9 @@ public class PlanningPaceTests
         Assert.Equal(PaceSource.LastEightWeeks, settings.Source());
     }
 
-    // --- Day overrides (local ADR 0019, §§2 and 5) -------------------------------
+    // --- Day overrides (local ADR 0096 §9) -------------------------------
 
-    /// <summary>ADR 0019 Verification 13: over a four-week stretch with one week
+    /// <summary>ADR 0096 §11: over a four-week stretch with one week
     /// blocked, 15 points finished measure 5 a week, not 3.75 — the stretch holds three
     /// working weeks of hours.</summary>
     [Fact]
@@ -295,7 +295,7 @@ public class PlanningPaceTests
     }
 
     /// <summary>A toggle goes to the settings, and the pace announces it, so a band
-    /// listening re-places its bars at once (ADR 0019 Verification 31).</summary>
+    /// listening re-places its bars at once (ADR 0096 §11).</summary>
     [Fact]
     public async Task AToggleGoesToTheSettingsAndIsHeard()
     {
@@ -391,7 +391,7 @@ public class PlanningPaceTests
     /// <summary>Each repository places at its own pace in use; one nobody configured, at
     /// the global one. There is no pace for several repositories at once: an item filed
     /// under several is laid out one part per repository, each at its own
-    /// (<see cref="RoadmapItemParts"/>; ADR 0013, ruling 4 as amended on 2026-10-07).</summary>
+    /// (<see cref="RoadmapItemParts"/>; ADR 0096 §6 as amended on 2026-10-07).</summary>
     [Fact]
     public async Task EachRepositoryPlacesAtItsOwnPaceInUse()
     {

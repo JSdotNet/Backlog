@@ -762,7 +762,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.False(fixture.State.Current.HasReplayedFeedFor(MyDayReplicaDocuments.PreferencesType));
     }
 
-    // --- Goals and impediments (local ADR 0035 §9) ----------------------------
+    // --- Goals and impediments (local ADR 0097 §8) ----------------------------
 
     /// <summary>
     /// A build from before goals rode the feed skipped a <c>goal</c> document and saved

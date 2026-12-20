@@ -12,7 +12,7 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The working week travelling inside the pace document (local ADR 0019, §3): a change
+/// The working week travelling inside the pace document (local ADR 0096 §10): a change
 /// to the device's week writes <c>workingWeek</c> into the pace file and stamps it, a
 /// pulled copy carrying the key replaces the device's <c>working-hours.json</c> at the
 /// inbound stamp, and a copy without it leaves the device's week alone.
@@ -43,7 +43,7 @@ public sealed class PlanningVelocityWorkingWeekTests : IDisposable
 
     private static IRoadmapReplicaStore Replica(PlanningVelocitySettingsStore pace) => pace;
 
-    /// <summary>ADR 0019 Verification 7, at the stores: A edits its working week; the
+    /// <summary>ADR 0096 §10, at the stores: A edits its working week; the
     /// pace document carries it, stamped; B takes the document and its
     /// <c>working-hours.json</c> holds A's week — at A's stamp, so B sends nothing
     /// back.</summary>
@@ -76,7 +76,7 @@ public sealed class PlanningVelocityWorkingWeekTests : IDisposable
         Assert.Equal(sent.UpdatedAt, (await Replica(b.Pace).ReadAsync(Cancellation))!.UpdatedAt);
     }
 
-    /// <summary>ADR 0019 §3 with ADR 0088 §2: a device that never set a pace still sends
+    /// <summary>ADR 0096 §10 with ADR 0088 §2: a device that never set a pace still sends
     /// nothing. Editing its week writes <c>working-hours.json</c> alone — no pace file is
     /// created, so there is no document to push the default pace over another device's.
     /// The key follows at its first pace change.</summary>
@@ -116,7 +116,7 @@ public sealed class PlanningVelocityWorkingWeekTests : IDisposable
         Assert.NotNull(JsonNode.Parse(written.Content)!["workingWeek"]);
     }
 
-    /// <summary>ADR 0019 Verification 8: a pace document without <c>workingWeek</c>
+    /// <summary>ADR 0096 §11: a pace document without <c>workingWeek</c>
     /// leaves the device's <c>working-hours.json</c> alone and placement reads that
     /// file; the device's next pace change writes the key.</summary>
     [Fact]
@@ -226,7 +226,7 @@ public sealed class PlanningVelocityWorkingWeekTests : IDisposable
         Assert.True(a.Pace.WorkingWeek.IsWorked(DayOfWeek.Saturday));
     }
 
-    // --- Day overrides (local ADR 0019, §§3 and 5) ---------------------------
+    // --- Day overrides (local ADR 0096 §9 and §10) ---------------------------
 
     private static readonly DateOnly Friday9Oct = new(2026, 10, 9);
 
@@ -251,7 +251,7 @@ public sealed class PlanningVelocityWorkingWeekTests : IDisposable
         Assert.False((bool)overrides[0]!["worked"]!);
     }
 
-    /// <summary>ADR 0019 Verification 15 and requirement "A blocked day reaches the
+    /// <summary>ADR 0096 §11 and requirement "A blocked day reaches the
     /// other device": A blocks a date and syncs; B holds the same override in its
     /// <c>working-hours.json</c> too, and a later pace change on B keeps it.</summary>
     [Fact]
@@ -305,7 +305,7 @@ public sealed class PlanningVelocityWorkingWeekTests : IDisposable
         Assert.Empty(a.Week.Current.Overrides);
     }
 
-    /// <summary>ADR 0019 Verification 16: a <c>workingWeek</c> without the array reads
+    /// <summary>ADR 0096 §11: a <c>workingWeek</c> without the array reads
     /// as no overrides, and places as the pattern alone.</summary>
     [Fact]
     public async Task A_week_without_overrides_reads_none()
@@ -348,7 +348,7 @@ public sealed class PlanningVelocityWorkingWeekTests : IDisposable
     }
 
     /// <summary>The roadmap's port toggles through the device's week, and the roadmap
-    /// hears of it at once, so the band re-places its bars (ADR 0019 Verification 31).</summary>
+    /// hears of it at once, so the band re-places its bars (ADR 0096 §11).</summary>
     [Fact]
     public void The_roadmap_port_toggles_a_date_and_announces_it()
     {

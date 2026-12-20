@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Plans.DomainModels;
 namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
-/// <c>placed_by_import</c> on the aggregate (ADR 0013, ruling 5): set by an import,
+/// <c>placed_by_import</c> on the aggregate (ADR 0096 §7): set by an import,
 /// cleared the moment a person moves the window, and never overruled after that.
 /// </summary>
 public class PlanImportProvenanceTests

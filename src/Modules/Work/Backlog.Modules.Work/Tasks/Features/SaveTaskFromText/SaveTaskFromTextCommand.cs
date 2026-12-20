@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 /// <summary>
 /// Writes one block of entry markdown down as an entry — creating it when
 /// <paramref name="Id"/> is null, updating it otherwise. This module, not the editor, reads
-/// the text, because the format is the context's published language (local ADR 0002).
+/// the text, because the format is the context's published language (local ADR 0096).
 /// </summary>
 /// <param name="SourceInboxId">The inbox item this entry was routed from, or null for an
 /// entry typed by hand. Read on create only: an update keeps the stored provenance.</param>
@@ -85,10 +85,10 @@ public sealed class SaveTaskFromTextCommandHandler(
     /// <summary>
     /// Replaces the repository names the text wrote with the ids the registry
     /// says they are, before any of them reaches the aggregate. Here because it is the one
-    /// step that asks outside the text: the parser may not see a registry (local ADR 0002).
+    /// step that asks outside the text: the parser may not see a registry (local ADR 0096).
     /// <para>
     /// This path never registers: a name the registry has never seen is stored as typed and
-    /// reads as "No repo" until somebody configures it (local ADR 0007).
+    /// reads as "No repo" until somebody configures it (local ADR 0096).
     /// </para>
     /// </summary>
     private EntryTextParser.ParsedEntry ResolveRepos(EntryTextParser.ParsedEntry parsed)

@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 
 /// <summary>
 /// A goal as a <c>goal</c> document on the task feed says it, read by a head that keeps no
-/// goals of its own — the phone (local ADR 0035 §8, §9).
+/// goals of its own — the phone (local ADR 0097 §7, §8).
 /// </summary>
 /// <param name="Goal">The goal; for a tombstone its id and title and no attachments.</param>
 /// <param name="CreatedAt">When it was set, which orders the goals alike on every device;
@@ -20,7 +20,7 @@ public sealed record ImpedimentDocumentDto(ImpedimentDto Impediment, DateTimeOff
 
 /// <summary>What a desktop knows that the phone needs to read the stand-up and cannot find out
 /// itself, written whole as the one <c>stand-up-context</c> document on the task feed; the
-/// newest reading wins (local ADR 0035 §8).</summary>
+/// newest reading wins (local ADR 0097 §7).</summary>
 /// <param name="ReadAt">When the desktop read it.</param>
 /// <param name="PullRequests">Every pull request the goals count, or an open impediment holds back, once each.</param>
 /// <param name="PointsPerWeek">The person's pace, or null when none is known.</param>
@@ -37,7 +37,7 @@ public sealed record StandUpContextDto(
 
 /// <summary>One change the phone asks for on an impediment, as an <c>impediment-edit</c>
 /// document on the task feed: a command a desktop applies only while the field still says
-/// what the phone saw (the <c>Was</c> values), then retires (local ADR 0035 §8).</summary>
+/// what the phone saw (the <c>Was</c> values), then retires (local ADR 0097 §7).</summary>
 /// <param name="ImpedimentId">The impediment it changes.</param>
 /// <param name="Kind">Which field it changes.</param>
 /// <param name="State">The state to move to, for <see cref="ImpedimentEditKind.State"/>.</param>

@@ -4,7 +4,7 @@ namespace Backlog.Mobile.UI.Goals;
 
 /// <summary>
 /// One Goals document as the phone last heard of it, kept whole as the desktop wrote it, with
-/// the stamps it is ordered by. Read-only on the phone (local ADR 0035 §8).
+/// the stamps it is ordered by. Read-only on the phone (local ADR 0097 §7).
 /// </summary>
 /// <param name="Kind">The document's kind token: <see cref="GoalsFold.GoalType"/>,
 /// <see cref="GoalsFold.ImpedimentType"/>, <see cref="GoalsFold.StandUpContextType"/>
@@ -48,7 +48,7 @@ public static class GoalsFold
     /// <summary>Whether this fold keeps documents of <paramref name="type"/>. Ordinal, as
     /// every token on the feed is compared. Impediment edits are kept too, live and retired:
     /// a live one is an edit the phone sent and no desktop has answered yet, and its tombstone
-    /// is a desktop's answer to it (local ADR 0035 §8).</summary>
+    /// is a desktop's answer to it (local ADR 0097 §7).</summary>
     public static bool Keeps(string? type) =>
         string.Equals(type, GoalType, StringComparison.Ordinal)
         || string.Equals(type, ImpedimentType, StringComparison.Ordinal)

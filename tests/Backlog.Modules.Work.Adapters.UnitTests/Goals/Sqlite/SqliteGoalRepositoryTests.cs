@@ -375,7 +375,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
 
     /// <summary>The goals' setup runs under a stamp of its own, and a file an older build
     /// gave the retired <c>progress_series</c> table gains the goals' table and keeps that
-    /// one as it was: local ADR 0086 §4 adds and never drops (ADR 0035, Consequences).</summary>
+    /// one as it was: local ADR 0086 §4 adds and never drops (ADR 0097, Consequences).</summary>
     [Fact]
     public async Task The_table_is_set_up_under_its_own_stamp_and_the_retired_table_is_kept()
     {
@@ -421,7 +421,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     }
 
     /// <summary>A file a build before Goals merged into Work wrote keeps its goals in
-    /// <c>goals_goals</c>, stamped under that owner (local ADR 0075 §5): the first open
+    /// <c>goals_goals</c>, stamped under that owner (local ADR 0097 §12): the first open
     /// copies every one into <c>work_goal</c> as it was, and the old table stays in the file
     /// unread.</summary>
     [Fact]
@@ -457,7 +457,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     }
 
     /// <summary>A file holding both old names keeps a goal's <c>goals_goals</c> row, the
-    /// newer of the two, over its <c>progress_goals</c> one (local ADR 0075 §5), and
+    /// newer of the two, over its <c>progress_goals</c> one (local ADR 0097 §12), and
     /// still carries a goal only the older table holds.</summary>
     [Fact]
     public async Task A_goal_in_both_old_tables_comes_over_as_goals_goals_held_it()
@@ -524,7 +524,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     }
 
     /// <summary>The phone reads the document this store writes with
-    /// <c>GoalsDocuments.ReadGoal</c>, in the published surface (local ADR 0035 §8): what
+    /// <c>GoalsDocuments.ReadGoal</c>, in the published surface (local ADR 0097 §7): what
     /// it reads is the goal the desktop holds, and a deleted goal reads as deleted.</summary>
     [Fact]
     public async Task The_stored_document_reads_on_the_phone_as_the_goal_the_desktop_holds()

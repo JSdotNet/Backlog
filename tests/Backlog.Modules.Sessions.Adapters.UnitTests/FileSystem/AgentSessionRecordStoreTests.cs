@@ -60,7 +60,7 @@ public sealed class AgentSessionRecordStoreTests : IDisposable
     }
 
     /// <summary>The person's turns are kept with the record, so a session whose
-    /// transcript is gone still counts its working stretches (ADR 0019 §6).</summary>
+    /// transcript is gone still counts its working stretches (ADR 0096 §11).</summary>
     [Fact]
     public void Human_turns_are_kept_with_the_record()
     {

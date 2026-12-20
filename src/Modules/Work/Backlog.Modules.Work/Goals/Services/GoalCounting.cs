@@ -25,7 +25,7 @@ public readonly record struct DayWindow(DateOnly First, DateOnly Last)
 /// <summary>
 /// Counts a goal's items from the current state of its work, over the aggregate: the rules
 /// live in <see cref="GoalItems"/>, in the module's published surface, so the phone counts
-/// with the same code (local ADR 0035 §8). This is that code over <see cref="Goal"/>, for
+/// with the same code (local ADR 0097 §7). This is that code over <see cref="Goal"/>, for
 /// the module's own handlers.
 /// <para>
 /// Pure: it is handed what Tasks and GitHub answered and keeps nothing.

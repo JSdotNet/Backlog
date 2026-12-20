@@ -2,7 +2,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
 /// How long the person worked on each local date — the actual hours a begun day or
-/// week head shows (ADR 0019 §6).
+/// week head shows (ADR 0096 §11).
 /// <para>
 /// A port on Work's own surface, answered by an infrastructure adapter over the Sessions
 /// context's agent activity — the join a screen may not make for itself.

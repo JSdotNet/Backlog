@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel.UnitTests;
 
 /// <summary>
-/// The working week as a count of hours (local ADR 0019): which days are worked, how
+/// The working week as a count of hours (local ADR 0096): which days are worked, how
 /// long each is, how long the week is, and the default week an empty one reads as.
 /// </summary>
 public class WorkingHoursTests
@@ -53,7 +53,7 @@ public class WorkingHoursTests
         Assert.Same(WorkingHours.Default, empty.Effective);
     }
 
-    // --- Day overrides (local ADR 0019, §5) ---------------------------------
+    // --- Day overrides (local ADR 0096 §9) ---------------------------------
 
     private static readonly DateOnly Monday5Oct = new(2026, 10, 5);
     private static readonly DateOnly Wednesday7Oct = new(2026, 10, 7);
@@ -237,13 +237,13 @@ public class WorkingHoursTests
         Assert.Equal(DateOnly.MaxValue, week.LastDayOf(Monday5Oct, int.MaxValue, 0.0001m));
     }
 
-    // --- Days off in a list (local ADR 0019, §4: the Days off dialog) ---------------
+    // --- Days off in a list (local ADR 0096 §11: the Days off dialog) ---------------
 
     private static readonly DateOnly Sunday18Oct = new(2026, 10, 18);
     private static readonly DateOnly Saturday17Oct = new(2026, 10, 17);
     private static readonly DateOnly Thursday8Oct = new(2026, 10, 8);
 
-    /// <summary>ADR 0019 Verification 35: on the default week, Mon 12 to Sun 18 October
+    /// <summary>ADR 0096 §11: on the default week, Mon 12 to Sun 18 October
     /// blocks the five weekdays and adds nothing for the weekend.</summary>
     [Fact]
     public void ARangeOfDaysOff_BlocksOnlyTheDatesThePatternWorks()
@@ -313,7 +313,7 @@ public class WorkingHoursTests
         Assert.Throws<ArgumentOutOfRangeException>(() => WorkingHours.Default.WithDaysOff(Monday12Oct, through.AddDays(1)));
     }
 
-    /// <summary>ADR 0019 Verification 36: a worked Saturday is one unblocked override.</summary>
+    /// <summary>ADR 0096 §11: a worked Saturday is one unblocked override.</summary>
     [Fact]
     public void AWorkedDay_UnblocksADateThePatternLeavesOff()
     {
@@ -344,7 +344,7 @@ public class WorkingHoursTests
         Assert.True(week.IsWorked(Friday9Oct));
     }
 
-    /// <summary>ADR 0019 Verification 37: removing the blocked Friday empties the set.</summary>
+    /// <summary>ADR 0096 §11: removing the blocked Friday empties the set.</summary>
     [Fact]
     public void RemovingAnOverride_ReturnsTheDateToItsPattern()
     {

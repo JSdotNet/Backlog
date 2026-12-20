@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/features.md#notes", ".devbook/domain/work/context.md", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/domain/work/context.md#iteration-length", ".devbook/domain/work/context.md#two-week-start", ".devbook/domain/work/domain.md#iteration", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/features.plan.md#syncing-the-plan-between-devices", ".devbook/domain/work/features.plan.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.task.md#multi-device-sync", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day"]
+related: [".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/features.md#talk-note", ".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/features.md#notes", ".devbook/domain/work/context.md", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/domain/work/context.md#iteration-length", ".devbook/domain/work/context.md#two-week-start", ".devbook/domain/work/domain.md#iteration", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/features.plan.md#syncing-the-plan-between-devices", ".devbook/domain/work/features.plan.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.task.md#multi-device-sync", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day"]
 c4: [backlog.desktop.sync, backlog.desktop.work, backlog.desktop.inbox, backlog.mobile, backlog.cloud]
 c4-touches: [backlog.desktop.repositories, backlog.cloudDb, github]
 ```
@@ -65,8 +65,8 @@ and one string, and a task-shaped document has all three.
 - **A key a build does not know rides along.** A copy is stored verbatim and never serialised
   again on intake.
 - **The phone makes no task of any of them.** `TaskFold.NotTasks` names every kind. The phone
-  reads notes (§8), the My Day preferences (§9) and the plan, for the plans on My Day (ADR 0072
-  §8). It also keeps the goals, the impediments and the stand-up context (ADR 0035 §8). It keeps
+  reads notes (§8), the My Day preferences (§9) and the plan, for the plans on My Day (ADR 0097
+  §15). It also keeps the goals, the impediments and the stand-up context (ADR 0097 §7). It keeps
   nothing of the pace, the registry, the accounts or the iteration settings.
 - **Two things a person changes apart are two documents.** Under last write wins, a pace changed
   on one PC and a plan edited on another would otherwise overwrite each other.
@@ -136,7 +136,7 @@ that token is still read (ADR 0085 §4).
 ```
 
 Kind `planning-pace`. The content is `planning-velocity.json`: the story points a week, the
-chosen source, the pair per repository alias, and the working week (ADR 0019).
+chosen source, the pair per repository alias, and the working week (ADR 0096).
 
 - **The pace travels because the plan does.** Every effort-placed item is projected again at the
   pace. Two devices with different paces would redraw the same items to different dates, and the
@@ -242,7 +242,7 @@ Kind `iteration-settings`. The content is `iteration-settings.json`:
 - **The length and the start travel together.** Two devices with one length and two starts would
   show different windows.
 - **Only a desktop writes it.** The phone reads the iteration from the `stand-up-context` document
-  a desktop writes (ADR 0035 §8).
+  a desktop writes (ADR 0097 §7).
 - **A length this build does not know** is kept and reads as Week.
 - **Two copies at the Unix epoch converge.** Earlier builds seeded the file from a per-device
   value at that stamp, and the feed still holds such copies. At that stamp alone, an equal stamp
@@ -256,9 +256,9 @@ Kind `iteration-settings`. The content is `iteration-settings.json`:
 | Kind | Decided in |
 | --- | --- |
 | `capture` | ADR 0087 §7 |
-| `goal`, `impediment`, `impediment-edit`, `stand-up-context` | ADR 0035 §8 and §9 |
+| `goal`, `impediment`, `impediment-edit`, `stand-up-context` | ADR 0097 §7 and §8 |
 | `event-attachment-request` | The Events module. A command, retired once a desktop applied it. |
-| `sprint-series` | Retired with the sprints (ADR 0035). It is read and dropped. |
+| `sprint-series` | Retired with the sprints (ADR 0097). It is read and dropped. |
 
 A new kind takes §1 to §3 as they stand and gets a section here, or a row when another record
 decides it.
@@ -334,5 +334,5 @@ them. Nothing brings the files of a note made or edited elsewhere down to the ph
 | 2026-10-15 | The My Day preferences, and the phone keeps them (was ADR 0032). | A switch on one machine would split My Day. |
 | 2026-10-12 | Notes sync both ways (was ADR 0025). | A talk note was a capture the phone could not show again. |
 | 2026-10-05 | The repository registry and the GitHub accounts (was ADR 0021). | Calls for a bound repository went out as the default account. |
-| 2026-10-01 | The working week joins the pace. | Placement reads it (ADR 0019). |
+| 2026-10-01 | The working week joins the pace. | Placement reads it (ADR 0096). |
 | 2026-09-29 | The roadmap plan and the planning pace (was ADR 0018). | The roadmap did not follow the person between PCs. |

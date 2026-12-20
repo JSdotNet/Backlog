@@ -7,8 +7,8 @@ using Backlog.SharedKernel;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The host's side of the impediment a Blocked plan names (local ADR 0035 §5; local ADR
-/// 0072 §2–§3): the open impediment holding back the plan by its tag or one of its
+/// The host's side of the impediment a Blocked plan names (local ADR 0097 §5; local ADR
+/// 0097 §13): the open impediment holding back the plan by its tag or one of its
 /// entries by id, read again when an impediment is stored, with nothing named when none
 /// is linked or the Goals port is not composed.
 /// </summary>

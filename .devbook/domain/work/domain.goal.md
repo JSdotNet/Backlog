@@ -33,7 +33,7 @@ The goal is the consistency boundary for its own attachments: [an item is attach
 ```meta
 type: value-object
 aliases: [attached item, GoalAttachment]
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.task.md#projection-ref, .devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/sessions/domain.session-log.md#session-identity, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.task.md#projection-ref, .devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/sessions/domain.session-log.md#session-identity, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 One piece of work attached to a goal, of one of four kinds:
@@ -48,7 +48,7 @@ One piece of work attached to a goal, of one of four kinds:
 A plan counts exactly the entries its roadmap item's bar gathers by tag. These are the entries filed under `+tag` and those carrying the bare tag, as an entry filed before the sigil or tagged `#tag` is stored. A person tag spelled like the plan is not one of them. [Roadmap Item Gathering](domain.md#roadmap-item-gathering) holds that rule, and a goal counts a plan through it in process, so a goal and the roadmap never count a plan differently.
 
 A session is named by its [Session Identity](../sessions/domain.session-log.md#session-identity): the agent and the full id the agent gave it, because a session id is unique only within its agent. The short id the screens show, "Session abcd1234", only finds a session and is never stored. Its **linked tasks** are the tasks whose `session` [Projection Ref](domain.task.md#projection-ref) names its session id. Its **branch pull request** is the newest one whose head is the session's branch, in its resolved repository; a session with no branch or resolved repository has none. Sessions owns the session, the task the link and GitHub the pull request, and all three are read on every reading (local
-[ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md)).
+[ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)).
 
 Equality is by kind and identity. The attachment also stores the day it was made.
 
@@ -65,7 +65,7 @@ How much of a goal is [delivered](domain.md#delivered), as `done/total` over its
 - [an attached plan counts each of its entries](requirements.goals.md#requirement-an-attached-plan-counts-each-of-its-entries);
 - [an attached task counts once with its pull requests](requirements.goals.md#requirement-an-attached-task-counts-once-with-its-pull-requests);
 - [an attached pull request counts once](requirements.goals.md#requirement-an-attached-pull-request-counts-once);
-- an attached session counts once with its tasks and pull request, a promise that waits for session attachments to be built ([ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md));
+- an attached session counts once with its tasks and pull request, a promise that waits for session attachments to be built ([ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md));
 - [a task in an attached plan counts once](requirements.goals.md#requirement-a-task-in-an-attached-plan-counts-once).
 
 Beside `done/total` it carries how the open items stand: doing, blocked and to do. An open session is blocked when one of its linked tasks is marked blocked. It is doing when it is running or stalled, its pull request is open or a draft, or a linked task is in progress. Otherwise it is to do. It also carries how many items were done in the last iteration, shown as `+3`. Equality is by value.

@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// stored, and the pane, for values already stored, so the two cannot disagree; in
 /// Abstractions because neither references the other.
 /// </summary>
-/// <remarks>Rule: local ADR 0007</remarks>
+/// <remarks>Rule: local ADR 0096</remarks>
 public static class DependencyResolution
 {
     /// <summary>One stored entry as the resolver sees it: its real id, the local
@@ -16,7 +16,7 @@ public static class DependencyResolution
     /// <summary>The real id a dependency value resolves to, or the value unchanged: a real id as
     /// written, else the slug under <paramref name="planId"/>, then under a plan the entry is
     /// <paramref name="tagged"/> with, then the store's only carrier; an ambiguous slug stays.</summary>
-    /// <remarks>Rule: local ADR 0007</remarks>
+    /// <remarks>Rule: local ADR 0096</remarks>
     /// <param name="value">The <c>after:</c> value exactly as written.</param>
     /// <param name="candidates">Every live entry the value may name.</param>
     /// <param name="planId">The plan the asking entry belongs to, or null.</param>

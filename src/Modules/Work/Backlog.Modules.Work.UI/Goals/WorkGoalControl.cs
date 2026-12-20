@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UI.Goals;
 
 /// <summary>
 /// The goal control as Work's own screens draw it: in process, over the goal port, with
-/// no hook between them (local ADR 0075 §3). The Roadmap item editor and the Tasks pane's
+/// no hook between them (local ADR 0097 §1). The Roadmap item editor and the Tasks pane's
 /// side panel draw <see cref="For"/> while <see cref="IsOffered"/> says a goal port is
 /// composed. Screens outside Work still reach the same control through the cascaded
 /// <see cref="GoalControlSlot"/> <see cref="GoalControlRegistration.AddGoalControls"/>
@@ -16,8 +16,8 @@ namespace Backlog.Modules.Work.UI.Goals;
 public static class WorkGoalControl
 {
     /// <summary>Whether <paramref name="services"/> composes a goal port, so a screen draws
-    /// no empty wrapper where goals are not composed. Goals are always on (local ADR 0035
-    /// §10), so the answer never changes while the host runs.</summary>
+    /// no empty wrapper where goals are not composed. Goals are always on (local ADR 0097
+    /// §9), so the answer never changes while the host runs.</summary>
     public static bool IsOffered(IServiceProvider services)
     {
         ArgumentNullException.ThrowIfNull(services);

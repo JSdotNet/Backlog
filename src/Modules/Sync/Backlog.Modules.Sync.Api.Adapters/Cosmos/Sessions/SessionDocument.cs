@@ -118,7 +118,7 @@ internal sealed class SessionDocument
     /// <summary>What the session spent per model (2026-09-23), the wire's own type.</summary>
     public IReadOnlyList<ModelUsageRecord>? ModelUsage { get; set; }
 
-    /// <summary>The instants of the person's human turns (2026-10-03, local ADR 0019),
+    /// <summary>The instants of the person's human turns (2026-10-03, local ADR 0096),
     /// on the terms <see cref="Runs"/> is stored: absent where the machine had no
     /// activity record or predates the field, <c>[]</c> where it had one and the person
     /// made no turn in it. Instants only, never the turn.</summary>

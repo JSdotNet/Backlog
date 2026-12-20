@@ -966,7 +966,7 @@ public sealed class GoalsHostTests : IDisposable
         Assert.Single(_goals.Attached);
     }
 
-    /// <summary>Creating a task writes no goal into it (ADR 0035 §6): an attach refused after
+    /// <summary>Creating a task writes no goal into it (ADR 0097 §2): an attach refused after
     /// the create leaves the task in the backlog, and the error says so.</summary>
     [Fact]
     public void A_new_task_the_goal_refuses_stays_in_the_backlog_and_the_error_says_so()

@@ -6,7 +6,7 @@ using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Work.Abstractions.Goals;
 
-/// <summary>Everything one stand-up reading is computed from, gathered by its head (local ADR 0035 §8).</summary>
+/// <summary>Everything one stand-up reading is computed from, gathered by its head (local ADR 0097 §7).</summary>
 /// <param name="Today">The reading's today, in the reader's local time.</param>
 /// <param name="Length">The iteration length the stand-up is read by.</param>
 /// <param name="TwoWeekStart">The day two-week windows count from, or null for none set.</param>

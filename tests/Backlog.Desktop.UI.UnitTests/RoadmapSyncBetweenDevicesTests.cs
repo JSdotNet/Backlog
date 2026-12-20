@@ -240,7 +240,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 Verification 7: A edits the working week and syncs; B pulls, its
+    /// ADR 0096 §10: A edits the working week and syncs; B pulls, its
     /// <c>working-hours.json</c> holds A's week, it draws the same bars as A, and the
     /// working week its dashboard reads outlines the new hours.
     /// </summary>
@@ -263,7 +263,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         var onB = b.Roadmap();
 
         // A keeps a pace of its own, so it has a pace document to carry the week: a
-        // device that never set one sends nothing (ADRs 0088 §2 and 0019 §3).
+        // device that never set one sends nothing (ADRs 0088 §2 and 0096 §10).
         Assert.Null(a.Pace.Set(14m));
 
         // A works Monday mornings only, 08:00 to 12:00.
@@ -378,7 +378,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 §5 over sync: a date blocked by a press on the first device's day head
+    /// ADR 0096 §9 over sync: a date blocked by a press on the first device's day head
     /// travels inside its working week, and the second device counts no hours on it.
     /// Scenario "A blocked day reaches the other device" of requirement "Day overrides
     /// travel inside the working week".
@@ -447,7 +447,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 §5 over sync: the overrides ride under the week's own stamp, so the newer
+    /// ADR 0096 §9 over sync: the overrides ride under the week's own stamp, so the newer
     /// change to the week wins with its overrides — here without the first device's
     /// block. Scenario "A newer change to the week wins with its overrides" of
     /// requirement "Day overrides travel inside the working week".
@@ -535,7 +535,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 §4: the Hours switch is kept in the device's own shell file and never
+    /// ADR 0096 §11: the Hours switch is kept in the device's own shell file and never
     /// travels. Scenario "The choice stays on the device" of requirement "The Hours
     /// switch shows or hides the hours line".
     /// </summary>
@@ -575,7 +575,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0019 §5: days off added as a range in the first device's dialog are the same
+    /// ADR 0096 §9: days off added as a range in the first device's dialog are the same
     /// overrides a head press writes, so they travel in its working week and the second
     /// device's dialog lists them. Scenario "A range reaches the other device" of
     /// requirement "The dialog writes the overrides a head press writes".

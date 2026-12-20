@@ -16,10 +16,10 @@ They come from two authors, and are kept apart for that reason alone:
 | `guidelines/` | Decisions **Backlog inherited** from the organization, last imported on 2026-12-20 and authoritative here since. | The organization's, from 0001. |
 
 Both sequences start at 0001, so **always say which set you mean**: inherited ADR
-0002 is Aspire, configuration and infrastructure, local ADR 0002 is the entry text language.
+0001 is the platform and build, local ADR 0001 is the desktop stack.
 
 A local ADR may deliberately override an inherited one. When it does it says so —
-see `0002-backlog-module-owns-the-entry-text-language.md`, which keeps a
+see `0096-entry-text-import-and-the-roadmap.md`, which keeps a
 parser in a project that inherited ADR 0003 reserves for contracts.
 
 ## Local decisions
@@ -28,21 +28,13 @@ parser in a project that inherited ADR 0003 reserves for contracts.
 ```
 
 - **[0001 — Desktop channel uses .NET MAUI Blazor Hybrid, not plain WinUI 3](0001-desktop-stack-maui-blazor-hybrid.md)**
-- **[0002 — The Backlog module owns the entry text language](0002-backlog-module-owns-the-entry-text-language.md)**
-- **[0007 — Import reuses the entry text grammar; a plan is multi-task entry text](0007-import-reuses-the-entry-text-grammar.md)** *(accepted)*
-- **[0013 — An imported plan is one Roadmap Item; a `plan` entry is the same grammar, and the importer places it](0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md)** *(accepted)*
 - **[0017 — Inbox import is a capture source; its manifest is Markdown with front matter, not entry text](0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md)** *(accepted, not yet built)*
-- **[0019 — The roadmap counts the person's working week in hours, and the week travels with the pace](0019-roadmap-counts-the-working-week.md)** *(proposed; amends 0013 and 0088)*
-- **[0020 — Items from GitHub and spec-manager arrive as linked tasks, through one connector contract](0020-external-items-arrive-as-linked-tasks.md)**
-- **[0022 — The desktop shell shows one main view, picked by a view switch, and takeovers replace it](0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md)** *(accepted, built; §2's In progress view superseded by 0035; §1's Calendar as a Tasks layout superseded by 0055; §2's Calendar option moved to its own tab by 0056)*
-- **[0028 — Progress is its own boundary, and Tasks knows no sprints](0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md)** *(proposed, not yet built; sprint parts superseded by 0035)*
-- **[0029 — An archived repository stays in the registry, and every consumer reads the flag](0029-an-archived-repository-stays-in-the-registry.md)** *(built, proposed; amends 0089 §3, 0020, 0088 and 0092 §9)*
+- **[0022 — The desktop shell shows one main view, picked by a view switch, and takeovers replace it](0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md)** *(accepted, built; §2's In progress view superseded by 0097; §1's Calendar as a Tasks layout superseded by 0055; §2's Calendar option moved to its own tab by 0056)*
+- **[0029 — An archived repository stays in the registry, and every consumer reads the flag](0029-an-archived-repository-stays-in-the-registry.md)** *(built, proposed; amends 0089 §3, 0096, 0088 and 0092 §9)*
 - **[0030 — Every stored credential goes through the OS-protected envelope](0030-stored-credentials-go-through-the-os-protected-envelope.md)** *(proposed, built; the MCP token exception of §6 retired by the grants of 0093 §10)*
 - **[0031 — GitHub calls resolve their account per repository, and a token taken from the GitHub CLI is never stored](0031-github-calls-resolve-their-account-per-repository-and-never-store-a-gh-token.md)** *(proposed, built in PR #493; ADR 0088 §6 and §7 syncs the accounts it resolves)*
-- **[0035 — Goals and impediments replace sprints](0035-goals-and-impediments-replace-sprints.md)** *(accepted, built in PR #1389; supersedes the sprint parts of 0022 §2 and 0028; §2, §8 and §9 amended by 0037; §7's GitHub edge amended by 0042; amended in place on 2026-10-29: an impediment holds back tasks, pull requests and plans and reads as ready to resolve, and a blocked task raises none)*
-- **[0037 — A session attaches to a goal as its own item](0037-a-session-attaches-to-a-goal-as-its-own-item.md)** *(proposed, not yet built; amends 0035 §2, §8 and §9)*
 - **[0039 — Notifications are an owned document kind on their own replica container, and the realtime channel only nudges](0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)** *(accepted, built and deployed; extends 0087; MCP `ask`, `get_answer` and `close` amended by 0094 §8; §2 amended in place on 2026-11-04, not yet built: a viewer acknowledges an alert through a reply the owner takes)*
-- **[0042 — Repository Management owns pull-request state, and every reader goes through its one contract](0042-repository-management-owns-pull-request-state.md)** *(accepted, built in PR #1617; amends 0035 §7's GitHub edge)*
+- **[0042 — Repository Management owns pull-request state, and every reader goes through its one contract](0042-repository-management-owns-pull-request-state.md)** *(accepted, built in PR #1617; amends 0097 §6's GitHub edge)*
 - **[0043 — A surface can open in its own window, and modules register the surfaces the shell shows](0043-a-surface-can-open-in-its-own-window.md)** *(accepted, built; keeps 0022's one view per window and replaces its surface enums, adds routes and a tool to 0093's listener; §7 amended by 0093 §11)*
 - **[0050 — Events is its own bounded context](0050-events-is-its-own-bounded-context.md)** *(proposed, specification only; §7's events layer moves to the Calendar by 0055)*
 - **[0054 — Clarify outcomes follow GTD, and each item has one home](0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md)** *(proposed, built; amended the Brain record, now 0092 §2 and §3; adds a tool to the Inbox's MCP group)*
@@ -52,8 +44,6 @@ parser in a project that inherited ADR 0003 reserves for contracts.
 - **[0061 — The Events map uses online tiles and geocodes an address on save](0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)** *(accepted, not yet built; Azure Maps on the EU endpoint)*
 - **[0062 — Repository automation stays PowerShell and Node, not C# file-based apps](0062-repository-automation-stays-powershell-and-node.md)** *(proposed; keeps a difference from inherited ADR 0001)*
 - **[0068 — Tests keep hand-written doubles, in-memory replicas and C# Playwright](0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md)** *(proposed; keeps differences from inherited ADR 0010)*
-- **[0072 — The Tasks pane groups by plan, and a plan is queued only as a whole](0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md)** *(accepted, built in PR #2018; changes the session queue's popover (0094 §4) into a docked column, extends 0088's My Day rule to plans)*
-- **[0075 — Goals merge into Work, and the Roadmap draws them](0075-goals-merge-into-work-and-the-roadmap-draws-them.md)** *(accepted, built by plan `goals-into-work` through pull request #2219; Goal and Impediment become Work aggregates, the Roadmap gains a Goals band; reversed the merged 0073 §4, which kept Goals out of Work)*
 - **[0079 — Domain rules are named, return Result and are proved by knockout tests](0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)** *(accepted, built in PR #2300; a `JSdotNet.Domain` package family, `Result` coded by rule id, knockout proofs in `dotnet test`; §1 amended in place on 2026-12-15: the validation packages are `JSdotNet.Validation` and `JSdotNet.Validation.Blazor`; §1 and §2 amended in place on 2026-12-17: `Result` lives in its own package, `JSdotNet.Results`, whose analyzers `JSRES001` and `JSRES002` hold how a result is read, and the markers `IAggregateRoot`, `IEntity` and `IDomainEvent` live in `JSdotNet.Domain` alone; §1 amended in place on 2026-12-19, built in PR #2711: Backlog takes the five packages from nuget.org, published from `JSdotNet/app-defaults`, and holds no copy)*
 - **[0082 — Observability is wired once, and every log line is a `[LoggerMessage]`](0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md)** *(accepted, built; OpenTelemetry through `Backlog.Aspire.ServiceDefaults`, constant templates enforced by CA1848, CA2254 and `LoggerMessageRuleTests`; applies inherited 0004)*
 - **[0084 — The nightly e2e tests and journeys run on a Linux runner with Docker](0084-the-nightly-e2e-tests-and-journeys-run-on-a-linux-runner-with-docker.md)** *(accepted, built; applies inherited 0010)*
@@ -68,6 +58,8 @@ parser in a project that inherited ADR 0003 reserves for contracts.
 - **[0093 — Backlog's MCP server: hosting, telemetry, grants and scopes](0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md)** *(accepted, built except the server's own skill, which is proposed; merges 0012, 0024, 0058, 0059 and 0069)*
 - **[0094 — Agent sessions: requests, dispatch, questions, loops and limits](0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md)** *(accepted, built except the stand-in reviewer on another provider and the work in the Factory's lanes, not yet proved live; merges 0038, 0041, 0051, 0080 and 0081)*
 - **[0095 — Model calls and audio](0095-model-calls-and-audio.md)** *(accepted, built; no hosted model is called, dictation uses the phone's recogniser, meeting audio is AAC in ADTS, transcription is a disabled seam; merges 0023, 0033, 0045, 0048, 0049, 0070 and 0083)*
+- **[0096 — Entry text, import and the roadmap](0096-entry-text-import-and-the-roadmap.md)** *(accepted, built; Work owns the entry text, a plan imports as entry text and lays out as one Roadmap Item placed at the person's pace and working week, external items arrive as linked tasks; merges 0002, 0007, 0013, 0019 and 0020)*
+- **[0097 — Goals and impediments replace sprints](0097-goals-and-impediments-replace-sprints.md)** *(accepted, built except session attachments; Goal and Impediment are Work aggregates, the Roadmap draws a Goals band, a plan is queued as a whole; merges 0028, 0035, 0037, 0072 and 0075)*
 
 ## Inherited decisions
 

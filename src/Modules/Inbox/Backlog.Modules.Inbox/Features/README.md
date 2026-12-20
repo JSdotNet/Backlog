@@ -22,7 +22,7 @@ states:
 - It does not call another slice. Shared behaviour moves down into
   `DomainModels/` or into `Services/`.
 - It never composes entry text. What an inbox item looks like as a backlog entry
-  is Tasks' grammar (local ADR 0002), and the adapter behind `IInboxBacklogTarget`
+  is Tasks' grammar (local ADR 0096), and the adapter behind `IInboxBacklogTarget`
   is the one thing allowed to know it.
 - Its tests live in `tests/Backlog.Modules.Inbox.UnitTests`, mirroring this folder.
 

@@ -15,13 +15,13 @@ public static class TaskFeedKinds
     /// as the Inbox's own note kind, because a note's kind and its document's kind are one fact.</summary>
     public const string Note = "note";
 
-    /// <summary>A goal, one document per goal (local ADR 0035 §9).</summary>
+    /// <summary>A goal, one document per goal (local ADR 0097 §8).</summary>
     public const string Goal = "goal";
 
-    /// <summary>An impediment, one document per impediment (local ADR 0035 §9).</summary>
+    /// <summary>An impediment, one document per impediment (local ADR 0097 §8).</summary>
     public const string Impediment = "impediment";
 
-    /// <summary>An impediment edit the phone asks for: a command, retired once applied (local ADR 0035 §8).</summary>
+    /// <summary>An impediment edit the phone asks for: a command, retired once applied (local ADR 0097 §7).</summary>
     public const string ImpedimentEdit = "impediment-edit";
 
     /// <summary>The iteration settings, one document under <see cref="IterationSettingsId"/> (local ADR 0088 §10).</summary>
@@ -30,7 +30,7 @@ public static class TaskFeedKinds
     /// <summary>The My Day preferences, one document under <see cref="MyDayPreferencesId"/> (local ADR 0088 §9).</summary>
     public const string MyDayPreferences = "my-day-preferences";
 
-    /// <summary>The stand-up context a desktop writes for the phone, under <see cref="StandUpContextId"/> (local ADR 0035 §8).</summary>
+    /// <summary>The stand-up context a desktop writes for the phone, under <see cref="StandUpContextId"/> (local ADR 0097 §7).</summary>
     public const string StandUpContext = "stand-up-context";
 
     /// <summary>The Work plan, under <see cref="PlanId"/>, since Tasks and Roadmap Planning merged (local ADR 0085 §4).</summary>
@@ -45,7 +45,7 @@ public static class TaskFeedKinds
     /// <summary>An attachment request the phone writes for Events: a command, retired once applied.</summary>
     public const string EventAttachmentRequest = "event-attachment-request";
 
-    /// <summary>A retired sprint series (local ADR 0035): read and dropped, never written.</summary>
+    /// <summary>A retired sprint series (local ADR 0097): read and dropped, never written.</summary>
     public const string SprintSeries = "sprint-series";
 
     /// <summary>The iteration settings document's id.</summary>

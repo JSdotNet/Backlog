@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 /// <summary>
 /// What happens when a <c>plan</c> entry reaches the path that saves a task.
 /// <para>
-/// ADR 0013 ruling 2 gives Import the only door a roadmap item may come through,
+/// ADR 0096 §4 gives Import the only door a roadmap item may come through,
 /// and this handler is the one every other way in goes past — the entry editor, a
 /// paste, quick-add, a sub-item. Refusing here is what makes "a <c>plan</c> entry
 /// never becomes a Task" true of all of them at once, which is why these tests

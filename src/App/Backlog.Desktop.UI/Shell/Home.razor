@@ -161,7 +161,7 @@
                              AriaLabel="View"
                              TestId="view-switch">
                     @* Goals leads: Work's goals, which the plans and tasks the other
-                       options read are there to reach (local ADR 0035 §10). *@
+                       options read are there to reach (local ADR 0097 §9). *@
                     @HeaderItem(GoalsViewId, @<ToggleButton BaseClass="header-group__option"
                                   PressedCssClass="header-group__option--selected"
                                   Pressed="ViewOptionPressed(GoalsViewId)"
@@ -1013,7 +1013,7 @@
         [ShellSurface.CloseParameter] = default(EventCallback),
     };
 
-    /// <summary>Whether the Goals view is on screen. Always offered (local ADR 0035 §10).</summary>
+    /// <summary>Whether the Goals view is on screen. Always offered (local ADR 0097 §9).</summary>
     private bool GoalsViewVisible => WorkspaceVisible && EffectiveView == GoalsViewId;
 
     /// <summary>Whether the task list is in front of the reader — the Tasks view, or

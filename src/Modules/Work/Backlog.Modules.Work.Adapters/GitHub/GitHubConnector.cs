@@ -12,11 +12,11 @@ namespace Backlog.Modules.Work.Adapters.GitHub;
 
 /// <summary>
 /// GitHub issues as linked tasks: the <see cref="ITaskConnector"/> for an <c>owner/name</c>
-/// repository from <see cref="GitHubSettings"/> (local ADR 0020 §3). The fetch routes to
+/// repository from <see cref="GitHubSettings"/> (local ADR 0096 §13). The fetch routes to
 /// the bound account, so this class never sees a credential. An issue's node id is the
 /// external id, <c>#number</c> the display key, a <c>points:&lt;n&gt;</c> label the effort
 /// and a <c>blocked</c> label marks it blocked. Pull requests are never items, and an
-/// issue a task was pushed to is left out (local ADR 0020 §2).
+/// issue a task was pushed to is left out (local ADR 0096 §12).
 /// </summary>
 public sealed class GitHubConnector : ITaskConnector
 {
@@ -106,7 +106,7 @@ public sealed class GitHubConnector : ITaskConnector
     /// The repository's open issues, and those closed since the last sync.
     /// <para>
     /// A refusal throws <see cref="TaskConnectorFetchException"/> in the person's words
-    /// (local ADR 0020 §3); a failure with no status is the network and is rethrown as is.
+    /// (local ADR 0096 §13); a failure with no status is the network and is rethrown as is.
     /// </para>
     /// </summary>
     public async Task<IReadOnlyList<SourceItem>> FetchAsync(string target, DateTimeOffset? since, CancellationToken cancellationToken)

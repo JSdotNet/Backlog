@@ -208,7 +208,7 @@ sub-item itself, and the checkbox glyph is reserved for literal task-list syntax
 ## Structured Metadata Sigils
 
 ```meta
-related: [".devbook/domain/work/domain.task.md#task-status", ".devbook/domain/work/domain.md#area", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/design/typography-and-layout.md#font-families", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md"]
+related: [".devbook/domain/work/domain.task.md#task-status", ".devbook/domain/work/domain.md#area", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/design/typography-and-layout.md#font-families", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md"]
 ```
 
 > Tasks carry structured metadata (type, priority, status, area,
@@ -252,7 +252,7 @@ The plan tag files the entry under a roadmap item and is stored with its sigil (
     on a line a person reads, as `@` tells a person from a general tag in the body.
   - That is the test for admitting a sigil: the kind already has one and only the
     sub-kind is new. It is why `+` is a row here and a `plan:` token is not
-    (`.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`).
+    (`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`).
 - **`+` keeps its sigil in the stored value:** the two kinds stay
   distinguishable after parsing, and the canonical rewrite can put each back the
   way it came. The roadmap holds the bare slug and lifts the `+` at its own
@@ -267,7 +267,7 @@ The plan tag files the entry under a roadmap item and is stored with its sigil (
 ## Scheduling and Dependency Tokens
 
 ```meta
-related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md"]
+related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md"]
 ```
 
 > When an entry is scheduled or waits on other entries, those facts ride on the
@@ -428,7 +428,7 @@ although neither is saved yet and so neither has a real `task_id`:
   state never rewritten as `0`.
 - **A `plan` entry reads a narrower line:** the type word is defined in
   `#structured-metadata-sigils`, and the mapping is
-  `.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`.
+  `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`.
   - The six tokens all speak about a roadmap item:
     - `+tag`: the tag becomes the item's;
     - `id:`;

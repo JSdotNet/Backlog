@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 /// settings (those are <see cref="IConnectedTargets"/> entries) and no credentials;
 /// a connector a person signs in to also implements <see cref="ITaskConnectorSignIn"/>.
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.md#task-connector (local ADR 0020 §3)</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.md#task-connector (local ADR 0096 §13)</remarks>
 public interface ITaskConnector
 {
     /// <summary>What the source badge, the Source filter and the settings page are
@@ -190,7 +190,7 @@ public static class NormalisedSourceStates
     /// <summary>
     /// The task status an item in <paramref name="state"/> becomes when its target's
     /// <see cref="ConnectedTarget.StatusMap"/> names no status for it: the fixed map,
-    /// the same for every connector (ADR 0020, §4). Open is Ready, Active is In
+    /// the same for every connector (ADR 0096 §14). Open is Ready, Active is In
     /// progress, Done is Done, Dropped is Archived. What the sync falls back on, and
     /// what the settings page calls a row's default.
     /// </summary>
@@ -218,7 +218,7 @@ public static class NormalisedSourceStates
 
 /// <summary>One item from a source, normalised. What the sync does with each value is the
 /// linked-task requirements', not the connector's.</summary>
-/// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0020 §4)</remarks>
+/// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0096 §14)</remarks>
 /// <param name="ExternalId">The source's stable id for the item.</param>
 /// <param name="DisplayKey">How a person names it, such as <c>#412</c>.</param>
 /// <param name="Title">The item's title.</param>

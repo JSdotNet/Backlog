@@ -17,7 +17,7 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// One instance per call: <c>ITaskItems</c> is scoped, so nothing here may be held on a singleton.
 /// </summary>
 /// <remarks>Rules: .devbook/domain/work/context.md#over-mcp</remarks>
-/// <param name="entries">The Tasks port, through which every write goes as entry text (local ADR 0002).</param>
+/// <param name="entries">The Tasks port, through which every write goes as entry text (local ADR 0096).</param>
 /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
 /// <param name="devbookReferences">Resolves an entry's Devbook references in the repository a call names.</param>
 /// <param name="clock">Dates a comment; null for <see cref="TimeProvider.System"/>, because the container the tools are built from registers no <see cref="TimeProvider"/>.</param>
@@ -450,7 +450,7 @@ public sealed class TrackerTools(
     /// module's own validation error. <paramref name="repository"/> is a default, not an override: it
     /// reaches only an entry whose own text names no <c>repo:</c>.
     /// </summary>
-    /// <remarks>The text is the only shape of an entry, so no field parameters (local ADR 0002).</remarks>
+    /// <remarks>The text is the only shape of an entry, so no field parameters (local ADR 0096).</remarks>
     [McpServerTool(Name = CreateItem, Title = "Create a backlog entry", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Files a new backlog entry from a block of entry markdown - a `# Title` line, an optional metadata line of "

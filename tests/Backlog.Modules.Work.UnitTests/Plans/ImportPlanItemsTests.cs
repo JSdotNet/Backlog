@@ -14,8 +14,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
-/// Laying an imported document's plan-level entries out on the roadmap (ADR 0013,
-/// rulings 2, 4 and 5), through the handler and a store that — like the real one —
+/// Laying an imported document's plan-level entries out on the roadmap (ADR 0096
+/// §4, §6 and §7), through the handler and a store that — like the real one —
 /// hands out a fresh plan on every load, so an import that was refused can be seen to
 /// have left nothing behind.
 /// </summary>
@@ -123,7 +123,7 @@ public class ImportPlanItemsTests
         Assert.Equal([".devbook/domain/tasks/domain.md#task", "#brain:projects/sync.md"], Stored("plan-a").KnowledgeRefs.Refs);
     }
 
-    /// <summary>ADR 0013 ruling 5 does not list the chapters among what a re-import
+    /// <summary>ADR 0096 §7 does not list the chapters among what a re-import
     /// replaces: the refs a person set on an existing item are theirs, and a document
     /// naming others leaves them as they are.</summary>
     [Fact]
@@ -333,7 +333,7 @@ public class ImportPlanItemsTests
         Assert.Equal(["Nameless plan", "Blank plan"], result.SkippedWithoutTag);
     }
 
-    /// <summary>ADR 0019 Verification 2, for the importer: imported on a Saturday, an
+    /// <summary>ADR 0096 §10, for the importer: imported on a Saturday, an
     /// item waiting on nothing opens on the Monday.</summary>
     [Fact]
     public async Task ImportedOnASaturday_AnItemOpensOnTheMonday()
@@ -462,7 +462,7 @@ public class ImportPlanItemsTests
         Assert.Equal([design.Id], build.Dependencies.All);
 
         // Design takes one working week, Monday to Friday; the day after is a Saturday,
-        // so build opens on the Monday (local ADR 0019, Verification 2).
+        // so build opens on the Monday (local ADR 0096, Verification 2).
         Assert.Equal(new DateOnly(2026, 3, 6), design.Window.End);
         Assert.Equal(new DateOnly(2026, 3, 9), build.Window.Start);
     }

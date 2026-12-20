@@ -27,7 +27,7 @@ public static class WorkModuleRegistration
         services.AddScoped<IRoadmapTagSource, RoadmapPlanTagSource>();
 
         // The same join the other way: Import hands a document's `plan` entries to
-        // the plan's own command through the scoped IRoadmapPlanning (ADR 0013).
+        // the plan's own command through the scoped IRoadmapPlanning (ADR 0096).
         services.AddScoped<IRoadmapPlanIntake, RoadmapPlanIntake>();
 
         // The plan filter chip's queue icon (local ADR 0094 §2): where a plan is filed,

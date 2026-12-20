@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
 
 /// <summary>
 /// The sync that turns a connected target's items into linked tasks (local ADR
-/// 0020, §2 to §6 and §9). What is worth holding here: which fields the source
+/// 0096 §12 to §16 and §18). What is worth holding here: which fields the source
 /// owns and which it gave away at creation, that the status only ever moves along
 /// the lifecycle's edges, that a person's delete and a person's Done both stand,
 /// that a vanished item archives rather than deletes, and that a sync with nothing
@@ -181,8 +181,8 @@ public sealed class SyncLinkedTasksTests
         Assert.Equal("My own name for it", task.Title);
     }
 
-    /// <summary>A title the person changed has stopped following the source (ADR 0020
-    /// §9): the next sync keeps it even though the source's title changed, and goes
+    /// <summary>A title the person changed has stopped following the source (ADR 0096
+    /// §18): the next sync keeps it even though the source's title changed, and goes
     /// on recording what the source calls the item.</summary>
     [Fact]
     public async Task A_title_renamed_locally_survives_a_changed_source_title()
@@ -1079,7 +1079,7 @@ public sealed class SyncLinkedTasksTests
 
     /// <summary>The plan tag also files the task under that plan, which is what the
     /// roadmap's shelf groups by — so the plan shows there with nothing done in
-    /// Roadmap, and no Roadmap Item is made (ADR 0020, §6).</summary>
+    /// Roadmap, and no Roadmap Item is made (ADR 0096 §16).</summary>
     [Fact]
     public async Task A_plan_label_files_the_task_under_its_plan_and_a_task_without_one_under_none()
     {
@@ -1119,7 +1119,7 @@ public sealed class SyncLinkedTasksTests
     }
 
     /// <summary>The sync reaches no Roadmap port: the roadmap changes only through a
-    /// person's gesture (ADR 0013, ruling 3), so the handler is given nothing that
+    /// person's gesture (ADR 0096 §5), so the handler is given nothing that
     /// could create a Roadmap Item.</summary>
     [Fact]
     public void The_sync_is_given_nothing_that_can_create_a_roadmap_item()

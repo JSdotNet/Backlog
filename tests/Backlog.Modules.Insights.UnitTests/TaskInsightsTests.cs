@@ -322,7 +322,7 @@ public class TaskInsightsTests
     /// <summary>
     /// Today is Thursday 24 September. The projection lays the effort left out from
     /// today at the item's own pace, through the default working week's hours (local ADR
-    /// 0019) — seven points a week is 42.5 hours, skipping the weekend — and judges the
+    /// 0096) — seven points a week is 42.5 hours, skipping the weekend — and judges the
     /// last day it lands on against the planned end.
     /// </summary>
     [Theory]

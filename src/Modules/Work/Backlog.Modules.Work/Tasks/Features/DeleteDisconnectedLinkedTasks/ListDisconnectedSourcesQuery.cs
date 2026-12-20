@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Tasks.Features.DeleteDisconnectedLinkedTasks;
 
 /// <summary>
 /// The sources that left linked tasks behind: every connector-and-target pair with
-/// a task on the list and no connected target, enabled or not (ADR 0020, §5).
+/// a task on the list and no connected target, enabled or not (ADR 0096 §15).
 /// <para>
 /// A target is matched the way <see cref="ConnectedTarget.Is"/> matches one —
 /// the connector id exactly, the target without regard to case — so two tasks that

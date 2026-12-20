@@ -19,7 +19,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
 `devbook_read_chapter`, which need a Backlog app newer than v0.1.172.
 
 - **`import-plan`** — turns an agreed specification into a Backlog import plan
-  (ADR 0007: `.devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md`). Every entry is
+  (ADR 0096 §2: `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`). Every entry is
   a `prompt` an AI session runs, or a `task` or `test` only the user does — never both in one
   entry. Prompts are the default: while it writes the plan it interviews you — the open
   decisions, the values and access the work needs, what a pass looks like — and writes the
@@ -37,8 +37,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   read a Brain project note given as its source (`#brain:projects/<note>.md`, local ADR 0092 §13)
   through the knowledge read tool under `#brain` — the plan then names the note on its `plan`
   entry and its steps as a `devbook:#brain:` token, and Import never writes into the note.
-  A plan imports at two levels (ADR 0013:
-  `.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`): it opens with
+  A plan imports at two levels (ADR 0096 §3:
+  `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`): it opens with
   one `plan` entry, which Import turns into the Roadmap Item, and the step entries under it
   share its `+tag`, so the item gathers them:
 
@@ -221,8 +221,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   under `node --test plugins/backlog-tools/tests/devbook-sweep-select.test.mjs`. Not a flow:
   it is the target of the routine below, and run by hand the same way.
 - **`track-goals`** — keeps a person's goals current, so the stand-up and the weekly update
-  read correct facts and each goal says what to do next (local ADR 0035:
-  `.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md`). Run once ("update my
+  read correct facts and each goal says what to do next (local ADR 0097:
+  `.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md`). Run once ("update my
   goals") or as `/loop /backlog-tools:track-goals`. Each tick reads the last and next
   iteration, each goal's standing and the open impediments through `read_iterations`, and what
   each goal holds through `list_goals`. It finds the work no goal holds yet: tasks in progress
@@ -238,7 +238,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   or a held pull request whose checks have failed for a day, and resolving one that reads ready to
   resolve; both thresholds are arguments with these defaults. A proposal is applied only on the person's yes: in chat when they
   started the run, else through `ask` and the answer `get_answer` reads or `dispatch-sessions`
-  delivers (local ADR 0094 §9). Raising and resolving stay the person's move, as ADR 0035 sets. It
+  delivers (local ADR 0094 §9). Raising and resolving stay the person's move, as ADR 0097 sets. It
   reports per goal its standing, what finished in the last iteration, the next step and its open
   impediments, then what needs the person; `weekly` reads a week and words it for a stakeholder.
   It never transitions, tags or edits an entry, never deletes a goal, creates or edits one or links a

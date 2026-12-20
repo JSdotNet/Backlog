@@ -247,7 +247,7 @@ public class SessionSyncEndpointTests : IDisposable
     }
 
     /// <summary>Human turns are capped like the interval lists, inclusively at the
-    /// shared cap and refused one past it (ADR 0019 §6). Instants alone, so the cap
+    /// shared cap and refused one past it (ADR 0096 §11). Instants alone, so the cap
     /// is the one bound they need.</summary>
     [Theory]
     [InlineData(0, HttpStatusCode.OK)]

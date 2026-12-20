@@ -2,7 +2,7 @@
 
 ```meta
 type: features
-related: [.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 > The goal and impediment features of Work, described in business/ubiquitous
@@ -52,7 +52,7 @@ A goal's row offers the same fields to edit, and **Delete goal…**, which asks 
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.goal.md#goal-attachment, .devbook/domain/work/domain.goal.md#goal-progress, .devbook/domain/work/domain.goal.md#goal-assignment, .devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
+related: [.devbook/domain/work/domain.goal.md#goal-attachment, .devbook/domain/work/domain.goal.md#goal-progress, .devbook/domain/work/domain.goal.md#goal-assignment, .devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 Say which work reaches a goal. Four kinds of [item](domain.goal.md#goal-attachment) attach:
@@ -68,7 +68,7 @@ An open goal's search finds each by its name, number or id, leaving out [finishe
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/domain.goal.md#goal-attachment, .devbook/domain/work/features.goals.md#setting-a-goal, .devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
+related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/domain.goal.md#goal-attachment, .devbook/domain/work/features.goals.md#setting-a-goal, .devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests]
 ```
 
@@ -173,7 +173,7 @@ Notice when a blocker is out of the way without checking each item by hand. Once
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.impediment.md#holds-back, .devbook/domain/work/domain.md#ready-to-resolve, .devbook/domain/work/requirements.goals.md#tracking-an-impediment, .devbook/domain/work/features.goals.md#reading-the-stand-up-as-an-agent, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/domain.impediment.md#holds-back, .devbook/domain/work/domain.md#ready-to-resolve, .devbook/domain/work/requirements.goals.md#tracking-an-impediment, .devbook/domain/work/features.goals.md#reading-the-stand-up-as-an-agent, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 Let an agent track a blocker it runs into. An agent raises an impediment, links and unlinks what it holds back, moves its state, and reads the open ones as [reading the stand-up](#reading-the-stand-up-as-an-agent) does, each held-back item marked [settled](domain.md#settled) or not. Resolving stays the person's move: an agent resolves one only on the person's yes.
@@ -182,7 +182,7 @@ Let an agent track a blocker it runs into. An agent raises an impediment, links 
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.impediment.md#blocked-task-policy, .devbook/domain/work/features.task.md#marking-a-task-blocked, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/domain.impediment.md#blocked-task-policy, .devbook/domain/work/features.task.md#marking-a-task-blocked, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 Retired. Marking a task blocked used to raise a New impediment nobody resolved, so the stand-up listed blockers whose tasks were long done. A task's [blocked mark](features.task.md#marking-a-task-blocked) now raises nothing; a person [raises an impediment](#raising-an-impediment). Those it raised stay, and each reads ready to resolve once its task is settled.
@@ -191,7 +191,7 @@ Retired. Marking a task blocked used to raise a New impediment nobody resolved, 
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.goals.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/design/color-scheme.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/requirements.goals.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/design/color-scheme.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests]
 ```
 
@@ -251,7 +251,7 @@ The phone [changes only an impediment's state, check-again date and note](requir
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.task.md#multi-device-sync]
-related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#5-stored-values]
+related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md#12-stored-values-were-renamed-for-work]
 ```
 
 Keep every goal and impediment the same on every paired device. Each [travels as one document](requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each), beside the tasks the devices already sync ([Multi-device sync](features.task.md#multi-device-sync)), an impediment with every item it holds back.

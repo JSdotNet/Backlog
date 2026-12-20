@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <remarks>
 /// Reads the store on every access, never a snapshot, so a repository added in
 /// Settings while a plan is pasted resolves. Import triggers registration and this
-/// performs it (local ADR 0007).
+/// performs it (local ADR 0096).
 /// </remarks>
 internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) : IRepositoryDirectory
 {

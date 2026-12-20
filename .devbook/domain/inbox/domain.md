@@ -398,7 +398,7 @@ and then removes the group
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#import, .devbook/domain/brain/domain.md#knowledge-note, .devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#import, .devbook/domain/brain/domain.md#knowledge-note, .devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment]
 aliases: [RouteToBacklogCommand, RouteBatchToBacklogCommand, ArchiveItemCommand]
 ```
@@ -582,7 +582,7 @@ shape is stable although the destination-specific fields differ.
   event, answered by an adapter over Work's published task items. The port and
   payload are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 - The adapter is the only place an inbox item becomes entry text
-  (`.devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md`).
+  (`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`).
   The module hands over facts and never composes markdown.
 - The same port carries a drafted plan to Tasks' import, with the item's
   repositories as the only ones the plan may name.
@@ -681,7 +681,7 @@ Brain's file, once sent (local ADR 0092 §15).
 ```meta
 type: term
 aliases: [PlanTag, InboxPlanTag, import_plan_id]
-related: [.devbook/domain/inbox/domain.md#triage, .devbook/domain/inbox/domain.md#batch, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
+related: [.devbook/domain/inbox/domain.md#triage, .devbook/domain/inbox/domain.md#batch, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 The `+tag` every entry of a plan shares, which Tasks reads as the plan's

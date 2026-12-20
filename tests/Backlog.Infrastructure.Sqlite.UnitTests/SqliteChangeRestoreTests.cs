@@ -200,7 +200,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     [Fact]
     public async Task A_goal_revision_journalled_while_the_table_was_goals_goals_restores_into_work_goal()
     {
-        // Local ADR 0075 §5: before Goals merged into Work the goals lived in goals_goals,
+        // Local ADR 0097 §12: before Goals merged into Work the goals lived in goals_goals,
         // journalled by triggers stamped under journal:goals_goals. A revision those wrote
         // is still a step of its change set, and restoring it writes the goal into work_goal.
         var goals = new SqliteGoalRepository(_temp.Path);
@@ -246,7 +246,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     [Fact]
     public async Task An_impediment_revision_journalled_while_the_table_was_goals_impediments_restores_into_work_impediment()
     {
-        // Local ADR 0075 §5: before Goals merged into Work the impediments lived in
+        // Local ADR 0097 §12: before Goals merged into Work the impediments lived in
         // goals_impediments, journalled by triggers stamped under journal:goals_impediments.
         // A revision those wrote is still a step of its change set, and restoring it writes
         // the impediment into work_impediment.

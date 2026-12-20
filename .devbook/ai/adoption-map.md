@@ -252,7 +252,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 | Compaction, autocompact, clearing | Harness-level. The standing brief and the devbook folders make a fresh session cheap to start. |
 | Primary source | The code, `Directory.Packages.props`, the workflows, `.devbook/arc42` — what a `.devbook/tech` chapter is written *from* |
 | Secondary source | This folder. `.devbook/tech` records outcomes and `.devbook/arc42` the reasoning; `.devbook/arc42` wins a disagreement. |
-| Spec, ticket | Backlog entries (local ADR 0007) and the GitHub issues they sync with |
+| Spec, ticket | Backlog entries (local ADR 0096) and the GitHub issues they sync with |
 
 ### Memory and steering
 

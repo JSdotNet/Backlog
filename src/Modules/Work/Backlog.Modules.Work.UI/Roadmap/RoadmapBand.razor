@@ -26,8 +26,8 @@
     affordance on the view itself and no visibility state of its own to hold.
 
     Beside the chart, or under it on a narrow window, sits the unplanned work: the
-    imported plans that have no item yet, whose tasks arrived first (ADR 0013,
-    ruling 3), one card each with its share per repository. Picking one runs the
+    imported plans that have no item yet, whose tasks arrived first (ADR 0096
+    §5), one card each with its share per repository. Picking one runs the
     same import a roadmap document runs, so the item lands placed and sized
     exactly as an imported one does. With nothing to offer the column is not drawn
     and the chart takes the width.
@@ -214,7 +214,7 @@
     private RoadmapTimelineModel _view = RoadmapTimelineModel.Empty;
 
     /// <summary>The working week the paces were last read in — what the axis heads show
-    /// and shade (local ADR 0019).</summary>
+    /// and shade (local ADR 0096).</summary>
     private Backlog.SharedKernel.WorkingHours _week = Backlog.SharedKernel.WorkingHours.Default;
 
     /// <summary>The week as the timeline takes it: the hours worked on a date, its day
@@ -227,13 +227,13 @@
 
     /// <summary>
     /// The hours the person actually worked on each begun date the axis rules in days or
-    /// weeks, for those heads to show in place of their planned hours (local ADR 0019,
-    /// §6); null until they are read, for good when they cannot be, and while the Hours
+    /// weeks, for those heads to show in place of their planned hours (local ADR 0096
+    /// §11); null until they are read, for good when they cannot be, and while the Hours
     /// switch is off — a begun head then shows no figure.
     /// </summary>
     private IReadOnlyDictionary<DateOnly, double>? _actual;
 
-    /// <summary>The Hours switch on the toolbar (local ADR 0019, §4): whether the heads
+    /// <summary>The Hours switch on the toolbar (local ADR 0096 §11): whether the heads
     /// carry their hours line. Read from this device's preferences when the band opens.</summary>
     private bool _hoursShown = true;
 
@@ -334,7 +334,7 @@
         {
             <RoadmapTypedPace Repositories="@([.. Configured().Select(repository => repository.Alias)])" />
 
-            @* The working week as the axis reads it (local ADR 0019, §4): the dates set off
+            @* The working week as the axis reads it (local ADR 0096 §11): the dates set off
                the pattern, in a dialog, and whether the heads say their hours at all. *@
             <AppButton Variant="ButtonVariant.Ghost"
                        Size="ButtonSize.Small"
@@ -466,7 +466,7 @@
         _planSessions.Changed += OnPlanSessionsChanged;
         _ = _planSessions.RefreshAsync();
 
-        // The Goals band (local ADR 0075 §4), read in process from Work's own goals,
+        // The Goals band (local ADR 0097 §11), read in process from Work's own goals,
         // stand-up and impediments. Each resolved optionally: a host that composes none
         // draws no band and marks no bar.
         _standUp = Services.GetService(typeof(IStandUp)) as IStandUp;
@@ -491,7 +491,7 @@
 
     /// <summary>
     /// Stores the window each item sized by its effort now makes from its unfinished work,
-    /// counted from the day this band draws as today (ADR 0013, ruling 5 as amended on
+    /// counted from the day this band draws as today (ADR 0096 §7 as amended on
     /// 2026-09-27). Run when the roadmap opens and when a task changes — never on a pace
     /// change or a plan pulled from another PC, which only redraw (local ADR 0088 §4).
     /// <para>
@@ -545,7 +545,7 @@
     /// The actual hours over the dates, in hours, or null when the host cannot state
     /// them or the read failed: the begun heads then show no figure — never their planned
     /// hours, which would read as hours worked — and the roadmap still opens (local ADR
-    /// 0019, §6). A failure is logged, not shown — the plan on screen is right without
+    /// 0096 §11). A failure is logged, not shown — the plan on screen is right without
     /// them.
     /// </summary>
     private async Task<IReadOnlyDictionary<DateOnly, double>?> ReadActualHoursAsync(DateOnly from, DateOnly through)
@@ -564,7 +564,7 @@
 
     /// <summary>
     /// A day head was pressed: block the date when it is worked, unblock it when it is
-    /// not (local ADR 0019, §§4 and 5). The pace raises its change when the toggle took,
+    /// not (local ADR 0096 §9 and §11). The pace raises its change when the toggle took,
     /// and the band re-reads on that as it does for a typed pace — so every bar sized by
     /// its effort is placed again at once. What comes back is a refusal, or a warning
     /// that it took but could not be kept, and is shown where the band's other
@@ -575,7 +575,7 @@
     /// <summary>
     /// A begun head's hours were pressed: open the report of the week the head's date
     /// falls in, so the person can check the figure against the stretches behind it
-    /// (local ADR 0019, §6).
+    /// (local ADR 0096 §11).
     /// </summary>
     private void OpenHours(DateOnly date)
     {
@@ -629,7 +629,7 @@
             _rollups,
             _goalsReading);
 
-    // --- The Goals band (local ADR 0075 §4) ---------------------------------
+    // --- The Goals band (local ADR 0097 §11) ---------------------------------
 
     private IStandUp? _standUp;
     private IGoals? _goals;
@@ -775,8 +775,8 @@
         CarryOverPlanColours();
 
         // Every item's gathered work in one read, not one per bar: the steps drawn
-        // inside each bar, and its progress fill, come from here (ADR 0013, ruling
-        // 6). Read on every load and never kept — progress belongs to Tasks.
+        // inside each bar, and its progress fill, come from here (ADR 0096
+        // §8). Read on every load and never kept — progress belongs to Tasks.
         var rollups = await Rollups.GatherPlanAsync(_plan);
 
         var configured = Configured();
@@ -789,7 +789,7 @@
         var paces = await Paces.ReadPacesInUseAsync();
 
         // The week the paces are counted in, which every window is counted through and
-        // the axis heads show (local ADR 0019).
+        // the axis heads show (local ADR 0096).
         _week = paces.Week;
 
         var forecast = new RoadmapForecast(
@@ -994,7 +994,7 @@
     /// </summary>
     private void PlaceHere(RoadmapSlot slot)
     {
-        // The Goals band is read-only (local ADR 0075 §4): nothing is placed on a goal's row.
+        // The Goals band is read-only (local ADR 0097 §11): nothing is placed on a goal's row.
         if (RoadmapGoalsBand.IsGoalRow(slot.RowId)) return;
 
         if (slot.Kind == RoadmapRowKind.Milestones)
@@ -1507,7 +1507,7 @@
 
     /// <summary>
     /// A typed pace or a choice changed, here, in another window or by sync, so every bar still
-    /// sized by its effort is drawn again at the pace now in use (local ADR 0013 §5). A read,
+    /// sized by its effort is drawn again at the pace now in use (local ADR 0096 §7). A read,
     /// never a plan write.
     /// </summary>
     /// <remarks>

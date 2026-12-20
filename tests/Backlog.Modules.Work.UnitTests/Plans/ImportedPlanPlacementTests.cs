@@ -5,10 +5,10 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
-/// Where an import places a window (ADR 0013, ruling 4): the start from what the item
+/// Where an import places a window (ADR 0096 §6): the start from what the item
 /// waits on — moved to the next worked day — and the end from <c>due:</c> or from the
 /// hours the effort needs at the velocity, counted through the working week (local ADR
-/// 0019).
+/// 0096).
 /// </summary>
 public class ImportedPlanPlacementTests
 {
@@ -38,7 +38,7 @@ public class ImportedPlanPlacementTests
 
     /// <summary>On the default week from a Monday: the hours the effort needs at the
     /// pace, counted through the working days, the weekend inside the window and adding
-    /// nothing (local ADR 0019).</summary>
+    /// nothing (local ADR 0096).</summary>
     [Theory]
     [InlineData(0, 7, 5)]     // nothing estimated gathered: one working week, Monday to Friday
     [InlineData(10, 7, 10)]   // 60.7 hours: into the second Wednesday
@@ -68,7 +68,7 @@ public class ImportedPlanPlacementTests
         Assert.Equal(ImportPlacement.Effort, placement);
     }
 
-    /// <summary>ADR 0019 Verification 3: nothing gathered spans one working week.</summary>
+    /// <summary>ADR 0096 §10: nothing gathered spans one working week.</summary>
     [Fact]
     public void NothingGathered_PlacesOneWorkingWeek()
     {
@@ -79,7 +79,7 @@ public class ImportedPlanPlacementTests
         Assert.Equal(ImportPlacement.Effort, placement);
     }
 
-    /// <summary>ADR 0019 Verification 2, for a successor: a predecessor ending on a
+    /// <summary>ADR 0096 §10, for a successor: a predecessor ending on a
     /// Friday puts the next start on the Saturday, and the window opens on the
     /// Monday.</summary>
     [Fact]

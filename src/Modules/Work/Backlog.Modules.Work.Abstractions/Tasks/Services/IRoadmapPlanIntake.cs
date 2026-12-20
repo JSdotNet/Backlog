@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
 /// Where Import hands the <c>plan</c> entries of a document once its task entries are
-/// down (local ADR 0013).
+/// down (local ADR 0096).
 /// <para>
 /// A port on the task side, as <see cref="IRoadmapTagSource"/> is the other way; an adapter that
 /// sees both sides calls the plan side's import command. A command, not an event: pressing

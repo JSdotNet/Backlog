@@ -28,7 +28,7 @@ public sealed record HoldBackItemCommand(Guid ImpedimentId, HeldBackItemDto Item
 /// writes nothing.</summary>
 public sealed record ReleaseItemCommand(Guid ImpedimentId, HeldBackItemDto Item);
 
-/// <summary>Applies one edit the phone asked for (local ADR 0035 §8), while the field it
+/// <summary>Applies one edit the phone asked for (local ADR 0097 §7), while the field it
 /// changes still says what the phone saw.</summary>
 public sealed record ApplyImpedimentEditCommand(ImpedimentEditDto Edit);
 

@@ -4,7 +4,7 @@ using Backlog.UI.Components.Tasks;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// Where a linked task came from (ADR 0020 §2 and §3). What is worth holding: the
+/// Where a linked task came from (ADR 0096 §12 and §13). What is worth holding: the
 /// badge is drawn from what the host hands in and nothing else, so a connector
 /// added later needs no change; a connector this build does not know still shows
 /// its key, under the neutral tone; local work draws nothing at all; and a

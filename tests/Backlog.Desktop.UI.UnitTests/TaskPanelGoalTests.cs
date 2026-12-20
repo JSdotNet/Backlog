@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// The Tasks pane's side panel and its goal control
 /// (<c>.devbook/domain/work/features.goals.md#attaching-work-to-a-goal</c>): a goal is
 /// Work's own, so a stored entry's panel draws the goal control in process, for that task
-/// by its id, in the panel's Goal line (local ADR 0075 §3); with no goal port composed the
+/// by its id, in the panel's Goal line (local ADR 0097 §1); with no goal port composed the
 /// panel draws no goal line at all. The hook cascaded for the screens outside Work is not
 /// what the panel draws.
 /// </summary>

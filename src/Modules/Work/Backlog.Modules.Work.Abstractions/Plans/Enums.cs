@@ -35,7 +35,7 @@ public enum MilestoneKind
 /// placed it. A re-import may re-length an <see cref="Effort"/> window but keeps the end of
 /// a <see cref="DueDate"/> one.
 /// </summary>
-/// <remarks>Decision: local ADR 0013 §5</remarks>
+/// <remarks>Decision: local ADR 0096 §7</remarks>
 public enum ImportPlacement
 {
     /// <summary>Start from the predecessors, length from gathered effort over the

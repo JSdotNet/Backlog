@@ -96,7 +96,7 @@ public interface IRoadmapPlanning
 
     /// <summary>
     /// Puts the plan <paramref name="tag"/> names on the My Day of <paramref name="on"/>,
-    /// or takes it off with null (local ADR 0072 §8): every item carrying the tag takes the
+    /// or takes it off with null (local ADR 0097 §15): every item carrying the tag takes the
     /// date. A tag no item carries gets its item, titled by the tag and placed on that day;
     /// taking such a tag off creates nothing. Answers the items now carrying the date.
     /// </summary>
@@ -160,7 +160,7 @@ public interface IRoadmapPlanning
     /// refused dependency leaves the plan as it was. Every door into an imported plan
     /// comes through here, so none places an item by a rule the others do not follow.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0013 §2, §4, §5)</remarks>
+    /// <remarks>Rule: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0096 §4, §6, §7)</remarks>
     /// <param name="gatheredEffort">Per tag, what the tasks under it registered; a tag no entry names re-lengthens its effort-placed item.</param>
     /// <param name="createIfMissing">Entries laid out only when no item carries their tag yet.</param>
     Task<Result<PlanImportResultDto>> ImportPlanItemsAsync(

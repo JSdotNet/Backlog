@@ -47,7 +47,7 @@ public sealed class InsightsUiRegistrationTests
     }
 
     /// <summary>The working week is Work's capacity (local ADR 0085 §1), read by the
-    /// roadmap as well as the dashboard (ADR 0019), so the roadmap registers its page,
+    /// roadmap as well as the dashboard (ADR 0096), so the roadmap registers its page,
     /// with no switch, after the dashboard's own page — and the dashboard no longer
     /// does.</summary>
     [Fact]

@@ -217,7 +217,7 @@ public sealed class ShellNavigationStoreTests
     }
 
     /// <summary>
-    /// The roadmap's Hours switch (local ADR 0019, §4) is on until somebody turns it off,
+    /// The roadmap's Hours switch (local ADR 0096 §11) is on until somebody turns it off,
     /// and off survives a restart. The key is written only while it is off, so a file
     /// from before the switch, and one with it on, keep the shape they had.
     /// </summary>

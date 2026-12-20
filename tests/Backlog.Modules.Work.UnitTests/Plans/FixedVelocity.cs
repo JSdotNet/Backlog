@@ -19,7 +19,7 @@ internal sealed class FixedVelocity(decimal storyPointsPerWeek) : IPlanningVeloc
     /// <summary>Per configured repository alias, its pace in use.</summary>
     public Dictionary<string, decimal> ByRepository { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The working week the paces are counted in (local ADR 0019).</summary>
+    /// <summary>The working week the paces are counted in (local ADR 0096).</summary>
     public WorkingHours Week { get; set; } = WorkingHours.Default;
 
     /// <summary>How many times the paces were read — one read per handler call is

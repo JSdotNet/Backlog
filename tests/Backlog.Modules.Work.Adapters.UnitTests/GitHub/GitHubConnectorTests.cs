@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.GitHub;
 
 /// <summary>
 /// The GitHub issues connector: one configured repository's issues, normalised to
-/// the items the linked-task sync turns into tasks (local ADR 0020, §3).
+/// the items the linked-task sync turns into tasks (local ADR 0096 §13).
 /// </summary>
 public sealed class GitHubConnectorTests
 {

@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The Tasks list's plan rail (local ADR 0072 §1, §2, §3;
+/// The Tasks list's plan rail (local ADR 0097 §13;
 /// <c>.devbook/domain/work/requirements.task.md#plans-view</c>): always drawn beside the list
 /// with no switch, opening on Now, across plans; its items in order with their counts,
 /// Without plan last; each plan's progress and run state; one rail item selected at a

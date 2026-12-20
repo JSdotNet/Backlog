@@ -26,7 +26,7 @@ public sealed record GoalItem(GoalsTaskDto? Task, PullRequestRefDto? PullRequest
 /// Counts a goal's items, each once, from the current state of its work, and says where each
 /// open item stands. A plan's entries are gathered by <see cref="GoalsTaskDto.PlanTags"/>.
 /// <para>
-/// Pure and published so every head counts alike, the desktop and the phone (local ADR 0035 §8).
+/// Pure and published so every head counts alike, the desktop and the phone (local ADR 0097 §7).
 /// </para>
 /// </summary>
 /// <remarks>Rule: .devbook/domain/work/domain.goal.md#goal-progress and .devbook/domain/work/domain.md#delivered</remarks>

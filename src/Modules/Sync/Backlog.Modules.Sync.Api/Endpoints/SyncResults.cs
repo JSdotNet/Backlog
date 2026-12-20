@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
 /// The one place a <see cref="Result"/> becomes an HTTP response
-/// (inherited ADR 0007). Endpoints say what success looks like; what a failure
+/// (inherited decision 0007, HTTP API). Endpoints say what success looks like; what a failure
 /// looks like is decided here, so two endpoints cannot disagree about which
 /// status a conflict is. A refusal a rule made carries the rule id; every way out
 /// of here puts it under its published code through <see cref="SyncPublishedCodes"/>

@@ -6,7 +6,7 @@ using Bunit;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// A whole plan on My Day (local ADR 0072 §8; <c>.devbook/domain/work/features.task.md#my-day</c>):
+/// A whole plan on My Day (local ADR 0097 §15; <c>.devbook/domain/work/features.task.md#my-day</c>):
 /// the plan's My Day date is read by exactly the task rule under the Clear My Day overnight
 /// switch, the sun on the plan's heading and its waves view puts it on today's My Day and
 /// takes it off, the rail's My Day item counts plans and tasks, and the My Day list shows
@@ -194,7 +194,7 @@ public sealed class PlanMyDayTests
     // ---- The pane -------------------------------------------------------------------
 
     /// <summary>The header My Day filter's count: My Day's one control in Plans since it
-    /// left the rail (local ADR 0072 §2).</summary>
+    /// left the rail (local ADR 0097 §13).</summary>
     private static string MyDayChipCount(IRenderedComponent<TasksPane> pane) =>
         pane.Find("[data-testid='flat-quick-view'][data-view='MyDay'] .flat-tab__count").TextContent.Trim();
 

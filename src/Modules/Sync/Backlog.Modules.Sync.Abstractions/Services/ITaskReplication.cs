@@ -33,7 +33,7 @@ public sealed record TaskReplicaResult(TaskReplicaOutcome Outcome, string Title,
 
 /// <summary>
 /// The Work documents that ride the task feed beside tasks, one member per document the exchange
-/// routes apart (local ADRs 0088 and 0035). The exchange reads the kind token and names the
+/// routes apart (local ADRs 0088 and 0097). The exchange reads the kind token and names the
 /// document; Work maps it.
 /// </summary>
 public enum TaskFeedDocument

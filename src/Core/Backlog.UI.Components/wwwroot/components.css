@@ -7544,7 +7544,7 @@ button.task-panel__check:focus-visible {
     display: none;
 }
 
-/* ---- The quiet row (TaskItem Quiet, local ADR 0072) ---------------------------
+/* ---- The quiet row (TaskItem Quiet, local ADR 0097) ---------------------------
 
    The look the Tasks pane opts into. One thing changes and nothing else: the row
    ends in two 26px borderless squares — the copy, then the host's queue button.
@@ -16798,7 +16798,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
     overflow: hidden;
 }
 
-/* A day head that blocks or unblocks its date (local ADR 0019, §4) is a real
+/* A day head that blocks or unblocks its date (local ADR 0096 §11) is a real
    button, drawn exactly as the plain head beside it: nothing of the browser's own
    button survives. Its face, its native appearance, its padding, its three other
    borders, its radius and its type all go, and the head's left rule, its text and
@@ -16871,7 +16871,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 }
 
 /* The days off, where the axis is ruled in days — the working week's when one is
-   given (local ADR 0019), else Saturday and Sunday: a neutral tint in the head that
+   given (local ADR 0096), else Saturday and Sunday: a neutral tint in the head that
    carries on down the chart and fades out, so it marks the days off without
    competing with the bars or with this week's primary shade. */
 .roadmap-timeline__quarter--weekend {
@@ -16926,7 +16926,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 }
 
 /* Given a working week and the Hours switch on, every head carries a third line for
-   its one hours figure (local ADR 0019, §§4 and 6) — the actual hours on a head that
+   its one hours figure (local ADR 0096 §11) — the actual hours on a head that
    has begun, "6.2h", the planned hours on one still to come, "8.5h" or "42.5h" —
    where the column is too narrow to say it beside its name. The line is kept even
    when empty, as the caption's is, so every head reads along one baseline; the axis
@@ -16953,7 +16953,7 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
     white-space: nowrap;
 }
 
-/* The layer that opens a head's hours report (local ADR 0019, §6) lays out the
+/* The layer that opens a head's hours report (local ADR 0096 §11) lays out the
    head's lines again over the head, so its one button lands on the hours line. The
    layer itself takes no press and draws nothing but that button: no rule, no fill,
    and the first two lines unseen. The head's own hours line stays in place under it,

@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// </summary>
 /// <remarks>
 /// A repository's paces count only work filed under it, a task under two counting in full toward
-/// both; the global paces count each task once (local ADR 0019 §2, local ADR 0013 §5).
+/// both; the global paces count each task once (local ADR 0096 §9, local ADR 0096 §7).
 /// Term: .devbook/domain/work/context.md#story-points-a-week
 /// </remarks>
 internal sealed class PlanningPace(

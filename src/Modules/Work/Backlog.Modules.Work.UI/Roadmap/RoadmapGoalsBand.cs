@@ -31,7 +31,7 @@ public sealed record RoadmapGoalsReading(
 /// </summary>
 /// <remarks>
 /// Rule: .devbook/domain/work/requirements.plan.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates
-/// Feature: .devbook/domain/work/features.plan.md#the-goals-band (local ADR 0075 §4)
+/// Feature: .devbook/domain/work/features.plan.md#the-goals-band (local ADR 0097 §11)
 /// </remarks>
 public static class RoadmapGoalsBand
 {

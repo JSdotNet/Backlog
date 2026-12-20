@@ -60,7 +60,7 @@ public class RoadmapPlanProgressSourceTests
     }
 
     /// <summary>The window reported for an item sized by its effort is the one the
-    /// keep-up projection gives it today (ADR 0013, ruling 5) — its gathered effort at its
+    /// keep-up projection gives it today (ADR 0096 §7) — its gathered effort at its
     /// pace in use from today — not the one last stored, which a pace change leaves as it
     /// was (local ADR 0088 §5). A hand-placed one is reported as stored.</summary>
     [Fact]

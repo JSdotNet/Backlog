@@ -16,7 +16,7 @@ public enum EntryType
 /// <see cref="EntryType"/>, or a <c>plan</c>, which describes a roadmap item and carries no
 /// <see cref="EntryType"/>. Only Import acts on a <c>plan</c> segment.
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.md#entry-kind (local ADR 0013 §2)</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.md#entry-kind (local ADR 0096 §4)</remarks>
 public enum EntryKind
 {
     Task,

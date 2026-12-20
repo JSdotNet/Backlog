@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
 
 /// <summary>
 /// Finishing a linked task's item at its source when the person finishes the task
-/// here (ADR 0020, Consequences §8). What is worth holding: the source is asked only
+/// here (ADR 0096, Consequences §8). What is worth holding: the source is asked only
 /// when every condition holds — a linked task, Done here, open there as far as the
 /// last sync knows, a connector that can, a target the person switched it on for —
 /// a refusal is recorded on the task with its reason and nothing else is touched,

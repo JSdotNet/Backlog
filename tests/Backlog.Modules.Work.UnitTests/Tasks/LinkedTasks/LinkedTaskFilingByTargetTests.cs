@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
 
 /// <summary>
 /// Where the sync files a linked task when its target has no repository set (local
-/// ADR 0020 §9): under the target itself when the target is a repository, under
+/// ADR 0096 §18): under the target itself when the target is a repository, under
 /// none otherwise. Requirement "Without a repository the target decides",
 /// .devbook/domain/work/requirements.task.md. Kept apart from
 /// <see cref="SyncLinkedTasksTests"/>, whose "A GitHub repository with another

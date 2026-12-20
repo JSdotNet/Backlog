@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// The docked session queue's <see cref="ISessionQueueAttention"/> (local ADR 0072 §6),
+/// The docked session queue's <see cref="ISessionQueueAttention"/> (local ADR 0097 §14),
 /// answered out of the Sessions context's waiting questions (local ADR 0094 §8) and its loop
 /// register (local ADR 0094 §12). A cross-context join, here for the reason
 /// <see cref="SessionRequestActions"/> is: the Tasks pane may not reference Sessions.

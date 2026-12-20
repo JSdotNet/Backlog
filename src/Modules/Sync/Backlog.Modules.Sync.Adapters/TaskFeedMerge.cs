@@ -137,7 +137,7 @@ public sealed partial class TaskFeedMerge(
         {
             // A page's impediment edits go after its other documents: an edit a closed desktop
             // never retired then meets the latest copy of its impediment, and a change made
-            // since stands, rather than the edit stamping over it (local ADR 0035 §8). Stable,
+            // since stands, rather than the edit stamping over it (local ADR 0097 §7). Stable,
             // so edits keep the order they were asked in.
             foreach (var record in Winners(page).OrderBy(record => WorkFeedRoutes.IsImpedimentEdit(record.Change)))
             {
@@ -307,7 +307,7 @@ public sealed partial class TaskFeedMerge(
     /// head that keeps no such document (<see cref="TaskFeedDocumentOutcome.NotKept"/>) it is
     /// skipped, not held, as an older build that cannot parse the token reports it anyway.
     /// </summary>
-    /// <remarks>The stand-up context is the phone's and never a task: local ADR 0035 §8</remarks>
+    /// <remarks>The stand-up context is the phone's and never a task: local ADR 0097 §7</remarks>
     private async Task<ApplyOutcome> ApplyWorkDocumentAsync(
         TaskChangeRecord record,
         TaskFeedDocument document,
@@ -444,7 +444,7 @@ public sealed partial class TaskFeedMerge(
     /// Hands an impediment edit the phone asked for to Work, which applies it through its
     /// impediment features, and queues the edit's tombstone once Work has answered it —
     /// applied, already so, stale or refused alike, since none of those answers changes on a
-    /// second asking (local ADR 0035 §8). A retired edit, or one on a head that applies none, is
+    /// second asking (local ADR 0097 §7). A retired edit, or one on a head that applies none, is
     /// left alone: another desktop may still apply it.
     /// </summary>
     private async Task<ApplyOutcome> ApplyImpedimentEditAsync(

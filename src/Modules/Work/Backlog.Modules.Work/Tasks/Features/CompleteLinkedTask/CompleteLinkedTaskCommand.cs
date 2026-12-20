@@ -11,8 +11,8 @@ namespace Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
 /// <summary>
 /// Finishes a linked task's item at its source, because the person finished the
 /// task here: GitHub closes the issue as completed, spec-manager moves the item to
-/// the product's first end status. The write-back ADR 0020 planned as a later
-/// slice behind a setting (Consequences, §8).
+/// the product's first end status. The write-back ADR 0096 planned as a later
+/// slice behind a setting (§18).
 /// <para>
 /// Asked by <see cref="LinkedTaskWriteBack"/> after a save took the task to Done,
 /// never by the sync: a Done the source brought is already Done there.
@@ -44,7 +44,7 @@ public enum LinkedTaskWriteBackOutcome
 /// <see cref="SourceRef.WriteBackRefusal"/>: the first line of the source's answer, at most
 /// <see cref="RefusalLimit"/> characters; an unrequested cancellation is a refusal too.
 /// </summary>
-/// <remarks>Decision: local ADR 0020 §9. The status and source state are left for the sync, so a
+/// <remarks>Decision: local ADR 0096 §18. The status and source state are left for the sync, so a
 /// fetch that lags the write does not read as the source reopening the item.</remarks>
 public sealed partial class CompleteLinkedTaskCommandHandler(
     IEnumerable<ITaskConnector> connectors,

@@ -197,7 +197,7 @@ public static class SessionQueue
         return $"{(int)elapsed.TotalDays} d ago";
     }
 
-    /// <summary>The docked column's header line (local ADR 0072 §6): whether the Manager is
+    /// <summary>The docked column's header line (local ADR 0097 §14): whether the Manager is
     /// online, silent or not heard yet, and while it is online how many of its slots are
     /// working — "Manager online · 2 of 3 slots".</summary>
     public static string ManagerLabel(DispatcherContactReading contact, SessionQueueSlots? slots)
@@ -292,7 +292,7 @@ public static class LongRunningAgents
     /// <summary>The agent that tends the Brain folder (local ADR 0092 §1).</summary>
     public const string TendBrain = "/loop /backlog-tools:tend-brain";
 
-    /// <summary>The agent that keeps the goals current (local ADR 0035).</summary>
+    /// <summary>The agent that keeps the goals current (local ADR 0097).</summary>
     public const string TrackGoals = "/loop /backlog-tools:track-goals";
 
     /// <summary>Every agent, the dispatcher first: it is the one this queue needs.</summary>

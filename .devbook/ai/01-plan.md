@@ -57,13 +57,13 @@ substage: [specify/break-down]
 feeds: [".devbook/ai/02-code.md#plan-items-pasted-into-a-session: prompt entries"]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin"]
-related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md"]
+related: [".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md"]
 date: 2026-09-25
 ```
 
 `import-plan` turns an agreed specification into a Backlog import plan, written in the entry
-grammar [local ADR 0007](../arc42/adr/0007-import-reuses-the-entry-text-grammar.md#decision)
-and [local ADR 0013](../arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#decision)
+grammar [local ADR 0096](../arc42/adr/0096-entry-text-import-and-the-roadmap.md#decision)
+and [local ADR 0096](../arc42/adr/0096-entry-text-import-and-the-roadmap.md#decision)
 define. An agent session runs its `prompt` steps; a person does the rest. The specification
 may be a project note in the person's Brain, which the skill reads over the Backlog MCP
 server and the plan names by its address
@@ -72,7 +72,7 @@ server and the plan names by its address
 - **Used for** — breaking a multi-session feature into roadmap items and the prompts that
   deliver them, with a review page beside the raw plan.
 - **Adopted by** — the repository owner, for every multi-session feature.
-- **Evidence** — the roadmap import decision (local ADR 0013) and the plans run through it,
+- **Evidence** — the roadmap import decision (local ADR 0096) and the plans run through it,
   `devbook-adoption` among them.
 - **Limits** — user-invoked only (`disable-model-invocation`); an agent never writes a plan
   on its own initiative, and the skill never writes to the app or talks to GitHub; its one

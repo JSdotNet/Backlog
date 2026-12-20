@@ -26,7 +26,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
 /// Goals, impediments and the stand-up reaching the phone, and the phone's impediment edits
-/// reaching the desktop, end to end through this service (local ADR 0035 §8, §9,
+/// reaching the desktop, end to end through this service (local ADR 0097 §7, §8,
 /// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>).
 /// <para>
 /// Every piece is the real one: the desktop's Work module over its own
@@ -167,7 +167,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
         Assert.Equal(history, (await devices.Desktop.Impediments(impediments => impediments.GetAsync(impediment.Id, Cancellation))).History.Count);
     }
 
-    /// <summary>ADR 0075 §5, toward the phone: a desktop still on a build from before goals
+    /// <summary>ADR 0097 §12, toward the phone: a desktop still on a build from before goals
     /// moved into Work writes a goal, an impediment and the stand-up context in the shapes
     /// that build knew, under the kinds <c>goal</c>, <c>impediment</c> and
     /// <c>stand-up-context</c>. A phone reads each, and the feed hands each back unchanged —
@@ -212,7 +212,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
         }
     }
 
-    /// <summary>ADR 0075 §5, from the phone: a phone still on a build from before goals moved
+    /// <summary>ADR 0097 §12, from the phone: a phone still on a build from before goals moved
     /// into Work asks for a note on an impediment in the shape that build wrote — an
     /// <c>impediment-edit</c> document carrying the note and the one it saw. A desktop on this
     /// build applies it through Work's impediment features and retires it, and the phone

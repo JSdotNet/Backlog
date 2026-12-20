@@ -7,7 +7,7 @@ namespace Backlog.Modules.DevPc.Adapters.FileSystem;
 /// Answers Dev PC Management's <see cref="IToolsViewPreferences"/> from the device's
 /// <see cref="ShellNavigationStore"/>, the file that already remembers how the reader
 /// last had the shell drawn. Per device and never synced, as the roadmap's view
-/// choices are (local ADR 0019, §4).
+/// choices are (local ADR 0096 §11).
 /// <para>
 /// A host that composed no such store still resolves the port: the choices are then
 /// held for the life of this instance and forgotten on restart.

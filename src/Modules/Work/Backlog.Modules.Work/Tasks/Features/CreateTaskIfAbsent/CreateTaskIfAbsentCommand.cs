@@ -29,7 +29,7 @@ public sealed class CreateTaskIfAbsentCommandHandler(ITaskRepository entries, IR
         "An entry needs a title line before it can be saved.");
 
     /// <summary>The refusal of an ordinary create of a <c>plan</c> entry, by the same code: a
-    /// roadmap item comes in through Import alone (ADR 0013 ruling 2).</summary>
+    /// roadmap item comes in through Import alone (ADR 0096 §4).</summary>
     public static readonly Error PlanBelongsToImport = Error.Validation(
         TaskEntryErrorCodes.PlanBelongsToImport,
         "A `plan` entry is a roadmap item, not a task — bring it in through Import.");

@@ -1260,7 +1260,7 @@ public sealed class AgentActivitySourceTests : IDisposable
     }
 
     /// <summary>
-    /// A human turn is a user turn whose <c>origin.kind</c> is <c>human</c> (ADR 0019 §6).
+    /// A human turn is a user turn whose <c>origin.kind</c> is <c>human</c> (ADR 0096 §11).
     /// <c>promptSource</c> is not what says so: the desktop app writes <c>sdk</c> on the
     /// person's own prompts, and a headless run's prompt carries the field with no origin
     /// at all — every one of the 466 such lines on the machine this was built against was
@@ -1291,7 +1291,7 @@ public sealed class AgentActivitySourceTests : IDisposable
     /// A task notification and a subagent's hand-back both arrive as user turns with a
     /// prompt source, and both make the agent answer again. Neither is the person:
     /// their origins say <c>task-notification</c> and <c>peer</c>. They stay activity —
-    /// the runs do not move — and add no human turn (ADR 0019 verification 24).
+    /// the runs do not move — and add no human turn (ADR 0096 §11).
     /// </summary>
     [Fact]
     public async Task A_task_notification_or_a_hand_back_is_not_a_human_turn()
@@ -1317,7 +1317,7 @@ public sealed class AgentActivitySourceTests : IDisposable
     /// <summary>
     /// A scheduled task opens its session with a prompt the desktop app marks
     /// <c>origin.kind</c> <c>human</c>, wrapped in a <c>&lt;scheduled-task&gt;</c> tag. A
-    /// schedule is automation, not the person (ADR 0019 §6), so that prompt is no
+    /// schedule is automation, not the person (ADR 0096 §11), so that prompt is no
     /// human turn; the person's own follow-up in the same session is one.
     /// </summary>
     [Fact]
@@ -1340,7 +1340,7 @@ public sealed class AgentActivitySourceTests : IDisposable
 
     /// <summary>
     /// The person's answer to the agent's question is a human turn, at the time the
-    /// tool result was written (ADR 0019 verification 25). It carries no origin: it is
+    /// tool result was written (ADR 0096 §11). It carries no origin: it is
     /// found by its <c>tool_use_id</c> matching an earlier <c>AskUserQuestion</c> call.
     /// Any other tool result is not one, and neither is a result the tool rejected
     /// before it reached the person — a <c>&lt;tool_use_error&gt;</c> written in the
@@ -1420,7 +1420,7 @@ public sealed class AgentActivitySourceTests : IDisposable
     }
 
     /// <summary>Copilot's stream does not record who made a turn, so a Copilot session
-    /// has no human turns until it can say so (ADR 0019 §6).</summary>
+    /// has no human turns until it can say so (ADR 0096 §11).</summary>
     [Fact]
     public async Task A_copilot_session_has_no_human_turns()
     {

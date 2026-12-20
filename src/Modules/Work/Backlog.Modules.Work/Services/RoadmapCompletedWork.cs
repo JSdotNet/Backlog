@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.Services;
 /// </summary>
 /// <remarks>Both dependencies are resolved per call: plan import asks the roadmap's importer, which
 /// asks the pace, which asks this, so eager construction deadlocks the scope.
-/// Term: .devbook/domain/work/context.md#story-points-a-week (local ADR 0013)</remarks>
+/// Term: .devbook/domain/work/context.md#story-points-a-week (local ADR 0096)</remarks>
 public sealed class RoadmapCompletedWork : IRoadmapCompletedWork
 {
     private readonly Func<ITaskItems> _entries;

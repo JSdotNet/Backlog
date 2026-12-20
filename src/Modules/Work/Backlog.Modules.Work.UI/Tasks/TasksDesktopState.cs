@@ -751,7 +751,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// True while the view is narrowed to the plan rail's <b>Now, across plans</b>: the
-    /// entries in a session in any plan (local ADR 0072 §2), read as
+    /// entries in a session in any plan (local ADR 0097 §13), read as
     /// <see cref="IsInPlanSession"/>.
     /// </summary>
     public bool NowAcrossPlansOnly { get; private set; }
@@ -767,7 +767,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// True while the view is narrowed to the plan rail's <b>Without plan</b>: the open
-    /// entries that carry no <c>+plan</c> tag (local ADR 0072 §3), read as
+    /// entries that carry no <c>+plan</c> tag (local ADR 0097 §13), read as
     /// <see cref="IsOpenUnplanned"/>.
     /// </summary>
     public bool WithoutPlanOnly { get; private set; }
@@ -795,7 +795,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// The rail is drawn for the first time in this window: it opens on Now, across
-    /// plans (local ADR 0072 §1), unless something already picked what the list shows —
+    /// plans (local ADR 0097 §13), unless something already picked what the list shows —
     /// a plan shown from elsewhere, a rail item, My Day, a queue item, or an entry opened
     /// from elsewhere, which Now would hide. Once per window, so a pane drawn again keeps
     /// what the person selected since.
@@ -822,7 +822,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>
-    /// Selects one item of the plan rail (local ADR 0072 §2): the list then shows that
+    /// Selects one item of the plan rail (local ADR 0097 §13): the list then shows that
     /// plan, the plan work in a session, or the open work in no plan. One item at a
     /// time, so selecting one lets go of the others, and of the header's My Day;
     /// selecting the one already selected lets go of it, and the list is everything
@@ -861,7 +861,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// The state <paramref name="row"/> shows because its plan is queued only as a
-    /// whole (local ADR 0072 §4), or null when the row is in no plan. The one answer
+    /// whole (local ADR 0097 §14), or null when the row is in no plan. The one answer
     /// the row, the plan sections and My Day read: waiting is this state's own
     /// <see cref="IsNotWaiting"/>, and <paramref name="run"/> is the plan's session
     /// request and run — see <see cref="PlanEntryState.For"/>.
@@ -877,7 +877,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// The plan <paramref name="row"/> is queued with, <c>+</c> and all, or null: its
     /// plan tag when a roadmap item carries it (<see cref="RoadmapTags"/>). Such an
     /// entry's own queue is refused, since the plan is queued only as a whole (local ADR
-    /// 0072 §4); a plan tag no roadmap item carries has no plan queue to send it to, so
+    /// 0097 §14); a plan tag no roadmap item carries has no plan queue to send it to, so
     /// its entry keeps its own.
     /// </summary>
     public string? QueuedOnlyWithPlan(EntryRow row)
@@ -1729,7 +1729,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>The entry a docked session queue item was selected for (local ADR 0072 §6),
+    /// <summary>The entry a docked session queue item was selected for (local ADR 0097 §14),
     /// or null: while set the list holds that entry alone.</summary>
     public Guid? QueueFocusEntry { get; private set; }
 
@@ -1793,7 +1793,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>
     /// Lets go of the plan rail's selection — a pressed plan, No plan, a plan
     /// <see cref="ShowPlan"/> holds, Now across plans and Without plan — for My Day,
-    /// which shows over the whole of today rather than one rail item (local ADR 0072 §2).
+    /// which shows over the whole of today rather than one rail item (local ADR 0097 §13).
     /// People and general tags, and My Day, stay.
     /// </summary>
     public void LetGoOfPlanSelection()
@@ -1975,7 +1975,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         var seedRepository = AnchorRepositoryAlias.Length > 0 ? AnchorRepositoryAlias : null;
         var seedStatus = status is { } wanted && wanted != EntryStatus.Draft ? wanted : (EntryStatus?)null;
-        // The plan selected on the rail, which the new entry joins (local ADR 0072 §2).
+        // The plan selected on the rail, which the new entry joins (local ADR 0097 §13).
         var seedPlan = TagText.Kind(planTag) is TagKind.Plan ? planTag : null;
 
         if (seedRepository is not null || MyDayOn is not null || seedStatus is not null || SelectedType is not null || seedPlan is not null)
@@ -2043,7 +2043,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Saves a new task titled <paramref name="title"/> and answers with its id, for
-    /// the Goals view's "New task" row (local ADR 0035 §6), which attaches it to the goal
+    /// the Goals view's "New task" row (local ADR 0097 §2), which attaches it to the goal
     /// itself. It starts as <see cref="NewRow"/> starts an entry, filed in the anchored
     /// repository, its title on one line with line breaks folded to spaces. The row is in
     /// <see cref="Rows"/> when this answers; a refusal leaves no row behind.</summary>
@@ -2077,7 +2077,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Brings in a plan — a block of entry text naming one or more prompts — as
-    /// backlog entries in one step, through the module's use case (local ADR 0007), then
+    /// backlog entries in one step, through the module's use case (local ADR 0096), then
     /// reloads the rows so they show. The dialog's repository matches and default
     /// repository pass through untouched.</summary>
     /// <returns>The sentence the dialog reports, on failure and on success alike.</returns>
@@ -2912,7 +2912,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// Unticking a finished entry clears the date and moves Done back to Ready in one save;
     /// Archived keeps its status. Ticking an open entry is <see cref="ToggleCompletedAsync"/>'s tick.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-task-row-in-a-plan-is-checked-off-like-any-task
-    /// (local ADR 0072 §5).</remarks>
+    /// (local ADR 0097 §13).</remarks>
     public async Task TogglePlanEntryFinishedAsync(EntryRow row, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -3214,7 +3214,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     // Every one of these is the matching single-row method run down a list, and
     // that shape is the whole point rather than a shortcut. There is no field
     // setter anywhere behind this pane: a change rewrites the entry's metadata
-    // line and saves the text (ADR 0002 — the module owns the entry text
+    // line and saves the text (ADR 0096 — the module owns the entry text
     // language), and TaskEntryFields.ApplyToExisting reads an absent token as
     // "clear that field". So each row is rewritten from *its own* RawText. One
     // metadata line built once and applied to twenty rows would silently wipe
@@ -5448,7 +5448,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             // A plan entry is the one refusal here that a person has to be told
             // about. The two below are states somebody is passing through; this
             // is the module saying no to text that is finished and on screen
-            // (ADR 0013 ruling 2), and nothing about the row would show it — the
+            // (ADR 0096 §4), and nothing about the row would show it — the
             // text stays put and a band reading "Saved" would be asserting
             // something untrue about work the reader can see.
             //
@@ -5991,7 +5991,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             rows = rows.Where(IsInPlanSession);
         }
 
-        // And the rail's Without plan, on the same terms again (local ADR 0072 §3).
+        // And the rail's Without plan, on the same terms again (local ADR 0097 §13).
         if (WithoutPlanOnly)
         {
             rows = rows.Where(IsOpenUnplanned);
@@ -6258,7 +6258,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// a type or a source — narrowed the bar. The Plans rail's <c>done/total</c> and
     /// progress line read this, so a plan reads the same in every rail selection, as its
     /// run state already does; the chip on the bar keeps counting what the slice left
-    /// (local ADR 0072 §2). The plan <see cref="ShowPlan"/> holds is counted by what it
+    /// (local ADR 0097 §13). The plan <see cref="ShowPlan"/> holds is counted by what it
     /// gathers, as its chip is. Any other option comes back as it is.
     /// </summary>
     public TagFilterOption WholePlanChip(TagFilterOption option)
@@ -6291,7 +6291,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <see cref="ScopedRows"/>, whatever slice narrows the list. Ordered as the bar's plan
     /// chips: by name, the held or pressed plan first, the held plan kept while nothing open carries it.</summary>
     /// <remarks>Not off <see cref="TagFilters"/>, built after the slices: My Day would empty
-    /// the rail and leave nothing to press (local ADR 0072 §2).</remarks>
+    /// the rail and leave nothing to press (local ADR 0097 §13).</remarks>
     public IReadOnlyList<TagFilterOption> RailPlanChips()
     {
         var tags = ScopedRows

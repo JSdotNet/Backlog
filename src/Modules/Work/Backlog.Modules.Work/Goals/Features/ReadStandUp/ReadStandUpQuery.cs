@@ -13,7 +13,7 @@ public sealed record ReadStandUpQuery(DateOnly Today, IterationLength Length);
 /// <summary>
 /// The stand-up reading on the desktop: it gathers the goals, the impediments, one read of
 /// Tasks and one of the pull requests, and hands them to <see cref="StandUpReading"/>, the rule
-/// code the phone reads the stand-up with too (local ADR 0035 §8). Nothing read is kept, and
+/// code the phone reads the stand-up with too (local ADR 0097 §7). Nothing read is kept, and
 /// the pull requests of tasks no goal counts are not read.
 /// </summary>
 /// <remarks>Term: .devbook/domain/work/domain.impediment.md#stand-up-reading. Rule: .devbook/domain/work/requirements.goals.md#requirement-the-stand-up-has-four-blocks</remarks>

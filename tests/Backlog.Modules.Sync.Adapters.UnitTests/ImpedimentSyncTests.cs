@@ -36,7 +36,7 @@ internal sealed class RecordingImpedimentReplication : IImpedimentReplication
 }
 
 /// <summary>
-/// An <c>impediment</c> document is not a task (local ADR 0035 §9): it goes to Work's
+/// An <c>impediment</c> document is not a task (local ADR 0097 §8): it goes to Work's
 /// impediment port whole on the pull, and leaves the machine whole on the push with a mark
 /// per impediment
 /// (<c>.devbook/domain/work/requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each</c>).
