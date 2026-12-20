@@ -6,15 +6,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>The project manager as the sequencer sees it, through Sessions' published surface:
-/// whether one is checked in for a repository, and the queue approval a run carries
-/// (<see cref="ProjectManagers.QueueApprovalOf"/>). Anything not composed or not read answers none.</summary>
+/// whether one is checked in for a repository, the queue approval a run carries
+/// (<see cref="ProjectManagers.QueueApprovalOf"/>), and the session it decides from. Anything not composed or not read answers none.</summary>
 /// <remarks>Rule: local ADR 0080 §3</remarks>
 /// <param name="presence">Whether a project manager is checked in; null where none.</param>
 /// <param name="requests">The session request queue; null where none.</param>
 /// <param name="surface">The delivery surface, read for the run's sessions; null where none.</param>
 /// <param name="scopes">Where Work's entries are resolved, for an entry's plan; null where none.</param>
-/// <param name="sessions">The session inventory, for whether a plan request's session still runs;
-/// null leaves a plan's child run with no approval.</param>
+/// <param name="sessions">The session inventory, for whether a plan request's session still runs and
+/// what a project manager's runs on; null leaves a plan's child run with no approval.</param>
 public sealed class SessionProjectManagerGates(
     Func<IProjectManagerPresence?> presence,
     Func<ISessionRequestStore?> requests,
@@ -43,6 +43,33 @@ public sealed class SessionProjectManagerGates(
         return ProjectManagers.QueueApprovalOf(mine, runSessions, plans, startedAt, running.Contains) is { } approval
             ? new RunQueueApproval(approval.Kind == SessionRequestKind.Plan ? $"plan +{approval.PlanTag}" : "entry", approval.ApprovedAt)
             : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<ProjectManagerSession?> SessionForAsync(string repository, string worktree, string runId, CancellationToken cancellationToken = default)
+    {
+        if (presence() is not { } present) return null;
+        if (await present.SessionForAsync(repository, cancellationToken).ConfigureAwait(false) is not { } id) return null;
+
+        var session = sessions?.Invoke() is { } source
+            ? (await source.GetSessionsAsync(cancellationToken).ConfigureAwait(false)).Sessions
+                .FirstOrDefault(listed => Same(listed.Id, id) || Same(listed.DesktopSessionId, id))
+            : null;
+
+        // A session may go by its transcript's id or the desktop app's: either ties it to the run.
+        string?[] own = [id, session?.Id, session?.DesktopSessionId];
+        var worked = surface is null
+            ? null
+            : (await surface.GetRunAsync(worktree, runId, cancellationToken).ConfigureAwait(false))?.SessionIds;
+
+        // A session that used several models does not say which one judged, so none is named.
+        return new ProjectManagerSession(
+            session?.Kind == AgentSessionKind.Claude ? "anthropic" : null,
+            session?.ModelUsage is [var only] ? only.Model : null,
+            worked is { Count: > 0 } ? worked.Any(run => own.Any(mine => Same(mine, run))) : null);
+
+        static bool Same(string? a, string? b) =>
+            !string.IsNullOrWhiteSpace(a) && string.Equals(a.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The sessions the inventory reads as not finished; none where it holds none.</summary>

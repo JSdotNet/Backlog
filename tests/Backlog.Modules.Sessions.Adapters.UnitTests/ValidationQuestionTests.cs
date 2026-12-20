@@ -1208,6 +1208,23 @@ public sealed class ValidationQuestionTests : IDisposable
         Assert.Equal("Validation decided at the desktop", closed.Reason);
     }
 
+    [Theory]
+    [InlineData("by: project-manager — project manager, under your queue approval (entry)", "Validation decided by the project manager")]
+    [InlineData("by: stand-in, delegated — project-manager, queued entry", "Validation decided by the project manager")]
+    [InlineData("by: stand-in — openai gpt-6", "Validation decided by the stand-in")]
+    [InlineData("Looks right.", "Validation decided at the desktop")]
+    public async Task The_question_closes_naming_who_decided(string note, string reason)
+    {
+        var surface = Surface();
+        var run = await Start(surface);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", links: AppLink, cancellationToken: Cancellation);
+
+        await surface.SetRunContextAsync(Worktree, run, approval: "approved", approvalNote: note, cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "done", cancellationToken: Cancellation);
+
+        Assert.Equal(reason, Assert.Single(_notifications.ClosedById).Reason);
+    }
+
     [Fact]
     public async Task An_answered_question_is_not_closed_when_the_gate_moves_on()
     {

@@ -128,6 +128,9 @@ public sealed class SequencerAdapterTests : IDisposable
         run.Flow = "flow-code";
         run.Informed.Add("pr-ready");
         run.Decisions["personal-validation"] = new GateDecision("approve", "Ok", "approve", null, "stand-in", "openai", "gpt-6", run.GateReachedAt.Value);
+        run.Decisions["earlier-validation"] = new GateDecision(
+            "approve", "Ok", null, null, "project-manager", "anthropic", "claude-opus-5-5", run.GateReachedAt.Value,
+            new RunQueueApproval("plan +factory", new DateTimeOffset(2026, 12, 4, 10, 0, 0, TimeSpan.FromHours(2))));
 
         new SequencerRunStore(() => _temp.Path).Save(run);
         var read = new SequencerRunStore(() => _temp.Path).Find(run.RunId)!;
@@ -146,7 +149,18 @@ public sealed class SequencerAdapterTests : IDisposable
         Assert.Equal("flow-code", read.Flow);
         Assert.Equal(["pr-ready"], read.Informed);
         Assert.Equal(run.Decisions["personal-validation"], read.Decisions["personal-validation"]);
+        Assert.Equal(run.Decisions["earlier-validation"], read.Decisions["earlier-validation"]);
+        Assert.Equal(TimeSpan.FromHours(2), read.Decisions["earlier-validation"].Queued!.ApprovedAt.Offset);
         Assert.Equal(run.GateReachedAt, read.GateReachedAt);
+
+        var path = Directory.GetFiles(Path.Combine(_temp.Path, SequencerRunStore.FolderName), "*.json").Single();
+        var file = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        Assert.True(file["decisions"]!["earlier-validation"]!.AsObject().Remove("queued"));
+        File.WriteAllText(path, file.ToJsonString());
+        Assert.Equal(
+            run.Decisions["earlier-validation"] with { Queued = null },
+            new SequencerRunStore(() => _temp.Path).Find(run.RunId)!.Decisions["earlier-validation"]);
+
         Assert.Single(Directory.GetFiles(Path.Combine(_temp.Path, SequencerRunStore.FolderName), "*.json"));
         Assert.Null(new SequencerRunStore(() => _temp.Path).Find("run-other"));
     }

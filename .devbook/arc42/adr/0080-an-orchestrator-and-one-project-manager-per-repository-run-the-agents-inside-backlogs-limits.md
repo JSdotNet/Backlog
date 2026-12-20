@@ -57,9 +57,10 @@ Three things are not built or not proved. Each is an open entry of the `orchestr
 - **Gate approval is unused in this repository.** No run here reaches a gate Backlog holds, because
   the repository binds no `delivery.sequencer` and commits no `.devbook/factory.json`
   (`bind-backlog-sequencer`).
-- **A delegated approval does not count below Factory.** The delivery engine accepts it only at an
-  effective Factory or above, and below that the run parks. An entry in the `JSdotNet/devbook`
-  repository lets it count at Assisted (`engine-delegated-approval`).
+- **A delegated approval needs delivery 1.47.0.** From that version the engine takes one at
+  Personal Validation from an effective Assisted up (`engine-delegated-approval`), and Backlog
+  answers in its shape (`send-delegated-approval`). With an older delivery plugin the run parks
+  below Factory.
 - **Nothing has run live from end to end.** Unit, component and script tests are the only proof
   (`live-orchestration-check`).
 
@@ -231,12 +232,14 @@ herdr's tab close and the Docker CLI, for its own repository's worktrees alone.
 | --- | --- |
 | A question the plan, the entry or the repository's chapters settle | The project manager |
 | A question that crosses projects: budget, a cap, capacity, a paused repository | The orchestrator |
-| A step's gate inside work the person queued, every check below passing | The project manager, recorded as delegated |
-| Anything else: a gate a check fails, every fixer's gate, a merge, a decision record, a protected path, a change of scope or budget | The person, as a notification |
+| Personal Validation of a step inside work the person queued, from an effective Assisted up, every check below passing | The project manager, recorded as delegated |
+| Anything else: an `approval` gate or a notification `ask`, any gate at Manual, a gate a check fails, every fixer's gate, a merge, a decision record, a protected path, a change of scope or budget | The person, as a notification |
 
 While a project manager has checked in for the repository, Backlog holds a session's waiting
-question and each gate it reaches for one of the project manager's ticks before routing them by
-presence as ADR 0041 §1 has it. An answer returns the way ADR 0041 §3 returns any accepted answer,
+question and each Personal Validation it reaches for one of the project manager's ticks before
+routing them by presence as ADR 0041 §1 has it. An `approval` gate, an `ask` and every gate at
+Manual go to the person at once: the delivery engine takes no delegated answer there
+(ADR 0081 §5), so a project manager's decision on one is refused. An answer returns the way ADR 0041 §3 returns any accepted answer,
 recorded as the project manager's. Once the hold ends the question or gate is the person's: a
 project manager's answer or decision after it is refused, saying to pass it on. With no project
 manager checked in, ADR 0041 applies unchanged and every gate is the person's.
@@ -265,17 +268,20 @@ Backlog holds the checks it can know itself. It refuses a project manager's `app
 
 | Code | When |
 | --- | --- |
-| `sequencer.checks_not_green` | At Personal Validation, the run's merge checks or its pull request's checks are not green |
-| `sequencer.protected_path` | At any gate, the change touches a protected path |
-| `sequencer.decision_record` | At any gate, the change touches a decision record or chapter under `.devbook/` |
-| `sequencer.limit_reached` | At any gate, the day's budget or the entry's cap is spent |
-| `sequencer.unread_fact` | At any gate, one of these facts cannot be read |
+| `sequencer.judge_not_independent` | The project manager's own session worked on the run |
+| `sequencer.checks_not_green` | The run's merge checks or its pull request's checks are not green |
+| `sequencer.protected_path` | The change touches a protected path |
+| `sequencer.decision_record` | The change touches a decision record or chapter under `.devbook/` |
+| `sequencer.limit_reached` | The day's budget or the entry's cap is spent |
+| `sequencer.unread_fact` | One of these facts cannot be read, the sessions that worked on the run included |
 
 If the pull request's checks are still running, or no pull request is open yet, the approval is
 refused with `sequencer.checks_pending`. The project manager tries again on its next tick, within
 its hold. Backlog refuses only an approval, never a revise or a decline. The scope, the evidence
-and the repository's own `protected` globs stay the project manager's to judge. `decide_gate`
-records the provider and model that judged the gate.
+and the repository's own `protected` globs stay the project manager's to judge, and so does that
+its judge started in a fresh context: Backlog sees only which session decided. `decide_gate`
+records the provider and model that judged the gate, and refuses any decision that leaves them
+unknown (ADR 0081 §5).
 
 ### 4. Backlog holds a daily token budget and a per-item cap, the orchestrator how many run
 
@@ -471,6 +477,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §3, proposed and built: a project manager decides Personal Validation alone, from an effective Assisted up. An `approval` gate, a notification `ask` and every gate at Manual go to the person without a hold, and its decision there is refused. Its approval is also refused when its own session worked on the run. | The delivery engine takes a delegated answer at that gate only, and leaves the judge's independence to Backlog (ADR 0081 §5). Plan `orchestrator-pm-roles`, item `send-delegated-approval`. |
 | 2026-12-20 | Status brought level with what landed: every section is built, by section and pull request, and what is not built or not proved is named. §2 points at ADR 0058 §4 for the tools a project manager's grant reaches, where it kept a shorter list. No decision changes. | The code entries of plan `orchestrator-pm-roles` left this record to one closing pass, item `close-devbook-status`. |
 | 2026-12-17 | Partly built, and §1, §2 item 9, §3 and §5 now say how. §1: Docker labels go on containers only; the room left is worked out in the orchestrator's code, less the working fixers and the plans' child sessions, and a mend starts at most two fixers a tick; the orchestrator's Clean up step is gone. §2 item 9 is the `project-manager` skill's Release step: containers go with their anonymous volumes (`docker rm -v`), the worktree's Aspire network goes by name once unused, an unlabelled container in the worktree is warned about and never removed, nothing is released while the kill switch is on or the limits are unread, and a resumed session is never touched before its new terminal is recorded. §3: Backlog refuses a project manager's `approve` with `checks_not_green` at Personal Validation, and with `protected_path`, `decision_record`, `limit_reached` or `unread_fact` at any gate; `checks_pending` is retried on the next tick within the hold; `decide_gate` records the judge's provider and model. §5: a session stopped on a usage limit counts neither way. | Plan `orchestrator-pm-roles`'s final check found release still with the orchestrator, §3's checks left to the project manager alone, and usage-limit stops pausing repositories. |
 | 2026-12-16 | §1 and §2 amended: the orchestrator claims a session's worktree, tab and Docker label at its start and releases nothing; the repository's project manager releases a finished session's worktree and its disk, tab, labelled Docker containers, volumes and networks and devcontainer, skipping a worktree with uncommitted changes, never with `docker system prune` and never another repository's. With no project manager checked in, nothing of that repository is released. The orchestrator releasing them is rejected. Not yet built. | The plan's final check (`orchestrator-pm-roles`): the person wants the owner of the work, which closes merged entries, to release what it used; the orchestrator's Clean up step released it across every repository. |

@@ -238,6 +238,21 @@ public sealed class ProjectManagerFirstTests
         Assert.Null(await new LoopRegisterProjectManagerPresence(_loops, _clock).TickForAsync(Repository, Ct));
     }
 
+    /// <summary>The session a project manager decides from is the one its tick is read of.</summary>
+    [Fact]
+    public async Task The_checked_in_project_managers_session_is_the_one_that_checks_in()
+    {
+        var presence = new LoopRegisterProjectManagerPresence(_loops, _clock);
+        Assert.Null(await presence.SessionForAsync(Repository, Ct));
+
+        await CheckInAsync(Repository);
+        Assert.Equal("pm-1", await presence.SessionForAsync(Repository.ToUpperInvariant(), Ct));
+        Assert.Null(await presence.SessionForAsync("JSdotNet/Other", Ct));
+
+        await _loops.SetCommandAsync("pm-1", LoopCommand.Stop, Ct);
+        Assert.Null(await presence.SessionForAsync(Repository, Ct));
+    }
+
     [Fact]
     public void A_session_started_from_an_entry_or_plan_request_carries_the_queue_approval()
     {
