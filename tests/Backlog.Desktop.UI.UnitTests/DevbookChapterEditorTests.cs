@@ -59,9 +59,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
         component.Find("textarea").Input("# Notes\n\nTyped while blurring.\n");
         component.Find("textarea").Blur();
 
-        component.WaitForAssertion(
-            () => Assert.Contains("Typed while blurring.", File.ReadAllText(Path.Combine(root, "notes.md")), StringComparison.Ordinal),
-            TimeSpan.FromSeconds(5));
+        await WaitForTextAsync(Path.Combine(root, "notes.md"), text => text.Contains("Typed while blurring.", StringComparison.Ordinal));
 
         // OnBlur means "flush now", never "leave the editor" — the caret comes
         // back to a textarea, not to a rendered body it has to click into again.
@@ -85,11 +83,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
         component.Find("textarea").Input("# Notes\n\n```meta\nstatus: draft\n```\n\nTyped after the status was cleared.\n");
         component.Find("textarea").Blur();
 
-        component.WaitForAssertion(
-            () => Assert.Equal(
-                "# Notes\n\n```meta\n```\n\nTyped after the status was cleared.\n",
-                File.ReadAllText(Path.Combine(root, "notes.md"))),
-            TimeSpan.FromSeconds(5));
+        await WaitForTextAsync(Path.Combine(root, "notes.md"), text => text == "# Notes\n\n```meta\n```\n\nTyped after the status was cleared.\n");
     }
 
     [Fact]
@@ -103,9 +97,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
         component.Find("textarea").Input("# Notes\n\nTyped before Done.\n");
         component.Find("[data-testid='devbook-chapter-done']").Click();
 
-        component.WaitForAssertion(
-            () => Assert.Contains("Typed before Done.", File.ReadAllText(Path.Combine(root, "notes.md")), StringComparison.Ordinal),
-            TimeSpan.FromSeconds(5));
+        await WaitForTextAsync(Path.Combine(root, "notes.md"), text => text.Contains("Typed before Done.", StringComparison.Ordinal));
         Assert.Empty(component.FindAll("textarea"));
     }
 
@@ -125,9 +117,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
         // No gesture at all: the debounce is the save, which is what makes the
         // absence of a save button honest rather than merely a missing button.
         _clock.Advance(TimeSpan.FromMilliseconds(1));
-        component.WaitForAssertion(
-            () => Assert.Contains("Typed and left alone.", File.ReadAllText(Path.Combine(root, "notes.md")), StringComparison.Ordinal),
-            TimeSpan.FromSeconds(5));
+        await WaitForTextAsync(Path.Combine(root, "notes.md"), text => text.Contains("Typed and left alone.", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -182,9 +172,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
             .Add(editor => editor.Chapter, second)
             .Add(editor => editor.InitialText, "# Second\n\nOther prose.\n"));
 
-        component.WaitForAssertion(
-            () => Assert.Contains("Typed before navigating.", File.ReadAllText(Path.Combine(root, "first.md")), StringComparison.Ordinal),
-            TimeSpan.FromSeconds(5));
+        await WaitForTextAsync(Path.Combine(root, "first.md"), text => text.Contains("Typed before navigating.", StringComparison.Ordinal));
         Assert.Equal("# Second\n\nOther prose.\n", File.ReadAllText(Path.Combine(root, "second.md")));
     }
 
@@ -280,9 +268,7 @@ public sealed class DevbookChapterEditorTests : IDisposable
 
         // The second pass is written by the debounce its keystroke armed.
         _clock.Advance(TimeSpan.FromMilliseconds(750));
-        await component.WaitForAssertionAsync(
-            () => Assert.Equal(Second, File.ReadAllText(Path.Combine(root, "notes.md"))),
-            TimeSpan.FromSeconds(5));
+        await WaitForTextAsync(Path.Combine(root, "notes.md"), text => text == Second);
     }
 
     [Fact]
@@ -400,6 +386,15 @@ public sealed class DevbookChapterEditorTests : IDisposable
     {
         foreach (var temp in _temps) temp.Dispose();
     }
+
+    /// <summary>Waits until the chapter's text satisfies <paramref name="holds"/>. Polled,
+    /// and read through <see cref="RaceSafeTestHelpers.ReadOrNull"/>: a plain read that
+    /// lands on the save's replace makes that save fail.</summary>
+    private static Task WaitForTextAsync(string path, Func<string, bool> holds) =>
+        Polling.WaitUntilAsync(
+            () => Task.FromResult(RaceSafeTestHelpers.ReadOrNull(path) is { } text && holds(text)),
+            () => $"{path} reads:\n{RaceSafeTestHelpers.ReadOrNull(path)}",
+            TimeSpan.FromSeconds(5));
 
     private static IRenderedComponent<DevbookChapterEditor> Render(BunitContext context, DevbookChapterRef chapter, string text) =>
         context.Render<DevbookChapterEditor>(parameters => parameters

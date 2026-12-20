@@ -1,6 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Features.ChangeStatus;
 using Backlog.Modules.Work.Tasks.Features.CountTasks;
 using Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
 using Backlog.Modules.Work.Tasks.Features.DeleteTask;
@@ -46,6 +47,7 @@ internal sealed class TaskItems(
     IQueryHandler<CountTasksQuery, int> count,
     ICommandHandler<CreateTaskIfAbsentCommand, Result<bool>> createIfAbsent,
     ICommandHandler<SetTaskDueCommand, Result<TaskItemDto>> setDue,
+    ICommandHandler<ChangeTaskStatusCommand, Result<TaskItemDto>> changeStatus,
     IQueryHandler<GetTaskVersionQuery, DateTimeOffset?> getVersion) : ITaskItems
 {
     public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
@@ -147,6 +149,13 @@ internal sealed class TaskItems(
         DateOnly? dueOn,
         CancellationToken cancellationToken = default) =>
         RefuseStale(() => setDue.Handle(new SetTaskDueCommand(id, dueOn), cancellationToken));
+
+    public Task<Result<TaskItemDto>> ChangeStatusAsync(
+        Guid id,
+        EntryStatus to,
+        DateTimeOffset? expectedUpdatedAt = null,
+        CancellationToken cancellationToken = default) =>
+        RefuseStale(() => changeStatus.Handle(new ChangeTaskStatusCommand(id, to, expectedUpdatedAt), cancellationToken));
 
     /// <summary>Records a usage event. A usage event is no edit and restamps
     /// nothing, so a refusal only means somebody saved the entry in between: the

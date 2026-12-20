@@ -140,8 +140,9 @@ classDiagram
         +SetDevbookReferences(IEnumerable~string~? references) Result
         +SetPlannedHours(IEnumerable~PlannedHoursBlock~? blocks) Result
         +CanChangeStatusTo(EntryStatus target) bool
-        +SetStatus(EntryStatus target, DateOnly today) Result
+        +OverrideStatus(EntryStatus target, DateOnly today) Result
         +ChangeStatus(EntryStatus target, DateOnly today) Result
+        +ChangeStatus(IChangeTaskStatusSpec spec, DateOnly today) Result
         +MarkDeleted() Result
         +Restore() Result
         +Supersede(DateTimeOffset heldUpdatedAt, DateTimeOffset? heldDeletedAt) Result

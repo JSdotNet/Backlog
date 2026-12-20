@@ -12,13 +12,14 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook</remarks>
 internal static class DevbookRemarkControls
 {
-    /// <summary>The five callbacks, or none of them while archived.</summary>
+    /// <summary>The six callbacks, or none of them while archived.</summary>
     public static DevbookRemarkCallbacks For(
         object receiver,
         bool repositoryArchived,
         Action<MarkdownCommentStart> add,
         Action<string> resolve,
         Action<MarkdownComment> edit,
+        Action<MarkdownCommentReplied> reply,
         Action<string> delete,
         Action removeResolved) =>
         repositoryArchived
@@ -27,6 +28,7 @@ internal static class DevbookRemarkControls
                 EventCallback.Factory.Create(receiver, add),
                 EventCallback.Factory.Create(receiver, resolve),
                 EventCallback.Factory.Create(receiver, edit),
+                EventCallback.Factory.Create(receiver, reply),
                 EventCallback.Factory.Create(receiver, delete),
                 EventCallback.Factory.Create(receiver, removeResolved));
 
@@ -45,5 +47,6 @@ internal readonly record struct DevbookRemarkCallbacks(
     EventCallback<MarkdownCommentStart> Add,
     EventCallback<string> Resolve,
     EventCallback<MarkdownComment> Edit,
+    EventCallback<MarkdownCommentReplied> Reply,
     EventCallback<string> Delete,
     EventCallback RemoveResolved);

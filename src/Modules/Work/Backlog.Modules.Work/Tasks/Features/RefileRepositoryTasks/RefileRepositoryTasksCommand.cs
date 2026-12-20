@@ -48,7 +48,7 @@ public sealed class RefileRepositoryTasksCommandHandler(ITaskRepository entries,
 
             if (command.Drop)
             {
-                entry.SetStatus(EntryStatus.Archived, today);
+                entry.OverrideStatus(EntryStatus.Archived, today);
             }
             else
             {

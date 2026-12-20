@@ -142,6 +142,25 @@ public interface ITaskItems
             "entry.due_unavailable",
             "A due date cannot be set here."));
 
+    /// <summary>Moves an entry to <paramref name="to"/> along the lifecycle — an agent's move,
+    /// unlike a person's typed status, which <see cref="SaveFromTextAsync(Guid?, string, int, string?, CancellationToken)"/>
+    /// saves as written. Answers the entry as it now stands. A move the lifecycle does not draw is
+    /// refused with <c>work.task.status-lifecycle</c> and writes nothing; moving an entry to the
+    /// status it has writes nothing either. With <paramref name="expectedUpdatedAt"/>, any other
+    /// version held is refused with <see cref="StaleTaskWrites.StaleWrite"/>.
+    /// <para>
+    /// A refusal by default, so a double that keeps no status command still composes.
+    /// </para></summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-status-changes-follow-the-lifecycle</remarks>
+    Task<Result<TaskItemDto>> ChangeStatusAsync(
+        Guid id,
+        EntryStatus to,
+        DateTimeOffset? expectedUpdatedAt = null,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<Result<TaskItemDto>>(Error.Validation(
+            "entry.status_change_unavailable",
+            "A status cannot be changed here."));
+
     /// <summary>Notes that an entry was actually used for something.</summary>
     Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default);
 

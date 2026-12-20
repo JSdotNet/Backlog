@@ -44,7 +44,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
         {
             var held = await ReloadAsync(task);
             held.Rename("Plan the trip (agent)");
-            held.SetStatus(EntryStatus.Done, new DateOnly(2026, 11, 25));
+            held.OverrideStatus(EntryStatus.Done, new DateOnly(2026, 11, 25));
             await _tasks.SaveAsync(held, Token);
         });
         var agentStamp = (await ReloadAsync(task)).UpdatedAt;

@@ -126,7 +126,7 @@ public sealed class LinkedTaskWriteBackTests
 
         writeBack.Request(task.Id);
         _time.Advance(TimeSpan.FromSeconds(2));
-        task.SetStatus(EntryStatus.Ready, DateOnly.FromDateTime(Now.Date));
+        task.OverrideStatus(EntryStatus.Ready, DateOnly.FromDateTime(Now.Date));
         _time.Advance(LinkedTaskWriteBack.Grace);
         await writeBack.WhenIdleAsync();
 

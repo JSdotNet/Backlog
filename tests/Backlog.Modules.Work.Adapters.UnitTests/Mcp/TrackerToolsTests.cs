@@ -298,11 +298,12 @@ public class TrackerToolsTests
     // --- transition ---------------------------------------------------------
 
     /// <summary>The two moves a delivery session makes: starting work, and
-    /// opening the pull request that finishes it (local ADR 0093 §5).</summary>
+    /// opening the pull request that finishes it (local ADR 0093 §5). Both go
+    /// through the task's own status change, not a rewrite of its text.</summary>
     [Theory]
     [InlineData(EntryStatus.Ready, "in-progress", "in_progress")]
     [InlineData(EntryStatus.InProgress, "done", "done")]
-    public async Task A_legal_move_rewrites_the_status_token_and_saves(EntryStatus from, string token, string expected)
+    public async Task A_legal_move_changes_the_status_through_the_task(EntryStatus from, string token, string expected)
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id, order: 7, status: from));
@@ -312,12 +313,11 @@ public class TrackerToolsTests
 
         Assert.True(answer.Changed);
         Assert.Null(answer.Refusal);
+        Assert.Null(answer.Rule);
         Assert.Equal(expected, answer.Status);
 
-        var save = Assert.Single(entries.Saves);
-        Assert.Equal(id, save.Id);
-        Assert.Equal(7, save.Order);
-        Assert.Contains($"`!{EntryTextParser.StatusToken(EnumMap.ParseStatus(token))}`", save.RawText, StringComparison.Ordinal);
+        Assert.Equal([new FakeTaskItems.StatusChangeCall(id, EnumMap.ParseStatus(token))], entries.StatusChanges);
+        Assert.Empty(entries.Saves);
     }
 
     /// <summary>
@@ -340,6 +340,29 @@ public class TrackerToolsTests
         Assert.NotNull(answer.Refusal);
         Assert.Equal(["ready"], answer.NextStatuses);
         Assert.Empty(entries.Saves);
+        Assert.Empty(entries.StatusChanges);
+    }
+
+    /// <summary>
+    /// A finished task cannot go back to draft, and the refusal says which rule
+    /// said so: the task refused the move, not this tool, so the answer carries
+    /// the rule's id beside its words and the task stays done.
+    /// </summary>
+    [Fact]
+    public async Task Done_cannot_go_back_to_draft_and_the_refusal_names_the_rule()
+    {
+        var id = Guid.NewGuid();
+        var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id, status: EntryStatus.Done));
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        var answer = await tools.TransitionAsync(id, "draft", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(answer.Changed);
+        Assert.Equal("done", answer.Status);
+        Assert.Equal("work.task.status-lifecycle", answer.Rule);
+        Assert.Equal("A task cannot move from Done to Draft.", answer.Refusal);
+        Assert.Empty(entries.StatusChanges);
+        Assert.Equal(EntryStatus.Done, (await entries.GetAsync(id, TestContext.Current.CancellationToken))!.Status);
     }
 
     /// <summary>The legal next steps ride on a success too. A session that has
@@ -378,9 +401,10 @@ public class TrackerToolsTests
     }
 
     /// <summary>
-    /// A transition rewrites the entry's own status token and leaves its steps
-    /// alone. The pane cascades when a person ticks the entry itself; a session
-    /// saying where the work is has not said anything about which steps are done.
+    /// A transition moves the entry's own status and leaves its steps alone: the
+    /// text, sub-items included, is not saved at all. The pane cascades when a
+    /// person ticks the entry itself; a session saying where the work is has not
+    /// said anything about which steps are done.
     /// </summary>
     [Fact]
     public async Task A_transition_does_not_cascade_to_the_sub_items()
@@ -396,12 +420,10 @@ public class TrackerToolsTests
 
         await tools.TransitionAsync(id, "in-progress", cancellationToken: TestContext.Current.CancellationToken);
 
-        var save = Assert.Single(entries.Saves);
-        var parsed = EntryTextParser.Parse(save.RawText);
-
-        Assert.Equal(EntryStatus.InProgress, parsed.Status);
-        Assert.Equal(2, parsed.SubItems.Count);
-        Assert.All(parsed.SubItems, subItem => Assert.Equal(EntryStatus.Ready, subItem.Status));
+        Assert.Empty(entries.Saves);
+        var moved = await entries.GetAsync(id, TestContext.Current.CancellationToken);
+        Assert.Equal(EntryStatus.InProgress, moved!.Status);
+        Assert.Equal("## First step\n`!ready`\n\n## Second step\n`!ready`", moved.Body);
     }
 
     // --- set_blocked --------------------------------------------------------
@@ -1249,6 +1271,7 @@ public class TrackerToolsTests
         Assert.Empty(entries.Links);
         Assert.Empty(entries.DevbookReferenceWrites);
         Assert.Empty(entries.Usages);
+        Assert.Empty(entries.StatusChanges);
     }
 
     /// <summary>The version read_item answered is still the entry's, so the write lands
@@ -1267,7 +1290,7 @@ public class TrackerToolsTests
         await Call(tools, tool, id, read.UpdatedAt, token);
 
         Assert.Equal([read.UpdatedAt!.Value], entries.Pins);
-        Assert.Single(entries.Saves.Cast<object>().Concat(entries.Links).Concat(entries.DevbookReferenceWrites));
+        Assert.Single(entries.Saves.Cast<object>().Concat(entries.Links).Concat(entries.DevbookReferenceWrites).Concat(entries.StatusChanges));
     }
 
     /// <summary>A call that would change nothing - the status it already has, the block
@@ -1361,7 +1384,7 @@ public class TrackerToolsTests
 
         Assert.Null(read.UpdatedAt);
         Assert.Empty(entries.Pins);
-        Assert.Single(entries.Saves);
+        Assert.Single(entries.StatusChanges);
     }
 
     private static Task Call(TrackerTools tools, string tool, Guid id, DateTimeOffset? expectedUpdatedAt, CancellationToken token) =>

@@ -182,7 +182,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
         var agent = ChangeSet.Start(ChangeActor.Agent, "agent run");
         using (ChangeContext.Enter(agent))
         {
-            task.SetStatus(EntryStatus.Done, new DateOnly(2026, 11, 25));
+            task.OverrideStatus(EntryStatus.Done, new DateOnly(2026, 11, 25));
             task.Rename("Plan the trip (done)");
             await repository.SaveAsync(task, Token);
         }

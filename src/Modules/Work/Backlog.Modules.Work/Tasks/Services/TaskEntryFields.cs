@@ -60,7 +60,7 @@ internal static class TaskEntryFields
         // so writing `!done` on a fresh entry means what it says.
         // The started stamp goes on first so the status below can fill it in.
         ApplyStarted(entry, parsed);
-        if (parsed.Status is { } initialStatus) entry.SetStatus(initialStatus, LocalToday(clock));
+        if (parsed.Status is { } initialStatus) entry.OverrideStatus(initialStatus, LocalToday(clock));
 
         entry.SetOrder(Math.Max(order, 0));
         entry.SetArea(parsed.Area);

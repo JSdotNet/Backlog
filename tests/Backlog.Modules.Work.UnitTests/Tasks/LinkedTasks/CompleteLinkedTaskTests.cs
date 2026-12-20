@@ -268,7 +268,7 @@ public sealed class CompleteLinkedTaskTests
     {
         var task = Seed(Linked());
         _connector.Refusal = "Refused";
-        _connector.DuringCompletion = () => task.SetStatus(EntryStatus.Ready, DateOnly.FromDateTime(Now.Date));
+        _connector.DuringCompletion = () => task.OverrideStatus(EntryStatus.Ready, DateOnly.FromDateTime(Now.Date));
 
         await CompleteAsync(task.Id);
 

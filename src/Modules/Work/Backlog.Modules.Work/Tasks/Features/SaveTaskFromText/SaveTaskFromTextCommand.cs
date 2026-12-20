@@ -150,7 +150,7 @@ public sealed class SaveTaskFromTextCommandHandler(
 
         TaskEntryFields.ApplyToExisting(entry, parsed);
 
-        if (parsed.Status is { } targetStatus) entry.SetStatus(targetStatus, TaskEntryFields.LocalToday(_clock));
+        if (parsed.Status is { } targetStatus) entry.OverrideStatus(targetStatus, TaskEntryFields.LocalToday(_clock));
 
         // Reopening a task takes back the refusal it carried: the person has stopped
         // asking the source to finish anything, and a task finished again is asked

@@ -7,9 +7,10 @@ namespace Backlog.Modules.Factory.Adapters.Work;
 
 /// <summary>
 /// Moves a run's Backlog entry along its lifecycle through Work's published surface, as the
-/// <c>transition</c> tool does: a move the lifecycle does not draw changes nothing, a status the
-/// entry already holds writes nothing, and sub-items are left alone. Work's entries are scoped
-/// to a window, so each move resolves them in a scope of its own.
+/// <c>transition</c> tool does: the task moves itself, so a move the lifecycle does not draw is
+/// refused by the task and changes nothing, a status the entry already holds writes nothing, and
+/// sub-items are left alone. Work's entries are scoped to a window, so each move resolves them in a
+/// scope of its own.
 /// </summary>
 public sealed class WorkEntryStatus(IServiceScopeFactory scopes) : IEntryStatusMover
 {
@@ -47,18 +48,11 @@ public sealed class WorkEntryStatus(IServiceScopeFactory scopes) : IEntryStatusM
 
         if (entry.Status == target) return null;
 
-        if (!EntryStatusFlow.IsAllowed(entry.Status, target))
-        {
-            return $"A {EnumMap.ToWire(entry.Status)} entry cannot move straight to {EnumMap.ToWire(target)}.";
-        }
+        var moved = await entries.ChangeStatusAsync(entry.Id, target, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        var saved = await entries
-            .SaveFromTextAsync(entry.Id, EntryTextParser.WithStatus(EntryTextParser.ToRawText(entry), target), entry.Order, cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
-
-        return saved switch
+        return moved switch
         {
-            Ok<Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.SavedTaskDto> => null,
+            Ok<Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.TaskItemDto> => null,
             Failure { Error: var error } => error.Message,
         };
     }

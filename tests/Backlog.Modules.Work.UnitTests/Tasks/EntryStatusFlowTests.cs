@@ -9,8 +9,9 @@ namespace Backlog.Modules.Work.UnitTests.Tasks;
 /// One table, in one place, with one caller left standing where it used to be.
 /// <para>
 /// The lifecycle graph moved off <see cref="TaskItem"/> and into
-/// <see cref="EntryStatusFlow"/> so that the MCP <c>transition</c> tool could ask
-/// it without referencing a module implementation (local ADR 0093 §5). A move
+/// <see cref="EntryStatusFlow"/> so that callers outside the module, such as the MCP
+/// <c>transition</c> tool listing the legal next moves, could ask it without referencing a
+/// module implementation (local ADR 0093 §5). A move
 /// like that has exactly one way to go wrong quietly: the old statics keep
 /// compiling while answering from a table somebody left behind, and every test
 /// about either side keeps passing while the two drift apart.

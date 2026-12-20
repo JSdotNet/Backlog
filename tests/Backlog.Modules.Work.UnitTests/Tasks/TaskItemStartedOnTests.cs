@@ -54,7 +54,7 @@ public sealed class TaskItemStartedOnTests
     {
         var entry = new TaskItem("Title", string.Empty, EntryType.Task);
 
-        entry.SetStatus(EntryStatus.InProgress, Day);
+        entry.OverrideStatus(EntryStatus.InProgress, Day);
 
         Assert.Equal(Day, entry.StartedOn);
     }
@@ -68,7 +68,7 @@ public sealed class TaskItemStartedOnTests
     {
         var entry = new TaskItem("Title", string.Empty, EntryType.Task);
 
-        entry.SetStatus(status, Day);
+        entry.OverrideStatus(status, Day);
 
         Assert.Null(entry.StartedOn);
     }
@@ -86,8 +86,8 @@ public sealed class TaskItemStartedOnTests
         entry.ChangeStatus(EntryStatus.InProgress, NextDay);
         Assert.Equal(Day, entry.StartedOn);
 
-        entry.SetStatus(EntryStatus.Draft, NextDay);
-        entry.SetStatus(EntryStatus.InProgress, NextDay);
+        entry.OverrideStatus(EntryStatus.Draft, NextDay);
+        entry.OverrideStatus(EntryStatus.InProgress, NextDay);
         Assert.Equal(Day, entry.StartedOn);
     }
 
@@ -104,8 +104,8 @@ public sealed class TaskItemStartedOnTests
         entry.ChangeStatus(EntryStatus.InProgress, Day);
         Assert.Equal(first, entry.StartedOn);
 
-        entry.SetStatus(EntryStatus.Draft, Day);
-        entry.SetStatus(EntryStatus.InProgress, Day);
+        entry.OverrideStatus(EntryStatus.Draft, Day);
+        entry.OverrideStatus(EntryStatus.InProgress, Day);
         Assert.Equal(first, entry.StartedOn);
     }
 

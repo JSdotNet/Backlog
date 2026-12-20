@@ -57,7 +57,7 @@ public sealed class TaskItemBlockedTests
     public void Marking_blocked_moves_nothing_else_and_a_marked_entry_can_still_be_ticked()
     {
         var entry = new TaskItem("Title", string.Empty, EntryType.Task);
-        entry.SetStatus(EntryStatus.InProgress, Day);
+        entry.OverrideStatus(EntryStatus.InProgress, Day);
 
         entry.SetBlockedSince(Day);
 

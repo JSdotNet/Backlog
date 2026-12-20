@@ -65,6 +65,11 @@ internal static class RaceSafeTestHelpers
         where TComponent : IComponent =>
         component.InvokeAsync(() => Find(component, selector).KeyDownAsync(new KeyboardEventArgs { Key = key }));
 
+    /// <summary>Submits the first form matching <paramref name="selector"/>.</summary>
+    public static Task SubmitAsync<TComponent>(this IRenderedComponent<TComponent> component, string selector)
+        where TComponent : IComponent =>
+        component.InvokeAsync(() => Find(component, selector).SubmitAsync());
+
     /// <summary>Leaves the first element matching <paramref name="selector"/>.</summary>
     public static Task BlurAsync<TComponent>(this IRenderedComponent<TComponent> component, string selector)
         where TComponent : IComponent =>
@@ -72,11 +77,16 @@ internal static class RaceSafeTestHelpers
 
     /// <summary>The file's text, or null while it is missing or held by the write that is
     /// replacing it. A poll reads null as "not yet".</summary>
+    /// <remarks>Opened sharing write and delete, so the poll never fails the write it waits
+    /// for: <c>File.Replace</c> is refused, as access denied, while any reader holds the file
+    /// without sharing delete, and a save refused that way is not tried again.</remarks>
     public static string? ReadOrNull(string path)
     {
         try
         {
-            return File.ReadAllText(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

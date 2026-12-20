@@ -7,8 +7,9 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// </summary>
 /// <remarks>
 /// Rule: .devbook/domain/work/domain.task.invariants.md#invariant-status-changes-follow-the-lifecycle.
-/// In Abstractions so the MCP <c>transition</c> tool consults it rather than a copy (local ADR 0093 §5,
-/// local ADR 0085 §5); a static table, not a port method, because the answer never varies per entry.
+/// In Abstractions so a caller outside the module, such as the MCP <c>transition</c> tool listing the
+/// legal next moves, reads it rather than a copy (local ADR 0085 §5); a static table, not a port method,
+/// because the answer never varies per entry.
 /// </remarks>
 public static class EntryStatusFlow
 {

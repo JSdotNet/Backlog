@@ -263,7 +263,7 @@ public sealed class FileFollowUpTests
         // The gated entry is the one a run was working, so it is under way when the
         // answer comes: the re-import keeps it in place rather than clearing it.
         var gated = store.Entries.Values.Single();
-        gated.SetStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 29));
+        gated.OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 29));
 
         var filed = await File(store, GatedEntry.ByPlanItem("notifications", "t41"), "Words");
         var reimported = await import.Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
@@ -282,7 +282,7 @@ public sealed class FileFollowUpTests
         var entry = new TaskItem(title, string.Empty, EntryType.Prompt, repoIds: [repo], tags: [plan]);
         entry.SetImportPlanId(plan);
         entry.SetImportItemId(item);
-        entry.SetStatus(EntryStatus.Ready, new DateOnly(2026, 10, 29));
+        entry.OverrideStatus(EntryStatus.Ready, new DateOnly(2026, 10, 29));
         return entry;
     }
 

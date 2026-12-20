@@ -344,7 +344,7 @@ public sealed class ImportPlanCommandHandler(
                     BlockedSince = outcome.Parsed.BlockedSince ?? entry.BlockedSince,
                     WaitingFor = outcome.Parsed.WaitingFor ?? entry.WaitingFor
                 });
-                if (outcome.Parsed.Status is { } status) entry.SetStatus(status, TaskEntryFields.LocalToday(_clock));
+                if (outcome.Parsed.Status is { } status) entry.OverrideStatus(status, TaskEntryFields.LocalToday(_clock));
 
                 // The plan says what the step is about when it writes a `devbook:`
                 // token, and then the list is the plan's — set whole, like every
@@ -678,8 +678,8 @@ public sealed class ImportPlanCommandHandler(
     {
         var entry = TaskEntryFields.CreateFrom(parsed, order, _clock, sourceInboxId);
 
-        if (sourceInboxId is not null) entry.SetStatus(EntryStatus.Draft, TaskEntryFields.LocalToday(_clock));
-        else if (parsed.Status is null) entry.SetStatus(EntryStatus.Ready, TaskEntryFields.LocalToday(_clock));
+        if (sourceInboxId is not null) entry.OverrideStatus(EntryStatus.Draft, TaskEntryFields.LocalToday(_clock));
+        else if (parsed.Status is null) entry.OverrideStatus(EntryStatus.Ready, TaskEntryFields.LocalToday(_clock));
 
         return entry;
     }

@@ -437,6 +437,29 @@ public sealed class FileViewFrontmatterTests
         Assert.Equal(new MarkdownCommentStart(edge, "The edge."), added);
     }
 
+    /// <summary>A reply names its remark by id, so the frontmatter the body leaves
+    /// out moves nothing on the way to the host.</summary>
+    [Fact]
+    public void A_reply_below_the_frontmatter_reaches_the_host_with_the_remarks_id()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var whole = MarkdownPreview.ParseDocument(Chapter);
+        var edge = whole.ToList().FindIndex(block => block is MdParagraph paragraph && MarkdownRender.PlainText(paragraph.Content) == "The edge.");
+        MarkdownCommentReplied? replied = null;
+
+        var view = RenderChapter(context, parameters => parameters
+            .Add(v => v.Comments, [new MarkdownComment("one", edge, "About the edge.")])
+            .Add(v => v.OnReplyComment, reply => replied = reply));
+
+        view.Find("[data-testid='markdown-comment-reply-start-one']").Click();
+        view.Find("[data-testid='markdown-comment-reply-editor-one']").Input("Agreed.");
+        view.Find("[data-testid='markdown-comment-reply-editor-one']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        Assert.Equal(new MarkdownCommentReplied("one", "Agreed."), replied);
+    }
+
     [Fact]
     public void A_code_file_that_opens_with_a_fence_is_never_read_as_frontmatter()
     {

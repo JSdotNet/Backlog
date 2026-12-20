@@ -38,12 +38,14 @@ Enforced at: structure — constructor
 ```meta
 type: invariant
 rule: work.task.status-lifecycle
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskRuleProofs.Done_cannot_go_back_to_draft, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskItemLifecycleTests.InvalidTransitions_AreRefused, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskItemLifecycleTests.ValidTransitions_AreAllowed, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryStatusFlowTests.The_graph_is_the_one_the_domain_folder_draws]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskRuleProofs.Done_cannot_go_back_to_draft, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskItemLifecycleTests.InvalidTransitions_AreRefused, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskItemLifecycleTests.ValidTransitions_AreAllowed, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryStatusFlowTests.The_graph_is_the_one_the_domain_folder_draws, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ChangeTaskStatusTests.A_move_the_lifecycle_does_not_draw_is_refused_and_nothing_is_written, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Done_cannot_go_back_to_draft_and_the_refusal_names_the_rule]
 ```
 
 A status change through `ChangeStatus()` moves only along the [Task lifecycle](domain.task.md#task).
+An agent's move is refused off the lifecycle, and the refusal names this rule.
+A person's own status edit, an import, and dropping an archived repository's open tasks set the status outright.
 
-Enforced at: `TaskRules.StatusLifecycle` (`work.task.status-lifecycle`), in `ChangeStatus()`, which refuses the move with an `Error` coded by the rule id
+Enforced at: `TaskRules.StatusLifecycle` (`work.task.status-lifecycle`), in `ChangeStatus()`, which refuses the move with an `Error` coded by the rule id; `OverrideStatus()` sets the status outright and skips it on purpose
 
 #### Invariant: The first move into progress stamps the start
 
@@ -56,7 +58,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskRuleProofs.Th
 A status change that puts a task in `in_progress` stamps `started_on` with the caller's local date when the task has none, and never moves a date it already holds.
 A task paused back to `ready` or reopened from `done` keeps the day it was first started.
 
-Enforced at: `TaskRules.FirstInProgressStampsStart` (`work.task.first-in-progress-stamps-start`), in `ChangeStatus()` and `SetStatus()`
+Enforced at: `TaskRules.FirstInProgressStampsStart` (`work.task.first-in-progress-stamps-start`), in `ChangeStatus()` and `OverrideStatus()`
 
 #### Invariant: Every edit restamps the task
 

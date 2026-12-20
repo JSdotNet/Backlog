@@ -5,6 +5,7 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Domain.Rules;
 using Backlog.SharedKernel;
 
 using ModelContextProtocol.Server;
@@ -175,16 +176,16 @@ public sealed class TrackerTools(
     }
 
     /// <summary>
-    /// Moves an entry along the lifecycle, or explains why it stayed: a refusal comes back as a
-    /// <see cref="TransitionPayload"/> with the status kept and the legal moves, not as an
-    /// <see cref="ModelContextProtocol.McpException"/>.
+    /// Moves an entry along the lifecycle through the task itself, or explains why it stayed: a
+    /// refusal comes back as a <see cref="TransitionPayload"/> with the status kept, the legal moves
+    /// and the refusing rule's id, not as an <see cref="ModelContextProtocol.McpException"/>.
     /// </summary>
-    /// <remarks>Rule: local ADR 0093 §5 (the graph is asked before the status token is rewritten).</remarks>
+    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-status-changes-follow-the-lifecycle (local ADR 0093 §5)</remarks>
     [McpServerTool(Name = Transition, Title = "Move a backlog entry along its lifecycle", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
         "Moves one backlog entry to a status the lifecycle allows from where it stands. A move the lifecycle does "
-        + "not draw changes nothing and comes back with the status the entry kept and the moves that were legal. "
-        + "Sub-items are left alone.")]
+        + "not draw changes nothing and comes back with the status the entry kept, the moves that were legal and "
+        + "the id of the rule that refused it. Sub-items are left alone.")]
     public async Task<TransitionPayload> TransitionAsync(
         [Description("The entry's id, as a GUID.")]
         Guid id,
@@ -199,35 +200,26 @@ public sealed class TrackerTools(
         var (entry, version) = await ReadPinnedAsync(id, expectedUpdatedAt, cancellationToken).ConfigureAwait(false);
         var target = ParseStatus(status);
 
-        if (!EntryStatusFlow.IsAllowed(entry.Status, target))
-        {
-            return Standing(
-                entry.Id,
-                entry.Status,
-                changed: false,
-                $"A {EnumMap.ToWire(entry.Status)} entry cannot move straight to {EnumMap.ToWire(target)}.");
-        }
-
-        // Allowed, and already there. EntryStatusFlow lets a status reach itself
-        // so that a repeated request is an answer rather than an error, and the
-        // honest answer is "nothing happened": saving would restamp the entry,
+        // Already there, answered without a call to the task. A repeated request is an answer rather than an error, and
+        // the honest answer is "nothing happened": saving would restamp the entry,
         // which is a change every other device would pull, for an edit nobody
         // made. This is what makes the tool idempotent in the sense the hint
         // claims - the second call is a read.
         if (entry.Status == target) return Standing(entry.Id, entry.Status, changed: false, refusal: null);
 
-        // cascadeSubItems stays false. The pane cascades when a person ticks the
-        // entry itself, because that is a person saying they are finished with
-        // the whole of it; a session moving an entry to in-progress is saying
-        // where the work is, and silently marking every step done would destroy
-        // the record of which ones actually were.
-        var rewritten = EntryTextParser.WithStatus(EntryTextParser.ToRawText(entry), target);
+        // The task decides, not this tool: a move the lifecycle does not draw is
+        // refused by the aggregate with the rule's id. The sub-items are left alone.
+        // The pane cascades when a person ticks the entry itself; a session moving
+        // an entry is saying where the work is, not which steps are done.
+        var moved = await entries.ChangeStatusAsync(entry.Id, target, version, cancellationToken).ConfigureAwait(false);
 
-        var saved = await SavePinnedAsync(entry, rewritten, version, cancellationToken).ConfigureAwait(false);
-
-        var result = saved.ValueOrThrow();
-
-        return Standing(result.Entry.Id, result.Entry.Status, changed: true, refusal: null);
+        return moved switch
+        {
+            Ok<TaskItemDto>(var result) => Standing(result.Id, result.Status, changed: true, refusal: null),
+            Failure { Error: var error } when error.Code == TaskRules.StatusLifecycle.Id =>
+                Standing(entry.Id, entry.Status, changed: false, error.Message) with { Rule = error.Code },
+            Failure { Error: var error } => throw McpFailure.From(error),
+        };
     }
 
     /// <summary>

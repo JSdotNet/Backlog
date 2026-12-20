@@ -180,6 +180,7 @@
                           OnAddComment="@Remarks.Add"
                           OnResolveComment="@Remarks.Resolve"
                           OnEditComment="@Remarks.Edit"
+                          OnReplyComment="@Remarks.Reply"
                           OnDeleteComment="@Remarks.Delete"
                           OnRemoveResolvedComments="@Remarks.RemoveResolved"
                           CanEdit="@(EditOffered && _chapter.Chapter is { CanEdit: true })"
@@ -245,7 +246,7 @@
     /// <summary>The remark controls the read view is bound to: none while
     /// archived.</summary>
     private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(
-        this, RepositoryArchived, AddChapterComment, ResolveChapterComment, EditChapterComment, DeleteChapterComment, RemoveResolvedChapterComments);
+        this, RepositoryArchived, AddChapterComment, ResolveChapterComment, EditChapterComment, ReplyToChapterComment, DeleteChapterComment, RemoveResolvedChapterComments);
 
     /// <summary>The open chapter's sync scope, cascaded to the records the file
     /// view draws; rebuilt with every read of the chapter.</summary>
@@ -783,6 +784,7 @@
                                     OnAddComment="@remarks.Add"
                                     OnResolveComment="@remarks.Resolve"
                                     OnEditComment="@remarks.Edit"
+                                    OnReplyComment="@remarks.Reply"
                                     OnDeleteComment="@remarks.Delete"
                                     OnRemoveResolvedComments="@remarks.RemoveResolved" />;
     }
@@ -1059,6 +1061,16 @@
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
         _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        RefreshChapterComments();
+    }
+
+    /// <summary>The person's reply folded under the remark it answers, the remark
+    /// otherwise as it was.</summary>
+    private void ReplyToChapterComment(MarkdownCommentReplied reply)
+    {
+        if (RepositoryArchived) return;
+
+        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
         RefreshChapterComments();
     }
 

@@ -195,7 +195,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
 
     /// <summary>The local day work on this entry first moved to
     /// <see cref="EntryStatus.InProgress"/>, or null when it never has. Stamped by
-    /// <see cref="ChangeStatus"/> and <see cref="SetStatus"/> the first time the
+    /// <see cref="ChangeStatus"/> and <see cref="OverrideStatus"/> the first time the
     /// entry goes in progress and never moved afterwards: an entry that goes back to
     /// Ready and in again started on the first day, not the second. A date on the
     /// same terms as <see cref="CompletedOn"/>, so the pair spans the work.</summary>
@@ -632,8 +632,8 @@ public sealed class TaskItem : AggregateRoot<Guid>
     // --- Lifecycle ----------------------------------------------------------
 
     // The graph these two answer from is EntryStatusFlow, in this module's abstractions, so the
-    // MCP `transition` tool can consult it too (local ADR 0093 §5); these two stay because every
-    // caller in this module and in the desktop tests names them.
+    // Tasks board can ask it before offering a move; these two stay because every caller in this
+    // module and in the desktop tests names them.
 
     /// <summary>Returns true if an entry at <paramref name="from"/> may move
     /// directly to <paramref name="to"/>. The published spelling of
@@ -644,10 +644,14 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// <summary>Returns true if the entry may currently transition to <paramref name="target"/>.</summary>
     public bool CanChangeStatusTo(EntryStatus target) => IsTransitionAllowed(Status, target);
 
-    /// <summary>Sets the current status from canonical metadata without walking the lifecycle
-    /// graph: a person's edit or an import, so it still restamps. <paramref name="today"/> is the
-    /// caller's local date, stamped as <see cref="StartedOn"/> on the first move into progress.</summary>
-    public Result SetStatus(EntryStatus target, DateOnly today)
+    /// <summary>Sets the current status without walking the lifecycle graph: the person's free
+    /// edit of the status token, an import, or dropping an archived repository's open tasks, so it
+    /// bypasses <c>work.task.status-lifecycle</c> on purpose and still restamps. An agent's move goes
+    /// through <see cref="ChangeStatus(IChangeTaskStatusSpec, DateOnly)"/> instead.
+    /// <paramref name="today"/> is the caller's local date, stamped as <see cref="StartedOn"/> on the
+    /// first move into progress.</summary>
+    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-status-changes-follow-the-lifecycle (bypassed)</remarks>
+    public Result OverrideStatus(EntryStatus target, DateOnly today)
     {
         Status = target;
         StampStartedOnFirstInProgress(today);
@@ -659,7 +663,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// draws the move, and refuses it otherwise with an <see cref="Error"/> coded
     /// <c>work.task.status-lifecycle</c>, leaving the task as it was.
     /// <paramref name="today"/> is the caller's local date, as for
-    /// <see cref="SetStatus"/>.</summary>
+    /// <see cref="OverrideStatus"/>.</summary>
     public Result ChangeStatus(EntryStatus target, DateOnly today)
     {
         if (target == Status) return Result.Success();
@@ -671,6 +675,20 @@ public sealed class TaskItem : AggregateRoot<Guid>
         StampStartedOnFirstInProgress(today);
         Touch();
         return Result.Success();
+    }
+
+    /// <summary>Moves the entry to the status <paramref name="spec"/> asks for, on the terms of
+    /// <see cref="ChangeStatus(EntryStatus, DateOnly)"/>: the command that carries the move is the
+    /// spec, so nothing is unpacked on the way in (local ADR 0085 §7).</summary>
+    /// <exception cref="ArgumentException">The spec names another task.</exception>
+    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-status-changes-follow-the-lifecycle</remarks>
+    public Result ChangeStatus(IChangeTaskStatusSpec spec, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        if (spec.TaskId != Id)
+            throw new ArgumentException($"The status change names task {spec.TaskId}, not {Id}.", nameof(spec));
+
+        return ChangeStatus(spec.To, today);
     }
 
     /// <summary>Stamps <see cref="StartedOn"/> with <paramref name="today"/> the

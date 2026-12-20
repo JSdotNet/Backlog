@@ -796,6 +796,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid^='markdown-comment-resolve-']"));
         Assert.Empty(component.FindAll("[data-testid^='markdown-comment-edit-']"));
         Assert.Empty(component.FindAll("[data-testid^='markdown-comment-delete-']"));
+        Assert.Empty(component.FindAll("[data-testid^='markdown-comment-reply-start-']"));
         Assert.Empty(component.FindAll(".md-comment__edit"));
         Assert.Single(component.FindAll("[data-testid^='markdown-comment-body-']"));
     }
@@ -851,6 +852,64 @@ public sealed class Arc42DevbookPanelTests : IDisposable
             "Which alternatives did we reject?",
             DevbookNoteReplies.Split(store.Find(remark.Id)!.Body).Body));
         Assert.Equal(DevbookNoteReplies.Split(stored).Replies, DevbookNoteReplies.Split(store.Find(remark.Id)!.Body).Replies);
+    }
+
+    /// <summary>
+    /// A reply posted under an agent's reply on a resolved remark is stored as the
+    /// person's, shows as the thread's last reply by "You", and leaves the note and
+    /// its resolved state as they were.
+    /// </summary>
+    [Fact]
+    public async Task A_reply_shows_as_the_last_reply_by_you_and_the_remark_stays_resolved()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true);
+        var store = harness.Annotations!;
+        var remark = store.Add(harness.RepositoryAlias, DecisionPath, 0, "someone");
+        store.Edit(remark.Id, DevbookNoteReplies.Fold("Which alternative did we reject?", DevbookLocalAuthor.AgentViaMcp, "2026-12-05T09:15:00Z", "The queue."));
+        store.SetResolved(remark.Id, resolved: true);
+
+        var component = harness.Render(DecisionPath);
+        ShowMarkdown(component);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("ol[aria-label='Replies'] > li")));
+
+        component.Find($"[data-testid='markdown-comment-reply-start-{remark.Id:D}']").Click();
+        var box = $"[data-testid='markdown-comment-reply-editor-{remark.Id:D}']";
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(box)));
+        component.Find(box).Input("Agreed, the queue.");
+        await component.Find(box).KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+
+        component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("ol[aria-label='Replies'] > li").Count));
+        var last = component.FindAll("ol[aria-label='Replies'] > li")[^1];
+        Assert.Equal("You", last.QuerySelector(".md-comment__author")!.TextContent);
+        Assert.Equal("Agreed, the queue.", last.QuerySelector(".md-comment__reply-body")!.TextContent);
+
+        var after = store.Find(remark.Id)!;
+        Assert.True(after.Resolved);
+        Assert.Equal("Which alternative did we reject?", DevbookNoteReplies.Split(after.Body).Body);
+        Assert.Equal(DevbookLocalAuthor.Name, DevbookNoteReplies.Split(after.Body).Replies[^1].By);
+    }
+
+    /// <summary>The decision record's parts view takes a reply as the raw view does.</summary>
+    [Fact]
+    public async Task A_reply_from_a_decision_records_parts_is_stored_under_its_remark()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true);
+        var store = harness.Annotations!;
+        var remark = store.Add(harness.RepositoryAlias, DecisionPath, 0, "someone");
+        store.Edit(remark.Id, "Is this still true?");
+
+        var component = harness.Render(DecisionPath);
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='decision-record']")));
+
+        component.Find($"[data-testid='markdown-comment-reply-start-{remark.Id:D}']").Click();
+        var box = $"[data-testid='markdown-comment-reply-editor-{remark.Id:D}']";
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(box)));
+        component.Find(box).Input("It is.");
+        await component.Find(box).KeyDownAsync(new KeyboardEventArgs { Key = "Tab" });
+
+        component.WaitForAssertion(() => Assert.Equal(
+            "It is.",
+            Assert.Single(DevbookNoteReplies.Split(store.Find(remark.Id)!.Body).Replies).Body));
     }
 
     /// <summary>

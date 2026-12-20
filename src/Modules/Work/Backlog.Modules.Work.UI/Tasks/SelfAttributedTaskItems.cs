@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Changes;
@@ -148,6 +149,17 @@ internal sealed class SelfAttributedTaskItems(ITaskItems inner, AsyncLocal<bool>
         _writingHere.Value = true;
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, "setting a due date");
         return await inner.SetDueAsync(id, dueOn, cancellationToken);
+    }
+
+    public async Task<Result<TaskItemDto>> ChangeStatusAsync(
+        Guid id,
+        EntryStatus to,
+        DateTimeOffset? expectedUpdatedAt = null,
+        CancellationToken cancellationToken = default)
+    {
+        _writingHere.Value = true;
+        using var change = ChangeContext.BeginIfNone(ChangeActor.Person, "moving an entry");
+        return await inner.ChangeStatusAsync(id, to, expectedUpdatedAt, cancellationToken);
     }
 
     public async Task<Result<bool>> CreateFromTextIfAbsentAsync(

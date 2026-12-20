@@ -1,4 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks.Features.ChangeStatus;
 using Backlog.Modules.Work.Tasks.Features.CountTasks;
 using Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
 using Backlog.Modules.Work.Tasks.Features.DeleteTask;
@@ -55,6 +56,7 @@ public static class TasksModuleRegistration
         services.AddScoped<ICommandHandler<SetDevbookReferencesCommand, Result<TaskItemDto>>, SetDevbookReferencesCommandHandler>();
         services.AddScoped<ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>>, SetPlannedHoursCommandHandler>();
         services.AddScoped<ICommandHandler<SetTaskDueCommand, Result<TaskItemDto>>, SetTaskDueCommandHandler>();
+        services.AddScoped<ICommandHandler<ChangeTaskStatusCommand, Result<TaskItemDto>>, ChangeTaskStatusCommandHandler>();
         services.AddScoped<ICommandHandler<DeleteTaskCommand>, DeleteTaskCommandHandler>();
         services.AddScoped<ICommandHandler<ReorderTasksCommand>, ReorderTasksCommandHandler>();
         services.AddScoped<ICommandHandler<RecordTaskUsageCommand>, RecordTaskUsageCommandHandler>();
