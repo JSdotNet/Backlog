@@ -898,7 +898,7 @@
       "backlog.infrastructure.cosmos": {
         "type": "Project",
         "dependencies": {
-          "Aspire.Microsoft.Azure.Cosmos": "[17.0.1, )",
+          "Aspire.Microsoft.Azure.Cosmos": "[17.0.2, )",
           "Microsoft.Azure.Cosmos": "[3.63.2, )",
           "Microsoft.Extensions.Logging": "[11.0.1, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[11.0.1, )",
@@ -1173,8 +1173,8 @@
       "backlog.modules.sync.api.adapters": {
         "type": "Project",
         "dependencies": {
-          "Aspire.Azure.Messaging.WebPubSub": "[17.0.1, )",
-          "Aspire.Azure.Storage.Blobs": "[17.0.1, )",
+          "Aspire.Azure.Messaging.WebPubSub": "[17.0.2, )",
+          "Aspire.Azure.Storage.Blobs": "[17.0.2, )",
           "Azure.Storage.Blobs": "[12.30.2, )",
           "Backlog.Infrastructure.Cosmos": "[1.0.0, )",
           "Backlog.Modules.Sync": "[1.0.0, )",
@@ -1245,9 +1245,9 @@
       },
       "Aspire.Azure.Messaging.WebPubSub": {
         "type": "CentralTransitive",
-        "requested": "[17.0.1, )",
-        "resolved": "17.0.1",
-        "contentHash": "CvpBaUc5pcK60GOxGk2pgeY4J49opwjiKxocz0doSid1QVYH0U9CauVraO9cofA19H76PfqZXzKuNW1Zbx6XBg==",
+        "requested": "[17.0.2, )",
+        "resolved": "17.0.2",
+        "contentHash": "lCLq0WFslc+1Iiulj/mSbDGFe4++PiIv7Q80kwplixR323dLd7eGFsBXhvlSjVFEngYs68eoQ/foF7IBpZYBGg==",
         "dependencies": {
           "Azure.Core": "1.63.0",
           "Azure.Messaging.WebPubSub": "1.6.0",
@@ -1261,9 +1261,9 @@
       },
       "Aspire.Azure.Storage.Blobs": {
         "type": "CentralTransitive",
-        "requested": "[17.0.1, )",
-        "resolved": "17.0.1",
-        "contentHash": "O+qDB9U8GZql2S7tJejNE0Yr27O3LaovdNpk8Q7i2EC9zeD7JdwhkrzotYo3shvY9d9zCs5aFiCIksqp3pmWgg==",
+        "requested": "[17.0.2, )",
+        "resolved": "17.0.2",
+        "contentHash": "pQkc9OqAXjQU8A/gTcNKh+oP04hPHIuryPbLcU6hL1SPLwV8jDrJteF9l5ne+jU7vLkHwG6mZb6Pcn3uhL41yw==",
         "dependencies": {
           "AspNetCore.HealthChecks.Azure.Storage.Blobs": "9.0.0",
           "Azure.Core": "1.63.0",
@@ -1279,9 +1279,9 @@
       },
       "Aspire.Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
-        "requested": "[17.0.1, )",
-        "resolved": "17.0.1",
-        "contentHash": "C+D1pdH3ZpLSFgMg2lJK4BruALHBMvjjweqSzqrAz6ec6atB5aXSD/hw3oJVNcwr3ukzKGx6R3a6rvmq78wkWw==",
+        "requested": "[17.0.2, )",
+        "resolved": "17.0.2",
+        "contentHash": "MfQRhTWIoTqDaUqcscHcuoeZgLy/MzI1dqyWFAWpsQyUAJjCPc4ofUPcmwj09f0dfk11RwMaiz4jWQOUEg8wqg==",
         "dependencies": {
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",

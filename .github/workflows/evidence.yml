@@ -70,7 +70,7 @@ jobs:
       # Aspire.Hosting.AppHost version in Directory.Packages.props.
       - name: Install the Aspire CLI
         run: |
-          dotnet tool install --global Aspire.Cli --version 17.0.1
+          dotnet tool install --global Aspire.Cli --version 17.0.2
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Build the e2e suite
