@@ -1,5 +1,7 @@
 using Backlog.Modules.Work.Plans.Features.MoveRepositoryAliases;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Work.Plans.Services;
 
@@ -10,14 +12,14 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// plan now, a <see cref="AliasMoveOrigin.Backstop"/> move keeps the copy's stamp. A move that changed
 /// the plan raises its change notice, as every write through <see cref="RoadmapPlanning"/> does.
 /// </summary>
-/// <remarks>A singleton: the plan's repository, gate and change notice all live as long as the host.</remarks>
+/// <remarks>A singleton: the plan's repository and change notice live as long as the host.
+/// The move is the scoped <see cref="MoveRepositoryAliasesCommandHandler"/>, asked for by its
+/// interface in a scope per move (local ADR 0085 §6).</remarks>
 internal sealed class RoadmapAliasKeyedStore(
     IRoadmapPlanRepository plans,
-    RoadmapPlanGate gate,
+    IServiceScopeFactory scopes,
     RoadmapPlanChanges changes) : IRepositoryAliasKeyedStore
 {
-    private readonly MoveRepositoryAliasesCommandHandler _move = new(plans, gate);
-
     public AliasKeyedStoreKind Kind => AliasKeyedStoreKind.Replicated;
 
     /// <summary>
@@ -47,7 +49,14 @@ internal sealed class RoadmapAliasKeyedStore(
         ArgumentNullException.ThrowIfNull(oldToNew);
 
         var command = new MoveRepositoryAliasesCommand(oldToNew, KeepStamp: origin is AliasMoveOrigin.Backstop);
-        var moved = await _move.Handle(command, cancellationToken).ConfigureAwait(false);
+        bool moved;
+        await using (var scope = scopes.CreateAsyncScope())
+        {
+            moved = await scope.ServiceProvider
+                .GetRequiredService<ICommandHandler<MoveRepositoryAliasesCommand, bool>>()
+                .Handle(command, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         if (moved) changes.Raise();
         return moved;

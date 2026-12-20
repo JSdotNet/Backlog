@@ -80,7 +80,6 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
 
 | Today | The decision | Plan step |
 |---|---|---|
-| Goals registers its handlers by concrete class | Registered under the interface | `r3-handler-registration` |
 | Storage, file-system and MCP code sit in an `.Adapters` project per module | Inside the module, storage under `Storage/` | `pilot-fold-work-adapters`, then each `wave3-*` step |
 | The contracts project is `.Abstractions` and holds service ports | `.Contracts`, without a service interface | `pilot-work-contracts`, then each `wave3-*` step |
 | A use case is a folder of several files; MCP tools are grouped per module | One file per use case, its tool included | `pilot-tasks-use-case-files`, then each `wave3-*` step |
@@ -93,3 +92,7 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
 **Gap no step names.** Seven production projects have a `<Description>` and `<C4Tags>`: the main
 projects of Events, Factory, Inbox, Notifications, Sync and Work, and `Backlog.Modules.Devbook.Adapters`.
 Every other one has neither.
+
+**Another gap no step names.** Repositories' pull-request handlers are not registered by `AddRepositoriesModule`:
+the one `PullRequests` builds them over its cache (local ADR 0102 §10). `ModuleHandlerRegistrationTests`
+resolves every other handler from its module's registration and names these as its exception.

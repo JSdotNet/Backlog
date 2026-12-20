@@ -8,6 +8,7 @@ using Backlog.Modules.Work.Plans.Features.UpdateMilestone;
 using Backlog.Modules.Work.Plans.Features.GetPlan;
 using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 using Backlog.Modules.Work.Plans.Features.KeepUpWithWork;
+using Backlog.Modules.Work.Plans.Features.MoveRepositoryAliases;
 using Backlog.Modules.Work.Plans.Features.PrioritiseItem;
 using Backlog.Modules.Work.Plans.Features.RemoveDependency;
 using Backlog.Modules.Work.Plans.Features.RemoveItem;
@@ -96,9 +97,12 @@ public static class RoadmapModuleRegistration
         // The plan as a store the repository alias follower re-keys (local ADR 0102 §4).
         // Resolved only by a host that runs the follower, and that host registers the
         // plan's repository.
+        // Its move is a handler like every other write, registered under its interface and
+        // asked for in a scope per move.
+        services.AddScoped<ICommandHandler<MoveRepositoryAliasesCommand, bool>, MoveRepositoryAliasesCommandHandler>();
         services.AddSingleton<IRepositoryAliasKeyedStore>(sp => new RoadmapAliasKeyedStore(
             sp.GetRequiredService<IRoadmapPlanRepository>(),
-            sp.GetRequiredService<RoadmapPlanGate>(),
+            sp.GetRequiredService<IServiceScopeFactory>(),
             sp.GetRequiredService<RoadmapPlanChanges>()));
 
         return services;
