@@ -14,7 +14,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 /// Builds a repository's devbook database — the app's own writer (local
 /// ADR 0089 §7) — with the rows <c>tools/devbook/build-database.mjs</c> writes for the
 /// same corpus, held to it by <c>DevbookBuilderParityTests</c>. No chapter is
-/// embedded: search is full-text alone (local ADR 0083).
+/// embedded: search is full-text alone (local ADR 0089 §6).
 /// <para>It does not validate: <c>problem</c> holds only what the build could not use. It is
 /// built whole into a temporary file and moved over the target, retried briefly while a
 /// reader holds the file (<see cref="DevbookDatabase"/>); failing that, the current one stays.</para>

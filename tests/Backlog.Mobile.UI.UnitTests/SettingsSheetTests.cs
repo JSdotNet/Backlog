@@ -67,7 +67,7 @@ public sealed class SettingsSheetTests
             app.Find("[data-testid='dictation-language-english']").GetAttribute("aria-checked")));
     }
 
-    /// <summary>The device's recogniser is the only engine (local ADR 0083): the group offers
+    /// <summary>The device's recogniser is the only engine (local ADR 0095 §3): the group offers
     /// the language and nothing to send a recording elsewhere.</summary>
     [Fact]
     public void The_dictation_group_offers_no_engine_choice()

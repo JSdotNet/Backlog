@@ -48,7 +48,7 @@ builder.Services.AddHttpClient<CloudSyncClient>(client =>
 // why there are two registrations rather than one.
 builder.Services.AddDictation<WebSpeechTranscriber>();
 
-// The browser half of meeting recording (local ADR 0048): MediaRecorder in
+// The browser half of meeting recording (local ADR 0095 §4): MediaRecorder in
 // audio/mp4, streamed into notes/recordings/. Scoped, because it needs the
 // circuit's IJSRuntime, and before AddMobileShell, whose unsupported recorder is
 // only a default; the MAUI head registers the Android recorder as a singleton.

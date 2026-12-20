@@ -157,7 +157,7 @@ type: domain-service
 related: [.devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.invariants.md#cross-linking]
 ```
 
-Cross-Linking writes a link from a Knowledge Note to a Task into the note. When the app makes a task from a note, the service appends the task's id to the note's `tasks` field (local ADR 0092 §11). It writes no plan's Roadmap Tag (local ADR 0083). It is a service because the link crosses two contexts: the note is the Brain's, and the task it names is not.
+Cross-Linking writes a link from a Knowledge Note to a Task into the note. When the app makes a task from a note, the service appends the task's id to the note's `tasks` field (local ADR 0092 §11). It writes no plan's Roadmap Tag. It is a service because the link crosses two contexts: the note is the Brain's, and the task it names is not.
 
 The service only appends, and only to that list ([Only the tasks list changes](domain.invariants.md#invariant-only-the-tasks-list-changes)). A missing field is added as the last line of the block. Its rules are in [its invariants](domain.invariants.md#cross-linking).
 

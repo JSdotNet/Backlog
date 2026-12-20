@@ -3,8 +3,8 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 
 namespace Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem;
 
-/// <summary>The recordings transcribed here, by sha256, in the inbox folder (local ADR 0049
-/// §1): found again after a restart, replaced rather than duplicated, and never rewritten
+/// <summary>The recordings transcribed here, by sha256, in the inbox folder (local ADR 0095
+/// §7): found again after a restart, replaced rather than duplicated, and never rewritten
 /// over a file that could not be read. Beside them, the failure records that bound the
 /// attempts at a file, in a file of their own.</summary>
 public sealed class FileInboxTranscriptionRecordsTests : IDisposable

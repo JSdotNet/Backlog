@@ -404,7 +404,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSyncAppVersion(sp => sp.GetRequiredService<IAppUpdateService>().CurrentVersion);
 
         // The Inbox's joins with Tasks and Events and its workspace files; no recording
-        // transcriber (local ADR 0083 §2). A host that wants a stand-in replaces a
+        // transcriber (local ADR 0095 §6). A host that wants a stand-in replaces a
         // registration after the call.
         services.AddInboxAdapters(options.WindowStateLifetime);
 
@@ -795,7 +795,7 @@ public static partial class DesktopCompositionRegistration
         // snapshots, one per repository path, in the background when a repository
         // is first read (local ADR 0089 §8). Each head resolves it after Build(), which
         // is what points every database reader at that folder. No chapter is
-        // embedded (local ADR 0083).
+        // embedded (local ADR 0089 §6).
         // The workspace store is resolved here, not in the delegate: the delegate
         // is read through a process-wide resolver, by any host in the process, and
         // must not touch this host's provider once it is being disposed.
@@ -814,7 +814,7 @@ public static partial class DesktopCompositionRegistration
             sp.GetRequiredService<WorkspaceSettingsStore>(),
             sp.GetRequiredService<IDevbookSnapshotCache>()));
 
-        // Retrieval by words, the only tier (local ADR 0083). An adapter over the
+        // Retrieval by words, the only tier (local ADR 0089 §6). An adapter over the
         // generated database rather than over the Markdown: search is the one
         // capability ADR 0089 §8's ladder does not let degrade to a corpus scan, so
         // where there is no database it reports that in words instead of

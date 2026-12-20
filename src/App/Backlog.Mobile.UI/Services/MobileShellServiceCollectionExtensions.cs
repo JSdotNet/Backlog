@@ -103,7 +103,7 @@ public static class MobileShellServiceCollectionExtensions
 
     /// <summary>
     /// Dictation as the screens inject it: <typeparamref name="TOnDevice"/>, the host's own
-    /// recogniser, the only engine (local ADR 0083). Scoped, like the recognisers: one turn per
+    /// recogniser, the only engine (local ADR 0095 §3). Scoped, like the recognisers: one turn per
     /// screen's circuit or web view.
     /// </summary>
     public static IServiceCollection AddDictation<TOnDevice>(this IServiceCollection services)

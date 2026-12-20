@@ -66,7 +66,7 @@ Proved by: scenarios.md#a-thought-saved-for-today-is-in-my-day
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#speech-to-text-capture, .devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md]
+related: [.devbook/domain/capture/features.md#speech-to-text-capture, .devbook/arc42/adr/0095-model-calls-and-audio.md]
 ```
 
 > What dictation on the phone promises. No journey walks dictation yet.

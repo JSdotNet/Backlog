@@ -75,8 +75,8 @@ public sealed record InboxAttachment
     internal const string RecordingNamePrefix = "Recording · ";
 
     /// <summary>Whether this is a meeting recording the app made: a name the recorder gives
-    /// and one of the audio types local ADR 0048 lets a note carry. Only these are
-    /// transcribed and removed (local ADR 0049 §1); an audio file a person picks keeps its
+    /// and one of the audio types local ADR 0095 §4 lets a note carry. Only these are
+    /// transcribed and removed (local ADR 0095 §7); an audio file a person picks keeps its
     /// own name, so it stays on the note as any file does.</summary>
     public bool IsRecording =>
         (string.Equals(Name, InterruptedRecordingName, StringComparison.Ordinal) || Name.StartsWith(RecordingNamePrefix, StringComparison.Ordinal))

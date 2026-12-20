@@ -18,7 +18,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 /// <item>Database present, this file drifted — read that one file's Markdown.</item>
 /// <item><c>schemaVersion</c> unrecognised — ignore the database entirely.</item>
 /// <item>Database absent, locked or unreadable — read Markdown.</item>
-/// <item>Retrieval — full text answers; it is the only tier (local ADR 0083).</item>
+/// <item>Retrieval — full text answers; it is the only tier (local ADR 0089 §6).</item>
 /// <item>Retrieval, no database — search is unavailable, and says so.</item>
 /// </list>
 /// </summary>

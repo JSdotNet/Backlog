@@ -32,9 +32,7 @@ Proposed, 2026-11-10. The chapters are written in `.devbook/domain/events/`. The
 adapters. Accepting the decision is the person's call.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
-means the local one. Numbers 0048 and 0049 were skipped, because open
-meeting-recording branches claim them: `plan/meeting-recording` claims 0048 and
-one of its `meeting-recording/` branches claims 0049.
+means the local one.
 
 ## Context
 

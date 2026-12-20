@@ -123,7 +123,7 @@ public static class InboxErrors
         "inbox.group.duplicate_name",
         "There is already a group with that name.");
 
-    /// <summary>A meeting recording could not be transcribed or summarized (local ADR 0049).
+    /// <summary>A meeting recording could not be transcribed or summarized (local ADR 0095 §8).
     /// The detail is the transcriber's own words, never the service's, which may quote the audio.</summary>
     public static Error TranscriptionFailed(string detail) => new(
         "inbox.transcription.failed",

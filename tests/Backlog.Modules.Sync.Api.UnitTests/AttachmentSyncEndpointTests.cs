@@ -129,7 +129,7 @@ public sealed class AttachmentSyncEndpointTests : IDisposable
         Assert.Contains(contentType, problem.Detail, StringComparison.Ordinal);
     }
 
-    /// <summary>A meeting recording of local ADR 0048 is on the default list, so a
+    /// <summary>A meeting recording of local ADR 0095 §4 is on the default list, so a
     /// note carrying one syncs instead of waiting on a 415.</summary>
     [Theory]
     [InlineData("audio/aac")]

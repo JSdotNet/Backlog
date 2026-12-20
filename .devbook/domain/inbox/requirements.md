@@ -2038,7 +2038,7 @@ The phone SHALL offer an Android home-screen Journal widget whose tap opens the 
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#meeting-recording, .devbook/domain/inbox/features.md#notes-on-the-phone, .devbook/arc42/06-runtime-view.md#meeting-recording, .devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md, .devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md]
+related: [.devbook/domain/capture/features.md#meeting-recording, .devbook/domain/inbox/features.md#notes-on-the-phone, .devbook/arc42/06-runtime-view.md#meeting-recording, .devbook/arc42/adr/0095-model-calls-and-audio.md]
 ```
 
 > What a meeting recording on a phone note promises, on the phone and on the

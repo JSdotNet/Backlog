@@ -82,7 +82,7 @@ public static partial class MauiProgram
 		// registers WebSpeechTranscriber against the same abstraction.
 		builder.Services.AddDictation<AndroidSpeechTranscriber>();
 
-		// A meeting recording on a note (local ADR 0048): AAC in ADTS through MediaRecorder, in a
+		// A meeting recording on a note (local ADR 0095 §4): AAC in ADTS through MediaRecorder, in a
 		// microphone foreground service. Singletons, not the shell's scoped defaults: the
 		// service's notification drives the session from outside any scope, and has to reach
 		// the recording the note page started. Before AddMobileShell, whose recorder cannot record.

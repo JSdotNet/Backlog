@@ -9,7 +9,7 @@ using Backlog.SharedKernel.Metadata;
 namespace Backlog.Modules.Brain.Abstractions;
 
 /// <summary>The list of a note's top <c>meta</c> block the app may append to
-/// (local ADR 0092 §11, as local ADR 0083 narrows it).</summary>
+/// (local ADR 0092 §11).</summary>
 public enum BrainLinkField
 {
     /// <summary><c>tasks</c>: the ids of the tasks made from the note.</summary>

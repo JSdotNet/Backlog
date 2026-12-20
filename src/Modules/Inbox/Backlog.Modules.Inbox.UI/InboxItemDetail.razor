@@ -871,8 +871,8 @@
     /// size, Open when it is on this machine, and Retry with the reason when its
     /// download failed. A file still waiting for its first fetch says so. A
     /// recording on this machine plays in its row, under its name, beside Transcribe,
-    /// disabled with its reason — no transcription service is set up (local ADR 0083
-    /// §2) — as its wrapper's title and its own aria-describedby.</summary>
+    /// disabled with its reason — no transcription service is set up (local ADR 0095
+    /// §6) — as its wrapper's title and its own aria-describedby.</summary>
     private RenderFragment FileRows(InboxItemDto item) => @<text>
         @{ var files = item.Attachments.Where(attachment => !InboxDesktopState.ShowsAsThumbnail(attachment)).ToList(); }
         @if (files.Count > 0)
@@ -940,7 +940,7 @@
     </text>;
 
     /// <summary>Why Transcribe is disabled on every recording row: no transcriber is bound
-    /// (local ADR 0083 §2).</summary>
+    /// (local ADR 0095 §6).</summary>
     internal const string NoTranscriptionReason = "No transcription service is set up";
 
     /// <summary>A size the way a file manager writes one.</summary>

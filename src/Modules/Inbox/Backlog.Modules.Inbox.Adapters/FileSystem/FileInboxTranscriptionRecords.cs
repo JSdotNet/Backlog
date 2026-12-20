@@ -4,7 +4,7 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// The recordings this desktop transcribed (local ADR 0049 §1, §6), as <c>transcriptions.json</c> in the workspace's
+/// The recordings this desktop transcribed (local ADR 0095 §7, §8), as <c>transcriptions.json</c> in the workspace's
 /// inbox folder, read per call so a moved workspace takes it along; failed attempts in <c>transcription-failures.json</c>,
 /// so an unreadable failure record never blocks the done records. Read and rewritten whole on each save, under a lock,
 /// through a temporary file; an unreadable file is empty for a lookup, and a save then refuses rather than overwrite it.

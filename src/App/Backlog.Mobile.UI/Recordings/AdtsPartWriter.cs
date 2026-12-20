@@ -18,7 +18,7 @@ public sealed record AdtsPart(int Number, long SizeBytes, int Frames, TimeSpan D
 /// the writer: later writes are ignored and <see cref="Complete"/> hands back the parts so far.
 /// One thread writes; <see cref="Duration"/> may be read from any thread.
 /// </summary>
-/// <remarks>Decision: local ADR 0048</remarks>
+/// <remarks>Decision: local ADR 0095 §4</remarks>
 public sealed class AdtsPartWriter : IDisposable
 {
     /// <summary>24 MiB: under the sync service's 25 MiB per-file cap.</summary>

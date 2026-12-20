@@ -3,7 +3,7 @@ using Backlog.Mobile.UI.Recordings;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// A meeting recording rolls over to a new part with no gap (local ADR 0048,
+/// A meeting recording rolls over to a new part with no gap (local ADR 0095 §4,
 /// .devbook/domain/inbox/requirements.md#recordings-on-a-note): the ADTS stream the
 /// microphone writes is cut only between frames, before a part would pass its cap, so the
 /// parts played one after the other are the whole meeting.

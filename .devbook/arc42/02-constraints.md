@@ -8,7 +8,7 @@ These constraints are stable design boundaries, not reopened per feature.
 ## Technical Constraints
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0095-model-calls-and-audio.md"]
 ```
 
 | Constraint | Implication |
@@ -22,7 +22,7 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 | **Scope-portable dot-folder contract** | `.inbox/` exists at workspace, repo, and project levels; the workspace-root `.tags/` holds shared tags and relationships. |
 | **Cloud service targets the .NET stack** | It follows the organization's .NET guidance (`.devbook/arc42/09-architecture-decisions.md`); desktop, phone and IDE use their own stacks. |
 
-- **All capture runs locally:** Dictation is recognised on the device, and no capture is sent to a hosted model (`.devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md`).
+- **All capture runs locally:** Dictation goes to the phone's own recogniser, and no capture is sent to a hosted model (`.devbook/arc42/adr/0095-model-calls-and-audio.md`).
 - **Local-first canonical storage:** Tasks live in one SQLite database, and a task's content is markdown text inside it (`.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). A second device's canonical copy reconciles through the cloud replica; neither the replica nor any other device becomes the system of record.
 - **The local store is never file-synced:** A file-sync product such as OneDrive or Dropbox corrupts the SQLite database. The file is binary and unmergeable, and WAL sidecars sync out of step with it (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`). The same holds for every derived database: the Brain folder may live in a file-sync product, so nothing derived is written into it (`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`).
 - **A repository devbook stays markdown-canonical:** The graph, reading outline, retrieval and diagram indexes are generated and never authoritative. A reader falls back to the markdown when they are absent (`.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md`).

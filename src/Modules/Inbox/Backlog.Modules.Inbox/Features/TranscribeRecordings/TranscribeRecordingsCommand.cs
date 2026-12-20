@@ -9,12 +9,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Inbox.Features.TranscribeRecordings;
 
 /// <summary>Transcribes the meeting recordings on one note, and repairs the ones already
-/// transcribed (local ADR 0049).</summary>
+/// transcribed (local ADR 0095 §8).</summary>
 public sealed record TranscribeRecordingsCommand(Guid NoteId);
 
 /// <summary>
-/// A note's recordings, from download to removal (local ADR 0049 §1), kept as the write-back a later
-/// transcriber meets: nothing calls it while no transcriber is bound (local ADR 0083 §2). A recording whose
+/// A note's recordings, from download to removal (local ADR 0095 §7), kept as the write-back a later
+/// transcriber meets: nothing calls it while no transcriber is bound (local ADR 0095 §6). A recording whose
 /// sha256 is not yet transcribed is sent; the note is read again after the answer, the sections appended,
 /// the recording taken off in the same save, the sha256 recorded and the local copy deleted, best effort.
 /// A failure changes nothing and counts toward the three-attempt budget per file; a recording already

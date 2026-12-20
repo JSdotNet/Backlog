@@ -181,10 +181,10 @@ sequenceDiagram
 ## Meeting Recording
 
 ```meta
-related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/tech/mobile.md#android-mediarecorder", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/tech/mobile.md#android-mediarecorder"]
 ```
 
-A meeting is an Inbox item of content kind `meeting`. It starts from the note editor's Meeting type and **Record**, or from `/notes/new?kind=meeting`, which opens a new one already recording. Only a meeting records. Its recording reaches the desktop as one more of its files and stays there as audio. The journey after Stop is the staged note-file upload of **Talk Note Upload**, and the note itself syncs as **Mobile Note Sync** describes. Local ADR 0048 decides the recording; local ADR 0049, as amended by local ADR 0083, keeps transcription as a disabled step.
+A meeting is an Inbox item of content kind `meeting`. It starts from the note editor's Meeting type and **Record**, or from `/notes/new?kind=meeting`, which opens a new one already recording. Only a meeting records. Its recording reaches the desktop as one more of its files and stays there as audio. The journey after Stop is the staged note-file upload of **Talk Note Upload**, and the note itself syncs as **Mobile Note Sync** describes. Local ADR 0095 decides the recording (§4) and keeps transcription as a disabled step (§6).
 
 ```mermaid
 sequenceDiagram
@@ -220,12 +220,12 @@ sequenceDiagram
 ```
 
 - **Started in the foreground.** Android 11 and later let a microphone service start only while the app is on screen, so Record starts it from the open note.
-- **A stream, not a container.** The file is an ADTS stream of self-contained AAC frames (local ADR 0048), so whatever was written before the app ended plays.
+- **A stream, not a container.** The file is an ADTS stream of self-contained AAC frames (local ADR 0095 §4), so whatever was written before the app ended plays.
 - **Recovered on start.** A file left in `notes/recordings/` by an ended recording is attached to its note as "Recording (interrupted)" the next time the app starts.
 - **Paused by a call.** A phone call takes the microphone; the recording pauses and resumes only on Resume.
 - **A note gone mid-recording.** When the pull hides the note because the desktop deleted it, the recording runs on and Stop saves it to a new note "Recording · <date>".
 - **The upload is the existing one.** Each part is a note file: uploaded over any connection before the note that names it, checkpointed and retried on its own. A 409, 413 or 415 on a part sets the whole note aside, as for any file. The sync service allows `audio/aac`, `audio/mp4` and `audio/x-m4a`; the deployed service must carry that before a phone build that records ships.
-- **Transcription is a disabled step.** The download transcribes nothing. Each recording row has a Transcribe button, shown disabled with "No transcription service is set up", because no transcriber is bound to `IInboxRecordingTranscriber` (local ADR 0083). Nothing is sent and the recording stays on the note. A transcriber bound later runs on that press and follows local ADR 0049: once per sha256, appended sections, then the audio removed.
+- **Transcription is a disabled step.** The download transcribes nothing. Each recording row has a Transcribe button, shown disabled with "No transcription service is set up", because no transcriber is bound to `IInboxRecordingTranscriber` (local ADR 0095 §6). Nothing is sent and the recording stays on the note. A transcriber bound later runs on that press and follows local ADR 0095 §7 and §8: once per sha256, appended sections, then the audio removed.
 
 ## Mobile My Day and Task Push
 
@@ -518,7 +518,7 @@ The phone's tab upserts the `note_view` row with `UpdatedAt` now and server stam
 - **Pushed through the outbox.** The row is written at once, and the entry takes every outbox entry's order, backoff and waiting marker. A retry is idempotent. Each edit is its own entry, so offline edits go out in order. An edit is never stamped earlier than the copy it replaces, so a slow phone clock cannot undo it.
 - **The desktop owns triage.** Its merge hands each `note` document to the Inbox's note port, which creates the item or applies the later edit by the note's `edited_at`. On each push the desktop sends every live note it changed itself and has not pushed yet. A flag tracks these rather than a watermark, because a note's stamp may come from the phone's clock. A note it only pulled is never sent back. A local change is stamped after the copy it replaces, whatever the clocks say.
 - **Archive and delete.** The acknowledgement outbox pushes the tombstone as a `note` document, and the phone drops the row on its next pull. A phone edit arriving after the archive or deletion leaves it standing and owes the tombstone again under a later stamp. The deleted id is kept, so no later copy remakes it. The phone never pushes a tombstone.
-- **Files keep their own path.** Photos and files travel as **Capture Attachments** describes, uploaded before the note document that names them; an edit uploads only added files. The service releases them when it takes the note's tombstone, as for a capture. A note edit that drops a file releases that file (local ADR 0049 amending ADR 0087 §9). `PushTasksCommand` reads the dropped files from the copy the replica held before the push. It releases only those that the note the replica holds after the push no longer names, so an edit refused as stale releases nothing.
+- **Files keep their own path.** Photos and files travel as **Capture Attachments** describes, uploaded before the note document that names them; an edit uploads only added files. The service releases them when it takes the note's tombstone, as for a capture. A note edit that drops a file releases that file (local ADR 0087 §9). `PushTasksCommand` reads the dropped files from the copy the replica held before the push. It releases only those that the note the replica holds after the push no longer names, so an edit refused as stale releases nothing.
 
 ## Notification Reply
 

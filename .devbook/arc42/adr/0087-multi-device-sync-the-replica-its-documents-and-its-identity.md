@@ -532,7 +532,7 @@ the Storage screen says so. The check covers the whole root, not one file in it.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-20 | One record for multi-device sync, merging ADRs 0005, 0009, 0011, 0014, 0063, 0065 and 0066. | Plan `backlog-solution-refactor`. |
-| 2026-12-15 | Foundry leaves the cloud tier. | ADR 0083 removed the hosted models. |
+| 2026-12-15 | Foundry leaves the cloud tier. | ADR 0095 §1 removed the hosted models. |
 | 2026-12-10 | A remark keeps the words it was left on. | An orphan still says what it was about. |
 | 2026-11-25 | Hand-written Bicep, the shared contract assembly, GitHub identity, and a rate limit on every anonymous route (were ADRs 0063, 0065 and 0066). | Three differences from the org ADRs had no local decision. |
 | 2026-11-24 | Enrolment and recovery through GitHub, and hardware-bound device keys. | ADR 0093 §15 and §16. |

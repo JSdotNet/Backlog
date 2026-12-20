@@ -81,7 +81,7 @@ database tables and the Brain's use of the same builder.
   - The app draws each view from the DSL on demand, so no rendering of it is stored.
 - **Structural and full-text only.** The database is deterministic and builds
   offline. Search is full-text; no chapter is embedded and no model is called
-  (local ADR 0089 §6, as amended by local ADR 0083).
+  (local ADR 0089 §6).
 - **The app builds it.** A C# builder beside the reader parses the folders the
   way the devbook generator does and writes every table; the reader stays
   read-only. `tools/devbook/build-database.mjs` remains as CI's build check. It is

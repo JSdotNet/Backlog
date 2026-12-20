@@ -375,7 +375,7 @@ public sealed class HomeInboxWiringTests
     }
 
     /// <summary>
-    /// The recording write-back writes a note while it is open (local ADR 0049):
+    /// The recording write-back writes a note while it is open (local ADR 0095 §8):
     /// the transcript appended to the body and the recording taken off it in one save, then
     /// the Inbox's change signal raised off the renderer's thread. The open note shows the
     /// transcript and no recording row, and the reader is not moved.

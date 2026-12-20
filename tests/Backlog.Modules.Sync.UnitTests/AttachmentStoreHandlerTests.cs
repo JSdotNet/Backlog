@@ -152,9 +152,8 @@ public sealed class AttachmentStoreHandlerTests
     }
 
     /// <summary>A note edit that drops a file releases it once the replica holds the edit
-    /// (local ADR 0049 §6): the desktop removes a meeting recording from its note after the
-    /// transcript is written. A stale edit the replica refuses releases nothing, and a file
-    /// the edit keeps stays.</summary>
+    /// (local ADR 0087 §9), as a recording's write-back would (local ADR 0095 §8).
+    /// A stale edit the replica refuses releases nothing, and a file the edit keeps stays.</summary>
     [Fact]
     public async Task A_note_edit_that_drops_a_file_releases_that_file_once_it_lands()
     {

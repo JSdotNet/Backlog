@@ -42,7 +42,7 @@ public class SpendBudgetSettingsStoreTests : IDisposable
         Assert.Equal(49.5m, reopened.BudgetFor(SpendProvider.Copilot));
     }
 
-    /// <summary>Azure Foundry is no longer a provider (local ADR 0083): a budget an
+    /// <summary>Azure Foundry is no longer a provider (local ADR 0095 §2): a budget an
     /// earlier version saved for it is dropped and the others are kept.</summary>
     [Fact]
     public void A_saved_azure_foundry_budget_is_dropped_and_the_rest_are_kept()
