@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/tech/mobile.md#android-mediarecorder", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/tech/mobile.md#android-mediarecorder", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 The phone records a meeting as AAC in an ADTS stream (`.aac`, `audio/aac`), 16 kHz
@@ -36,7 +36,7 @@ battery saver may end it, and nothing then stops the recording properly. What
 is left in the file at that moment is all the person has.
 
 **Every file rides the note's upload.** A recording is a note file, uploaded
-through the staged path of ADR 0014 within its per-file limit of 25 MB. The
+through the staged path of ADR 0087 §9 within its per-file limit of 25 MB. The
 format decides how long one file runs.
 
 **The minimum Android version is 24.** The MAUI head targets API 24 and later, so

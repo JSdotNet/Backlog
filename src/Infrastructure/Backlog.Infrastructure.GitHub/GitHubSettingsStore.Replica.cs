@@ -14,7 +14,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// <em>signature</em> the stamp was given for; a copy taken from another device sets
 /// both, so nothing is pushed back.
 /// </summary>
-/// <remarks>Decision: local ADR 0021 §1 and §2</remarks>
+/// <remarks>Decision: local ADR 0088 §6 and §7</remarks>
 public sealed partial class GitHubSettingsStore
 {
     private static readonly JsonSerializerOptions SignatureOptions = new()
@@ -347,7 +347,7 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// The stamp for a change: now, or one tick past the stamp held when that is not
-    /// already later — ADR 0018's rule. A copy taken from a PC whose clock runs ahead
+    /// already later — ADR 0088 §2's rule. A copy taken from a PC whose clock runs ahead
     /// carries a stamp this clock has not reached, and a change stamped with plain
     /// "now" would read as older than the copy it was made on.
     /// </summary>

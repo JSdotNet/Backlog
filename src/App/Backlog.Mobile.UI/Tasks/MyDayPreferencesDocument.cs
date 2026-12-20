@@ -6,7 +6,7 @@ namespace Backlog.Mobile.UI.Tasks;
 
 /// <summary>
 /// The My Day preferences as the phone last pulled them, kept verbatim beside the rows.
-/// Read-only here: the phone only reads <see cref="ClearsOvernight"/> off it (local ADR 0032 §4).
+/// Read-only here: the phone only reads <see cref="ClearsOvernight"/> off it (local ADR 0088 §9).
 /// </summary>
 /// <param name="UpdatedAt">The document's own last-write-wins stamp.</param>
 /// <param name="ServerTimestamp">The replica's stamp, breaking a tie on <paramref name="UpdatedAt"/>.</param>

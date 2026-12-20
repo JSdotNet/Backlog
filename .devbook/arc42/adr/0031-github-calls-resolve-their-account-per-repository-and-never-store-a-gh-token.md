@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-15
-related: [".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/tech/desktop.md#github-cli", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization"]
+related: [".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/tech/desktop.md#github-cli", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization"]
 c4: [backlog.desktop, github, claude]
 c4-touches: [backlog.desktop.sessions]
 ```
@@ -26,7 +26,7 @@ replaces it. It awaits acceptance at the Personal Validation gate of the run tha
 drafted it.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
-means the local one. ADR 0021 came later and made the accounts and bindings sync
+means the local one. ADR 0088 §6 and §7 came later and made the accounts and bindings sync
 between devices. This record covers how one machine uses them.
 
 ## Context
@@ -192,13 +192,13 @@ turned into an account, because the login it belongs to is unknown.
   stale secret on disk (§2).
 - **Keeping the account list in the shared registry, with tokens in `github.json`
   keyed by login.** Rejected. It splits one row across two files, and a partial
-  write would leave the row inconsistent. ADR 0021 later carried the accounts
+  write would leave the row inconsistent. ADR 0088 §7 later carried the accounts
   between devices as their own document instead.
 - **Extending the repository grammar to `alias = owner/repo as login`.** Rejected.
   It touches five parsing sites for a value that is better picked from a list than
   typed.
 - **Deleting the design document with no record.** Not chosen. Git history,
-  ADR 0021 and [the GitHub CLI chapter](../../tech/desktop.md#github-cli) cover part
+  ADR 0088 §6 and §7 and [the GitHub CLI chapter](../../tech/desktop.md#github-cli) cover part
   of it. Only the design document held the rejected options above and the rule
   that a token from `gh` is never written down. Without this record, nothing a
   flow loads would tell it why `gh auth switch` is out.

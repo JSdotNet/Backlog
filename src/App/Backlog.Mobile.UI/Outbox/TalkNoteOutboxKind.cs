@@ -9,7 +9,7 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <summary>
 /// A talk note, as one outbox entry: its attachments uploaded first, each to
 /// <c>PUT /api/sync/attachments/{id}</c>, then the capture naming them posted to
-/// <c>POST /api/sync/inbox</c> (local ADR 0014). One entry, queued whole; each landed
+/// <c>POST /api/sync/inbox</c> (local ADR 0087 §9). One entry, queued whole; each landed
 /// upload is checkpointed and hands the attempts back. A file the service refuses (409,
 /// 413, 415) refuses the entry, naming the file.
 /// </summary>

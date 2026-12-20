@@ -5,7 +5,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// A task carried over into today with Clear My Day overnight off
-/// (.devbook/arc42/adr/0032, Verification 7): it is in My Day, but its agenda slot
+/// (.devbook/arc42/adr/0088 §9): it is in My Day, but its agenda slot
 /// belonged to the day it was picked for, so today it has none — it sits among the
 /// untimed tasks on Today, with no time shown.
 /// </summary>

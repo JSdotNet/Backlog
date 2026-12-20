@@ -9,7 +9,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 /// outside its devbook that the Devbook area shows for reading and remarks.
 /// <para>
 /// Shared, in the registry row beside the pull request label filter, so the list
-/// travels to every paired device inside the registry document (local ADR 0021) with
+/// travels to every paired device inside the registry document (local ADR 0088 §6) with
 /// no sync code of its own — the requirement "Review folders follow the repository to
 /// every device". Asserted against the files as well as through <c>Current</c>, for
 /// the reason <see cref="RepositoryRegistrySplitTests"/> gives.

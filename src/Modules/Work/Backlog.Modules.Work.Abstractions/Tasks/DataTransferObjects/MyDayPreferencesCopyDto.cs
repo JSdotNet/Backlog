@@ -2,7 +2,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 
 /// <summary>
 /// One copy of the replicated My Day preferences document: the stored text, whole,
-/// and the stamp it was stored at (local ADR 0032, §1).
+/// and the stamp it was stored at (local ADR 0088 §9).
 /// <para>
 /// A string, so a copy written by a newer build keeps the keys this one does not know.
 /// </para>

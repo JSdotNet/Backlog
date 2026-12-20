@@ -8,7 +8,7 @@ namespace Backlog.Modules.Repositories.Adapters.Sync;
 /// <summary>
 /// The published <see cref="IGitHubSettingsReplication"/> port over the settings store: the
 /// repository registry and the account identities as two whole documents, last write wins on
-/// each one's own stamp (local ADR 0021). A thin door: which copy wins is the store's, which alone
+/// each one's own stamp (local ADR 0088 §6 and §7). A thin door: which copy wins is the store's, which alone
 /// knows which half of a repository is shared.
 /// <para>
 /// In Repositories' adapters, not Sync's, so the phone does not carry the GitHub assembly for a

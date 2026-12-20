@@ -9,7 +9,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <see cref="Body"/> is a draft; <see cref="Branch"/> is null for the default branch;
 /// <see cref="Quote"/> is the selected passage (<see cref="QuoteOf"/>), context only, never the anchor.
 /// </summary>
-/// <remarks>Term: .devbook/domain/devbook/domain.md#remark (local ADR 0011)</remarks>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#remark (local ADR 0087 §8)</remarks>
 public sealed record DevbookAnnotation(
     Guid Id,
     string RepositoryAlias,

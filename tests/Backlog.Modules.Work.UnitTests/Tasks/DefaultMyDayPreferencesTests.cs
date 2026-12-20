@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
 /// What a host with no My Day preferences store reads: My Day clears overnight, as
-/// it always has (local ADR 0032, §1 "The default"), and nothing ever changes it.
+/// it always has (local ADR 0088 §9 "The default"), and nothing ever changes it.
 /// </summary>
 public sealed class DefaultMyDayPreferencesTests
 {

@@ -5,7 +5,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// How the two roadmap documents are written on the task feed (local ADR 0018): the kind token
+/// How the two roadmap documents are written on the task feed (local ADR 0088 §4): the kind token
 /// each carries, the one id each is stored under, and the title the activity log shows. Work's
 /// mapping half (local ADR 0085 §11): the exchange routes both tokens; what a document says, and which
 /// copy wins, is Work's, behind <see cref="IRoadmapReplication"/>.
@@ -83,7 +83,7 @@ public static class RoadmapReplicaDocuments
     };
 
     /// <summary>
-    /// The document as a task-shaped change (ADR 0018, Decision §1): its constant id,
+    /// The document as a task-shaped change (ADR 0088 §1): its constant id,
     /// its stamp, its kind token, the stored text verbatim as <c>ContentMd</c>, the
     /// Tasks defaults for status and priority so no field but the type is unusual,
     /// and nothing else. Never a tombstone — a cleared plan is an empty plan, sent

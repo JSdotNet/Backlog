@@ -3,7 +3,7 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 /// <summary>
 /// What an owner may ask of the task exchange's loop (local ADR 0085 §11, decision Q6): Sync
 /// declares it and answers it over the loop, and an owner that must wait for a pull — Work's
-/// roadmap, before its first read (local ADR 0018, Consequences) — answers its own port over it,
+/// roadmap, before its first read (local ADR 0088 §4) — answers its own port over it,
 /// so neither side sees the other. A head without task replication registers none.
 /// </summary>
 public interface ITaskFeedTrigger

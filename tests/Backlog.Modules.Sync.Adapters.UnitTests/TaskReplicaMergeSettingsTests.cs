@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
 /// The two single settings documents are not tasks — the iteration settings (local ADR
-/// 0036, §4) and the My Day preferences (local ADR 0032, §3). Each goes to its own port
+/// 0088 §2) and the My Day preferences (local ADR 0088 §2). Each goes to its own port
 /// whole — its text and its stamp — before any task is read, never to the task store, and
 /// how it is counted follows what the port said.
 /// </summary>
@@ -162,7 +162,7 @@ public sealed class TaskReplicaMergeSettingsTests
         Assert.Equal(new TaskMergeOutcome(0, 1), merged);
     }
 
-    /// <summary>ADR 0036 Verification 7 and ADR 0032 Verification 9: an older desktop build
+    /// <summary>ADR 0088 §2: an older desktop build
     /// — a merge without the port — skips the kind rather than turning it into a draft
     /// task, and the page, and so the cursor, moves on.</summary>
     [Theory]

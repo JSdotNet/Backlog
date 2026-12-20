@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/08-crosscutting-concepts.md#strategic-rules", ".devbook/domain/work/context.md", ".devbook/domain/work/domain.goal.md#goal", ".devbook/domain/work/domain.goal.md#goal-forecast", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.impediment.md#holds-back", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.md#band"]
+related: [".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/08-crosscutting-concepts.md#strategic-rules", ".devbook/domain/work/context.md", ".devbook/domain/work/domain.goal.md#goal", ".devbook/domain/work/domain.goal.md#goal-forecast", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.impediment.md#holds-back", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.md#band"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.shell, backlog.desktop.mcp, backlog.desktop.sync, backlog.mobile]
 ```

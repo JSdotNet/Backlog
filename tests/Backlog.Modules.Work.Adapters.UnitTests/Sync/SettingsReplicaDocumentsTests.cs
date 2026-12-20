@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// How the two single settings documents are written on the task feed — the iteration
-/// settings (local ADR 0036, §1) and the My Day preferences (local ADR 0032, §1): one
+/// settings (local ADR 0088 §10) and the My Day preferences (local ADR 0088 §9): one
 /// constant id each, their kind token, the file's JSON verbatim as the content, no My Day
 /// date of its own, and never a tombstone. The id, token and title are persisted on every
 /// replica, so they are spelled out here rather than read back from the code.

@@ -59,8 +59,8 @@ shared history and the Brain is personal: a link back points every other reader
 at a note they cannot read.
 
 **Plans and tasks are not repository history.** They are the person's own
-records. They travel on the replica to the person's other devices (ADRs 0005 and
-0018), not into a repository's git history.
+records. They travel on the replica to the person's other devices (ADRs 0087 and 0088
+§4), not into a repository's git history.
 
 **The MCP tools already spell the Brain.** They take `#brain` in place of a
 repository's `owner/name`. A GitHub owner or name cannot hold a `#`, so `#brain`

@@ -56,7 +56,7 @@ public interface ITaskRepository
     /// every other caller uses <see cref="GetAsync"/>, which hides a tombstone.
     /// </para>
     /// </summary>
-    /// <remarks>Term: .devbook/domain/work/domain.md#tombstone (local ADR 0005)</remarks>
+    /// <remarks>Term: .devbook/domain/work/domain.md#tombstone (local ADR 0087)</remarks>
     Task<TaskItem?> GetIncludingDeletedAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
 /// PORT — what a repository this machine recorded is called, in the word session
-/// records put on the wire (local ADR 0005 §Session records).
+/// records put on the wire (local ADR 0087 §6).
 /// <para>
 /// One lookup, not an injected <see cref="IRepositoryDirectory"/>: that also carries
 /// <see cref="IRepositoryDirectory.Register"/>, which a background push must not reach

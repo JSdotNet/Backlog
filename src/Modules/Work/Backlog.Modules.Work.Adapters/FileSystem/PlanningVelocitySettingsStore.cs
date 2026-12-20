@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// the pace document that travels, stamped by <c>updatedAt</c>, carrying <c>workingWeek</c>;
 /// a pulled copy replaces it whole, unknown keys kept.
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.md#pace (local ADRs 0013, 0018, 0019 and 0060).</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.md#pace (local ADRs 0013, 0088 §5, 0019 and 0060).</remarks>
 // Not on JsonFileStore<T>: a stamped replica document, written whole as it arrived with keys this build does not read.
 public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepositoryAliasKeyedStore
 {
@@ -181,7 +181,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     /// copy, is that copy's and is not stamped again.
     /// <para>
     /// A device that never set a pace has no document, and the week does not make one
-    /// (local ADR 0019 §3, local ADR 0018 §3); the roadmap still hears of the change.
+    /// (local ADRs 0019 §3 and 0088 §2); the roadmap still hears of the change.
     /// </para>
     /// </summary>
     private void OnWorkingWeekChanged()
@@ -382,7 +382,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
         return held is { } previous && now <= previous ? previous.AddTicks(1) : now;
     }
 
-    // --- The replicated document (local ADR 0018) ---------------------------
+    // --- The replicated document (local ADR 0088) ---------------------------
 
     RoadmapReplicaDocument IRoadmapReplicaStore.Document => RoadmapReplicaDocument.Pace;
 
@@ -670,7 +670,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
             var source = SourceOf(dto?.Source) ?? PaceSource.Manual;
 
             // A file from before the pace travelled has no stamp; when it was last
-            // written is when the reader last set it (local ADR 0018).
+            // written is when the reader last set it (local ADR 0088 §5).
             var updatedAt = ParseStamp(dto?.UpdatedAt)
                 ?? new DateTimeOffset(File.GetLastWriteTimeUtc(_path), TimeSpan.Zero);
 
@@ -746,7 +746,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     private sealed class PlanningVelocityDto
     {
         /// <summary>When the pace was last set, round-trippable — the pace document's
-        /// stamp (local ADR 0018). A string rather than an instant, so a stamp that
+        /// stamp (local ADR 0088 §2). A string rather than an instant, so a stamp that
         /// will not parse costs the stamp and not the pace. Absent from a file written
         /// before the pace travelled.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -57,7 +57,7 @@ related: [".devbook/arc42/09-architecture-decisions.md"]
 
 - **Desktop:** the WinUI 3 head is the Windows one. `.devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md` records why: an Aspire AppHost can launch it and Playwright can drive it end to end.
 - **Mobile:** `.devbook/arc42/05-building-block-view.md#mobile-app` describes the device store.
-- **Cloud:** `.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md` records why Cosmos DB won over PostgreSQL and Container Apps over App Service.
+- **Cloud:** `.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md` records why Cosmos DB won over PostgreSQL and Container Apps over App Service.
 
 The cloud stack follows the organization's .NET ADRs (`.devbook/arc42/09-architecture-decisions.md`); desktop, mobile and IDE stacks are chosen per platform and not governed by them.
 

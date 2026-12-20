@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.DomainModels;
 /// In the module rather than the Cosmos adapter so both adapters key the same way.
 /// </para>
 /// </summary>
-/// <remarks>Term: .devbook/domain/sync/domain.md#session-record-key; single writer: local ADR 0005 §Session records</remarks>
+/// <remarks>Term: .devbook/domain/sync/domain.md#session-record-key; single writer: local ADR 0087 §6</remarks>
 public static class SessionRecordKey
 {
     /// <summary>

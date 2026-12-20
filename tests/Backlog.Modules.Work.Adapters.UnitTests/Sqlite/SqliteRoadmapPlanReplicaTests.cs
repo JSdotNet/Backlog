@@ -12,8 +12,8 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Work.Adapters.UnitTests.Sqlite;
 
 /// <summary>
-/// The plan's row as the document that travels between devices (local ADR 0018,
-/// Decision §1): read as its stored text and stamp, written back verbatim at the
+/// The plan's row as the document that travels between devices (local ADR 0088
+/// §1): read as its stored text and stamp, written back verbatim at the
 /// stamp it arrived with, and never overwritten with something that is not a plan.
 /// </summary>
 [Collection(SqlitePoolClearingCollection.Name)]
@@ -34,7 +34,7 @@ public sealed class SqliteRoadmapPlanReplicaTests : IDisposable
         Assert.Equal(RoadmapReplicaDocument.Plan, new SqliteRoadmapPlanRepository(Device("a")).Document);
     }
 
-    /// <summary>ADR 0018 Verification 5: no row means no plan document, so a device
+    /// <summary>ADR 0088 §2: no row means no plan document, so a device
     /// that never planned sends nothing.</summary>
     [Fact]
     public async Task A_workspace_that_never_saved_a_plan_has_no_document()
@@ -62,7 +62,7 @@ public sealed class SqliteRoadmapPlanReplicaTests : IDisposable
             copy.UpdatedAt);
     }
 
-    /// <summary>ADR 0018 Verification 1, at the store: what one device wrote, another
+    /// <summary>ADR 0088 §4, at the store: what one device wrote, another
     /// takes whole — the same items, milestones and band colours, at the same
     /// <c>updated_at</c>.</summary>
     [Fact]
@@ -131,7 +131,7 @@ public sealed class SqliteRoadmapPlanReplicaTests : IDisposable
     }
 
     /// <summary>A plan's My Day date travels inside the plan document on the task feed
-    /// (local ADR 0072 §8, ADR 0018): the copy one device sent carries it to the device that
+    /// (local ADRs 0072 §8 and 0088 §4): the copy one device sent carries it to the device that
     /// took it, taking it off travels the same way, and a copy written before the field
     /// existed reads as on no My Day.</summary>
     [Fact]
@@ -163,7 +163,7 @@ public sealed class SqliteRoadmapPlanReplicaTests : IDisposable
     }
 
     /// <summary>Verbatim, never re-serialised: a newer build's field survives on disk
-    /// even though this build does not know it (ADR 0018, Decision §3).</summary>
+    /// even though this build does not know it (ADR 0088 §2).</summary>
     [Fact]
     public async Task A_copy_is_stored_verbatim_with_fields_this_build_does_not_know()
     {
@@ -178,7 +178,7 @@ public sealed class SqliteRoadmapPlanReplicaTests : IDisposable
             await ScalarAsync(plans.DatabasePath, "SELECT updated_at FROM work_plan;"));
     }
 
-    /// <summary>ADR 0018 Verification 6, at the store: a payload that is not a plan is
+    /// <summary>ADR 0088 §2, at the store: a payload that is not a plan is
     /// refused and the row stays as it is.</summary>
     [Theory]
     [InlineData("not json at all")]

@@ -85,7 +85,7 @@ public sealed class GitHubSettings
     /// configured repository was known by before. Shared with the registry, because
     /// the entries that still name a former coordinate are not all on this machine.
     /// </summary>
-    /// <remarks>Term: .devbook/domain/repositories/domain.md#rename-record (local ADR 0021 §1)</remarks>
+    /// <remarks>Term: .devbook/domain/repositories/domain.md#rename-record (local ADR 0088 §6)</remarks>
     public List<RepositoryRename> Renames { get; init; } = [];
 
     /// <summary>
@@ -511,7 +511,7 @@ public sealed record RepositoryRemoval(string Id, DateTimeOffset At);
 /// at once. The overlay keys on the id, never the mutable alias, so a relabel cannot
 /// orphan a clone directory or re-point a token.
 /// </summary>
-/// <remarks>Decision: local ADR 0021 §1 (replica half in <c>GitHubSettingsStore.Replica.cs</c>)</remarks>
+/// <remarks>Decision: local ADR 0088 §6 (replica half in <c>GitHubSettingsStore.Replica.cs</c>)</remarks>
 public sealed partial class GitHubSettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -734,7 +734,7 @@ public sealed partial class GitHubSettingsStore
     /// somebody removed, is added by <see cref="AddRepository"/> under a free alias from
     /// <see cref="GitHubSettings.UniqueAlias"/>, so read the alias back off the row by id.
     /// An upsert, never a list replace: other rows are never in the write's hands, and a
-    /// replace would travel to every paired device (local ADR 0021 §1).
+    /// replace would travel to every paired device (local ADR 0088 §6).
     /// </summary>
     public Result EnsureRepository(GitHubRepositoryRef repository)
     {
@@ -1145,7 +1145,7 @@ public sealed partial class GitHubSettingsStore
     /// the binding is workspace data and this is a machine act, so what remains is an
     /// unsatisfied binding, reported rather than guessed around.
     /// </summary>
-    /// <remarks>Decision: local ADR 0021 §3</remarks>
+    /// <remarks>Decision: local ADR 0088 §7</remarks>
     public Result RemoveAccount(string login)
     {
         if (Current.Account(login) is not { } target) return NotAnAccountError(login);
@@ -1522,7 +1522,7 @@ public sealed partial class GitHubSettingsStore
         var dto = RegistryDtoFor(rows);
 
         // A write whose shared content differs from the last one is a new version of
-        // the registry document (local ADR 0021); one that rewrites the same content
+        // the registry document (local ADR 0088 §6); one that rewrites the same content
         // keeps the stamp it had, so an unrelated save never reads as a change.
         var restamped = StampRegistry(dto);
 
@@ -1877,7 +1877,7 @@ public sealed partial class GitHubSettingsStore
     /// <summary>
     /// The local row this machine kept under an id the registry has since renamed to
     /// <paramref name="identity"/>, when no row is keyed on the new id yet. A rename made
-    /// on another device arrives naming only the new id (local ADR 0021 §1); this keeps
+    /// on another device arrives naming only the new id (local ADR 0088 §6); this keeps
     /// this machine's clone directory, token and folder overrides for it. An id that is
     /// itself configured again keeps its own row.
     /// </summary>
@@ -2285,7 +2285,7 @@ public sealed partial class GitHubSettingsStore
         public DateTimeOffset? AccountsUpdatedAt { get; init; }
 
         /// <summary>When the file was last written, which stands in for a missing
-        /// stamp once (local ADR 0021, as ADR 0018 does for the pace file).</summary>
+        /// stamp once (local ADR 0088 §6 and §7, as ADR 0088 §5 does for the pace file).</summary>
         public DateTimeOffset? LastWrite { get; init; }
 
         public string? ApiEndpoint { get; init; }
@@ -2301,7 +2301,7 @@ public sealed partial class GitHubSettingsStore
     private sealed class RegistryDto
     {
         /// <summary>When the shared content last changed — the registry document's
-        /// stamp (local ADR 0021). Written on every change; omitted only by a
+        /// stamp (local ADR 0088 §6 and §7). Written on every change; omitted only by a
         /// registry nobody has put anything in yet, which is no document at all.
         /// Additive: a file without it is stamped once from its last-write
         /// time.</summary>
@@ -2383,7 +2383,7 @@ public sealed partial class GitHubSettingsStore
         /// null — devbook's default — for the reason <see cref="Account"/> is; written
         /// as an empty string when the source is turned off, which is a choice and so
         /// has to survive the round trip. A build from before the setting drops it on
-        /// its next write, which local ADR 0021 accepts.</summary>
+        /// its next write, which local ADR 0088 §6 and §7 accepts.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? EvidenceRef { get; set; }
 
@@ -2395,7 +2395,7 @@ public sealed partial class GitHubSettingsStore
         /// <summary>The labels this repository's pull requests list is narrowed to.
         /// Omitted while empty, for the reason <see cref="Account"/> is: a workspace
         /// nobody has filtered writes the file it always wrote. A build from before
-        /// the filter drops it on its next write (local ADR 0021 accepts that of every
+        /// the filter drops it on its next write (local ADR 0088 §6 and §7 accepts that of every
         /// field a newer build adds).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? PullRequestLabels { get; set; }
@@ -2410,7 +2410,7 @@ public sealed partial class GitHubSettingsStore
         /// <summary>Whether the repository is archived (local ADR 0029). Written as
         /// <c>true</c> or not at all, never <c>false</c>, so a workspace nobody archived
         /// anything in writes the file it always wrote. A build from before the flag
-        /// drops it on its next write, which local ADR 0021 accepts.</summary>
+        /// drops it on its next write, which local ADR 0088 §6 and §7 accepts.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? Archived { get; set; }
     }
@@ -2425,7 +2425,7 @@ public sealed partial class GitHubSettingsStore
         public List<AccountDto> Accounts { get; set; } = [];
 
         /// <summary>When an account identity last changed — the accounts document's
-        /// stamp (local ADR 0021). A credential change does not move it. Omitted
+        /// stamp (local ADR 0088 §6 and §7). A credential change does not move it. Omitted
         /// while no account was ever saved; additive, so a file without it is
         /// stamped once from its last-write time.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -9,7 +9,7 @@ type: domain
 ```meta
 type: aggregate
 aliases: [DevbookAnnotation, remark, reading note]
-related: [.devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/domain/devbook/domain.md#review-note, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
+related: [.devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/devbook/domain.md#review-note, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
 ```
 
 A person's own note on one block of a chapter, kept by the app and
@@ -42,7 +42,7 @@ anchor ([kept as selected](requirements.md#requirement-a-remark-keeps-the-passag
 
 It is an aggregate because its lifecycle is the person's alone: add, edit,
 resolve, delete. No other record changes with it. It replicates as a whole document through a replica container of
-its own (local ADR 0011).
+its own (local ADR 0087 §8).
 
 A live remark with an empty body is a *draft*, open in the read view and not yet
 written. A remark on the storage-folder devbook is filed under no repository, so
@@ -60,7 +60,7 @@ written. A remark on the storage-folder devbook is filed under no repository, so
 It is not a
 [Review Note](#review-note), but a review note can become one. The app imports
 the open review notes on each registered repository's default branch once, as
-remarks of the same kind on the default branch (local ADR 0011). An imported
+remarks of the same kind on the default branch (local ADR 0087 §8). An imported
 remark keeps the note's author and date, and the note's replies are added to its
 body. [The import never overwrites a remark the store holds](domain.invariants.md#invariant-an-import-never-overwrites-a-remark-the-store-holds),
 and a remark is never turned into a review note.

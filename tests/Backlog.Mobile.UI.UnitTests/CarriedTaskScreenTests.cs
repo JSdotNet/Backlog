@@ -8,7 +8,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// The phone's screens with Clear My Day overnight turned off on a desktop
-/// (.devbook/arc42/adr/0032, §4 and §5; <c>.devbook/domain/work/requirements.task.md#my-day</c>):
+/// (.devbook/arc42/adr/0088 §9; <c>.devbook/domain/work/requirements.task.md#my-day</c>):
 /// a task picked on an earlier day and not yet finished is in Today, under Anytime today
 /// with no block; it can be finished or moved to tomorrow from its page; and Focus, which
 /// needs today's block, does not open on it.

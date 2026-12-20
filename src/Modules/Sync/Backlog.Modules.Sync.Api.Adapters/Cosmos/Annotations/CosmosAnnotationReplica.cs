@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Annotations;
 
 /// <summary>
-/// The Devbook annotation replica, in Cosmos DB (local ADR 0011): a relay of whole documents;
+/// The Devbook annotation replica, in Cosmos DB (local ADR 0087 §8): a relay of whole documents;
 /// nothing here reads an annotation's fields.
 /// <para>
 /// <see cref="Tasks.CosmosTaskReplica"/>'s change-feed arrangement, kept as a copy rather than a

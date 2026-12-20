@@ -11,8 +11,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// The two single settings documents — the iteration settings (local ADR 0036, §4) and
-/// the My Day preferences (local ADR 0032, §3) — leave the machine on the push as one whole
+/// The two single settings documents — the iteration settings (local ADR 0088 §2) and
+/// the My Day preferences (local ADR 0088 §2) — leave the machine on the push as one whole
 /// document whenever their stamp is later than the one this device last had accepted,
 /// under the kind token's mark; a device that never set one sends nothing.
 /// </summary>
@@ -108,7 +108,7 @@ public sealed class TaskSyncSessionSettingsTests
         Assert.Equal(2, fixture.Bodies.Count);
     }
 
-    /// <summary>ADR 0036 Verification 5: a seeded copy, at the floor stamp, is pushed when
+    /// <summary>ADR 0088 §10: a seeded copy, at the floor stamp, is pushed when
     /// the device has never sent one — so with none on the feed, it becomes the person's
     /// value everywhere.</summary>
     [Fact]
@@ -126,7 +126,7 @@ public sealed class TaskSyncSessionSettingsTests
         Assert.Equal(DateTimeOffset.UnixEpoch, state.Current.DocumentWatermark(Iteration));
     }
 
-    /// <summary>ADR 0036 Verification 4 and ADR 0032 Verification 3: a newly paired desktop
+    /// <summary>ADR 0088 §2: a newly paired desktop
     /// with no file pushes nothing, so it takes the other desktop's choice rather than
     /// replacing it with the default.</summary>
     [Theory]

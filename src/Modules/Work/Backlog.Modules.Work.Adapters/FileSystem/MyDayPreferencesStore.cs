@@ -9,15 +9,15 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
 /// The person's My Day preferences as a small JSON file beside <c>planning-velocity.json</c>
-/// (local ADR 0032 §2), e.g. <c>{ "updatedAt": "…", "clearsOvernight": false }</c>. A missing
+/// (local ADR 0088 §9), e.g. <c>{ "updatedAt": "…", "clearsOvernight": false }</c>. A missing
 /// or unreadable file reads as clearing overnight. Also the <c>my-day-preferences</c>
-/// document that travels (local ADR 0032 §1), on <see cref="StampedJsonFile"/>'s terms.
+/// document that travels (local ADR 0088 §9), on <see cref="StampedJsonFile"/>'s terms.
 /// </summary>
 /// <remarks>The two <c>Changed</c> events differ on purpose: the screen hears a taken copy
 /// so My Day redraws, and the sync does not, so a pull never starts a push.</remarks>
 public sealed class MyDayPreferencesStore : IMyDayPreferences, IMyDayPreferencesReplication
 {
-    /// <summary>The file's name. Persisted, so never to be renamed (ADR 0032).</summary>
+    /// <summary>The file's name. Persisted, so never to be renamed (ADR 0088 §9).</summary>
     public const string FileName = "my-day-preferences.json";
 
     private const string ClearsOvernightKey = "clearsOvernight";

@@ -34,7 +34,7 @@
                             documents to and reads them from (local ADR 0085 §11):
                             ITaskReplication (Work: tasks and Work's whole
                             documents, TaskFeedDocument), IGitHubSettingsReplication
-                            (Repositories, local ADR 0021), INoteReplication
+                            (Repositories, local ADR 0088 §6), INoteReplication
                             (Inbox), IEventReplication (Events),
                             ISessionReplication (Sessions),
                             IAnnotationReplication and

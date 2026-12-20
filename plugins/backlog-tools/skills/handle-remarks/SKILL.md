@@ -9,7 +9,7 @@ Open and shape the reply per `../../resources/skill-reply.md`.
 
 A review note lives in Backlog's note store, answered through the `backlog` MCP server
 (`.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md`,
-`.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md`). Devbook contract 38
+`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`). Devbook contract 38
 retired the `annotation` fence: the checker rejects one, so this skill writes no file at all.
 
 | The note | Reply | Resolve |

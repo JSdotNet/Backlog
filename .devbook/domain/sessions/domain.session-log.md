@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook/domain/sessions/dependencies.md, .devbook/domain/sync/context.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/sessions/domain.session-log.invariants.md#session-log]
+related: [.devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook/domain/sessions/dependencies.md, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/sessions/domain.session-log.invariants.md#session-log]
 ```
 
 Everything one environment can say about the agent sessions it has a record of.
@@ -22,7 +22,7 @@ derivation, not a structural relationship.
 The rules the log holds every reading to are in
 [its invariants](domain.session-log.invariants.md#session-log).
 
-**Records replicate, and none of those rules changes when they do.** Local ADR 0005
+**Records replicate, and none of those rules changes when they do.** Local ADR 0087
 puts session records in the same cloud replica as tasks, so a record gathered on one
 machine can be read on another. The path is built, off until switched on, and
 has not yet run against provisioned infrastructure.
@@ -54,11 +54,11 @@ survives, because what replicates is a record, not an authority:
   locally to an agent that leaves no marker. `stalled` claims that something is still
   there and quiet, and no record can tell that apart from something gone.
 - **Only a whitelist travels.** Local
-  [ADR 0005 §Session records](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#session-records)
+  [ADR 0087 §6](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#6-session-records-are-single-writer-and-a-whitelist-of-fields)
   fixes it, and
   [an invariant](domain.session-log.invariants.md#invariant-only-the-published-fields-travel)
   holds every record to it.
-- **The list carries this context's identity in full.** Local ADR 0005 settled that
+- **The list carries this context's identity in full.** Local ADR 0087 settled that
   in the whitelist, not the pushing code. A record without its agent
   would let the receiving log merge two unrelated sessions, which
   [the identity invariant](domain.session-log.invariants.md#invariant-a-session-is-identified-by-agent-and-session-id-together)

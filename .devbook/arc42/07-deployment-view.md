@@ -166,7 +166,7 @@ sequenceDiagram
 ## Cloud Deployment (Azure)
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/tech/cloud.md#azure-notification-hubs", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/tech/cloud.md#azure-notification-hubs", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 ```
 
 The optional cloud service runs in Azure as a single-region, low-cost footprint sized for sync coordination and webhook forwarding.
@@ -183,7 +183,7 @@ The optional cloud service runs in Azure as a single-region, low-cost footprint 
 Deployment considerations:
 
 - **Single region**, one Container App instance: enough for a personal tool.
-- **TTL-based cleanup** — Cosmos expires what ages out, so no reaper runs. Local ADR 0005 fixes the retentions: task and annotation tombstones at 180 days, session records at 12 months; webhook events (24h) are not built. The `devbookSubjects` container has no TTL, since a subject's state is never deleted and leaves no tombstone (local ADR 0044). Nor has `knowledgeEvents`, for the same reason (local ADR 0050). `assertionReplays` and `connectorCredentials` keep no container default (`defaultTtl -1`) and give each document a TTL of its own (local ADR 0058 §2, §8).
+- **TTL-based cleanup** — Cosmos expires what ages out, so no reaper runs. Local ADR 0087 fixes the retentions: task and annotation tombstones at 180 days, session records at 12 months; webhook events (24h) are not built. The `devbookSubjects` container has no TTL, since a subject's state is never deleted and leaves no tombstone (local ADR 0044). Nor has `knowledgeEvents`, for the same reason (local ADR 0050). `assertionReplays` and `connectorCredentials` keep no container default (`defaultTtl -1`) and give each document a TTL of its own (local ADR 0058 §2, §8).
 - **Webhook timeout handling** — GitHub expects a response within ~10s, so the service stores and forwards.
 - **Secrets in Key Vault** *(local ADR 0058)* — Key Vault `kv-backlog-sync-we`, in RBAC mode, holds the service's secrets. The service's managed identity reads them as **Key Vault Secrets User**, and no Bicep parameter, GitHub secret or `azd` environment carries one:
   - `sync-token-signing-key`, the device-token signing key. The service reads it on start and refreshes it every five minutes. Outside Development it refuses to start without the vault, and only a Development run takes the key from user-secrets.
@@ -191,7 +191,7 @@ Deployment considerations:
 - **GitHub OAuth App** *(local ADR 0058)* — the owner signs in through the OAuth App "Backlog sync", owned by the JSdotNet account. Its homepage is the service's URL, its one callback is `/oauth/github/callback` on that URL, and device flow is off. The client id is public, so it is no vault secret: the container app holds it as the setting `GitHub__ClientId`, read as `GitHub:ClientId`. `infra/sync/main.bicep` declares it as the parameter `gitHubOAuthClientId` and sets `GitHub__ClientId` from it, so a provision keeps it.
 - **Owner pin** *(local ADR 0058 §1)* — the azd value `SYNC_OWNER_ID`, also a variable on the `backlog-sync` GitHub environment, feeds the template's `ownerId` parameter, which sets `Owner__OwnerId`. `deploy-sync.yml` rejects a value that is not a GUID. A deployed service with no pin warns at start and refuses enrolment while another owner's devices exist. `docs/deployment/sync.md` §6 says how to find the id.
 - **Signing key rotation** — a rotation adds a version of `sync-token-signing-key`. The service signs with the newest version. It still accepts the one before for one token lifetime plus one refresh interval after the new version is created, 35 minutes by default, so no device is signed out. `docs/deployment/sync.md#rotating-the-signing-key` is the procedure. It is planned quarterly: `.github/workflows/sync-key-rotation-reminder.yml` opens one `sync-key-rotation` issue on the first of January, April, July and October, and a person rotates by the procedure. The workflow holds no Azure credential, so CI never gets write access to the vault.
-- **Attachment blob store** *(local ADR 0014)* — `infra/sync/main.bicep`
+- **Attachment blob store** *(local ADR 0087 §9)* — `infra/sync/main.bicep`
   provisions one Standard LRS storage account beside the Cosmos replica:
   - `allowSharedKeyAccess: false`, TLS 1.2, and no public blob access;
   - a private container `attachments`, with blobs keyed `{ownerId}/{attachmentId}`;
@@ -224,10 +224,10 @@ Deployment considerations:
 ### Provisioning and Delivery
 
 ```meta
-related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/08-crosscutting-concepts.md#configuration", ".devbook/arc42/adr/0063-the-sync-tier-deploys-from-hand-written-bicep-through-azd.md"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/08-crosscutting-concepts.md#configuration"]
 ```
 
-Local ADR 0005 introduced the delivery artifacts `infra/sync/main.bicep`, `azure.yaml` and `.github/workflows/deploy-sync.yml`.
+Local ADR 0087 introduced the delivery artifacts `infra/sync/main.bicep`, `azure.yaml` and `.github/workflows/deploy-sync.yml`.
 
 **Provisioned and running, by hand.** The whole `infra/sync/` template sits in
 resource group `JS-AI`. It holds:
@@ -254,7 +254,7 @@ The service deploys unattended: every Release All run that publishes, the nightl
 
 A `service` run provisions nothing, so a release that needs a new resource follows a `provision` or `deploy` run. `assertionReplays` is one. Without it, every key-bound token request answers `503 sync.replica_unavailable`, and the post-deploy `GET /` check still passes.
 
-**The service version is a release decision.** Every desktop and phone stops syncing while the service reports a version above its own (local ADR 0005 §Version compatibility). So:
+**The service version is a release decision.** Every desktop and phone stops syncing while the service reports a version above its own (local ADR 0087 §14). So:
 
 - `<Version>` in `Backlog.Modules.Sync.Api.csproj` is raised only on purpose, in the change that breaks older clients.
 - The service is deployed at `0.1.0` before any desktop or phone release that
@@ -270,8 +270,8 @@ A `service` run provisions nothing, so a release that needs a new resource follo
 | **Observability** | Log Analytics and Application Insights, with only application telemetry going to either. |
 
 - **Infrastructure as code:** the template is resource-group scoped, so it deploys into a group created by hand.
-- **CI/CD:** a person starts infrastructure from `Deploy Sync` or `Deploy All`. The service deploys through Release All, nightly and on every release, in Deploy Sync's `service` mode. The path-filtered push-to-`main` trigger ADR 0005 describes stays parked. The repository holds no publish profile, service principal secret or service secret: the token signing key is in Key Vault.
-- **Local development:** Azurite is the `storage` resource with the `attachments` container (local ADR 0014), so the sync path builds and tests with no cloud account.
+- **CI/CD:** a person starts infrastructure from `Deploy Sync` or `Deploy All`. The service deploys through Release All, nightly and on every release, in Deploy Sync's `service` mode. The path-filtered push-to-`main` trigger that `deploy-sync.yml` used to carry stays parked. The repository holds no publish profile, service principal secret or service secret: the token signing key is in Key Vault.
+- **Local development:** Azurite is the `storage` resource with the `attachments` container (local ADR 0087 §9), so the sync path builds and tests with no cloud account.
 - **Observability:** OpenTelemetry already flows through `AddServiceDefaults()`. No domain data goes to either sink, because a telemetry pipeline samples and drops under load and nothing a dashboard answers from may inherit that. A 1 GB/day ingestion cap (`logDailyQuotaGb`) stops runaway logging. Once it is reached, Azure drops the rest of the day, exceptions included, which is intended since the volume is the incident. See `docs/deployment/sync.md`.
 
 **The AppHost models the deployed settings, `azd` still deploys.** Org ADR 0002 makes the
@@ -284,7 +284,7 @@ AppHost the one model from local run to deployment. In publish mode it declares:
 `aspire publish` generates Bicep from that model, but nothing deploys it yet. The running
 service is still provisioned from `infra/sync/` and deployed by `azd`, which set the same
 settings under the Bicep parameters each AppHost parameter names in its comment. Local ADR
-0063 (proposed) keeps it that way: the Bicep stays the deployment, and the AppHost stays the
+0087 §4 keeps it that way: the Bicep stays the deployment, and the AppHost stays the
 model of settings, secrets and alert rules. `AppHostDeploymentModelTests` keeps the two
 lists of settings level. The exception alert reaches Azure only once `infra/sync/main.bicep`
 declares it too.
@@ -293,7 +293,7 @@ The published model is not yet deployable. It has no compute environment, no Key
 PubSub or Notification Hubs resource, and none of the Bicep's `Sync__Cosmos__*` container
 names and TTLs.
 
-The Bicep declares one resource ADR 0005 did not name: a container registry, where `azd` pushes the built image. Its admin user is off, and the managed identity that reaches Cosmos holds the pull role.
+The Bicep also declares a container registry, where `azd` pushes the built image. Its admin user is off, and the managed identity that reaches Cosmos holds the pull role.
 
 Indicative cost at single-user volume is well under €5/month: Cosmos serverless a few cents, Container Apps nothing while scaled to zero, Key Vault and Log Analytics inside the free grants. The registry is the one fixed charge.
 

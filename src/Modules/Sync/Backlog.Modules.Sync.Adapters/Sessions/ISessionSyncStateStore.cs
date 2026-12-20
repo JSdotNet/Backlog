@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// <paramref name="KeepsOwnRecords"/> says the feed was read from its start since this device began
 /// keeping its own records; false starts the pull over once.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Session records</remarks>
+/// <remarks>Decision: local ADR 0087 §6</remarks>
 public sealed record SessionSyncState(
     DateTimeOffset PushWatermark,
     string? PullCursor,

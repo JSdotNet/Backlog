@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// owner's tasks again from the beginning. A per-owner sequence number stands in for Cosmos's
 /// <c>_ts</c>, and the continuation is that number as text.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §The sync model</remarks>
+/// <remarks>Decision: local ADR 0087 §5</remarks>
 public sealed class InMemoryTaskReplica : ITaskReplica
 {
     private readonly ConcurrentDictionary<OwnerId, OwnerPartition> _byOwner = new();

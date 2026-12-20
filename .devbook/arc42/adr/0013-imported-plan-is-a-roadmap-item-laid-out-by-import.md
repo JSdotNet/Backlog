@@ -1,7 +1,7 @@
 # ADR 0013: An imported plan is one Roadmap Item; a `plan` entry is the same grammar, and the importer places it
 
 ```meta
-related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.plan.md#laying-out-imported-plans", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#forecasting-work-in-flight", ".devbook/domain/work/features.plan.md#sequencing-work-into-tracks", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/requirements.task.md#requirement-the-text-save-refuses-a-plan-entry"]
+related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.plan.md#laying-out-imported-plans", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#forecasting-work-in-flight", ".devbook/domain/work/features.plan.md#sequencing-work-into-tracks", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/requirements.task.md#requirement-the-text-save-refuses-a-plan-entry"]
 c4: [backlog.desktop.work]
 ```
 
@@ -270,7 +270,7 @@ none — [Deviations](#deviations). Amended 2026-09-27: an `effort`-placed windo
 is no longer stored and left — it is re-projected from the effort still to do,
 from today, by itself; the rule is in
 [ruling 5](#5-placed_by_import-and-what-a-re-import-may-touch). Amended
-2026-09-29 by local ADR 0018: the pace is no longer per-device. The
+2026-09-29 by local ADR 0088 §5: the pace is no longer per-device. The
 typed pace, the chosen source and the per-repository pairs travel between paired
 devices as a `planning-pace` document on the task feed, beside the plan. A pace
 that stayed behind would redraw a shared plan's effort-placed items differently on
@@ -404,7 +404,7 @@ Changed on the owner's request, on 2026-09-26:
 - **[Ruling 4](#4-the-importer-places-the-window-velocity-is-the-readers)'s
   pace is kept per repository band**, because productivity differs from one
   project to the next. It stays a per-device reading preference, in the same
-  `planning-velocity.json` (*amended 2026-09-29 by local ADR 0018: the
+  `planning-velocity.json` (*amended 2026-09-29 by local ADR 0088 §5: the
   file stays, but its contents travel between paired devices as the
   `planning-pace` document, and it gains an `updatedAt` stamp*): the global `storyPointsPerWeek` and `source` are
   kept, and an optional `repositories` object holds a pair per repository alias,

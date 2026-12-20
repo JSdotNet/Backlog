@@ -42,7 +42,7 @@ the product has no save affordance.
 ### Save Timing and Debounce
 
 ```meta
-related: [".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 ```
 
 | Rule | Requirement |
@@ -58,7 +58,7 @@ The indicator must never look stuck while a save is in flight.
 
 #### Margin remarks
 
-A margin remark (local ADR 0011) follows the commit-on-leave row: no Save, no
+A margin remark (local ADR 0087 §8) follows the commit-on-leave row: no Save, no
 Cancel.
 
 | Act | Result |

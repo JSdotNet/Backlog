@@ -34,7 +34,7 @@ public sealed record StoreAttachmentOutcome(StoredAttachment Attachment, bool Cr
 /// already name the first file.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/capture/domain.invariants.md#invariant-stored-bytes-match-their-digest</remarks>
-/// <remarks>Decision: local ADR 0014 §The transport</remarks>
+/// <remarks>Decision: local ADR 0087 §9</remarks>
 public sealed class StoreAttachmentCommandHandler(IAttachmentStore store)
     : ICommandHandler<StoreAttachmentCommand, Result<StoreAttachmentOutcome>>
 {

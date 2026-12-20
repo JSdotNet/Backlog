@@ -1,7 +1,7 @@
 # ADR 0002: Aspire, configuration and infrastructure
 
 ```meta
-related: [".devbook/arc42/07-deployment-view.md", ".devbook/tech/tooling.md", ".devbook/arc42/adr/0063-the-sync-tier-deploys-from-hand-written-bicep-through-azd.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/07-deployment-view.md", ".devbook/tech/tooling.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0002 (dated 2026-12-15,
@@ -55,7 +55,7 @@ modelled in the AppHost.
 ## Deviations and gaps
 
 - **The sync tier deploys from hand-written Bicep through `azd`**
-  ([local ADR 0063](../0063-the-sync-tier-deploys-from-hand-written-bicep-through-azd.md)), not
+  ([local ADR 0087 §4](../0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)), not
   through `aspire publish` and `aspire deploy`.
 - **The installed desktop app takes the sync address from outside service discovery.** The
   shipped package is never started by an AppHost. `SyncServiceEndpoint` therefore reads the URL

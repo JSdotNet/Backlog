@@ -4,7 +4,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Annotations;
 
 /// <summary>
-/// One Devbook annotation as it sits in the <c>annotations</c> container (local ADR 0011): the
+/// One Devbook annotation as it sits in the <c>annotations</c> container (local ADR 0087 §8): the
 /// wire payload, plus what the service adds and what Cosmos maintains —
 /// <see cref="Tasks.TaskDocument"/>'s envelope.
 /// <para>

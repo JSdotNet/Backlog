@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Plans.Features.GetPlan;
 public sealed record GetPlanQuery;
 
 /// <param name="catchUp">Where the host replicates, the pull the first read waits for
-/// (local ADR 0018, Consequences): a device that drew the plan it held before pulling
+/// (local ADR 0088 §4): a device that drew the plan it held before pulling
 /// could save over an edit the other PC made. Optional — a host that does not
 /// replicate registers none — and bounded by whoever answers it, so an offline
 /// device reads what it has.</param>

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
 /// The My Day preferences ride the task feed as an ordinary task document with a type the
-/// service does not interpret (local ADR 0032, §6). Nothing in the service changed for
+/// service does not interpret (local ADR 0088 §1). Nothing in the service changed for
 /// them; these pin that it did not need to (Verification 8) — the payload comes back whole
 /// and the inbox listing never offers it.
 /// </summary>

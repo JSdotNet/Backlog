@@ -70,7 +70,7 @@ Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
 - **There is no migration runner.** The desktop and the phone bring their own file up to date when
   they start, by additive, idempotent steps (local ADR 0086 §4). A destructive migration at start-up
   stays prohibited. Bicep declares the deployed Cosmos
-  containers (local ADR 0063).
+  containers (local ADR 0087 §4).
 - **Five modules share one database file** without a schema per module. Ownership is per table.
 
 **Gaps plan `backlog-solution-refactor` closes:**

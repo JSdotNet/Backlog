@@ -82,7 +82,7 @@ The Inbox holds this phone's captures until the desktop decides them:
 
 ```meta
 type: sub-feature
-related: [".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/inbox/domain.md#note", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/domain/events/features.md#attach-a-talk-note", .devbook/domain/capture/requirements.md#talk-note]
+related: [".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/inbox/domain.md#note", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/events/features.md#attach-a-talk-note", .devbook/domain/capture/requirements.md#talk-note]
 ```
 
 Keep what a conference talk gave you: what was said, the slide photo, the handout.

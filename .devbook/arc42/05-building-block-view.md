@@ -6,14 +6,14 @@
 ## Container View
 
 ```meta
-related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md"]
+related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 ```
 
 Container boundaries below are the deployable and runtime split. The domains they serve are the components tagged `Core`, `Supporting` or `Generic` in the C4 workspace, and each context's `.devbook/domain/<context>/domain.md`.
 
 The desktop's canonical store is one SQLite database, `backlog.db` (local ADR 0086 §1);
 a task's content is markdown text held in it. The cloud keeps the replica in Cosmos DB
-(local ADR 0005) and attachments in a Blob container beside it (local ADR 0014).
+(local ADR 0087) and attachments in a Blob container beside it (local ADR 0087 §9).
 
 ![Container Diagram — Backlog](c4:container-view)
 
@@ -155,7 +155,7 @@ Every container is composed from the same kinds of project. Infrastructure is or
 ## Desktop App
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#task-to-github-issue", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/domain/events/context.md", ".devbook/domain/calendar/context.md", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/06-runtime-view.md#task-to-github-issue", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/domain/events/context.md", ".devbook/domain/calendar/context.md", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 The desktop app is the local-first Windows client and the one channel that serves every domain. It runs **Standalone** or **Connected** (`.devbook/arc42/12-glossary.md#terms`).
@@ -451,7 +451,7 @@ A followed reference's `#anchor` reaches a scenarios file as a `DevbookFocus`, p
 - route to backlog;
 - the list and group organiser.
 
-The Inbox reaches Work only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it over Work's `ITaskItems`. What the entry text says is the Inbox module's `InboxEntryText`, written in Work's published task grammar (local ADR 0085 §10). A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Work's `ImportPlanAsync`. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0009).
+The Inbox reaches Work only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it over Work's `ITaskItems`. What the entry text says is the Inbox module's `InboxEntryText`, written in Work's published task grammar (local ADR 0085 §10). A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Work's `ImportPlanAsync`. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0087 §7).
 
 The Inbox calls no model (local ADR 0083). It keeps one unbound port, `IInboxRecordingTranscriber`, for a meeting recording's transcription (local ADR 0049): no adapter answers it, so each recording row's Transcribe button is shown disabled with "No transcription service is set up".
 
@@ -874,7 +874,7 @@ carries.
 ## Mobile App
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#sync-item-lifecycle", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/capture/features.md#mobile-capture", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/features.md#answering-from-another-device", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/work/features.goals.md#goals-on-the-phone"]
+related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#sync-item-lifecycle", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/capture/features.md#mobile-capture", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/features.md#answering-from-another-device", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/work/features.goals.md#goals-on-the-phone"]
 ```
 
 The mobile app is an Android-first, offline-first capture app serving Capture, Inbox and lightweight Tasks. It owns mobile UI, push plumbing and sync transport, not domain lifecycle rules.
@@ -999,7 +999,7 @@ The local SQLite file holds no canonical task data. It holds:
 
 Everything the phone sends leaves through the outbox, oldest first, with backoff and a park after five attempts. The entry's kind (`capture`, `capture-edit`, `capture-withdraw`, `note`, `task`, `notification-reply`, `impediment-edit` or `event-attachment-request`) decides how it is sent; `talk-note` only drains an entry an earlier build left queued.
 
-A note's files, and a leftover talk note's, wait in `talk-notes/outbox/`, the attachment upload queue. Each file is uploaded before the document that names it and checkpointed into the entry, so a retry never sends one twice. A note document then goes to `POST /api/sync/tasks`, a leftover talk note's capture to `POST /api/sync/inbox`. An attachment request takes the task route too, as `.devbook/arc42/06-runtime-view.md#talk-note-attach` shows. See `.devbook/arc42/06-runtime-view.md#mobile-note-sync`, `.devbook/arc42/06-runtime-view.md#talk-note-upload`, `.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push` and `.devbook/arc42/adr/0025-notes-ride-the-task-feed.md`.
+A note's files, and a leftover talk note's, wait in `talk-notes/outbox/`, the attachment upload queue. Each file is uploaded before the document that names it and checkpointed into the entry, so a retry never sends one twice. A note document then goes to `POST /api/sync/tasks`, a leftover talk note's capture to `POST /api/sync/inbox`. An attachment request takes the task route too, as `.devbook/arc42/06-runtime-view.md#talk-note-attach` shows. See `.devbook/arc42/06-runtime-view.md#mobile-note-sync`, `.devbook/arc42/06-runtime-view.md#talk-note-upload`, `.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push` and `.devbook/arc42/adr/0088-what-rides-the-task-feed.md`.
 
 The speech transcriber listens on-device only; no dictation leaves the phone
 (local ADR 0083).
@@ -1010,7 +1010,7 @@ through a file-sync product (`.devbook/arc42/02-constraints.md#technical-constra
 ## IDE Extensions
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#ide-context-aware-capture", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ide.md#vs-code-extension-api"]
+related: [".devbook/arc42/06-runtime-view.md#ide-context-aware-capture", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ide.md#vs-code-extension-api"]
 ```
 
 ![Component Diagram — herdr Plugin](c4:components-herdr)
@@ -1055,9 +1055,9 @@ The VS Code extension, `Backlog.Ide.VsCode`, serves the Inbox (capture intake). 
 - `backlog.pair` redeems a pairing code from the desktop's Devices settings at `POST /api/sync/devices/pair`.
 - `backlog.unpair` forgets the pairing.
 
-The extension reads the service's base URL from `backlog.cloudUrl`. Local ADR 0009 fixes the shape of both inbox calls. Local ADR 0005 is why it goes to the sync service rather than the desktop's files: only the service can serve an editor on a second machine.
+The extension reads the service's base URL from `backlog.cloudUrl`. Local ADR 0087 §7 fixes the shape of both inbox calls. Local ADR 0087 is why it goes to the sync service rather than the desktop's files: only the service can serve an editor on a second machine.
 
-The inbox routes require a paired device, so the extension joins the desktop's owner as a second device (local ADR 0005 §Identity). It redeems a code rather than registering, because a registration mints a new owner with an empty inbox. The device id and credential go into `SecretStorage`. `src/sync-client.ts` trades the credential for a short-lived token at `POST /api/sync/devices/token`, reuses it until two minutes before expiry, and sends it as `Authorization: Bearer` on both inbox calls. It handles its 401 cases as [IDE Context-aware Capture](06-runtime-view.md#ide-context-aware-capture) describes. The extension has no webview and caches nothing but the token.
+The inbox routes require a paired device, so the extension joins the desktop's owner as a second device (local ADR 0087 §11). It redeems a code rather than registering, because a registration mints a new owner with an empty inbox. The device id and credential go into `SecretStorage`. `src/sync-client.ts` trades the credential for a short-lived token at `POST /api/sync/devices/token`, reuses it until two minutes before expiry, and sends it as `Authorization: Bearer` on both inbox calls. It handles its 401 cases as [IDE Context-aware Capture](06-runtime-view.md#ide-context-aware-capture) describes. The extension has no webview and caches nothing but the token.
 
 The extension is a TypeScript project outside `Backlog.slnx`. In development the AppHost hosts it through two explicit-start resources: `ide-vscode-build` runs `npm run watch`, and `ide-vscode-host` opens a VS Code Extension Development Host with it side-loaded. `.devbook/tech/ide.md#vs-code-extension-api` has the detail.
 
@@ -1070,10 +1070,10 @@ This capture channel is distinct from the session record Sessions keeps for moni
 ## Cloud Service
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md"]
+related: [".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md"]
 ```
 
-The cloud service is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md#terms`), deliberately not the backbone. It persists only sync-oriented state, much of it TTL-based, and never canonical domain data or external credentials (local ADR 0005).
+The cloud service is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md#terms`), deliberately not the backbone. It persists only sync-oriented state, much of it TTL-based, and never canonical domain data or external credentials (local ADR 0087).
 
 "Cloud Service" names where this container runs; the code is `src/Modules/Sync/Backlog.Modules.Sync.Api`, the `sync` resource in the Aspire app model. The Sync Service and Notification Service components below are built, their Azure resources first provisioned on 2026-11-04. No push reaches a phone until the hub has its FCM credential (local ADR 0039). The webhook receiver and PC registry are not built.
 
@@ -1113,12 +1113,12 @@ Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Ba
   and the owner-scoping filter.
 - `Backlog.Modules.Sync.Api.Adapters` holds Sync's stores on the service (local ADR 0085 §8). Under `Cosmos/` it implements the replica ports against the
   `tasks`, `sessions`, `annotations`, `devbookSubjects`, `factoryConfigurations`, `knowledgeEvents`,
-  `notifications` and `notificationReplies` containers (local ADRs 0005, 0011,
-  0039, 0044, 0050 and 0081). It
+  `notifications` and `notificationReplies` containers (local ADRs 0087, 0039, 0044, 0050 and
+  0081). It
   serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0058 §2, §8). `AddCosmosReplicas` registers them all.
 - `Backlog.Infrastructure.Cosmos` is the technology and knows no context (local ADR 0085 §9). It holds the account's one client and its registration, `CosmosOptions` with the database and container names, the readiness gate, the container handle and the documents' JSON contract. It is the only project referencing the Cosmos SDK.
 - Under `BlobStorage/`, `Backlog.Modules.Sync.Api.Adapters` implements `IAttachmentStore`
-  against the `attachments` blob container (local ADR 0014).
+  against the `attachments` blob container (local ADR 0087 §9).
 - Under `WebPubSub/`, it implements `INotificationNudgeChannel`: it hands a desktop
   its socket URL and publishes "pull now" to an owner's group.
 - Under `NotificationHubs/`, it implements `INotificationPushChannel` through
@@ -1143,7 +1143,7 @@ autonomy record alone, because the configuration is committed in the repository.
 
 Captures have no container of their own. A capture is a document kind in the
 `tasks` container, and the module writes it through `ITaskReplica` (local ADR
-0009). A device posts a capture to `/api/sync/inbox`, the desktop lists the
+0087 §7). A device posts a capture to `/api/sync/inbox`, the desktop lists the
 owner's waiting captures from the same route, and it acknowledges one with
 `POST /api/sync/inbox/{id}/ack`. The phone rewords a waiting capture with
 `PUT /api/sync/inbox/{id}` (the EditCapture slice), and withdraws one through

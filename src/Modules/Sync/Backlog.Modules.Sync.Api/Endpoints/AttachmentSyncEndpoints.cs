@@ -12,7 +12,7 @@ using Microsoft.Net.Http.Headers;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The only door to the attachment store (local ADR 0014): a device uploads a file here before the
+/// The only door to the attachment store (local ADR 0087 §9): a device uploads a file here before the
 /// capture that names it, and the desktop downloads it here when it takes the capture in, so the
 /// owner scope, the size cap and the type allowlist are enforced in this one place.
 /// <para>

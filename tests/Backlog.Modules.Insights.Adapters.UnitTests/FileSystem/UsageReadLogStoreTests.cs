@@ -179,7 +179,7 @@ public sealed class UsageReadLogStoreTests : IDisposable
 
     /// <summary>
     /// The workspace file and the GitHub registry are what travel to another device
-    /// (ADR 0005, local ADR 0021). Recording reads through the host's composition writes
+    /// (ADRs 0087 and 0088 §6 and §7). Recording reads through the host's composition writes
     /// the log beside the per-user settings and touches neither.
     /// </summary>
     [Fact]

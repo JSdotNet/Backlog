@@ -55,7 +55,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// repository's own default branch. Shared in the registry; picked from the
     /// repository's branches, so not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
-    /// <remarks>Decision: local ADR 0021 §1</remarks>
+    /// <remarks>Decision: local ADR 0088 §6</remarks>
     public string? DevbookBranch { get; init; }
 
     /// <summary>
@@ -87,7 +87,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// <summary>
     /// The labels this repository's pull requests list is narrowed to: a pull request
     /// is listed when it carries any of them. Empty is no filter. Shared in the registry
-    /// (local ADR 0021); not part of the <c>alias = owner/repo</c> grammar.
+    /// (local ADR 0088 §6 and §7); not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
     public IReadOnlyList<string> PullRequestLabels { get; init; } = [];
 

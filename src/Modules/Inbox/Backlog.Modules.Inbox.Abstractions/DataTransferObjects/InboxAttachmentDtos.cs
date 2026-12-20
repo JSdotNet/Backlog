@@ -2,7 +2,7 @@ namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 
 /// <summary>
 /// One file a capture names, as a channel hands it to the intake: the metadata
-/// of ADR 0014's capture document, and never the bytes — those are fetched by
+/// of ADR 0087 §9's capture document, and never the bytes — those are fetched by
 /// <paramref name="Id"/> through <see cref="Services.IInboxAttachmentSource"/>.
 /// <paramref name="Sha256"/> is the lowercase hex digest the bytes must hash to.
 /// </summary>

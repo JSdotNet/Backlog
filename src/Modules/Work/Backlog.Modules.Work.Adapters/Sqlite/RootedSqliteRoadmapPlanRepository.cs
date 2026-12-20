@@ -54,7 +54,7 @@ public sealed class RootedSqliteRoadmapPlanRepository(Func<string> currentRootDi
     public Task SaveKeepingStampAsync(RoadmapPlan plan, CancellationToken cancellationToken = default) =>
         Current.SaveKeepingStampAsync(plan, cancellationToken);
 
-    // The replicated document (local ADR 0018): the plan row of whichever folder the
+    // The replicated document (local ADR 0088 §4): the plan row of whichever folder the
     // app points at now, the same one LoadAsync and SaveAsync reach.
 
     public RoadmapReplicaDocument Document => RoadmapReplicaDocument.Plan;

@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.sync]
-related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/capture/domain.md#capture, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#ownerid, .devbook/domain/work/domain.task.md#task, .devbook/domain/sessions/features.md#sessions-from-another-machine]
+related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/capture/domain.md#capture, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#ownerid, .devbook/domain/work/domain.task.md#task, .devbook/domain/sessions/features.md#sessions-from-another-machine]
 code: [src/Modules/Sync]
 ```
 
@@ -42,7 +42,7 @@ Inside the boundary:
 - which pushed copy of a document wins, by
   [Change Precedence](domain.md#change-precedence);
 - attachment blobs, stored under the owner and served only through the sync
-  service (local [ADR 0014](../../arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md));
+  service (local [ADR 0087 §9](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md));
 - the claude.ai connector: the OAuth 2.1 authorization server for its one
   [Connector Client](domain.md#connector-client), its
   [Connector Authorizations](domain.md#connector-authorization) and
@@ -51,7 +51,7 @@ Inside the boundary:
   [ADR 0058 §8](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service));
 - the service's version, and whether an app may sync with it at all
   ([Syncing between devices](requirements.md#syncing-between-devices); local
-  [ADR 0005 §Version compatibility](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
+  [ADR 0087 §14](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 
 Outside it: what each document means.
 
@@ -65,7 +65,7 @@ Outside it: what each document means.
   [ADR 0081 §1](../../arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#1-the-repository-commits-its-configuration-and-backlog-keeps-the-autonomy-record)).
 - A `capture`-kind document becomes an inbox item in the
   [Inbox](../inbox/domain.md#inbox-item) (local
-  [ADR 0009](../../arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md)).
+  [ADR 0087 §7](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 
 Sync stores a document whole, orders it by its stamp and tombstone, and hands it
 back. It reads no payload field, and the merge into a device's local store
@@ -88,7 +88,7 @@ and Devices settings.
 
 **Task Sync**
 
-Local ADR 0005 settles the direction for the Task aggregate. All of it is built, including the identity model (pairing, tokens and the query-scoping check) and the Cosmos replica with its change feed and reconciliation.
+Local ADR 0087 settles the direction for the Task aggregate. All of it is built, including the identity model (pairing, tokens and the query-scoping check) and the Cosmos replica with its change feed and reconciliation.
 
 The service is provisioned by hand (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). The desktop half sits behind the `Beta`-status `sync` feature flag, off by default. Tombstone expiry is the one behaviour here that nothing local can exercise.
 
@@ -122,13 +122,13 @@ sequenceDiagram
   replicate and a row that is simply gone cannot.
 - **The server orders, the device does not.** The Cosmos `_ts` assigned on write
   orders the feed, `updated_at` breaks ties, and the device id breaks those, so a
-  skewed clock discards no edit ([local ADR 0005](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#the-sync-model)).
+  skewed clock discards no edit ([local ADR 0087](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#5-the-later-stamp-wins-the-whole-document-on-both-ends)).
 - **Nothing moves a document backwards.** Whether a copy *replaces* one already
   held has one answer at both ends. The replica on a push and the device on a pull
   take only a later version by `updated_at`, or a tombstone of the very version
-  held (local ADR 0005).
+  held (local ADR 0087).
 - **Resolution is per whole document**, as the aggregate is persisted everywhere
-  else ([local ADR 0005](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#the-sync-model)).
+  else ([local ADR 0087](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#5-the-later-stamp-wins-the-whole-document-on-both-ends)).
 - **A local write is pushed within seconds, not on the next tick.** The
   five-minute schedule is the budget for a quiet machine. It is also the whole
   window in which two machines can edit one task without either knowing, and
@@ -163,9 +163,9 @@ sequenceDiagram
   ([Notifications](../notifications/context.md)).
 - **The partition key authorizes nothing.** The service confines a device ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)), because Cosmos cannot authorize a device-session principal it has never heard of.
 - **Tombstones expire after 180 days** ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)).
-  The number outlasts how long a device may stay offline, so no returning device resurrects a deleted task ([local ADR 0005](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#retention-is-cosmos-ttl-not-code)). The adapter stamps the expiry on every tombstone, but **nothing local can show it working**, since the Cosmos emulator does not honour TTL.
+  The number outlasts how long a device may stay offline, so no returning device resurrects a deleted task ([local ADR 0087](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#3-retention-is-container-ttl-not-code)). The adapter stamps the expiry on every tombstone, but **nothing local can show it working**, since the Cosmos emulator does not honour TTL.
 - **A cycle against a newer service sends nothing.** While the service reports a
-  version above the app's (local ADR 0005 §Version compatibility), each cycle stops
+  version above the app's (local ADR 0087 §14), each cycle stops
   before its first request, and the person reads why. The push watermark and the
   pull cursor do not move, so everything waiting goes once the app is updated or
   the service rolled back.
@@ -176,7 +176,7 @@ Session records replicate through the same service and the same pairing identity
 into the `sessions` container. They reconcile on different terms, as a consequence
 of who writes them.
 
-`Backlog.Modules.Sync.Api` serves the two operations local ADR 0005 names, over the
+`Backlog.Modules.Sync.Api` serves two session operations (local ADR 0087 §6), over the
 `sessions` container that the AppHost and `infra/sync/main.bicep` declare:
 
 - `POST /api/sync/sessions` pushes the records a machine has read since its
@@ -245,7 +245,7 @@ fields and nothing else:
   folder's leaf and eight hex characters of a one-way hash of its path.
 - **Time:** Runs and waits are pairs of timestamps, and human turns are instants.
 
-A record never carries a prompt, tool output, file contents or a working folder's path. The title is the one prompt-derived exception. Adding a field is a decision taken in local ADR 0005, which argues each one, never in the pushing code.
+A record never carries a prompt, tool output, file contents or a working folder's path. The title is the one prompt-derived exception. Adding a field is a decision taken in local ADR 0087, which argues each one, never in the pushing code.
 
 - **Sections key on the machine id.** The machine name is a label, and a rename
   does not move the id.
@@ -275,7 +275,7 @@ it on lets the device:
 - pull back what the other devices changed.
 
 A session record travels as metadata only: it never carries a prompt, a
-transcript, a working folder or a title (local ADR 0005 §Session records).
+transcript, a working folder or a title (local ADR 0087 §6).
 
 It replaced three flags, `device-pairing`, `task-sync` and `session-sync`, whose
 keys the app no longer reads; one switch is enough, as
@@ -356,12 +356,12 @@ containers and adapters are the
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Work](../work/domain.task.md#task) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Work documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0005 | A task document comes back whole, never moved backwards ([Change Precedence](domain.md#change-precedence)). |
-| [Sessions](../sessions/domain.session-log.md#session-log) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Sessions documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0005 §Session records | No machine can overwrite another's record ([Session Record Key](domain.md#session-record-key)). |
-| [Devbook](../devbook/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | The remark documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0011 | A remark replicates on a task's terms, under Change Precedence. |
+| [Work](../work/domain.task.md#task) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Work documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0087 | A task document comes back whole, never moved backwards ([Change Precedence](domain.md#change-precedence)). |
+| [Sessions](../sessions/domain.session-log.md#session-log) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Sessions documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0087 §6 | No machine can overwrite another's record ([Session Record Key](domain.md#session-record-key)). |
+| [Devbook](../devbook/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | The remark documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0087 §8 | A remark replicates on a task's terms, under Change Precedence. |
 | [Devbook](../devbook/domain.md#subject-state) | OHS + Published Language (Sync = supplier) | Replica push and pull | The subject-state documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0044 | A subject's state comes back whole, under Change Precedence with no tombstone. |
 | [Notifications](../notifications/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull, a reply mailbox, and push-only nudges | The Notifications documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0039 | Each notification has one writer, and a reply reaches only its own owner. |
-| [Inbox](../inbox/domain.md#inbox-item) | Customer/Supplier (Inbox = customer of the intake channel) | Async handoff through an intake port and an outbox | local ADR 0009; attachments, local ADR 0014 | A capture reaches the desktop once, keyed by its own id. |
+| [Inbox](../inbox/domain.md#inbox-item) | Customer/Supplier (Inbox = customer of the intake channel) | Async handoff through an intake port and an outbox | local ADR 0087 §7; attachments, local ADR 0087 §9 | A capture reaches the desktop once, keyed by its own id. |
 | [Events](../events/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Events documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0050 | A document comes back whole under Change Precedence, a removed event as a tombstone. |
 
 The routes, workers and merges behind each row are the
@@ -369,9 +369,9 @@ The routes, workers and merges behind each row are the
 and the [Desktop App](../../arc42/05-building-block-view.md#desktop-app)'s Sync Client.
 
 - **Tasks:** The merge writes to the local store, and a task document is stored whole. Other kinds ride the task feed under their owners' kind tokens:
-  - roadmap plans (local ADR 0018);
-  - GitHub settings (local ADR 0021);
-  - notes (local ADR 0025);
+  - roadmap plans (local ADR 0088 §4);
+  - GitHub settings (local ADR 0088 §6 and §7);
+  - notes (local ADR 0088 §8);
   - Work's `goal` and `impediment` documents, with the phone's `stand-up-context` and `impediment-edit` (local ADR 0035 §8, §9);
   - the phone's `event-attachment-request`, which a desktop hands to Events (local ADR 0050).
 

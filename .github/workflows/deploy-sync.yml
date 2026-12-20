@@ -1,6 +1,6 @@
 name: Deploy Sync
 
-# Provisions and deploys the cloud sync tier (local ADR 0005) from infra/sync/
+# Provisions and deploys the cloud sync tier (local ADR 0087) from infra/sync/
 # with the Azure Developer CLI.
 #
 # This workflow runs on a GitHub-hosted runner and

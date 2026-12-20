@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// Keyed by owner and id together, which is the whole of the owner scope here.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0014</remarks>
+/// <remarks>Decision: local ADR 0087 §9</remarks>
 public sealed class InMemoryAttachmentStore : IAttachmentStore
 {
     private readonly ConcurrentDictionary<(OwnerId Owner, Guid Id), (StoredAttachment Attachment, byte[] Bytes)> _blobs = new();

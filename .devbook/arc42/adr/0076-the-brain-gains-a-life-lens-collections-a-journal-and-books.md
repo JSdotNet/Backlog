@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-06
-related: [".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/brain/features.md#life-lens", ".devbook/domain/brain/features.md#collections", ".devbook/domain/brain/features.md#filing-an-inbox-note", ".devbook/domain/brain/features.md#books", ".devbook/domain/brain/features.md#journal", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/inbox/domain.md#journal", ".devbook/domain/inbox/features.md#journal-on-the-phone"]
+related: [".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/brain/features.md#life-lens", ".devbook/domain/brain/features.md#collections", ".devbook/domain/brain/features.md#filing-an-inbox-note", ".devbook/domain/brain/features.md#books", ".devbook/domain/brain/features.md#journal", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/inbox/domain.md#journal", ".devbook/domain/inbox/features.md#journal-on-the-phone"]
 ```
 
 A Brain note may say whether it belongs to work or personal life, and the Brain
@@ -40,7 +40,7 @@ It **extends** three records:
   own fields.
 - **ADR 0052.** The app may now write a new note from an inbox-area note and move
   the original, as tend-brain does (§5).
-- **ADR 0025.** A new Inbox content kind, `journal`, rides the note sync.
+- **ADR 0088 §8.** A new Inbox content kind, `journal`, rides the note sync.
 
 It leaves ADR 0054 §1 as it is: a journal's task line becomes an Inbox capture,
 and the task it is clarified into lives in the backlog, not in the journal.
@@ -81,7 +81,7 @@ phone, and wants the lines that are tasks to reach the Inbox without retyping th
 
 ```mermaid
 flowchart LR
-    P["Phone: a journal line"] -->|"journal Inbox note, one per day (ADR 0025)"| D["Desktop"]
+    P["Phone: a journal line"] -->|"journal Inbox note, one per day (ADR 0088 §8)"| D["Desktop"]
     D -->|"append"| J["journal/YYYY/MM/YYYY-MM-DD.md"]
     J -->|"18:00, or Send to Inbox now: each unsent [ ] line"| I["Inbox capture, linked to the day"]
     J -->|"mark the line sent"| J
@@ -128,7 +128,7 @@ A journal day is one file, `journal/YYYY/MM/YYYY-MM-DD.md`, of lines
 `[ ]` after its time when it is meant as a task.
 
 The phone writes journal lines into an Inbox note of a new content kind,
-`journal`, one per day. It rides the existing note sync (ADR 0025). The desktop
+`journal`, one per day. It rides the existing note sync (ADR 0088 §8). The desktop
 appends each new line to the day's Brain file.
 
 At a time the person sets, 18:00 by default, and when they press **Send to Inbox

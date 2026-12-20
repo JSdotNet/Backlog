@@ -9,7 +9,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 /// the folder inside that ref it is read under.
 /// <para>
 /// Shared, in the registry row beside the devbook branch, so it travels to every
-/// paired device inside the registry document (local ADR 0021). Unset reads as
+/// paired device inside the registry document (local ADR 0088 §6). Unset reads as
 /// devbook's default ref; an empty ref is stored as empty, because it is a choice —
 /// the evidence source turned off — and not the absence of one.
 /// </para>

@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 public static class AnnotationRecordLimits
 {
     /// <summary>The longest repository alias a remark may carry. An alias, never
-    /// a path (local ADR 0005 §Session records), so a short name rather
+    /// a path (local ADR 0087 §6), so a short name rather
     /// than something that grows with a directory tree.</summary>
     public const int RepositoryAliasLength = 200;
 
@@ -61,7 +61,7 @@ public static class AnnotationRecordLimits
     /// <see cref="SyncErrorCodes.AnnotationInvalid"/> refusal; the desktop names
     /// it in the warning that says it left the remark out. The body may be empty.
     /// </summary>
-    /// <remarks>Decision: local ADR 0011 §The wire</remarks>
+    /// <remarks>Decision: local ADR 0087 §8</remarks>
     public static string? WhyRefused(AnnotationChange change)
     {
         ArgumentNullException.ThrowIfNull(change);

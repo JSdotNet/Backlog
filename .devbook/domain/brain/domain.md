@@ -41,7 +41,7 @@ A Knowledge Note lives in the [Brain](#brain) as one Markdown file, a devbook ch
 
 The fields live in the note's fenced `meta` block only. YAML `---` front matter is not read: a note with only front matter has no fields to the app (local ADR 0076 §4). A note's `type` puts it in a [Collection](#collection); a [Book](#book) adds fields of its own.
 
-The file is the note. What the app derives from it stays out of the folder ([Nothing derived lands in the folder](requirements.md#requirement-nothing-derived-lands-in-the-folder)). The folder's own sync carries the note between machines, not the task feed, which tells it apart from an Inbox [Note](../inbox/domain.md#note) (local ADR 0025). An Inbox Note waits for triage, and triaging it **To Brain** makes a Knowledge Note of it.
+The file is the note. What the app derives from it stays out of the folder ([Nothing derived lands in the folder](requirements.md#requirement-nothing-derived-lands-in-the-folder)). The folder's own sync carries the note between machines, not the task feed, which tells it apart from an Inbox [Note](../inbox/domain.md#note) (local ADR 0088 §8). An Inbox Note waits for triage, and triaging it **To Brain** makes a Knowledge Note of it.
 
 As any devbook chapter, a note may also carry the two [planning fields](../devbook/domain.md#shared-value-objects), an Effort and a `roadmap` list. Devbook registers and owns them; the person writes them.
 

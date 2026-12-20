@@ -8,8 +8,8 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
-/// The port the sync client hands the plan and the pace to (local ADR 0018,
-/// Decision §3): one decision, by stamp, and a document it cannot read left alone.
+/// The port the sync client hands the plan and the pace to (local ADR 0088
+/// §2): one decision, by stamp, and a document it cannot read left alone.
 /// The stores are doubles here — what a store writes is the adapters' own tests'
 /// business; what is decided before it is asked to is this one's.
 /// </summary>
@@ -40,7 +40,7 @@ public sealed class RoadmapReplicationTests
         Assert.Equal(inbound, store.Stored);
     }
 
-    /// <summary>ADR 0018 Verification 2: the newer save wins, stored with the inbound
+    /// <summary>ADR 0088 §2: the newer save wins, stored with the inbound
     /// stamp rather than this machine's clock.</summary>
     [Fact]
     public async Task A_later_copy_replaces_the_local_one_at_its_own_stamp()
@@ -58,7 +58,7 @@ public sealed class RoadmapReplicationTests
         Assert.Equal(inbound, store.Stored);
     }
 
-    /// <summary>ADR 0018 Verification 2: the older pull writes nothing.</summary>
+    /// <summary>ADR 0088 §2: the older pull writes nothing.</summary>
     [Fact]
     public async Task An_older_copy_is_refused_and_writes_nothing()
     {
@@ -76,7 +76,7 @@ public sealed class RoadmapReplicationTests
         Assert.Equal("local", store.Stored!.Content);
     }
 
-    /// <summary>ADR 0018 Verification 3: an echo writes no row and raises no
+    /// <summary>ADR 0088 §2: an echo writes no row and raises no
     /// local-change signal — nor tells the roadmap to redraw.</summary>
     [Fact]
     public async Task An_echo_writes_nothing_and_raises_nothing()
@@ -101,7 +101,7 @@ public sealed class RoadmapReplicationTests
         Assert.Equal(0, redraws);
     }
 
-    /// <summary>ADR 0018 Verification 6: a payload that is not a plan is skipped, and
+    /// <summary>ADR 0088 §2: a payload that is not a plan is skipped, and
     /// the local plan stays as it is.</summary>
     [Fact]
     public async Task A_copy_the_store_cannot_read_is_unreadable_and_leaves_the_local_one()
@@ -138,7 +138,7 @@ public sealed class RoadmapReplicationTests
 
     /// <summary>A taken copy redraws the roadmap — the band listens to the plan's own
     /// change notice — but is not announced as a local change, for the loop reason
-    /// <c>ITaskChangeSignal.Suppress</c> gives (ADR 0018, Decision §3).</summary>
+    /// <c>ITaskChangeSignal.Suppress</c> gives (ADR 0088 §2).</summary>
     [Fact]
     public async Task A_taken_copy_redraws_the_roadmap_without_announcing_a_local_change()
     {
@@ -230,7 +230,7 @@ public sealed class RoadmapReplicationTests
         Assert.Equal(ReplicaOutcome.Taken, outcome);
     }
 
-    /// <summary>ADR 0018, Consequences: the roadmap's first load follows a pull, so a
+    /// <summary>ADR 0088 §4: the roadmap's first load follows a pull, so a
     /// device never draws — and saves over — the plan it held before the other PC's
     /// edit arrived. The read waits for the host's catch-up, then loads.</summary>
     [Fact]

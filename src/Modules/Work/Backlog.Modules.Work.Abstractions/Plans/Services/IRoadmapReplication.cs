@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>The two roadmap documents that travel between a person's devices
-/// (local ADR 0018): the whole plan, and the pace it is drawn at. Two rather than
+/// (local ADR 0088 §4 and §5): the whole plan, and the pace it is drawn at. Two rather than
 /// one, so a pace changed on one PC and a plan edited on another both
 /// survive.</summary>
 public enum RoadmapReplicaDocument
@@ -18,7 +18,7 @@ public enum RoadmapReplicaDocument
 /// from. The client carries a document's text and stamp and never looks inside; which
 /// copy wins, and whether a copy reads at all, is decided here.
 /// </summary>
-/// <remarks>Decision: local ADR 0018</remarks>
+/// <remarks>Decision: local ADR 0088</remarks>
 public interface IRoadmapReplication
 {
     /// <summary>
@@ -50,7 +50,7 @@ public interface IRoadmapReplication
 
 /// <summary>
 /// Brings the plan and the pace up to date with the person's other devices before the
-/// roadmap first reads them (local ADR 0018). The host answers it over its sync loop
+/// roadmap first reads them (local ADR 0088 §4). The host answers it over its sync loop
 /// and bounds the wait; a host that does not replicate registers none.
 /// </summary>
 public interface IRoadmapCatchUp

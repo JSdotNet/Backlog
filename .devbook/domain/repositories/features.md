@@ -78,7 +78,7 @@ Give each registered repository one colour, so a workspace holding several reads
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#evidence-source, .devbook/domain/repositories/requirements.md#repository-devbook-folder-settings, .devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md, .devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#evidence-source, .devbook/domain/repositories/requirements.md#repository-devbook-folder-settings, .devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md, .devbook/arc42/adr/0088-what-rides-the-task-feed.md]
 ```
 
 Decide, per repository, which devbook folders the product reads and where they live, in the local clone or, without one, a branch on GitHub. The same card lists its [review folders](../devbook/domain.md#review-folder), read for review beside the devbook, and its [evidence source](requirements.md#evidence-source), where its test runs and screenshots are published.

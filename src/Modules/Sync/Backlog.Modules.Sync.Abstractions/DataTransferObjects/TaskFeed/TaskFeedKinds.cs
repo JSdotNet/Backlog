@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 /// <remarks>Decision: local ADR 0085 §11</remarks>
 public static class TaskFeedKinds
 {
-    /// <summary>A capture the phone made, for the Inbox's intake (local ADR 0009).</summary>
+    /// <summary>A capture the phone made, for the Inbox's intake (local ADR 0087 §7).</summary>
     public const string Capture = "capture";
 
     /// <summary>A note (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>) — the same word
@@ -24,10 +24,10 @@ public static class TaskFeedKinds
     /// <summary>An impediment edit the phone asks for: a command, retired once applied (local ADR 0035 §8).</summary>
     public const string ImpedimentEdit = "impediment-edit";
 
-    /// <summary>The iteration settings, one document under <see cref="IterationSettingsId"/> (local ADR 0036 §1).</summary>
+    /// <summary>The iteration settings, one document under <see cref="IterationSettingsId"/> (local ADR 0088 §10).</summary>
     public const string IterationSettings = "iteration-settings";
 
-    /// <summary>The My Day preferences, one document under <see cref="MyDayPreferencesId"/> (local ADR 0032 §1).</summary>
+    /// <summary>The My Day preferences, one document under <see cref="MyDayPreferencesId"/> (local ADR 0088 §9).</summary>
     public const string MyDayPreferences = "my-day-preferences";
 
     /// <summary>The stand-up context a desktop writes for the phone, under <see cref="StandUpContextId"/> (local ADR 0035 §8).</summary>
@@ -39,7 +39,7 @@ public static class TaskFeedKinds
     /// <summary>The token the plan carried before that rename; still read, never written.</summary>
     public const string LegacyPlan = "roadmap-plan";
 
-    /// <summary>The planning pace, under <see cref="PaceId"/> (local ADR 0018).</summary>
+    /// <summary>The planning pace, under <see cref="PaceId"/> (local ADR 0088 §5).</summary>
     public const string PlanningPace = "planning-pace";
 
     /// <summary>An attachment request the phone writes for Events: a command, retired once applied.</summary>

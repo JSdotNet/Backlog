@@ -174,7 +174,7 @@ public static class SyncClientRegistration
             .AddSyncPipeline()
             .WithReplicationPipeline();
 
-        // Where a pulled capture's files come from (local ADR 0014). Here and
+        // Where a pulled capture's files come from (local ADR 0087 §9). Here and
         // not in AddSyncClient because the intake that asks for them is part of
         // task replication — a capture arrives on the task feed — and a head
         // without that feed has no capture to fetch files for. Bearer, like the
@@ -204,7 +204,7 @@ public static class SyncClientRegistration
         services.TryAddSingleton<TaskSyncWorker>();
 
         // What an owner may ask of the loop (local ADR 0085 §11, decision Q6): Work's roadmap
-        // waits for its first pull before its first read (local ADR 0018), answering its own
+        // waits for its first pull before its first read (local ADR 0088 §4), answering its own
         // IRoadmapCatchUp over this in AddWorkSync. Here because the loop is: a head without
         // task replication has no pull to wait for and registers none, and the roadmap reads
         // at once.

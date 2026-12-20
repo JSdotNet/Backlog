@@ -26,7 +26,7 @@ public sealed record TaskSyncSummary(int Pushed, int Pulled, int Applied, int Sk
 /// elsewhere. The halves are public apart as well as together because they fail
 /// apart, and a person may want only one of them.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §The sync model</remarks>
+/// <remarks>Decision: local ADR 0087 §5</remarks>
 public sealed class TaskSyncSession
 {
     /// <summary>How many changes go in one push. Large enough that a device
@@ -52,7 +52,7 @@ public sealed class TaskSyncSession
     /// <param name="notes">The Inbox's answer to the exchange (local ADR 0085 §11): the notes
     /// edited here and the acknowledgements waiting to leave. Null on a head that composes no Inbox half.</param>
     /// <param name="activity">Where each document that leaves is written down by name, or null.</param>
-    /// <param name="github">Where the GitHub settings are read from (local ADR 0021), or null.</param>
+    /// <param name="github">Where the GitHub settings are read from (local ADR 0088 §6 and §7), or null.</param>
     /// <param name="retirements">The tombstones of the impediment edits the merge dealt
     /// with, sent by the push, or null on a head that applies none.</param>
     public TaskSyncSession(
@@ -112,7 +112,7 @@ public sealed class TaskSyncSession
     /// </summary>
     /// <remarks>Never to now, which would step over a task saved mid-batch, and never into a stamp
     /// several tasks share, since the selection is strictly greater than the watermark.
-    /// Acknowledgements: local ADR 0009 §The acknowledgement</remarks>
+    /// Acknowledgements: local ADR 0087 §7</remarks>
     public async Task<Result<TaskSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
     {
         ReconcileIdentity();
@@ -287,7 +287,7 @@ public sealed class TaskSyncSession
     /// (<see cref="WorkFeedRoutes.MarkOf"/>), one request each. The mark moves past the copy
     /// offered whether the replica took or refused it. A document Work lists nothing for is not sent.
     /// </summary>
-    /// <remarks>Decision: local ADR 0018 §3</remarks>
+    /// <remarks>Decision: local ADR 0088 §2</remarks>
     private async Task<Result<(int Pushed, int Refused)>> PushWorkDocumentsAsync(
         TaskFeedDocument document,
         CancellationToken cancellationToken)
@@ -361,7 +361,7 @@ public sealed class TaskSyncSession
     /// <summary>
     /// Sends the repository registry and the GitHub accounts, each as one whole
     /// document, when its stamp is later than the one this device last had accepted
-    /// for it (local ADR 0021, Decision §4) — on the terms
+    /// for it (local ADR 0088 §2) — on the terms
     /// <see cref="PushWorkDocumentsAsync"/> gives for the roadmap's, mark and all. A
     /// document the port answers nothing for was never saved here and is not sent, so
     /// a newly paired machine takes the other machine's registry and accounts rather
@@ -574,7 +574,7 @@ public sealed class TaskSyncSession
     /// answers how many the replica took. Each batch is marked pushed once the replica
     /// answered, whatever it took: a refused note is the phone's newer edit, which the next pull brings.
     /// </summary>
-    /// <remarks>Decision: local ADR 0025 §4</remarks>
+    /// <remarks>Decision: local ADR 0088 §8</remarks>
     private async Task<Result<int>> PushNotesAsync(INoteReplication notes, CancellationToken cancellationToken)
     {
         var pending = (await notes.ListPendingNotesAsync(cancellationToken).ConfigureAwait(false)).ToList();

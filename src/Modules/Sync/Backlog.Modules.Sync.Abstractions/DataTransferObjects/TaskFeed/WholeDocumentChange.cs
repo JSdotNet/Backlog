@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 /// like any other. One shape for every such document, so none can drift in what it leaves
 /// unset.
 /// </summary>
-/// <remarks>Decision: local ADR 0018 §1</remarks>
+/// <remarks>Decision: local ADR 0088 §1</remarks>
 public static class WholeDocumentChange
 {
     /// <summary>The document <paramref name="content"/> as a task-shaped change under

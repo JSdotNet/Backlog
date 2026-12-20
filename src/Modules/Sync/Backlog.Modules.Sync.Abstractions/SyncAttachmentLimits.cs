@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Sync.Abstractions;
 
 /// <summary>
-/// The defaults local ADR 0014 puts on an upload: the per-file cap and the
+/// The defaults local ADR 0087 §9 puts on an upload: the per-file cap and the
 /// content-type allowlist. Written down here, beside the routes, because both
 /// ends read them — the service enforces them (as the defaults of its
 /// <c>SyncAttachmentOptions</c> setting) and the phone refuses a file on its

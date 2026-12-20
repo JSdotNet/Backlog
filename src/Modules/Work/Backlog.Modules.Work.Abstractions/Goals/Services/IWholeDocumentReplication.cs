@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 /// <summary>
 /// The terms a Goals document travels between a person's devices on: each one a whole
 /// document under its own id, the newer write winning per document (local ADR 0035 §9,
-/// on the terms of local ADR 0018). <see cref="IGoalReplication"/> and
+/// on the terms of local ADR 0088). <see cref="IGoalReplication"/> and
 /// <see cref="IImpedimentReplication"/> are this port for their document. The client never
 /// looks inside: which copy wins, and whether it can be read, is decided behind the port.
 /// </summary>

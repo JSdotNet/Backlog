@@ -8199,7 +8199,7 @@
     // A read view that takes remarks floats one button beside text the reader
     // selects inside a block, so a remark can be started from the words that
     // prompted it rather than from the block's corner. The remark is still
-    // anchored to a block (ADR 0011): pressing the button asks the view for a
+    // anchored to a block (ADR 0087 §8): pressing the button asks the view for a
     // remark on the block the selection starts in, through the same path the
     // corner button takes. The selected text goes with it as the remark's quote,
     // clipped to that block's own text — never its corner controls — with its

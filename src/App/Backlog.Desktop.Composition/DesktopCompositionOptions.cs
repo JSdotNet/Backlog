@@ -39,7 +39,7 @@ public sealed class DesktopCompositionOptions
     public required IDeviceIdentitySource DeviceIdentity { get; init; }
 
     /// <summary>The device half of cloud sync: where this device's registration
-    /// credential is kept. DPAPI in the installed app (ADR 0005); a file under the
+    /// credential is kept. DPAPI in the installed app (ADR 0087); a file under the
     /// content root in the harness, so it pairs as a device of its own.</summary>
     public required Func<IServiceProvider, IDeviceCredentialStore> DeviceCredentialStore { get; init; }
 
@@ -103,15 +103,14 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, PlanningVelocitySettingsStore> PlanningVelocitySettings { get; init; }
 
     /// <summary>The person's My Day preferences — Clear My Day overnight — which the
-    /// Tasks screens read and the task feed carries between desktops (local ADR 0032).
+    /// Tasks screens read and the task feed carries between desktops (local ADR 0088 §9).
     /// The per-user file in the installed app; one under the content root in the
     /// harness, so a switch flipped there is not the installed app's.</summary>
     public required Func<IServiceProvider, MyDayPreferencesStore> MyDayPreferences { get; init; }
 
     /// <summary>The person's iteration settings — the length and the two-week start —
     /// which the Goals view and the stand-up read and the task feed carries between
-    /// desktops (local ADR 0036), seeded once from the <see cref="ShellNavigation"/> store
-    /// an earlier build kept them in. The per-user file in the installed app; one under
+    /// desktops (local ADR 0088 §10). The per-user file in the installed app; one under
     /// the content root in the harness, so a length chosen there is not the installed
     /// app's.</summary>
     public required Func<IServiceProvider, IterationSettingsStore> IterationSettings { get; init; }

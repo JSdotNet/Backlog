@@ -18,7 +18,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// Clear My Day overnight and a task carried over, on desktops and a phone paired
 /// through the task feed (.devbook/domain/work/requirements.task.md, My Day; local ADR
-/// 0032).
+/// 0088 §9).
 /// <para>
 /// Each desktop is the Tasks pane over its own backlog and its own My Day preferences
 /// file, with the real merge and sync session; the phone is its real task view, outbox

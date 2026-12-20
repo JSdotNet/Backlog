@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/domain/repositories/domain.invariants.md#repository-registry", ".devbook/domain/repositories/domain.md#repository", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/repositories/domain.md#removal-record", ".devbook/domain/repositories/features.md#repository-registry-configuration", ".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/features.md#github-integration", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/features.plan.md#reading-the-plan-by-repository", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
+related: [".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/domain/repositories/domain.invariants.md#repository-registry", ".devbook/domain/repositories/domain.md#repository", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/repositories/domain.md#removal-record", ".devbook/domain/repositories/features.md#repository-registry-configuration", ".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/features.md#github-integration", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/features.plan.md#reading-the-plan-by-repository", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
 c4-touches: [backlog.desktop.work, backlog.desktop.devbook, github]
 ```
 
@@ -39,7 +39,7 @@ standing records, each by link from the section that changes it:
 |---|---|
 | [ADR 0008](0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md) | "Only a clone is editable" becomes "only a clone of an active repository is editable" ([§4](#4-the-devbook-of-an-archived-repository-is-read-only)). |
 | [ADR 0020](0020-external-items-arrive-as-linked-tasks.md) | A connected target pauses while its repository is archived ([§5](#5-a-linked-task-target-pauses-by-derivation)). |
-| [ADR 0021](0021-github-accounts-and-repository-registry-ride-the-task-feed.md) | The `repository-registry` document's row gains a field ([§1](#1-the-flag-is-one-optional-field-on-the-registry-row)). |
+| [ADR 0088 §6](0088-what-rides-the-task-feed.md) | The `repository-registry` document's row gains a field ([§1](#1-the-flag-is-one-optional-field-on-the-registry-row)). |
 | [ADR 0027](0027-the-brain-is-a-scope-beside-the-repositories.md) | The scope offers no archived repository unless "show archived" is on ([§3](#3-every-consumer-reads-the-flag)). |
 
 ## Context
@@ -58,7 +58,7 @@ drops the row with its settings. Its tasks keep the name, show no repository and
 fall under Brain. Its devbook becomes Unavailable. Nothing brings the settings
 back.
 
-**The registry already travels whole.** ADR 0021 carries the registry to every
+**The registry already travels whole.** ADR 0088 §6 carries the registry to every
 paired device as one document, last write wins. A field on the row travels with
 it at no extra cost.
 
@@ -82,7 +82,7 @@ repository, or one the bound account cannot see.
 ```mermaid
 flowchart LR
     P["Person: Archive / Unarchive<br/>on the repository's row"] --> R["Registry row:<br/>archived = true"]
-    R --> S["repository-registry document<br/>(ADR 0021)"]
+    R --> S["repository-registry document<br/>(ADR 0088 §6)"]
     S --> D["Every paired device"]
     R --> T["Tasks and Roadmap:<br/>hidden by default"]
     R --> V["Devbook:<br/>read-only, no auto-fetch"]
@@ -98,7 +98,7 @@ flowchart LR
 The shared registry row gains one boolean, written only when true. It is omitted
 when false, as the row already omits an empty set of pull-request labels. The
 machine half, `github.json`, does not change. The row travels inside the
-`repository-registry` document of ADR 0021, so the flag reaches every paired
+`repository-registry` document of ADR 0088 §6, so the flag reaches every paired
 device with the rest of the row.
 
 The repository keeps its `RepositoryId`, alias, colour, account binding, clone
@@ -162,10 +162,10 @@ only.
 ```meta
 ```
 
-ADR 0021 already accepts that a build predating a field drops it on its next
+ADR 0088 §6 already accepts that a build predating a field drops it on its next
 registry write. Here that means a paired device on an older build silently
 unarchives the repository everywhere when it next edits the registry. The owner
-accepts this, as ADR 0021 does for every later field.
+accepts this, as ADR 0088 §6 does for every later field.
 
 ## Consequences
 
@@ -220,7 +220,7 @@ Neutral:
   reason.
 - **Writing the connected target's enabled setting to false.** It loses the
   setting the person had, and it pauses the target on one device only.
-- **A dated amendment note on ADR 0021 alone, with no record.** It would hide the
+- **A dated amendment note on ADR 0088 §6 alone, with no record.** It would hide the
   changes to ADRs 0008, 0020 and 0027.
 
 ## Verification

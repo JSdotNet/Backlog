@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
 /// The roadmap plan and the planning pace ride the task feed as ordinary task
-/// documents with a type the service does not interpret (local ADR 0018, Decision §4
+/// documents with a type the service does not interpret (local ADR 0088 §1
 /// and Verification 9). Nothing in the service changed for them; these pin that it
 /// did not need to — the payload comes back whole, the replica's precedence applies to
 /// it like any other document, and the inbox listing never offers one.
@@ -44,7 +44,7 @@ public sealed class RoadmapDocumentEndpointTests : IDisposable
         Assert.Equal(Morning, arrived.Change.UpdatedAt);
     }
 
-    /// <summary>ADR 0018 Verification 2, at the service: an older copy of the plan is
+    /// <summary>ADR 0088 §2, at the service: an older copy of the plan is
     /// refused like any stale task, and the later one stays.</summary>
     [Fact]
     public async Task An_older_plan_is_refused_and_the_later_one_stays()
@@ -58,7 +58,7 @@ public sealed class RoadmapDocumentEndpointTests : IDisposable
         Assert.Equal(Morning.AddMinutes(5), Assert.Single((await device.PullTasks()).Tasks).Change.UpdatedAt);
     }
 
-    /// <summary>ADR 0018 Verification 9: the inbox listing the phone and the IDE read
+    /// <summary>ADR 0088 §1: the inbox listing the phone and the IDE read
     /// filters on <c>capture</c>, so neither roadmap document is ever offered as
     /// one.</summary>
     [Fact]

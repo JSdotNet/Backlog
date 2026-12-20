@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// before it posts the capture. <paramref name="Sha256"/> is the lowercase hex digest of the
 /// bytes; the service checks it against what it stored.
 /// </summary>
-/// <remarks>Decision: local ADR 0014 §The capture document</remarks>
+/// <remarks>Decision: local ADR 0087 §9</remarks>
 public sealed record AttachmentMetadata(Guid Id, string Name, string ContentType, long SizeBytes, string Sha256)
 {
     /// <summary>What this build has no member for, carried through as it

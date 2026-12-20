@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Sessions;
 /// root paths, and Cosmos does not object to one no document has. No <c>ttl</c> property: it
 /// would override the container's <c>defaultTtl</c>.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Session records</remarks>
+/// <remarks>Decision: local ADR 0087 §6</remarks>
 internal sealed class SessionDocument
 {
     /// <summary>
@@ -39,7 +39,7 @@ internal sealed class SessionDocument
     public string SessionId { get; set; } = string.Empty;
 
     /// <summary>Which assistant ran it, as the opaque token the device wrote.
-    /// Never parsed here: local ADR 0005 §Storage says no domain logic runs
+    /// Never parsed here: local ADR 0087 §2 says no domain logic runs
     /// against the replica, so a third assistant needs no redeployment.</summary>
     public string AgentKind { get; set; } = string.Empty;
 
@@ -74,7 +74,7 @@ internal sealed class SessionDocument
     /// <summary>How long it has been running, in seconds.</summary>
     public long DurationSeconds { get; set; }
 
-    /// <summary>The eleventh whitelisted field (local ADR 0005 §Session records,
+    /// <summary>The eleventh whitelisted field (local ADR 0087 §6,
     /// 2026-09-22): the repository the pushing machine placed the session in from
     /// its working folder. Absent on every document written before it existed,
     /// and read back as null from those.</summary>
@@ -95,8 +95,8 @@ internal sealed class SessionDocument
     /// prompted it yet, on the same terms as <see cref="Runs"/>.</summary>
     public IReadOnlyList<ActivityInterval>? Waits { get; set; }
 
-    /// <summary>What the session is called in a list (local ADR 0005 §Session
-    /// records, 2026-09-23). Absent on every document written before it existed.</summary>
+    /// <summary>What the session is called in a list (local ADR 0087
+    /// §6, 2026-09-23). Absent on every document written before it existed.</summary>
     public string? Title { get; set; }
 
     /// <summary>The delivery dashboards' key for the session's working folder

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-07
-related: [".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/domain/devbook/context.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/devbook/features.md#review-folders", ".devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository", ".devbook/domain/devbook/domain.md#subject-kind", ".devbook/domain/devbook/domain.md#review-folder", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/domain/repositories/features.md#repository-devbook-folder-settings", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook"]
+related: [".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/domain/devbook/context.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/devbook/features.md#review-folders", ".devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository", ".devbook/domain/devbook/domain.md#subject-kind", ".devbook/domain/devbook/domain.md#review-folder", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/domain/repositories/features.md#repository-devbook-folder-settings", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.desktop.repositories, backlog.desktop.shell, backlog.desktop.mcp, backlog.desktop.sync]
 ```
@@ -25,7 +25,7 @@ check found it ahead of this record, the person kept the code and the record fol
 it (§2 Resolve, §3 State).
 
 A **local** decision. Every bare ADR number below means the local one. It builds on
-ADRs 0008, 0011, 0015, 0021 and 0029, and amends ADR 0044 §1 (§3 below): `Classify`
+ADRs 0008, 0087 §8, 0015, 0088 §6 and 0029, and amends ADR 0044 §1 (§3 below): `Classify`
 recognises records inside a review folder.
 
 ## Context
@@ -77,7 +77,7 @@ claims to the Instructions check, which refuses `defaults/x.md`. The note tools 
 `DevbookFolders` and outside it. It belongs to the Repositories context (ADR 0085 §1), not to
 `DevbookFolderSetting`, so `Normalize` is unchanged.
 
-- **Storage.** It rides the shared registry row (ADR 0021 §1) as the optional JSON key
+- **Storage.** It rides the shared registry row (ADR 0088 §6) as the optional JSON key
   `reviewFolders`, written only when the list has an entry. An older build drops the
   key on its next write, the narrowing ADR 0029 §6 already accepts for `archived`.
 - **Why shared.** A repository-relative path means the same on every device, and a
@@ -142,7 +142,7 @@ overridden to `defaults/arc42` keys as `.arc42/adr/0001.md` from either tab. A f
 a review folder holds keys as its repository-relative path, even when the folder's name
 is also a section's undotted alias. There is no new key form and no migration.
 
-**Remarks** follow ADR 0011 unchanged: alias, key and the branch `RemarkBranchOf`
+**Remarks** follow ADR 0087 §8 unchanged: alias, key and the branch `RemarkBranchOf`
 gives. An archived repository's remarks are read-only (ADR 0029 §4).
 
 **State.** This amends ADR 0044 §1. `DevbookSubjects.Classify` takes the repository's

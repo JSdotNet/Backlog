@@ -16,7 +16,7 @@ public sealed record TaskSyncState(
 {
     /// <summary>
     /// Per whole document that rides the task feed but is not a row in the task
-    /// store — the roadmap plan and the planning pace (local ADR 0018) — the stamp of
+    /// store — the roadmap plan and the planning pace (local ADR 0088 §4 and §5) — the stamp of
     /// the copy this device last had accepted, keyed by the document's kind token.
     /// <para>
     /// Its own marks because neither document is selected by <c>ListChangedSinceAsync</c>: each
@@ -46,7 +46,7 @@ public sealed record TaskSyncState(
 
     /// <summary>
     /// The kind tokens this device has read the whole feed again for, once, after it
-    /// learned to take them (local ADR 0032). Null means no replay yet.
+    /// learned to take them (local ADR 0088 §3). Null means no replay yet.
     /// <para>
     /// A build that skipped a kind moved its cursor past every document of it, so the loop
     /// forgets the cursor once per token missing here; a replayed page writes nothing else.

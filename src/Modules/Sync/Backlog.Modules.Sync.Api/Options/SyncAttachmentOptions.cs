@@ -5,7 +5,7 @@ using Backlog.Modules.Sync.Abstractions;
 namespace Backlog.Modules.Sync.Api.Options;
 
 /// <summary>
-/// The two limits local ADR 0014 puts on an upload, both settings rather than
+/// The two limits local ADR 0087 §9 puts on an upload, both settings rather than
 /// constants so "any file" in the owner's sense is served by widening a
 /// setting, not by a redeploy of changed code (inherited ADR 0002: bind,
 /// validate, fail fast).

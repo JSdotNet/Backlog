@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// knows it by. A tool's slug author (<c>claude/chapter-review</c>) passes through
 /// unchanged; folded replies are split through <see cref="DevbookNoteReplies.Split"/>.
 /// </summary>
-/// <remarks>Rule: the author reads as "You" on the machine that wrote it (local ADR 0011).</remarks>
+/// <remarks>Rule: the author reads as "You" on the machine that wrote it (local ADR 0087 §8).</remarks>
 public static class DevbookAnnotationComments
 {
     /// <summary>What a remark made on this machine is signed as, and what

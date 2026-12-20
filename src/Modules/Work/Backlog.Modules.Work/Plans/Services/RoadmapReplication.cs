@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// one is refused, both writing nothing. Whether a copy reads as its document is the store's question.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0018. <see cref="Changed"/> forwards local saves; the notices a replica copy
+/// Decision: local ADR 0088. <see cref="Changed"/> forwards local saves; the notices a replica copy
 /// raises are silenced for this port's listeners alone by an async-local depth counter, as
 /// <c>TaskChangeSignal</c> does.
 /// </remarks>

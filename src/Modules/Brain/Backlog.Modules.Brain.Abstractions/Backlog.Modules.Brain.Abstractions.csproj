@@ -2,7 +2,7 @@
 
   <!--
     The Brain module's public surface — everything a host, an adapter or this
-    context's own UI is allowed to see (local ADR 0040 §1, ADR 0005):
+    context's own UI is allowed to see (local ADRs 0040 §1 and 0087):
       IBrainFolderSource    the port: where the person's Brain is, its areas and
                               its conflict copies
       BrainConventions      the Brain's own convention, CONVENTIONS.md: which

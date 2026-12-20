@@ -29,7 +29,7 @@ public sealed record PushTasksCommand(OwnerScope Scope, IReadOnlyList<TaskChange
 /// replica is seen to hold that change, so a stale one releases nothing.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie</remarks>
-/// <remarks>Decision: local ADR 0014 §Lifecycle</remarks>
+/// <remarks>Decision: local ADR 0087 §9</remarks>
 public sealed partial class PushTasksCommandHandler(
     ITaskReplica replica,
     CaptureAttachmentRelease release,

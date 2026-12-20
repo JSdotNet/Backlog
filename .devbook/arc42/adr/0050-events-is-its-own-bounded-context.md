@@ -119,7 +119,7 @@ notifications ([ADR 0039 §3](0039-notifications-are-an-owned-document-kind-and-
 The container is `knowledgeEvents`, set by `CosmosOptions.KnowledgeEventsContainerName`.
 
 Every desktop of the person may write a knowledge event, and the latest write
-wins, as for tasks (ADR 0005). ADR 0039's rule of one owner desktop is not
+wins, as for tasks (ADR 0087). ADR 0039's rule of one owner desktop is not
 adopted, because an event is the person's and not one desktop's.
 
 The phone writes no event document. To attach a Talk note it sends an attachment
@@ -297,7 +297,7 @@ Neutral:
   lifecycle of its own, which would sit beside every task's status. Its prep and
   harvest are tasks, linked by id.
 - **A roadmap item.** The roadmap plans work across projects, and its windows are
-  drawn from effort and pace (ADR 0018, ADR 0019). An event's dates are its
+  drawn from effort and pace (ADRs 0088 §5 and 0019). An event's dates are its
   organiser's, it carries no effort, and no pace places it.
 
 ## Verification

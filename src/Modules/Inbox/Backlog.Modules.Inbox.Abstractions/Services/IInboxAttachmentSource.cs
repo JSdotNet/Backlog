@@ -2,7 +2,7 @@
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// Where a capture's files come from: the attachment store behind the sync service (local ADR 0014), asked for one
+/// Where a capture's files come from: the attachment store behind the sync service (local ADR 0087 §9), asked for one
 /// file by the id the capture named. Bytes, not a stream, since the service caps an attachment at a size a desktop
 /// holds in memory. Optional: without it a capture's files are recorded by name and left waiting.
 /// </summary>

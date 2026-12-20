@@ -77,7 +77,7 @@ Proved by: scenarios.md#the-phone-joins-the-desktops-backlog
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#pairing-code, .devbook/arc42/adr/0066-sync-identity-stays-github-and-device-keys-and-every-anonymous-route-is-rate-limited.md#decision]
+related: [.devbook/domain/sync/domain.md#pairing-code, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#12-every-anonymous-route-gets-a-rate-limit]
 tests: [seam:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_well_formed_code_nobody_issued_is_not_found, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.DevicePairingEndpointTests.A_code_nobody_issued_is_not_found]
 ```
 
@@ -323,7 +323,7 @@ A desktop paired again under the same owner SHALL keep its notification progress
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SyncCompatibilityHandlerTests.A_newer_service_is_sent_nothing_and_the_answer_asks_for_an_update, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SyncCompatibilityRegistrationTests.A_sync_client_sends_nothing_to_a_newer_service, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SyncCompatibilityRegistrationTests.The_token_request_is_held_too, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskSyncWorkerTests.A_service_newer_than_the_app_is_sent_nothing_and_the_progress_stays, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncWorkerTests.A_service_newer_than_the_app_is_sent_nothing_and_the_progress_stays]
 ```
 
@@ -512,7 +512,7 @@ When the owner revokes or replaces the connector secret, the sync service SHALL 
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox, .devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md]
+related: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_capture_lands_on_the_replica_where_the_owners_desktop_reads_it, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_capture_the_bounds_refuse_is_a_tool_error_and_writes_nothing]
 ```
 

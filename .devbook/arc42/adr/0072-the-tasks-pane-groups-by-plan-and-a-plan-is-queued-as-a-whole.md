@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/domain/work/features.task.md#plans-view", ".devbook/domain/work/requirements.task.md#plans-view", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md"]
+related: [".devbook/domain/work/features.task.md#plans-view", ".devbook/domain/work/requirements.task.md#plans-view", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/requirements.task.md#my-day", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.sessions, backlog.mobile]
 ```
@@ -39,7 +39,7 @@ sessions that ask nothing and land on the plan branch (ADR 0038). An entry of th
 queued on its own would start a second session on the same work, outside the plan's
 order.
 
-**My Day held tasks only.** Its date rides each task (ADR 0032); a plan had nowhere to
+**My Day held tasks only.** Its date rides each task (ADR 0088 §9); a plan had nowhere to
 keep one.
 
 ## Decision
@@ -118,8 +118,8 @@ Moved to [Plans view](../../domain/work/features.task.md#plans-view) and
 
 A plan is put on My Day by a My Day date, `in_my_day_on`, on its
 [Roadmap Item](../../domain/work/domain.plan.md#roadmap-item). The date rides the roadmap plan document
-that already rides the task feed (ADR 0018), so no new document kind is needed, and it is
-read by the task rule under the Clear My Day overnight setting (ADR 0032). The phone reads
+that already rides the task feed (ADR 0088 §4), so no new document kind is needed, and it is
+read by the task rule under the Clear My Day overnight setting (ADR 0088 §9). The phone reads
 the roadmap plan document for the plan's line on Today. What My Day shows of a plan:
 [My Day](../../domain/work/features.task.md#my-day) and its [requirements](../../domain/work/requirements.task.md#my-day).
 

@@ -116,7 +116,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// <summary>When this task last changed, in UTC; equal to <see cref="CreatedAt"/> on a task
     /// never edited. Restamped on every mutation and never set by hand. Not nullable, because the
     /// sync push compares it with a watermark; it breaks ties, the server orders the feed.</summary>
-    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-every-edit-restamps-the-task (local ADR 0005)</remarks>
+    /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-every-edit-restamps-the-task (local ADR 0087)</remarks>
     public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>When this task was deleted, or null when it is live; a task carrying it is gone

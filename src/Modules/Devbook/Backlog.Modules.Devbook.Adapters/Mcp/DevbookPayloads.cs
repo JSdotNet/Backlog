@@ -48,7 +48,7 @@ public sealed record KnowledgeChapterFolderPayload(KnowledgeContextPayload Conte
 public sealed record KnowledgeChaptersPayload(string Repository, string RepositoryAlias, IReadOnlyList<KnowledgeChapterFolderPayload> Contexts, bool Archived);
 
 /// <summary>
-/// One private reading note (local ADR 0011), never a devbook <c>annotation</c>
+/// One private reading note (local ADR 0087 §8), never a devbook <c>annotation</c>
 /// fence. Drafts and tombstones never reach this shape. <c>Kind</c> is one of
 /// devbook's note kinds — <c>comment</c>, <c>question</c>, <c>suggestion</c> or
 /// <c>flag</c> — last on the line so a caller reading the older shape is unmoved.

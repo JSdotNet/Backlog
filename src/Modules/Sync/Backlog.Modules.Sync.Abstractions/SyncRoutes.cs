@@ -107,7 +107,7 @@ public static class SyncRoutes
     /// records, GET pulls the owner's session feed from a cursor. Bearer, and
     /// one route for both halves because they are the two directions of one
     /// exchange over one collection — the same shape as <see cref="Tasks"/>,
-    /// over the second container local ADR 0005 §Storage declares.</summary>
+    /// over the second container local ADR 0087 §2 declares.</summary>
     public const string Sessions = "/sessions";
 
     /// <summary>The annotation replica: POST pushes a batch of this device's
@@ -182,7 +182,7 @@ public static class SyncRoutes
 
     /// <summary>Route template for one attachment: PUT uploads its bytes, GET
     /// streams them back. Bearer, and owner-scoped by the token — the route
-    /// carries only the client-minted id (local ADR 0014). Use
+    /// carries only the client-minted id (local ADR 0087 §9). Use
     /// <see cref="AttachmentFor"/> to build a concrete URL.</summary>
     public const string Attachment = "/attachments/{id:guid}";
 

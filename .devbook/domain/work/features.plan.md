@@ -75,7 +75,7 @@ plan where every date claimed it would be a plan of lines.
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#owning-a-stored-plan, .devbook/domain/work/features.task.md#multi-device-sync]
-related: [.devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/work/domain.plan.md#plan, .devbook/domain/work/domain.md#device, .devbook/domain/work/context.md#story-points-a-week, .devbook/domain/work/requirements.plan.md#syncing-the-plan-between-devices]
+related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/work/domain.plan.md#plan, .devbook/domain/work/domain.md#device, .devbook/domain/work/context.md#story-points-a-week, .devbook/domain/work/requirements.plan.md#syncing-the-plan-between-devices]
 ```
 
 Keep one plan on every device the person has paired, beside the tasks they
@@ -93,7 +93,7 @@ rather than wiping it, and how the plan is looked at stays with each device.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md, .devbook/domain/work/context.md#working-week, .devbook/domain/work/requirements.plan.md#carrying-the-pace-with-the-person]
+related: [.devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md, .devbook/domain/work/context.md#working-week, .devbook/domain/work/requirements.plan.md#carrying-the-pace-with-the-person]
 ```
 
 Carry the [pace](context.md#story-points-a-week) and the working week, with its

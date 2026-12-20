@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 A meeting recording the phone made stays on its note as audio, and nothing sends
@@ -30,8 +30,8 @@ service's `PushTasksCommand`, and a transcription stand-in in
 **History** says; the first is built in PR #1930, the second in PR #1962.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
-means the local one; an inherited one is named "guideline". It amends ADR 0023 and
-ADR 0014, as **Consequences** says.
+means the local one; an inherited one is named "guideline". It amends ADRs 0023 and 0087
+§9, as **Consequences** says.
 
 > **Amended, 2026-12-15, by
 > [ADR 0083](0083-backlog-calls-no-hosted-model-and-foundry-leaves.md).** Backlog
@@ -51,7 +51,7 @@ ADR 0014, as **Consequences** says.
 adds it to a note as one more file, as AAC in ADTS (`audio/aac`, `.aac`), 16 kHz
 mono at 32 kbps, in parts of 24 MB (ADR 0048). ADR 0048 leaves the transcription
 service, and the remux it may need, to this record. The file travels the way a photo does: uploaded to the blob store before
-the note that names it (ADR 0014), pulled by the desktop with the note (ADR 0025,
+the note that names it (ADR 0087 §9), pulled by the desktop with the note (ADR 0088 §8,
 `06-runtime-view.md#mobile-note-sync`). The person wants a transcript and a
 summary, not an hour of audio to listen back to.
 
@@ -66,7 +66,7 @@ Sponsorship subscription, already provisions `gpt-4o-transcribe` behind
 dictation turn, not an hour of audio.
 
 **Notes merge whole, by the later `UpdatedAt`.** A note's body travels whole, and
-the copy with the later stamp replaces the other (ADR 0025). A transcript written
+the copy with the later stamp replaces the other (ADR 0088 §8). A transcript written
 over the body the desktop read an hour ago would undo an edit the person made
 since on the phone. A phone edit built on the body before the transcript would
 undo the transcript.
@@ -266,7 +266,7 @@ re-read body when it arrived first, and is kept.
   of the note sends the file again.
 - **A phone edit that undoes it is repaired.** A phone edit made on the body before
   the transcript arrives later, replaces the whole note, and drops the sections
-  and names the file again (ADR 0025). A pulled note that names a recording is
+  and names the file again (ADR 0088 §8). A pulled note that names a recording is
   queued; for each named file the desktop has a sha256 record for, it appends the
   kept sections again where the body lacks them, and removes the file again. The
   audio is gone by then; the kept text is what makes the transcript survive.
@@ -301,7 +301,7 @@ Foundry route ran, and return with any transcriber bound to the seam.
   recording is now an attachment sent on intake, in the background, with no
   press, and its transcript is sent to the chat deployment for the summary.
   Everything else 0023 says holds, for the Inbox's triage calls.
-- **ADR 0014 is amended.** Before this record only a tombstone released blobs. A
+- **ADR 0087 §9 is amended.** Before this record only a tombstone released blobs. A
   note edit that drops a file now releases that file's blob too, read from the copy
   the service already holds, so a pushed note cannot release a blob it never named.
   The 30-day lifecycle rule stays the backstop.
@@ -383,7 +383,7 @@ once a transcription lands.
 - **Azure AI Speech batch transcription.** Built for long audio, with speaker
   labels and timestamps, but a new resource, a new SDK, and a file the service
   must read from a URL, so the blob store would hand Azure Speech a SAS URL that
-  ADR 0014 rejects.
+  ADR 0087 §9 rejects.
 - **Transcribe in the sync service, as ADR 0045 does for dictation.** The service
   would hold the audio for as long as an hour of transcription takes and run the
   summary, beyond the thin cloud that 0045 allows for one short dictation turn.

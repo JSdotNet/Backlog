@@ -820,7 +820,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
     /// changed anything. The stamp is the note's, not this machine's clock, so
     /// the copy is pushed back under the same stamp and the replica keeps the
     /// one it has. Last write wins by the document's stamp
-    /// (<c>.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md</c>).
+    /// (<c>.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md</c>).
     /// </summary>
     public Result<bool> ApplyNote(string title, string? bodyMd, DateTimeOffset editedAt)
     {

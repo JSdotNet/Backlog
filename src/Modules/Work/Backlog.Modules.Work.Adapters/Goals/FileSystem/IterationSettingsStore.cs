@@ -15,16 +15,16 @@ public sealed record IterationChoice(string Length, DateOnly? TwoWeekStart);
 
 /// <summary>
 /// The person's iteration settings, length and two-week start together, as a small JSON
-/// file beside <c>my-day-preferences.json</c> (local ADR 0036 §3); a missing or unreadable
+/// file beside <c>my-day-preferences.json</c> (local ADR 0088 §10); a missing or unreadable
 /// file is no choice. Also the <c>iteration-settings</c> document that travels (local ADR
-/// 0036 §1) on <see cref="StampedJsonFile"/>'s terms; at <see cref="FloorStamp"/> alone an
-/// equal stamp with another choice is taken (local ADR 0036 §5).
+/// 0088 §10) on <see cref="StampedJsonFile"/>'s terms; at <see cref="FloorStamp"/> alone an
+/// equal stamp with another choice is taken (local ADR 0088 §10).
 /// </summary>
 /// <remarks>The sync hears a person's change through <c>Changed</c>, <see cref="IterationSettings"/>
 /// a taken copy through <see cref="Replaced"/>, so a pull never starts a push.</remarks>
 public sealed class IterationSettingsStore : IIterationSettingsReplication
 {
-    /// <summary>The file's name. Persisted, so never to be renamed (ADR 0036).</summary>
+    /// <summary>The file's name. Persisted, so never to be renamed (ADR 0088 §10).</summary>
     public const string FileName = "iteration-settings.json";
 
     /// <summary>The stamp a legacy value was seeded at: the Unix epoch, earlier than any
@@ -204,7 +204,7 @@ public sealed class IterationSettingsStore : IIterationSettingsReplication
 
     /// <summary>The choice as the document spells it, or <c>null</c> — not the settings —
     /// where the length is absent or no string, or a start is there and no ISO date. Length
-    /// and start travel together (ADR 0036, §1), so a document with half of them unreadable
+    /// and start travel together (ADR 0088 §10), so a document with half of them unreadable
     /// is not taken half.</summary>
     private static IterationChoice? ChoiceOf(JsonObject document)
     {

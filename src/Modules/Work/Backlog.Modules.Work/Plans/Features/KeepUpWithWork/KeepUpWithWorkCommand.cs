@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Plans.Features.KeepUpWithWork;
 /// <summary>
 /// Lays every item the import sized by its effort out again from its unfinished work, and
 /// stores each window that moved. Asked when the roadmap opens and when a task changes,
-/// never on a pace change or a pulled plan, which only redraw (local ADR 0018).
+/// never on a pace change or a pulled plan, which only redraw (local ADR 0088 §4 and §5).
 /// </summary>
 /// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work</remarks>
 /// <param name="Today">The day open work is placed from — the caller's, so what is stored
@@ -21,7 +21,7 @@ public sealed record KeepUpWithWorkCommand(DateOnly Today);
 /// Projects the plan and writes only the windows that moved, through
 /// <see cref="RoadmapPlan.PlaceByImport"/> so each stays effort-placed, and answers each
 /// move in the <c>RoadmapItemScheduled</c> shape with the window it replaced. A run that
-/// moves nothing saves nothing: an empty save still syncs (local ADR 0018).
+/// moves nothing saves nothing: an empty save still syncs (local ADR 0088 §4).
 /// </summary>
 /// <param name="catchUp">The pull the read waits for where the host replicates, so no window is stored over
 /// a plan not yet pulled; awaited before <paramref name="gate"/>, so a slow pull holds up no other writer.</param>

@@ -54,7 +54,7 @@ public sealed class TaskViewProjection : IDisposable
     public event Action? Changed;
 
     /// <summary>
-    /// Clear My Day overnight, as a desktop last set it (.devbook/arc42/adr/0032). On
+    /// Clear My Day overnight, as a desktop last set it (.devbook/arc42/adr/0088 §9). On
     /// when no desktop has sent the preferences. The phone
     /// only reads it: it has no switch and pushes no preferences.
     /// </summary>
@@ -184,7 +184,7 @@ public sealed class TaskViewProjection : IDisposable
                 }
 
                 // The preferences and the plan go in the page's own write, so the cursor
-                // never moves past a copy the file did not keep (.devbook/arc42/adr/0032, §4).
+                // never moves past a copy the file did not keep (.devbook/arc42/adr/0088 §9).
                 await _store.SaveAsync(changed, page.Since, preferences, roadmapPlan, cancellationToken);
                 since = page.Since;
 
@@ -253,7 +253,7 @@ public sealed class TaskViewProjection : IDisposable
 
     /// <summary>
     /// Edits a task already in the view and pushes the whole of it, since the later document
-    /// wins whole (local ADR 0005): <paramref name="edit"/>'s answer is stamped, queued as
+    /// wins whole (local ADR 0087): <paramref name="edit"/>'s answer is stamped, queued as
     /// outbox kind <c>task</c> and written into the view at once with server stamp 0. Held
     /// under the pull's gate, so a pull cannot fold an older copy over it.
     /// </summary>

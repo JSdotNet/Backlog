@@ -4,7 +4,7 @@ using Backlog.Aspire.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Cosmos DB — the replica store the sync service reads and writes (local ADR 0005).
+// Cosmos DB — the replica store the sync service reads and writes (local ADR 0087).
 // Deployed it is a serverless account provisioned by infra/sync/main.bicep; here it
 // is the emulator, so the sync path builds and runs with no Azure account and no
 // subscription cost.
@@ -15,7 +15,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 // only the document's own id in hand (see DeviceDocument). The TTLs and the
 // sessions indexing policy are NOT expressed here — the emulator honours neither,
 // and duplicating them would create a second place for them to drift from
-// infra/sync/main.bicep, which is where ADR 0005 puts them.
+// infra/sync/main.bicep, which is where ADR 0087 puts them.
 // The vNext emulator, which RunAsEmulator selects since Aspire 13.6, rather than
 // the classic one (RunAsClassicEmulator): it is the smaller image and it does not
 // need its self-signed certificate trusted on the host first. Aspire leaves its
@@ -61,7 +61,7 @@ cosmosDatabase.AddContainer("connectorCredentials", "/id");
 // `pairingCodes` is; their TTLs are stamped per document and live only in the bicep.
 cosmosDatabase.AddContainer("assertionReplays", "/id");
 
-// Azure Storage — the attachment store beside the replica (local ADR 0014). Deployed
+// Azure Storage — the attachment store beside the replica (local ADR 0087 §9). Deployed
 // it is a storage account provisioned by infra/sync/main.bicep; here it is Azurite,
 // so an upload and a download run end to end with no Azure account. One private
 // blob container, `attachments`, created on startup, which is the connection the

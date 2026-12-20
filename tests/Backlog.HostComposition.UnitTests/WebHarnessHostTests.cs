@@ -665,7 +665,7 @@ public class WebHarnessHostTests
     /// <summary>
     /// The desktop harness carries the Tasks page — Clear My Day overnight — through
     /// the shared composition, and the switch it draws is the one store both sync
-    /// ports read (local ADR 0032).
+    /// ports read (local ADR 0088 §9).
     /// </summary>
     [Fact]
     public void The_desktop_harness_registers_the_tasks_settings_section_over_the_my_day_preferences()
@@ -685,7 +685,7 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// The desktop harness reads the iteration from the one store the sync's replication
-    /// port reads too (local ADR 0036, §3), kept under its isolated root rather than the
+    /// port reads too (local ADR 0088 §10), kept under its isolated root rather than the
     /// per-user folder the installed app shares.
     /// </summary>
     [Fact]

@@ -5,7 +5,7 @@ namespace Backlog.Modules.DevPc.Abstractions;
 
 /// <summary>
 /// What a <see cref="Machine"/> is known by: the device identity Sync pairs on,
-/// minted once per installation and never reused (ADR 0005).
+/// minted once per installation and never reused (ADR 0087).
 /// </summary>
 /// <remarks>
 /// A value of its own rather than a bare <see cref="Guid"/> or string, so a machine

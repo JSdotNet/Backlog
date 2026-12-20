@@ -108,7 +108,7 @@ internal static class SyncResults
         // had to hold: an inbox id is a guess, and answering 404 keeps a guess
         // from confirming anything, whereas a correctly-signed cursor for
         // another owner's feed can only have been obtained, and pretending it
-        // does not exist would hide the one event .devbook/arc42/adr/0005 asks to be
+        // does not exist would hide the one event .devbook/arc42/adr/0087 asks to be
         // loud about.
         SyncErrorCodes.SyncCursorNotYours => StatusCodes.Status403Forbidden,
 
@@ -174,7 +174,7 @@ internal static class SyncResults
         SyncErrorCodes.NotificationBatchTooLarge => StatusCodes.Status400BadRequest,
         SyncErrorCodes.NotificationInvalid => StatusCodes.Status400BadRequest,
 
-        // An upload over the per-file cap (local ADR 0014). The same 413 as a
+        // An upload over the per-file cap (local ADR 0087 §9). The same 413 as a
         // task too large for the store: sending it again will not help.
         SyncErrorCodes.AttachmentTooLarge => StatusCodes.Status413PayloadTooLarge,
 

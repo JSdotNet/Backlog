@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/domain/devbook/context.md", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category"]
+related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/domain/devbook/context.md", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.desktop.inbox, backlog.mobile]
 ```
@@ -84,7 +84,7 @@ store is never file-synced*). OneDrive also writes a conflict copy,
 `<name>-<MACHINE>.md`, when two machines change one file before it syncs.
 
 **The Inbox has notes too.** A note in the Inbox rides the task feed between the
-desktop and the phone (ADR 0025). It waits for triage. The Inbox's *Route to
+desktop and the phone (ADR 0088 §8). It waits for triage. The Inbox's *Route to
 Devbook* step (`.devbook/domain/inbox/features.md#route-to-devbook`) needs a
 place to send it.
 
@@ -95,7 +95,7 @@ place to send it.
 
 ```mermaid
 flowchart LR
-    I["Inbox note (task feed, ADR 0025)"] -->|"triage: To Brain"| B["Brain folder (Markdown, user-picked)"]
+    I["Inbox note (task feed, ADR 0088 §8)"] -->|"triage: To Brain"| B["Brain folder (Markdown, user-picked)"]
     B -->|"folder's own sync"| B2["Same folder on another machine"]
     B --> A["App builds the database"]
     A --> S["App storage, one per absolute path (ADR 0015)"]
@@ -210,7 +210,7 @@ shows a warning. The app never merges the copy. The person resolves it.
 ```
 
 An Inbox note rides the task feed between the desktop and the phone and waits
-for triage (ADR 0025). Triaging it **To Brain** writes it into the Brain as a
+for triage (ADR 0088 §8). Triaging it **To Brain** writes it into the Brain as a
 note.
 
 A Brain note never rides the task feed. The folder's own sync carries it between

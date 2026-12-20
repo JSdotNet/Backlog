@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// </summary>
 /// <remarks>Rule: .devbook/domain/inbox/domain.invariants.md#invariant-a-person-is-never-a-tag
 /// Rule: .devbook/domain/sync/requirements.md#requirement-a-captures-time-is-near-the-services-clock
-/// Decision: local ADR 0014 §The capture document</remarks>
+/// Decision: local ADR 0087 §9</remarks>
 public sealed record CaptureRequest(
     string Title,
     string Source,

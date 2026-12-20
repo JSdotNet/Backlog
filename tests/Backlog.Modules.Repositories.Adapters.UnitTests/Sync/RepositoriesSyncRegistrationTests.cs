@@ -9,7 +9,7 @@ namespace Backlog.Modules.Repositories.Adapters.UnitTests.Sync;
 /// <summary>
 /// What a host that composes the GitHub adapter gets for calling
 /// <c>AddRepositoriesSync()</c>: the replication port, once, a singleton over
-/// the host's settings store (local ADR 0021).
+/// the host's settings store (local ADR 0088 §6 and §7).
 /// </summary>
 public sealed class RepositoriesSyncRegistrationTests
 {

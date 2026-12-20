@@ -161,7 +161,7 @@ rather than adding to it, per
 written, Import clears the previous version: every stored entry whose
 `import_plan_id` is this plan's shared tag and whose status is `draft` or
 `ready` is deleted — tombstoned, which is what deletion is here (ADR 0086 §1), so
-the replacement travels to the other devices (ADR 0005) instead of being
+the replacement travels to the other devices (ADR 0087) instead of being
 resurrected by the next pull. Only Import ever writes `import_plan_id`, so a
 hand-typed entry that happens to carry the plan's tag is not in scope.
 

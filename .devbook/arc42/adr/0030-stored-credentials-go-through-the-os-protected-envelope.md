@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-15
-related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/tech/desktop.md#systemsecuritycryptographyprotecteddata", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#identity", ".devbook/domain/sync/domain.md#device-key", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/tech/desktop.md#systemsecuritycryptographyprotecteddata", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/domain/sync/domain.md#device-key", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 c4: [backlog.desktop, backlog.mobile]
 c4-touches: [github, claude, backlog.cloud]
 ```
@@ -30,7 +30,7 @@ means the local one.
 ```
 
 **Two credentials were sealed and three were not.** The sync device credential
-(ADR 0005, *Identity*) and the spec-manager sign-in tokens each go through a DPAPI
+(ADR 0087 §11) and the spec-manager sign-in tokens each go through a DPAPI
 envelope. Three settings stores wrote their secrets as plaintext JSON under
 `%LOCALAPPDATA%\Backlog`:
 
@@ -194,7 +194,7 @@ Neutral:
 
 - **A development harness off Windows keeps plaintext.** There is no DPAPI there,
   and the harness only holds development values.
-- **The replicated documents are unchanged.** ADR 0021's registry and accounts
+- **The replicated documents are unchanged.** ADR 0088 §6 and §7's registry and accounts
   documents carry no token, and sealing a token is not an identity change, so it
   never restamps the accounts.
 
@@ -213,7 +213,7 @@ Neutral:
   the plaintext JSON with a comment pointing here.
 - **Seal the whole file, as the device credential does.** It lost because the
   files hold non-secret settings that people and the diagnose procedure read. A
-  sealed file also could not keep ADR 0021's accounts stamp legible.
+  sealed file also could not keep ADR 0088 §7's accounts stamp legible.
 - **Windows Credential Manager.** It lost because it needs a separate entry per
   secret through P/Invoke, it cannot be reached from the unit tests the same way,
   and DPAPI already serves the two existing stores.

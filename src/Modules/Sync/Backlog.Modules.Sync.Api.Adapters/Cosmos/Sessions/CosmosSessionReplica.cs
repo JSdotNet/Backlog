@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Sessions;
 
 /// <summary>
-/// The session replica, in Cosmos DB (local ADR 0005 §Session records): one container,
+/// The session replica, in Cosmos DB (local ADR 0087 §6): one container,
 /// partitioned on <c>/ownerId</c>, whole records in and out, and no query at all — the reading
 /// device answers its fleet view from its own session log.
 /// <para>

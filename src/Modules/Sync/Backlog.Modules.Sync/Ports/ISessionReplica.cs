@@ -9,8 +9,8 @@ namespace Backlog.Modules.Sync.Ports;
 /// the fleet view is answered from the reading device's own session log. Every method takes the
 /// owner from the caller's validated token, and nothing underneath re-checks it.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Session records</remarks>
-/// <remarks>Decision: local ADR 0005 §Identity</remarks>
+/// <remarks>Decision: local ADR 0087 §6</remarks>
+/// <remarks>Decision: local ADR 0087 §11</remarks>
 public interface ISessionReplica
 {
     /// <summary>
@@ -20,7 +20,7 @@ public interface ISessionReplica
     /// feed; it never touches another machine's record.
     /// </summary>
     /// <remarks>Term: .devbook/domain/sync/domain.md#session-record-key</remarks>
-    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
+    /// <remarks>Decision: local ADR 0087 §6</remarks>
     Task<int> Append(OwnerScope scope, IReadOnlyList<SessionRecord> records, CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -1157,7 +1157,7 @@ public class RoadmapPlanViewTests
         Assert.False(bar.Locked);
     }
 
-    // --- Sized by effort, read at the pace in use (local ADR 0018) --------------
+    // --- Sized by effort, read at the pace in use (local ADR 0088 §5) --------------
 
     [Fact]
     public void AnEffortPlacedItemNobodyStarted_IsDrawnAtThePaceInUse_FromToday_AndCanBeMoved()

@@ -5,7 +5,7 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// A roadmap document is not a task (local ADR 0018, Decision §3). It goes to
+/// A roadmap document is not a task (local ADR 0088 §2). It goes to
 /// Roadmap's replication port whole — its text and its stamp — never to the task
 /// store, and how it is counted follows what the port said.
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class TaskReplicaMergeRoadmapTests
             });
     }
 
-    /// <summary>ADR 0018 Verification 2 and 3: an older copy and an echo write
+    /// <summary>ADR 0088 §2: an older copy and an echo write
     /// nothing, so they count as neither applied nor skipped.</summary>
     [Theory]
     [InlineData(ReplicaOutcome.Echo)]
@@ -70,7 +70,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         Assert.Empty(activity.Snapshot());
     }
 
-    /// <summary>ADR 0018 Verification 6: a payload that is not a plan counts
+    /// <summary>ADR 0088 §2: a payload that is not a plan counts
     /// Skipped, and the port has left the local plan as it was.</summary>
     [Fact]
     public async Task A_copy_the_roadmap_cannot_read_counts_skipped()
@@ -99,7 +99,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         Assert.Equal("Roadmap plan", entry.Title);
     }
 
-    /// <summary>ADR 0018 Verification 7: a merge without the Roadmap port — what an
+    /// <summary>ADR 0088 §2: a merge without the Roadmap port — what an
     /// older build is — counts both kinds Skipped and writes no task.</summary>
     [Fact]
     public async Task Without_the_roadmap_port_both_kinds_are_skipped_and_no_task_is_written()

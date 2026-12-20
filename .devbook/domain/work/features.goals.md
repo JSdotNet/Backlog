@@ -251,7 +251,7 @@ The phone [changes only an impediment's state, check-again date and note](requir
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.task.md#multi-device-sync]
-related: [.devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#5-stored-values]
+related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#5-stored-values]
 ```
 
 Keep every goal and impediment the same on every paired device. Each [travels as one document](requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each), beside the tasks the devices already sync ([Multi-device sync](features.task.md#multi-device-sync)), an impediment with every item it holds back.

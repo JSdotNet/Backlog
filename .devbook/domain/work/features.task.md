@@ -81,7 +81,7 @@ Steps can project to GitHub issue task lists.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/domain.task.md#attachment, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md]
+related: [.devbook/domain/work/domain.task.md#attachment, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 Point a task at the folder or archive that holds its material, such as a review
@@ -214,7 +214,7 @@ as a new task and keeps the finished one as the record;
 type: feature
 depends-on: [.devbook/domain/work/features.task.md#refinement-and-prioritization]
 setting: .devbook/domain/work/context.md#clear-my-day-overnight
-related: [.devbook/domain/work/features.task.md#scheduling-and-recurrence, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/domain.md#my-day, .devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/domain.plan.md#roadmap-item]
+related: [.devbook/domain/work/features.task.md#scheduling-and-recurrence, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/domain.md#my-day, .devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/domain.plan.md#roadmap-item]
 ```
 
 **Today's order**
@@ -668,7 +668,7 @@ roadmap can draw a finished plan where its work ran.
 
 ```meta
 type: feature
-related: [.devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 Deprecated, and removed from the product on 2026-09-16. Superseded by
@@ -686,7 +686,7 @@ sharing, not in the staleness.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/sync/context.md, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/work/requirements.task.md#multi-device-sync, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/sync/context.md, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/work/requirements.task.md#multi-device-sync, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
 depends-on: [.devbook/domain/work/features.task.md#task-creation]
 ```
 

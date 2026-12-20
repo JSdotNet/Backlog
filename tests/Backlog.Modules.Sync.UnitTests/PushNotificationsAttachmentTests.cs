@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.UnitTests;
 /// A notification whose body opens with the run's screenshots names them in its envelope
 /// (local ADR 0039 §7), and the service stores it only once every image it names is in the
 /// attachment store under the owner, with the size and digest it claims — the capture's rule
-/// (ADR 0014). The refusal is per notification: the rest of the batch is still stored.
+/// (ADR 0087 §9). The refusal is per notification: the rest of the batch is still stored.
 /// </summary>
 public class PushNotificationsAttachmentTests
 {

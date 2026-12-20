@@ -1,7 +1,7 @@
 # ADR 0008: The Devbook reads from a cached branch snapshot when there is no clone; only a clone is editable
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/devbook/context.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/devbook/context.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
 c4: [backlog.desktop.devbook, github]
 ```
 
@@ -291,7 +291,7 @@ the backlog, its tasks, its own knowledge, and any repository with a clone. What
 is now also true is that **a repository configured to read a branch needs the
 network to list the branch, and the first time each area is opened**. After
 that it reads offline what it has, and a lost connection costs freshness — and
-the areas not yet opened — and nothing else, which is the same trade ADR 0005
+the areas not yet opened — and nothing else, which is the same trade ADR 0087
 records for sync. A refresh that fails leaves the index and every fetched file as
 they were; a fetch that fails part-way keeps what landed.
 

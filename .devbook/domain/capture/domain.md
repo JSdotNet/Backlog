@@ -55,7 +55,7 @@ the `Capture Source`, and downstream domains read it only as provenance.
 
 ```meta
 type: value-object
-related: [.devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md, .devbook/arc42/06-runtime-view.md#capture-attachments]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/06-runtime-view.md#capture-attachments]
 aliases: [AttachmentMetadata, attachment]
 ```
 
@@ -71,7 +71,7 @@ handout PDF. It is described by:
 [The capture holds this description only](domain.invariants.md#invariant-metadata-travels-bytes-do-not).
 The bytes live in the attachment store under the same id,
 [uploaded before the capture that names them](domain.invariants.md#invariant-attachments-named-are-already-stored)
-(local ADR 0014). The client mints the id, so an offline phone can name a
+(local ADR 0087 §9). The client mints the id, so an offline phone can name a
 file before sending it. Equality is by value.
 
 The store is a courier, not a home.

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// have been doing, and pulls what the owner's other machines have been doing.
 /// <para>
 /// Neither direction takes an owner or a machine — both come from the token alone
-/// (local ADR 0005 §Identity) — and neither interprets a record. Shaped like
+/// (local ADR 0087 §11) — and neither interprets a record. Shaped like
 /// <see cref="TaskSyncEndpoints"/>, down to the filter order and the page clamp, so the owner
 /// scope, the replica faults and the cursor handling keep one shape rather than two that drift.
 /// </para>
@@ -112,7 +112,7 @@ internal static class SessionSyncEndpoints
     /// forward. One such record refuses the whole batch, because storing the rest and answering 200
     /// would move the machine's watermark past it for good.
     /// </summary>
-    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
+    /// <remarks>Decision: local ADR 0087 §6</remarks>
     private static Error? OutOfBounds(IReadOnlyList<SessionRecord> records)
     {
         foreach (var record in records)

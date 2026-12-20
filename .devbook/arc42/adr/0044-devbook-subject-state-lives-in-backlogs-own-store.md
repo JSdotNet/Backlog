@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-07
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/devbook/domain.md#remark", ".devbook/domain/devbook/context.md#devbook-status", ".devbook/domain/devbook/features.md#rendered-devbook-documents", ".devbook/domain/devbook/requirements.md#requirement-decision-state-is-shown-beside-the-status", ".devbook/domain/devbook/domain.invariants.md#invariant-leaving-a-decision-step-withdraws-the-decisions-above-it", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/devbook/domain.md#remark", ".devbook/domain/devbook/context.md#devbook-status", ".devbook/domain/devbook/features.md#rendered-devbook-documents", ".devbook/domain/devbook/requirements.md#requirement-decision-state-is-shown-beside-the-status", ".devbook/domain/devbook/domain.invariants.md#invariant-leaving-a-decision-step-withdraws-the-decisions-above-it", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 ```
 
 Backlog keeps the workflow state of a devbook **subject** in a store of the Devbook
@@ -30,7 +30,7 @@ answers two of devbook's contracts: `devbook.decision@1`
 (`plugins/devbook/resources/decision.md`) and `devbook.chapter.fingerprint@1`
 (`plugins/devbook/resources/chapter-fingerprint.md`).
 
-It follows ADR 0011's arrangement for remarks and amends four records, each by a
+It follows ADR 0087 §8's arrangement for remarks and amends four records, each by a
 dated note in the section that changes:
 
 - ADR 0004: the status writer it names is retired (§4).
@@ -38,8 +38,8 @@ dated note in the section that changes:
 - ADR 0012: a new tool group, behind the devbook group's flag (§6).
 - ADR 0029: a subject's state is read-only on an archived repository (§5).
 
-ADR 0011 is amended as well. Its sync loop now has five copies. On 2026-11-02,
-entry 6 amended ADR 0011 again for the imported remark, its kind and its branch,
+ADR 0087 §8 is amended as well. Its sync loop now has five copies. On 2026-11-02,
+entry 6 amended ADR 0087 §8 again for the imported remark, its kind and its branch,
 and ADR 0012 for the seven decision tools.
 
 ## Context
@@ -69,7 +69,7 @@ working copy through `DevbookMarkdownStatusWriter`. A write was a file change
 nobody had committed, and it was impossible on a branch snapshot, which ADR 0008
 makes read-only.
 
-**ADR 0011 had already answered "where does Devbook's own data live".** A remark is
+**ADR 0087 §8 had already answered "where does Devbook's own data live".** A remark is
 the person's data, kept in `devbook-annotations/` under the storage folder and
 replicated through the `annotations` container. The same three homes were on the
 table here, for the same reasons: the generated devbook database, a table in
@@ -230,7 +230,7 @@ This section first said the group bound nothing until the remark carried a note
 contract binds a server that lists all seven, so a devbook skill now finds Backlog
 as its host.
 
-- **A note is a remark** (ADR 0011), kept on the default branch because the
+- **A note is a remark** (ADR 0087 §8), kept on the default branch because the
   contract carries no branch. `devbook_post_note` writes a remark, never a fence.
 - **A reply is folded into the remark's body** by `DevbookNoteReplies`, and the
   tools answer each reply as `{ by, at, body }`.
@@ -268,9 +268,9 @@ devbook skill finds Backlog's read and note half only.
 ```meta
 ```
 
-The exchange copies ADR 0011's pipeline for remarks, with three differences:
+The exchange copies ADR 0087 §8's pipeline for remarks, with three differences:
 
-| | Remarks (ADR 0011) | Subject state |
+| | Remarks (ADR 0087 §8) | Subject state |
 | --- | --- | --- |
 | Id | a fresh id per remark | `DevbookSubject.IdFor`: a digest of the repository alias and the subject key, the same on every device |
 | Precedence | later `updated_at`, a tombstone winning a tie | strictly later `updatedAt` wins whole, and a tie is refused (`DevbookSubjectChangePrecedence`) |
@@ -320,7 +320,7 @@ under that id, so a state a person set, or another device sent, stays as it is.
 | A proposal's `status`, with its approval and acceptance records | the proposal's state, approval and acceptance |
 | A decision record at `proposed` | a `proposed` state, keyed by the pull request that added the file |
 | A debt record's `status` | the record's state |
-| An open `annotation` fence | a remark of the fence's kind, per ADR 0011's 2026-11-02 amendment |
+| An open `annotation` fence | a remark of the fence's kind, per ADR 0087 §8 |
 
 - **Who and when are the authored ones.** An approval or acceptance record keeps
   its `by`, `at` and fingerprint verbatim. A state with no record is set by
@@ -359,7 +359,7 @@ Positive:
 
 Negative, and accepted:
 
-- **A fifth copy of the sync loop.** ADR 0011 deferred the extraction at three
+- **A fifth copy of the sync loop.** ADR 0087 deferred the extraction at three
   copies. `NotificationSyncWorker` (ADR 0039) and `DevbookSubjectSyncWorker` make
   five. The copy keeps each exchange failing on its own.
 - **Backlog's state and spec-manager's may differ.** devbook's contract allows it.
@@ -392,7 +392,7 @@ Not decided here, and left to later entries of the plan:
   0015), so the state would be lost on the next build and could never leave the
   machine.
 - **A table in `backlog.db`.** The file is Tasks', Roadmap's and the Inbox's, and a
-  subject's state is Devbook's. ADR 0011 rejected it for remarks for the same reason.
+  subject's state is Devbook's. ADR 0087 §8 rejected it for remarks for the same reason.
 - **A document kind in the `annotations` container.** A remark is deleted by a
   tombstone that expires, and a state never is. The two shapes and retentions differ,
   as they did between tasks and remarks.

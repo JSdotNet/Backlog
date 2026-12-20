@@ -129,7 +129,7 @@ Microsoft Entra token credentials.
 rating: trial
 type: platform
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Azure App Service"]
 ```
 
@@ -138,7 +138,7 @@ scaled to zero, as [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deplo
 and [Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-delivery) describe.
 
 - **Why** — scale-to-zero costs nothing while nobody syncs
-  ([local ADR 0005](../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
+  ([local ADR 0087](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`: the `Deploy Sync` workflow has completed only a `preview`
   run, and no second device has synced against the service in real use.
 
@@ -166,7 +166,7 @@ adapters, `Backlog.Modules.Events.Adapters/AzureMaps/`. Built; the account is no
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Azure PostgreSQL", "Azure Table Storage"]
 ```
 
@@ -177,7 +177,7 @@ names and whose keys, identity and retention are
 Local runs use the Cosmos vNext emulator the Aspire AppHost starts.
 
 - **Why** — serverless billing and the change feed as the sync protocol
-  ([local ADR 0005](../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
+  ([local ADR 0087](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`: the hand-deployed sync service reaches it, but no real
   multi-device use has validated it.
 
@@ -187,7 +187,7 @@ Local runs use the Cosmos vNext emulator the Aspire AppHost starts.
 rating: trial
 type: service
 depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
-related: [".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/cloud.md#azure-cosmos-db"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/cloud.md#azure-cosmos-db"]
 ```
 
 The attachment store beside the Cosmos replica, provisioned as
@@ -196,7 +196,7 @@ The attachment store beside the Cosmos replica, provisioned as
 `Aspire.Azure.Storage.Blobs` client integration; locally the AppHost runs Azurite.
 
 - **Why** — a capture carries metadata only, and a device holds no storage
-  credential ([local ADR 0014](../arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md)).
+  credential ([local ADR 0087 §9](../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Rating** — `trial`, like the rest of the Azure tier: provisioned and running,
   not validated by real use.
 
@@ -219,7 +219,7 @@ The secret store for the cloud service; what it holds and who reads it are
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["Aspire dashboard only"]
 ```
 

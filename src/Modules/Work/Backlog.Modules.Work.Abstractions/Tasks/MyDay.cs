@@ -2,7 +2,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
 /// Whether a task is in the reader's My Day — the one rule the desktop and the phone
-/// both read (local ADR 0032, §5; <c>.devbook/domain/work/domain.md#my-day</c>).
+/// both read (local ADR 0088 §9; <c>.devbook/domain/work/domain.md#my-day</c>).
 /// <para>
 /// Read time only: the switch never writes a stamp. Pure and clock-free, so the two heads
 /// agree whenever they agree on the date.

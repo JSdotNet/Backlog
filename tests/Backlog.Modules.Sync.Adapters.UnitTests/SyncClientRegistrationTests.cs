@@ -124,7 +124,7 @@ public class SyncClientRegistrationTests
 
     /// <summary>
     /// The My Day preferences port needs no registration of its own in the sync client
-    /// (local ADR 0032, §3): a host that registers it has the merge the container builds
+    /// (local ADR 0088 §2): a host that registers it has the merge the container builds
     /// hand it the document, and the session and the loop compose with it as well.
     /// </summary>
     [Fact]
@@ -160,7 +160,7 @@ public class SyncClientRegistrationTests
 
     /// <summary>
     /// The iteration settings port needs no registration of its own in the sync client
-    /// either (local ADR 0036, §4): a host that registers it has the merge the container
+    /// either (local ADR 0088 §2): a host that registers it has the merge the container
     /// builds hand it the document, and the session and the loop compose with it.
     /// </summary>
     [Fact]

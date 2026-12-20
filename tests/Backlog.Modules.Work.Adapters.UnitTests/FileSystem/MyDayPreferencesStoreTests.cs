@@ -10,7 +10,7 @@ using Backlog.Modules.Work.Adapters.FileSystem;
 namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The My Day preferences file (local ADR 0032, §1–§2): one switch, Clear My Day
+/// The My Day preferences file (local ADR 0088 §9): one switch, Clear My Day
 /// overnight, on until the person turns it off; the screen and the sync told apart; and a
 /// copy that does not read as the preferences left alone. The stamping and the
 /// last-write-wins rule both settings files share are <see cref="StampedSettingsStoreTests"/>'.
@@ -37,7 +37,7 @@ public sealed class MyDayPreferencesStoreTests : IDisposable
 
     // --- The switch --------------------------------------------------------------
 
-    /// <summary>ADR 0032, §1 "The default": no file is today's rule, and no
+    /// <summary>ADR 0088 §9 "The default": no file is today's rule, and no
     /// document to send.</summary>
     [Fact]
     public async Task With_no_file_my_day_clears_overnight_and_there_is_nothing_to_send()
@@ -110,7 +110,7 @@ public sealed class MyDayPreferencesStoreTests : IDisposable
 
     // --- The document that travels ----------------------------------------------
 
-    /// <summary>ADR 0032 Verification 2: a later stamp is taken whole, at the inbound
+    /// <summary>ADR 0088 §2: a later stamp is taken whole, at the inbound
     /// stamp, keys this build does not know included. The screen hears of it; the
     /// sync does not, so no push follows a pull.</summary>
     [Fact]

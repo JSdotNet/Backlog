@@ -20,7 +20,7 @@ public static class SessionRecordLimits
     /// busy session on every cycle.
     /// </para>
     /// </summary>
-    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
+    /// <remarks>Decision: local ADR 0087 §6</remarks>
     public const int IntervalsPerList = 500;
 
     /// <summary>The most limit hits one record may carry. A refusal is followed by
@@ -119,7 +119,7 @@ public sealed record LimitHitRecord(
 /// the machine id back on the way out.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Session records</remarks>
+/// <remarks>Decision: local ADR 0087 §6</remarks>
 /// <param name="SessionId">The identifier the agent gave the session. Unique
 /// only within that agent, which is why <paramref name="AgentKind"/> travels
 /// beside it.</param>
@@ -152,7 +152,7 @@ public sealed record LimitHitRecord(
 /// rather than null for every Copilot session.</param>
 /// <param name="Title">What the session is called in a list — the agent's own name for it
 /// where it wrote one, the folder's leaf or a short id otherwise — or null. The one exception
-/// to "no prompt leaves the machine" (local ADR 0005 §Session records); capped at <see cref="SessionRecordLimits.TitleLength"/>.</param>
+/// to "no prompt leaves the machine" (local ADR 0087 §6); capped at <see cref="SessionRecordLimits.TitleLength"/>.</param>
 /// <param name="WorktreeKey">The delivery dashboards' key for the session's working folder —
 /// the folder's leaf and eight hex characters of a one-way hash of its path — or null where
 /// the session had no folder. The path itself never leaves.</param>
@@ -196,7 +196,7 @@ public sealed record SessionRecord(
 /// machine that wrote it, which the pushing device never sends; a client groups by it and tells
 /// its own records by it. <paramref name="ServerTimestamp"/> orders the feed and breaks no tie.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Session records</remarks>
+/// <remarks>Decision: local ADR 0087 §6</remarks>
 public sealed record SessionRecordEntry(SessionRecord Record, Guid MachineId, long ServerTimestamp);
 
 /// <summary>A batch of session records from one machine. Batched because a

@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Devices;
 /// <see cref="JsonPropertyNameAttribute"/>, so a change to the camelCase policy in
 /// <see cref="ReplicaDocumentSerialization"/> cannot unpartition the container.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Identity</remarks>
+/// <remarks>Decision: local ADR 0087 §11</remarks>
 internal sealed class DeviceDocument
 {
     /// <summary>The device's own id, as <c>Guid.ToString("D")</c>, and the

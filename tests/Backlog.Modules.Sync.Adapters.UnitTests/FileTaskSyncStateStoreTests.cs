@@ -65,7 +65,7 @@ public sealed class FileTaskSyncStateStoreTests : IDisposable
         Assert.Null(store.Current.DeviceId);
     }
 
-    /// <summary>The roadmap's per-document marks (local ADR 0018) survive a restart,
+    /// <summary>The roadmap's per-document marks (local ADR 0088 §4) survive a restart,
     /// and a file from before them reads as nothing sent yet.</summary>
     [Fact]
     public void The_roadmap_document_marks_are_read_back_and_an_older_file_has_none()
@@ -84,7 +84,7 @@ public sealed class FileTaskSyncStateStoreTests : IDisposable
     }
 
     /// <summary>The one-time feed replays a device has made survive a restart (local
-    /// ADR 0032, Verification 10), and a file from before them has made none.</summary>
+    /// ADR 0088 §3), and a file from before them has made none.</summary>
     [Fact]
     public void The_feed_replays_made_survive_a_restart()
     {

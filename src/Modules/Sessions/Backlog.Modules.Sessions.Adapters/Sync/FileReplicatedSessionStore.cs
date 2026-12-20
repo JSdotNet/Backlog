@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 /// <summary>
 /// The records pulled from the owner's feed, this machine's own among them, as one
 /// plaintext JSON file beside the session sync state; nothing in it is a secret
-/// (local ADR 0005 §Session records).
+/// (local ADR 0087 §6).
 /// <para>
 /// Rewritten whole on every save, since it is a set keyed on machine, agent and session.
 /// A file that cannot be read reads as empty; reading the feed again recovers it.

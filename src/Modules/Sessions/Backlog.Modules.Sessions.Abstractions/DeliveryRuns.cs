@@ -27,7 +27,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// </param>
 /// <param name="WorktreeName">The worktree's leaf, which a session row also shows as
 /// its title.</param>
-/// <param name="EnvironmentId">ADR 0005's machine id, stamped by the source.</param>
+/// <param name="EnvironmentId">ADR 0087's machine id, stamped by the source.</param>
 /// <param name="Environment">What that machine is called.</param>
 /// <param name="SkillId">The skill that owned the run.</param>
 /// <param name="Title">What the run was called.</param>

@@ -13,7 +13,7 @@ public sealed record SyncedFolderMatch(string ProviderName, string SyncedFolder)
 /// folder. A user-folder candidate needs its client's marker beside it, except
 /// <c>iCloudDrive</c>, believed on its name because only iCloud for Windows writes it.</para>
 /// </summary>
-/// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0005</remarks>
+/// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0087</remarks>
 public sealed class SyncedFolderDetector
 {
     private readonly Func<string, string?> _readEnvironmentVariable;

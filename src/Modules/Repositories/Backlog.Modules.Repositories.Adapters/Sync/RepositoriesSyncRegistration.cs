@@ -14,7 +14,7 @@ public static class RepositoriesSyncRegistration
     /// <summary>
     /// Registers <see cref="IGitHubSettingsReplication"/> over the host's
     /// <see cref="GitHubSettingsStore"/>, a singleton: the registry and the account
-    /// identities ride the task feed (local ADR 0021).
+    /// identities ride the task feed (local ADR 0088 §6 and §7).
     /// <para>
     /// A host calls this beside <c>AddGitHub()</c>. The sync client takes the port as
     /// optional, so a head that composes neither — the phone — skips both kinds.

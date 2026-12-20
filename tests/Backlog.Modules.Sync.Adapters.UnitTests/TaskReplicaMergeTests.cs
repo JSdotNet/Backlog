@@ -102,7 +102,7 @@ public sealed class TaskReplicaMergeTests
     }
 
     /// <summary>
-    /// The failure class ADR 0005 exists to remove. <c>GetAsync</c> answers null
+    /// The failure class ADR 0087 exists to remove. <c>GetAsync</c> answers null
     /// for a task deleted here and for one never seen here alike, so a merge
     /// asking through it would read the deletion as an absence and take the stale
     /// live document the other machine was still holding.

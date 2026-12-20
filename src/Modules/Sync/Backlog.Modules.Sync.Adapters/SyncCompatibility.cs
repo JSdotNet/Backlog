@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// held for <see cref="VerdictWindow"/>; an unreadable answer stops nothing and is
 /// asked again after <see cref="RetryAfterFailedProbe"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Version compatibility</remarks>
+/// <remarks>Decision: local ADR 0087 §14</remarks>
 public sealed partial class SyncCompatibility : IDisposable
 {
     /// <summary>What a person reads wherever a sync failure is shown.</summary>

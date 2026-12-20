@@ -8,7 +8,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 /// and removed, that keeps everything the repository is.
 /// <para>
 /// The flag is shared, in the registry row beside the alias and the hue, so it travels
-/// to every paired device inside the registry document (local ADR 0021) with no sync
+/// to every paired device inside the registry document (local ADR 0088 §6) with no sync
 /// code of its own; <c>GitHubSettingsReplicationTests</c> carries it across.
 /// Asserted against the files as well as through <c>Current</c>, for the reason
 /// <see cref="RepositoryRegistrySplitTests"/> gives.

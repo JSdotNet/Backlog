@@ -165,7 +165,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// Detection is heuristic, so null means "nothing recognised", not "not synced";
     /// the Storage screen warns and the root stays the user's choice.
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0005</remarks>
+    /// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0087</remarks>
     public SyncedFolderMatch? SyncedRoot { get; private set; }
 
     /// <summary>The GitHub repository the backlog is backed up to, or null while
@@ -339,7 +339,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// Where the Insights view's merged-pull-request detail is kept: beside the
     /// per-user settings, never under the backlog root, whose syncing is the hazard
-    /// local ADR 0005 removes. A disposable copy of GitHub's answers; kilobytes, so
+    /// local ADR 0087 removes. A disposable copy of GitHub's answers; kilobytes, so
     /// not configurable.
     /// </summary>
     public string ActivityCacheDirectory { get; }
