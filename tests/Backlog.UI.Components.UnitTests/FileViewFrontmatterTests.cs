@@ -308,6 +308,87 @@ public sealed class FileViewFrontmatterTests
         Assert.Equal("Accepted", view.Find("[data-testid='file-field-status'] .file-view__frontmatter-value").TextContent);
     }
 
+    [Theory]
+    [InlineData("# ADR 0001: Platform", false)]
+    [InlineData("# Another heading", true)]
+    [InlineData("## ADR 0001: Platform", true)]
+    [InlineData("Prose first.\n\n# ADR 0001: Platform", true)]
+    public void A_title_is_a_row_unless_the_body_opens_with_it(string body, bool shown)
+    {
+        using var context = new BunitContext();
+
+        var view = Render(
+            context,
+            parameters => parameters.Add(v => v.ShowFrontmatter, true),
+            $"---\ntitle: \"ADR 0001: Platform\"\ndate: 2026-12-15\n---\n\n{body}\n");
+
+        Assert.Equal(shown, view.FindAll("[data-testid='file-field-title']").Count == 1);
+        Assert.Single(view.FindAll("[data-testid='file-field-date']"));
+    }
+
+    [Fact]
+    public void A_title_stays_in_the_strip_while_the_host_draws_the_body()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(context, parameters => parameters
+            .Add(v => v.ShowFrontmatter, true)
+            .Add(v => v.FrontmatterSource, Chapter)
+            .Add(v => v.BodyContent, Buffer(Chapter)));
+
+        Assert.Single(view.FindAll("[data-testid='file-field-title']"));
+    }
+
+    [Fact]
+    public void A_title_comes_back_to_the_strip_when_the_editor_replaces_the_heading()
+    {
+        using var context = new BunitContext();
+
+        // No EditingChanged: the pane holds the mode itself and is handed no new parameters.
+        var view = Render(
+            context,
+            parameters => parameters
+                .Add(v => v.ShowFrontmatter, true)
+                .Add(v => v.CanEdit, true)
+                .Add(v => v.EditBodyContent, Buffer(Chapter)),
+            Chapter);
+
+        Assert.Empty(view.FindAll("[data-testid='file-field-title']"));
+
+        view.Find("[data-testid='file-edit']").Click();
+
+        Assert.Single(view.FindAll("[data-testid='file-field-title']"));
+    }
+
+    [Fact]
+    public void A_title_stays_in_the_strip_while_two_versions_are_compared()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(
+            context,
+            parameters => parameters
+                .Add(v => v.ShowFrontmatter, true)
+                .Add(v => v.CompareBaselines, [new FileCompareBaseline("opened", "Opened", "# Before\n")])
+                .Add(v => v.Comparing, true),
+            Chapter);
+
+        Assert.Single(view.FindAll("[data-testid='file-field-title']"));
+    }
+
+    [Fact]
+    public void One_tag_is_a_badge_like_several()
+    {
+        using var context = new BunitContext();
+
+        var view = Render(
+            context,
+            parameters => parameters.Add(v => v.ShowFrontmatter, true),
+            "---\ntags: [api]\n---\n\n# Prompt\n");
+
+        Assert.Equal("api", view.Find("[data-testid='file-field-tags'] .badge--tag").TextContent);
+    }
+
     [Fact]
     public void A_remark_keeps_the_block_index_of_the_whole_file()
     {

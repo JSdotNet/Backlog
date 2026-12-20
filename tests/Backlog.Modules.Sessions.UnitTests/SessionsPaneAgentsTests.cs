@@ -473,12 +473,12 @@ public sealed class SessionsPaneAgentsTests
         Assert.Contains("Today", pane.Find("[data-testid='sessions-loop-digest-day']").TextContent, StringComparison.Ordinal);
         Assert.True(pane.Find("[data-testid='sessions-loop-digest-next']").HasAttribute("disabled"));
 
-        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        await StepDigestAsync(pane, "previous");
         pane.WaitForAssertion(() => Assert.Equal(
             $"Nothing answered, decided, steered or reviewed on {Name(1)}.",
             pane.Find("[data-testid='sessions-loop-digest-empty']").TextContent.Trim()));
 
-        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        await StepDigestAsync(pane, "previous");
         pane.WaitForAssertion(() =>
         {
             Assert.Contains(Name(2), pane.Find("[data-testid='sessions-loop-digest-day']").TextContent, StringComparison.Ordinal);
@@ -491,8 +491,8 @@ public sealed class SessionsPaneAgentsTests
         pane.WaitForAssertion(() => Assert.True(digest.Reads > reads));
         pane.WaitForAssertion(() => Assert.Contains("An earlier question?", pane.Find("[data-testid='sessions-loop-digest']").TextContent, StringComparison.Ordinal));
 
-        await pane.Find("[data-testid='sessions-loop-digest-next']").ClickAsync(new());
-        await pane.Find("[data-testid='sessions-loop-digest-next']").ClickAsync(new());
+        await StepDigestAsync(pane, "next");
+        await StepDigestAsync(pane, "next");
         pane.WaitForAssertion(() =>
         {
             Assert.Contains("Today's question?", pane.Find("[data-testid='sessions-loop-digest']").TextContent, StringComparison.Ordinal);
@@ -516,7 +516,7 @@ public sealed class SessionsPaneAgentsTests
 
         var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         digest.Held = held.Task;
-        var step = pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        var step = StepDigestAsync(pane, "previous");
         pane.Render();
 
         Assert.Contains("Today", pane.Find("[data-testid='sessions-loop-digest-day']").TextContent, StringComparison.Ordinal);
@@ -544,19 +544,19 @@ public sealed class SessionsPaneAgentsTests
         pane.WaitForElement("[data-testid='sessions-loop-digest-day']");
         string Day() => pane.Find("[data-testid='sessions-loop-digest-day']").TextContent;
         string Card() => pane.Find("[data-testid='sessions-loop']").TextContent;
-        Task SelectAsync(int row) => pane.FindAll("[data-testid='sessions-row']")[row].ClickAsync(new());
+        Task SelectAsync(int row) => pane.InvokeAsync(() => pane.FindAll("[data-testid='sessions-row']")[row].ClickAsync(new()));
 
         await SelectAsync(0);
         var first = Card();
-        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        await StepDigestAsync(pane, "previous");
         pane.WaitForAssertion(() => Assert.DoesNotContain("Today", Day(), StringComparison.Ordinal));
         var stepped = Day();
 
         await SelectAsync(1);
         pane.WaitForAssertion(() => Assert.Contains("Today", Day(), StringComparison.Ordinal));
         Assert.NotEqual(first, Card());
-        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
-        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        await StepDigestAsync(pane, "previous");
+        await StepDigestAsync(pane, "previous");
         pane.WaitForAssertion(() => Assert.NotEqual(stepped, Day()));
 
         await SelectAsync(0);
@@ -575,13 +575,20 @@ public sealed class SessionsPaneAgentsTests
         pane.WaitForElement("[data-testid='sessions-loop-digest-empty']");
 
         digest.Held = Task.FromException(new IOException("The database is locked."));
-        await pane.Find("[data-testid='sessions-loop-digest-previous']").ClickAsync(new());
+        await StepDigestAsync(pane, "previous");
         pane.WaitForElement("[data-testid='sessions-loop-digest-unavailable']");
 
         digest.Held = Task.CompletedTask;
-        await pane.Find("[data-testid='sessions-loop-digest-next']").ClickAsync(new());
+        await StepDigestAsync(pane, "next");
         pane.WaitForElement("[data-testid='sessions-loop-digest-empty']");
     }
+
+    /// <summary>Clicks the digest's <c>previous</c> or <c>next</c> day button.</summary>
+    /// <remarks>Found and clicked in one turn of the renderer's dispatcher: each redraw gives the
+    /// button a new handler id, so a background redraw between the two makes the click an
+    /// unknown one.</remarks>
+    private static Task StepDigestAsync(IRenderedComponent<SessionsPane> pane, string direction) =>
+        pane.InvokeAsync(() => pane.Find($"[data-testid='sessions-loop-digest-{direction}']").ClickAsync(new()));
 
     /// <summary>A digest held in memory, read by instant and repository; a read waits on <see cref="Held"/>.</summary>
     private sealed class ListedDigest : IProjectManagerDigest

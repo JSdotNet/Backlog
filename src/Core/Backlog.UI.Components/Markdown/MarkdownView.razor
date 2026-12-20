@@ -1473,6 +1473,12 @@
     [Parameter]
     public string? DevbookDocumentPath { get; set; }
 
+    /// <summary>The review folder <see cref="DevbookDocumentPath"/> is read in, repository-relative,
+    /// so a relative link to another of its pages can be followed; null for a document read in a
+    /// devbook section.</summary>
+    [Parameter]
+    public string? DevbookReviewFolder { get; set; }
+
     /// <summary>
     /// What to draw beside a chapter's heading, asked per heading by its title, or
     /// null for nothing. The host's knowledge rather than the document's — the
@@ -1761,7 +1767,7 @@
     /// </summary>
     private MarkdownRender.MarkdownInlineTarget? InlineTarget =>
         (HostInlineTarget, IsDevbookDocument
-            ? DevbookInlineTargets.For(DevbookDocumentPath, DevbookHrefFor, OnDevbookNavigate, DevbookImages)
+            ? DevbookInlineTargets.For(DevbookDocumentPath, DevbookHrefFor, OnDevbookNavigate, DevbookImages, DevbookReviewFolder)
             : DevbookImages is { } images ? SchemeImages(images) : null) switch
         {
             (null, var knowledge) => knowledge,
