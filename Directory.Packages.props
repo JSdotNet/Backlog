@@ -51,8 +51,8 @@
       from another release binds against a different Aspire.Hosting than the
       AppHost resolves.
     -->
-    <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.1-preview.1.26602.2" />
-    <PackageVersion Include="Aspire.Hosting.Maui" Version="17.0.1-preview.1.26602.2" />
+    <PackageVersion Include="Aspire.Hosting.Browsers" Version="17.0.2-preview.1.26615.6" />
+    <PackageVersion Include="Aspire.Hosting.Maui" Version="17.0.2-preview.1.26615.6" />
 
     <!--
       The client-side half of the Cosmos wiring: it reads the connection string
