@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The suite of Events's adapters (local ADR 0085 §4): its SQLite stores over a
+    The suite of Events's adapters (local ADR 0085 §5): its SQLite stores over a
     database in a temporary folder, the way the app opens one, and the Azure Maps
     geocoder, key store and tile source against a fake HTTP handler (AzureMaps/), and its
     MCP tool group (Mcp/).

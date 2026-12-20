@@ -558,7 +558,7 @@ public sealed class SqliteInboxRepositoryTests : IDisposable
     {
         // The upgrade path for everyone who already has a backlog.db: the tasks
         // table is there, the inbox tables are not, and this repository creates
-        // its own on the way in rather than expecting them (local ADR 0086 §1).
+        // its own on the way in rather than expecting them (local ADR 0086 §4).
         var tasks = new SqliteTaskRepository(_root);
         var task = new TaskItem("Was here first", "Body.", EntryType.Task);
         await tasks.SaveAsync(task, TestContext.Current.CancellationToken);

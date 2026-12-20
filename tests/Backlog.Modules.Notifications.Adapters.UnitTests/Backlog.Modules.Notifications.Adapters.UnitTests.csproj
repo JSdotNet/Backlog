@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The suite of Notifications's adapters (local ADR 0085 §4): its SQLite stores over a
+    The suite of Notifications's adapters (local ADR 0085 §5): its SQLite stores over a
     database in a temporary folder, the way the app opens one, and its MCP tool groups -
     notify, ask and the change tools (Mcp/).
   -->

@@ -9,7 +9,7 @@ namespace Backlog.ArchitectureTests;
 ///
 /// <para>The production <c>IDevToolService</c> used to sit inside the MAUI head,
 /// then in <c>Backlog.Infrastructure.DevPc</c>, a project named after a context
-/// that also held the context's rules. Local ADR 0085 §9 puts the rules — the tool
+/// that also held the context's rules. Local ADR 0085 §10 puts the rules — the tool
 /// catalog seed, the command lines and refresh ordering, what an "Update all"
 /// runs and the last-run record it keeps, and a row's status wording — in
 /// <c>Backlog.Modules.DevPc</c>, and the code that starts processes and reads

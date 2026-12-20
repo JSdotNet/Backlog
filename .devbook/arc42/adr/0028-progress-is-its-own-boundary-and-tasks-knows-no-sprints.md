@@ -27,7 +27,7 @@ drafted it.
 > by id and tag, and Tasks knowing nothing of Progress still stand.
 
 > **Amended 2026-11-26: the context is named Goals.** Local
-> [ADR 0085 §1](0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts) renames Progress
+> [ADR 0085, History, 2026-11-26](0085-solution-structure-modules-use-case-files-and-contracts.md#history) renamed Progress
 > to Goals, whose chapters local [ADR 0075](0075-goals-merge-into-work-and-the-roadmap-draws-them.md) folds into Work. This record
 > keeps its title and its wording; read Progress below as Goals.
 

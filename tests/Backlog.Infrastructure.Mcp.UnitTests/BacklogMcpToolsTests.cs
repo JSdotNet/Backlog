@@ -732,7 +732,7 @@ public class BacklogMcpToolsTests
 
     // --- across every context's groups ----------------------------------------------------
     // These read the whole composed catalog, so they stay here when each context's own tool
-    // tests live in its adapters' test project (local ADR 0085 §4).
+    // tests live in its adapters' test project (local ADR 0085 §5).
 
     /// <summary>
     /// No delete tool, and no route to one.

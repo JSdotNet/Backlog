@@ -240,7 +240,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     /// <see cref="Schema"/>, for the reasons <see cref="SqliteSchema.OpenAsync"/> gives.</summary>
     /// <remarks>
     /// Creates only its own table: the module that owns the data owns its persistence (inherited
-    /// ADR 0005). A new table is covered by local ADR 0086 §1's idempotent <c>IF NOT EXISTS</c> DDL.
+    /// ADR 0005). A new table is covered by local ADR 0086 §4's idempotent <c>IF NOT EXISTS</c> DDL.
     /// </remarks>
     private static Task<SqliteConnection> OpenAsync(string databasePath, CancellationToken cancellationToken) =>
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);
@@ -276,7 +276,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
                 -- NOT NULL, unlike the tasks table's updated_at. That one had to
                 -- tolerate null because ALTER TABLE added it to a table that
                 -- already had rows; this column ships with its table, so there has
-                -- never been a row without one. ADR 0086 §4's nullable-always rule is
+                -- never been a row without one. ADR 0086 §4's rule on defaults is
                 -- about columns added to a populated table, and this is not one.
                 updated_at TEXT NOT NULL
             );

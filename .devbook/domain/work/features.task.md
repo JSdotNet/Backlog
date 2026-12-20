@@ -706,7 +706,7 @@ identity.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.task.md#backup-to-a-repository, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/repositories/features.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
+related: [.devbook/domain/work/requirements.task.md#backup-to-a-repository, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/repositories/features.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
 ```
 
 Keep a copy of the backlog off the machine by committing it to a GitHub repository

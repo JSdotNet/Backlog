@@ -133,7 +133,7 @@ flowchart TB
 related: [".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md"]
 ```
 
-Every container is composed from the same kinds of project. Infrastructure is organised by technology and knows no context; each context keeps its rules, its adapters and its screens under `src/Modules/<Context>/` (local ADR 0085 §9).
+Every container is composed from the same kinds of project. Infrastructure is organised by technology and knows no context; each context keeps its rules, its adapters and its screens under `src/Modules/<Context>/` (local ADR 0085 §5, §8 and §9).
 
 | Project | Holds | May reference |
 | --- | --- | --- |
@@ -329,7 +329,7 @@ flowchart LR
 ```
 
 - **The channel's own groups** stay in `Backlog.Infrastructure.Mcp`. `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADRs 0058, 0059, 0069). `WindowTools` (`open_window`) opens a registered surface (local ADR 0043 §7). None of them is a context's.
-- **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0086 §7).
+- **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0086 §10).
 - **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Work's goal and impediment groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
 - **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0040).

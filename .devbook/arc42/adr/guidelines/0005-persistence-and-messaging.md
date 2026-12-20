@@ -49,7 +49,7 @@ Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
   and Sessions. No adapter touches another module's table.
 - Each module's repositories, mapping types and bootstrap DDL sit in its own `.Adapters` project.
   `Backlog.Infrastructure.Sqlite` holds only what knows no context: opening the file, the schema stamp,
-  the bootstrap runner and the change journal (local ADR 0085 §8).
+  the bootstrap runner and the change journal (local ADR 0086 §3).
 - Repository ports stay in the module, such as `ITaskRepository`. Domain types carry no persistence
   attribute.
 - **The sync service's replica stores** are Sync's, in `Backlog.Modules.Sync.Api.Adapters/Cosmos/`.

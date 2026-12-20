@@ -38,7 +38,7 @@
     Hosts choose which credential store and which sync-state store are behind those
     ports; AddSyncClient deliberately registers neither.
 
-    What it references, and why (local ADR 0085 §13, pinned by
+    What it references, and why (local ADR 0085 §11, pinned by
     InfrastructureKnowsNoContextTests.Sync_client_adapters_reference_no_module_but_sync
     with no exception):
       Backlog.SharedKernel          the results, errors and time every project shares

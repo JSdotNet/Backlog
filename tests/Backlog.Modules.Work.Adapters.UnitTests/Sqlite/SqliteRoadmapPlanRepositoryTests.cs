@@ -632,7 +632,7 @@ public sealed class SqliteRoadmapPlanRepositoryTests : IDisposable
     {
         // The upgrade path for everyone who already has a backlog.db: the tasks table
         // is there, work_plan is not, and the plan repository has to create its own
-        // table on the way in rather than expecting one. Local ADR 0086 §1's idempotent
+        // table on the way in rather than expecting one. Local ADR 0086 §4's idempotent
         // open is what makes that a non-event; this is the test that says so.
         var tasks = new SqliteTaskRepository(_dir);
         var task = new TaskItem("Was here first", "Body.", EntryType.Task);

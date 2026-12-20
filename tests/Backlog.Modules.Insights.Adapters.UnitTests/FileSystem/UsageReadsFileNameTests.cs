@@ -5,7 +5,7 @@ namespace Backlog.Modules.Insights.Adapters.UnitTests.FileSystem;
 
 /// <summary>
 /// The workspace store names the usage read log's file as a literal, so FileSystem sees
-/// no context (local ADR 0085 §9). It is a stored name (§6) and must stay the one the
+/// no context (local ADR 0085 §9). It is a stored name (§4) and must stay the one the
 /// log was always written under.
 /// </summary>
 public sealed class UsageReadsFileNameTests

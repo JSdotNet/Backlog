@@ -492,7 +492,7 @@ public class ModuleBoundaryTests
     /// whether it <em>is</em> one, and for a while this one was — the transcript
     /// readers and the delivery-run stores sat in
     /// <c>Backlog.Modules.Sessions.UI/Adapters</c>. They moved to
-    /// <c>Backlog.Infrastructure.Sessions</c>, and that project split by local ADR 0085 §9:
+    /// <c>Backlog.Infrastructure.Sessions</c>, and that project split by local ADR 0085 §8 to §10:
     /// the rules into <c>Backlog.Modules.Sessions</c>, the transcript formats into
     /// <c>Backlog.Infrastructure.Claude</c> and <c>Backlog.Infrastructure.Copilot</c>,
     /// the rest into <c>Backlog.Modules.Sessions.Adapters</c>, composed by the two hosts.

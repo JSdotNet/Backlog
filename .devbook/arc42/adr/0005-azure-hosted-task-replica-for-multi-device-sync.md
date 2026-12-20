@@ -710,17 +710,17 @@ positions, so moving a row past *k* others necessarily moves *k* of them; no
 amount of care makes a drag touch one row while rank means "index in the list".
 The rank key therefore becomes sparse — a nullable column **added alongside**
 `sort_order` and seeded where it is null, leaving the existing column as it
-stands. That is two of the three shapes local ADR 0086 §4 permits, *"Add a column"*
-and *"Seed a new column for existing rows"*, and it is the same pattern
+stands. That is two of the shapes local ADR 0086 §4 permits, adding a column
+and seeding a new one, and it is the same pattern
 `updated_at` itself uses here.
 
 **Re-keying `sort_order` in place is forbidden, and not as a matter of taste.**
-ADR 0086 §4 rules out *"any `UPDATE` that overwrites a value the previous version
-wrote deliberately"*, which a person's hand-made ordering is precisely. Nor could
+ADR 0086 §4 rules out overwriting a value the previous version wrote on purpose,
+which a person's hand-made ordering is precisely. Nor could
 such a statement be written safely: multiplying every rank to open gaps is not
 idempotent — on the next open it multiplies again — where that record requires
-every statement be *"idempotent by construction rather than by bookkeeping: true
-after it runs, and matching nothing the next time"*. Done that way the change
+every statement be idempotent by construction: true after it runs, and matching
+nothing the next time. Done that way the change
 would trip ADR 0086 §4's own boundary and supersede it, buying the versioned
 migration mechanism it exists to defer.
 
@@ -898,8 +898,8 @@ Three further things make it the wrong change to make first:
   can share a name, so a file named from it is neither stable nor unique — and
   adopting it would leave two device identities free to disagree. Naming the file
   from the pairing identity means the rename cannot precede pairing.
-- **Renaming an existing database is not additive.** Local ADR 0086 §4 permits three
-  shapes and this is none of them; it is precisely the non-additive change that
+- **Renaming an existing database is not additive.** Local ADR 0086 §4 permits no
+  shape that renames the file; it is precisely the non-additive change that
   supersedes that section and forces a versioned migration mechanism to be built. Spending
   that on a file name, against a hazard the sync service removes anyway, inverts
   the order of the work.

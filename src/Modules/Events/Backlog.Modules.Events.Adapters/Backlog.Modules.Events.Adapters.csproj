@@ -36,7 +36,7 @@
     <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
          EventsMcpTools, the set the channel composes into its catalog (local ADR 0085 §8).
          Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
-         live in this project's own test project, under Mcp/ (local ADR 0085 §4); the
+         live in this project's own test project, under Mcp/ (local ADR 0085 §5); the
          composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />

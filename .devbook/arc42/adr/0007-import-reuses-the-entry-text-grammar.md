@@ -196,9 +196,9 @@ kept anywhere — the plan's identity already lives on the entries themselves, a
 `import_plan_id`/`import_item_id` and the shared tag.
 
 The raw uploaded or pasted text is **not** kept after the import completes.
-This is decided explicitly, not by omission, and for the same reasoning ADR
-0086 §1 already gave for not migrating old markdown: "an importer is code that
-would have to be correct forever to be worth the one time it runs." The
+This is decided explicitly, not by omission, and for the reasoning that
+also kept old markdown files from being migrated: code that reads a kept copy would have
+to stay correct forever for the one time it runs. The
 question a kept copy would answer — "what did this import produce" — is
 already answered by the parsed entries themselves, carrying `import_plan_id`
 and `import_item_id`, which is what re-import actually reads. A stored copy of

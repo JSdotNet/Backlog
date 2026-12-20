@@ -415,7 +415,7 @@ public class McpToolCreationTests
     /// The SDK reads a tool's schema and annotations from its method, never from the target,
     /// so each target is an uninitialized instance of its class. That keeps this test free of
     /// every context's port doubles: those live with the context's own tool tests, in
-    /// <c>Backlog.Modules.&lt;Context&gt;.Adapters.UnitTests</c> (local ADR 0085 §4).
+    /// <c>Backlog.Modules.&lt;Context&gt;.Adapters.UnitTests</c> (local ADR 0085 §5).
     /// </para>
     /// </summary>
     private static IEnumerable<McpServerTool> Tools()

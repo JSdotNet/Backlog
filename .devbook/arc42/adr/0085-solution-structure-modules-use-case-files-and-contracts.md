@@ -149,7 +149,7 @@ name, and a schema resource keeps an explicit `LogicalName` in its project file.
 | --- | --- |
 | `Backlog.Modules.<C>` | The domain, the use cases, the ports, the storage and adapters, one registration |
 | `Backlog.Modules.<C>.Contracts` | What other code sends to the module (§7) |
-| `Backlog.Modules.<C>.UI` | The module's screens, as a Razor class library |
+| `Backlog.Modules.<C>.UI` | The module's screens, as a Razor class library. Repositories has none |
 
 **Areas.** An area is one aggregate with its use cases, and a module with several areas gives
 each a folder. Work has `Tasks/`, `Plans/` and `Goals/`.
@@ -167,20 +167,24 @@ Backlog.Modules.Work/
 
 **A domain folder is named `Domain/`** in every module.
 
+**A test project mirrors the project it tests,** as `<Project>.UnitTests`. A module's tool tests sit
+with the code that ships its tools.
+
 **The UI stays with its module.** A module's screens live in its own `.UI` project and register
 their surfaces there (ADR 0043). The shared components are `src/Core/Backlog.UI.Components`. The
 heads and shells under `src/App/` compose the module libraries, and the hosts under
 `src/Harness/` serve them in a browser. Only shell-wide chrome goes in a `src/App/` shell. This
-meets inherited ADR 0009's rule that the UI is its own app: no UI code is in an Api project.
+meets inherited ADR 0009's rule that the UI is its own app: no UI code is in an Api project. A
+screen reads and writes no file and starts no process; an adapter does.
 
 **Who references what:**
 
 | Project | May reference | Never |
 | --- | --- | --- |
 | `Backlog.Infrastructure.<Technology>` | `Backlog.SharedKernel`, other technology projects | any `Backlog.Modules.*` project |
-| `Backlog.Modules.<C>` | its own and other modules' `.Contracts`, technology projects | another module's implementation, any `.UI` |
+| `Backlog.Modules.<C>` | `Backlog.SharedKernel`, its own and other modules' `.Contracts`, technology projects | another module's implementation, any `.UI` |
 | `Backlog.Modules.<C>.Contracts` | `Backlog.SharedKernel` | its own module, any technology project |
-| `Backlog.Modules.<C>.UI` | its own module and `.Contracts`, other modules' `.Contracts`, technology projects | another module's implementation |
+| `Backlog.Modules.<C>.UI` | `Backlog.SharedKernel`, `Backlog.UI.Components`, its own module and `.Contracts`, other modules' `.Contracts`, technology projects | another module's implementation |
 | composition roots | every module they register | — |
 
 Sync differs, as §11 says. While a module still has an `.Adapters` project, that project
@@ -221,7 +225,8 @@ the entry text parser (ADR 0002) and the pull request verdict (ADR 0042) are. Sy
 ports are interfaces in Sync's contracts, because Sync and the owner both need them (§11).
 
 `Backlog.Modules.Devbook.Contracts.Database` and `.Contracts.UI` stay: each publishes a surface
-to one consuming layer.
+to one consuming layer. The `.Contracts` row of §5 does not bind `.Contracts.UI`. It is a screen
+surface and references what a `.UI` project may.
 
 ### 8. Storage and adapters sit in their module
 
@@ -315,7 +320,8 @@ device key stores and sync loops in the cloud host.
 
 **The wire is the exchange's language.** A payload that crosses the wire, with its kind strings,
 attachment schemes and byte limits, lives in Sync's contracts, not in an owner's. The phone
-reads it there and references no owner. Type names may change. The JSON property names, kind
+reads the envelope there. It also reads Work's and Notifications' contracts, for the goal, task and
+notification shapes inside it. Type names may change. The JSON property names, kind
 strings and limits stay byte for byte, pinned by a round-trip test over a recorded payload.
 
 **One participant port per owning context,** named `I<Context>Replication`, declared in Sync's
@@ -402,7 +408,8 @@ covered with no change. An exception carries a written reason.
 - **A context is changed in one folder.** Its rules, storage, tools and screens all sit under
   `src/Modules/<C>/`.
 - **The domain stays clean by a rule a test checks,** which costs less than a project per module.
-- **The phone stays small.** It reads Sync's wire records and takes no owner's code.
+- **The phone stays small.** It reads Sync's wire records and owners' contracts, never an
+  owner's storage.
 
 ## Rejected
 
@@ -418,7 +425,7 @@ covered with no change. An exception carries a written reason.
 - **Move every module's UI into one project under `src/App/`.** It would undo the module-owned
   surfaces of ADR 0043, and the tests would have to police folders inside one project.
 - **An owner's contracts project for the payloads the phone reads.** It puts an exchange format
-  in the owner and an owner reference on the phone.
+  in the owner.
 - **A replication port that only maps.** Sync would keep deciding replies and closures for the
   owner.
 - **One port per feed kind.** Seven Work ports for one owner and one registration.

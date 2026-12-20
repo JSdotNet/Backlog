@@ -12,7 +12,7 @@ severity: high
 ```
 
 **Identified** — 2026-12-10, while scoping how to keep the request log out of the backup
-(local ADR 0086 §14, History, 2026-12-10). No remedy is built yet; a flow-code run takes it.
+(local ADR 0086, History, 2026-12-10). No remedy is built yet; a flow-code run takes it.
 
 ## The debt
 

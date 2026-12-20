@@ -17,7 +17,7 @@ namespace Backlog.Modules.Inbox.Adapters.Sqlite;
 /// Local-first store for the Inbox module — items and their files, lists and groups — in its own tables of
 /// <c>backlog.db</c>; it never reads another module's (guideline ADR 0005). One class for both
 /// <see cref="IInboxItemRepository"/> and <see cref="IInboxOrganizerRepository"/>, as both are one file. Tables come
-/// from idempotent DDL (local ADR 0086 §1), added columns from <see cref="Schema"/> (local ADR 0086 §4). Lists, groups and
+/// from idempotent DDL, added columns from <see cref="Schema"/> (local ADR 0086 §4). Lists, groups and
 /// items are hard-deleted; a deleted item leaves only what the phone is owed (<c>inbox_deleted_captures</c>) or, for any
 /// other, its id in <c>inbox_dismissed_captures</c> (.devbook/domain/inbox/domain.invariants.md#invariant-a-deleted-item-still-owes-the-phone-what-it-owed).
 /// </summary>

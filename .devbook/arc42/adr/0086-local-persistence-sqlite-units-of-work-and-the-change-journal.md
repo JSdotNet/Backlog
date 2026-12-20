@@ -8,8 +8,8 @@ c4-touches: [backlog.desktop, backlog.desktop.mcp, backlog.desktop.work, backlog
 ```
 
 One SQLite database, `backlog.db`, is the canonical local store, written with hand-written SQL
-and no EF Core. It changes by additive, idempotent setup. A command is one transaction, and that
-transaction is one change set of a journal a person can restore from. A backup is a copy of the
+and no EF Core. It changes by additive, idempotent setup. A command is one transaction, filed
+under one change set of a journal a person can restore from. A backup is a copy of the
 file committed to a GitHub repository.
 
 ## Status
@@ -161,6 +161,9 @@ runs the setup only when the row is missing or differs, and writes the stamp las
 fails halfway therefore runs again. The stamp says that a setup ran, never which step, so it is
 no version number.
 
+**At start a background runner sets up every registered owner,** the journal first, in one fixed
+order. Each store still sets up its own tables on open, so nothing waits for the runner.
+
 **What is allowed:**
 
 | Shape | Why it is safe |
@@ -259,7 +262,7 @@ moves a document backwards, so rewinding a stream would never reach another devi
 ```meta
 ```
 
-**One command, one change set, one commit.** The unit of work of §5 names the current change set
+**One command is one commit, under one change set.** The unit of work of §5 names the current change set
 in `journal_context` inside its transaction and empties it before the commit. A command that runs
 inside an open change set joins it, so a gesture or an agent's run of several commands stays one
 change set over several commits.
@@ -289,9 +292,17 @@ detached from the change set of whoever woke it.
 Restoring a change set walks its revisions newest first:
 
 - **A document whose `updated_at` still matches** what the change set left is saved again with its
-  prior content, stamped now. A task or goal the change set created is tombstoned.
+  prior content, stamped now. What the change set created is taken back
+  as the table below says.
 - **A document whose `updated_at` no longer matches is a conflict the person decides.**
 - **The restore is a change set of its own,** and the undone one records it.
+
+| Created by the change set | On restore |
+| --- | --- |
+| A task, a goal or a remark | Tombstoned, so the deletion syncs |
+| A knowledge event | Removed |
+| A devbook subject's first state | Dropped on this device only, because its wire has no tombstone |
+| An impediment, the roadmap plan or an inbox item | Stays |
 
 A restore is never a rewind, so it reaches other devices through ordinary sync.
 

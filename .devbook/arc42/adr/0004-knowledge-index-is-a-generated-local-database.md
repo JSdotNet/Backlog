@@ -310,7 +310,7 @@ the database is the store, markdown is the content. `Microsoft.Data.Sqlite` is
 already a dependency, FTS5 puts lexical search in the same file, and one file is
 one thing to build, copy, delete and ignore.
 
-Raw ADO.NET on the reading side, as in ADR 0086 §1, and for a sharper reason here:
+Raw ADO.NET on the reading side, as in ADR 0086 §3, and for a sharper reason here:
 the schema is created and written by the Node generator and only ever read from
 C#. An ORM's migration machinery on the reading side would be versioning a schema
 it does not own.

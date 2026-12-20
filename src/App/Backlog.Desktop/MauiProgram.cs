@@ -400,7 +400,7 @@ public static partial class MauiProgram
         // above run at once when a reply lands, with the two-minute poll as its fallback.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener>();
 
-        // And the backlog.db bootstrap (local ADR 0085 §4): every context's tables set up in one
+        // And the backlog.db bootstrap (local ADR 0086 §4): every context's tables set up in one
         // order, in the background. Each store still sets its own up on open, so nothing waits on it.
         _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.SqliteBootstrapWorker>();
 

@@ -4,7 +4,7 @@ namespace Backlog.SharedKernel;
 /// One enum's vocabulary on the wire and in the store: each member's token, and
 /// the way back from a token to the member. A token is read whatever its case,
 /// surrounding space, underscores or hyphens; an unknown one throws unless the caller
-/// names a fallback on <see cref="Parse(string?, TEnum?)"/>. Tokens, not ordinals: local ADR 0086 §1.
+/// names a fallback on <see cref="Parse(string?, TEnum?)"/>. Tokens, not ordinals: local ADR 0086 §2.
 /// </summary>
 /// <typeparam name="TEnum">The enum the tokens name.</typeparam>
 public sealed class WireTokenMap<TEnum>

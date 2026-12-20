@@ -49,7 +49,7 @@ public static class NotificationsMcpTools
         typeof(ClearTools),
         [ClearTools.ClearNotifications]);
 
-    /// <summary>The change sets and the restore proposal (local ADR 0086 §7), always listed.</summary>
+    /// <summary>The change sets and the restore proposal (local ADR 0086 §10), always listed.</summary>
     public static McpToolGroup Changes => ChangeTools.Group;
 
     /// <summary>Notifications' groups, scopes and notices.</summary>

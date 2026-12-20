@@ -12,7 +12,7 @@ namespace Backlog.ArchitectureTests;
 /// that context's <c>Backlog.Modules.&lt;Context&gt;.Adapters</c> project; a
 /// module sees neither its adapters nor a technology; and Sync's client adapters,
 /// <c>Backlog.Modules.Sync.Adapters</c>, reference no module but Sync (local ADR 0085
-/// §13) — an owner's decision reaches the exchange as a participant port in
+/// §11) — an owner's decision reaches the exchange as a participant port in
 /// <c>Sync.Abstractions/Services</c> answered in that owner's <c>.Adapters/Sync</c>.
 ///
 /// <para>Each rule reads both the project files and the compiled assemblies, the
@@ -84,7 +84,7 @@ public class InfrastructureKnowsNoContextTests
     internal static readonly (string Project, string Reference, string Reason)[] ModuleTechnologyExceptions = [];
 
     /// <summary>The modules other than Sync that Sync's client adapters reference: none, since the
-    /// owners answer Sync's participant ports in their own adapters (local ADR 0085 §13).</summary>
+    /// owners answer Sync's participant ports in their own adapters (local ADR 0085 §11).</summary>
     internal static readonly (string Project, string Reference, string Reason)[] SyncClientModuleExceptions = [];
 
     private const string SyncClientAdapters = "Backlog.Modules.Sync.Adapters";
@@ -196,7 +196,7 @@ public class InfrastructureKnowsNoContextTests
             SyncClientModuleExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(SyncClientModuleExceptions),
             "Sync's client adapters are owner-blind: an owner's decision is a participant port in "
-            + "Sync.Abstractions/Services answered in the owner's .Adapters/Sync (local ADR 0085 §13)");
+            + "Sync.Abstractions/Services answered in the owner's .Adapters/Sync (local ADR 0085 §11)");
     }
 
     /// <summary>A ratchet row that does not say which move removes it is a
@@ -472,11 +472,11 @@ public class InfrastructureKnowsNoContextTests
     }
 
     /// <summary>Why Sync's client adapters may not take <paramref name="reference"/>, or
-    /// <see langword="null"/> when they may. An allow-list (local ADR 0085 §13): the shared kernel,
+    /// <see langword="null"/> when they may. An allow-list (local ADR 0085 §11): the shared kernel,
     /// technology projects and Sync's own projects pass; every other <c>Backlog.*</c> project — any
     /// other context's, published surfaces included, an app or a UI project — is refused. What is
     /// not <c>Backlog.*</c> (the runtime, packages) is not this rule's. The other rules on adapters (local
-    /// ADR 0085 §9) still judge the Sync ones.</summary>
+    /// ADR 0085 §5) still judge the Sync ones.</summary>
     internal static string? SyncClientReferenceViolation(string reference)
     {
         if (!reference.StartsWith("Backlog.", StringComparison.Ordinal)) return null;

@@ -162,7 +162,7 @@ Neutral:
   task-shaped document in `tasks`; local ADR 0005's Scope and Compute tables
   need no edit. What this record changes is one token's value and who writes a
   tombstone.
-- `inbox_items`, `inbox_lists` and `inbox_groups` fall under local ADR 0086 §1's
-  idempotent `IF NOT EXISTS` DDL for their creation and under local ADR 0086 §4's
-  three shapes for any column added later, exactly as `roadmap_plan` does.
+- `inbox_items`, `inbox_lists` and `inbox_groups` fall under local ADR 0086 §4: its
+  idempotent `IF NOT EXISTS` DDL for their creation, and its allowed shapes for any
+  column added later, exactly as `roadmap_plan` does.
   Lists and groups are hard-deleted, not tombstoned: nothing replicates them.

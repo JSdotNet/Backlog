@@ -75,7 +75,7 @@
          their payloads and BrainMcpTools, the set the channel composes into its catalog
          (local ADR 0085 §8). The Brain's other MCP reach is the #brain scope of the devbook
          tools, read through the personal source this project answers. The tool tests
-         live in this project's own test project, under Mcp/ (local ADR 0085 §4); the
+         live in this project's own test project, under Mcp/ (local ADR 0085 §5); the
          composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
