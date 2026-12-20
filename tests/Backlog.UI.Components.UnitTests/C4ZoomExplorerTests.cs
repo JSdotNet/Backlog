@@ -536,8 +536,10 @@ public sealed class C4ZoomExplorerTests : IDisposable
         explorer.WaitForAssertion(() => Assert.Equal(3, explorer.FindAll("[data-testid='c4-code-type']").Count));
         Assert.DoesNotContain("Stale", explorer.Find("[data-testid='c4-code-title']").TextContent, StringComparison.Ordinal);
 
-        // Closed, a read still out comes to nothing.
-        explorer.Find("[data-testid='c4-zoom-code']").KeyDown(new KeyboardEventArgs { Key = "Backspace" });
+        // Closed, a read still out comes to nothing. Found and pressed in one turn of the
+        // renderer and awaited: a KeyDown made while the renderer is busy returns before its
+        // handler has run, and the checks below would read the level still open.
+        await explorer.InvokeAsync(() => explorer.Find("[data-testid='c4-zoom-code']").KeyDownAsync(new KeyboardEventArgs { Key = "Backspace" }));
         Assert.Null(explorer.Instance.CodeComponentId);
         Assert.Empty(explorer.FindAll("[data-testid='c4-zoom-code']"));
     }
