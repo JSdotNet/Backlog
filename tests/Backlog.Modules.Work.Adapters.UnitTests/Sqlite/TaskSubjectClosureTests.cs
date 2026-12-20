@@ -27,7 +27,7 @@ public sealed class TaskSubjectClosureTests : IDisposable
         var repository = Repository();
         var task = await SavedAsync(repository, "Answer the reviewer");
 
-        task.SetStatus(EntryStatus.Done, Today);
+        task.OverrideStatus(EntryStatus.Done, Today);
         await repository.SaveAsync(task, TestContext.Current.CancellationToken);
 
         var closed = Assert.Single(_notifications.Closed);
@@ -43,7 +43,7 @@ public sealed class TaskSubjectClosureTests : IDisposable
         var archived = await SavedAsync(repository, "Archived");
 
         deleted.MarkDeleted();
-        archived.SetStatus(EntryStatus.Archived, Today);
+        archived.OverrideStatus(EntryStatus.Archived, Today);
         await repository.SaveManyAsync([deleted, archived], TestContext.Current.CancellationToken);
         await repository.SaveManyAsync([deleted, archived], TestContext.Current.CancellationToken);
 
@@ -59,14 +59,14 @@ public sealed class TaskSubjectClosureTests : IDisposable
         // closed — and the next end is a new end for whatever was published since.
         var repository = Repository();
         var task = await SavedAsync(repository, "Comes back");
-        task.SetStatus(EntryStatus.Done, Today);
+        task.OverrideStatus(EntryStatus.Done, Today);
         await repository.SaveAsync(task, TestContext.Current.CancellationToken);
 
-        task.SetStatus(EntryStatus.Ready, Today);
+        task.OverrideStatus(EntryStatus.Ready, Today);
         await repository.SaveAsync(task, TestContext.Current.CancellationToken);
         Assert.Single(_notifications.Closed);
 
-        task.SetStatus(EntryStatus.Done, Today);
+        task.OverrideStatus(EntryStatus.Done, Today);
         await repository.SaveAsync(task, TestContext.Current.CancellationToken);
         Assert.Equal(2, _notifications.Closed.Count);
     }
@@ -76,9 +76,9 @@ public sealed class TaskSubjectClosureTests : IDisposable
     {
         var repository = Repository();
         var arrivedDone = new TaskItem("Done elsewhere first", string.Empty, EntryType.Task);
-        arrivedDone.SetStatus(EntryStatus.Done, Today);
+        arrivedDone.OverrideStatus(EntryStatus.Done, Today);
         var progressing = await SavedAsync(repository, "Still going");
-        progressing.SetStatus(EntryStatus.InProgress, Today);
+        progressing.OverrideStatus(EntryStatus.InProgress, Today);
 
         await repository.SaveManyAsync([arrivedDone, progressing], TestContext.Current.CancellationToken);
 
@@ -93,7 +93,7 @@ public sealed class TaskSubjectClosureTests : IDisposable
         var absent = new RootedSqliteTaskRepository(() => _root, notifications: () => null);
         var task = await SavedAsync(failing, "Lands anyway");
 
-        task.SetStatus(EntryStatus.Done, Today);
+        task.OverrideStatus(EntryStatus.Done, Today);
         await failing.SaveAsync(task, TestContext.Current.CancellationToken);
 
         Assert.Equal(EntryStatus.Done, (await absent.GetAsync(task.Id, TestContext.Current.CancellationToken))!.Status);
@@ -106,7 +106,7 @@ public sealed class TaskSubjectClosureTests : IDisposable
         var open = await SavedAsync(repository, "Open");
         var done = await SavedAsync(repository, "Done");
         var deleted = await SavedAsync(repository, "Deleted");
-        done.SetStatus(EntryStatus.Done, Today);
+        done.OverrideStatus(EntryStatus.Done, Today);
         deleted.MarkDeleted();
         await repository.SaveManyAsync([done, deleted], TestContext.Current.CancellationToken);
         var probe = new TaskSubjectProbe(repository);

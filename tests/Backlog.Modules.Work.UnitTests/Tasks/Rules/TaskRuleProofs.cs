@@ -19,7 +19,7 @@ public sealed class TaskRuleProofs
     private static TaskItem InStatus(EntryStatus status)
     {
         var task = NewTask();
-        task.SetStatus(status, Today);
+        task.OverrideStatus(status, Today);
         return task;
     }
 

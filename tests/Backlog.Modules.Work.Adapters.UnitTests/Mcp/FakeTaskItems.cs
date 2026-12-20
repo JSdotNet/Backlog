@@ -1,6 +1,8 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks.Features.ChangeStatus;
 
 namespace Backlog.Modules.Work.Adapters.UnitTests.Mcp;
 
@@ -61,6 +63,10 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
 
     /// <summary>Every <c>RecordUsageAsync</c>, in order.</summary>
     public List<UsageCall> Usages { get; } = [];
+
+    /// <summary>Every <c>ChangeStatusAsync</c> that moved an entry, in order. A refused move
+    /// is not here: the task refused it and nothing was written.</summary>
+    public List<StatusChangeCall> StatusChanges { get; } = [];
 
     /// <summary>When set, every text save, link and reference write answers with this error instead
     /// of writing — the way the real port answers a save the store refused, such as
@@ -138,6 +144,44 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         Pins.Add(expectedUpdatedAt);
         if (await IsStaleAsync(id, expectedUpdatedAt, cancellationToken)) return StaleTaskWrites.StaleWrite;
         return Landed(id, await SetDevbookReferencesAsync(id, references, cancellationToken));
+    }
+
+    /// <summary>
+    /// Moves the entry through the real <see cref="TaskItem"/>, so the refusal a tool maps is
+    /// the one the aggregate gives, rule id and all: the entry is rebuilt in its status, then
+    /// asked to <c>ChangeStatus</c> with the module's own command as the spec.
+    /// </summary>
+    public async Task<Result<TaskItemDto>> ChangeStatusAsync(
+        Guid id,
+        EntryStatus to,
+        DateTimeOffset? expectedUpdatedAt = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (expectedUpdatedAt is { } pinned)
+        {
+            Pins.Add(pinned);
+            if (await IsStaleAsync(id, pinned, cancellationToken)) return StaleTaskWrites.StaleWrite;
+        }
+
+        if (RefuseWritesWith is { } refusal) return refusal;
+
+        var existing = _entries.FirstOrDefault(entry => entry.Id == id);
+        if (existing is null) return Error.NotFound("entry.not_found", "That entry no longer exists.");
+
+        var task = new TaskItem(existing.Id, existing.Title, existing.Body, existing.Type, existing.Status, existing.Priority,
+            repoIds: null, tags: null, sourceInboxId: null, createdAt: DateTimeOffset.UnixEpoch);
+
+        if (task.ChangeStatus(new ChangeTaskStatusCommand(id, to), new DateOnly(2026, 11, 25)) is Failure refused) return refused;
+
+        StatusChanges.Add(new StatusChangeCall(id, to));
+        var moved = existing with { Status = task.Status };
+        _entries[_entries.IndexOf(existing)] = moved;
+
+        if (Versioned) SaveElsewhere(id);
+
+        return moved;
     }
 
     private async Task<bool> IsStaleAsync(Guid id, DateTimeOffset expected, CancellationToken cancellationToken) =>
@@ -357,6 +401,9 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
 
     /// <summary>One usage event, as it arrived.</summary>
     internal sealed record UsageCall(Guid Id, string Action);
+
+    /// <summary>One status change that moved an entry.</summary>
+    internal sealed record StatusChangeCall(Guid Id, EntryStatus To);
 }
 
 /// <summary>

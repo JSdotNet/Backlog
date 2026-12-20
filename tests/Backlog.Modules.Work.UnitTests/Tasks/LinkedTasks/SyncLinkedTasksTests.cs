@@ -459,7 +459,7 @@ public sealed class SyncLinkedTasksTests
         await SyncAsync();
         var task = Assert.Single(_tasks.Entries.Values);
         task.ChangeStatus(EntryStatus.Draft, Today);
-        task.SetStatus(EntryStatus.Archived, Today);
+        task.OverrideStatus(EntryStatus.Archived, Today);
         var writes = _tasks.Writes;
 
         await SyncAsync();
@@ -672,7 +672,7 @@ public sealed class SyncLinkedTasksTests
         _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Verfijnd" });
         await SyncAsync();
         var task = Assert.Single(_tasks.Entries.Values);
-        task.SetStatus(EntryStatus.Ready, Today);
+        task.OverrideStatus(EntryStatus.Ready, Today);
 
         _connector.Items[0] = Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "In ontwikkeling", UpdatedAt = Now };
         await SyncAsync();
@@ -878,7 +878,7 @@ public sealed class SyncLinkedTasksTests
     {
         var task = await RefusedTaskAsync();
 
-        task.SetStatus(EntryStatus.Ready, Today);
+        task.OverrideStatus(EntryStatus.Ready, Today);
         await SyncAsync();
 
         Assert.Equal(EntryStatus.Ready, task.Status);

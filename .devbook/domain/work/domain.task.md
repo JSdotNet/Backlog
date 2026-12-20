@@ -47,7 +47,7 @@ stateDiagram-v2
 - The edges from `Draft`, `Ready` and `InProgress` to `Archived` are
   [dropping an archived repository's open tasks](../repositories/requirements.md#archiving-a-repository).
   `RefileRepositoryTasksCommand` sets each open task filed under that
-  repository to `Archived` through `TaskItem.SetStatus`, outside the
+  repository to `Archived` through `TaskItem.OverrideStatus`, outside the
   lifecycle's own transitions, as a person's `!archived` edit does. The task
   keeps its filing and nothing is deleted. `Done` and `Archived` tasks are left
   alone.

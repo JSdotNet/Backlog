@@ -76,7 +76,7 @@ public sealed class ImportPlanDevbookReferenceTests
 
         await Import(store, "# First prompt\n`prompt` `+myplan` `id:first` `devbook:.devbook/domain/tasks/domain.md#task`\n");
         var started = store.Entries.Values.Single();
-        started.SetStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 1));
+        started.OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 1));
 
         var result = await Import(store, "# First prompt\n`prompt` `+myplan` `id:first` `!in-progress` `devbook:.devbook/arc42/adr/0007.md`\n");
 
@@ -94,7 +94,7 @@ public sealed class ImportPlanDevbookReferenceTests
 
         await Import(store, "# First prompt\n`prompt` `+myplan` `id:first` `devbook:.devbook/domain/tasks/domain.md#task`\n");
         var entry = store.Entries.Values.Single();
-        entry.SetStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 1));
+        entry.OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 1));
 
         var result = await Import(store, "# First prompt\n`prompt` `+myplan` `id:first` `!in-progress`\n\nReworded.\n");
 

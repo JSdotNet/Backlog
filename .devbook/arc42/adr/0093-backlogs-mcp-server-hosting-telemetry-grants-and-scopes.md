@@ -154,16 +154,17 @@ Two exceptions, and in both the caller still names the scope:
 - **The delivery surface tools take `worktree`,** because a run belongs to a checkout.
 - **The devbook tools also take `#brain`** (ADR 0092 §9), which can be no `owner/name`.
 
-### 5. A status change is a rewrite of the status token
+### 5. An agent's status change goes through the task
 
 ```meta
 ```
 
-`transition` rewrites the `!status` sigil in the entry's text and saves it the way the Tasks pane
-does (ADR 0096). There is no second path that decides what Done means and skips the recurrence.
+`transition` sends the module's status command, and the task moves itself along the lifecycle. The
+tool holds no lifecycle check of its own. On a refusal it changes nothing and answers the status
+kept, the moves that were legal and the refusing rule's id, `work.task.status-lifecycle`. The
+entry's text, sub-items included, is not rewritten.
 
-The tool asks the module whether the lifecycle allows the move. On a refusal it changes nothing and
-answers the moves that were legal. A person's own typed `!done` is an edit and may jump.
+A person's own typed `!done` is an edit, saved through the text (ADR 0096), and may jump.
 
 ### 6. The private note is the inbox, and the server never writes a fence
 
@@ -590,6 +591,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §5: `transition` moves the task through its own status change, and a refusal carries the rule's id. It no longer rewrites the status token or asks the lifecycle graph itself. | Plan step `r5-status-through-aggregate`: the tool, not the task, applied the lifecycle rule. |
 | 2026-12-20 | The project manager's list names `devbook_list_chapters` and `devbook_read_chapter`; the old names still answer as aliases (ADR 0085 §4). | The tools were renamed for the devbook. |
 | 2026-12-20 | One record for the MCP server, merging ADRs 0012, 0024, 0058, 0059 and 0069. | Plan `backlog-solution-refactor`. |
 | 2026-12-19 | Each repository's project manager has a grant of its own, bound to that repository. | It called under the Manager grant, which reaches every repository. |

@@ -188,7 +188,12 @@ public sealed record TransitionPayload(
     string Status,
     bool Changed,
     string? Refusal,
-    IReadOnlyList<string> NextStatuses);
+    IReadOnlyList<string> NextStatuses)
+{
+    /// <summary>The id of the rule that refused the move — <c>work.task.status-lifecycle</c> — or
+    /// null when nothing was refused.</summary>
+    public string? Rule { get; init; }
+}
 
 /// <summary>
 /// Whether an entry is marked blocked after a <c>set_blocked</c> call, and whether the call

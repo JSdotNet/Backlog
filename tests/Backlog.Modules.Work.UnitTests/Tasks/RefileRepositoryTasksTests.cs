@@ -216,7 +216,7 @@ public sealed class RefileRepositoryTasksTests
     {
         var entry = new TaskItem("Ship it", string.Empty, EntryType.Task);
         entry.SetRepoIds(repoIds);
-        entry.SetStatus(status, DateOnly.FromDateTime(Now.UtcDateTime));
+        entry.OverrideStatus(status, DateOnly.FromDateTime(Now.UtcDateTime));
         return entry;
     }
 

@@ -76,7 +76,7 @@ public sealed class TaskItemStampTests
         // travel to the other devices, so the stamp has to move.
         [nameof(TaskItem.SetPlannedHours)] = task => task.SetPlannedHours([PlannedHoursBlock.Create(new DateOnly(2026, 10, 12), 3m)]),
 
-        [nameof(TaskItem.SetStatus)] = task => task.SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1)),
+        [nameof(TaskItem.OverrideStatus)] = task => task.OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1)),
         [nameof(TaskItem.ChangeStatus)] = task => task.ChangeStatus(EntryStatus.Ready, new DateOnly(2026, 1, 1)),
         [nameof(TaskItem.MarkDeleted)] = task => task.MarkDeleted(),
 

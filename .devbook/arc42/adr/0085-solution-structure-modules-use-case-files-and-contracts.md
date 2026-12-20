@@ -30,6 +30,7 @@ built. The module's new inside is decided and arrives step by step:
 | §6 | A use case is a folder of several files, and only five modules have handlers | `pilot-tasks-use-case-files`, then each `wave3-*` step |
 | §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered | No step yet |
 | §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
+| §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatusCommand` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
 | §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
 | §12 | A handler runs undecorated | `r23-handler-pipeline`, `r11-domain-events`, `r26-unit-of-work` |
 
@@ -464,6 +465,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §7 piloted: `IChangeTaskStatusSpec` in Work's `.Abstractions`, implemented by `ChangeTaskStatusCommand` of the new `Tasks/Features/ChangeStatus` slice, whose handler calls `task.ChangeStatus(command, today)`. `ITaskItems.ChangeStatusAsync` reaches it, and the MCP `transition` tool uses it (ADR 0093 §5). `TaskItem.SetStatus` is renamed `OverrideStatus`, the person's free edit. | Plan step `r5-status-through-aggregate`. |
 | 2026-12-20 | §6 carried out for registration: Goals registers every handler under each interface it implements and its façades take the interfaces; Plans' alias move, which the plan's alias store built itself, is registered too. `ModuleHandlerRegistrationTests` resolves every handler from its module's `Add*Module()` (§13), with Repositories' pull-request handlers as its exception. | Plan step `r3-handler-registration`. |
 | 2026-12-20 | §5: a test's namespace is its project's name, then its folder. Work's Tasks and Plans tests moved to `Backlog.Modules.Work.UnitTests.Tasks` and `….Plans`, and `check-metadata.mjs` resolves every `tests` id (§13). | Plan step `r2-test-namespaces`; Goals already read so. |
 | 2026-12-20 | §5 carried out: the seven `DomainModels/` folders are named `Domain/`, their namespaces end in `.Domain` and `.Domain.Rules`, and `No_folder_under_src_is_named_DomainModels` holds the name. | Plan step `r1-domain-folders`. |

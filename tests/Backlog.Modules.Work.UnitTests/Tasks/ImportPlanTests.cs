@@ -110,7 +110,7 @@ public sealed class ImportPlanTests
         // Finished, so the re-import below leaves it standing rather than clearing
         // it as not-yet-started — which is also the realistic shape: the second
         // half of a plan is written once the first half has been done.
-        store.Entries[syncTasksId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[syncTasksId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# First deployment\n`prompt` `#myplan` `id:first-deploy` `after:sync-tasks`\n");
 
@@ -129,7 +129,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Task sync endpoints\n`prompt` `#local-sync-storage` `id:sync-tasks`\n");
         var syncTasksId = Assert.Single(first.Entries).Id;
-        store.Entries[syncTasksId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[syncTasksId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
 
         const string batch =
             "# First deployment\n`prompt` `#local-sync-storage` `id:first-deploy` `after:sync-tasks`\n\n"
@@ -423,7 +423,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# Step one\n`task` `!in-progress` `#myplan` `id:step-one`\n");
 
@@ -446,7 +446,7 @@ public sealed class ImportPlanTests
         var store = new InMemoryTaskRepository();
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n\nOriginal instructions.\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
 
         // When the new version is imported
         await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n\nRevised instructions.\n");
@@ -468,7 +468,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
         store.Entries[firstId].SetBlockedSince(new DateOnly(2026, 10, 1));
 
         var second = await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n\nRevised body.\n");
@@ -494,7 +494,7 @@ public sealed class ImportPlanTests
         var store = new InMemoryTaskRepository();
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
         const string newVersion = "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n";
 
         // When the new version is imported
@@ -643,7 +643,7 @@ public sealed class ImportPlanTests
         // imported step
         var store = new InMemoryTaskRepository();
         var handTyped = new TaskItem("Hand typed", "Typed by hand.", EntryType.Task, Priority.Medium, tags: ["myplan"]);
-        handTyped.SetStatus(EntryStatus.Ready, new DateOnly(2026, 1, 1));
+        handTyped.OverrideStatus(EntryStatus.Ready, new DateOnly(2026, 1, 1));
         await store.SaveAsync(handTyped, TestContext.Current.CancellationToken);
         await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n");
 
@@ -670,8 +670,8 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Step one\n`prompt` `!ready` `#myplan` `id:step-one`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        if (status is EntryStatus.Archived) store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
-        store.Entries[firstId].SetStatus(status, new DateOnly(2026, 1, 1));
+        if (status is EntryStatus.Archived) store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(status, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one`\n");
 
@@ -705,7 +705,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Draft title\n`prompt` `#myplan` `id:step-one` `!ready`\n\nOriginal body.\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# Revised title\n`prompt` `#myplan` `id:step-one`\n\nRevised body.\n");
 
@@ -729,8 +729,8 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Draft title\n`prompt` `#myplan` `id:step-one` `!ready`\n\nOriginal body.\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
-        store.Entries[firstId].SetStatus(EntryStatus.Archived, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Archived, new DateOnly(2026, 1, 1));
 
         var second = await Import(store, "# Revised title\n`prompt` `#myplan` `id:step-one`\n\nRevised body.\n");
 
@@ -769,7 +769,7 @@ public sealed class ImportPlanTests
 
         var first = await Import(store, "# Step one\n`prompt` `#myplan` `id:step-one` `!ready`\n");
         var firstId = Assert.Single(first.Entries).Id;
-        store.Entries[firstId].SetStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
+        store.Entries[firstId].OverrideStatus(EntryStatus.Done, new DateOnly(2026, 1, 1));
 
         const string plan =
             "# Step one\n`prompt` `#myplan` `id:step-one`\n\n"

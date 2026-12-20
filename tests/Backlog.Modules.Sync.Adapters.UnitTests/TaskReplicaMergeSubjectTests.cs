@@ -31,7 +31,7 @@ public sealed class TaskReplicaMergeSubjectTests : IDisposable
         await store.SaveAsync(local, TestContext.Current.CancellationToken);
 
         var done = TaskChanges.Task("Answer the reviewer", Noon.AddMinutes(5), local.Id);
-        done.SetStatus(EntryStatus.Done, new DateOnly(2026, 10, 22));
+        done.OverrideStatus(EntryStatus.Done, new DateOnly(2026, 10, 22));
         done.LoadStamps(Noon.AddMinutes(5), null);
 
         await new TaskFeedMerge(new TaskReplication(store)).ApplyAsync(

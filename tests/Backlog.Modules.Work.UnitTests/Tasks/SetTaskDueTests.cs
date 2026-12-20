@@ -66,7 +66,7 @@ public sealed class SetTaskDueTests
     {
         var store = new InMemoryTaskRepository();
         var entry = new TaskItem("Weekly report", "The body.", EntryType.Task, repoIds: ["acme/app"]);
-        entry.SetStatus(EntryStatus.InProgress, Monday);
+        entry.OverrideStatus(EntryStatus.InProgress, Monday);
         entry.SetRecurrence(new Recurrence(1, RecurrenceUnit.Week));
         entry.SetDueOn(Monday);
         entry.SetPlannedHours([PlannedHoursBlock.Create(Monday, 3m)]);
