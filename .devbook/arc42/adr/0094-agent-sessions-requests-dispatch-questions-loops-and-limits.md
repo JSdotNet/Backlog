@@ -254,7 +254,7 @@ With the queue empty, not paused, and room left, the dispatcher starts a **fixer
 ```
 
 A plan session hands another repository's entries to a session there
-([handoff](../../../plugins/backlog-tools/skills/execute-plan/assets/handoff.md)). Claude Desktop
+([handoff](../../../plugins/backlog-tools/resources/execute-plan/assets/handoff.md)). Claude Desktop
 refuses a start from a session that another session started, so the plan session writes one line in
 its report:
 
