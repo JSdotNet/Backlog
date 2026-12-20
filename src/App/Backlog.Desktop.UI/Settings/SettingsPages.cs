@@ -33,7 +33,7 @@ public static class SettingsPages
     /// most when nothing else is switched on.</summary>
     public const string McpServer = "mcp-server";
 
-    /// <summary>The Events map's Azure Maps key (local ADR 0061 §4). A product area's
+    /// <summary>The Events map's Azure Maps key (local ADR 0101 §9). A product area's
     /// page the shell draws, because the key's store is the adapter's; offered while
     /// Events is on in a host that composes the store.</summary>
     public const string Events = "events";

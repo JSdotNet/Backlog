@@ -12,7 +12,7 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Brain.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// <c>list_brain_reviews</c> (local ADR 0054 §6,
+/// <c>list_brain_reviews</c> (local ADR 0100 §6,
 /// <c>.devbook/domain/brain/features.md#mcp-brain-scope</c>): the Brain notes whose
 /// review date has come, with the unreadable ones as warnings — the port's answer,
 /// asked for today on the host's clock unless the call names a day.

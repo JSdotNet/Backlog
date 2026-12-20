@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
 /// A task's waiting-for — who it waits on and when to follow up — as the
-/// <c>waiting:</c> and <c>followup:</c> tokens (local ADR 0054 §4,
+/// <c>waiting:</c> and <c>followup:</c> tokens (local ADR 0100 §4,
 /// <c>.devbook/design/content-editing.md#scheduling-and-dependency-tokens</c>).
 /// </summary>
 public class EntryWaitingForTests

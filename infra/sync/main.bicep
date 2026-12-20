@@ -524,7 +524,7 @@ resource factoryConfigurationsContainer 'Microsoft.DocumentDB/databaseAccounts/s
 }
 
 // `knowledgeEvents` — the knowledge events and event series a person's desktops keep
-// (local ADR 0050 §2), travelling between them and on to the phone on the devbookSubjects
+// (local ADR 0101 §2), travelling between them and on to the phone on the devbookSubjects
 // container's terms: the later write wins, and each event rides as an opaque document the
 // service never reads. No defaultTtl at all: an event is never deleted on the feed, so there
 // is no tombstone to expire.

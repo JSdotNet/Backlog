@@ -973,7 +973,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     /// A list with hundreds of recorded pull requests learns where they stand from a few
     /// reads per repository, side by side — never one per pull request in list order,
     /// which is what left a merged link uncoloured for minutes behind every older one.
-    /// The read is Repositories' (local ADR 0042): batches of 25, each
+    /// The read is Repositories' (local ADR 0102): batches of 25, each
     /// answering a pull request's state and status together.
     /// </summary>
     [Fact]
@@ -1131,7 +1131,7 @@ public sealed class GitHubPushFlowTests : IDisposable
 
     /// <summary>
     /// A pull request of a repository archived in Settings is not read by the
-    /// background check or the sync — not together, not on its own (local ADR 0029) —
+    /// background check or the sync — not together, not on its own (local ADR 0102) —
     /// and its link keeps whatever it last showed.
     /// </summary>
     [Fact]
@@ -1608,7 +1608,7 @@ public sealed class GitHubPushFlowTests : IDisposable
 
     /// <summary>
     /// Closed is not final — GitHub lets a closed pull request be reopened — and only a
-    /// merge is a settled fact (local ADR 0042 §3), so a close is not kept across a
+    /// merge is a settled fact (local ADR 0102 §10), so a close is not kept across a
     /// restart: the link draws unread at launch, and the first check reads it, once.
     /// </summary>
     [Fact]
@@ -1637,7 +1637,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     /// <summary>
     /// An entry the task list's old outcome memory settled stays settled when the merge
     /// itself is not among Repositories' settled facts yet — the first launch
-    /// after the move to them (local ADR 0042 §3): the merge is read once more and drawn
+    /// after the move to them (local ADR 0102 §10): the merge is read once more and drawn
     /// merged, but the entry the person took back out of Done is not moved again, because
     /// which entries a merge settled is Tasks' own fact, kept in the folder it always had.
     /// </summary>

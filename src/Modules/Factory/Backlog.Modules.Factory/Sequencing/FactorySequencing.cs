@@ -701,7 +701,7 @@ public sealed class FactorySequencing(
     /// Why a project manager may not approve <paramref name="run"/>'s gate, or null when every
     /// check of local ADR 0094 §17 that Backlog can know passes: the project manager's
     /// <paramref name="session"/> worked on no part of the run, the run's own merge checks and its
-    /// pull request's checks (ADR 0042) are green, no protected path or decision record is in the
+    /// pull request's checks (ADR 0102) are green, no protected path or decision record is in the
     /// change, and the day's budget and the entry's cap are not spent (§18). A fact that cannot be read refuses:
     /// an approval is never given on a guess. The project manager's own protected globs stay its
     /// own to check.

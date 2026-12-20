@@ -25,7 +25,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// What <c>AddDesktopComposition</c> registers for the shell's surfaces (local ADR
-/// 0043 §1, §3), for the tests that render <c>Home</c> with a container of their own:
+/// 0098 §2 and §5), for the tests that render <c>Home</c> with a container of their own:
 /// the five views' surfaces and the Devbook's, what the views read beside the list,
 /// the catalog, the window's navigator, the task titles a Brain note draws, and the
 /// window scope a Devbook opened with no scope reads.

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
 /// The window's task rows as <see cref="ITaskLookup"/> matches over them: one
-/// <see cref="TaskLookupCandidate"/> per row with an id, each id once (local ADR 0042,
+/// <see cref="TaskLookupCandidate"/> per row with an id, each id once (local ADR 0102,
 /// V8). <see cref="TasksDesktopState"/> builds them, here because a GitHub-linked task's
 /// issue is read with <see cref="GitHubIssueSource.Id"/>, which the Tasks core
 /// does not see.

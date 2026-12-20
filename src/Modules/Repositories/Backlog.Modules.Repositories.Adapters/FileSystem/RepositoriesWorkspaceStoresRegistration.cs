@@ -19,7 +19,7 @@ public static class RepositoriesWorkspaceStoresRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         // Repositories' merged pull requests, a settled fact the one cache reads back
-        // after a restart (local ADR 0042 §3) — what draws a merged link merged from the
+        // after a restart (local ADR 0102 §10) — what draws a merged link merged from the
         // first frame. In a folder of its own under the activity cache. In place of the
         // in-memory one the module registers, so the module may be composed before or
         // after this.

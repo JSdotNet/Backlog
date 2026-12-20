@@ -31,7 +31,7 @@ Capture stays coupled to Inbox as one deployable pipeline (raw input → triage 
 ## External Interfaces
 
 ```meta
-related: [".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md"]
+related: [".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md"]
 ```
 
 | External system | Direction | Interface | Purpose |
@@ -43,7 +43,7 @@ related: [".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes
 | **Package Registries** (npm, NuGet, PyPI) | in | HTTPS | Dependency scanning for Repositories |
 | **Application Insights** | in | HTTPS | Read telemetry signals for monitoring dashboards |
 | **Push Provider** (FCM) | out | HTTPS | Deliver push notifications to the Android mobile app |
-| **Azure Maps** | out | HTTPS, EU endpoint | Look up a saved event address and load the Events map's tiles ([local ADR 0061](adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)) |
+| **Azure Maps** | out | HTTPS, EU endpoint | Look up a saved event address and load the Events map's tiles ([local ADR 0101](adr/0101-events-its-own-context-and-its-map.md)) |
 | **Coding Agents** (Claude Code, Copilot) | out / in | MCP over loopback HTTP, CLI, file system | Agents call Backlog's tools (in); the desktop starts Copilot sessions, writes tool configuration and hooks, and reads session transcripts (out) |
 | **herdr** | out / in | `hc` CLI, file system | The terminal workspace that runs Claude Code sessions in tabs: the desktop reads its live agent terminals (out); it loads the `plugins/backlog-herdr` layout and mods (in) |
 

@@ -3,7 +3,7 @@ using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
-/// The Tasks layer port the Calendar owns (local ADR 0056 §2): the tasks due in a window and
+/// The Tasks layer port the Calendar owns (local ADR 0099 §2): the tasks due in a window and
 /// the hours planned in it, and moving a due date or setting a day's planned hours. Which
 /// tasks the repository scope keeps is <see cref="ICalendarWindowScope"/>'s.
 /// </summary>

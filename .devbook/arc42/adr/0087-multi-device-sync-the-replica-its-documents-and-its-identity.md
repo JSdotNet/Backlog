@@ -71,7 +71,7 @@ so whatever carries the state has to be reachable that way.
 | Session records | One writer each, a field whitelist (§6) |
 | Remarks on devbook chapters | The task terms, in a container of their own (§8) |
 | Notifications and their replies | ADR 0039 |
-| Devbook subject state, knowledge events, factory configurations | ADRs 0089 §14, 0050 and 0094 §22 |
+| Devbook subject state, knowledge events, factory configurations | ADRs 0089 §14, 0101 and 0094 §22 |
 | The files of a capture, a note and a notification | Beside the replica, in a blob store (§9) |
 
 Four things stay on the device, on purpose:
@@ -96,7 +96,7 @@ partitioned on `/ownerId`. A container that has to find out the owner is partiti
 | `tasks` | `/ownerId` | Tasks and the documents of ADR 0088 |
 | `sessions` | `/ownerId` | Session records (§6) |
 | `annotations` | `/ownerId` | Remarks (§8) |
-| `devbookSubjects`, `knowledgeEvents`, `factoryConfigurations` | `/ownerId` | ADRs 0089 §14, 0050 and 0094 §22 |
+| `devbookSubjects`, `knowledgeEvents`, `factoryConfigurations` | `/ownerId` | ADRs 0089 §14, 0101 and 0094 §22 |
 | `notifications`, `notificationReplies` | `/ownerId` | ADR 0039 |
 | `devices`, `pairingCodes` | `/id` | The device registry (§11) |
 | `assertionReplays`, `connectorCredentials` | `/id` | ADR 0093 §16 and §19 |

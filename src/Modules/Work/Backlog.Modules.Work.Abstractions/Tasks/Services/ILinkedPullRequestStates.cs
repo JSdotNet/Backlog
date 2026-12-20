@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// Where a pull request a task links to stands, in Work's own words.
 /// <para>
 /// Work's copy of Repositories' four states rather than a reference to that
-/// module (local ADR 0042 §4): a screen asks its own module, and an infrastructure
+/// module (local ADR 0102 §11): a screen asks its own module, and an infrastructure
 /// adapter that may see both contexts translates
 /// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
 /// </para>
@@ -143,7 +143,7 @@ public sealed record LinkedPullRequestKey(string Repository, int Number)
 }
 
 /// <summary>
-/// Work's small copy of a pull request's status (local ADR 0042 §4): its state, the
+/// Work's small copy of a pull request's status (local ADR 0102 §11): its state, the
 /// verdict Repositories gives it, the branches a merge went into, the facts the task
 /// row's badge marks draw, and the merge act the row may offer. Never kept by Tasks
 /// beyond the window.
@@ -203,7 +203,7 @@ public sealed record LinkedPullRequestRead(
 /// The state of the pull requests a task links to, and the two merge acts its row
 /// offers, for the work badges and the row's menu.
 /// <para>
-/// Answered by an adapter over Repositories' contract and its one cache (local ADR 0042 §4).
+/// Answered by an adapter over Repositories' contract and its one cache (local ADR 0102 §11).
 /// A host that composes no Repositories answers nothing, and a badge then draws with no state.
 /// </para>
 /// </summary>

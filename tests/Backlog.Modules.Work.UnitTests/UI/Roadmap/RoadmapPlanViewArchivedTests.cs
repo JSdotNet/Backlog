@@ -3,7 +3,7 @@ using Backlog.UI.Components.Roadmap;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The band of an archived repository (local ADR 0029,
+/// The band of an archived repository (local ADR 0102,
 /// <c>repositories/requirements.md#the-roadmap-keeps-an-archived-repositorys-past-in-view</c>
 /// and <c>#the-roadmap-hides-an-archived-repositorys-open-work</c>): drawn greyed and
 /// marked archived with only its finished work, while the window the timeline draws

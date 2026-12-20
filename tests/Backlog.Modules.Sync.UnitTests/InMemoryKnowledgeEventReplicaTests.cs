@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.UnitTests;
 
 /// <summary>
 /// Knowledge events travel between a person's desktops and on to the phone under
-/// whole-document last-write-wins (local ADR 0050 §2): every desktop may write, the later
+/// whole-document last-write-wins (local ADR 0101 §2): every desktop may write, the later
 /// stamp wins, and an echo is not news. One desktop links a talk note to an event, the other
 /// wakes up holding the copy it pulled the day before and pushes that, because what a
 /// device received sits above its push watermark exactly as its own changes do. The

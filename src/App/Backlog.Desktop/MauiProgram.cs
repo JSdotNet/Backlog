@@ -66,7 +66,7 @@ public static partial class MauiProgram
             .ConfigureMauiHandlers(handlers =>
             {
 #if WINDOWS
-                // A popped-out window's title bar toggles (local ADR 0043 §4).
+                // A popped-out window's title bar toggles (local ADR 0098 §6).
                 handlers.AddHandler<CaptionToggle, CaptionToggleHandler>();
 #endif
             });
@@ -184,7 +184,7 @@ public static partial class MauiProgram
             CopilotCliLauncher = _ => new ProcessCopilotCliLauncher(),
             SessionRepositoryResolver = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
             RegisteredClones = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
-            // One set per window (local ADR 0043, §5): the panes' state, the save-state
+            // One set per window (local ADR 0098 §7): the panes' state, the save-state
             // band, the toast channel, the Report issue channel, the update window's
             // requests and the Devbook's domain store
             // live in the scope each window's BlazorWebView opens, the way the harness
@@ -208,7 +208,7 @@ public static partial class MauiProgram
         // port into this one rather than composing a second ITaskItems.
         builder.Services.TryAddSingleton<McpServerWorker>();
         // The link tokens that admit a browser to the listener's pop-out pages
-        // (local ADR 0043 §7): one set for the app's life, so a token minted by an
+        // (local ADR 0098 §10): one set for the app's life, so a token minted by an
         // MCP tool is the one the listener redeems.
         builder.Services.TryAddSingleton<WindowLinkTokens>();
         // The MCP grants and the broker that mints their tokens (local ADR 0093 §10). This
@@ -255,17 +255,17 @@ public static partial class MauiProgram
             sp.GetRequiredService<McpGrantTokens>(),
             sp.GetRequiredService<McpAccessDesk>(),
             sp.GetService<ILogger<McpTokenBroker>>()));
-        // The head's windows (local ADR 0043 §4): the main one App asks for, and every
+        // The head's windows (local ADR 0098 §6): the main one App asks for, and every
         // surface popped out beside it. Twice over, so App reaches the concrete type
         // that makes the main window while every caller sees the port.
         // shell-windows.json in the head's own app-data folder - Backlog.Debug for a
         // debug head - beside shell-navigation.json: where each surface's last
-        // popped-out window stood (local ADR 0043 §5). The head's own, since only its
+        // popped-out window stood (local ADR 0098 §7). The head's own, since only its
         // windows have bounds.
         builder.Services.TryAddSingleton(_ => new ShellWindowStore(Path.Combine(appData, ShellWindowStore.FileName)));
         builder.Services.TryAddSingleton<ShellWindows>();
         builder.Services.TryAddSingleton<IShellWindows>(sp => sp.GetRequiredService<ShellWindows>());
-        // What open_window opens and links to (local ADR 0043 §7): these windows, and a
+        // What open_window opens and links to (local ADR 0098 §10): these windows, and a
         // tokenized link to the listener's page at the port it is listening on now, each
         // minted link logged without its token (local ADR 0093 §11).
         builder.Services.TryAddSingleton<ISurfaceWindowHost>(sp => new DesktopSurfaceWindowHost(
@@ -273,10 +273,10 @@ public static partial class MauiProgram
             sp.GetRequiredService<WindowLinkTokens>(),
             () => sp.GetService<McpServerWorker>()?.Address?.Port,
             sp.GetService<ILogger<DesktopSurfaceWindowHost>>()));
-        // What a backlog:// link opens (local ADR 0043 §7): BacklogLinkInstance hands it
+        // What a backlog:// link opens (local ADR 0098 §10): BacklogLinkInstance hands it
         // the link the app was launched with and every one redirected here later.
         builder.Services.TryAddSingleton<BacklogLinkActivation>();
-        // Starting at sign-in (local ADR 0043 §5): the packaged head's MSIX startup
+        // Starting at sign-in (local ADR 0098 §8): the packaged head's MSIX startup
         // task, which an unpackaged build answers as unavailable.
         builder.Services.TryAddSingleton<IStartupRegistration, WindowsStartupRegistration>();
         // The Brain card's Browse: this head has a window to open the Windows
@@ -344,7 +344,7 @@ public static partial class MauiProgram
 #endif
 
         // What this head composed, for the MCP listener's pop-out pages (local ADR
-        // 0043 §7): a page served there renders this head's panes, and the listener
+        // 0098 §10): a page served there renders this head's panes, and the listener
         // forwards whatever they inject into this container rather than composing a
         // second one. Last, so the snapshot holds every registration above.
         // An array, not a collection expression: CsWinRT's analyzer (CsWinRT1032) refuses
@@ -385,7 +385,7 @@ public static partial class MauiProgram
         // And factory configuration replication's loop (local ADR 0094 §22), on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker>();
 
-        // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
+        // And knowledge event replication's loop (local ADR 0101 §2), on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
         // And the one-time devbook import, on the same terms: it reads each repository's
@@ -467,7 +467,7 @@ public static partial class MauiProgram
         // took yet to its handler. Started on the thread pool, never ahead of the first window.
         _ = app.Services.GetRequiredService<Backlog.Modules.Notifications.Services.NotificationsStartup>().Start();
 
-        // And the repository alias follower (local ADR 0060 §3), on the same terms: it re-keys
+        // And the repository alias follower (local ADR 0102 §4), on the same terms: it re-keys
         // what each store still holds under a repository's old alias. Until it has, the
         // registry's moves resolve an old alias, so nothing waits on it. A MAUI app has no
         // host stopping token; the container disposing the follower at exit ends it.
@@ -482,7 +482,7 @@ public static partial class MauiProgram
         _ = app.Services.GetRequiredService<McpServerWorker>();
 
         // And the token broker beside it, on the same terms: its pipe outlives the window as
-        // the listener does (local ADR 0043 §5), and the container disposes it with the app.
+        // the listener does (local ADR 0098 §8), and the container disposes it with the app.
         // Start only queues the pipe onto the thread pool.
         app.Services.GetRequiredService<McpTokenBroker>().Start();
 
@@ -551,11 +551,11 @@ public static partial class MauiProgram
         // that sends the day's journal task lines to the Inbox at the set time.
         app.Services.GetRequiredService<BrainJournalEndOfDay>().Start();
 
-        // And the backlog:// links (local ADR 0043 §7): the one this launch carried and
+        // And the backlog:// links (local ADR 0098 §10): the one this launch carried and
         // any redirected here since the App constructor claimed the instance, held until
         // the main window is up.
         // A plain launch redirected here brings the main window back from the tray
-        // (local ADR 0043 §5).
+        // (local ADR 0098 §7).
         BacklogLinkInstance.Attach(
             app.Services.GetRequiredService<BacklogLinkActivation>(),
             app.Services.GetRequiredService<ShellWindows>().ActivateMainWindow);

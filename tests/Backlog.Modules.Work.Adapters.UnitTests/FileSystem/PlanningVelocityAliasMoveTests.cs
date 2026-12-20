@@ -9,7 +9,7 @@ using Backlog.Modules.Work.Adapters.FileSystem;
 namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The pace document follows a relabelled repository (local ADR 0060 §3): a
+/// The pace document follows a relabelled repository (local ADR 0102 §4): a
 /// repository's own pace moves to its new alias, the target keeps its own where it
 /// has one, and the move is a new version of the document, so it travels the way a
 /// change made on the slider does.

@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// naming a surface <see cref="ISurfaceCatalog"/> does not offer, or no window link, opens
 /// nothing and logs a warning. A singleton, for the windows outlive every window's scope.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §7</remarks>
+/// <remarks>Decision: local ADR 0098 §10</remarks>
 public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfaceCatalog catalog, ILogger<BacklogLinkActivation> logger)
 {
     private readonly object _gate = new();
@@ -66,7 +66,7 @@ public sealed partial class BacklogLinkActivation(IShellWindows windows, ISurfac
         }
 
         // The main window first, then the link's own: a main window hidden to the tray
-        // comes back for a link as for a plain second launch (local ADR 0043 §5), and
+        // comes back for a link as for a plain second launch (local ADR 0098 §8), and
         // the window the link asked for opens in front of it.
         windows.ActivateMainWindow();
         windows.Open(surface.Id, link.Query);

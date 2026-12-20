@@ -3,7 +3,7 @@ using Backlog.Modules.Events.Abstractions;
 namespace Backlog.Modules.Events.Adapters.AzureMaps;
 
 /// <summary>
-/// The Events map's tiles from Azure Maps Render's Get Map Tile (local ADR 0061 §1, §4, §6):
+/// The Events map's tiles from Azure Maps Render's Get Map Tile (local ADR 0101 §8, §9 and §11):
 /// 256-pixel raster road tiles from the endpoint the settings name, the EU one by default. With no
 /// key there is no source, so the map shows its missing-key note and requests no tile.
 /// <para>
@@ -13,7 +13,7 @@ namespace Backlog.Modules.Events.Adapters.AzureMaps;
 /// </summary>
 public sealed class AzureMapsTileSource(AzureMapsSettingsStore settings) : IEventMapTiles
 {
-    /// <summary>The copyright line the map shows at its bottom right, always visible (ADR 0061
+    /// <summary>The copyright line the map shows at its bottom right, always visible (ADR 0101
     /// §6). Fixed rather than asked of Get Map Attribution per view, which would need the view the
     /// port does not carry.</summary>
     public const string Attribution = "© Microsoft Azure Maps and its data providers";

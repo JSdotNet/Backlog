@@ -32,7 +32,7 @@ public enum CaptureSourceKind
     Manual,
 
     /// <summary>Brought in from another tool through an import manifest
-    /// (local ADR 0017). Run on demand with a file, never polled, so it is not
+    /// (local ADR 0100). Run on demand with a file, never polled, so it is not
     /// <see cref="CaptureSourceKinds.Monitorable"/>.</summary>
     Import,
 

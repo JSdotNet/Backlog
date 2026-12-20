@@ -268,7 +268,7 @@ The plan tag files the entry under a roadmap item and is stored with its sigil (
 ## Scheduling and Dependency Tokens
 
 ```meta
-related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md"]
+related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/domain/work/domain.md#due-date", ".devbook/domain/work/domain.md#reminder", ".devbook/domain/work/domain.task.md#recurrence", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#task-dependency", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/work/domain.md#waiting-for", ".devbook/arc42/adr/0100-inbox-capture-and-clarify.md"]
 ```
 
 > When an entry is scheduled or waits on other entries, those facts ride on the
@@ -297,7 +297,7 @@ related: [".devbook/design/content-editing.md#structured-metadata-sigils", ".dev
 The `effort:` value is a non-negative whole number and is not honoured on a `plan` entry.
 
 `waiting:` and `followup:` carry a task's
-[waiting-for](../domain/work/domain.md#waiting-for), decided in local ADR 0054.
+[waiting-for](../domain/work/domain.md#waiting-for), decided in local ADR 0100.
 `waiting:` takes free text up to the closing backtick, spaces included, and
 `followup:` a calendar date. A `followup:` with no `waiting:` beside it is
 unreadable, as `for:` is without `at:`. A follow-up date that has passed reads

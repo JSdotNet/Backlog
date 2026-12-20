@@ -316,7 +316,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     }
 
     /// <summary>An archived repository's branch evidence is served from disk as it is,
-    /// and GitHub is never asked for it (local ADR 0029 §4).</summary>
+    /// and GitHub is never asked for it (local ADR 0102 §2).</summary>
     [Fact]
     public async Task An_archived_repository_s_branch_evidence_is_served_as_it_is()
     {
@@ -329,7 +329,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         Assert.Equal(0, cache.Fetches);
     }
 
-    // --- The default repository (local ADR 0029) ---------------------------------
+    // --- The default repository (local ADR 0102) ---------------------------------
 
     /// <summary>The devbook-only composition answers an unscoped question for the
     /// default repository, which is the first active one: an archived first entry is
@@ -350,7 +350,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         Assert.Equal("JSdotNet/Backlog", location.RepositoryFullName);
     }
 
-    // --- An archived repository (local ADR 0029 §4) ---------------------------
+    // --- An archived repository (local ADR 0102 §2) ---------------------------
 
     /// <summary>Only a clone of an active repository is editable: an archived
     /// repository's clone still reads, says it is archived, and refuses every
@@ -442,7 +442,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
     }
 
     /// <summary>An archived repository needs an active one beside it: the
-    /// registry never holds only archived repositories (local ADR 0029).</summary>
+    /// registry never holds only archived repositories (local ADR 0102).</summary>
     private GitHubSettingsStore TwoRepositories()
     {
         var store = new GitHubSettingsStore(Path.Combine(_root, "github.json"), () => WorkspaceRoot);
@@ -531,7 +531,7 @@ public class DevbookFolderSourceBranchTests : IDisposable
         Assert.Contains("defaults", location.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>Local ADR 0029 §4 holds for a review folder as for a section: the
+    /// <summary>Local ADR 0102 §2 holds for a review folder as for a section: the
     /// snapshot on disk reads as it is, nothing is fetched, and the location says the
     /// repository is archived so no remark or state is written.</summary>
     [Fact]

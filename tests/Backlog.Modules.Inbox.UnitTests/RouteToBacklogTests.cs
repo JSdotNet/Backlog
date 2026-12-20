@@ -326,7 +326,7 @@ public sealed class RouteToBacklogTests
         Assert.Null(request.InMyDayOn);
     }
 
-    /// <summary>Done now (local ADR 0054): one entry ticked off today, carrying
+    /// <summary>Done now (local ADR 0100): one entry ticked off today, carrying
     /// the item as its provenance, and the item routed once to it.</summary>
     [Fact]
     public async Task Done_now_asks_for_one_entry_completed_today_and_routes_the_item_to_it()
@@ -403,7 +403,7 @@ public sealed class RouteToBacklogTests
         Assert.Null(Assert.Single(target.Requests).CompletedOn);
     }
 
-    /// <summary>Waiting for (local ADR 0054 §4): Move to backlog's route — one
+    /// <summary>Waiting for (local ADR 0100 §4): Move to backlog's route — one
     /// entry per repository, with the schedule — every entry carrying who it
     /// waits on and the follow-up date.</summary>
     [Fact]

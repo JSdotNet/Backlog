@@ -6,8 +6,8 @@ namespace Backlog.Desktop.UI.PullRequests;
 
 /// <summary>
 /// Puts the open pull requests in the shell as a takeover-group
-/// <see cref="ShellSurface"/> (local ADR 0043 §1), offered behind
-/// <see cref="RepositoriesFeatures.PullRequests"/> (local ADR 0042 §7). It accepts
+/// <see cref="ShellSurface"/> (local ADR 0098 §2), offered behind
+/// <see cref="RepositoriesFeatures.PullRequests"/> (local ADR 0102 §9). It accepts
 /// <see cref="PullRequestsSurface.PullRequestKey"/>, the pull request to open on. Safe to call twice.
 /// </summary>
 /// <remarks>

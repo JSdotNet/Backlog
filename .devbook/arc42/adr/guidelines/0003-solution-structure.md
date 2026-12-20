@@ -1,7 +1,7 @@
 # ADR 0003: Solution structure
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0003 (as of 2026-12-20,
@@ -74,7 +74,7 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
 - **Rules several callers apply sit in the contracts project** as pure functions, although the
   decision keeps logic out of it. `EntryTextParser` is there because the entry text format is the
   published contract (local ADR 0096), and `PullRequestVerdict.Of` and its siblings because three
-  readers share one rule (local ADR 0042).
+  readers share one rule (local ADR 0102).
 
 **Gaps plan `backlog-solution-refactor` closes:**
 

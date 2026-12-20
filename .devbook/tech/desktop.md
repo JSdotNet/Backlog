@@ -46,7 +46,7 @@ The modern Windows application platform underneath the UI framework.
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/desktop.md#windows-app-sdk", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md"]
+related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 ```
 
 The native Windows head that `.devbook/tech/shared.md#net-maui` uses on this platform.
@@ -55,7 +55,7 @@ The native Windows head that `.devbook/tech/shared.md#net-maui` uses on this pla
   integration, and the WebView2 surface that renders the UI
   (`.devbook/tech/shared.md#blazor-hybrid`).
 - **Why** — it is MAUI's Windows head, and
-  [ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md) chose a MAUI shell.
+  [ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) chose a MAUI shell.
 
 ## WebView2
 
@@ -63,7 +63,7 @@ The native Windows head that `.devbook/tech/shared.md#net-maui` uses on this pla
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/desktop.md#windows-app-sdk"]
-related: [".devbook/tech/shared.md#blazor-hybrid", ".devbook/tech/testing.md#playwright", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md"]
+related: [".devbook/tech/shared.md#blazor-hybrid", ".devbook/tech/testing.md#playwright", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 ```
 
 The Chromium-based embedded browser the desktop UI renders in.
@@ -72,7 +72,7 @@ The Chromium-based embedded browser the desktop UI renders in.
   exposes a Chrome DevTools Protocol (CDP) debugging port, so Playwright can
   attach to the running desktop app, not only the web harness.
 - **Why** — its CDP port is a decisive reason for Blazor Hybrid
-  ([ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md)).
+  ([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)).
 
 ## Leaflet
 
@@ -80,7 +80,7 @@ The Chromium-based embedded browser the desktop UI renders in.
 rating: candidate
 type: library
 depends-on: [".devbook/tech/desktop.md#webview2"]
-related: [".devbook/tech/cloud.md#azure-maps", ".devbook/tech/shared.md#mermaid", ".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md"]
+related: [".devbook/tech/cloud.md#azure-maps", ".devbook/tech/shared.md#mermaid", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md"]
 alternatives: ["MapLibre GL JS"]
 ```
 
@@ -91,7 +91,7 @@ The JavaScript map library behind the Events map, vendored at 1.9.4; the map is 
   It is vendored under `Backlog.UI.Components/wwwroot/lib/leaflet/`, as Mermaid is,
   so it loads with the network down.
 - **Why** — small, BSD-licensed, and needs no WebGL for raster tiles
-  ([local ADR 0061](../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)).
+  ([local ADR 0101](../arc42/adr/0101-events-its-own-context-and-its-map.md)).
 
 ## System.Security.Cryptography.ProtectedData
 
@@ -100,7 +100,7 @@ rating: adopted
 type: package
 version: "11.0.0"
 depends-on: [".devbook/tech/desktop.md#windows", ".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/domain/sync/domain.md#registration-credential", ".devbook/domain/sync/domain.md#device-key"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/domain/sync/domain.md#registration-credential", ".devbook/domain/sync/domain.md#device-key"]
 ```
 
 The .NET wrapper over the Windows Data Protection API (DPAPI).
@@ -122,7 +122,7 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
     it, and the Claude, Sync and spec-manager adapters compile it
     in, since they share no project it could live in.
 - **Why** — it is the OS-protected envelope every stored credential goes through
-  ([local ADR 0030](../arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md)).
+  ([local ADR 0102 §7](../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md)).
 
 ## Model Context Protocol C# SDK
 

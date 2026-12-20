@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 /// The state, merge day, checks and approvals of the pull requests goals count and
 /// attached tasks link (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>).
 /// <para>
-/// Read by repository and number through Repositories' contract (local ADR 0042 §5). With no
+/// Read by repository and number through Repositories' contract (local ADR 0102 §11). With no
 /// adapter registered, every pull request reads <see cref="LinkedPullRequestState.Unknown"/>
 /// with no checks and no approvals, so a task is done by its status alone.
 /// </para>

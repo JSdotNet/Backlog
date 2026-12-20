@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// The disk half of <see cref="IPullRequestFinishMemory"/>: one small JSON file per
 /// pull request, under one lower-cased folder per repository. Its <c>settledEntries</c>
 /// are the whole answer; other properties are written back unchanged. Folder and
-/// property names are persisted identifiers (local ADR 0042 §3).
+/// property names are persisted identifiers (local ADR 0102 §10).
 /// </summary>
 /// <remarks>One file per pull request, moved over its final name, because several
 /// processes share the folder.</remarks>

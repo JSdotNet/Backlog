@@ -5,8 +5,8 @@ namespace Backlog.Modules.Repositories.Abstractions.Services;
 /// <summary>
 /// Repositories' one contract for pull-request state: every reader reads pull requests through
 /// it and every act goes through it, so one pull request is read once and answers the same
-/// everywhere. Behind it is one cache on the terms of local ADR 0042 §3; an archived repository
-/// is never read (local ADR 0029). Nothing here throws for GitHub's sake: a refused repository is
+/// everywhere. Behind it is one cache on the terms of local ADR 0102 §10; an archived repository
+/// is never read (local ADR 0102). Nothing here throws for GitHub's sake: a refused repository is
 /// a <see cref="RepositoryReadFailure"/> beside the others' answers, and a refused act a failed
 /// <see cref="Result"/> worded for a person. Cancellation still throws.
 /// </summary>

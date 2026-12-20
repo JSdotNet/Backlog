@@ -5,7 +5,7 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 
 /// <summary>
 /// Puts Insights in the shell as a takeover-group <see cref="ShellSurface"/>
-/// (local ADR 0043 §1), always offered. On the precedent of
+/// (local ADR 0098 §2), always offered. On the precedent of
 /// <c>AddDevbookSurface</c>; safe to call twice.
 /// </summary>
 public static class InsightsSurfaceRegistration

@@ -121,7 +121,7 @@ public class UiLibraryBoundaryTests
     }
 
     /// <summary>
-    /// The Calendar owns its grid (local ADR 0056 §1, Verification 1 and 2): the grid
+    /// The Calendar owns its grid (local ADR 0099 §3, Verification 1 and 2): the grid
     /// component and the records it draws from live in <c>Backlog.Modules.Calendar.UI</c>,
     /// and the shared part contract that once let Tasks hand the Calendar its body is gone
     /// with the library's <c>Calendar/</c> folder. What stays here is the detail panel's
@@ -134,7 +134,7 @@ public class UiLibraryBoundaryTests
         Assert.True(library.Exists);
         Assert.False(
             Directory.Exists(Path.Combine(library.FullName, "Calendar")),
-            "Backlog.UI.Components/Calendar/ held the retired Tasks part contract (local ADR 0056 §3).");
+            "Backlog.UI.Components/Calendar/ held the retired Tasks part contract (local ADR 0099 §2).");
 
         var declaration = new Regex(
             @"\b(?:class|record|struct|enum|interface)\s+(?:struct\s+)?(?<name>TaskCalendar|CalendarGrid|CalendarTask|CalendarTaskState|CalendarDueChange|CalendarMonth"

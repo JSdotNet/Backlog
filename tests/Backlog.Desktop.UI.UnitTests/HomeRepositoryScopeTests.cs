@@ -681,7 +681,7 @@ public sealed class HomeRepositoryScopeTests
             Assert.Equal([BrainScope.Value, "backlog"], new ShellNavigationStore(path).RepositoryScope));
     }
 
-    /// <summary>A relabel (local ADR 0060) re-keys the remembered scope, and the
+    /// <summary>A relabel (local ADR 0102) re-keys the remembered scope, and the
     /// state's own scope follows it only at its next filter. A change the state
     /// announces before then - here selection mode, which filters nothing - writes
     /// the scope as the registry names it now, not the old alias back over the
@@ -813,7 +813,7 @@ public sealed class HomeRepositoryScopeTests
 
     // --- Links that opened the side pane open the Devbook surface ---------------------
     //
-    // Local ADR 0022, amendment of 2026-10-15: the task row's Brain badge and an
+    // Local ADR 0098 §3, amendment of 2026-10-15: the task row's Brain badge and an
     // entry's Devbook reference give the Devbook the screen, over the list they were
     // pressed from, which the Devbook option then returns to.
 
@@ -1552,7 +1552,7 @@ public sealed class HomeRepositoryScopeTests
 
     private static string ShellNavigationPath(string root) => Path.Combine(root, "shell", "shell-navigation.json");
 
-    // --- Archived repositories (local ADR 0029) ----------------------------------------
+    // --- Archived repositories (local ADR 0102) ----------------------------------------
     //
     // requirements.md#archiving-a-repository: "Pickers and the scope hide an archived
     // repository", "Show archived is remembered on this device" and "A remembered scope

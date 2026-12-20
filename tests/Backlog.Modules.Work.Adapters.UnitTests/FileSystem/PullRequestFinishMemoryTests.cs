@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Adapters.FileSystem;
 namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// Which entries a merged pull request's finish is settled for (local ADR 0042 §3):
+/// Which entries a merged pull request's finish is settled for (local ADR 0102 §10):
 /// what comes back, what a file the outcome memory before it wrote amounts to, and what
 /// a file this version cannot read amounts to.
 /// <para>

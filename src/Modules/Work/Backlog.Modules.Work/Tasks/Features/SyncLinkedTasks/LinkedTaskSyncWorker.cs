@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 /// them at once when the Tasks pane asks, and for one when its card's "Sync now" does.
 /// Each <see cref="TickPeriod"/> asks which targets are due by their own interval (local ADR 0096 §18),
 /// a failed one an interval after the attempt; an archived repository's target is paused
-/// (local ADR 0029 §5, <see cref="SyncLinkedTasksCommandHandler.IsPaused"/>). No connector, no timer.
+/// (local ADR 0102 §2, <see cref="SyncLinkedTasksCommandHandler.IsPaused"/>). No connector, no timer.
 /// </summary>
 /// <remarks>A plain object, not an <c>IHostedService</c>: the MAUI head has no generic host (see
 /// <c>TaskSyncWorker</c>). The scoped handler is resolved per target from a fresh scope.</remarks>

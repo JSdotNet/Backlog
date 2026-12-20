@@ -5,7 +5,7 @@
     The Domain view's As written reading (local ADR 0090 §4): the selected file itself,
     in the file view every other devbook area reads a chapter through, wired as the
     arc42 panel wires it — remarks in the margin, kept per branch and read-only on an
-    archived repository (local ADR 0029 §4); Edit behind the Devbook editing switch
+    archived repository (local ADR 0102 §2); Edit behind the Devbook editing switch
     and never on a branch snapshot; Compare against the chapter as opened and as last
     committed; the sync direction beside each heading; and the status where the
     Devbook status switch draws it.
@@ -173,7 +173,7 @@
     private bool StatusShown => _switches.StatusShown;
 
     /// <summary>Whether this repository is archived, which leaves its remarks
-    /// readable and nothing more (local ADR 0029 §4).</summary>
+    /// readable and nothing more (local ADR 0102 §2).</summary>
     private bool RepositoryArchived => _view is { RepositoryArchived: true };
 
     /// <summary>The branch the folder was read from, which a remark is kept under:
@@ -551,7 +551,7 @@
 
     /// <summary>The scope cascaded over the file: a direction may be set wherever
     /// the repository is not archived — on a branch snapshot too, since it is the
-    /// map's and no file changes (local ADR 0029 §4).</summary>
+    /// map's and no file changes (local ADR 0102 §2).</summary>
     private DevbookSyncScope SyncScope(string documentPath, DevbookSyncReading sync) =>
         sync.Scope(documentPath, RepositoryArchived ? null : ChangeSyncAsync);
 

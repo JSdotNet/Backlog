@@ -10,7 +10,7 @@ namespace Backlog.Modules.Events.Adapters.Sqlite;
 
 /// <summary>
 /// One event series as the JSON document its row holds: the owner's local copy of the module's
-/// owned document (local ADR 0050 §2). Versioned so a later shape can be told from this one.
+/// owned document (local ADR 0101 §2). Versioned so a later shape can be told from this one.
 /// </summary>
 internal sealed record EventSeriesDocument(
     int Version,

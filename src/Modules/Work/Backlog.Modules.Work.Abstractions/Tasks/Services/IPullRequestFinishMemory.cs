@@ -12,7 +12,7 @@ public sealed record PullRequestFinish(string Repository, int Number, IReadOnlyL
 
 /// <summary>
 /// Which of a merged pull request's entries its finish is settled for — Work's own fact
-/// about its own entries (local ADR 0042 §3), so a restart neither moves an entry to
+/// about its own entries (local ADR 0102 §10), so a restart neither moves an entry to
 /// Done twice nor forgets a move still owed. The merge itself is read through
 /// <see cref="ILinkedPullRequestStates.Kept"/>. A memory that cannot read or write answers as if
 /// it held nothing; it never throws.

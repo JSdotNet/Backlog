@@ -4,7 +4,7 @@ namespace Backlog.Infrastructure.Mcp;
 
 /// <summary>
 /// The channel's own tools: the agent grants and the requests for them (local ADR 0093 §12),
-/// and <c>open_window</c> (local ADR 0043 §7). The agent grants and scopes belong to the MCP
+/// and <c>open_window</c> (local ADR 0098 §10). The agent grants and scopes belong to the MCP
 /// channel, not to a context (local ADR 0085 §2), so these are the groups this project keeps
 /// while every context's group ships from that context's adapters (local ADR 0085 §8).
 /// <see cref="McpToolCatalog"/> always includes them.
@@ -16,7 +16,7 @@ public static class ChannelMcpTools
     /// link, behind no key and no feature flag; a surface whose own flag is off is left out of
     /// the catalog it reads, so it is refused naming the surfaces that remain.
     /// </summary>
-    /// <remarks>Decision: local ADR 0043 §7</remarks>
+    /// <remarks>Decision: local ADR 0098 §10</remarks>
     public static McpToolGroup Windows { get; } = new(
         FeatureKey: null,
         typeof(WindowTools),

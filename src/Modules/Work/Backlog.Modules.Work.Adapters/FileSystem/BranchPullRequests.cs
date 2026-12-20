@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
 /// The pull request a branch opened, mapped by <see cref="LinkedPullRequestStates.Map"/>
-/// so it reads the same as on a task row (local ADR 0042 §4).
+/// so it reads the same as on a task row (local ADR 0102 §11).
 /// <para>
 /// The contract finds pull requests by number, not by branch, so the branch is looked up
 /// in the open then the recently merged list; a merged one is read again by number for its

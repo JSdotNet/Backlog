@@ -3,7 +3,7 @@ using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Events.Abstractions.Services;
 
 /// <summary>
-/// The events read contract (local ADR 0050 §7, <c>.devbook/domain/events/context.md</c>): the
+/// The events read contract (local ADR 0101 §7, <c>.devbook/domain/events/context.md</c>): the
 /// decided events and their key dates, for a context that shows them and never changes them —
 /// the Tasks Calendar, through a port of its own that an infrastructure adapter answers over
 /// this one.

@@ -6,7 +6,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <see cref="IDevbookAnnotationStore"/>. <see cref="SetState"/>, <see cref="Approve"/> and
 /// <see cref="Accept"/> apply <see cref="DevbookSubjectRules"/> and stamp from the store's
 /// clock; <see cref="Apply"/> writes a replicated document as it arrived. Refusing an
-/// archived repository is the caller's (local ADR 0029 §4).
+/// archived repository is the caller's (local ADR 0102 §2).
 /// </summary>
 /// <remarks>Term: .devbook/domain/devbook/domain.md#subject-state (local ADR 0089 §9)</remarks>
 public interface IDevbookSubjectStateStore

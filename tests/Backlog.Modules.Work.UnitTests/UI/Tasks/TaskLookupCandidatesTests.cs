@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
 /// The window's task rows as the Tasks lookup matches over them
-/// (<see cref="ITaskLookupCandidates"/>, local ADR 0042 V8): plain values read off each
+/// (<see cref="ITaskLookupCandidates"/>, local ADR 0102 V8): plain values read off each
 /// row — its id and title, the pull requests and sessions it linked, the GitHub issue
 /// or display key of the task it is linked to, and whether it counts as mine — built
 /// once and handed back as the same list until the Tasks state changes.

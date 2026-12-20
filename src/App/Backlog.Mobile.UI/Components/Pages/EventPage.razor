@@ -18,7 +18,7 @@
     where (a venue, online, or both), its link, the key dates, what the person
     wants to learn there and the notes linked to it.
 
-    The phone never edits an event (local ADR 0050 §2). Its one write is a
+    The phone never edits an event (local ADR 0101 §2). Its one write is a
     request to attach a note (.devbook/domain/events/features.md#attach-a-talk-note):
     under the Notes the picker offers the notes and meetings this phone holds that
     the event does not list yet, newest first, and Attach queues the request
@@ -242,7 +242,7 @@ else
     /// <summary>The event the fields below belong to: turning to another event clears them.</summary>
     private Guid _shown;
 
-    // Withdrawn, the area shows no event, even one a link still names (local ADR 0050 §6).
+    // Withdrawn, the area shows no event, even one a link still names (local ADR 0101 §6).
     private PhoneEvent? Item => EventView.IsWithdrawn ? null : EventView.Find(Id);
 
     /// <summary>The Inbox note a Talk link names when this phone holds it, else null: only then

@@ -398,7 +398,7 @@
     /// <summary>
     /// A plan to open the chart on, by its tag with or without the <c>+</c>: the bar of
     /// the item that carries it is selected, the way a click marks one, without opening
-    /// the editor (local ADR 0043 §6, <c>plan=</c>). Followed once per value; null
+    /// the editor (local ADR 0098 §9, <c>plan=</c>). Followed once per value; null
     /// selects nothing.
     /// </summary>
     [Parameter]
@@ -450,7 +450,7 @@
         _hoursShown = ViewPreferences.HoursShown;
         _completedShown = ViewPreferences.CompletedShown;
 
-        // Show archived (local ADR 0029, §3), the device's choice the header's switch
+        // Show archived (local ADR 0102 §2), the device's choice the header's switch
         // makes. Resolved optionally: a host that composes none draws archived bands
         // as with the switch off. Read from the port on every load, never held here, so
         // a remount reads what was left.
@@ -797,7 +797,7 @@
             paces);
 
         // An archived repository's band holds only its finished work in the drawn window
-        // unless show archived is on (local ADR 0029; RoadmapPlanView.WithoutHiddenArchivedWork).
+        // unless show archived is on (local ADR 0102; RoadmapPlanView.WithoutHiddenArchivedWork).
         // Each item's action on the bar that ends it: Open in Tasks where tasks carry it
         // and the shell can show them, Complete where nothing does.
         (_rollups, _forecast) = (rollups, forecast);

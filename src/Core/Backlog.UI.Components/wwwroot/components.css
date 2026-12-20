@@ -23243,7 +23243,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
    The status dots differ in shape as well as colour — a hollow ring for a draft —
    so they still read apart without the colour. */
 
-/* The Calendar's own region (local ADR 0056 §1), in the workspace's main column where
+/* The Calendar's own region (local ADR 0099 §3), in the workspace's main column where
    the Tasks pane used to hold the grid. It owns the scrollbar, so a tall month scrolls
    under the header, and it is what a drag's edge-scroll walks up to. */
 .calendar-view {
@@ -23654,7 +23654,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     margin-left: auto;
 }
 
-/* Show tasks leads the layer boxes (local ADR 0056 §4): it takes the push to the end
+/* Show tasks leads the layer boxes (local ADR 0099 §4): it takes the push to the end
    of the bar, and the boxes after it sit a gap apart as Show events does after Show
    plans. */
 .task-calendar__show-tasks {
@@ -33588,7 +33588,7 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
 
 /* The legend (left) and the attribution (right) share the foot. When they
    would meet, the row wraps and the legend stands above the attribution, so
-   neither covers the other and the attribution stays visible (ADR 0061 §6). */
+   neither covers the other and the attribution stays visible (ADR 0101 §11). */
 .tile-map__foot {
     grid-column: 1;
     grid-row: 3;

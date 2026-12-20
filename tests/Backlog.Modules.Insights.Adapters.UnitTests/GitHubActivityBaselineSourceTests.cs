@@ -112,7 +112,7 @@ public sealed class GitHubActivityBaselineSourceTests : IDisposable
         Assert.False(baseline.Complete);
     }
 
-    /// <summary>An archived repository is not read from GitHub (local ADR 0029): it is
+    /// <summary>An archived repository is not read from GitHub (local ADR 0102): it is
     /// left out of the query rather than reported as a shortfall.</summary>
     [Fact]
     public async Task An_archived_repository_is_left_out_of_the_query()

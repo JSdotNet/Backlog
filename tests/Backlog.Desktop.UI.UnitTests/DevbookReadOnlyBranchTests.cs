@@ -70,7 +70,7 @@ public sealed class DevbookReadOnlyBranchTests : IDisposable
     }
 
     /// <summary>An archived repository is read-only all the way through (local
-    /// ADR 0029 §4), the subject store included: refused before the store is
+    /// ADR 0102 §2), the subject store included: refused before the store is
     /// asked, so nothing is kept to replicate. Refused as an outcome, the host's
     /// own and none of the contract's codes, so a caller that branches on
     /// <c>IsRefused</c> alone reports it rather than crashing.</summary>

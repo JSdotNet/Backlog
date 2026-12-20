@@ -5,7 +5,7 @@ using Microsoft.JSInterop;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// A surface served as a web page (local ADR 0043 §7): its pop-out opens a new browser
+/// A surface served as a web page (local ADR 0098 §10): its pop-out opens a new browser
 /// tab on <c>/window/{surfaceId}</c>, its window title is its tab's, and the page reads
 /// the surface id off its own address.
 /// </summary>
@@ -78,7 +78,7 @@ public sealed class BrowserTabShellWindowsTests
         Assert.False(await windows.OpenAsync("devbook"));
     }
 
-    /// <summary>A tab is not a window the app reopens at start (local ADR 0043 §5), so
+    /// <summary>A tab is not a window the app reopens at start (local ADR 0098 §7), so
     /// a page served this way draws no pin and remembers nothing.</summary>
     [Fact]
     public void A_tab_cannot_be_remembered()

@@ -48,7 +48,7 @@ internal static class DevbookWriteGuard
     /// <summary>
     /// What an archived repository's refusal says — thrown by a file write here,
     /// and answered as an outcome by a subject-state write, which changes no file.
-    /// Unlike the branch-snapshot refusal, it applies to the store too (local ADR 0029 §4).
+    /// Unlike the branch-snapshot refusal, it applies to the store too (local ADR 0102 §2).
     /// </summary>
     public static string ArchivedMessage(string areaLabel) =>
         $"{areaLabel} is read-only because its repository is archived. Unarchive it in Settings to make changes.";

@@ -923,7 +923,7 @@ neither is followable.
 
 Review surface: the Calendar in the desktop web harness, with Show events ticked. Its
 grid is the Calendar module's, so it has no story (local
-[ADR 0056](../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md) §1).
+[ADR 0099](../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md) §1).
 
 ### Events map marks
 

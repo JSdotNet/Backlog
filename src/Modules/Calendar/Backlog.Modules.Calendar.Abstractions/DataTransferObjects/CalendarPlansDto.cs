@@ -1,6 +1,6 @@
 namespace Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 
-/// <summary>The roadmap's plans in the Calendar's own shape (local ADR 0055 §2).</summary>
+/// <summary>The roadmap's plans in the Calendar's own shape (local ADR 0099 §2).</summary>
 /// <param name="Windows">Every Roadmap Item, with the window the roadmap draws it with
 /// today, in the plan's order.</param>
 /// <param name="Milestones">Every milestone, in the plan's order.</param>

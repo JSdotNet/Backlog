@@ -15,7 +15,7 @@ Every feature here is always on but [the weekly review](#the-weekly-review), beh
 
 ```meta
 type: feature
-related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/domain.goal.md#goal-forecast, .devbook/domain/work/domain.impediment.md#stand-up-reading, .devbook/domain/work/requirements.goals.md#the-goals-view, .devbook/domain/sessions/features.md#in-progress-by-task, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md]
+related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/domain.goal.md#goal-forecast, .devbook/domain/work/domain.impediment.md#stand-up-reading, .devbook/domain/work/requirements.goals.md#the-goals-view, .devbook/domain/sessions/features.md#in-progress-by-task, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.GoalsBoardComponentsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalAttachTests]
 ```
 
@@ -191,7 +191,7 @@ Retired. Marking a task blocked used to raise a New impediment nobody resolved, 
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.goals.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/design/color-scheme.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/requirements.goals.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/design/color-scheme.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests]
 ```
 
@@ -203,7 +203,7 @@ A goal names a pull request by its repository and number and defines neither mar
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.goals.md#the-weekly-review, .devbook/domain/work/context.md#weekly-review, .devbook/domain/work/features.task.md#next-actions, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
+related: [.devbook/domain/work/requirements.goals.md#the-weekly-review, .devbook/domain/work/context.md#weekly-review, .devbook/domain/work/features.task.md#next-actions, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_takes_the_screen_over_the_view_and_a_second_press_returns_to_it]
 ```
 

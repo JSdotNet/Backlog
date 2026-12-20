@@ -20,7 +20,7 @@ public enum KnowledgeEventReplicaOutcome
 
 /// <summary>
 /// The port the desktop's knowledge event exchange, through Events' adapters (local ADR 0085 §11), reads events and series from and hands
-/// other desktops' copies to (local ADR 0050 §2): each event and each series one whole
+/// other desktops' copies to (local ADR 0101 §2): each event and each series one whole
 /// document, the later stamp winning per id, nothing deleted — the devbook subject feed's terms
 /// (local ADR 0089 §14). The exchange routes and never looks inside; which copy wins, and whether a
 /// copy reads at all, is decided here.

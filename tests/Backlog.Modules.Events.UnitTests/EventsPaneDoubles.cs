@@ -218,7 +218,7 @@ internal sealed class FakeEventTaskTarget : IEventTaskTarget
     public void RaiseChanged() => Changed?.Invoke();
 }
 
-/// <summary>The geocoder at the boundary (local ADR 0061 §5): the addresses it was sent, in
+/// <summary>The geocoder at the boundary (local ADR 0101 §10): the addresses it was sent, in
 /// order, and an answer per town. A town it holds no answer for gets no answer back, as with no
 /// map key or no connection.</summary>
 internal sealed class FakeAddressGeocoder : IAddressGeocoder

@@ -9,7 +9,7 @@ using static Backlog.Modules.Repositories.UnitTests.Fakes.Statuses;
 namespace Backlog.Modules.Repositories.UnitTests;
 
 /// <summary>
-/// A merged pull request is a settled fact (local ADR 0042 §3, V4): remembered once,
+/// A merged pull request is a settled fact (local ADR 0102 §10, V4): remembered once,
 /// and read back after a restart with GitHub out of reach — the module built again over
 /// the same memory and a source that fails any call.
 /// </summary>
@@ -22,7 +22,7 @@ public sealed class SettledFactTests
     /// <summary>
     /// A merge read without the repository's default branch — the source's read of it
     /// was refused — is still merged, and still kept, but not for good: whether it
-    /// finishes the task that recorded it turns on that branch (local ADR 0042 §3), so
+    /// finishes the task that recorded it turns on that branch (local ADR 0102 §10), so
     /// once it is older than the reader's age it is asked again, and the read that names
     /// the branch replaces it, in memory and in the settled facts. One that names it is
     /// final, as before.

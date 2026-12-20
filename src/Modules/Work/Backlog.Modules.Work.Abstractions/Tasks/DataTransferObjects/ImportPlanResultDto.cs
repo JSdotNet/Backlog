@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 /// <param name="Roadmap">The roadmap half, or null when nothing in the run crossed to it.</param>
 /// <param name="UnresolvedTaskDependencies">Task-level <c>after:</c> values that named a <c>plan</c> entry, dropped.</param>
 /// <param name="ArchivedRepositories">The <c>owner/name</c> ids of the archived repositories the run filed
-/// entries under, or null when none; they stay archived (local ADR 0029).</param>
+/// entries under, or null when none; they stay archived (local ADR 0102).</param>
 public sealed record ImportPlanResultDto(
     int Created,
     int Replaced,

@@ -12,7 +12,7 @@ related: [.devbook/domain/calendar/features.md]
 
 ```meta
 type: requirements
-related: [.devbook/domain/calendar/features.md#calendar-view, .devbook/domain/events/requirements.md#events-on-the-calendar, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md]
+related: [.devbook/domain/calendar/features.md#calendar-view, .devbook/domain/events/requirements.md#events-on-the-calendar, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md]
 ```
 
 > What the person gets when they lay their work out on a month or a week.

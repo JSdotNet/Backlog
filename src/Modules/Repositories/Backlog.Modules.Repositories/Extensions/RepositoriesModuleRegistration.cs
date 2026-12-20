@@ -8,7 +8,7 @@ namespace Backlog.Modules.Repositories.Extensions;
 
 /// <summary>
 /// The module's composition root: one <see cref="IPullRequests"/> for the process, so every reader
-/// shares its one cache (local ADR 0042 §3). <see cref="IPullRequestSource"/>,
+/// shares its one cache (local ADR 0102 §10). <see cref="IPullRequestSource"/>,
 /// <see cref="IRegisteredRepositories"/> and <see cref="ISettledPullRequestStore"/> fall back to
 /// answers that read nothing, so a host without GitHub reads as not configured; a host with
 /// GitHub replaces them after this call.

@@ -3,7 +3,7 @@ using Backlog.Modules.Calendar.Abstractions.Services;
 
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
-/// <summary>The Calendar's Tasks layer port in a host composed without Tasks (local ADR 0056
+/// <summary>The Calendar's Tasks layer port in a host composed without Tasks (local ADR 0099
 /// §2): always <see cref="CalendarTasksDto.Off"/>, so the Calendar draws its plans and events
 /// and offers no Show tasks box, refuses every write, and never says anything changed.</summary>
 internal sealed class NoCalendarTasks : ICalendarTasks

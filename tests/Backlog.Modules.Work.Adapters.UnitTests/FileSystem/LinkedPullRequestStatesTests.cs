@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
 /// Tasks' port on the pull requests a task links to, answered out of Repository
-/// Management's contract (<see cref="LinkedPullRequestStates"/>, local ADR 0042 §4): the
+/// Management's contract (<see cref="LinkedPullRequestStates"/>, local ADR 0102 §11): the
 /// task row wears the verdict the Pull requests pane draws (V2), offers the merge the
 /// pane would, by the pane's own <c>PullRequestMerges.For</c> (V2, V5), and acts and hears
 /// changes through the contract (V10). A host

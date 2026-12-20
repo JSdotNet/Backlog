@@ -2,7 +2,7 @@
 
   <!--
     Calendar module — the Calendar bounded context (.devbook/domain/calendar, local
-    ADR 0055). It owns no data (ADR 0055 §6): the Calendar reads layers its sources
+    ADR 0099). It owns no data (ADR 0099 §3): the Calendar reads layers its sources
     answer through the ports in its Abstractions, and keeps only its view choices,
     which the host stores.
       Services/    CalendarPlansLayer and CalendarEventsLayer, the Plans and Events

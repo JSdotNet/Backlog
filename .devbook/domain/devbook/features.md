@@ -33,7 +33,7 @@ rather than silently left out, and
 
 ```meta
 type: feature
-related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md]
+related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md]
 ```
 
 Read the devbook a repository already carries alongside its code, next to the

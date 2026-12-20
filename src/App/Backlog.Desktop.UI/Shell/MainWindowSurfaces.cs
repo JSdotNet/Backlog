@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// The shell attached last answers.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §4</remarks>
+/// <remarks>Decision: local ADR 0098 §6</remarks>
 public sealed class MainWindowSurfaces
 {
     private readonly List<Func<SurfaceRequest, Task<bool>>> _shells = [];

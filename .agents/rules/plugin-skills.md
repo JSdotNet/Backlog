@@ -107,7 +107,7 @@ calls an `execute-plan` run makes.
   writes an impediment, a goal, a pull request link or a move between goals only on the person's yes
   (local ADR 0097) — then reports where each goal stands and its next step.
 - **`weekly-review`** — model- or user-invoked and changes nothing: it reads the Inbox, the Brain and
-  the backlog over the `backlog` server and ends on the GTD weekly review checklist (local ADR 0054
+  the backlog over the `backlog` server and ends on the GTD weekly review checklist (local ADR 0100
   §8) — each line an entry or note and the action to take.
 - **`weekly-cost-analysis`** — model-invoked and changes nothing: it reads the `backlog` server's
   `list_run_usage` and ends on a report of what the window's runs cost, across every repository.

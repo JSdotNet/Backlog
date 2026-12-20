@@ -8,11 +8,11 @@ namespace Backlog.Modules.Events.Adapters;
 
 /// <summary>
 /// The cross-context joins Events takes part in, answered by adapters that may see both sides
-/// (local ADR 0050 §3, §7): its prep tasks are filed and its task chips read through
+/// (local ADR 0101 §3 and §7): its prep tasks are filed and its task chips read through
 /// <see cref="IEventTaskTarget"/> over Work's <see cref="ITaskItems"/>, and its note links
 /// read through <see cref="IEventBrainNotes"/>; a harvested event's Talk notes move through
 /// <see cref="IEventTalkNotes"/>. The Calendar's Events layer, which reads
-/// Events' read contract, is the Calendar's to register (local ADR 0055 §2).
+/// Events' read contract, is the Calendar's to register (local ADR 0099 §2).
 /// The task target is <c>Scoped</c>, like the Work service it captures.
 /// </summary>
 public static class EventsAdaptersRegistration

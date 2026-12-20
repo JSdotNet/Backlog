@@ -172,7 +172,7 @@ public interface IMergeQueueStore : IRepositoryPauses
     void Save(QueuedMerge merge);
 }
 
-/// <summary>What the merge queue does on GitHub, through Repositories' contract (local ADR 0042):
+/// <summary>What the merge queue does on GitHub, through Repositories' contract (local ADR 0102):
 /// merge with the repository's own merge method, read a branch's checks, open a revert.</summary>
 public interface IMergeQueueActs
 {

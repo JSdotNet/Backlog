@@ -10,8 +10,8 @@ namespace Backlog.Modules.Repositories.Services;
 /// <summary>
 /// The one cache every reader of a pull request shares: the answer by number, the open list and
 /// the recently merged list of each repository, and the reads still out for any of them, on the
-/// freshness terms of local ADR 0042 §3. An open list also fills the answers by number. An
-/// archived repository is never read (local ADR 0029).
+/// freshness terms of local ADR 0102 §10. An open list also fills the answers by number. An
+/// archived repository is never read (local ADR 0102).
 /// <para>
 /// Reads run on no caller's token: another caller may be waiting on the same read. An answer that
 /// lands after a newer one was kept is dropped, so a slow read cannot undo a command's re-read.

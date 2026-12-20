@@ -8,7 +8,7 @@ using Backlog.Modules.Devbook.Adapters.FileSystem;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// Remarks follow a relabelled repository (local ADR 0060 §3): each keeps its id,
+/// Remarks follow a relabelled repository (local ADR 0102 §4): each keeps its id,
 /// takes the new alias and a fresh stamp, so the next push carries it and the replica
 /// merge, which goes by id and <c>UpdatedAt</c> (ADR 0087 §8), replaces the old copy on
 /// every other device. A copy that arrives under another alias than the one it is

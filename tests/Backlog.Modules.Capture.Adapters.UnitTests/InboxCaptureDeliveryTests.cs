@@ -79,7 +79,7 @@ public sealed class InboxCaptureDeliveryTests
         Assert.Equal(1, lists.Asked);
     }
 
-    /// <summary>An import never creates a list (local ADR 0017): the item
+    /// <summary>An import never creates a list (local ADR 0100): the item
     /// lands unfiled, and the answer says so for the run's line.</summary>
     [Fact]
     public async Task A_list_that_does_not_exist_lands_the_item_unfiled_and_says_so()

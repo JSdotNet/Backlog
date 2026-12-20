@@ -8,7 +8,7 @@ namespace Backlog.Modules.Events.UI;
 
 /// <summary>
 /// Puts the Events pane in the shell as a takeover-group <see cref="ShellSurface"/>
-/// (local ADR 0043 §1), offered behind <see cref="EventsFeatures.Events"/> (local ADR 0050 §6),
+/// (local ADR 0098 §2), offered behind <see cref="EventsFeatures.Events"/> (local ADR 0101 §6),
 /// so with the area off nothing of it shows. It accepts <see cref="EventKey"/>, the event to
 /// open on (§6). The pane reads <see cref="IEventsPane"/>, which <c>AddEventsModule()</c>
 /// registers. Safe to call twice.

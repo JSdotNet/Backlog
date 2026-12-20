@@ -4,7 +4,7 @@ namespace Backlog.Modules.Repositories.Abstractions.Services;
 
 /// <summary>
 /// Where Repositories reads pull requests from and sends its acts to — GitHub,
-/// answered by an adapter (local ADR 0042). One repository per call, so the module's
+/// answered by an adapter (local ADR 0102). One repository per call, so the module's
 /// cache decides what is asked and when.
 /// <para>
 /// Never throws for GitHub's sake: a refused read is the read's

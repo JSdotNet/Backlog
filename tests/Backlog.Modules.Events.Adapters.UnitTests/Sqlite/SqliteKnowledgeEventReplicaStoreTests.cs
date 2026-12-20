@@ -9,7 +9,7 @@ namespace Backlog.Modules.Events.Adapters.UnitTests.Sqlite;
 
 /// <summary>
 /// The knowledge event and event series tables as replication reads and writes them (local ADR
-/// 0050 §2): what changed since a watermark, oldest first, each with its stamp; and a copy from
+/// 0101 §2): what changed since a watermark, oldest first, each with its stamp; and a copy from
 /// another desktop written only when it is later than the row, at the stamp it arrived with, so
 /// the next push does not offer it back as a newer change.
 /// </summary>

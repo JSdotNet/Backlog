@@ -5,7 +5,7 @@ using Backlog.Modules.Brain.Abstractions;
 namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>Answers <see cref="IBrainInbox"/> over the Brain folder the person picked: the clarify queue's notes, and the moves it makes with one
-/// (local ADR 0092 §14, local ADR 0054), as tend-brain does them (<c>plugins/backlog-tools/skills/tend-brain/assets/filing.md</c>).</summary>
+/// (local ADR 0092 §14, local ADR 0100), as tend-brain does them (<c>plugins/backlog-tools/skills/tend-brain/assets/filing.md</c>).</summary>
 /// <remarks>The copy is written first and never over another file; the stamped original is written beside the processed ones before the inbox file is deleted,
 /// so a move that fails half way leaves the note in the inbox. A taken name gets the next free one (.devbook/domain/brain/context.md#brain-folder).</remarks>
 public sealed class BrainInbox : IBrainInbox

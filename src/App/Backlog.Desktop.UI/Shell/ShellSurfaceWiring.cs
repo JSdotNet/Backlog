@@ -23,7 +23,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// repository each notification is about, and the Inbox's Capture. One set per window, built
 /// from its <see cref="TasksDesktopState"/> and navigator, so jumps land in that window.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §3</remarks>
+/// <remarks>Decision: local ADR 0098 §5</remarks>
 public static class ShellSurfaceWiring
 {
     public static IServiceCollection AddShellSurfaceWiring(this IServiceCollection services, ServiceLifetime windowStateLifetime)
@@ -54,7 +54,7 @@ public static class ShellSurfaceWiring
                     SessionTask = references.SessionTaskFor,
                     // How a pull request a session leads to stands, as its readiness
                     // verdict: read by number through Repositories' contract
-                    // (local ADR 0042) and judged the way the pull requests list judges
+                    // (local ADR 0102) and judged the way the pull requests list judges
                     // it, so one pull request wears one chip on both screens. Null
                     // without the contract or a registered repository. A pull request it
                     // finds merged or closed closes the notifications about it.

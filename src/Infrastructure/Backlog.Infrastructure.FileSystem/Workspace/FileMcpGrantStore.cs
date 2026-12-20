@@ -9,12 +9,12 @@ namespace Backlog.Infrastructure.FileSystem;
 /// <summary>
 /// The MCP grants (local ADR 0093 §10), in <c>mcp-grants.json</c> in the installation's
 /// app-data folder: legible JSON, one record per grant, with only each grant's secret sealed
-/// under the Windows user (local ADR 0030 §2).
+/// under the Windows user (local ADR 0102 §7).
 /// Read on every call, so a version bumped by hand refuses the next request. A file that
 /// does not parse reads as no grants and is never written over: a create or revoke throws
 /// <see cref="UnreadableMcpGrantFileException"/>. Unknown members are written back as read.
 /// </summary>
-/// <remarks>Decision: local ADR 0030 §3 and §4</remarks>
+/// <remarks>Decision: local ADR 0102 §7</remarks>
 public sealed class FileMcpGrantStore : IMcpGrantStore
 {
     /// <summary>The file's name in the app-data folder.</summary>

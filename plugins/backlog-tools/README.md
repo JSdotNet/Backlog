@@ -107,8 +107,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   `task` or `test` — the plan's sign-off among them — is left to the person and to
   `execute-plan`'s Resume. Model-invoked; it writes nothing to the repository or to GitHub.
 - **`import-inbox`** — turns an export from another to-do tool into an inbox import
-  manifest (ADR 0017:
-  `.devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md`).
+  manifest (ADR 0100:
+  `.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`).
   The manifest is Markdown with front matter, one `#` item per open task, each with a `meta`
   fence of capture facts. The Inbox's Sources panel imports it through **Import file…**.
   Completed tasks are dropped. The person chooses which labels become tags and which lists
@@ -133,7 +133,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   contract 38 retired the `annotation` fence, the checker rejects one, and a review note is a
   thread in Backlog's store (local ADRs 0089 §13 and 0087 §8). It writes nothing for an archived
   repository, whose devbook is read-only (`list_annotations` answers `archived: true`, local
-  ADR 0029 §4), and neither does `run-plan-item`'s short form. `run-plan-item` carries a
+  ADR 0102 §2), and neither does `run-plan-item`'s short form. `run-plan-item` carries a
   short form of the same procedure for the notes an item it just ran leaves answerable.
 - **`tend-brain`** — tends a person's Brain, the personal notes folder of local ADR 0092 §1
   (`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`). Run
@@ -175,8 +175,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   reject it; neither comes back. It never edits the rule files, and writes no state file, index
   or log into the folder. Model-invoked as well — "tend my second brain" runs one tick — and no
   flow.
-- **`weekly-review`** — the GTD weekly review of local ADR 0054 §8
-  (`.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md`), over the
+- **`weekly-review`** — the GTD weekly review of local ADR 0100 §8
+  (`.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`), over the
   three homes: the Inbox, the Brain and the backlog. It reads them through the `backlog` MCP
   server — `list_inbox_items` (unprocessed and deferred), `list_entries`, `get_planned_work` and
   `get_plan_items`, `list_goals`, `list_brain_reviews`, and `devbook_read_chapter` under

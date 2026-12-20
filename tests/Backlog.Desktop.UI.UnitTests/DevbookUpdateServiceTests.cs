@@ -39,7 +39,7 @@ public sealed class DevbookUpdateServiceTests : IDisposable
     }
 
     /// <summary>No "bring the clone up to date" offer for an archived repository
-    /// (local ADR 0029 §4): it cannot be checked, and a check or pull asked anyway
+    /// (local ADR 0102 §2): it cannot be checked, and a check or pull asked anyway
     /// reaches neither git nor GitHub. Unarchive offers it again.</summary>
     [Fact]
     public async Task An_archived_repositorys_clone_is_not_offered_an_update_until_it_is_unarchived()

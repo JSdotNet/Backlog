@@ -40,7 +40,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// credential for it is a <see cref="GitHubAccount"/> in the per-user file. Picked
     /// from a list, so not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1</remarks>
+    /// <remarks>Decision: local ADR 0102 §5</remarks>
     public string? Account { get; init; }
 
     /// <summary>The devbook folders configured for this repository. The type
@@ -104,7 +104,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// Whether this repository is archived: shared in the registry, set only by somebody's
     /// choice, and not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
-    /// <remarks>Term: .devbook/domain/repositories/domain.md#archived-repository (local ADR 0029)</remarks>
+    /// <remarks>Term: .devbook/domain/repositories/domain.md#archived-repository (local ADR 0102)</remarks>
     public bool Archived { get; init; }
 
     /// <summary>

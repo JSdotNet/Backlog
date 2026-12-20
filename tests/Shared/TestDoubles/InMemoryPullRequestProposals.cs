@@ -5,7 +5,7 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Tests;
 
 /// <summary>
-/// Repositories' file proposals (local ADR 0042) as a proposer sees them: each pull request
+/// Repositories' file proposals (local ADR 0102) as a proposer sees them: each pull request
 /// opened gets the next number, each commit onto its branch the next head, and a test can make
 /// GitHub refuse. Every proposal and commit is kept, in order, for a test to read back.
 /// </summary>

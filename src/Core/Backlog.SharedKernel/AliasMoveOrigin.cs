@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel;
 
 /// <summary>
-/// Why a replicated alias-keyed store is asked to move data (local ADR 0060 §3), which
+/// Why a replicated alias-keyed store is asked to move data (local ADR 0102 §4), which
 /// decides how the moved copies are stamped.
 /// </summary>
 public enum AliasMoveOrigin

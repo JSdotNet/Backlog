@@ -296,7 +296,7 @@ internal sealed partial class TasksPaneHost : IDisposable
         public TaskCompletionSource? ByNumberGate { get; set; }
 
         /// <summary>Every pinned read asked — the read by number Repositories'
-        /// source sends (local ADR 0042) — as <c>owner/name 1,2</c>.</summary>
+        /// source sends (local ADR 0102) — as <c>owner/name 1,2</c>.</summary>
         public List<string> PinnedReadByNumber { get; } = [];
 
         /// <summary>The pinned read answers what <see cref="PullRequestsByNumber"/> holds,

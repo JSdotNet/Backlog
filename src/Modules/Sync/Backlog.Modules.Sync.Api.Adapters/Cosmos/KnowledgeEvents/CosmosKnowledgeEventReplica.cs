@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.KnowledgeEvents;
 
 /// <summary>
 /// The knowledge event replica, in Cosmos DB — its own container, <c>knowledgeEvents</c>
-/// (local ADR 0050 §2). Nothing here reads an event's fields.
+/// (local ADR 0101 §2). Nothing here reads an event's fields.
 /// <para>
 /// <see cref="DevbookSubjects.CosmosDevbookSubjectReplica"/>'s arrangement, kept as a copy rather
 /// than a shared base type, with its read-compare-write against the read's etag.

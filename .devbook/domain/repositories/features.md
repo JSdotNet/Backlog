@@ -34,7 +34,7 @@ Maintain the [registry](domain.md#repository-registry) of repositories the app a
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/repositories/requirements.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/domain.md#repository-alias, .devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+related: [.devbook/domain/repositories/requirements.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/domain.md#repository-alias, .devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 Rename a repository when its owner or name changes on GitHub, so what was filed against it follows instead of naming a repository nobody holds. Renaming onto another registered repository merges the two. [The registry](domain.md#repository-registry) tells its seven edits apart. A [Rename Record](domain.md#rename-record) bridges the two routes to another workspace:
@@ -60,7 +60,7 @@ sequenceDiagram
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/repositories/scenarios.md#retire-a-repository-and-bring-it-back, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
+related: [.devbook/domain/repositories/scenarios.md#retire-a-repository-and-bring-it-back, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 Quiet a repository nobody works on any more without forgetting it, as removal would. An [archived repository](domain.md#archived-repository) keeps its identity, settings, tasks and devbook, and leaves GitHub reads, the scope and the pickers until Unarchive. A person [archives it from its row](requirements.md#requirement-archive-and-unarchive-are-offered-on-the-repositorys-row) and [settles its open tasks](requirements.md#requirement-archiving-offers-to-move-or-drop-the-open-tasks).
@@ -145,7 +145,7 @@ Reach GitHub through whichever credential the machine already has: a signed-in G
 
 ```meta
 type: feature
-related: [.devbook/domain/repositories/requirements.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/domain/work/features.goals.md#pull-request-status, .devbook/design/color-scheme.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/domain/repositories/requirements.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/domain/work/features.goals.md#pull-request-status, .devbook/design/color-scheme.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 See whether a pull request can merge without opening it. Repositories publishes one [pull request status](domain.md#pull-request-status) per pull request it reads, and every screen showing one draws from it: the [pull requests pane](#pull-request-readiness), a goal's rows in the [Goals view](../work/features.goals.md#pull-request-status), and the open pull requests among a task's linked work.
@@ -157,7 +157,7 @@ Beside the number sit two marks, checks passed over total and approvals over req
 ```meta
 type: feature
 feature-flag: .devbook/domain/repositories/context.md#pull-requests
-related: [.devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/sessions/features.md#the-work-a-run-is-linked-to, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/sessions/features.md#the-work-a-run-is-linked-to, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestLabelFilterTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests]
 ```
 

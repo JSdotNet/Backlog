@@ -12,7 +12,7 @@ namespace Backlog.Modules.Events.Adapters.UnitTests.AzureMaps;
 /// <summary>
 /// What a host gets for calling <c>AddAzureMaps()</c> before <c>AddEventsModule()</c>: the adapter
 /// behind both of the module's map ports, and the geocoder's client carrying the pipeline guideline
-/// ADR 0004 and local ADR 0061 §5 ask for — a 10-second timeout and at most one retry —
+/// ADR 0004 and local ADR 0101 §10 ask for — a 10-second timeout and at most one retry —
 /// as its only resilience handler.
 /// </summary>
 public sealed class AzureMapsRegistrationTests : IDisposable
@@ -80,7 +80,7 @@ public sealed class AzureMapsRegistrationTests : IDisposable
     }
 
     /// <summary>The client factory's own logging writes the request URI, and the geocoder's URI
-    /// carries the address in its query (ADR 0061 §5: no log carries the address). Its loggers
+    /// carries the address in its query (ADR 0101 §10: no log carries the address). Its loggers
     /// are taken off.</summary>
     [Fact]
     public void The_geocoder_client_writes_no_request_log()

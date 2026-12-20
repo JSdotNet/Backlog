@@ -20,7 +20,7 @@ Store notes, references, ideas and learnings as Markdown from inbox triage, manu
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#knowledge-capture]
-related: [.devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/requirements.md#para-default-gains-someday, .devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
+related: [.devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/requirements.md#para-default-gains-someday, .devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 Organize notes into [areas](domain.md#para-category), one top folder and one tab each, so a note is found where it was filed. The areas the Brain's conventions declare come first. A Brain that declares none uses the PARA set: an inbox, Projects, Areas, Resources, Someday and Archive ([PARA default gains someday](requirements.md#para-default-gains-someday)). Every other top folder holding a note follows as its own area, so a new folder shows at once ([Tabs, lens folders and collections](requirements.md#tabs-lens-folders-and-collections)). People and the journal are [collections](#collections), not areas.
@@ -133,7 +133,7 @@ The app proposes no home of its own: without a suggestion, the reader picks one 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#clarify-queue]
+related: [.devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#clarify-queue]
 ```
 
 Clarify what waits in the Brain's inbox, one note at a time, and send each to its one home, so nothing captured is left unsorted. The inbox tab is a queue, its count after its name: every note in the inbox, grouped by kind, searchable and narrowed by the [life lens](#life-lens).
@@ -193,7 +193,7 @@ The Events tab picks an event, newest first, and lists its sessions by day and t
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#collections]
-related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#journal-day, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/requirements.md#journal, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#journal-day, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/requirements.md#journal, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 ```mermaid
@@ -271,7 +271,7 @@ Typed text stays text, a target outside the Brain's areas writes nothing, and a 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#capture-into-the-brain]
-related: [.devbook/domain/brain/requirements.md#mcp-brain-scope, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/features.md#review-notes-in-a-chapter, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/work/domain.plan.md#knowledge-ref, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/brain/context.md#over-mcp]
+related: [.devbook/domain/brain/requirements.md#mcp-brain-scope, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/features.md#review-notes-in-a-chapter, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/work/domain.plan.md#knowledge-ref, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/brain/context.md#over-mcp]
 tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DevbookToolsCreationTests.A_host_without_the_brain_ports_still_builds_the_devbook_tools]
 ```
 

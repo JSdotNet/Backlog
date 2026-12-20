@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
 /// The pull requests a task links to, answered out of Repositories' contract
-/// (local ADR 0042 §4).
+/// (local ADR 0102 §11).
 /// <para>
 /// A mapping and nothing else: the verdict is <see cref="PullRequestVerdict.Of(PullRequestStatus)"/>,
 /// the merge offer <see cref="PullRequestMerges.For"/>, and the stack placement

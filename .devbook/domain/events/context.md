@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.events]
-related: [.devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/guidelines/0003-solution-structure.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/arc42/adr/0101-events-its-own-context-and-its-map.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/arc42/adr/guidelines/0003-solution-structure.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/05-building-block-view.md#desktop-app]
 code: [src/Modules/Events]
 ```
 
@@ -56,7 +56,7 @@ read contract. The Harvest Task Policy files and completes the harvest task, che
 desktop starts and when its local day turns. Sync carries the events between devices, and
 the phone shows them and sends attachment requests. These chapters are the
 model those changes build, decided in local
-[ADR 0050](../../arc42/adr/0050-events-is-its-own-bounded-context.md).
+[ADR 0101](../../arc42/adr/0101-events-its-own-context-and-its-map.md).
 
 Tasks and the Brain know no event. The event holds the task ids and note links,
 and a task or note never names the event back. Events publishes no domain event.
@@ -90,7 +90,7 @@ and the person needs the event most at the venue.
 
 The Events component of the desktop app owns knowledge events and their series, the
 prep and harvest tasks they file, and the Talk notes attached from the phone. It is a
-context of its own per local ADR 0050, and what an event means is the
+context of its own per local ADR 0101, and what an event means is the
 [Events context](context.md)'s. The tasks it files live in Work, and
 the notes it links live in the Brain.
 
@@ -100,7 +100,7 @@ the notes it links live in the Brain.
 type: feature-flag
 key: events
 default: off
-related: [.devbook/domain/events/features.md#events-pane, .devbook/domain/events/features.md#add-an-event-over-mcp, .devbook/domain/events/features.md#to-event-route, .devbook/domain/events/features.md#prep-tasks, .devbook/domain/events/features.md#harvest-task, .devbook/domain/events/features.md#events-on-the-calendar, .devbook/domain/events/features.md#events-on-the-phone, .devbook/domain/inbox/features.md#route-to-event, .devbook/domain/capture/features.md#event-page-monitor, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md]
+related: [.devbook/domain/events/features.md#events-pane, .devbook/domain/events/features.md#add-an-event-over-mcp, .devbook/domain/events/features.md#to-event-route, .devbook/domain/events/features.md#prep-tasks, .devbook/domain/events/features.md#harvest-task, .devbook/domain/events/features.md#events-on-the-calendar, .devbook/domain/events/features.md#events-on-the-phone, .devbook/domain/inbox/features.md#route-to-event, .devbook/domain/capture/features.md#event-page-monitor, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
 ```
 
 Turning it on opens the Events area on six surfaces:
@@ -129,7 +129,7 @@ events feed, and a later switch replaces an earlier one. The phone shows the Eve
 screen while it holds an event and the latest switch it holds is not off. Holding no
 switch counts as on. A desktop pushes events only while its own flag is on, and it
 never takes another desktop's switch as its own
-([ADR 0050 §6](../../arc42/adr/0050-events-is-its-own-bounded-context.md#6-the-events-switch-withdraws-the-whole-area)).
+([ADR 0101 §6](../../arc42/adr/0101-events-its-own-context-and-its-map.md#6-the-events-switch-withdraws-the-whole-area)).
 
 ## Desktop clock
 
@@ -191,14 +191,14 @@ Events layer. Its one Tasks edge runs out of Events, so it forms no cycle of mod
 | [Work](../work/domain.task.md#task) | Customer/Supplier (Events = customer) | `IEventTaskTarget` in Events' abstractions, answered by `EventsTaskTarget` in `Backlog.Modules.Events.Adapters` over `ITaskItems` and `ITaskChangeSignal` | `Backlog.Modules.Work.Abstractions` | Files a prep task, or a harvest task under an id derived from its event and only if no task holds it, under the Brain scope, reads a linked task's title and status by id, and completes one by id. |
 | [Brain](../brain/context.md) | One-way reference | A Brain note's path from the Brain's root, held on the event. The pane reads whether the note is there, its title and the notes to pick through `IEventBrainNotes`, answered by `EventsBrainNotes` in `Backlog.Modules.Brain.Adapters`. On Harvested, `IEventTalkNotes`, answered by `EventsTalkNotes` there, writes each Talk note through `IBrainNoteWriter` | The path `ItemTriaged.note_path` uses; local ADR 0085 §3 | The takeaways and the harvested Talk notes are Brain notes. Brain knows no event. |
 | [Inbox](../inbox/domain.md#note), triage only | One-way reference | An Inbox note id, held on the event until it is harvested. On Harvested, `EventsTalkNotes` reads the note and archives it through `IInboxItems` | [Note](../inbox/domain.md#note); local ADR 0085 §3 | A Talk note is attached to its event, and leaves the Inbox for the Brain on harvest. |
-| [Sync](../sync/context.md) | Conformist (Events = conformist) | The knowledge-event sync worker over `/api/sync/knowledge-events` ([Desktop App](../../arc42/05-building-block-view.md#desktop-app), [Talk Note Attach](../../arc42/06-runtime-view.md#talk-note-attach)); attachment requests on the task feed | `KnowledgeEventChange` in `Backlog.Modules.Sync.Abstractions`; local ADR 0050 | Events and attachment requests reach every paired device. |
+| [Sync](../sync/context.md) | Conformist (Events = conformist) | The knowledge-event sync worker over `/api/sync/knowledge-events` ([Desktop App](../../arc42/05-building-block-view.md#desktop-app), [Talk Note Attach](../../arc42/06-runtime-view.md#talk-note-attach)); attachment requests on the task feed | `KnowledgeEventChange` in `Backlog.Modules.Sync.Abstractions`; local ADR 0101 | Events and attachment requests reach every paired device. |
 
 ### Inbound dependents (known)
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
 | [Calendar](../calendar/context.md) | Customer/Supplier (Events = supplier) | The Calendar's `ICalendarEvents` in `Backlog.Modules.Calendar.Abstractions`, answered by `EventsCalendarEvents` under `Calendar.Adapters/FileSystem/` | `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions` | The decided events and their key dates, for the Calendar's Events layer. |
-| The phone (`Backlog.Mobile.UI`) | Conformist, through Sync | Pulls the `knowledgeEvents` feed, and posts attachment requests on the task feed | `KnowledgeEventChange`, and the task feed; local ADR 0050 | A read-only view of the person's events at the venue. |
+| The phone (`Backlog.Mobile.UI`) | Conformist, through Sync | Pulls the `knowledgeEvents` feed, and posts attachment requests on the task feed | `KnowledgeEventChange`, and the task feed; local ADR 0101 | A read-only view of the person's events at the venue. |
 
 What the block depends on:
 

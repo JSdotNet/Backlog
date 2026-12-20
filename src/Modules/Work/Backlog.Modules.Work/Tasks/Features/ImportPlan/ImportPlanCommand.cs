@@ -179,7 +179,7 @@ public sealed class ImportPlanCommandHandler(
     /// The archived repositories the resolved entries are filed under, in the order the
     /// plan first names them. An entry naming one is filed there all the same and the
     /// repository stays archived — registering a known repository never unarchives it
-    /// (local ADR 0029) — so the report is the only place the reader learns of it.
+    /// (local ADR 0102) — so the report is the only place the reader learns of it.
     /// </summary>
     private List<string> ArchivedRepositoriesNamed(IEnumerable<EntryTextParser.ParsedEntry> resolved) =>
         [.. resolved

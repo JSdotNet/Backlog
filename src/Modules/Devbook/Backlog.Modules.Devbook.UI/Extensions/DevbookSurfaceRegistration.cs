@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Desktop.UI.Devbook.Extensions;
 
 /// <summary>
-/// Puts the Devbook in the shell as a <see cref="ShellSurface"/> (local ADR 0043 §1);
+/// Puts the Devbook in the shell as a <see cref="ShellSurface"/> (local ADR 0098 §2);
 /// the shell never names <see cref="DevbookSurface"/>. Safe to call twice: a second call
 /// adds nothing, so the catalog's duplicate-id refusal is not tripped.
 /// </summary>

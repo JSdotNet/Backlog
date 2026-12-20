@@ -3,7 +3,7 @@ namespace Backlog.Modules.Notifications.UI;
 /// <summary>
 /// Asks the shell to open the notification centre from outside it: a Windows notification's
 /// body or its "Open in Backlog". A singleton; every window that listens answers (local ADR
-/// 0043 §5). A press no shell heard is kept for the next shell that listens, so one pressed
+/// 0098 §7). A press no shell heard is kept for the next shell that listens, so one pressed
 /// before the window is up still opens the centre.
 /// </summary>
 public sealed class NotificationCentreRequests

@@ -11,7 +11,7 @@ namespace Backlog.Modules.Calendar.Adapters;
 
 /// <summary>
 /// The adapters that answer the Calendar's layer ports from the contexts it draws (local
-/// ADR 0055 §2, local ADR 0056 §2): <see cref="ICalendarPlans"/>, <see cref="ICalendarCapacity"/>,
+/// ADR 0099 §2, local ADR 0099 §2): <see cref="ICalendarPlans"/>, <see cref="ICalendarCapacity"/>,
 /// <see cref="ICalendarEvents"/> and <see cref="ICalendarTasks"/>.
 /// </summary>
 /// <remarks>One place both hosts and the scope-validation guard call, so lifetimes cannot drift.</remarks>

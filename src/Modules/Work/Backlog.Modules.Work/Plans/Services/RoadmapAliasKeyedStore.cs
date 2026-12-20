@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Plans.Services;
 
 /// <summary>
 /// The plan as a store keyed by repository alias, for the follower that re-keys such
-/// stores when the registry relabels a repository (local ADR 0060 §3). It is
+/// stores when the registry relabels a repository (local ADR 0102 §4). It is
 /// <see cref="AliasKeyedStoreKind.Replicated"/>: an <see cref="AliasMoveOrigin.Edit"/> move stamps the
 /// plan now, a <see cref="AliasMoveOrigin.Backstop"/> move keeps the copy's stamp. A move that changed
 /// the plan raises its change notice, as every write through <see cref="RoadmapPlanning"/> does.

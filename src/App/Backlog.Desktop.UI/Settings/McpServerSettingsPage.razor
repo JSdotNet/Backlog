@@ -18,7 +18,7 @@
     harness - serves the endpoint on its own origin behind no token, and Aspire
     owns its port, so there the page draws that address and nothing to edit.
 
-    The third card is the app's life beside its window (local ADR 0043 §5): keep
+    The third card is the app's life beside its window (local ADR 0098 §8): keep
     running in the tray, and start at sign-in through IStartupRegistration. Only
     the desktop head composes that port; elsewhere the card says there is no
     window to keep running.
@@ -477,7 +477,7 @@
         </DataTable>
     </SettingsCard>
 
-    @* The app's life beside its window (local ADR 0043 §5): whether closing the
+    @* The app's life beside its window (local ADR 0098 §8): whether closing the
        main window keeps the server answering, and whether Backlog starts at
        sign-in. Here because the reason to want either is the MCP server. *@
     <SettingsCard Title="@BackgroundCardTitle"

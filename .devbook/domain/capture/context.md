@@ -90,7 +90,7 @@ Known limits:
 - An edition first seen after its year-and-place twin has passed takes the plain id and is not delivered.
 - An edition added before one already delivered takes the plain id too, and may arrive again.
 
-**Import manifest.** The manifest (local ADR 0017) is Markdown. Front matter names `schema` and
+**Import manifest.** The manifest (local ADR 0100) is Markdown. Front matter names `schema` and
 `tool`; then one `#`-titled item per capture, notes as body, after a `meta` fence
 with `external_id` and `captured_at`, and optionally `url`, `kind`, `tags`,
 `person` and `list`. The `import-inbox` skill in `backlog-tools` writes it, leaving

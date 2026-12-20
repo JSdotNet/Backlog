@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// Keeps the repositories and products connected for linked tasks, their
 /// settings and how far each one's sync has got, in a JSON file next to the app's
 /// other per-user settings. Per machine, because the sync progress it holds is this
-/// machine's; never a credential (local ADR 0030).
+/// machine's; never a credential (local ADR 0102 §7).
 /// </summary>
 // Not on JsonFileStore<T>: it writes through a temporary file and a move, which that store's plain write would drop.
 public sealed class ConnectedTargetsSettingsStore : IConnectedTargets

@@ -578,10 +578,10 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Events is one module trio (local ADR 0050 §7): <c>Backlog.Modules.Events</c>, its
+    /// Events is one module trio (local ADR 0101 §7): <c>Backlog.Modules.Events</c>, its
     /// <c>.Abstractions</c> and its <c>.UI</c>. The implementation references nothing under
     /// <c>src/Modules</c> but its own Abstractions — another context's <c>.Abstractions</c> is the
-    /// most ADR 0050 Verification 6 would allow it, and it needs none yet — and no other project
+    /// most ADR 0101 Verification 6 would allow it, and it needs none yet — and no other project
     /// under <c>src/Modules</c> references the implementation. The generic rules above hold the
     /// rest; this pins the trio, and its place in the solution and the filter CI builds.
     /// </summary>
@@ -632,7 +632,7 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Calendar is one module trio (local ADR 0056, after local ADR 0055): <c>Backlog.Modules.Calendar</c>, its
+    /// Calendar is one module trio (local ADR 0099, after local ADR 0099): <c>Backlog.Modules.Calendar</c>, its
     /// <c>.Abstractions</c> and its <c>.UI</c>, on the Events precedent above. It reads every
     /// layer through a port it owns, so the core and the UI reach nothing under
     /// <c>src/Modules</c> but the Calendar's own Abstractions, and the Abstractions reach
@@ -740,7 +740,7 @@ public class ModuleBoundaryTests
     /// <summary>
     /// Events' cross-context joins are answered in its own <c>Backlog.Modules.Events.Adapters</c>,
     /// under <c>FileSystem/</c> (local ADR 0085 §8), through Tasks' <em>published</em> surface and
-    /// Events' own ports (local ADR 0050 §3). The Calendar's Events layer is the Calendar's own
+    /// Events' own ports (local ADR 0101 §3). The Calendar's Events layer is the Calendar's own
     /// join, in its adapters; the Calendar scan below holds it there.
     ///
     /// <para>A project-reference rule does not draw this line on its own: the adapters reference
@@ -805,7 +805,7 @@ public class ModuleBoundaryTests
     /// The Calendar's Plans layer, working week, Events layer and Tasks layer are answered in its
     /// own <c>Backlog.Modules.Calendar.Adapters</c>, under <c>FileSystem/</c> (local ADR 0085 §8),
     /// through the Calendar's own ports and the <em>published</em> surfaces of Roadmap, Events and
-    /// Tasks (local ADR 0055 §2, local ADR 0056 §2) — never their implementations. The same
+    /// Tasks (local ADR 0099 §2, local ADR 0099 §2) — never their implementations. The same
     /// compiled-assembly scan as the events joins above: a reference that brought an
     /// implementation in transitively would compile without a csproj line of its own.
     /// </summary>

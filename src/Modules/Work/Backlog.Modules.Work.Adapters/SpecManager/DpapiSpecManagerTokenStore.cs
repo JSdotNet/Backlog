@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Adapters.SpecManager;
 /// <summary>
 /// The token store on Windows: every installation's entry in one file, serialized
 /// as UTF-8 JSON, sealed by <see cref="UserDpapi"/> under
-/// <see cref="DataProtectionScope.CurrentUser"/>, written as base64 text (local ADR 0030).
+/// <see cref="DataProtectionScope.CurrentUser"/>, written as base64 text (local ADR 0102 §7).
 /// <para>
 /// Written through a temporary file and a move: a refresh rotates the token, so a torn
 /// write would lose a sign-in the installation has already invalidated. An envelope this

@@ -523,7 +523,7 @@ public sealed class DecisionToolsTests
         Assert.Empty(store.Calls);
     }
 
-    /// <summary>Local ADR 0029 §4 for a review folder's record as for the devbook's:
+    /// <summary>Local ADR 0102 §2 for a review folder's record as for the devbook's:
     /// read, never set.</summary>
     [Fact]
     public void An_archived_repositorys_review_folder_record_is_read_and_never_written()

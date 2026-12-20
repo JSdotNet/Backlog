@@ -157,7 +157,7 @@ rating: adopted
 type: framework
 version: "11.0.10"
 depends-on: [".devbook/tech/desktop.md#winui-3", ".devbook/tech/mobile.md#android", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md"]
+related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 alternatives: ["Plain WinUI 3", "Blazor WebAssembly PWA", "Kotlin native"]
 ```
 
@@ -165,9 +165,9 @@ The native app shell for the desktop and mobile channels: a WinUI 3 head on
 Windows, native Android views on Android.
 
 - **Used for** — the desktop client's native shell (per
-  `.devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md`) and the phone
+  `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`) and the phone
   client's Android shell, platform integrations, and offline storage.
-- **Why** — ADR 0001 accepts it for desktop, so the whole stack launches from one
+- **Why** — ADR 0098 §1 accepts it for desktop, so the whole stack launches from one
   Aspire AppHost and Playwright can drive it.
   [Technology choices](../arc42/04-solution-strategy.md#technology-choices)
   names it as the preferred mobile stack, which keeps both channels in C# with
@@ -181,7 +181,7 @@ Windows, native Android views on Android.
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/shared.md#net-maui", ".devbook/tech/shared.md#razor-components"]
-related: [".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/tech/desktop.md#webview2"]
+related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/desktop.md#webview2"]
 alternatives: ["XAML-only MAUI UI", "Plain WinUI 3", "Blazor WebAssembly PWA"]
 ```
 
@@ -191,7 +191,7 @@ Razor Components rendered inside the MAUI shell's embedded WebView, through
 - **Used for** — the desktop client's entire UI. The Android head renders the same
   components, with `Backlog.Mobile` hosting a `BlazorWebView` over
   `Backlog.Mobile.UI`.
-- **Why** — ADR 0001 accepts it for desktop. The UI is Razor components, not
+- **Why** — ADR 0098 §1 accepts it for desktop. The UI is Razor components, not
   XAML, so Playwright can attach over WebView2's Chrome DevTools Protocol (CDP)
   debugging port. Desktop gets a Chromium-based, Playwright-drivable surface and
   keeps full native filesystem and background-worker access.

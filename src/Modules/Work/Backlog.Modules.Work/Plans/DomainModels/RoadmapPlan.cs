@@ -547,9 +547,9 @@ public sealed class RoadmapPlan : AggregateRoot<string>
     }
 
     /// <summary>
-    /// Follows repositories the registry relabelled (local ADR 0060 §3): each band colour
+    /// Follows repositories the registry relabelled (local ADR 0102 §4): each band colour
     /// and each item's and milestone's scope under an old alias moves to its new one, the whole
-    /// mapping at once so a swap does not run into itself (local ADR 0060 §2). A colour already
+    /// mapping at once so a swap does not run into itself (local ADR 0102 §3). A colour already
     /// chosen for the new alias stays; an alias the mapping does not name stays as written.
     /// </summary>
     /// <returns>Whether anything moved, so a caller saves only a plan that changed.</returns>

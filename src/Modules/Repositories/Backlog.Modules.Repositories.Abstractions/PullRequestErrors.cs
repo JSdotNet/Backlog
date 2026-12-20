@@ -3,7 +3,7 @@ using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Repositories.Abstractions;
 
 /// <summary>
-/// The errors a pull-request command fails with (local ADR 0042 §3). Each carries a
+/// The errors a pull-request command fails with (local ADR 0102 §10). Each carries a
 /// sentence a person can read as it stands; the code is for a caller that has to tell
 /// them apart.
 /// </summary>
@@ -18,7 +18,7 @@ public static class PullRequestErrors
     public static Error Refused(string message) => new(RefusedCode, message, ErrorType.Failure);
 
     /// <summary>The pull request's repository is archived, so nothing is sent for it
-    /// (local ADR 0029).</summary>
+    /// (local ADR 0102).</summary>
     public static Error Archived(PullRequestReference pullRequest)
     {
         ArgumentNullException.ThrowIfNull(pullRequest);

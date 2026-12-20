@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Events.Adapters.AzureMaps;
 
 /// <summary>
-/// The Azure Maps adapter behind the Events module's two map ports (local ADR 0061 §4). A host
+/// The Azure Maps adapter behind the Events module's two map ports (local ADR 0101 §9). A host
 /// calls <see cref="AddAzureMaps"/> before <c>AddEventsModule()</c>, whose own registrations are
 /// TryAdd, so the adapter is what the pane and the map get.
 /// The geocoder's client replaces the host's pipeline: one lookup gets <see cref="LookupBudget"/> in

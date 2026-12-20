@@ -526,7 +526,7 @@ internal sealed partial class EventsPane(
         if (await events.GetAsync(id, cancellationToken).ConfigureAwait(false) is null)
             return EventsErrors.KnowledgeEventNotFound(id);
 
-        // The title alone: the task never names the event (ADR 0050 §3).
+        // The title alone: the task never names the event (ADR 0101 §3).
         var filed = await tasks.FileAsync(trimmed, cancellationToken).ConfigureAwait(false);
         return filed switch
         {
@@ -582,7 +582,7 @@ internal sealed partial class EventsPane(
 
     /// <summary>The address a save of the event's place sends: one Not looked up yet — new,
     /// changed, or still waiting on an answer. A Placed or not-found address that did not change
-    /// sends nothing (local ADR 0061 §5).</summary>
+    /// sends nothing (local ADR 0101 §10).</summary>
     private static Address? LookupDue(KnowledgeEvent e) =>
         e.Place is { Lookup: AddressLookup.NotLookedUpYet, Address: { } address } ? address : null;
 
@@ -744,7 +744,7 @@ internal sealed partial class EventsPane(
 
     /// <summary>The geocoder's answer, or no answer when it throws: a geocoder that breaks its
     /// contract fails no save. Only the exception's type is logged, never its message, which
-    /// may carry the request and with it the address (local ADR 0061 §5, guideline 0004).</summary>
+    /// may carry the request and with it the address (local ADR 0101 §10, guideline 0004).</summary>
     private async Task<GeocodeAnswer> GeocodeAsync(Address address, CancellationToken cancellationToken)
     {
         try
@@ -1008,7 +1008,7 @@ internal sealed partial class EventsPane(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Announcing an event series saved before a failed event save failed.")]
     private static partial void LogSeriesAnnouncementFailed(ILogger logger, Exception exception);
 
-    // The exception itself is left out: its message can carry the address, which no log may (local ADR 0061 §5).
+    // The exception itself is left out: its message can carry the address, which no log may (local ADR 0101 §10).
     [LoggerMessage(Level = LogLevel.Warning, Message = "Looking up an event's address failed with {ExceptionType}.")]
     private static partial void LogAddressLookUpFailed(ILogger logger, string exceptionType);
 

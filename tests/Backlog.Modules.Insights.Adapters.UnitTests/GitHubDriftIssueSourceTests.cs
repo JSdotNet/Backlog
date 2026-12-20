@@ -103,7 +103,7 @@ public sealed class GitHubDriftIssueSourceTests : IDisposable
         Assert.Empty(read.Issues);
     }
 
-    /// <summary>An archived repository is not read from GitHub (local ADR 0029), and
+    /// <summary>An archived repository is not read from GitHub (local ADR 0102), and
     /// leaving it out is no failure: the read stays complete.</summary>
     [Fact]
     public async Task An_archived_repository_is_not_read_and_is_no_failure()

@@ -152,7 +152,7 @@ public partial class AgentContextPointerTests
     }
 
     /// <summary>
-    /// The multi-account design document was retired into local ADR 0031, and its
+    /// The multi-account design document was retired into local ADR 0102, and its
     /// <c>.claude/design/</c> folder with it; a design kept beside the agent context
     /// files is read by nothing and drifts from what was built.
     /// </summary>
@@ -167,7 +167,7 @@ public partial class AgentContextPointerTests
     /// <summary>
     /// Pointers retired in the same change as what they named: the vendored Aspire
     /// skills, deleted for the Aspire CLI's own help and docs commands,
-    /// and the multi-account design document, retired into local ADR 0031. Checked
+    /// and the multi-account design document, retired into local ADR 0102. Checked
     /// in the devbook chapters and the Copilot files too, since both named them.
     /// The Aspire skills themselves came back as the <c>aspire@aspire-skills</c>
     /// plugin (org ADR 0013), so only the vendored copies' folder stays retired.

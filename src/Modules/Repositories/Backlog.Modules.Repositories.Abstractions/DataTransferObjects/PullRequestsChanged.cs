@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// What a command changed, said once its re-read has landed (local ADR 0042 §3): the
+/// What a command changed, said once its re-read has landed (local ADR 0102 §10): the
 /// repositories read again, by <c>owner/name</c>, and the pull requests acted on. A
 /// reader that draws any of them reads them again, from the cache that re-read filled.
 /// </summary>

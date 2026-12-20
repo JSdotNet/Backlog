@@ -196,7 +196,7 @@ public static class MobileShellServiceCollectionExtensions
         services.TryAddSingleton<INotificationAttachmentSource, NotificationAttachmentSource>();
         services.AddSingleton<IOutboxKind, ReplyOutboxKind>();
 
-        // Knowledge events as a reader (local ADR 0050 §2): the owner's knowledge event feed
+        // Knowledge events as a reader (local ADR 0101 §2): the owner's knowledge event feed
         // folded into its own view and cursor, and the one thing the phone asks about an event —
         // attaching a Talk note — queued as its own outbox kind on the task feed.
         services.AddSingleton<IEventViewStore>(_ => new SqliteEventViewStore(databasePath));

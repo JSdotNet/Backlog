@@ -11,7 +11,7 @@ public sealed record BranchPullRequest(LinkedPullRequestKey Key, LinkedPullReque
 /// the Plans view's heading can say where the plan's own pull request stands.
 /// <para>
 /// A port on Work's surface answered by an adapter over Repositories' contract (local ADR
-/// 0042 §4), beside <see cref="ILinkedPullRequestStates"/>: the task list may not name
+/// 0102 §11), beside <see cref="ILinkedPullRequestStates"/>: the task list may not name
 /// that module, and the read goes through its one cache. A host that composes no
 /// Repositories answers nothing.
 /// </para>

@@ -15,7 +15,7 @@ public static class GitHubRegistration
     /// <see cref="IActivityListingCache"/>, <see cref="IAiCreditUsageCache"/>) first. The account
     /// source is shared, since "Check the connection" invalidates its token cache and accounts.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1</remarks>
+    /// <remarks>Decision: local ADR 0102 §5</remarks>
     public static IServiceCollection AddGitHub(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

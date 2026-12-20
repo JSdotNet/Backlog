@@ -14,7 +14,7 @@ using EventsAreaReplicaDto = Backlog.Modules.Sync.Abstractions.DataTransferObjec
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// One knowledge event exchange (local ADR 0050 §2): what the push sends and where its
+/// One knowledge event exchange (local ADR 0101 §2): what the push sends and where its
 /// watermark lands, what the pull does with what it gets, and — as for devbook subjects — a
 /// service older than this client, which has no route yet and is "not yet", not a failure.
 /// </summary>
@@ -261,7 +261,7 @@ public sealed class KnowledgeEventSyncSessionTests
     }
 
     /// <summary>The switch goes alone, after the events and before the pull, and is marked sent
-    /// (local ADR 0050 §6).</summary>
+    /// (local ADR 0101 §6).</summary>
     [Fact]
     public async Task An_unsent_switch_goes_alone_between_the_push_and_the_pull()
     {

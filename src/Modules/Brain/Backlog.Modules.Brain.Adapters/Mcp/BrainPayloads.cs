@@ -11,7 +11,7 @@ namespace Backlog.Modules.Brain.Adapters.Mcp;
 /// whitespace the writer folds already folded.</param>
 public sealed record CapturedNotePayload(string Path, string Title);
 
-/// <summary>What <c>list_brain_reviews</c> answers (local ADR 0054 §6).</summary>
+/// <summary>What <c>list_brain_reviews</c> answers (local ADR 0100 §6).</summary>
 /// <param name="On">The day the review dates were compared against, <c>YYYY-MM-DD</c>.</param>
 /// <param name="Due">The notes whose review date is that day or earlier, oldest first.</param>
 /// <param name="Warnings">The notes whose <c>review</c> value is no date, left out of <paramref name="Due"/>.</param>

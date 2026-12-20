@@ -10,7 +10,7 @@ namespace Backlog.Modules.Capture.Features.RunCapture;
 /// <c>capture:{slug}:{externalId}</c>, so the same entry always gets the same id.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0017 §2. The scheme is pinned by a test: changing the prefix, hash or
+/// Decision: local ADR 0100 §2. The scheme is pinned by a test: changing the prefix, hash or
 /// slug spelling re-delivers every entry ever captured.
 /// </remarks>
 internal static class CaptureIds

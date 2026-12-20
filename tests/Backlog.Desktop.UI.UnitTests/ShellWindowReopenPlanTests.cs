@@ -6,7 +6,7 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Which remembered windows reopen at start (local ADR 0043 §5): every one whose
+/// Which remembered windows reopen at start (local ADR 0098 §7): every one whose
 /// surface the catalog still offers, in the order they were remembered, and none whose
 /// surface it no longer offers — those are dropped, so they are not tried again.
 /// </summary>

@@ -46,7 +46,7 @@ public sealed class EventsModuleRegistrationTests
         Assert.Same(pinned, provider.GetRequiredService<TimeProvider>());
     }
 
-    /// <summary>A host with no map provider (local ADR 0061 §4): an address gets no answer back,
+    /// <summary>A host with no map provider (local ADR 0101 §9): an address gets no answer back,
     /// so it stays Not looked up yet, and the map has no tile source, so it shows the
     /// missing-key note.</summary>
     [Fact]
@@ -109,7 +109,7 @@ public sealed class EventsModuleRegistrationTests
     }
 
     /// <summary>
-    /// The events read contract (local ADR 0050 §7) is the module's to publish: it resolves
+    /// The events read contract (local ADR 0101 §7) is the module's to publish: it resolves
     /// over the repository the host registered.
     /// </summary>
     [Fact]

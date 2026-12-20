@@ -15,7 +15,7 @@ namespace Backlog.Desktop.Services;
 /// </summary>
 /// <remarks>
 /// The head's own type because the WinRT picker must be told its owner window and opened on
-/// the UI thread. One per window: local ADR 0043 §5.
+/// the UI thread. One per window: local ADR 0098 §7.
 /// </remarks>
 public sealed class WindowsBrainFolderPicker(ShellWindows windows, CurrentShellWindow current) : IBrainFolderPicker
 {

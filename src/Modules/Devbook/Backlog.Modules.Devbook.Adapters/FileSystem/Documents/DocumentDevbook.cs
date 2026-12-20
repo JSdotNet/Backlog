@@ -293,7 +293,7 @@ public static partial class DocumentDevbookParser
     private static partial Regex WhitespaceRun();
 }
 /// <param name="RepositoryArchived">Whether the repository the folder belongs to
-/// is archived (local ADR 0029 §4) — which refuses a sync direction, a write to
+/// is archived (local ADR 0102 §2) — which refuses a sync direction, a write to
 /// Backlog's own map that a read-only branch snapshot still takes.</param>
 public sealed record DocumentDevbookModel(
     bool IsAvailable,

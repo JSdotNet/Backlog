@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The Calendar's Events layer port, answered from the events read contract (local ADR 0055
+/// The Calendar's Events layer port, answered from the events read contract (local ADR 0099
 /// §2, <c>.devbook/domain/events/requirements.md#events-on-the-calendar</c>): each decided event
 /// in the Calendar's words, Considering drawn tentative and the rest firm, and each key date
 /// with the event it belongs to. With the <c>events</c> area off — or no feature settings to

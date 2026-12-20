@@ -567,13 +567,13 @@ sequenceDiagram
 ## Talk Note Attach
 
 ```meta
-related: [".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/events/domain.md#attachment-request", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/05-building-block-view.md#mobile-app"]
+related: [".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/events/domain.md#attachment-request", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/05-building-block-view.md#mobile-app"]
 ```
 
 The phone writes no knowledge event, so it attaches a Talk note by asking a
 desktop. The request rides the task feed, as the phone's impediment edit does
 (ADR 0097 §7), and the answer comes back on the `knowledgeEvents` feed. Local
-ADR 0050 records the decision. The scenario is built.
+ADR 0101 records the decision. The scenario is built.
 
 ```mermaid
 sequenceDiagram
@@ -630,11 +630,11 @@ sequenceDiagram
 ## Main Window Close, Hide and Quit
 
 ```meta
-related: [".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md#5-each-window-has-its-own-view-state-closing-the-main-window-hides-it-to-the-tray", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
+related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#8-closing-the-main-window-hides-it-in-the-notification-area", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 ```
 
 Closing the desktop app's main window hides it to a notification-area icon, so the process
-and its MCP listener keep running. Local ADR 0043 §5 records the decision, and it is built.
+and its MCP listener keep running. Local ADR 0098 §8 records the decision, and it is built.
 
 ```mermaid
 stateDiagram-v2

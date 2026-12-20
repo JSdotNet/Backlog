@@ -7,7 +7,7 @@ namespace Backlog.Modules.Factory.Adapters.Repositories;
 
 /// <summary>
 /// The pull request facts the ship flow watches, through Repositories' one contract (local ADR
-/// 0042): its state, head, checks and whether it is behind or in conflict from
+/// 0102): its state, head, checks and whether it is behind or in conflict from
 /// <see cref="IPullRequests"/>' cache, and trusted review activity from
 /// <see cref="IPullRequestReviewActivity"/>. A read that fails answers nothing, so an outage
 /// raises no event.

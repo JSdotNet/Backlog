@@ -11,7 +11,7 @@ namespace Backlog.Modules.Events.Adapters.UnitTests.Sqlite;
 
 /// <summary>
 /// The stored event series: one row per series in <c>events_series</c>, the whole series as one
-/// JSON document (local ADR 0050 §2). What goes in comes back out unchanged, saving again keeps
+/// JSON document (local ADR 0101 §2). What goes in comes back out unchanged, saving again keeps
 /// one row with a later <c>updated_at</c>, and a row that will not parse is skipped.
 /// </summary>
 public sealed class SqliteEventSeriesRepositoryTests : IDisposable

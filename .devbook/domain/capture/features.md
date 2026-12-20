@@ -11,7 +11,7 @@ type: features
 
 ```meta
 type: feature
-related: [".devbook/arc42/05-building-block-view.md#mobile-app", .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop]
+related: [".devbook/arc42/05-building-block-view.md#mobile-app"]
 ```
 
 Frictionless capture from a phone while away from the desktop, offline first.
@@ -82,7 +82,7 @@ The Inbox holds this phone's captures until the desktop decides them:
 
 ```meta
 type: sub-feature
-related: [".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/inbox/domain.md#note", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/events/features.md#attach-a-talk-note", .devbook/domain/capture/requirements.md#talk-note]
+related: [".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/inbox/domain.md#note", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/events/features.md#attach-a-talk-note"]
 ```
 
 Keep what a conference talk gave you: what was said, the slide photo, the handout.
@@ -276,7 +276,7 @@ metadata automatically.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/domain.md#inbox-list, .devbook/domain/capture/requirements.md#import-manifest, .devbook/domain/capture/context.md]
+related: [.devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/domain.md#inbox-list, .devbook/domain/capture/requirements.md#import-manifest, .devbook/domain/capture/context.md]
 ```
 
 ```mermaid

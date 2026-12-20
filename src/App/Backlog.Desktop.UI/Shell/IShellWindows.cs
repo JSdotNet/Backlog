@@ -5,7 +5,7 @@ namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
 /// Opens a registered surface in an OS window of its own, beside the main window
-/// (local ADR 0043 §4). The desktop head answers it with <c>ShellWindows</c>, a
+/// (local ADR 0098 §6). The desktop head answers it with <c>ShellWindows</c>, a
 /// window per call; a host with no windows to open composes none, and a caller
 /// resolves it as optional.
 /// </summary>
@@ -59,7 +59,7 @@ public interface IShellWindows
     }
 
     /// <summary>Whether a popped-out window can be remembered to reopen on the next
-    /// start (local ADR 0043 §5): true in the desktop head only. A host that answers
+    /// start (local ADR 0098 §7): true in the desktop head only. A host that answers
     /// false — a browser tab, a test — draws no Remember toggle.</summary>
     bool CanRemember => false;
 
@@ -82,7 +82,7 @@ public interface IShellWindows
 }
 
 /// <summary>
-/// The route a popped-out window renders (local ADR 0043 §6), and the name of the
+/// The route a popped-out window renders (local ADR 0098 §9), and the name of the
 /// value that tells one window from another.
 /// </summary>
 public static class SurfaceWindowRoute

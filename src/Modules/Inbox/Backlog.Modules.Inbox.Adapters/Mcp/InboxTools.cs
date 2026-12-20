@@ -12,7 +12,7 @@ namespace Backlog.Modules.Inbox.Adapters.Mcp;
 
 /// <summary>
 /// The Inbox's captures for an agent that files them elsewhere: list them, read one with its files, archive it once
-/// filed, and capture an action the assistant heard so it reaches clarify (local ADR 0054;
+/// filed, and capture an action the assistant heard so it reaches clarify (local ADR 0100;
 /// .devbook/domain/inbox/features.md#work-the-queue-over-mcp). Through <see cref="IInboxItems"/>, never the database, so
 /// each write meets the pane's rules, save and replica outbox; nothing here deletes. Each write is announced on the
 /// optional <see cref="IInboxChangeSignal"/>. Its own group, which no flag gates.

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 
 /// <summary>The days the Calendar's grid shows, first and last inclusive — what a read of
-/// the Tasks layer is asked for (local ADR 0056 §2).</summary>
+/// the Tasks layer is asked for (local ADR 0099 §2).</summary>
 public sealed record CalendarWindow(DateOnly First, DateOnly Last)
 {
     /// <summary>Whether <paramref name="day"/> is one of the window's days.</summary>
@@ -27,7 +27,7 @@ public enum CalendarTaskStatus
 
 /// <summary>
 /// The tasks in a window, in the Calendar's words: its own shape, so nothing of Tasks
-/// crosses into this module (local ADR 0056 §2).
+/// crosses into this module (local ADR 0099 §2).
 /// </summary>
 /// <param name="Tasks">Every live, unarchived task due on a day of the window, in the
 /// backlog's rank order.</param>

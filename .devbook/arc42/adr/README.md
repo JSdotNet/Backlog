@@ -15,8 +15,8 @@ They come from two authors, and are kept apart for that reason alone:
 | `*.md` here | Decisions **Backlog took for itself** — specific to this product, taken by this repository. | Local, from 0001. |
 | `guidelines/` | Decisions **Backlog inherited** from the organization, last imported on 2026-12-20 and authoritative here since. | The organization's, from 0001. |
 
-Both sequences start at 0001, so **always say which set you mean**: inherited ADR
-0001 is the platform and build, local ADR 0001 is the desktop stack.
+Both sequences start at 0001, so **always say which set you mean**: *inherited ADR 0003* is the
+solution structure, *local ADR 0085* is Backlog's own.
 
 A local ADR may deliberately override an inherited one. When it does it says so —
 see `0096-entry-text-import-and-the-roadmap.md`, which keeps a
@@ -27,21 +27,7 @@ parser in a project that inherited ADR 0003 reserves for contracts.
 ```meta
 ```
 
-- **[0001 — Desktop channel uses .NET MAUI Blazor Hybrid, not plain WinUI 3](0001-desktop-stack-maui-blazor-hybrid.md)**
-- **[0017 — Inbox import is a capture source; its manifest is Markdown with front matter, not entry text](0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md)** *(accepted, not yet built)*
-- **[0022 — The desktop shell shows one main view, picked by a view switch, and takeovers replace it](0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md)** *(accepted, built; §2's In progress view superseded by 0097; §1's Calendar as a Tasks layout superseded by 0055; §2's Calendar option moved to its own tab by 0056)*
-- **[0029 — An archived repository stays in the registry, and every consumer reads the flag](0029-an-archived-repository-stays-in-the-registry.md)** *(built, proposed; amends 0089 §3, 0096, 0088 and 0092 §9)*
-- **[0030 — Every stored credential goes through the OS-protected envelope](0030-stored-credentials-go-through-the-os-protected-envelope.md)** *(proposed, built; the MCP token exception of §6 retired by the grants of 0093 §10)*
-- **[0031 — GitHub calls resolve their account per repository, and a token taken from the GitHub CLI is never stored](0031-github-calls-resolve-their-account-per-repository-and-never-store-a-gh-token.md)** *(proposed, built in PR #493; ADR 0088 §6 and §7 syncs the accounts it resolves)*
 - **[0039 — Notifications are an owned document kind on their own replica container, and the realtime channel only nudges](0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)** *(accepted, built and deployed; extends 0087; MCP `ask`, `get_answer` and `close` amended by 0094 §8; §2 amended in place on 2026-11-04, not yet built: a viewer acknowledges an alert through a reply the owner takes)*
-- **[0042 — Repository Management owns pull-request state, and every reader goes through its one contract](0042-repository-management-owns-pull-request-state.md)** *(accepted, built in PR #1617; amends 0097 §6's GitHub edge)*
-- **[0043 — A surface can open in its own window, and modules register the surfaces the shell shows](0043-a-surface-can-open-in-its-own-window.md)** *(accepted, built; keeps 0022's one view per window and replaces its surface enums, adds routes and a tool to 0093's listener; §7 amended by 0093 §11)*
-- **[0050 — Events is its own bounded context](0050-events-is-its-own-bounded-context.md)** *(proposed, specification only; §7's events layer moves to the Calendar by 0055)*
-- **[0054 — Clarify outcomes follow GTD, and each item has one home](0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md)** *(proposed, built; amended the Brain record, now 0092 §2 and §3; adds a tool to the Inbox's MCP group)*
-- **[0055 — Calendar is a surface of its own that reads layers](0055-calendar-is-a-surface-of-its-own-that-reads-layers.md)** *(proposed, all three layers built; supersedes 0022 §1 for the Calendar; §2, §3, §6 and one Rejected bullet superseded by 0056, §4 amended by it)*
-- **[0056 — The Calendar owns its grid, and Tasks is one layer](0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md)** *(accepted, built; supersedes 0055 §2, §3, §6 in part, amends 0055 §4 and 0022 §2)*
-- **[0060 — A renamed repository takes its new name as its alias, and what is keyed by the alias follows it](0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md)** *(proposed, not yet built)*
-- **[0061 — The Events map uses online tiles and geocodes an address on save](0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)** *(accepted, not yet built; Azure Maps on the EU endpoint)*
 - **[0062 — Repository automation stays PowerShell and Node, not C# file-based apps](0062-repository-automation-stays-powershell-and-node.md)** *(proposed; keeps a difference from inherited ADR 0001)*
 - **[0068 — Tests keep hand-written doubles, in-memory replicas and C# Playwright](0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md)** *(proposed; keeps differences from inherited ADR 0010)*
 - **[0079 — Domain rules are named, return Result and are proved by knockout tests](0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)** *(accepted, built in PR #2300; a `JSdotNet.Domain` package family, `Result` coded by rule id, knockout proofs in `dotnet test`; §1 amended in place on 2026-12-15: the validation packages are `JSdotNet.Validation` and `JSdotNet.Validation.Blazor`; §1 and §2 amended in place on 2026-12-17: `Result` lives in its own package, `JSdotNet.Results`, whose analyzers `JSRES001` and `JSRES002` hold how a result is read, and the markers `IAggregateRoot`, `IEntity` and `IDomainEvent` live in `JSdotNet.Domain` alone; §1 amended in place on 2026-12-19, built in PR #2711: Backlog takes the five packages from nuget.org, published from `JSdotNet/app-defaults`, and holds no copy)*
@@ -60,6 +46,11 @@ parser in a project that inherited ADR 0003 reserves for contracts.
 - **[0095 — Model calls and audio](0095-model-calls-and-audio.md)** *(accepted, built; no hosted model is called, dictation uses the phone's recogniser, meeting audio is AAC in ADTS, transcription is a disabled seam; merges 0023, 0033, 0045, 0048, 0049, 0070 and 0083)*
 - **[0096 — Entry text, import and the roadmap](0096-entry-text-import-and-the-roadmap.md)** *(accepted, built; Work owns the entry text, a plan imports as entry text and lays out as one Roadmap Item placed at the person's pace and working week, external items arrive as linked tasks; merges 0002, 0007, 0013, 0019 and 0020)*
 - **[0097 — Goals and impediments replace sprints](0097-goals-and-impediments-replace-sprints.md)** *(accepted, built except session attachments; Goal and Impediment are Work aggregates, the Roadmap draws a Goals band, a plan is queued as a whole; merges 0028, 0035, 0037, 0072 and 0075)*
+- **[0098 — The desktop shell: stack, view switch and windows](0098-the-desktop-shell-stack-view-switch-and-windows.md)** *(accepted, built; MAUI Blazor Hybrid heads, one main view per window picked by the view switch, surfaces registered in one catalog and popped out as windows or served as web pages; merges 0001, 0022 and 0043)*
+- **[0099 — The calendar reads layers on its own grid](0099-the-calendar-reads-layers-on-its-own-grid.md)** *(accepted, built; a composition that owns no data, draws its own grid from the Tasks, Plans and Events layer ports and has its own header tab; merges 0055 and 0056)*
+- **[0100 — Inbox capture and clarify](0100-inbox-capture-and-clarify.md)** *(accepted, built; import is a capture source with a Markdown manifest, each item has one home, and the weekly review walks the three homes; the app's Weekly review takeover stays behind its switch; merges 0017 and 0054)*
+- **[0101 — Events: its own context and its map](0101-events-its-own-context-and-its-map.md)** *(accepted, built behind the `events` switch; knowledge events on their own replica container, an Azure Maps map on the EU endpoint geocoding an address on save; merges 0050 and 0061)*
+- **[0102 — The repository registry: accounts, credentials, archive, renames and pull requests](0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md)** *(accepted, built; an archived repository stays in the registry, a rename moves its alias and what it keys, GitHub accounts resolve per repository, every stored credential is OS-sealed, and Repositories owns pull-request state; merges 0029, 0030, 0031, 0042 and 0060)*
 
 ## Inherited decisions
 

@@ -6,7 +6,7 @@ using Backlog.SharedKernel.Storage;
 namespace Backlog.Modules.Events.Adapters.AzureMaps;
 
 /// <summary>
-/// The Azure Maps account the Events map uses (local ADR 0061 §1, §4): its key, and where and
+/// The Azure Maps account the Events map uses (local ADR 0101 §8 and §9): its key, and where and
 /// how it is called. The endpoint, the api-versions and the tileset are settings rather than
 /// code, so a newer version is a setting change, not a decision.
 /// </summary>
@@ -40,7 +40,7 @@ public sealed class AzureMapsSettings
 }
 
 /// <summary>
-/// Per-user Azure Maps settings, beside the Claude ones and kept the same way (local ADR 0030):
+/// Per-user Azure Maps settings, beside the Claude ones and kept the same way (local ADR 0102 §7):
 /// <c>apiKey</c> holds a DPAPI envelope sealed under the signed-in Windows user and every other
 /// field stays legible. A key written in plaintext is read as it is and sealed straight away; one
 /// this user cannot open reads as no key, which Settings shows as an empty key field to fill in

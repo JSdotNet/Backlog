@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Calendar surface over a <see cref="TasksPaneHost"/>, the way the shell composes it
-/// (local ADR 0056): the Calendar module's layers, the Tasks port they read — a
+/// (local ADR 0099): the Calendar module's layers, the Tasks port they read — a
 /// <see cref="FakeCalendarTasks"/> with no tasks unless the test registered its own — the
 /// window's scope — a <see cref="FakeCalendarWindowScope"/> taking every task unless the
 /// test registered its own — the window's navigator a chip opens Tasks through, and the

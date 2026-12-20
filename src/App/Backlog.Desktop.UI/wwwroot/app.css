@@ -1203,7 +1203,7 @@ h1, h2, h3 {
 }
 
 /*
-   An archived repository, offered only while show archived is on (local ADR 0029).
+   An archived repository, offered only while show archived is on (local ADR 0102).
    A dashed edge rather than a colour, so it reads in every theme and beside any
    identity rule, and the word "(archived)" after the alias for whoever cannot see
    the edge. The word drops to the secondary text colour until the chip is pressed.
@@ -2923,7 +2923,7 @@ h1, h2, h3 {
 }
 
 /* An open or draft pull request wears the tone of its verdict — the one the Pull
-   requests pane gives it (local ADR 0042). The bodies copy the values of the library's
+   requests pane gives it (local ADR 0102). The bodies copy the values of the library's
    tone family (components.css .badge--tone-*, .devbook/design/color-scheme.md#badge-and-chip-tones)
    — the same surfaces, edges and inks — and are kept in step with it by hand: a change
    to a tone there is made here too, until IntegrationLink takes a tone hook of its own
@@ -4473,7 +4473,7 @@ h1, h2, h3 {
 }
 
 /* Archived, or GitHub's hint, after the alias: the row says it without being
-   opened (local ADR 0029). The badge's own tone carries the meaning; this only
+   opened (local ADR 0102). The badge's own tone carries the meaning; this only
    spaces it off the name. */
 .repo-table__flag {
     margin-left: var(--spacing-xs);
@@ -5031,7 +5031,7 @@ h1, h2, h3 {
 }
 
 /* The header's options each stand in a header item beside their ⧉ (local ADR
-   0043 §4), so in a fused group the neighbour the hairline follows is the item
+   0098 §6), so in a fused group the neighbour the hairline follows is the item
    before, not the option. A loose option is left out: it draws its whole border
    itself, and this rule's weight would beat its selected colour on the left. */
 .header-surface-item + .header-surface-item > .header-group__option:not(.header-group__option--loose) {
@@ -5133,7 +5133,7 @@ h1, h2, h3 {
 
 /*
   A header item — every option the header draws for a catalog surface, loose or
-  fused — and its ⧉ Open in new window button (local ADR 0043 §4). The button
+  fused — and its ⧉ Open in new window button (local ADR 0098 §6). The button
   hangs centred under its option, its top on the option's bottom edge, so it
   covers none of the option: not the word, not the glyph of a folded option,
   not the selected underline, and not a fused neighbour, since every option is
@@ -6240,7 +6240,7 @@ a.pull-request-detail-checks__name:hover {
 }
 
 /* The main view is the workspace's one grid item: the Devbook that once split
-   the row with it takes the screen as a surface of its own (local ADR 0022,
+   the row with it takes the screen as a surface of its own (local ADR 0098 §3,
    amendment of 2026-10-15), so there is no pane row to lay out here.
 
    A column, so the split inside it inherits the height instead of measuring its
@@ -6494,7 +6494,7 @@ a.pull-request-detail-checks__name:hover {
 }
 
 /*
-  A popped-out window (local ADR 0043 §4): the slim header — the surface's title,
+  A popped-out window (local ADR 0098 §6): the slim header — the surface's title,
   the repository scope chips, Show in main window — over one surface. The title
   takes the room that is left, so Show in main window sits at the far edge where
   the main window keeps its utilities. Keep on top and Remember this window are

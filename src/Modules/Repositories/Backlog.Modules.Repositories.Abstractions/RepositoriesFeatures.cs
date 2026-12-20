@@ -6,7 +6,7 @@ namespace Backlog.Modules.Repositories.Abstractions;
 /// The key itself is unchanged — <c>"pull-requests"</c> — and that is deliberate. It
 /// lived on <c>SessionFeatures</c> while the pull requests list was the Sessions
 /// context's second surface. Repositories owns pull-request state now (local
-/// ADR 0042), so the key moved to the context that owns it; keeping the string means
+/// ADR 0102), so the key moved to the context that owns it; keeping the string means
 /// nobody's settings file forgets that they had switched the list off.
 /// </para>
 /// </summary>

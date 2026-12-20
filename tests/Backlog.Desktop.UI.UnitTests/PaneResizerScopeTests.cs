@@ -5,7 +5,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// names it without saying which split it is about is a rule about all of them.
 /// <para>
 /// The shell's side pane had its own separator wearing the library's class, until the
-/// Devbook took the screen and the side pane went (local ADR 0022, amendment of
+/// Devbook took the screen and the side pane went (local ADR 0098 §3, amendment of
 /// 2026-10-15). While both wore it, the borrowed name was dangerous rather than
 /// merely untidy: a rule written for one of them silently reached the other.
 /// </para>

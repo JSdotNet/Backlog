@@ -38,7 +38,7 @@ public sealed record ClaudeSettings
 /// credentials. Each account's <c>adminApiKey</c> holds a DPAPI envelope; every
 /// other field stays legible.
 /// </summary>
-/// <remarks>Decision: local ADR 0030 §1, §3 and §4</remarks>
+/// <remarks>Decision: local ADR 0102 §7</remarks>
 // Not on JsonFileStore<T> or AppDataPaths: this project has no direct Backlog.SharedKernel reference, and the keys are sealed with DPAPI.
 public sealed class ClaudeSettingsStore
 {

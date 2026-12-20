@@ -5,7 +5,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
-/// A relabelled repository's roadmap data follows it (local ADR 0060 §3): the band colour
+/// A relabelled repository's roadmap data follows it (local ADR 0102 §4): the band colour
 /// it was given and every item and milestone filed under it move to the new alias. The
 /// plan travels as one document (local ADR 0088 §4), so the move is a save the replica
 /// pushes like any other edit.
@@ -47,7 +47,7 @@ public class RoadmapPlanAliasMoveTests
     [Fact]
     public void Where_the_new_alias_already_has_a_colour_its_own_wins()
     {
-        // A merge: the kept repository's data wins (ADR 0060 §1).
+        // A merge: the kept repository's data wins (ADR 0102 §3).
         var plan = PlanColoured(("old-api", 2), ("api", 4));
 
         plan.MoveRepositoryAliases(Map(("old-api", "api")));

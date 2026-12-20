@@ -30,7 +30,7 @@ public sealed class ShellNavigationStoreTests
     /// <summary>
     /// The header used to hold a pin on each pane, and the file carried the pinned
     /// subset under its own key. Pins are gone, and so are the side panes (local ADR
-    /// 0022, amendment of 2026-10-15), so a file from before still reads — the
+    /// 0098 §3, amendment of 2026-10-15), so a file from before still reads — the
     /// Devbook it had open beside the view comes back as the Devbook surface — and
     /// the next save writes it with neither key rather than carrying dead state
     /// forward.
@@ -345,7 +345,7 @@ public sealed class ShellNavigationStoreTests
     }
 
     /// <summary>
-    /// The Calendar's Show tasks box (local ADR 0056 §4) is on until turned off, and its
+    /// The Calendar's Show tasks box (local ADR 0099 §4) is on until turned off, and its
     /// key is written only while it is off — so a file from before the box, which carries
     /// none, reads as on, and turning it back on takes the key out again. The other keys
     /// are left as they were.
@@ -1095,7 +1095,7 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>
     /// Every surface name the retired <c>WorkspaceSurface</c> enum wrote still restores
-    /// (local ADR 0043 §2): each takeover as its surface id, <c>Workspace</c> as no
+    /// (local ADR 0098 §4): each takeover as its surface id, <c>Workspace</c> as no
     /// takeover at all, and <c>Roadmap</c>, a takeover once, as the Roadmap view over
     /// the workspace. Every member is listed, so a name left out of the map cannot pass.
     /// </summary>

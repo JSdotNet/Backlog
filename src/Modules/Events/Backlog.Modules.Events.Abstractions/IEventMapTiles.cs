@@ -2,8 +2,8 @@ namespace Backlog.Modules.Events.Abstractions;
 
 /// <summary>
 /// Where the Events map draws its tiles from: the tile URL template and the attribution the provider
-/// requires, or none while no map key is set (local ADR 0061 §1, §6). The template carries the key, so
-/// it stays inside the WebView and is never logged (local ADR 0061 §4).
+/// requires, or none while no map key is set (local ADR 0101 §8 and §11). The template carries the key, so
+/// it stays inside the WebView and is never logged (local ADR 0101 §9).
 /// </summary>
 public interface IEventMapTiles
 {

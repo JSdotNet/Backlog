@@ -6,7 +6,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Brain's inbox tab as a clarify queue
-/// (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADRs 0054 and 0092
+/// (<c>.devbook/domain/brain/features.md#clarify-queue</c>, local ADRs 0100 and 0092
 /// §14): rows titled by the note and grouped by type, the picked note's properties,
 /// suggested home and outcomes, its action lines and its words — over a real Brain
 /// folder, so a press is seen on disk.

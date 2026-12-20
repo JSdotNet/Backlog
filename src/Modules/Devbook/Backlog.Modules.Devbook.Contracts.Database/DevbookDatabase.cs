@@ -295,7 +295,7 @@ public sealed partial class DevbookDatabase : IDisposable
             reader => new DevbookTaskLinkRow(reader.GetString(0), reader.GetString(1), Text(reader, 2)));
 
     /// <summary>
-    /// Every Brain note's <c>review</c> value (local ADR 0054 §6), as written, with
+    /// Every Brain note's <c>review</c> value (local ADR 0100 §6), as written, with
     /// the file's path and title. Only a file's top block carries the field. In
     /// note path order. Empty for a repository's database, which stores no such
     /// field.

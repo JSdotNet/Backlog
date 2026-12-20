@@ -18,7 +18,7 @@ namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 /// </summary>
 /// <remarks>A loop of its own, so one feed failing never stops another; the mechanism is
 /// <see cref="DevbookSubjects.DevbookSubjectSyncWorker"/>'s, copied.</remarks>
-/// <remarks>Decision: local ADR 0050 §6</remarks>
+/// <remarks>Decision: local ADR 0101 §6</remarks>
 public sealed partial class KnowledgeEventSyncWorker : IDisposable
 {
     /// <summary>How long after the loop starts the first cycle runs — staggered behind every

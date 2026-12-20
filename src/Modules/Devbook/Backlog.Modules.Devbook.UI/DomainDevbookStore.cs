@@ -642,7 +642,7 @@ public sealed class DomainDevbookStore : IDisposable
 
 /// <param name="CanEdit">Whether this view's documents may be written to; false for a
 /// branch snapshot, where the panel offers no status selectors, editor or launchers.</param>
-/// <param name="RepositoryArchived">Whether the repository is archived (local ADR 0029 §4):
+/// <param name="RepositoryArchived">Whether the repository is archived (local ADR 0102 §2):
 /// the panel then takes no new remark, which <paramref name="CanEdit"/> does not decide.</param>
 /// <param name="Branch">The branch this view was read from, as the remark store
 /// keys it: the name for a named-branch snapshot, null for a clone or the default

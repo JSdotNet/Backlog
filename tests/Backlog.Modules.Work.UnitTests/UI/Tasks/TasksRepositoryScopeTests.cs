@@ -338,7 +338,7 @@ public class TasksRepositoryScopeTests
         Assert.Equal(["backlog"], host.State.SelectedRepositoryAliases);
     }
 
-    /// <summary>A repository relabelled in Settings (local ADR 0060) stays in the
+    /// <summary>A repository relabelled in Settings (local ADR 0102) stays in the
     /// scope under the alias it now answers to, in its place. Kept under the old
     /// alias, which still finds it through the move, the chip would read unpressed,
     /// its rows would leave the list, and the shell would write the old alias back

@@ -260,7 +260,7 @@ tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventRulePro
 ```
 
 An answer that did not place leaves a Placed address on the map, and an answer that got nothing back leaves an address Address not found.
-Placed leaves only when the address changes, and Address not found only on a match, per [the online map decision](../../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md).
+Placed leaves only when the address changes, and Address not found only on a match, per [the online map decision](../../arc42/adr/0101-events-its-own-context-and-its-map.md).
 
 Enforced at: `KnowledgeEventRules.LookupNeverMovesBack`, checked in `RecordLookup()` (`events.knowledge-event.lookup-never-moves-back`)
 

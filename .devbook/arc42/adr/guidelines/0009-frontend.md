@@ -1,7 +1,7 @@
 # ADR 0009: Frontend
 
 ```meta
-related: [".devbook/design/color-scheme.md", ".devbook/design/typography-and-layout.md", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/design/color-scheme.md", ".devbook/design/typography-and-layout.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0009 (dated 2026-12-15,
@@ -25,7 +25,7 @@ React, Angular, Vue and Svelte are not options.
 
 ## How Backlog applies it
 
-- `Backlog.Desktop` and `Backlog.Mobile` are .NET MAUI Blazor Hybrid heads (local ADR 0001). Their
+- `Backlog.Desktop` and `Backlog.Mobile` are .NET MAUI Blazor Hybrid heads (local ADR 0098 §1). Their
   screens live in `Backlog.Desktop.UI`, `Backlog.Mobile.UI` and the modules' `.UI` projects.
 - `Backlog.UI.Components` is the shared component library. `SharedControlAdoptionTests` refuses a raw
   `button`, `input`, `select` or `textarea` in an application screen.

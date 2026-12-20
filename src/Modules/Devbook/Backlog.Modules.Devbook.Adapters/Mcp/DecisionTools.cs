@@ -428,7 +428,7 @@ public sealed class DecisionTools(
     /// <summary>
     /// The repository a call names, or the failure that ends it: the Brain (checked
     /// first, as <see cref="PersonalScope"/> is), no repository, one this host does not
-    /// know, and — for a write — one that is archived (local ADR 0029 §4).
+    /// know, and — for a write — one that is archived (local ADR 0102 §2).
     /// </summary>
     private TasksRepositoryRef Scope(string repository, bool writes)
     {

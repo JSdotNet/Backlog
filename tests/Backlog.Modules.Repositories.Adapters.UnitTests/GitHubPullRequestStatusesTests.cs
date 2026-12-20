@@ -7,7 +7,7 @@ namespace Backlog.Modules.Repositories.Adapters.UnitTests;
 
 /// <summary>
 /// GitHub's pull request records mapped to Repositories' status and back
-/// (local ADR 0042). The way back is what the pane's acts still send GitHub through
+/// (local ADR 0102). The way back is what the pane's acts still send GitHub through
 /// until the module's commands take them over, so every field an act reads must survive
 /// the round trip — the merge acts' <see cref="GitHubOpenPullRequest.ToStatus"/>, the
 /// branch update's head commit, and the re-run's failed workflow runs.

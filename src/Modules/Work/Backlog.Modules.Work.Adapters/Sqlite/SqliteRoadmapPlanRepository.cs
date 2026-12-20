@@ -80,7 +80,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
         WriteAsync(plan, keepStamp: false, cancellationToken);
 
     /// <summary>Writes the plan at the stamp the row already carries, or as a new one
-    /// when there is no row: a repository-alias backstop move (local ADR 0060 §3), which
+    /// when there is no row: a repository-alias backstop move (local ADR 0102 §4), which
     /// must not read as a newer version of the replicated document.</summary>
     public Task SaveKeepingStampAsync(RoadmapPlan plan, CancellationToken cancellationToken = default) =>
         WriteAsync(plan, keepStamp: true, cancellationToken);

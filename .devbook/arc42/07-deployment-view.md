@@ -166,7 +166,7 @@ sequenceDiagram
 ## Cloud Deployment (Azure)
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/tech/cloud.md#azure-notification-hubs", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
+related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md", ".devbook/tech/cloud.md#azure-notification-hubs", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 The optional cloud service runs in Azure as a single-region, low-cost footprint sized for sync coordination and webhook forwarding.
@@ -183,7 +183,7 @@ The optional cloud service runs in Azure as a single-region, low-cost footprint 
 Deployment considerations:
 
 - **Single region**, one Container App instance: enough for a personal tool.
-- **TTL-based cleanup** — Cosmos expires what ages out, so no reaper runs. Local ADR 0087 fixes the retentions: task and annotation tombstones at 180 days, session records at 12 months; webhook events (24h) are not built. The `devbookSubjects` container has no TTL, since a subject's state is never deleted and leaves no tombstone (local ADR 0089 §14). Nor has `knowledgeEvents`, for the same reason (local ADR 0050). `assertionReplays` and `connectorCredentials` keep no container default (`defaultTtl -1`) and give each document a TTL of its own (local ADR 0093 §16 and §19).
+- **TTL-based cleanup** — Cosmos expires what ages out, so no reaper runs. Local ADR 0087 fixes the retentions: task and annotation tombstones at 180 days, session records at 12 months; webhook events (24h) are not built. The `devbookSubjects` container has no TTL, since a subject's state is never deleted and leaves no tombstone (local ADR 0089 §14). Nor has `knowledgeEvents`, for the same reason (local ADR 0101). `assertionReplays` and `connectorCredentials` keep no container default (`defaultTtl -1`) and give each document a TTL of its own (local ADR 0093 §16 and §19).
 - **Webhook timeout handling** — GitHub expects a response within ~10s, so the service stores and forwards.
 - **Secrets in Key Vault** *(local ADR 0093 §16)* — Key Vault `kv-backlog-sync-we`, in RBAC mode, holds the service's secrets. The service's managed identity reads them as **Key Vault Secrets User**, and no Bicep parameter, GitHub secret or `azd` environment carries one:
   - `sync-token-signing-key`, the device-token signing key. The service reads it on start and refreshes it every five minutes. Outside Development it refuses to start without the vault, and only a Development run takes the key from user-secrets.

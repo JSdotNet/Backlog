@@ -65,7 +65,7 @@ public class RepositoryRegistrySplitTests : IDisposable
         Assert.Contains("\"token\"", local, StringComparison.Ordinal);
         Assert.Contains("cloneDirectory", local, StringComparison.Ordinal);
 
-        // The token is in this file, sealed rather than in the clear (local ADR 0030).
+        // The token is in this file, sealed rather than in the clear (local ADR 0102 §7).
         if (OperatingSystem.IsWindows()) Assert.DoesNotContain("ghp_secret", local, StringComparison.Ordinal);
         Assert.Equal("ghp_secret", Store().Current.Find("backlog")!.Token);
 
@@ -99,7 +99,7 @@ public class RepositoryRegistrySplitTests : IDisposable
         // Read through a restart, which is what makes this a test of the file and
         // not of the list that happened to be in memory.
         // The old alias resolves through the move the relabel recorded (local ADR
-        // 0060 §4) to the row it became, rather than to nothing.
+        // 0102 §3) to the row it became, rather than to nothing.
         var reopened = Store();
         Assert.Equal("bl", reopened.Current.Find("backlog")!.Alias);
         Assert.Equal(clone, reopened.Current.Find("bl")!.CloneDirectory);
@@ -109,7 +109,7 @@ public class RepositoryRegistrySplitTests : IDisposable
     /// <summary>
     /// The other rename: the coordinate moves, which is what a repository renamed
     /// on GitHub looks like, and an alias that was the old name follows it (local
-    /// ADR 0060 §1), leaving an alias move behind. Asked for by name rather than
+    /// ADR 0102 §3), leaving an alias move behind. Asked for by name rather than
     /// typed into the list. Everything the row held — both halves — is under the
     /// new id afterwards, the old id is a row in neither file, and the registry
     /// remembers the move so nothing is left for a later pass to mistake for a
@@ -504,7 +504,7 @@ public class RepositoryRegistrySplitTests : IDisposable
         Assert.IsType<Ok>(store.SetApiEndpoint("https://github.example/api/v3").Value);
 
         // Both tokens are still there, sealed by the read that found them in the
-        // clear (local ADR 0030), so a restart reads them back.
+        // clear (local ADR 0102 §7), so a restart reads them back.
         var local = File.ReadAllText(store.SettingsPath);
         if (OperatingSystem.IsWindows())
         {

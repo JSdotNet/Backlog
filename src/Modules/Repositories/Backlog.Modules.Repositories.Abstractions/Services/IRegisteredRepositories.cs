@@ -3,7 +3,7 @@ namespace Backlog.Modules.Repositories.Abstractions.Services;
 /// <summary>
 /// The repository registry as Repositories reads pull requests by it: which
 /// repositories are registered, which of them are read, and which are archived and so
-/// never read (local ADR 0029, local ADR 0042). Answered by an adapter over the
+/// never read (local ADR 0102, local ADR 0102). Answered by an adapter over the
 /// registry's own store.
 /// </summary>
 public interface IRegisteredRepositories

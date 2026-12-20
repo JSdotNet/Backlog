@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// Each layout reads the same filtered rows under the same filter bar, beside the
 /// same detail panel; only the half below the bar changes. The shell picks one
 /// from its view switch. The Calendar is no layout of the pane: it draws its own grid
-/// and reads the tasks through its own port (local ADR 0056).
+/// and reads the tasks through its own port (local ADR 0099).
 /// </para>
 /// </summary>
 public enum TasksLayout

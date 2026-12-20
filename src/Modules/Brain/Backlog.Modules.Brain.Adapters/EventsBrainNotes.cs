@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Answers Events' <see cref="IEventBrainNotes"/> over the Brain's folder and database (local ADR 0050 §3, local ADR 0092 §4): whether a note is at
+/// <summary>Answers Events' <see cref="IEventBrainNotes"/> over the Brain's folder and database (local ADR 0101 §3, local ADR 0092 §4): whether a note is at
 /// the path an event links, and its title. Read only. A path that leaves the Brain is never there; no Brain or database reads as fewer notes, never a throw.</summary>
 /// <remarks>The folder decides presence because a moved note stays in the database until the rebuild; a note written since then reads by its file name.</remarks>
 public sealed class EventsBrainNotes : IEventBrainNotes

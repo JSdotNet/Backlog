@@ -15,7 +15,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// is queued, and nothing runs while <see cref="GitHubSettingsStore.HasUnsavedAliasMoves"/>.
 /// A store that throws is logged and holds back only its own cursor.
 /// </summary>
-/// <remarks>Decision: local ADR 0060 §3</remarks>
+/// <remarks>Decision: local ADR 0102 §4</remarks>
 public sealed partial class RepositoryAliasFollower : IDisposable
 {
     private readonly GitHubSettingsStore _settings;
@@ -56,7 +56,7 @@ public sealed partial class RepositoryAliasFollower : IDisposable
 
     /// <summary>
     /// Subscribes, then runs the start pass under the gate: the one-time relabel of
-    /// local ADR 0060 §5, the local stores caught up past their cursors, then the backstop.
+    /// local ADR 0102 §3, the local stores caught up past their cursors, then the backstop.
     /// Completes once the passes the start caused have finished and never throws for a
     /// store; cancelled, it can be called again, and once completed a second call does
     /// nothing. Runs on the thread pool, because a host calls it from its UI thread and
@@ -268,7 +268,7 @@ public sealed partial class RepositoryAliasFollower : IDisposable
     /// only when it holds data under an alias a move names and no row carries; otherwise it
     /// starts at the newest move, since replaying an earlier swap would undo it.
     /// </summary>
-    /// <remarks>Decision: local ADR 0060 §3</remarks>
+    /// <remarks>Decision: local ADR 0102 §4</remarks>
     private async Task CatchUpLocalAsync(CancellationToken cancellationToken)
     {
         if (_settings.HasUnsavedAliasMoves) return;

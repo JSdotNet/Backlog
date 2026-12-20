@@ -8,7 +8,7 @@ using Backlog.Modules.Devbook.Adapters.FileSystem;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// Devbook subject state follows a relabelled repository (local ADR 0060 §3). A
+/// Devbook subject state follows a relabelled repository (local ADR 0102 §4). A
 /// subject's id is derived from its alias (local ADR 0089 §14), so a moved state is a new
 /// document under the id its new alias gives it — the only id the replica merge files
 /// a state under — stamped so the next push carries it. The old document is dropped

@@ -2,7 +2,7 @@ namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
 /// The hours worked a day, as the Calendar sets a day's planned hours against it (local
-/// ADR 0055 §2); answered read-only from Work's Hours and Days off settings.
+/// ADR 0099 §2); answered read-only from Work's Hours and Days off settings.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-planned-hours-move-no-plan</remarks>
 public interface ICalendarCapacity

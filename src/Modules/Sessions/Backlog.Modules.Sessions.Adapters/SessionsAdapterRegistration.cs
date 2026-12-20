@@ -144,7 +144,7 @@ public static class SessionsAdapterRegistration
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude")));
 
         // The signal an open Sessions pane re-reads its runs on, raised by the lifecycle
-        // after every run write. One for the process (local ADR 0043, §5): the MCP
+        // after every run write. One for the process (local ADR 0098 §7): the MCP
         // listener writes through the lifecycle on a request thread, and every window's
         // pane listens on the instance the container hands it. TryAdd, so a host or a
         // test that composed its own first keeps it.

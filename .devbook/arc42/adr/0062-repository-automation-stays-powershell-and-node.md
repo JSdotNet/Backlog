@@ -51,7 +51,7 @@ nothing is ported.
 
 A new script that is neither Windows release glue nor a counterpart of devbook's or
 Claude Code's Node tooling is written as a C# file-based app in `scripts/`, as org
-ADR 0001 says. The first one creates the folder and its `Directory.Build.props`.
+ADR 0098 §1 says. The first one creates the folder and its `Directory.Build.props`.
 
 ## Consequences
 

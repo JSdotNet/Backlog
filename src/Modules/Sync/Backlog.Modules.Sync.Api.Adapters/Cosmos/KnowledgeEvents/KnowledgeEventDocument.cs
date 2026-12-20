@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.KnowledgeEvents;
 
 /// <summary>
 /// One knowledge event or event series as it sits in the <c>knowledgeEvents</c> container
-/// (local ADR 0050 §2): the envelope the service reads, the device that wrote it, and the event
+/// (local ADR 0101 §2): the envelope the service reads, the device that wrote it, and the event
 /// stored whole — <see cref="Notifications.NotificationDocument"/>'s opaque document on
 /// <see cref="DevbookSubjects.DevbookSubjectDocument"/>'s terms, with no tombstone or TTL.
 /// <para>

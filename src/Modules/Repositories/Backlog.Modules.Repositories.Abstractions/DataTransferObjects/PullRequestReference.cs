@@ -4,7 +4,7 @@ namespace Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 
 /// <summary>
 /// One pull request by its repository's <c>owner/name</c> and its number — how every
-/// reader names the pull request it asks about (local ADR 0042).
+/// reader names the pull request it asks about (local ADR 0102).
 /// </summary>
 public sealed record PullRequestReference(string RepositoryFullName, int Number)
 {

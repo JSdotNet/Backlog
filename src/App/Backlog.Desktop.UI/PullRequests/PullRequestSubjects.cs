@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.PullRequests;
 
 /// <summary>
 /// Tells Notifications when a session's pull request, read through Repositories' contract
-/// (<see cref="IPullRequests"/>, local ADR 0042), ends
+/// (<see cref="IPullRequests"/>, local ADR 0102), ends
 /// (<c>.devbook/domain/notifications/domain.md#subject</c>, <c>sessions / pull-request</c>):
 /// a read finding it merged or closed closes every notification about it, once per process, with
 /// <see cref="SessionNotificationSubjects.PullRequestMergedReason"/> or

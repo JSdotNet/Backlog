@@ -1484,7 +1484,7 @@ public sealed class SyncLinkedTasksTests
         Assert.Equal(0, _tasks.Writes);
     }
 
-    // --- A target whose repository is archived (local ADR 0029 §5) -----------------
+    // --- A target whose repository is archived (local ADR 0102 §2) -----------------
 
     /// <summary>The pause is derived from the repository, never written: the target
     /// keeps its switch, gains no failure, and nothing is fetched or saved.</summary>

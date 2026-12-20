@@ -2,7 +2,7 @@ namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
 /// The window's repository scope and repository colours as the Calendar applies them to
-/// its layers (local ADR 0056 §2): the scope chips narrow the tasks and the hours, and the
+/// its layers (local ADR 0099 §2): the scope chips narrow the tasks and the hours, and the
 /// colours switch colours the chips, the hours blocks and the plan bars. Answered per window
 /// by the shell, which keeps both choices; the Calendar keeps neither.
 /// </summary>

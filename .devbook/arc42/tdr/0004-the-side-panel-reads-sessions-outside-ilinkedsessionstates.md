@@ -2,13 +2,13 @@
 
 ```meta
 date: 2026-11-02
-related: [".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md#consequences", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt", ".devbook/domain/work/dependencies.md", ".devbook/domain/sessions/features.md#from-a-tasks-side-panel"]
+related: [".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt", ".devbook/domain/work/dependencies.md", ".devbook/domain/sessions/features.md#from-a-tasks-side-panel"]
 severity: low
 ```
 
 ## Status
 
-**Identified** — 2026-11-02, as the follow-up local ADR 0042 named under its
+**Identified** — 2026-11-02, as the follow-up local ADR 0102 named under its
 Consequences. No option below is chosen. The repository owner decides which one is
 taken.
 
@@ -26,7 +26,7 @@ shell. One session can therefore draw from two reads of different depth and age.
 | The task row's badge | `ILinkedSessionStates`, answered by `LinkedSessionStates` | timestamps only |
 | The side panel, and the Goals view that shares its reader | `IAgentSessionSource`, read by the shell's `WorkInProgressReader` | the whole session |
 
-Pull requests no longer work this way. Since local ADR 0042, the badge and the side
+Pull requests no longer work this way. Since local ADR 0102, the badge and the side
 panel read one pull request through one contract, `IPullRequests`, and one cache.
 
 ## Evidence
@@ -60,9 +60,9 @@ The boundary tests allow this, because the shell is the composition root:
 
 ## Origin
 
-Local ADR 0042 moved every pull-request read behind one contract, and Tasks' port
+Local ADR 0102 moved every pull-request read behind one contract, and Tasks' port
 `ILinkedPullRequestStates` was shaped like `ILinkedSessionStates`. Sessions had no such
-move. The side panel already read the session record directly before ADR 0042, and
+move. The side panel already read the session record directly before ADR 0102, and
 that ADR left it so, naming it as a follow-up.
 
 ## Affected components
@@ -124,7 +124,7 @@ the repository owner accepts the two reads under option C and says so here.
 
 ## Links
 
-- Local ADR 0042, *Consequences* — the follow-up this record captures.
+- Local ADR 0102, *Consequences* — the follow-up this record captures.
 - `.devbook/arc42/11-risks-and-technical-debt.md`, *Technical Debt* — row D6.
 - `.devbook/domain/work/dependencies.md` — Tasks' dependency on Sessions.
 - `.devbook/domain/sessions/features.md#from-a-tasks-side-panel` — what the side panel

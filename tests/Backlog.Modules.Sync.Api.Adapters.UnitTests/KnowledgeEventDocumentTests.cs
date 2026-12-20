@@ -110,7 +110,7 @@ public class KnowledgeEventDocumentTests
         }));
     }
 
-    /// <summary>The <c>events</c> switch rides the event feed (local ADR 0050 §6), so the
+    /// <summary>The <c>events</c> switch rides the event feed (local ADR 0101 §6), so the
     /// Cosmos replica keeps its document like an event's: through the container's serializer
     /// and back, it maps to a record of its own kind rather than being dropped as one that is
     /// not ours. The id is <c>EventsAreaReplicaDto.WellKnownId</c>, written out because this

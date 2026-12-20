@@ -162,7 +162,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='devbook-subject-state-select']"));
     }
 
-    /// <summary>Archived (local ADR 0029 §4): the file reads, and neither a remark
+    /// <summary>Archived (local ADR 0102 §2): the file reads, and neither a remark
     /// nor a state is offered.</summary>
     [Fact]
     public void An_archived_repository_withdraws_remarks_and_state()

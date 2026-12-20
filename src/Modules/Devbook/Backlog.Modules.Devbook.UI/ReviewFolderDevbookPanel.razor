@@ -99,7 +99,7 @@
         ? "This review folder cannot be read"
         : "Pick a file in this review folder to read it";
 
-    /// <summary>No remark control while the repository is archived (local ADR 0029 §4).</summary>
+    /// <summary>No remark control while the repository is archived (local ADR 0102 §2).</summary>
     private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemark, ResolveRemark, EditRemark, DeleteRemark, RemoveResolvedRemarks);
 
     protected override void OnInitialized()

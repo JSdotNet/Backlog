@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure;
 /// seal it; an envelope this user cannot open reads as no secret. Off Windows, in a
 /// development harness only, the value stays plaintext.
 /// </summary>
-/// <remarks>Decision: local ADR 0030 §2; linked into the Claude, Events and file-system adapters as a <c>Compile</c> item.</remarks>
+/// <remarks>Decision: local ADR 0102 §7; linked into the Claude, Events and file-system adapters as a <c>Compile</c> item.</remarks>
 internal static class SecretEnvelope
 {
     /// <summary>What marks a stored value as sealed.</summary>

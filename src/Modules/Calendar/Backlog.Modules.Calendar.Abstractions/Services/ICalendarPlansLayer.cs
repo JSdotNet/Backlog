@@ -3,7 +3,7 @@ using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Calendar.Abstractions.Services;
 
 /// <summary>
-/// The Plans layer as the Calendar reads it (local ADR 0055 §3): the last read of
+/// The Plans layer as the Calendar reads it (local ADR 0099 §4): the last read of
 /// <see cref="ICalendarPlans"/>, read again only when one is owed — on arriving, after the
 /// plan, its work or the pace changed, on a new day, and when
 /// Show plans is ticked — never on every render, because a read gathers the backlog per

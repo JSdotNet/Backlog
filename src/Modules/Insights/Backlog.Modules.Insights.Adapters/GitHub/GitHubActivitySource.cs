@@ -10,7 +10,7 @@ namespace Backlog.Modules.Insights.Adapters.GitHub;
 /// repository and never passed in, so the module cannot report on other people. A repository
 /// that fails is skipped and the report marked incomplete.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §5</remarks>
 internal sealed class GitHubActivitySource(
     IGitHubActivityClient activity,
     IGitHubIdentityClient identity,
@@ -71,7 +71,7 @@ internal sealed class GitHubActivitySource(
             // nothing for that entry rather than widening to another one.
             if (reference is null) continue;
 
-            // An archived repository is not read from GitHub (local ADR 0029). Its
+            // An archived repository is not read from GitHub (local ADR 0102). Its
             // finished work is not asked about, which is no shortfall: the
             // report is complete for the repositories Backlog reads.
             if (reference.Archived) continue;

@@ -160,7 +160,7 @@ public static partial class DesktopCompositionRegistration
         // resolve the concrete type it attaches to while every caller sees the port.
         services.AddSingleton<SessionsSurfaceActivator>();
         services.AddSingleton<ISessionsSurfaceActivator>(sp => sp.GetRequiredService<SessionsSurfaceActivator>());
-        // How a popped-out window reaches the main window's shell (local ADR 0043 §4):
+        // How a popped-out window reaches the main window's shell (local ADR 0098 §6):
         // process-wide, because each window has a scope of its own.
         services.AddSingleton<MainWindowSurfaces>();
         // Which machine this installation is. Sessions stamps every record with it
@@ -207,7 +207,7 @@ public static partial class DesktopCompositionRegistration
         // (§9).
         services.AddGoalsModule();
 
-        // Repositories (local ADR 0042): the one contract and cache every
+        // Repositories (local ADR 0102): the one contract and cache every
         // reader of a pull request goes through. GitHub and the settled-fact memory are
         // put behind it below, once AddGitHub() and AddWorkspaceCaches() have run.
         services.AddRepositoriesModule();
@@ -261,19 +261,19 @@ public static partial class DesktopCompositionRegistration
         services.AddSessionValidationAnswers();
         services.AddNotificationAnswerHandler<PairingAnswers>();
 
-        // Events (local ADR 0050): the module's one registration point. Its two stores are
+        // Events (local ADR 0101): the module's one registration point. Its two stores are
         // the events_knowledge_events and events_series tables AddSqlite registered above.
         // It publishes IKnowledgeEvents, which the Inbox's To Event route reaches through
         // the adapter AddInboxAdapters registers, offered while the `events`
         // feature is on. Its pane is the Events takeover AddEventsSurface registers below,
         // behind the same feature; it has no settings section yet.
-        // Its two map ports over Azure Maps (local ADR 0061 §4), before the module whose own
+        // Its two map ports over Azure Maps (local ADR 0101 §9), before the module whose own
         // registrations are TryAdd: the geocoder an address is sent to once on save, and the
         // tile source the map draws from, both silent until the person enters a key in Settings.
         services.AddAzureMaps(options.AzureMapsSettings);
         services.AddEventsModule();
 
-        // Calendar (local ADR 0055, local ADR 0056): it owns no data, and its services are
+        // Calendar (local ADR 0099, local ADR 0099): it owns no data, and its services are
         // the Tasks, Plans and Events layers' read policies, one per window. Its view is
         // the surface AddCalendarSurface registers below, which draws its own grid.
         services.AddCalendarModule();
@@ -291,7 +291,7 @@ public static partial class DesktopCompositionRegistration
         // context's published surface. Scoped where they capture a module service.
         services.AddWorkAdapters();
 
-        // The Calendar's Tasks layer over Work's published ITaskItems (local ADR 0056 §2), its
+        // The Calendar's Tasks layer over Work's published ITaskItems (local ADR 0099 §2), its
         // Plans layer and working week, answered over Work's plan ports, and its Events layer
         // over Events' read contract, offering nothing while the `events` area is off; after
         // the Roadmap module and its adapters, whose ports these resolve. Each resolves its
@@ -354,7 +354,7 @@ public static partial class DesktopCompositionRegistration
         services.AddDevbookSubjectSyncStore(options.AnnotationSyncFolder);
         // And each repository's factory configuration feed's (local ADR 0094 §22), in its own file.
         services.AddFactoryConfigurationSyncStore(options.AnnotationSyncFolder);
-        // And the knowledge event feed's (local ADR 0050 §2), beside them in its own file.
+        // And the knowledge event feed's (local ADR 0101 §2), beside them in its own file.
         services.AddKnowledgeEventSyncStore(options.AnnotationSyncFolder);
         services.AddNotificationSyncStore(options.NotificationSyncFolder ?? options.AnnotationSyncFolder);
         // What the last backup did, per installation. The worker reads the
@@ -446,11 +446,11 @@ public static partial class DesktopCompositionRegistration
         services.AddBrainModule(options.BrainSettings);
         services.AddDevbookModule(options.CopilotCliLauncher, options.WindowStateLifetime);
 
-        // The shell's surfaces (local ADR 0043 §1): each module's .UI registers its
+        // The shell's surfaces (local ADR 0098 §2): each module's .UI registers its
         // ShellSurface, one catalog holds them, and each window jumps between them
         // through a navigator of its own (§3). The five views — Tasks and Board from
         // Tasks, the Calendar from its own module, which draws its own grid from the
-        // layers it reads (local ADR 0056), the Roadmap, Goals — and the takeovers: the
+        // layers it reads (local ADR 0099), the Roadmap, Goals — and the takeovers: the
         // Inbox, the Devbook, the Factory, Events, Sessions, Insights, the notification centre,
         // Tools and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
@@ -494,7 +494,7 @@ public static partial class DesktopCompositionRegistration
             typeof(ITasksViewPreferences),
             sp => new ShellTasksViewPreferences(sp.GetRequiredService<ShellNavigationStore>()),
             options.WindowStateLifetime));
-        // The Calendar's own view choices (local ADR 0055 §1, §4) — its range, Show plans
+        // The Calendar's own view choices (local ADR 0099 §1 and §6) — its range, Show plans
         // and Show events — in the same per-device file, under the names they always had.
         services.AddSingleton<ICalendarViewPreferences>(sp =>
             new ShellCalendarViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
@@ -539,7 +539,7 @@ public static partial class DesktopCompositionRegistration
             sp => new ShellDevbookWindowScope(sp.GetRequiredService<TasksDesktopState>()),
             options.WindowStateLifetime));
         // The window's scope chips and colours, which narrow and mark the Calendar's Tasks
-        // layer and colour its plan bars (local ADR 0056 §2).
+        // layer and colour its plan bars (local ADR 0099 §2).
         services.Add(new ServiceDescriptor(
             typeof(ICalendarWindowScope),
             sp => new ShellCalendarWindowScope(sp.GetRequiredService<TasksDesktopState>()),
@@ -550,7 +550,7 @@ public static partial class DesktopCompositionRegistration
         // scoped, one per window, in both heads.
         services.Add(new ServiceDescriptor(typeof(TasksDesktopState), typeof(TasksDesktopState), options.WindowStateLifetime));
         // Which task a session or a pull request belongs to, asked of Tasks over this
-        // window's rows (local ADR 0042, V8): the window's state answers the candidates,
+        // window's rows (local ADR 0102, V8): the window's state answers the candidates,
         // and the lookup lives as long as it does.
         services.Add(new ServiceDescriptor(typeof(ITaskLookupCandidates), provider => provider.GetRequiredService<TasksDesktopState>(), options.WindowStateLifetime));
         services.AddTaskLookup(options.WindowStateLifetime);
@@ -676,7 +676,7 @@ public static partial class DesktopCompositionRegistration
             new Backlog.Modules.Work.Adapters.Goals.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
         services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>(sp =>
             sp.GetRequiredService<IterationSettingsStore>());
-        // Show archived (local ADR 0029, §3): whether the archived repositories are
+        // Show archived (local ADR 0102 §2): whether the archived repositories are
         // offered in the scope, the Board and the pickers, kept per device in the same file.
         services.AddSingleton<Backlog.SharedKernel.IShowArchivedRepositories>(sp =>
             new ShowArchivedRepositories(sp.GetService<ShellNavigationStore>()));
@@ -703,7 +703,7 @@ public static partial class DesktopCompositionRegistration
         // And each repository's factory configuration (local ADR 0094 §22): the lanes saved on
         // one desktop reach this person's others on the same switch, the later save winning whole.
         services.AddFactoryConfigurationSyncClient(SyncServiceAddress);
-        // And knowledge events and their series (local ADR 0050 §2): each desktop pushes what
+        // And knowledge events and their series (local ADR 0101 §2): each desktop pushes what
         // it saved and takes the later copy of what another saved, and the phone reads the
         // same feed. Answers to the sync switch and to the events switch.
         services.AddKnowledgeEventSyncClient(SyncServiceAddress);
@@ -917,7 +917,7 @@ public static partial class DesktopCompositionRegistration
 
     /// <summary>
     /// Every store kept under a repository alias, and the follower that re-keys them when
-    /// the registry relabels a repository (local ADR 0060 §3). Each port answer is the
+    /// the registry relabels a repository (local ADR 0102 §4). Each port answer is the
     /// singleton already registered, never a second instance, so a re-key lands in what
     /// the app reads. The roadmap plan's store is not here: <c>AddRoadmapModule</c> brings
     /// it, over the plan repository <c>AddSqlite</c> registers. The heads start the

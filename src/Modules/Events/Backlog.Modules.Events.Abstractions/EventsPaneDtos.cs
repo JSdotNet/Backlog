@@ -27,7 +27,7 @@ public sealed record MapPointDto(double Latitude, double Longitude);
 /// answered; NotLookedUpYet means no answer came back (offline, no map key, the call failed), so
 /// nothing was decided about the address, whatever lookup the event still holds; null means
 /// nothing was sent, because the address was already placed. The event's own lookup never moves
-/// back on a missing answer (local ADR 0061 §5), so only <paramref name="Answer"/> tells "could not
+/// back on a missing answer (local ADR 0101 §10), so only <paramref name="Answer"/> tells "could not
 /// look it up" from "looked up, still not found".
 /// </summary>
 public sealed record AddressLookUpDto(KnowledgeEventDto Event, AddressLookup? Answer);

@@ -291,7 +291,7 @@ not this case, because the registry still holds it.
 ```meta
 type: feature
 depends-on: [.devbook/domain/work/features.plan.md#dependency-planning, .devbook/domain/work/features.plan.md#repository-scoped-planning]
-related: [.devbook/design/interaction-guidelines.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/domain/work/requirements.plan.md#reading-and-rescheduling-on-a-timeline, .devbook/domain/work/domain.plan.invariants.md#invariant-a-reschedule-leaves-the-dependencies-alone, .devbook/domain/work/domain.md#roadmapitemscheduled]
+related: [.devbook/design/interaction-guidelines.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/domain/work/requirements.plan.md#reading-and-rescheduling-on-a-timeline, .devbook/domain/work/domain.plan.invariants.md#invariant-a-reschedule-leaves-the-dependencies-alone, .devbook/domain/work/domain.md#roadmapitemscheduled]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_roadmap_view_replaces_the_task_list_inside_the_workspace, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_devbook_and_the_inbox_each_take_the_screen_over_the_roadmap, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Escape_heard_at_the_document_leaves_the_roadmap_open, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_roadmap_surface_from_before_the_view_switch_reopens_as_the_roadmap_view]
 ```
 

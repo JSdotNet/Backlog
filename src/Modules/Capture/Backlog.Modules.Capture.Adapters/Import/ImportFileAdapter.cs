@@ -7,7 +7,7 @@ namespace Backlog.Modules.Capture.Adapters.Import;
 /// <summary>
 /// Answers <see cref="ICaptureSourceAdapter"/> for an import: reads the
 /// manifest file each target names and hands every readable item to the run
-/// (local ADR 0017).
+/// (local ADR 0100).
 /// Each external id is <c>{tool}:{external_id}</c>; a file or item that cannot be read is a note, and
 /// the item's facts pass on untouched.
 /// </summary>

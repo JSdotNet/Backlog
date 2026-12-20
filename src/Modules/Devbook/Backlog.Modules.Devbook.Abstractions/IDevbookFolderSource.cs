@@ -108,7 +108,7 @@ public interface IDevbookFolderSource
 /// Where a devbook folder resolved to, or why it did not; the repository is named, since
 /// a module may not reference <c>GitHubRepositoryRef</c>. <see cref="Pending"/>: on its
 /// way, a branch's first fetch running: show it as news and reload on <see cref="IDevbookFolderSource.Changed"/>. <see cref="RepositoryArchived"/>: nothing is
-/// written, no remark either (local ADR 0029 §4) — refuse a remark on this, not on
+/// written, no remark either (local ADR 0102 §2) — refuse a remark on this, not on
 /// <see cref="CanEdit"/>. <see cref="Branch"/>: the branch a remark is keyed by, null for
 /// the default branch. <see cref="ReadOnly"/>: a review folder (local ADR 0089 §4).
 /// </summary>
@@ -130,7 +130,7 @@ public sealed record DevbookFolderLocation(
 {
     /// <summary>
     /// Whether a caller may write to what it just resolved: only a clone of an active
-    /// repository, and never a review folder (local ADR 0029 §4, local ADR 0089 §4). A
+    /// repository, and never a review folder (local ADR 0102 §2, local ADR 0089 §4). A
     /// branch snapshot would lose the edit at the next fetch, so the panels offer none.
     /// </summary>
     public bool CanEdit => Source is DevbookSourceKind.LocalFolder && !RepositoryArchived && !ReadOnly;

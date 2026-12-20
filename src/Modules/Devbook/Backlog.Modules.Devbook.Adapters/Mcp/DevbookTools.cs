@@ -35,7 +35,7 @@ public sealed class DevbookTools(
     internal const string ResolveAnnotation = "resolve_annotation";
 
     /// <summary>The code <c>resolve_annotation</c>'s refusal for an archived
-    /// repository carries (local ADR 0029 §4).</summary>
+    /// repository carries (local ADR 0102 §2).</summary>
     internal const string ArchivedCode = "repository.archived";
 
     /// <summary>The <c>repository</c> parameter every scoped tool here takes,
@@ -540,7 +540,7 @@ public sealed class DevbookTools(
     {
         var scope = ScopeOf(repository);
 
-        // Local ADR 0029 §4: an archived repository's devbook is read-only, so no
+        // Local ADR 0102 §2: an archived repository's devbook is read-only, so no
         // reply answering a note can have been posted there — and resolving a
         // note with no answer loses the only record of the remark. Asked
         // before the note, so the refusal is the same whichever id was sent.

@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.UI.Goals.WeeklyReview;
 
 /// <summary>
 /// Puts the weekly review in the shell as a takeover-group <see cref="ShellSurface"/>
-/// (local ADR 0043 §1), offered behind <see cref="GoalsFeatures.WeeklyReview"/>. Its
+/// (local ADR 0098 §2), offered behind <see cref="GoalsFeatures.WeeklyReview"/>. Its
 /// header option sits beside the Inbox's; like every takeover but the Inbox it closes on
 /// Escape, since it keeps no key of its own. The host registers the window's
 /// <see cref="IWeeklyReviewSource"/> beside it. On the precedent of

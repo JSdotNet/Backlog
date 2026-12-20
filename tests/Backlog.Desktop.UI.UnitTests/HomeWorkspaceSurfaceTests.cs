@@ -157,7 +157,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// A popped-out window's Show in main window (local ADR 0043 §4) reaches this
+    /// A popped-out window's Show in main window (local ADR 0098 §6) reaches this
     /// shell through <see cref="MainWindowSurfaces"/>: the main window shows the
     /// surface it names, and answers that it did. A surface it cannot show is
     /// answered no, and a shell that is gone is no longer asked.
@@ -215,7 +215,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook's ⧉ Open in new window button (local ADR 0043 §4) asks the host
+    /// The Devbook's ⧉ Open in new window button (local ADR 0098 §6) asks the host
     /// for one more window on every press, and hands that window the one thing of
     /// this window's the Devbook reads by: its scope. This window stays as it was.
     /// </summary>
@@ -265,7 +265,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>
     /// Every header item the window draws for a catalog surface pops out, not the
-    /// Devbook alone (local ADR 0043 §4, "each shell header item"): the Inbox, the
+    /// Devbook alone (local ADR 0098 §6, "each shell header item"): the Inbox, the
     /// views, the Sessions group and the other takeovers each stand in an item of
     /// their own beside a ⧉ named as the option is. A press opens a window on that
     /// surface with no query — only the Devbook hands a scope over — and this window
@@ -481,7 +481,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook takes the whole screen in place of the main view (local ADR 0022,
+    /// The Devbook takes the whole screen in place of the main view (local ADR 0098 §3,
     /// amendment of 2026-10-15): nothing of the workspace renders beside it, its
     /// option reads pressed and no view does, and a second press returns to the view
     /// that was showing, kept underneath — here the Board.
@@ -732,7 +732,7 @@ public sealed class HomeWorkspaceSurfaceTests
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
             // Each option stands in its header item, beside its ⧉ where the host
-            // opens windows (local ADR 0043 §4).
+            // opens windows (local ADR 0098 §6).
             // The repository scope follows the views it filters, the Devbook that reads
             // it follows the scope, and the Calendar tab stands alone after the Devbook
             // (interaction-guidelines.md#shell-header).
@@ -1169,7 +1169,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Calendar is a view of its own (local ADR 0056 §1, §7): its tab shows the grid in
+    /// The Calendar is a view of its own (local ADR 0099 §3 and §6): its tab shows the grid in
     /// the Calendar's own region, with no Tasks filter bar and no list, and the tab reads
     /// pressed. Its name is what the shell remembers, and a fresh shell reopens on it.
     /// </summary>
@@ -1220,7 +1220,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>The Calendar is not the task list: while it shows there is no GitHub check
-    /// (local ADR 0056 §7).</summary>
+    /// (local ADR 0099 §6).</summary>
     [Fact]
     public void While_the_calendar_shows_there_is_no_github_check()
     {
@@ -1269,7 +1269,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>Pressing a chip shows the task in Tasks, through this window's navigator:
-    /// the Tasks view on screen with that row selected and its detail open (local ADR 0056
+    /// the Tasks view on screen with that row selected and its detail open (local ADR 0099
     /// §2, Verification 8).</summary>
     [Fact]
     public void Pressing_a_calendar_chip_shows_the_task_in_tasks_selected_and_open()
@@ -1297,7 +1297,7 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    /// <summary>A Tasks type filter narrows the list, never the Calendar (local ADR 0056
+    /// <summary>A Tasks type filter narrows the list, never the Calendar (local ADR 0099
     /// §4, Verification 7).</summary>
     [Fact]
     public void A_tasks_type_filter_does_not_narrow_the_calendar()
@@ -1381,7 +1381,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>
     /// A navigation file written while the Calendar was a layout of the Tasks pane reopens
-    /// on the Calendar, now its own module's view (local ADR 0055 §4: every stored name
+    /// on the Calendar, now its own module's view (local ADR 0099 §6: every stored name
     /// stays): on its Week range, with Show plans and Show events ticked as they were, and
     /// the file still saying all of it under the same names.
     /// </summary>
@@ -1417,7 +1417,7 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.True(component.Find("[data-testid='task-calendar-show-plans'] input").HasAttribute("checked"));
             Assert.NotEmpty(component.FindAll($"[data-testid='task-calendar-plan-{FakeCalendarPlans.PlanId:N}']"));
             Assert.True(component.Find("[data-testid='task-calendar-show-events'] input").HasAttribute("checked"));
-            // No calendarTasksShown in the file: the tasks are drawn (local ADR 0056 §4).
+            // No calendarTasksShown in the file: the tasks are drawn (local ADR 0099 §4).
             Assert.True(component.Find("[data-testid='task-calendar-show-tasks'] input").HasAttribute("checked"));
             Assert.Contains("Ship the calendar", component.Find($"[data-calendar-day='{today:yyyy-MM-dd}']").TextContent, StringComparison.Ordinal);
         });
@@ -1504,7 +1504,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// Changes is a main view (local ADR 0086 §7, ADR 0022 §1) opened from the footer's
+    /// Changes is a main view (local ADR 0086 §7, ADR 0098 §3) opened from the footer's
     /// Settings menu, between Show archived and the Settings link, not from the
     /// header: it replaces the task list inside the workspace, closes the menu, and
     /// pressing it again changes nothing.
@@ -1787,7 +1787,7 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Equal("Roadmap", LabelWithoutFlag(option));
             Assert.False(option.HasAttribute("disabled"));
 
-            // In the switch, in its own header item (local ADR 0043 §4).
+            // In the switch, in its own header item (local ADR 0098 §6).
             Assert.Equal("roadmap-header-item", option.ParentElement?.GetAttribute("data-testid"));
             Assert.Equal("view-switch", option.ParentElement?.ParentElement?.GetAttribute("data-testid"));
             Assert.DoesNotContain("header-group__option--loose", option.ClassList);
@@ -2728,7 +2728,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>The test ids of a header group's options, in order. Each member of a group is a header
-    /// item (local ADR 0043 §4), and its option leads it.</summary>
+    /// item (local ADR 0098 §6), and its option leads it.</summary>
     private static List<string?> GroupOptionIds(IRenderedComponent<Home> rendered, string group) =>
         [.. rendered.Find($"[data-testid='{group}']").Children.Select(item =>
         {
@@ -3397,7 +3397,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Devbook is a registered surface (local ADR 0043 §1): the shell draws it
+    /// The Devbook is a registered surface (local ADR 0098 §2): the shell draws it
     /// through its catalog entry, and a task followed out of a Brain note reaches the
     /// task list through the window's navigator (§3) rather than a callback the shell
     /// handed the pane — leaving the Devbook for the list, that task selected.
@@ -3434,7 +3434,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The main window answers a jump to a view (local ADR 0043 §3, §6): from the
+    /// The main window answers a jump to a view (local ADR 0098 §5 and §9): from the
     /// Roadmap, a request for Tasks with a plan shows the Tasks view, from the catalog,
     /// with that plan chip pressed; and an entry the backlog does not hold still shows
     /// Tasks, with a toast saying so.
@@ -3569,7 +3569,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>The Calendar's layers and its Tasks port over the harness's own store,
-    /// composed as the hosts compose them (local ADR 0056 §2): the adapter over the module's
+    /// composed as the hosts compose them (local ADR 0099 §2): the adapter over the module's
     /// <c>ITaskItems</c>, so a chip is a stored entry.</summary>
     private static void AddCalendarTasks(IServiceCollection services)
     {
@@ -3697,7 +3697,7 @@ public sealed class HomeWorkspaceSurfaceTests
             toasts: sp.GetRequiredService<IToastChannel>(),
             clock: clock));
         // Which task a session or a pull request belongs to is Tasks' answer over the
-        // same state, composed as the application hosts compose it (local ADR 0042, V8).
+        // same state, composed as the application hosts compose it (local ADR 0102, V8).
         context.Services.AddScoped<ITaskLookupCandidates>(sp => sp.GetRequiredService<TasksDesktopState>());
         context.Services.AddTaskLookup(ServiceLifetime.Scoped);
         // Home answers the Inbox's Capture button through the module's runner and

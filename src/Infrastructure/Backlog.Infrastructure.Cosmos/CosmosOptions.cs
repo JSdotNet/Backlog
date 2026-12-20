@@ -66,7 +66,7 @@ public sealed class CosmosOptions
     public string FactoryConfigurationsContainerName { get; set; } = "factoryConfigurations";
 
     /// <summary>
-    /// The container holding knowledge event and event series documents (local ADR 0050
+    /// The container holding knowledge event and event series documents (local ADR 0101
     /// §2), partitioned on <c>/ownerId</c> like the other replica containers. No TTL and no
     /// tombstones: an event is never deleted on the feed, so the container keeps every
     /// document for as long as its owner has one.

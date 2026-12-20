@@ -12,7 +12,7 @@ using Backlog.Modules.Events.Adapters.AzureMaps;
 namespace Backlog.Modules.Events.Adapters.UnitTests.AzureMaps;
 
 /// <summary>
-/// The Azure Maps adapter behind the Events module's geocoder port (local ADR 0061 §1, §4, §5):
+/// The Azure Maps adapter behind the Events module's geocoder port (local ADR 0101 §8, §9 and §10):
 /// the address's four parts go to Get Geocoding on the EU endpoint with the key in a header, the
 /// first usable match becomes a point, and every failure is an answer rather than a throw. No
 /// request leaves the process: a fake handler answers every one.
@@ -270,7 +270,7 @@ public sealed class AzureMapsGeocoderTests : IDisposable
             Geocoder(handler).GeocodeAsync(AddressOf(null, null, "Nieuwegein", null), cancelled.Token));
     }
 
-    // --- What is logged (guideline 0004, ADR 0061 §5) --------------------------------------
+    // --- What is logged (guideline 0004, ADR 0101 §10) --------------------------------------
 
     [Fact]
     public async Task The_outcome_status_and_duration_are_logged()
@@ -330,7 +330,7 @@ public sealed class AzureMapsGeocoderTests : IDisposable
         new(_temp.Combine(Guid.NewGuid().ToString("n"), "azure-maps.json"));
 
     /// <summary>Rewrites the non-secret settings in place, the way a person could edit the
-    /// file: the endpoint and the api-version are settings, not code (ADR 0061 §1).</summary>
+    /// file: the endpoint and the api-version are settings, not code (ADR 0101 §8).</summary>
     private static void WriteSettings(string path, string endpoint, string geocodingApiVersion)
     {
         var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();

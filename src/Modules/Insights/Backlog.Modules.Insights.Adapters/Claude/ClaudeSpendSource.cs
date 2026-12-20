@@ -12,7 +12,7 @@ namespace Backlog.Modules.Insights.Adapters.Claude;
 /// today by <paramref name="time"/> is read once per account and actor. With <paramref name="reads"/>, each
 /// organization's read is recorded as it completes.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §4</remarks>
+/// <remarks>Decision: local ADR 0102 §8</remarks>
 internal sealed class ClaudeSpendSource(
     IClaudeUsageClient usage,
     ClaudeSettingsStore settings,

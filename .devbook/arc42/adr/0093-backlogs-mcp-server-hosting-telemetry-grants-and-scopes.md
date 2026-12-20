@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0011-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
+related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0011-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.desktop, backlog.desktop.mcp, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, claude, codingAgents, github]
 ```
@@ -104,7 +104,7 @@ one (§13).
 
 - **There is no stdio host.** It would be a process per session that opens `backlog.db` beside the
   app, as a second writer, or a proxy in front of this endpoint.
-- **It runs as long as the app does.** Closing the main window hides it to the tray (ADR 0043 §5).
+- **It runs as long as the app does.** Closing the main window hides it to the tray (ADR 0098 §8).
   Quit, sign-out, shutdown and an MSIX update stop it.
 - **A session started before Backlog runs without the tools,** and that is accepted. Opening Backlog
   is the repair.
@@ -186,7 +186,7 @@ fence. `list_annotations` lists the remarks of the branch the repository is read
 Each tool group names the feature key of its area, and a group whose feature is off is absent from
 `tools/list` rather than present and refusing
 ([Feature Enablement](../08-crosscutting-concepts.md#feature-enablement)). The listener itself has
-no flag. A group that adds no area names no key and is always listed, as `open_window` (ADR 0043 §7)
+no flag. A group that adds no area names no key and is always listed, as `open_window` (ADR 0098 §10)
 and the devbook decision tools (ADR 0089 §13) are.
 
 ### 8. Claude Code's telemetry arrives at `/v1/logs`
@@ -247,7 +247,7 @@ sequenceDiagram
 ```
 
 A **grant** is one registration. The app keeps grants in `mcp-grants.json`, each with a sealed
-secret (ADR 0030). A registration carries only the grant's id, which is a label and not a password.
+secret (ADR 0102 §7). A registration carries only the grant's id, which is a label and not a password.
 
 - **The broker is a named pipe that admits only the person's Windows SID.** The OS has authenticated
   the caller, so there is no prompt. `headersHelper` asks it at connect and after any `401`.
@@ -332,7 +332,7 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 | `check_in` | The repository, as kind `project-manager` |
 | `list_goals` | Nothing: goals span repositories |
 
-A pop-out link (ADR 0043 §7) is minted under `ui:open`. Its cookie expires after 8 idle hours, and
+A pop-out link (ADR 0098 §10) is minted under `ui:open`. Its cookie expires after 8 idle hours, and
 the app logs each link.
 
 ### 12. An agent registers itself, and only the person allows it

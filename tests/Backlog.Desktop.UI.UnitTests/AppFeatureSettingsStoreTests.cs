@@ -10,7 +10,7 @@ public sealed class AppFeatureSettingsStoreTests
 {
     /// <summary>
     /// A choice stored under <c>"pull-requests"</c> before the key moved from Sessions to
-    /// Repositories (local ADR 0042) still decides the pull requests pane after
+    /// Repositories (local ADR 0102) still decides the pull requests pane after
     /// it: the string is the persisted value, and the move kept it.
     /// </summary>
     [Theory]
@@ -145,7 +145,7 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.Equal(AppFeatureGroup.Domain, feature.Group);
     }
 
-    /// <summary>Events is a product area still being built (local ADR 0050): marked Dev and
+    /// <summary>Events is a product area still being built (local ADR 0101): marked Dev and
     /// off until a person asks for it, so nothing of it shows by default. The key is a
     /// persisted value and is pinned as a literal.</summary>
     [Fact]

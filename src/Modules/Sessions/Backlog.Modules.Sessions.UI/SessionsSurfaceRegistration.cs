@@ -6,10 +6,10 @@ namespace Backlog.Modules.Sessions.UI;
 
 /// <summary>
 /// Puts the Sessions context's session list in the shell as a takeover-group
-/// <see cref="ShellSurface"/> (local ADR 0043 §1), offered behind
+/// <see cref="ShellSurface"/> (local ADR 0098 §2), offered behind
 /// <see cref="SessionFeatures.Sessions"/>. It accepts <see cref="SessionKey"/>, the session
 /// to open on (§6). Safe to call twice. The open pull requests beside it are Repositories'
-/// screen (local ADR 0042), drawn by the host; its id is named here for the header.
+/// screen (local ADR 0102), drawn by the host; its id is named here for the header.
 /// </summary>
 public static class SessionsSurfaceRegistration
 {
@@ -17,7 +17,7 @@ public static class SessionsSurfaceRegistration
     public const string SurfaceId = "sessions";
 
     /// <summary>The pull requests list's id: Repositories' screen (local ADR
-    /// 0042), offered beside the session list.</summary>
+    /// 0102), offered beside the session list.</summary>
     public const string PullRequestsSurfaceId = "pull-requests";
 
     /// <summary>The query key naming the session the list opens on.</summary>

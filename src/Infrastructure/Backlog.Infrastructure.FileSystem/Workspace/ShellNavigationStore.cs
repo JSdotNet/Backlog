@@ -15,7 +15,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// the shell owns their vocabulary. Every key is left out while at its default, so a
 /// file keeps its shape across builds; <see cref="Normalize"/> migrates a roadmap surface.
 /// </summary>
-/// <remarks>Decision: local ADR 0022 §6</remarks>
+/// <remarks>Decision: local ADR 0098 §4</remarks>
 // Reads through JsonFileStore<T>; writes stay queued, which that store's synchronous save is not.
 public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
 {
@@ -32,15 +32,15 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     private static readonly string[] Empty = [];
 
     /// <summary>The main view a file with no <c>lastView</c> reopens on, by its surface
-    /// id (local ADR 0043 §2): before the view switch the workspace's main pane was the
+    /// id (local ADR 0098 §4): before the view switch the workspace's main pane was the
     /// task list.</summary>
     public const string DefaultView = "tasks";
 
-    /// <summary>The surface id the roadmap's view is stored under (local ADR 0043 §2).</summary>
+    /// <summary>The surface id the roadmap's view is stored under (local ADR 0098 §4).</summary>
     private const string RoadmapViewId = "roadmap";
 
     /// <summary>
-    /// The view names a file from before local ADR 0043 holds — the members of the
+    /// The view names a file from before local ADR 0098 holds — the members of the
     /// retired <c>ShellView</c> enum, and <c>InProgress</c>, the Goals view's name before
     /// its rename — each with the surface id it reads as now (§2). Exact names only: the
     /// enum's members were written as they were spelled.
@@ -57,7 +57,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         };
 
     /// <summary>
-    /// The surface names a file from before local ADR 0043 holds — the members of the
+    /// The surface names a file from before local ADR 0098 holds — the members of the
     /// retired <c>WorkspaceSurface</c> enum — each with the takeover's surface id it reads
     /// as now (§2), and <c>Workspace</c>, the main view alone, as no takeover at all.
     /// <c>Roadmap</c> is not here: it was a takeover once and reads as the Roadmap view
@@ -92,7 +92,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// workspace. Now nothing is written for it.</summary>
     private const string WorkspaceSurfaceName = "Workspace";
 
-    /// <summary>The Inbox's and the Devbook's surface ids (local ADR 0043 §2).</summary>
+    /// <summary>The Inbox's and the Devbook's surface ids (local ADR 0098 §4).</summary>
     private const string InboxId = "inbox";
     private const string DevbookId = "devbook";
 
@@ -172,7 +172,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
 
     /// <summary>The main view the workspace was showing when last set — by its surface
     /// id, <c>tasks</c>, <c>board</c>, <c>calendar</c>, <c>roadmap</c> or <c>goals</c>
-    /// (local ADR 0043 §2) — and <see cref="DefaultView"/> when nothing has been
+    /// (local ADR 0098 §4) — and <see cref="DefaultView"/> when nothing has been
     /// remembered yet. A name the retired enum stored reads as its id
     /// (<see cref="RetiredViewNames"/>); any other value is kept as written, and the
     /// shell reads one it does not offer as Tasks.</summary>
@@ -203,7 +203,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public string BoardColumns { get; private set; }
 
     /// <summary>Whether the Calendar draws the tasks and their planned hours — its "Show
-    /// tasks" box (local ADR 0056 §4): on until the reader turns it off on this device. A
+    /// tasks" box (local ADR 0099 §4): on until the reader turns it off on this device. A
     /// file that carries no choice — every file from before the box — reads as on.</summary>
     public bool CalendarTasksShown { get; private set; }
 
@@ -214,7 +214,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public bool CalendarPlansShown { get; private set; }
 
     /// <summary>Whether the Calendar draws the knowledge events — its "Show events"
-    /// box (local ADR 0050 §7): off until the reader turns it on on this device, and a
+    /// box (local ADR 0101 §7): off until the reader turns it on on this device, and a
     /// choice apart from <see cref="CalendarPlansShown"/>. A file that carries no choice
     /// reads as off.</summary>
     public bool CalendarEventsShown { get; private set; }
@@ -286,7 +286,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public string? AtlasScope { get; private set; }
 
     /// <summary>Whether the archived repositories are shown where they are otherwise
-    /// hidden — show archived (local ADR 0029, §3): off until turned on on this device.
+    /// hidden — show archived (local ADR 0102 §2): off until turned on on this device.
     /// Read through the shared kernel's <c>IShowArchivedRepositories</c>.</summary>
     public bool ShowArchivedRepositories { get; private set; }
 
@@ -614,7 +614,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         });
     }
 
-    // --- A relabelled repository (local ADR 0060 §3) --------------------------
+    // --- A relabelled repository (local ADR 0102 §4) --------------------------
 
     AliasKeyedStoreKind IRepositoryAliasKeyedStore.Kind => AliasKeyedStoreKind.Local;
 

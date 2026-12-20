@@ -2361,10 +2361,10 @@ The phone SHALL set aside an edit that an older service answers with a bare 404 
 
 ```meta
 type: requirements
-related: [.devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/domain/inbox/features.md#quick-triage-shortcuts, .devbook/domain/inbox/features.md#triage-mode, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/domain/inbox/features.md#route-to-brain, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/domain/inbox/features.md#quick-triage-shortcuts, .devbook/domain/inbox/features.md#triage-mode, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/domain/inbox/features.md#route-to-brain, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
-> Local ADR 0054 decides these outcomes. The destination picker, Someday,
+> Local ADR 0100 decides these outcomes. The destination picker, Someday,
 > Done now and Waiting for are built.
 
 ### Requirement: S, n and w take Someday, Done now and Waiting for
@@ -2492,10 +2492,10 @@ Proved by: scenarios.md#an-item-becomes-a-task-due-on-friday
 
 ```meta
 type: requirements
-related: [.devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
+related: [.devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md]
 ```
 
-> Local ADR 0054 decides the tool.
+> Local ADR 0100 decides the tool.
 
 ### Requirement: An assistant's capture lands in the Inbox
 
@@ -2538,10 +2538,10 @@ The system SHALL answer an Inbox tool call naming an unknown id or status, a rev
 
 ```meta
 type: requirements
-related: [.devbook/domain/capture/features.md#import-manifest, .devbook/domain/inbox/domain.md#inbox-list, .devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md]
+related: [.devbook/domain/capture/features.md#import-manifest, .devbook/domain/inbox/domain.md#inbox-list, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
-> Local ADR 0017 makes import a capture source; these are the rules its items keep in the Inbox.
+> Local ADR 0100 makes import a capture source; these are the rules its items keep in the Inbox.
 
 ### Requirement: An imported item is filed only into a list that exists
 

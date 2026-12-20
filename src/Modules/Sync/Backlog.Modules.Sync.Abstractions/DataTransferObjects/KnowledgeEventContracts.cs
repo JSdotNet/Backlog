@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// <see cref="UpdatedAt"/>; the later <see cref="UpdatedAt"/> wins whole, and nothing is
 /// deleted. No owner and no device id: both come from the caller's validated token.
 /// </summary>
-/// <remarks>Decision: local ADR 0050 §2; boundary: .devbook/domain/events/context.md</remarks>
+/// <remarks>Decision: local ADR 0101 §2; boundary: .devbook/domain/events/context.md</remarks>
 /// <param name="Id">The event's or the series' own id.</param>
 /// <param name="Kind">Which document this is — one of
 /// <see cref="KnowledgeEventKinds"/>.</param>
@@ -29,7 +29,7 @@ public static class KnowledgeEventKinds
     /// <summary>One event series.</summary>
     public const string EventSeries = "event-series";
 
-    /// <summary>The <c>events</c> switch a desktop last moved, one per owner (local ADR 0050 §6):
+    /// <summary>The <c>events</c> switch a desktop last moved, one per owner (local ADR 0101 §6):
     /// what tells the phone to withdraw its Events screen.</summary>
     public const string EventsArea = "events-area";
 

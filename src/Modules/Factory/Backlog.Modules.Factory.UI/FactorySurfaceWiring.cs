@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.UI;
 
 /// <summary>
-/// What the Factory tab reads from the window it is shown in (local ADR 0043 §1, §5, local ADR
+/// What the Factory tab reads from the window it is shown in (local ADR 0098 §2 and §7, local ADR
 /// 0094 §23): the repository the window's scope has selected, and who is editing.
 /// <para>
 /// One per window, with the window's view state. The host fills it from the window's own state,

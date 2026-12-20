@@ -4,7 +4,7 @@ using Backlog.Modules.Calendar.Abstractions.Services;
 namespace Backlog.Modules.Calendar.Services;
 
 /// <summary>
-/// The Tasks layer's read policy (local ADR 0056 §2): the last read of
+/// The Tasks layer's read policy (local ADR 0099 §2): the last read of
 /// <see cref="ICalendarTasks"/>, and when the next one is owed. Without a port nothing is
 /// offered or read, and every write is refused.
 /// </summary>

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Calendar.UI;
 
 /// <summary>
-/// The Calendar's own view choices on this device (local ADR 0055 §1, §4; local ADR 0056
+/// The Calendar's own view choices on this device (local ADR 0099 §1 and §6; local ADR 0099
 /// §4): its range, its Show tasks, Show plans and Show events choices, each kept by the
 /// host under the name it always used and ticked apart from the others.
 /// </summary>

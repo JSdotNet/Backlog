@@ -9,7 +9,7 @@ using Backlog.Modules.Sync.Api.Endpoints;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// Knowledge event replication over HTTP (local ADR 0050 §2): an event one desktop saves,
+/// Knowledge event replication over HTTP (local ADR 0101 §2): an event one desktop saves,
 /// another device of the same owner takes out — the cases
 /// <see cref="DevbookSubjectSyncEndpointTests"/> pins, over the event container, with the
 /// real cursor codec and the event carried as a document the service never reads.
@@ -78,7 +78,7 @@ public class KnowledgeEventSyncEndpointTests : IDisposable
     }
 
     /// <summary>The <c>events</c> switch a desktop last moved rides the same feed (local ADR
-    /// 0050 §6; <c>.devbook/domain/events/context.md</c>): the phone pulls it under its kind
+    /// 0101 §6; <c>.devbook/domain/events/context.md</c>): the phone pulls it under its kind
     /// with its <c>on</c> body whole, and a later switch replaces the earlier one at the one id
     /// an owner's switch has.</summary>
     [Fact]

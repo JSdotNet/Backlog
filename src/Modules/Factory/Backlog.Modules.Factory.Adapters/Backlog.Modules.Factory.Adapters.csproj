@@ -67,7 +67,7 @@
     <!-- Notifications' published surface: an inform, the question a parked gate asks (Gates/),
          and the alert a stopped ship flow raises (Notifications/, ADR 0094 §2). -->
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- Repository Management's pull-request contract, which pr-checks reads (local ADR 0042 §2),
+    <!-- Repository Management's pull-request contract, which pr-checks reads (local ADR 0102 §9),
          and its trusted review activity, which the ship flow watches (Repositories/). -->
     <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
   </ItemGroup>

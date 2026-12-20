@@ -13,7 +13,7 @@ namespace Backlog.Modules.Repositories.Services;
 /// moved on from; and the change is said even when the caller leaves, since the act was made.
 /// </para>
 /// </summary>
-/// <remarks>Rule: local ADR 0042 §3</remarks>
+/// <remarks>Rule: local ADR 0102 §10</remarks>
 internal sealed class PullRequestActs(PullRequestCache cache, IRegisteredRepositories registry, Action<PullRequestsChanged> changed)
 {
     public async Task<Result> RunAsync(

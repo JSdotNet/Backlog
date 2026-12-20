@@ -1,7 +1,7 @@
 namespace Backlog.Infrastructure.Mcp;
 
 /// <summary>
-/// What the host that serves <c>open_window</c> can do with a surface (local ADR 0043
+/// What the host that serves <c>open_window</c> can do with a surface (local ADR 0098
 /// §7): open it in a native window, and hand out a web link to it. A port because both
 /// live in the desktop head under <c>src/App</c>, which this project may not reference;
 /// the tool has already checked the surface and query against the catalog.

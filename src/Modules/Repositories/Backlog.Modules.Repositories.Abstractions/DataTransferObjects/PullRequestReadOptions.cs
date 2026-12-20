@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// How old an answer a reader will take (local ADR 0042 §3): a kept answer younger
+/// How old an answer a reader will take (local ADR 0102 §10): a kept answer younger
 /// than <paramref name="MaxAge"/> is reused, and a read still out that began within it
 /// is waited on rather than sent again. A merged pull request, and a number GitHub
 /// answered without, are kept whatever the age.

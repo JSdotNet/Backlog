@@ -2,7 +2,7 @@ namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
 /// The toggles a popped-out window's title bar carries, just left of the system's
-/// minimise, maximise and close (local ADR 0043 §4): Keep on top, then Remember this
+/// minimise, maximise and close (local ADR 0098 §6): Keep on top, then Remember this
 /// window. A pure answer over <see cref="IShellWindows"/>, so the head's native title
 /// bar only draws it: which toggles show, in what order, under which name and tooltip,
 /// and pressed or not, is decided where a test can reach it.

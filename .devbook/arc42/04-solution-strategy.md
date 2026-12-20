@@ -55,7 +55,7 @@ related: [".devbook/arc42/09-architecture-decisions.md"]
 | **IDE** | VS Code extension (TypeScript). Visual Studio has no extension; `.devbook/tech/ide.md` lists it as a candidate |
 | **Cloud** | C# / ASP.NET Core Minimal APIs on .NET, Azure Container Apps (consumption, scale-to-zero), Cosmos DB for NoSQL (serverless). |
 
-- **Desktop:** the WinUI 3 head is the Windows one. `.devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md` records why: an Aspire AppHost can launch it and Playwright can drive it end to end.
+- **Desktop:** the WinUI 3 head is the Windows one. `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md` records why: an Aspire AppHost can launch it and Playwright can drive it end to end.
 - **Mobile:** `.devbook/arc42/05-building-block-view.md#mobile-app` describes the device store.
 - **Cloud:** `.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md` records why Cosmos DB won over PostgreSQL and Container Apps over App Service.
 

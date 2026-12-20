@@ -31,7 +31,7 @@ uses on this channel.
 The mobile app shell is documented once, in
 [.NET MAUI](shared.md#net-maui) and [Blazor Hybrid](shared.md#blazor-hybrid),
 because the desktop channel uses the same framework
-([ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md)).
+([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)).
 
 ## SkiaSharp
 

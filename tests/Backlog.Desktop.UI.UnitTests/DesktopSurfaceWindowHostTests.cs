@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// What <c>open_window</c> reaches in the desktop app (local ADR 0043 §7): one more of
+/// What <c>open_window</c> reaches in the desktop app (local ADR 0098 §10): one more of
 /// the head's windows, and a link to the listener's page carrying a token the listener
 /// redeems once.
 /// </summary>

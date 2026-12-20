@@ -18,7 +18,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// its own <c>Changed</c>; only subjects replicate.
 /// </summary>
 /// <remarks>Decision: local ADR 0089 §9 and §14. Term: .devbook/domain/devbook/domain.md#sync-unit
-/// A relabelled repository's states follow it: local ADR 0060 §3</remarks>
+/// A relabelled repository's states follow it: local ADR 0102 §4</remarks>
 // Not on JsonFileStore<T>: one file per repository under a root that can move, not one document at one path.
 public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbookSyncDirectionStore, IRepositoryAliasKeyedStore, IJournalledDocumentStore
 {
@@ -373,7 +373,7 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
     /// stamps it now and leaves a state the target already holds in place; a
     /// <see cref="AliasMoveOrigin.Backstop"/> keeps its stamp and keeps the later of the two.
     /// </summary>
-    /// <remarks>Decision: local ADR 0060 §1 and §3</remarks>
+    /// <remarks>Decision: local ADR 0102 §3 and §4</remarks>
     Task<bool> IRepositoryAliasKeyedStore.MoveAliasesAsync(
         IReadOnlyDictionary<string, string> oldToNew,
         AliasMoveOrigin origin,

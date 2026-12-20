@@ -152,7 +152,7 @@
                 @* The row says it without being opened: Archived when it is,
                    and GitHub's own word when GitHub reports it archived or
                    cannot find it - a suggestion, never the flag itself
-                   (local ADR 0029). *@
+                   (local ADR 0102). *@
                 @if (repository.Archived)
                 {
                     <Badge Kind="tone" Slug="archived" CssClass="repo-table__flag" TestId="repo-table-archived">Archived</Badge>
@@ -227,7 +227,7 @@
                 @* Rename, then Archive, then Remove, in the order somebody
                    reaching for one of them would want to meet them: the one
                    that keeps everything, the one that keeps everything and
-                   stops reading it (local ADR 0029), then the one that keeps
+                   stops reading it (local ADR 0102), then the one that keeps
                    nothing. *@
                 <div class="repo-card__actions">
                     <AppButton Variant="ButtonVariant.None"
@@ -267,7 +267,7 @@
                the open tasks it still files - and GitHub's own word when it
                reports the repository archived or cannot find it. That last
                only suggests: the repository stays active until the person
-               chooses Archive (local ADR 0029). *@
+               chooses Archive (local ADR 0102). *@
             @if (activeRepo.Archived)
             {
                 <div class="repo-card__section" data-testid="repo-archived">
@@ -324,7 +324,7 @@
                    colour, account and devbook settings under the new name,
                    and every entry and inbox item filed against the old
                    name follows it. Its alias follows the name too, unless it
-                   was chosen by hand (local ADR 0060 §1); the previous alias keeps
+                   was chosen by hand (local ADR 0102 §3); the previous alias keeps
                    answering for it. *@
                 <div class="repo-card__section" data-testid="repo-rename">
                     <TextField Bare="true"
@@ -889,7 +889,7 @@
 }
 
 @* The move-or-drop offer for an archived repository's open tasks (local ADR
-   0029): asked when Archive is chosen, and again from the archived row, which
+   0102): asked when Archive is chosen, and again from the archived row, which
    is where Keep leaves it. Move files them under another active repository
    and keeps their issue links; drop sets each one's Task Status to archived
    and keeps its filing; nothing is deleted. *@
@@ -1029,7 +1029,7 @@
     private IReadOnlyList<GitHubRepositoryRef> VisibleRepositories => GitHub.Repositories;
 
     /// <summary>The repository the assign hint names: the first active one, never an
-    /// archived one (local ADR 0029). The store refuses every change that would leave
+    /// archived one (local ADR 0102). The store refuses every change that would leave
     /// configured repositories with no active one, so a configured list always has one.</summary>
     private GitHubRepositoryRef DefaultRepository => GitHub.DefaultRepository ?? VisibleRepositories.First();
 
@@ -1048,7 +1048,7 @@
 
     /// <summary>Asks GitHub, once per opening of the list, whether it reports any
     /// active repository archived or cannot find it - the hint on the row (local
-    /// ADR 0029). Only while the GitHub integration is on, and never for a
+    /// ADR 0102). Only while the GitHub integration is on, and never for a
     /// repository archived here. The page renders first; the hints arrive with the
     /// answer.</summary>
     protected override async Task OnInitializedAsync()
@@ -1079,7 +1079,7 @@
         Screen.FeaturesChanged -= OnFeaturesChanged;
     }
 
-    // ---- Archive and Unarchive (local ADR 0029) ---------------------------
+    // ---- Archive and Unarchive (local ADR 0102) ---------------------------
 
     /// <summary>GitHub's own word on each active repository, keyed by
     /// <c>owner/name</c>; empty until it answers, and for a repository it could not
@@ -1444,7 +1444,7 @@
 
     /// <summary>
     /// Moves what the page keeps per card, by alias, to the alias the repository
-    /// answers to after a rename or relabel (local ADR 0060): a clone under way, so
+    /// answers to after a rename or relabel (local ADR 0102): a clone under way, so
     /// the card still reads as cloning and offers no second clone into the same
     /// folder, and a token typed and not yet applied. All at once, so a swap of two
     /// aliases swaps their state. The clone check of either alias is asked again.
@@ -1497,7 +1497,7 @@
     /// here, so the card can say how many followed. A refusal from the store is shown on
     /// the form, which stays open. Idempotent against a second Enter.
     /// </summary>
-    /// <remarks>Decision: local ADR 0060 §3</remarks>
+    /// <remarks>Decision: local ADR 0102 §4</remarks>
     private async Task ApplyRenameAsync(GitHubRepositoryRef repository)
     {
         if (_renamingAlias != repository.Alias || _renaming) return;
@@ -1515,7 +1515,7 @@
         {
             // Read before the call: a merge is a rename onto an id another row
             // already carried. An alias that changed does not say so, because a
-            // plain rename relabels too (local ADR 0060 §1).
+            // plain rename relabels too (local ADR 0102 §3).
             var othersBefore = GitHub.Settings.Current.Repositories
                 .Where(row => !string.Equals(row.FullName, repository.FullName, StringComparison.OrdinalIgnoreCase))
                 .Select(row => row.FullName)
@@ -1588,7 +1588,7 @@
         var items = inbox is null ? 0 : await CountOrReport(inbox.RenameRepositoryAsync(rename.OldId, rename.NewId), "Inbox items");
 
         // A plain rename that moved the alias says so in the same sentence: the
-        // area tag the person types changed with it (local ADR 0060 §1).
+        // area tag the person types changed with it (local ADR 0102 §3).
         var followed = $"{Plural(entries, "entry", "entries")} and {Plural(items, "inbox item", "inbox items")} followed it.";
         return merged
             ? $"Merged {rename.OldId} into {rename.NewId}; {followed}"

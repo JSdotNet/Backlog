@@ -42,7 +42,7 @@ cosmosDatabase.AddContainer("devbookSubjects", "/ownerId");
 // Each repository's factory configuration (local ADR 0094 §22), partitioned on the owner like
 // the other replicas, with no TTL: a factory record is never deleted.
 cosmosDatabase.AddContainer("factoryConfigurations", "/ownerId");
-// Knowledge events and event series (local ADR 0050 §2), partitioned on the owner like the
+// Knowledge events and event series (local ADR 0101 §2), partitioned on the owner like the
 // other replicas, with no TTL: an event is never deleted on the feed.
 cosmosDatabase.AddContainer("knowledgeEvents", "/ownerId");
 // Notifications and the replies to them (local ADR 0039), partitioned on the owner like

@@ -753,7 +753,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Equal(DecisionPath, stored.ChapterPath);
     }
 
-    // --- An archived repository (local ADR 0029 §4) ---------------------------
+    // --- An archived repository (local ADR 0102 §2) ---------------------------
 
     /// <summary>
     /// "A clone of an archived repository": the chapter reads, and no edit,
@@ -776,7 +776,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
     /// <summary>
     /// A remark kept from before the archive stays readable and nothing more: no
     /// resolve, edit or delete control, since each writes to the replicated store
-    /// (local ADR 0029 §4, "with every edit refused"). A draft nobody typed into
+    /// (local ADR 0102 §2, "with every edit refused"). A draft nobody typed into
     /// is not shown at all — it was never said, and the view would open it in an
     /// editor.
     /// </summary>

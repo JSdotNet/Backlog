@@ -423,7 +423,7 @@ public sealed class DomainModelArrangementTests
     /// <summary>
     /// The bounded contexts that own no aggregate, and so no model an aggregate root anchors: the Calendar
     /// reads layers its sources own and keeps no data of its own
-    /// (<c>.devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md</c>
+    /// (<c>.devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md</c>
     /// §6: its core project holds no aggregate; <c>.devbook/domain/calendar/domain.md</c>:
     /// the Calendar owns no aggregate). Named one by one, so a context is never excused by
     /// accident.

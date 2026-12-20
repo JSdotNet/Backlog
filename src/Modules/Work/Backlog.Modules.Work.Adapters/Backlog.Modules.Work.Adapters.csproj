@@ -70,7 +70,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The one DPAPI seal every per-user secret is kept under (local ADR 0030).
+    <!-- The one DPAPI seal every per-user secret is kept under (local ADR 0102 §7).
          Compiled in from the GitHub technology project, where it is internal, so
          the copy cannot drift. -->
     <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="SpecManager\UserDpapi.cs" />
