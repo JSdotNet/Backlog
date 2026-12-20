@@ -12,7 +12,7 @@ namespace Backlog.Modules.Notifications.Adapters.UnitTests.Sync;
 /// <summary>
 /// The notification exchange's document (local ADR 0039), recorded before
 /// <see cref="NotificationPayload{TNotification}"/>, <see cref="PublishedRepository"/> and their
-/// helpers moved to Sync's published language (local ADR 0078), now written by the Notifications
+/// helpers moved to Sync's published language (local ADR 0085 §11), now written by the Notifications
 /// mapping (<see cref="NotificationPayloads"/>): an answered question about a repository, with a
 /// rejected reply and a screenshot, and a private alert about the Brain. Each goes out as
 /// recorded — envelope, push preview and payload — and a recorded one reads back and goes out

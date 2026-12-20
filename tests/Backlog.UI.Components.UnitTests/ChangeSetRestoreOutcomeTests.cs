@@ -4,7 +4,7 @@ using Backlog.UI.Components.Changes;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// What one restore did, in one sentence (local ADR 0071 §4): the documents restored,
+/// What one restore did, in one sentence (local ADR 0086 §9): the documents restored,
 /// the ones kept as they are, and — apart from both — the ones that could not be
 /// written, which wear the error style because nobody chose to leave them.
 /// </summary>

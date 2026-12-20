@@ -706,7 +706,7 @@ identity.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.task.md#backup-to-a-repository, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/repositories/features.md, .devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md, .devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md]
+related: [.devbook/domain/work/requirements.task.md#backup-to-a-repository, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/repositories/features.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
 ```
 
 Keep a copy of the backlog off the machine by committing it to a GitHub repository
@@ -723,7 +723,7 @@ say when one is skipped or taken late.
 
 ```meta
 type: feature
-related: [.devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write, .devbook/domain/work/context.md, .devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md]
+related: [.devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write, .devbook/domain/work/context.md, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md]
 ```
 
 Before an agent's tool writes to the backlog, the app keeps a checkpoint on this

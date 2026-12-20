@@ -13,9 +13,9 @@ namespace Backlog.Modules.Events.Adapters.Sqlite;
 
 /// <summary>
 /// Local-first <see cref="IKnowledgeEventRepository"/>: one row per knowledge event in
-/// <c>events_knowledge_events</c>, in the same SQLite database the tasks live in (local ADR 0003,
+/// <c>events_knowledge_events</c>, in the same SQLite database the tasks live in (local ADR 0086 §1,
 /// ADR 0050 §2), each row the whole event as one JSON document beside its state.
-/// Creates only its own table, under its own schema stamp (local ADR 0006); a document that will not
+/// Creates only its own table, under its own schema stamp (local ADR 0086 §4); a document that will not
 /// parse is skipped, never rewritten. Also answers <see cref="IKnowledgeEventReplicaStore"/>, comparing
 /// stamps as their stored <c>"O"</c> UTC strings. A removed event keeps its row, left out by
 /// <see cref="GetAsync"/> and <see cref="ListAsync"/> but carried by replication.
@@ -89,7 +89,7 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         var now = Stamp(await NextStampAsync(connection, knowledgeEvent.Id, cancellationToken).ConfigureAwait(false));
 
-        // Under the current change set (local ADR 0071 §2), so the revision the trigger
+        // Under the current change set (local ADR 0086 §7), so the revision the trigger
         // writes is filed under it: an add_knowledge_event call, an edit in the Events pane.
         await using var journal = await ChangeSetTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
@@ -116,7 +116,7 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
     }
 
     /// <summary>
-    /// Takes the event back to the before-image a change set left (local ADR 0071 §4), while
+    /// Takes the event back to the before-image a change set left (local ADR 0086 §9), while
     /// its row still holds the stamp <paramref name="held"/>; true when it wrote. With
     /// <paramref name="beforeJson"/> null the change set added the event, so it is removed
     /// through <see cref="KnowledgeEvent.Remove"/> — a tombstone the other devices hear —
@@ -324,7 +324,7 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
     internal const string KnowledgeEventKind = "knowledge-event";
 
     /// <summary>The triggers that write a <c>knowledge-event</c> revision for every insert
-    /// into and update of <c>events_knowledge_events</c> (local ADR 0071 §2), a removal's
+    /// into and update of <c>events_knowledge_events</c> (local ADR 0086 §7), a removal's
     /// tombstone included.</summary>
     internal static readonly SqliteSchemaDefinition JournalSchema = new(
         owner: "journal:events_knowledge_events",
@@ -332,7 +332,7 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
 
     /// <summary>
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped for
-    /// (local ADR 0003, ADR 0006), under its own stamp. An existing <c>backlog.db</c> gains the
+    /// (local ADR 0086 §1 and §4), under its own stamp. An existing <c>backlog.db</c> gains the
     /// table and loses nothing.
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(

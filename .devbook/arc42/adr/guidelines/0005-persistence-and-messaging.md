@@ -1,7 +1,7 @@
 # ADR 0005: Persistence and messaging
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
@@ -43,13 +43,13 @@ Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
 
 ## How Backlog applies it
 
-- **The local store is one SQLite database, and it is canonical** (local ADR 0003). A task's content
+- **The local store is one SQLite database, and it is canonical** (local ADR 0086 §1). A task's content
   is Markdown text inside it.
 - **Five modules persist in that file, and each owns its tables**: Work, Inbox, Events, Notifications
   and Sessions. No adapter touches another module's table.
 - Each module's repositories, mapping types and bootstrap DDL sit in its own `.Adapters` project.
   `Backlog.Infrastructure.Sqlite` holds only what knows no context: opening the file, the schema stamp,
-  the bootstrap runner and the change journal (local ADR 0074 §2).
+  the bootstrap runner and the change journal (local ADR 0086 §3).
 - Repository ports stay in the module, such as `ITaskRepository`. Domain types carry no persistence
   attribute.
 - **The sync service's replica stores** are Sync's, in `Backlog.Modules.Sync.Api.Adapters/Cosmos/`.
@@ -62,13 +62,13 @@ Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
 
 **Deviations**, kept on purpose:
 
-- **Backlog writes hand-written SQLite, with no EF Core** (local ADR 0064). `Microsoft.Data.Sqlite`
+- **Backlog writes hand-written SQLite, with no EF Core** (local ADR 0086 §3). `Microsoft.Data.Sqlite`
   serves the devices and the Cosmos SDK serves the sync service.
 - **`Backlog.Modules.Sync.Adapters` stays a project of its own**, beside
-  `Backlog.Modules.Sync.Api.Adapters`. The module serves hosts with different technology: devices on
-  SQLite, and the cloud service on Cosmos DB ([0003](0003-solution-structure.md#deviations-and-gaps)).
+  `Backlog.Modules.Sync.Api.Adapters`. The module serves two kinds of host: devices that call the
+  sync service, and the cloud service on Cosmos DB ([0003](0003-solution-structure.md#deviations-and-gaps)).
 - **There is no migration runner.** The desktop and the phone bring their own file up to date when
-  they start, by additive, idempotent steps (local ADR 0006). A destructive migration at start-up
+  they start, by additive, idempotent steps (local ADR 0086 §4). A destructive migration at start-up
   stays prohibited. Bicep declares the deployed Cosmos
   containers (local ADR 0063).
 - **Five modules share one database file** without a schema per module. Ownership is per table.

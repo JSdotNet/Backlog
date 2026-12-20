@@ -175,7 +175,7 @@ The subjects a notification can be about, and when each ends:
 | `sync` / `pairing` / pairing id | Sync | its pairing code expires unredeemed, or the question about the device that redeemed it is answered | "Pairing finished" |
 | `spec-manager` / `question` / question id | The spec-manager adapter, for a question whose item is no linked task | answered, deleted or reassigned away in spec-manager | "Answered in spec-manager by &lt;name&gt;: &lt;answer&gt;", or "Withdrawn in spec-manager" |
 
-- **`work` / `task`.** A notification stored before local ADR 0073 §10 names the task
+- **`work` / `task`.** A notification stored before local ADR 0085 §4 names the task
   under `tasks` / `task`, and reads as `work` / `task`.
 - **`sync` / `pairing`.** A pairing from an earlier run stays live.
 - **`sessions` / `run`.** A run still in progress ends when every pull request it

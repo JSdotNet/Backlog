@@ -10,7 +10,7 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// <c>revisions</c> and <c>change_sets</c> tables the triggers fill, by the same rules. A
 /// journal that cannot be written records nothing and says so with null; the write still lands.
 /// </summary>
-/// <remarks>Rule: local ADR 0071 §2</remarks>
+/// <remarks>Rule: local ADR 0086 §7</remarks>
 public sealed class SqliteDocumentJournal(Func<string> currentRootDirectory, TimeProvider? timeProvider = null) : IDocumentRevisionJournal
 {
     private readonly Func<string> _currentRootDirectory =

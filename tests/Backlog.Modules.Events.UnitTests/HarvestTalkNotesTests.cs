@@ -4,7 +4,7 @@ using Backlog.Modules.Events.DomainModels;
 namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>
-/// The Harvest Task Policy's second job on the Harvested transition (local ADR 0073 §8;
+/// The Harvest Task Policy's second job on the Harvested transition (local ADR 0085 §3;
 /// <c>.devbook/domain/events/domain.md#harvest-task-policy</c>): each Talk note the event links is
 /// written into the Brain's inbox with its words unchanged, its link becomes a Brain link to that
 /// path, and the Inbox note is archived. Through the pane's move, over the Inbox and the Brain at

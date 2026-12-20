@@ -30226,7 +30226,7 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     border-color: var(--color-domain-core-line);
 }
 
-/* A composition (local ADR 0073 §6): drawn on the map, but no part of the product.
+/* A composition (local ADR 0085 §2): drawn on the map, but no part of the product.
    Not dashed: a dashed line already means named and not built. */
 .context-map__card--composition {
     background: transparent;

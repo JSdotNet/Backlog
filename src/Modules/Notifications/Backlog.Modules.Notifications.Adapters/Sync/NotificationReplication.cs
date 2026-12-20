@@ -11,7 +11,7 @@ namespace Backlog.Modules.Notifications.Adapters.Sync;
 
 /// <summary>
 /// The Notifications context's half of the notification exchange (local ADR 0039, local ADR
-/// 0078): Sync's <see cref="INotificationReplication"/> over <see cref="INotificationSnapshots"/>
+/// 0085 §11): Sync's <see cref="INotificationReplication"/> over <see cref="INotificationSnapshots"/>
 /// and the one reply gate <see cref="INotificationReplies"/>. What is pushed and every decision on
 /// a reply are made here; the exchange keeps the transport, device check, uploads and tracking.
 /// Without <see cref="INotifications"/> nothing owned elsewhere is closed

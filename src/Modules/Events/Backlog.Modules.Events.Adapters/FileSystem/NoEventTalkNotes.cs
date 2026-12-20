@@ -3,7 +3,7 @@ using Backlog.Modules.Events.Abstractions;
 namespace Backlog.Modules.Events.Adapters.FileSystem;
 
 /// <summary>The Talk notes of a host composed without a Brain: on harvest every note stays in the
-/// Inbox and the event keeps its Talk link (local ADR 0073 §8).</summary>
+/// Inbox and the event keeps its Talk link (local ADR 0085 §3).</summary>
 internal sealed class NoEventTalkNotes : IEventTalkNotes
 {
     private static readonly Error NoBrain =

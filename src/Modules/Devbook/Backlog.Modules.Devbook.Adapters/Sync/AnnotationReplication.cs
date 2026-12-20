@@ -5,7 +5,7 @@ using Backlog.Modules.Sync.Abstractions.Services;
 namespace Backlog.Modules.Devbook.Adapters.Sync;
 
 /// <summary>
-/// Devbook's answer to the annotation exchange's port (local ADR 0074 §2): the push reads the
+/// Devbook's answer to the annotation exchange's port (local ADR 0085 §8): the push reads the
 /// remarks changed here through <see cref="IDevbookAnnotationStore"/> as wire documents, and a
 /// pulled document is read by <see cref="AnnotationReplicaDocuments"/> and offered to
 /// <see cref="IDevbookAnnotationReplication"/>, Devbook's rule for whether it replaces the

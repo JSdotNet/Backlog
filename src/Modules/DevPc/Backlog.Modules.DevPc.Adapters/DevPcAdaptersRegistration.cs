@@ -8,7 +8,7 @@ namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>
 /// Registers the adapter that answers Dev PC Management's machine registry from the
-/// kernel's device identity and Sessions' records (local ADR 0073 §7).
+/// kernel's device identity and Sessions' records (local ADR 0085 §3).
 /// </summary>
 public static class DevPcAdaptersRegistration
 {

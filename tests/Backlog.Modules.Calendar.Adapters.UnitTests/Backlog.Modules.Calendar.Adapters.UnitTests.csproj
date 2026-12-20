@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The suite of the Calendar's adapters (local ADR 0074 §2): each layer's join over its
+    The suite of the Calendar's adapters (local ADR 0085 §8): each layer's join over its
     source's published surface, against hand-written doubles of that surface.
   -->
   <ItemGroup>

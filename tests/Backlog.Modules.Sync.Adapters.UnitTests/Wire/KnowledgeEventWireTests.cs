@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests.Wire;
 
 /// <summary>
 /// The knowledge event feed's documents (local ADR 0050 §2), recorded before their wire shapes
-/// moved to Sync's published language (local ADR 0078) and written here over the wire copies the
+/// moved to Sync's published language (local ADR 0085 §11) and written here over the wire copies the
 /// phone reads, so the move changed no byte: an event with every field the phone reads
 /// set, a series, and the <c>events</c> switch. Each goes out as recorded, and a recorded one reads
 /// back and goes out unchanged — enum tokens, dates, times, offsets and the cost's decimals with it.

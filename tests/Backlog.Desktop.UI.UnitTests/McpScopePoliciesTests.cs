@@ -278,7 +278,7 @@ public sealed class McpScopePoliciesTests
             McpScopes.UnauthenticatedOfferable.Concat(McpScopes.NeverUnauthenticated.Where(McpScopes.IsGrantable)).Order(StringComparer.Ordinal));
     }
 
-    /// <summary>A token minted before the Work scopes were renamed (local ADR 0073 §10) claims
+    /// <summary>A token minted before the Work scopes were renamed (local ADR 0085 §4) claims
     /// the old names, and passes the new scopes' policies until it expires.</summary>
     [Fact]
     public async Task A_token_claiming_the_old_scope_names_passes_the_new_scopes_policies()

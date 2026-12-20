@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Goals view's writes name the person (local ADR 0071 §3), read back from the journal
+/// The Goals view's writes name the person (local ADR 0086 §8), read back from the journal
 /// the real goal and impediment stores write into this test's own <c>backlog.db</c>: an
 /// edit of a goal and a move of an impediment are each one <c>person</c> change set, and
 /// neither leaves an unknown-writer one.

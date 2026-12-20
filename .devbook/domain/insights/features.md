@@ -102,7 +102,7 @@ Accumulate usage locally for the person with no organization behind their AI sub
 ```meta
 type: feature
 setting: [.devbook/domain/work/context.md#working-week, .devbook/domain/insights/context.md#weekly-usage-reset, .devbook/domain/insights/context.md#monthly-spend-budget]
-related: [.devbook/domain/insights/requirements.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights]
+related: [.devbook/domain/insights/requirements.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 ```
 
 See productivity trends as personal insight rather than team performance reporting. It shows patterns and evidence and leaves interpretation to the person.
@@ -125,7 +125,7 @@ Read the dashboard as six tabs [in a fixed order](requirements.md#requirement-th
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers, .devbook/domain/sessions/domain.md#session-history, .devbook/domain/insights/requirements.md#the-header-and-its-controls, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#7-machine]
+related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers, .devbook/domain/sessions/domain.md#session-history, .devbook/domain/insights/requirements.md#the-header-and-its-controls, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#3-who-owns-a-shared-thing]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneHeaderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsHeadlinesTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.InsightsScopeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.MachineFilterOptionsTests, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem.SessionMachineRegistryTests]
 ```
 

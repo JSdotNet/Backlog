@@ -1,8 +1,8 @@
 # ADR 0082: Observability is wired once, and every log line is a `[LoggerMessage]`
 
 ```meta
-date: 2026-12-10
-related: [".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/arc42/09-architecture-decisions.md"]
+date: 2026-12-20
+related: [".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 ```
 
@@ -17,7 +17,10 @@ constant template, enforced by the build and by a test.
 
 Accepted and built, 2026-12-10. It records what chapter 8's **Observability** section held
 until devbook contract 46 kept chapter 8 to concepts applied alike across contexts. A
-**local** decision; it applies inherited ADR 0004 and does not depart from it.
+**local** decision. It applies
+[inherited ADR 0004](guidelines/0004-observability-and-resilience.md) and departs from none of it,
+but does not cover all of it yet. Only Sync has an `ActivitySource` and a `Meter`; plan step
+`r23-handler-pipeline` traces every handler (local ADR 0085 §12). No health endpoint is mapped.
 
 ## Decision
 
@@ -30,7 +33,7 @@ Application Insights, is not built
 (`.devbook/domain/insights/features.md#personal-productivity-dashboard`).
 
 **Logging.** Every product log line is a `[LoggerMessage]` method on the type that logs it,
-with a constant message template, as org ADR 0004 asks. A template keeps its values as named
+with a constant message template, as inherited ADR 0004 asks. A template keeps its values as named
 fields the dashboard can query, and the generated method allocates nothing when the level is
 off.
 
@@ -88,4 +91,5 @@ private static partial void LogGrantRefused(ILogger logger, Guid grantId, McpGra
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | Status cites inherited ADR 0004 as imported again and names what Backlog does not cover yet. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-10 | Recorded: the wiring and logging rules move here from chapter 8's **Observability**, which goes. | Devbook contract 46 keeps chapter 8 to concepts applied alike across contexts, and the owner placed observability in a decision record. |

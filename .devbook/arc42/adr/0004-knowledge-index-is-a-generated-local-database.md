@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/domain/devbook/context.md", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/tech/tooling.md#devbook-meta-generator", ".devbook/tech/shared.md#sqlite", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/domain/devbook/context.md", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/tech/tooling.md#devbook-meta-generator", ".devbook/tech/shared.md#sqlite", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.mobile, backlog.ide]
 ```
@@ -175,7 +175,7 @@ inherited ADR 0004 (observability and resilience) under
 `.devbook/arc42/adr/guidelines/`. Every reference below to ADR 0001–0004 without a
 qualifier means the local one.
 
-It **extends** local ADR 0003 to a second corpus rather than superseding it. Nothing
+It **extends** local ADR 0086 §1 to a second corpus rather than superseding it. Nothing
 here changes what canonical means for a task, and — the distinction matters —
 nothing here makes a database canonical for knowledge. The knowledge folders stay
 markdown, hand-edited and diffed in pull requests. Only the generated layer over
@@ -305,12 +305,12 @@ is exactly where that convention already puts a cross-cutting artifact.
 
 ### SQLite
 
-Not reasoned from scratch — matched to ADR 0003, whose sentence transfers intact:
+Not reasoned from scratch — matched to ADR 0086 §1, whose sentence transfers intact:
 the database is the store, markdown is the content. `Microsoft.Data.Sqlite` is
 already a dependency, FTS5 puts lexical search in the same file, and one file is
 one thing to build, copy, delete and ignore.
 
-Raw ADO.NET on the reading side, as in ADR 0003, and for a sharper reason here:
+Raw ADO.NET on the reading side, as in ADR 0086 §3, and for a sharper reason here:
 the schema is created and written by the Node generator and only ever read from
 C#. An ORM's migration machinery on the reading side would be versioning a schema
 it does not own.
@@ -546,7 +546,7 @@ Negative:
   re-embeds the corpus.
 - The derived layer stops being diffable. A question about what it says is answered
   with a query rather than by reading a file in a pull request. Accepted, on the
-  same grounds as ADR 0003: nobody authored it, and its only correct content is
+  same grounds as ADR 0086 §1: nobody authored it, and its only correct content is
   whatever the generator emits.
 
 Neutral:
@@ -557,7 +557,7 @@ Neutral:
   search stays behind its port.
 - The Desktop App diagram in `.devbook/arc42/05-building-block-view.md` still shows
   `Local Storage (Markdown files)` and `JSON Indexes`. It was already inaccurate
-  after ADR 0003, this ADR does not correct it, and correcting it means
+  after ADR 0086 §1, this ADR does not correct it, and correcting it means
   re-authoring the Archify specification behind it — a diagram change rather than
   a decision.
 

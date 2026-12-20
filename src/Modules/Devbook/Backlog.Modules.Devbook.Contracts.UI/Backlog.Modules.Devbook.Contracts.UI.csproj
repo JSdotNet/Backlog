@@ -2,7 +2,7 @@
 
   <!--
     What the Devbook pane publishes to the screens of another context that render
-    on it (local ADR 0073 §9, ADR 0067): the pane-mode extension point a mode
+    on it (local ADR 0085 §3 and §5): the pane-mode extension point a mode
     conforms to (IDevbookPaneMode), the atlas and Lobes models and readers a mode
     draws its devbook into, the viewer switches and scope, the chapter content,
     link, editor and remark mapping a note is read and edited through, and the

@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// </summary>
 /// <remarks>The mark is an <see cref="AsyncLocal{T}"/> set inside each write, not
 /// <see cref="ITaskChangeSignal.Suppress"/>, which would also silence the sync worker.
-/// Each write opens the person's change set unless one is open (local ADR 0071 §2).</remarks>
+/// Each write opens the person's change set unless one is open (local ADR 0086 §7).</remarks>
 internal sealed class SelfAttributedTaskItems(ITaskItems inner, AsyncLocal<bool> writingHere) : ITaskItems
 {
     private readonly AsyncLocal<bool> _writingHere = writingHere;

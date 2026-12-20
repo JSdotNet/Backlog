@@ -9,7 +9,7 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// over the file <see cref="WorkspaceSettingsStore"/> names beside the per-user settings,
 /// never under the backlog root, read per call so a file that moves is followed. A host
 /// registers that store before calling this. Moved out of FileSystem's workspace caches
-/// with the store (local ADR 0074 §2); the file name is unchanged.
+/// with the store (local ADR 0085 §8); the file name is unchanged.
 /// </summary>
 /// <remarks>Apart from <c>AddInsightsAdapters()</c>, as it was apart before the move: a
 /// host or test that composes the provider adapters with a recorder of its own keeps it.</remarks>

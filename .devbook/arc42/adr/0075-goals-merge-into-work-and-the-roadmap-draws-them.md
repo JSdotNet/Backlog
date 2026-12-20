@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0074-infrastructure-is-organised-by-technology-never-by-context.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md#strategic-rules", ".devbook/domain/work/context.md", ".devbook/domain/work/domain.goal.md#goal", ".devbook/domain/work/domain.goal.md#goal-forecast", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.impediment.md#holds-back", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.md#band"]
+related: [".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/08-crosscutting-concepts.md#strategic-rules", ".devbook/domain/work/context.md", ".devbook/domain/work/domain.goal.md#goal", ".devbook/domain/work/domain.goal.md#goal-forecast", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.impediment.md#holds-back", ".devbook/domain/work/domain.plan.md#plan", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/domain.md#band"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.shell, backlog.desktop.mcp, backlog.desktop.sync, backlog.mobile]
 ```
@@ -12,7 +12,7 @@ aggregates, beside Task and Plan, and the stand-up and the iteration come with t
 then reads as the person works: a goal, the plans that reach it, the tasks that carry
 them out, and what holds them back. The Roadmap draws the goals in a **Goals** band above
 the plans. Task and Plan still name no goal; a goal holds them. Every stored value that
-carries the Goals context name is renamed under local ADR 0073 §10.
+carries the Goals context name is renamed under local ADR 0085 §4.
 
 ## Status
 
@@ -25,8 +25,8 @@ Proposed 2026-11-27. Answered the person's question on the plan `+boundary-redes
 `plan/boundary-redesign` at `c2af7f8`.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below means
-the local one. It reverses ADR 0073 §4 and the line of its *Rejected* that kept Goals
-out of Work, and it narrows ADR 0035 §6 and ADR 0028 §3: no task or plan field names a
+the local one. It reversed the rule of ADR 0073, since merged into ADR 0085, that
+kept Goals out of Work, and it narrows ADR 0035 §6 and ADR 0028 §3: no task or plan field names a
 goal, but Work now knows goals.
 
 ## Context
@@ -49,7 +49,7 @@ order and the pace. Work's screens read Goals back through hooks in
 the goal control in the Roadmap's item editor and the task panel, and
 `PlanImpedimentSource`, the impediment the Tasks pane's plan rail names for a Blocked
 plan. Drawing goals on the Roadmap adds a third. Ids crossing both ways was the evidence
-ADR 0073 §1 merged Tasks and Roadmap Planning on; the hooks only keep it out of the
+ADR 0085 §1 merged Tasks and Roadmap Planning on; the hooks only keep it out of the
 project references.
 
 **One rule already spans the two.** A goal counts exactly the entries a plan's Roadmap
@@ -117,11 +117,11 @@ view. Only the model's terms change.
 
 `Backlog.Modules.Goals`, `Backlog.Modules.Goals.Abstractions` and
 `Backlog.Modules.Goals.UI` fold into Work's three projects, under
-`Backlog.Modules.Work.Goals`, as ADR 0073 §1 placed the task and the plan. The Goals
+`Backlog.Modules.Work.Goals`, as ADR 0085 §1 placed the task and the plan. The Goals
 view, the stand-up and the weekly review are Work.UI's screens. The adapters that read
 Work for Goals, `GoalsTaskSource` and `PlanningVelocityStandUpPace`, become reads inside
 the module. `RepositoriesGoalPullRequests` stays an adapter over Repositories' contract,
-in Work's adapters project under ADR 0074. Work's own screens read goals in process; the
+in Work's adapters project under ADR 0085 §8. Work's own screens read goals in process; the
 hooks in `Backlog.UI.Components.Goals` stay only for screens outside Work, such as the
 pull requests pane.
 
@@ -175,7 +175,7 @@ drawn. The phone draws no Roadmap.
 ```meta
 ```
 
-Under ADR 0073 §10, a value named for the Goals context is renamed with a migration and
+Under ADR 0085 §4, a value named for the Goals context is renamed with a migration and
 a compatibility read; a value named for the thing — a goal, an impediment, the goals
 view — keeps its name.
 
@@ -254,7 +254,7 @@ and requirements.
 - **A goal field on the task.** It would put a goal into the task's entry text and sync
   it with every task, which ADR 0028 and ADR 0035 rejected for reasons that still hold.
 - **Keep the `goals_*` table names.** The prefix is the context's, as `roadmap_plan`'s
-  was; ADR 0073 §10 renames it.
+  was; ADR 0085 §4 renames it.
 - **Extend `get_planned_work` with each item's goal.** `list_goals` answers the
   attachment; two tools would answer the same fact.
 
@@ -266,7 +266,7 @@ and requirements.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-03 | Accepted. §4 reads At risk in words, PR #2216, and counts archived plans, clamping the start to the due day. §3, §5 and §6 landed in PRs #2207, #2209 and #2211; the §3 adapter paths are the top 2026-12-02 row's. | Plan `+goals-into-work` landed, PR #2219. |
-| 2026-12-02 | §3 finished on ADR 0074's layout. `Backlog.Modules.Goals.Adapters` and its test project folded into `Backlog.Modules.Work.Adapters` and Work's adapter tests, under `Goals/` by technology: the SQLite goal and impediment stores and their registration in `Goals/Sqlite/`, `GoalTools`, `ImpedimentTools` and their tool set in `Goals/Mcp/`, and `RepositoriesGoalPullRequests` and the iteration settings store in `Goals/FileSystem/`, moved out of `Infrastructure.FileSystem/Work/`. `GoalsTaskSource` and `PlanningVelocityStandUpPace` stay deleted, and `AddGoalsAdapters` registers the pull request reader alone. No `Backlog.Modules.Goals*` project is left in the solution. | Merging `main` after ADR 0074 landed, PR #2219. |
+| 2026-12-02 | §3 finished on ADR 0085 §8's layout. `Backlog.Modules.Goals.Adapters` and its test project folded into `Backlog.Modules.Work.Adapters` and Work's adapter tests, under `Goals/` by technology: the SQLite goal and impediment stores and their registration in `Goals/Sqlite/`, `GoalTools`, `ImpedimentTools` and their tool set in `Goals/Mcp/`, and `RepositoriesGoalPullRequests` and the iteration settings store in `Goals/FileSystem/`, moved out of `Infrastructure.FileSystem/Work/`. `GoalsTaskSource` and `PlanningVelocityStandUpPace` stay deleted, and `AddGoalsAdapters` registers the pull request reader alone. No `Backlog.Modules.Goals*` project is left in the solution. | Merging `main` after ADR 0085 §9 landed, PR #2219. |
 | 2026-12-02 | §6 built. `GoalTools` and `ImpedimentTools` read Work's goal and impediment ports, their tool names and `work:*` scopes unchanged and no alias added; the sync client hands `goal`, `impediment`, `impediment-edit` and `iteration-settings` to Work's replication ports and writes `stand-up-context` from Work, with no kind token or document id changed. Tests hold that a goal, an impediment and the iteration settings an older desktop wrote, and an impediment edit an older phone wrote, still apply and read back unchanged, and that the phone reads what an older desktop wrote. `track-goals` names Work as the owner. | Plan entry `goals-channels`. |
 | 2026-12-02 | §4 built. The Roadmap draws the Goals band below the Dates band, one locked row per goal in goal order: the span from the earliest start of the plans the goal holds, or its first attachment's day, to the stand-up's due day, titled with the goal and `done/total`; the landing date as a marker; the `◆n` goal mark on each plan it holds by its tag, and selecting the span picks those bars out. A plan an open impediment holds back, by its tag or through one of its entries, carries a warning titled with the impediment. **At risk** is drawn as a warning chip and a heavier frame that keeps the band's fill, not as a filled bar in the warning colour. The band reads Stand-up Reading, the goals and the impediments in process, and is not drawn when a host composes none. | Plan entry `roadmap-goals-band`, PR #2210. |
 | 2026-12-02 | §5 built. Renamed: the SQLite tables `goals_goals` and `goals_impediments` to `work_goal` and `work_impediment` and their stamp owners with them, the rows copied once and the old tables kept unread; a file still on `progress_goals` and `progress_impediments` copies straight into the new tables. The journal owners `journal:goals_goals` and `journal:goals_impediments` became `journal:work_goal` and `journal:work_impediment`; a revision written under the old owners keeps its kind and restores into the new table, and a restore now runs the table's setup before it reads the row, so a file no store has opened since the rename restores too. Every Goals error code `goals.*` became `work.*`, the chapter-only codes in `domain.invariants.md`, `domain.goal.invariants.md` and `domain.impediment.invariants.md` and the `track-goals` skill with them. Kept as §5 says: the sync kinds, the `impediment` document version, the journal kinds `goal` and `impediment`, the phone's `goals` view table and `iteration-settings.json`; the setting keys were already `work.iteration-length` and `work.iteration-anchor`. | Plan entry `goals-stored-values`. |

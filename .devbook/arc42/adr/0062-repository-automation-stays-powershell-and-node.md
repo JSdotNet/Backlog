@@ -1,8 +1,8 @@
 # ADR 0062: Repository automation stays PowerShell and Node, not C# file-based apps
 
 ```meta
-date: 2026-11-25
-related: [".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/tech/tooling.md"]
+date: 2026-12-20
+related: [".devbook/arc42/adr/guidelines/0001-platform-and-build.md", ".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/tech/tooling.md"]
 c4: [backlog]
 ```
 
@@ -18,7 +18,8 @@ asks for.
 Proposed, 2026-11-25. Plan `app-defaults-rollout`, entry 37 (`backlog-deviation-adrs`).
 
 A **local** decision. It records a deliberate difference from
-[org ADR 0001: Platform and Build](https://github.com/JSdotNet/app-defaults/blob/main/defaults/arc42/adr/0001-platform-and-build.md),
+[inherited ADR 0001: Platform and build](guidelines/0001-platform-and-build.md#deviations-and-gaps),
+which lists it as a deviation,
 so a later review of the app defaults reads it as decided and does not report it again.
 The rest of org ADR 0001 still applies.
 
@@ -80,4 +81,5 @@ ADR 0001 says. The first one creates the folder and its `Directory.Build.props`.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | Levelled with inherited ADR 0001, whose imported copy is cited and lists this difference. The choice does not change. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-11-25 | Proposed: keep PowerShell and Node; a new script outside those two roles is a C# file-based app in `scripts/`. | Review entry 22 of plan `app-defaults-rollout` found the org ADR 0001 Scripts difference with no local decision. |

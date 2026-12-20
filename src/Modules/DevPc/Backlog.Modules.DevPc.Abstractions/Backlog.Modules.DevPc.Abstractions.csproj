@@ -29,7 +29,7 @@
     Copilot, Claude, dotnet and winget CLIs, the web harness in its catalog-only
     configuration, which reads the JSON and starts no process. The command lines
     it runs, the refresh ordering and the other rules it applies are the
-    module's, in Backlog.Modules.DevPc (local ADR 0074 §3); what stays here is
+    module's, in Backlog.Modules.DevPc (local ADR 0085 §10); what stays here is
     what a caller or a hand-edited catalog has to agree on.
   -->
   <PropertyGroup>
@@ -58,7 +58,7 @@
 
   <ItemGroup>
     <!-- The kernel's device identity, which the Machine is built over (local ADR
-         0073 §7): the one identity Sync pairs on and every session record carries. -->
+         0085 §3): the one identity Sync pairs on and every session record carries. -->
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
   </ItemGroup>
 

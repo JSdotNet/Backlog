@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 /// <c>project_manager_digest</c> row per thing a project manager's tick did, keyed by its
 /// repository and when, in <c>backlog.db</c>. This machine's; nothing replicates it.
 /// <para>
-/// Created and widened by additive DDL (local ADR 0006). A row is written once and never
+/// Created and widened by additive DDL (local ADR 0086 §4). A row is written once and never
 /// changed; it is read by instant, and <c>day</c> keeps the local day it was written on.
 /// </para>
 /// </summary>

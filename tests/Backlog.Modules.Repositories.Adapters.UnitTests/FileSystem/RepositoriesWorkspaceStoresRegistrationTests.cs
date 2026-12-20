@@ -8,7 +8,7 @@ namespace Backlog.Modules.Repositories.Adapters.UnitTests.FileSystem;
 /// <summary>
 /// What a host gets for calling <c>AddRepositoriesWorkspaceStores()</c>: each store a singleton
 /// over the folder the workspace store names for it, beside the per-user settings and
-/// never under the backlog root (local ADR 0074 §2 moved them here from FileSystem).
+/// never under the backlog root (local ADR 0085 §8 moved them here from FileSystem).
 /// </summary>
 public sealed class RepositoriesWorkspaceStoresRegistrationTests
 {

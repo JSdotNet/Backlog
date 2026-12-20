@@ -32,14 +32,14 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 | R8 | The device holds external credentials, listed below the table. | Local ADR 0030 seals every one with the OS. |
 | R9 | **File-syncing the local SQLite store corrupts it.** | Local ADR 0005 replaces file sync with the sync service. Keep the workspace root on a local disk. |
 | R10 | **A replica of personal task content moves into Azure**, which changes the threat model. | Partition-scoped device tokens, managed identity with a Cosmos data-plane role, and Key Vault. |
-| R11 | **Two agents editing one entry** on one device: the later save silently overwrites the earlier. | A task save, delete or reorder refuses a write based on an older `updated_at` (local ADR 0071 §7). |
+| R11 | **Two agents editing one entry** on one device: the later save silently overwrites the earlier. | A task save, delete or reorder refuses a write based on an older `updated_at` (local ADR 0086 §12). |
 
 - **R5:** [Local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) accepts the loss: it resolves whole documents, not fields.
 - **R7:** The desktop client is intended to be Windows-only and close to the .NET stack.
 - **R8:** The credentials are GitHub tokens, Claude keys, and the spec-manager tokens. [Local ADR 0030](adr/0030-stored-credentials-go-through-the-os-protected-envelope.md) says how each is sealed and what the seal does not stop. [Local ADR 0058](adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md) replaces a sync device's secret with a non-exportable key and retires the MCP loopback token.
-- **R9:** This has happened: a workspace root on OneDrive produced conflicted database copies and silently reverted committed status edits. [Local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) tells the failure, rejects a per-device database filename, and puts detection on the root. The sync service is built and provisioned by hand, but its delivery pipeline and a second device's real use are unproven (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). `SyncedFolderDetector` warns without preventing, and misses a provider folder moved away from `%USERPROFILE%`, Google Drive mounted as a drive letter, and non-Windows machines. A backup ([local ADR 0010](adr/0010-backup-is-the-database-committed-to-a-repository.md)) makes the loss recoverable without lessening the hazard.
+- **R9:** This has happened: a workspace root on OneDrive produced conflicted database copies and silently reverted committed status edits. [Local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) tells the failure, rejects a per-device database filename, and puts detection on the root. The sync service is built and provisioned by hand, but its delivery pipeline and a second device's real use are unproven (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). `SyncedFolderDetector` warns without preventing, and misses a provider folder moved away from `%USERPROFILE%`, Google Drive mounted as a drive letter, and non-Windows machines. A backup ([local ADR 0086 §14](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)) makes the loss recoverable without lessening the hazard.
 - **R10:** See [local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md).
-- **R11:** See [local ADR 0071](adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md) §7.
+- **R11:** See [local ADR 0086 §12](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#12-a-checkpoint-and-a-stale-save-is-refused).
 
 ## Technical Debt
 
@@ -85,12 +85,12 @@ Debt that belongs to no single decision:
 
 - **D1:** See [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md).
 - **D2:** The screen told the user to point the folder at a synced one, the instruction behind R9. It now says the backlog is one SQLite database that must stay on a local disk, and `SettingsStorageCopyTests` pins that.
-- **D3:** [Local ADR 0006](adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md) records the additive mechanism and the gap it leaves; the first non-additive change supersedes it.
+- **D3:** [Local ADR 0086 §4](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) records the additive mechanism and the gap it leaves; the first non-additive change supersedes it.
 - **D4:** See [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md), resolved by [local ADR 0057](adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md).
 - **D5:** See [TDR 0003](tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md).
 - **D6:** See [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md).
 - **D7–D25:** The design guidelines' known gaps: [TDRs 0005–0023](tdr/README.md#records).
 - **D26–D28:** The Sessions chapters that run ahead of the code: [TDRs 0024–0026](tdr/README.md#records).
-- **D29:** See [TDR 0027](tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md), which [local ADR 0010](adr/0010-backup-is-the-database-committed-to-a-repository.md) links from its Consequences.
+- **D29:** See [TDR 0027](tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md), which [local ADR 0086 §14](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) links from its Consequences.
 
 New concrete debt is recorded as a TDR under `tdr/` and linked here; `tdr/README.md` is the index.

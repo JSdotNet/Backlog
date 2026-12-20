@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// The Sessions MCP tool groups — the inventory, the delivery surface, run usage, schedules,
 /// the session-request queue and the loop check-in — with the scope each tool requires and
 /// the notice each write raises. Sessions' inbound surface, shipped from its adapters (local
-/// ADR 0074 §2); the channel composes it into the catalog.
+/// ADR 0085 §8); the channel composes it into the catalog.
 /// </summary>
 public static class SessionsMcpTools
 {

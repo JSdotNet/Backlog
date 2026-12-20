@@ -6,7 +6,7 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 
 namespace Backlog.Modules.Brain.Adapters;
 
-/// <summary>Answers Events' <see cref="IEventTalkNotes"/> over the Inbox's <see cref="IInboxItems"/> and the Brain's <see cref="IBrainNoteWriter"/> (local ADR 0073 §8):
+/// <summary>Answers Events' <see cref="IEventTalkNotes"/> over the Inbox's <see cref="IInboxItems"/> and the Brain's <see cref="IBrainNoteWriter"/> (local ADR 0085 §3):
 /// on harvest, an open Talk note's title and body become a note in the Brain's inbox area, source <c>inbox</c>, and the Inbox note is archived, raising
 /// <see cref="IInboxChangeSignal"/>. A note with files attached stays in the Inbox, and a host without the Inbox moves nothing.</summary>
 /// <remarks>Rule: .devbook/domain/capture/features.md#talk-note. Only Unprocessed or Deferred moves: a routed note has its home, an archived one was dismissed.</remarks>

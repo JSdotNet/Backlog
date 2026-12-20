@@ -32,7 +32,7 @@ public readonly record struct ScreenshotRead(byte[]? Bytes, bool Busy)
 
 /// <summary>
 /// One notification as the owner holds it now, handed to the exchange to push
-/// (local ADR 0039, local ADR 0078). The exchange reads only what it needs to track the push and
+/// (local ADR 0039, local ADR 0085 §11). The exchange reads only what it needs to track the push and
 /// to check a reply; what the notification says, how it is written to the wire and where its
 /// screenshots are is the owner's, behind <see cref="ToChange"/> and
 /// <see cref="ReadScreenshotAsync"/>. The port is asked about one again by its
@@ -148,7 +148,7 @@ public enum OwnedElsewhereOutcome
     /// <summary>The owner did not close it; it is not offered again either way.</summary>
     NotClosed,
 
-    /// <summary>This head closes nothing (local ADR 0078, decision Q3).</summary>
+    /// <summary>This head closes nothing (local ADR 0085 §11, decision Q3).</summary>
     NotKept,
 }
 

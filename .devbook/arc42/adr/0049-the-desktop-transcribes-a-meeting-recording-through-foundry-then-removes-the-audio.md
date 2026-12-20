@@ -291,7 +291,7 @@ Foundry route ran, and return with any transcriber bound to the seam.
   only consent; the transcription starts without a click. The people in the
   meeting are not asked by Backlog; the phone's recording reminder is where that
   belongs.
-- **The transcript is text in the note**, so it syncs, is backed up (ADR 0010) and
+- **The transcript is text in the note**, so it syncs, is backed up (ADR 0086 §14) and
   may be read by the Foundry chat model (ADR 0023), as every note body is.
 
 **How it meets the other records:**

@@ -23,7 +23,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Extensions;
 /// <para>
 /// One method for every container: the stores share the account's one client, which
 /// <see cref="CosmosClientRegistration"/> registers once (local ADR 0005 §Storage,
-/// §Identity). The stores themselves are Sync's (local ADR 0074 §2).
+/// §Identity). The stores themselves are Sync's (local ADR 0085 §8).
 /// </para>
 /// </summary>
 public static class CosmosReplicaRegistration

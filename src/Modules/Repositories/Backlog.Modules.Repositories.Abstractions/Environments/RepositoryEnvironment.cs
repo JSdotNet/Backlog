@@ -46,7 +46,7 @@ public sealed record AccessHint(string Text);
 
 /// <summary>
 /// A named destination the person wants quick access to, named so here because
-/// <see cref="System.Environment"/> and Sessions' own Environment are other things (local ADR 0073 §3).
+/// <see cref="System.Environment"/> and Sessions' own Environment are other things (local ADR 0085 §1).
 /// Its place is its position in its home's list, so it carries no order of its own.
 /// </summary>
 /// <remarks>Term: .devbook/domain/repositories/domain.md#environment; invariant:

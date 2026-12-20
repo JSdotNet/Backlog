@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
-/// Restores a change set (local ADR 0071 §4) over the database in one folder: walks its
+/// Restores a change set (local ADR 0086 §9) over the database in one folder: walks its
 /// revisions newest first and writes each document back as a new, later save through the
 /// <see cref="SqliteJournalledKind"/> or <see cref="IJournalledDocumentStore"/> its owner
 /// registered; a kind nobody registered is kept. A document whose stamp does not match the

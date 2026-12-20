@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Dev PC Management's adapters (local ADR 0074 §2): the one IDevToolService both
+    Dev PC Management's adapters (local ADR 0085 §8): the one IDevToolService both
     hosts compose.
 
     The desktop head composes it with its MCP endpoint source, and it shells out
@@ -34,7 +34,7 @@
     <!-- Sessions' published record, for the machines its sessions name (FileSystem/SessionMachineRegistry). -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
-         write with (local ADR 0074 §2). -->
+         write with (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
 

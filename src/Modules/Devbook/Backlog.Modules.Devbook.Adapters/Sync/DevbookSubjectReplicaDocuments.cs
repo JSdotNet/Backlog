@@ -6,7 +6,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sync;
 
 /// <summary>
 /// Where the devbook subject exchange's wire shape and the subject state store's record meet,
-/// in both directions (local ADR 0074 §2).
+/// in both directions (local ADR 0085 §8).
 /// A change this device could not file reads as null rather than throwing: refused
 /// fields, a key naming no subject, or an id other than <see cref="DevbookSubject.IdFor"/>.
 /// </summary>

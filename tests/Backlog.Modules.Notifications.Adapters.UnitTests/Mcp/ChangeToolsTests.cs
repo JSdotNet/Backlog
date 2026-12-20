@@ -10,7 +10,7 @@ using ModelContextProtocol.Protocol;
 namespace Backlog.Modules.Notifications.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// <c>list_change_sets</c> and <c>propose_restore</c> (local ADR 0071 §5): the first reads the
+/// <c>list_change_sets</c> and <c>propose_restore</c> (local ADR 0086 §10): the first reads the
 /// journal through its filters, the second asks the person and nothing more — no tool can
 /// restore, because no tool class is handed the restore port.
 /// </summary>

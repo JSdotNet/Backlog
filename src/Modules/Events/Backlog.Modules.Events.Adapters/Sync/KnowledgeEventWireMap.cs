@@ -5,7 +5,7 @@ using Wire = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEven
 namespace Backlog.Modules.Events.Adapters.Sync;
 
 /// <summary>
-/// Events' replica shapes to and from the exchange's wire copies (local ADR 0078 §1), field for
+/// Events' replica shapes to and from the exchange's wire copies (local ADR 0085 §11), field for
 /// field and enum member for member. Every enum is mapped by a switch with no default arm, so a
 /// member added to either side fails the build (CS8509) until it is given its wire token.
 /// A null list element off the wire (<c>"keyDates":[null]</c>) passes through as null, never

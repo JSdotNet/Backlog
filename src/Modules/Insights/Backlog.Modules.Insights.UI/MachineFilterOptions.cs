@@ -4,7 +4,7 @@ using Backlog.UI.Components.Selects;
 namespace Backlog.Modules.Insights.UI;
 
 /// <summary>
-/// The machine filter's options, from Dev PCs' machines (local ADR 0073 §7).
+/// The machine filter's options, from Dev PCs' machines (local ADR 0085 §3).
 /// </summary>
 /// <remarks>
 /// The value is the machine's id and the label its name: a filter whose value was the

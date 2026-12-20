@@ -5,7 +5,7 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Modules.Repositories.Adapters.FileSystem;
 
 /// <summary>
-/// Runs an environment's command (local ADR 0073 §3) in a console window of its own, so
+/// Runs an environment's command (local ADR 0085 §1) in a console window of its own, so
 /// the person sees what it prints and closes it themselves. Here beside the editor
 /// launcher for the reason that one is: starting a process on this machine is
 /// local-machine work, and no context owns it.

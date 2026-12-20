@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Aspire\Backlog.Aspire.ServiceDefaults\Backlog.Aspire.ServiceDefaults.csproj" />
-    <!-- The Cosmos-backed replica stores (local ADR 0074 §2), the blob-backed
+    <!-- The Cosmos-backed replica stores (local ADR 0085 §8), the blob-backed
          IAttachmentStore (.devbook/arc42/adr/0014), and the Web PubSub nudge and
          Notification Hubs push channels (local ADR 0039 §4). A host is what picks an
          adapter for a port, so the Cosmos, storage, Web PubSub and Notification Hubs

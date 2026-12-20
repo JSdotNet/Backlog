@@ -38,7 +38,7 @@ public sealed class FileMcpAccessRequestStoreTests : IDisposable
     [Fact]
     public void A_request_made_under_the_old_scope_names_asks_for_the_new_ones()
     {
-        // A request a build before local ADR 0073 §10 wrote: the same record, the old names.
+        // A request a build before local ADR 0085 §4 wrote: the same record, the old names.
         new FileMcpAccessRequestStore(FilePath, _clock).Add("g_aaaaaaaaaaaaaaaa", McpAccessRequestKind.Register, "Before the rename", ["work:read", "work:write"], null, null);
         File.WriteAllText(FilePath, File.ReadAllText(FilePath).Replace("work:", "tasks:", StringComparison.Ordinal));
         var store = new FileMcpAccessRequestStore(FilePath, _clock);

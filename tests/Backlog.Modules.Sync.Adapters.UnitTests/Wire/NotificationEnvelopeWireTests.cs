@@ -8,7 +8,7 @@ using Backlog.Tests;
 namespace Backlog.Modules.Sync.Adapters.UnitTests.Wire;
 
 /// <summary>
-/// The notification exchange's envelope as Sync publishes it (local ADR 0078): the recorded
+/// The notification exchange's envelope as Sync publishes it (local ADR 0085 §11): the recorded
 /// documents read through <see cref="NotificationPayloadJson"/> with the notification left as
 /// the owner wrote it, and go out unchanged — the rejections, the owner's name, the repository
 /// and the Brain kept apart from "not known". The owner's mapping proves its half against the same

@@ -10,7 +10,7 @@ public enum PairingNoticeOutcome
     Refused,
 
     /// <summary>This head composes no notifications, so nothing is asked or closed (local ADR
-    /// 0078, decision Q3).</summary>
+    /// 0085 §11, decision Q3).</summary>
     NotKept,
 }
 
@@ -27,7 +27,7 @@ public sealed record PairingNoticeResult(PairingNoticeOutcome Outcome, string? M
 }
 
 /// <summary>
-/// What a pairing raises on the desktop that issued its code, and settles there (local ADR 0078,
+/// What a pairing raises on the desktop that issued its code, and settles there (local ADR 0085 §11,
 /// decision Q2; <c>.devbook/domain/notifications/context.md</c>): the question about the device
 /// that redeemed the code, the alert that a refusal was not confirmed, and the close of every
 /// notification about the pairing once it ended. Sync keeps the pairing — the code, its expiry,

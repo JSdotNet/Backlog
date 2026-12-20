@@ -20,7 +20,7 @@ public sealed record SessionSyncSummary(int Pushed, int Pulled, int Applied, Dat
 /// <para>
 /// The two halves are also separate methods, as in <see cref="TaskSyncSession"/>,
 /// because they fail separately. Which sessions go, and what of each, is the Sessions
-/// context's answer through <see cref="ISessionReplication"/> (local ADR 0078); here are
+/// context's answer through <see cref="ISessionReplication"/> (local ADR 0085 §11); here are
 /// the batching, the watermark, the cursor and the activity log.
 /// </para>
 /// </summary>

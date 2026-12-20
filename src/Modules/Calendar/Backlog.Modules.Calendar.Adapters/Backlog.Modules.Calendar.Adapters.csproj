@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Calendar's adapters (local ADR 0074 §2). The Calendar owns no data (local ADR
+    The Calendar's adapters (local ADR 0085 §8). The Calendar owns no data (local ADR
     0055 §6): every layer it draws is answered here, over a source's published surface.
       FileSystem/  the Plans layer and working week over Roadmap's ports, the Tasks layer
                    over Tasks' ITaskItems (local ADR 0056 §2), and the Events layer over

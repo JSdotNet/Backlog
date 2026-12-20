@@ -15,11 +15,11 @@ namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// The MCP channel's catalog: every context's tool group, composed here from the set each
-/// module's adapters project ships (local ADR 0074 §2), and the channel's own groups, which
+/// module's adapters project ships (local ADR 0085 §8), and the channel's own groups, which
 /// <see cref="McpToolCatalog"/> adds. Adding a context's group is one line in <see cref="Sets"/>;
 /// both hosts read this one catalog, so they cannot list different tools.
 /// </summary>
-/// <remarks>Decision: local ADR 0073 §6. <c>McpToolNameSetTests</c> pins the composed names.</remarks>
+/// <remarks>Decision: local ADR 0085 §2. <c>McpToolNameSetTests</c> pins the composed names.</remarks>
 public static class BacklogMcpTools
 {
     /// <summary>Each module's tool set, in the order a host registers them.</summary>

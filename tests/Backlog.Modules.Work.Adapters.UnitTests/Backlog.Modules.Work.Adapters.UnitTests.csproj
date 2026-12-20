@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The suite of Work's adapters (local ADR 0074 §6): its SQLite stores over a
+    The suite of Work's adapters (local ADR 0085 §5): its SQLite stores over a
     database in a temporary folder, the way the app opens one, and the spec-manager
     connector against recorded responses and a stub server (SpecManager/), and its
     MCP tool groups - the backlog, the tracker operations and the planned work (Mcp/) -
     and the goals' stores, files and tool groups (Goals/, local ADR 0075 §3), and Work's
-    half of the task exchange (Sync/, local ADR 0078) against the recorded wire documents
+    half of the task exchange (Sync/, local ADR 0085 §11) against the recorded wire documents
     (Wire/Fixtures/).
   -->
   <ItemGroup>
@@ -29,7 +29,7 @@
   </ItemGroup>
 
   <!-- Wire/Fixtures: the Work documents the task feed carried before their mapping moved here
-       from Sync's adapters (local ADR 0078), read through the shared WireFixture. -->
+       from Sync's adapters (local ADR 0085 §11), read through the shared WireFixture. -->
   <ItemGroup>
     <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
     <None Update="Wire\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />

@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backlog.Modules.Inbox.Adapters.Sync;
 
-/// <summary>The Inbox's half of the task exchange (local ADR 0078): what a head that
+/// <summary>The Inbox's half of the task exchange (local ADR 0085 §11): what a head that
 /// replicates tasks registers beside <c>AddTaskSyncClient</c> and <c>AddWorkSync</c>.</summary>
 public static class InboxSyncRegistration
 {

@@ -9,7 +9,7 @@ namespace Backlog.Modules.Notifications.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// The owner's notification as the exchange pushes it and a viewer reads it back
-/// (<see cref="NotificationPayloads"/>, local ADR 0039, local ADR 0078): which refusal is which
+/// (<see cref="NotificationPayloads"/>, local ADR 0039, local ADR 0085 §11): which refusal is which
 /// reason, the snapshot and its rejections round-tripping through Sync's envelope, a payload an
 /// older owner wrote, and the repository it is about. Moved with the mapping from the exchange's
 /// suite, names kept.

@@ -5,7 +5,7 @@
     catalog every host gates on - the access, grant and window tools this project ships,
     argument preparation, and the checks that read every context's groups at once (the
     names, keys, scopes, attributes and schemas of the composed catalog). Each context's
-    own tool tests live in its adapters' test project, Mcp/ (local ADR 0074 §6).
+    own tool tests live in its adapters' test project, Mcp/ (local ADR 0085 §5).
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
@@ -20,7 +20,7 @@
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <!-- Each context's MCP tool set, which ships from its adapters' Mcp/ folder (local ADR
-         0074 §2). Referenced for the composed catalog alone (BacklogMcpTools.cs): the catalog
+         0085 §8). Referenced for the composed catalog alone (BacklogMcpTools.cs): the catalog
          checks read every group at once, which no one context's test project can. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />

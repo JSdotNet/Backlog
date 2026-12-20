@@ -25,7 +25,7 @@ public readonly record struct TaskReplicaMergeResult(TaskReplicaMergeOutcome Out
 /// <summary>
 /// Work's rule for a task that arrived from another device: the one place a remote copy
 /// overwrites the local task, and the only caller of <see cref="ITaskRepository.SaveAsync"/>
-/// for one (local ADR 0074 §3). <see cref="ShouldApply"/> takes a copy strictly later by
+/// for one (local ADR 0085 §10). <see cref="ShouldApply"/> takes a copy strictly later by
 /// <c>UpdatedAt</c> or a tombstone of the version held; an identical one saves nothing.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sync/domain.md#change-precedence

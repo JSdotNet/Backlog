@@ -224,7 +224,7 @@ public sealed partial class LinkedTaskSyncWorker : ILinkedTaskSync, IDisposable
 
         try
         {
-            // One run is one system change set (local ADR 0071 §2), whoever's flow
+            // One run is one system change set (local ADR 0086 §7), whoever's flow
             // happened to start it.
             using var change = ChangeContext.Begin(ChangeActor.System, "syncing linked tasks");
 

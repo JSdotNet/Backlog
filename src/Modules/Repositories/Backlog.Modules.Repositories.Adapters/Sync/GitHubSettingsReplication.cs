@@ -12,7 +12,7 @@ namespace Backlog.Modules.Repositories.Adapters.Sync;
 /// knows which half of a repository is shared.
 /// <para>
 /// In Repositories' adapters, not Sync's, so the phone does not carry the GitHub assembly for a
-/// port it never registers (local ADR 0074 §1 and §2).
+/// port it never registers (local ADR 0085 §8 and §9).
 /// </para>
 /// </summary>
 internal sealed class GitHubSettingsReplication : IGitHubSettingsReplication

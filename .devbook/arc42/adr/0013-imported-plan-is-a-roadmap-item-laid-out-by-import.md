@@ -1,7 +1,7 @@
 # ADR 0013: An imported plan is one Roadmap Item; a `plan` entry is the same grammar, and the importer places it
 
 ```meta
-related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.plan.md#laying-out-imported-plans", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#forecasting-work-in-flight", ".devbook/domain/work/features.plan.md#sequencing-work-into-tracks", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/requirements.task.md#requirement-the-text-save-refuses-a-plan-entry"]
+related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.plan.md#laying-out-imported-plans", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#forecasting-work-in-flight", ".devbook/domain/work/features.plan.md#sequencing-work-into-tracks", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/requirements.task.md#requirement-the-text-save-refuses-a-plan-entry"]
 c4: [backlog.desktop.work]
 ```
 
@@ -571,7 +571,7 @@ Negative:
 Neutral:
 
 - `placed_by_import` is a field on the item node inside the `roadmap_plan`
-  document row. Additive, read as absent when missing, and within ADR 0006's
+  document row. Additive, read as absent when missing, and within ADR 0086 §4's
   terms for that row.
 - `IRoadmapPlanIntake` is the third cross-context adapter under
   `Backlog.Infrastructure.FileSystem/Roadmap`, and the first that *writes*. The

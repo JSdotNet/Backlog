@@ -18,7 +18,7 @@ public static class GoalsSqliteRegistration
     /// and the replica port — the row is also the document that travels — their tables'
     /// bootstrap, and the journalled kinds the change journal restores them through.
     /// <para>
-    /// The retired progress_series table stays in the file unread: local ADR 0006 adds and
+    /// The retired progress_series table stays in the file unread: local ADR 0086 §4 adds and
     /// never drops (ADR 0035, Consequences).
     /// </para>
     /// </summary>

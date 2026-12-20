@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 /// id here with the reason, and can reply again. The accepted reply is on the notification.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0078 §1</remarks>
+/// <remarks>Decision: local ADR 0085 §11</remarks>
 /// <typeparam name="TNotification">The owner's notification snapshot, in the Notifications context's published words.</typeparam>
 /// <param name="Notification">The notification as the owner holds it.</param>
 /// <param name="RejectedReplies">The replies the owner rejected, oldest first.</param>
@@ -35,7 +35,7 @@ public sealed record NotificationPayload<TNotification>(
 /// §6): the alias the owner's header scope shows, or — <see cref="Alias"/> null — the Brain, per
 /// local ADR 0027 §2. "Not known" is no value of this type: it is its absence on the payload, so
 /// the Brain and "not known" can never be read for one another. Which alias a notification is
-/// published under is the owner's to work out (local ADR 0078).
+/// published under is the owner's to work out (local ADR 0085 §11).
 /// </summary>
 /// <param name="Alias">The owner's alias for the repository; null for the Brain.</param>
 public sealed record PublishedRepository(string? Alias)
@@ -64,7 +64,7 @@ public sealed record NotificationReplyRejection(
     DateTimeOffset At);
 
 /// <summary>The three reasons a reply is rejected for, as the plan names them. Which of its
-/// refusal codes gives which reason is the owner's to say (local ADR 0078).</summary>
+/// refusal codes gives which reason is the owner's to say (local ADR 0085 §11).</summary>
 public static class NotificationReplyReasons
 {
     /// <summary>Another reply was accepted first.</summary>

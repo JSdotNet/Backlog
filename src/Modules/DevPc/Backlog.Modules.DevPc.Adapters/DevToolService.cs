@@ -853,8 +853,8 @@ public sealed partial class DevToolService : IDevToolService
     public string? QuestionHookScriptPath { get; init; }
 
     /// <summary>
-    /// The machine this adapter manages, which keys its per-PC folder (local ADR 0073
-    /// §7). Dev PCs' registry answers it.
+    /// The machine this adapter manages, which keys its per-PC folder (local ADR 0085
+    /// §3). Dev PCs' registry answers it.
     /// </summary>
     public required Machine Machine { get; init; }
 

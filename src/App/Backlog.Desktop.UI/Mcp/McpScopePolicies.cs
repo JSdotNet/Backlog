@@ -211,7 +211,7 @@ public static class McpScopePolicies
 
     /// <summary>The scopes <paramref name="user"/> holds: every space-separated value of its
     /// <see cref="McpGrantClaims.Scope"/> claims, as RFC 8693 writes them, each under its current
-    /// name, so a token carrying a scope's earlier name still holds it (local ADR 0073 §10).</summary>
+    /// name, so a token carrying a scope's earlier name still holds it (local ADR 0085 §4).</summary>
     public static IReadOnlySet<string> ScopesOf(ClaimsPrincipal? user) =>
         user is null
             ? new HashSet<string>(StringComparer.Ordinal)

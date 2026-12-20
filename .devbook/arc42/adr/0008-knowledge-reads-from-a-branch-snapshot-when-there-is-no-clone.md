@@ -98,7 +98,7 @@ Proposed.
 > rather than inside the backlog", on the reasoning that a snapshot has no
 > business in a folder people back up or sync. Both halves of that reasoning
 > moved: the Storage tab now tells people to keep the backlog off synced disks,
-> and local ADR 0010 backs up the database file alone, never the folder. What
+> and local ADR 0086 §14 backs up the database file alone, never the folder. What
 > is left is the machine with a small system drive and a large one for work —
 > and that machine puts its *backlog* on the large drive, so the cache belongs
 > beside it. The default is now `<storage folder>\devbook-cache`, recomputed

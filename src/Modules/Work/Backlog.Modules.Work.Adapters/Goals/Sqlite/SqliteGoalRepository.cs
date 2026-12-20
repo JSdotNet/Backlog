@@ -115,7 +115,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
     /// Tombstones the goal as <see cref="DeleteAsync"/> does, but only while its row
     /// still holds the stamp <paramref name="held"/>, or whatever it holds when that is
     /// null — how a restore takes back a goal a change set created without deleting an
-    /// edit made since (local ADR 0071 §4). True when a row was written.
+    /// edit made since (local ADR 0086 §9). True when a row was written.
     /// </summary>
     internal async Task<bool> TombstoneAsync(Guid id, string? held, CancellationToken cancellationToken = default)
     {
@@ -134,7 +134,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         var stamp = await NextStampAsync(connection, id, cancellationToken).ConfigureAwait(false);
         var tombstone = JsonSerializer.Serialize(GoalDocument.Tombstone(id, title, stamp), GoalDocument.JsonOptions);
 
-        // Under the current change set (local ADR 0071 §2), so the revision the
+        // Under the current change set (local ADR 0086 §7), so the revision the
         // trigger writes keeps the goal as it was before the tombstone.
         await using var journal = await ChangeSetTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
@@ -305,14 +305,14 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);
 
     /// <summary>The triggers that write a <c>goal</c> revision for every write of a goal
-    /// row, a tombstone included (local ADR 0071 §2).</summary>
+    /// row, a tombstone included (local ADR 0086 §7).</summary>
     internal static readonly SqliteSchemaDefinition JournalSchema = new(
         owner: "journal:work_goal",
         ddl: SqliteJournal.Triggers("work_goal", "goal", ["id", "document", "created_at", "updated_at"]));
 
     /// <summary>
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped
-    /// for (local ADR 0003, ADR 0006), under its own stamp so the series' setup and this
+    /// for (local ADR 0086 §1 and §4), under its own stamp so the series' setup and this
     /// one never re-run each other. An existing <c>backlog.db</c> gains the table and loses
     /// nothing. A file holding <c>goals_goals</c> or <c>progress_goals</c> has their rows
     /// copied over, <c>goals_goals</c> first so its rows win, and those tables stay unread

@@ -71,7 +71,7 @@ public sealed class SettingsRepositoryRenameTests
     }
 
     /// <summary>
-    /// One rename is one person change set (local ADR 0071 §2): the entries, the
+    /// One rename is one person change set (local ADR 0086 §7): the entries, the
     /// inbox items and the replicated documents the alias follower re-keys from the
     /// registry save's alias move all join it. Read at each write the rename makes,
     /// with a real follower subscribed to the same registry.

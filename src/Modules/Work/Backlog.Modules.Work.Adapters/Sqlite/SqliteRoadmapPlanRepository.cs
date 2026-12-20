@@ -240,14 +240,14 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     /// <see cref="Schema"/>, for the reasons <see cref="SqliteSchema.OpenAsync"/> gives.</summary>
     /// <remarks>
     /// Creates only its own table: the module that owns the data owns its persistence (inherited
-    /// ADR 0005). A new table is covered by local ADR 0003's idempotent <c>IF NOT EXISTS</c> DDL.
+    /// ADR 0005). A new table is covered by local ADR 0086 §4's idempotent <c>IF NOT EXISTS</c> DDL.
     /// </remarks>
     private static Task<SqliteConnection> OpenAsync(string databasePath, CancellationToken cancellationToken) =>
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);
 
     /// <summary>The kind the change journal records a plan revision under. It was
     /// <see cref="LegacyJournalKind"/> before Tasks and Roadmap Planning merged into Work
-    /// (local ADR 0073 §10); revisions written then keep that kind, and
+    /// (local ADR 0085 §4); revisions written then keep that kind, and
     /// <see cref="Changes.SqliteChangeRestore"/> still restores them.</summary>
     internal const string JournalKind = "work-plan";
 
@@ -255,7 +255,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     internal const string LegacyJournalKind = "roadmap-plan";
 
     /// <summary>The triggers that write a <c>work-plan</c> revision for every write
-    /// of the plan row (local ADR 0071 §2), its before-image the whole stored
+    /// of the plan row (local ADR 0086 §7), its before-image the whole stored
     /// document.</summary>
     internal static readonly SqliteSchemaDefinition JournalSchema = new(
         owner: "journal:work_plan",
@@ -265,8 +265,8 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     // there is nothing an index could accelerate.
     //
     // A file holding a roadmap_plan table, stamped under the owner roadmap (local ADR
-    // 0073 §10), has its row copied over on the first open, and that table stays behind
-    // unread: ADR 0006 adds and never drops.
+    // 0085 §4), has its row copied over on the first open, and that table stays behind
+    // unread: ADR 0086 §4 adds and never drops.
     internal static readonly SqliteSchemaDefinition Schema = new(
         owner: "work_plan",
         ddl: """
@@ -276,7 +276,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
                 -- NOT NULL, unlike the tasks table's updated_at. That one had to
                 -- tolerate null because ALTER TABLE added it to a table that
                 -- already had rows; this column ships with its table, so there has
-                -- never been a row without one. ADR 0006's nullable-always rule is
+                -- never been a row without one. ADR 0086 §4's rule on defaults is
                 -- about columns added to a populated table, and this is not one.
                 updated_at TEXT NOT NULL
             );

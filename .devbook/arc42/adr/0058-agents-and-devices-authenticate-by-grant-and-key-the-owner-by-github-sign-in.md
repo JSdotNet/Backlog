@@ -276,12 +276,12 @@ Code makes in between is kept.
 
 A tool group's feature flag still removes its tools entirely (ADR 0012 §7). A scope
 decides which grant may call a tool that is listed. The names are a starting cut. The Work
-scopes were `tasks:read`, `tasks:write` and `tasks:admin` until local ADR 0073 §10, and an
+scopes were `tasks:read`, `tasks:write` and `tasks:admin` until local ADR 0085 §4, and an
 old name a grant, a token or a request still carries reads as its new one.
 
 | Scope | Tools | Default grant |
 | --- | --- | --- |
-| `work:read` | `find_item`, `read_item`, `list_entries`, `get_plan_items`, `get_planned_work` (and `get_roadmap`, its alias since ADR 0073 §10), `list_goals`, `list_change_sets` | every agent |
+| `work:read` | `find_item`, `read_item`, `list_entries`, `get_plan_items`, `get_planned_work` (and `get_roadmap`, its alias since ADR 0085 §4), `list_goals`, `list_change_sets` | every agent |
 | `work:write` | `create_item`, `comment`, `transition`, `set_blocked`, goal attach and detach, `capture_note`, `propose_restore` | coding agents |
 | `work:admin` | `delete_goal`, `clear_notifications`, any bulk change | none |
 | `devbook:read` | `read_knowledge_chapter`, `list_annotations`, `devbook_get_state`, `devbook_list_notes`, `list_sync_directions` | every agent |
@@ -637,7 +637,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 | 2026-11-26 | §6: the 5-minute window answers only minting a pairing code and revoking a device. Allow, switching `agents:grant` on and opening a scope on the Unauthenticated row ask every time, beside an agent's `tasks:admin` call and every Refuse. A Refuse is answered only on the desktop that showed the pairing code, not from the phone as the 2026-11-25 row said. §2 records the VS Code extension's credential as a deferred exception, and that the phone now shows an unavailable key. | §5 holds those three prompts to one UI automation cannot pass, and a remembered confirmation broke that. PR #2053. The person deferred the extension in plan `zero-trust-auth` entry 29. |
 | 2026-11-25 | §6: a Windows Hello confirmation holds for 5 minutes for the person's own acts at the desktop. An agent's `tasks:admin` call and a Refuse raised from the phone still ask every time. A release build opens no WebView2 remote-debugging port. | Switching several scopes on asked for the PIN at every switch. The person decided the window and its reach in a flow-code run. |
 | 2026-11-25 | §8 records that the authorization server's routes answer RFC 6749 errors, an exception to guideline ADR 0007. | Entry 21 built it that way and no record said so. Plan `zero-trust-auth` entry 27. |
-| 2026-11-24 | Amended by local ADR 0071, proposed: §4 places `list_change_sets` under `tasks:read` and `propose_restore` under `tasks:write`. | Agents can read the change journal and propose a restore the person confirms. |
+| 2026-11-24 | Amended by local ADR 0086 §10, proposed: §4 places `list_change_sets` under `tasks:read` and `propose_restore` under `tasks:write`. | Agents can read the change journal and propose a restore the person confirms. |
 | 2026-11-24 | §2's answer identity: the owner's notification exchange rejects a reply from a device not paired now before it accepts it, and the notification stays Open. | The question's notification stays answerable by a paired device; the relay's own check stays as defence in depth. Plan `zero-trust-auth` final check, PR #1971. |
 | 2026-11-24 | §6: refusing a pairing asks for Windows Hello, its prompt expires after 2 minutes, and an unconfirmed Refuse keeps the device and raises a Warning alert worded by the cause. Settings → Devices lists paired devices with a Hello-gated Revoke on the rows this desktop paired. This reverses the 2026-11-18 choice to refuse without a prompt. | The person decided it in the final-check flow-code run. Plan `zero-trust-auth` final check, PR #1971. |
 | 2026-11-24 | §4: `inbox:capture` serves `capture_to_inbox` on the desktop listener as well as on §8's `/mcp`. | A personal assistant on the desktop captures through the same tool as the remote connector. Plan `zero-trust-auth` final check, PR #1971. |

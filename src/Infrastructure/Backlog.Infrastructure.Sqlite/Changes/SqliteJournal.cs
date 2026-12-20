@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// one per document touched, and a row with <c>skip</c> set keeps the write out. A later
 /// touch in a change set only moves its revision's <c>after_updated_at</c> on.
 /// </summary>
-/// <remarks>Rule: local ADR 0071 §2</remarks>
+/// <remarks>Rule: local ADR 0086 §7</remarks>
 public static class SqliteJournal
 {
     public static readonly SqliteSchemaDefinition Schema = new(

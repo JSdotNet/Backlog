@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Sync;
 
 /// <summary>
-/// The Factory's answer to the factory configuration exchange's port (local ADR 0074 §2), which
+/// The Factory's answer to the factory configuration exchange's port (local ADR 0085 §8), which
 /// carries the autonomy record alone. The push lists the records changed here in order of
 /// <c>UpdatedAt</c>, as the push watermark needs; a pulled one is merged under the autonomy
 /// store's lock by <see cref="AutonomyReplicas.Merge"/>. Nothing here reaches

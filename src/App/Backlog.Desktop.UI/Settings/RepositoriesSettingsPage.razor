@@ -416,7 +416,7 @@
             </div>
 
             @* The places this repository runs, opened from the repository itself
-               (local ADR 0073 §3). Kept on this device, beside github.json, so a
+               (local ADR 0085 §1). Kept on this device, beside github.json, so a
                command or folder that is this machine's never travels. *@
             <RepositoryEnvironmentList Home="@EnvironmentHome.Repository(activeRepo.FullName)"
                                        CloneDirectory="@activeRepo.CloneDirectory"
@@ -944,7 +944,7 @@
 </SettingsCard>
 
 @* The registry's one group for the destinations no registered repository owns -
-   a cloud portal, a team dashboard (local ADR 0073 §3). A card of its own beside
+   a cloud portal, a team dashboard (local ADR 0085 §1). A card of its own beside
    the repositories, because it is no repository's row. *@
 @if (Services.GetService<Backlog.Modules.Repositories.Abstractions.Services.IEnvironments>() is not null)
 {
@@ -1506,7 +1506,7 @@
         // inbox items are being carried across applies nothing twice.
         _renaming = true;
 
-        // One rename is one change set (local ADR 0071 §2). Opened before the
+        // One rename is one change set (local ADR 0086 §7). Opened before the
         // registry save, because the save raises the alias move whose re-key of the
         // replicated documents joins the set that is current as it is raised.
         var newName = GitHubRepositoryRef.TryParse(_renameDraft, out _)?.FullName ?? _renameDraft.Trim();
@@ -1580,7 +1580,7 @@
         var tasks = Services.GetService<ITaskItems>();
         var inbox = Services.GetService<IInboxItems>();
 
-        // One rename is one change set (local ADR 0071 §2), every entry and inbox
+        // One rename is one change set (local ADR 0086 §7), every entry and inbox
         // item it moves included: the one ApplyRenameAsync opened when it is current.
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"renaming {rename.OldId} to {rename.NewId}");
 

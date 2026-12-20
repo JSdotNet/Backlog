@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 /// replicated records carry. <see cref="ReplicatedAgentSessionSource"/>'s twin.
 /// <para>
 /// In the adapters because the join needs both Sessions' and Sync's published surfaces,
-/// which <c>ModuleBoundaryTests</c> keeps out of the UI project (local ADR 0078).
+/// which <c>ModuleBoundaryTests</c> keeps out of the UI project (local ADR 0085 §11).
 /// </para>
 /// </summary>
 public sealed class ReplicatedAgentActivitySource : IAgentActivitySource

@@ -724,7 +724,7 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>
     /// The Insights surface was stored as <c>dashboard</c> until the Dashboard module was
-    /// renamed (local ADR 0073 §10). A file from then reopens on Insights, and the next
+    /// renamed (local ADR 0085 §4). A file from then reopens on Insights, and the next
     /// save writes the new id, never the old one.
     /// </summary>
     [Fact]
@@ -1136,7 +1136,7 @@ public sealed class ShellNavigationStoreTests
 
     /// <summary>The map names exactly the retired enum's members but <c>Roadmap</c>,
     /// which the store reads as a view, plus <c>dashboard</c>, the Insights surface's id
-    /// before local ADR 0073 §10 renamed it.</summary>
+    /// before local ADR 0085 §4 renamed it.</summary>
     [Fact]
     public void The_retired_surface_names_are_the_retired_enum_members()
     {

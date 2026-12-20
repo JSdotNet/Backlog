@@ -13,9 +13,9 @@ namespace Backlog.Modules.Events.Adapters.Sqlite;
 
 /// <summary>
 /// Local-first <see cref="IEventSeriesRepository"/>: one row per event series in
-/// <c>events_series</c>, in the same SQLite database the tasks live in (local ADR 0003, ADR 0050
+/// <c>events_series</c>, in the same SQLite database the tasks live in (local ADR 0086 §1, ADR 0050
 /// §2), each row the whole series as one JSON document.
-/// Creates only its own table, under its own schema stamp (local ADR 0006); a document that will not
+/// Creates only its own table, under its own schema stamp (local ADR 0086 §4); a document that will not
 /// parse is skipped. Also answers <see cref="IEventSeriesReplicaStore"/> over the same rows, as
 /// <see cref="SqliteKnowledgeEventRepository"/> does.
 /// </summary>
@@ -194,7 +194,7 @@ public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEvent
 
     /// <summary>
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped for
-    /// (local ADR 0003, ADR 0006), under its own stamp. An existing <c>backlog.db</c> gains the
+    /// (local ADR 0086 §1 and §4), under its own stamp. An existing <c>backlog.db</c> gains the
     /// table and loses nothing.
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(

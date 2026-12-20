@@ -167,7 +167,7 @@ public sealed partial class BrainModuleBoundaryTests
 
     /// <summary>
     /// The Brain's rules sit in its module and its folder and database work in its
-    /// adapters (local ADR 0074 §3, §4): the module sees ports only, the adapters
+    /// adapters (local ADR 0085 §5 and §10): the module sees ports only, the adapters
     /// answer them, and the corpus profile plugs into Devbook through Devbook's
     /// published surface.
     /// </summary>
@@ -184,14 +184,14 @@ public sealed partial class BrainModuleBoundaryTests
 
         Assert.True(
             beyond.Count == 0,
-            "Backlog.Modules.Brain references only the shared kernel and .Abstractions projects (local ADR 0074 §4):\n"
+            "Backlog.Modules.Brain references only the shared kernel and .Abstractions projects (local ADR 0085 §5):\n"
             + string.Join('\n', beyond));
 
         foreach (var file in new[] { "BrainPickup.cs", "InboxBrainTarget.cs" })
         {
             Assert.True(
                 File.Exists(Path.Combine(Folder(BrainModule).FullName, file)),
-                $"{file} is the Brain's rule and belongs in {BrainModule} (local ADR 0074 §3).");
+                $"{file} is the Brain's rule and belongs in {BrainModule} (local ADR 0085 §10).");
         }
     }
 
@@ -225,7 +225,7 @@ public sealed partial class BrainModuleBoundaryTests
             Folder("src/Infrastructure/Backlog.Infrastructure.Brain").Exists
             && Folder("src/Infrastructure/Backlog.Infrastructure.Brain").EnumerateFiles("*.csproj").Any(),
             "Backlog.Infrastructure.Brain is back; the Brain's adapters are Backlog.Modules.Brain.Adapters "
-            + "(local ADR 0074 §2).");
+            + "(local ADR 0085 §8).");
 
         foreach (var project in new[] { "src/Infrastructure/Backlog.Infrastructure.FileSystem", DevbookModule, DevbookAdapter })
         {

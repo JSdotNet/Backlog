@@ -5,7 +5,7 @@ using Backlog.Modules.Sync.Abstractions.Services;
 
 namespace Backlog.Tests;
 
-// The Sessions half of the session exchange's doubles (local ADR 0078), shared by the Sessions
+// The Sessions half of the session exchange's doubles (local ADR 0085 §11), shared by the Sessions
 // adapters' suite, which tests that half, and Sync's, which drives the exchange over it.
 
 /// <summary>

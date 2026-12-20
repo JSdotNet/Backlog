@@ -289,7 +289,7 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
 
             var tasks = new RootedSqliteTaskRepository(() => root);
             // The Inbox's answer to the exchange, over the module's own three ports, as
-            // AddInboxSync composes it (local ADR 0078).
+            // AddInboxSync composes it (local ADR 0085 §11).
             var notes = new NoteReplication(
                 _provider.GetRequiredService<IInboxIntake>(),
                 _provider.GetRequiredService<IInboxNoteReplication>(),

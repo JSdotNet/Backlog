@@ -1,7 +1,7 @@
 # ADR 0007: Import reuses the entry text grammar; a plan is multi-task entry text
 
 ```meta
-related: [".devbook/domain/work/features.task.md#import", ".devbook/domain/work/domain.task.md#task", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/features.task.md#repository-resolution-on-import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/requirements.task.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none"]
+related: [".devbook/domain/work/features.task.md#import", ".devbook/domain/work/domain.task.md#task", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/features.task.md#repository-resolution-on-import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/requirements.task.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.taskStore, backlog.cloud]
 ```
@@ -67,7 +67,7 @@ decision — it does not change what this ADR settles.
 
 Persistence has to answer to `.devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md`:
 persistence belongs to the module that owns the data, through an
-aggregate-focused repository port, in the one local schema ADR 0003 already
+aggregate-focused repository port, in the one local schema ADR 0086 §1 already
 established. An importer that grew its own table for "imported plans" would be
 a second persistence surface competing with `ITaskRepository`, in a module that
 guideline 0005 says gets exactly one.
@@ -160,7 +160,7 @@ rather than adding to it, per
 `.devbook/domain/work/features.task.md#re-importing-an-updated-plan`. Before anything is
 written, Import clears the previous version: every stored entry whose
 `import_plan_id` is this plan's shared tag and whose status is `draft` or
-`ready` is deleted — tombstoned, which is what deletion is here (ADR 0003), so
+`ready` is deleted — tombstoned, which is what deletion is here (ADR 0086 §1), so
 the replacement travels to the other devices (ADR 0005) instead of being
 resurrected by the next pull. Only Import ever writes `import_plan_id`, so a
 hand-typed entry that happens to carry the plan's tag is not in scope.
@@ -188,7 +188,7 @@ recognized rather than stood beside.
 
 ### Storage: through `ITaskRepository`, no new table, no kept raw text
 
-Per ADR 0003 and guideline 0005, imported entries persist through the exact
+Per ADR 0086 §1 and guideline 0005, imported entries persist through the exact
 same repository port and SQLite store every other entry does. Import is a use
 case that calls the existing port with the entries it built; it is not a
 reason to add a schema. No new table, and no separate "imported plan" record
@@ -196,9 +196,9 @@ kept anywhere — the plan's identity already lives on the entries themselves, a
 `import_plan_id`/`import_item_id` and the shared tag.
 
 The raw uploaded or pasted text is **not** kept after the import completes.
-This is decided explicitly, not by omission, and for the same reasoning ADR
-0003 already gave for not migrating old markdown: "an importer is code that
-would have to be correct forever to be worth the one time it runs." The
+This is decided explicitly, not by omission, and for the reasoning that
+also kept old markdown files from being migrated: code that reads a kept copy would have
+to stay correct forever for the one time it runs. The
 question a kept copy would answer — "what did this import produce" — is
 already answered by the parsed entries themselves, carrying `import_plan_id`
 and `import_item_id`, which is what re-import actually reads. A stored copy of

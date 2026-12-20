@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Brain module's own suite (local ADR 0074 §6): the Brain context's rules in
+    The Brain module's own suite (local ADR 0085 §5): the Brain context's rules in
     Backlog.Modules.Brain - BrainPickup, a note made into backlog work and the link
     written back, and InboxBrainTarget, the Inbox's To Brain routing.
   -->

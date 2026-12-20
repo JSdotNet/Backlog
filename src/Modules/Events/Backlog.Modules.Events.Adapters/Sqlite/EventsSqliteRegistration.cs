@@ -44,7 +44,7 @@ public static class EventsSqliteRegistration
 }
 
 /// <summary>
-/// A knowledge event as the change journal restores it (local ADR 0071 §4): through its
+/// A knowledge event as the change journal restores it (local ADR 0086 §9): through its
 /// own repository, and one the change set added removed, its tombstone travelling as any
 /// removal does.
 /// </summary>

@@ -442,8 +442,8 @@ The test classes sit in `Backlog.ArchitectureTests`, `Backlog.Desktop.UI.UnitTes
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-19 | Out of scope gains the herdr plugin's pull request readers. The decision is unchanged. | Plan `herdr-menu-modes` added readers outside the desktop app. |
-| 2026-12-03 | Note: the edge table names Work's goals as the reader. Elsewhere this record keeps its wording; read Progress as Work's goals. | Progress was renamed Goals (local ADR 0073), and Goals merged into Work (local ADR 0075). |
-| 2026-12-03 | `RepositoriesGoalPullRequests` paths name `Work.Adapters/Goals/FileSystem/`. | Local ADRs 0074 and 0075 moved it. |
+| 2026-12-03 | Note: the edge table names Work's goals as the reader. Elsewhere this record keeps its wording; read Progress as Work's goals. | Progress was renamed Goals (local ADR 0085, History, 2026-11-26), and Goals merged into Work (local ADR 0075). |
+| 2026-12-03 | `RepositoriesGoalPullRequests` paths name `Work.Adapters/Goals/FileSystem/`. | Local ADRs 0085 §8 and 0075 moved it. |
 | 2026-11-19 | Context's reader 4 marks `TasksDesktopState.ReadPullRequestStatusAsync` as deleted. Only tests called it, and PR #1911 removed it. The decision is unchanged. | Plan `codebase-pruning` step 3 deleted the member, and step 17 brought this record level with the code. |
 | 2026-11-03 | §2's table gains Review requested, which PR #1637 added to the status (`ViewerReviewRequested`, carried to Progress as `GoalPullRequestDto.ReviewRequested`) so a row can say "your review". | The status grew a field after acceptance, and §2 is the list the domain chapter points at. |
 | 2026-11-02 | Accepted at the code gate of PR #1617, which merged that day. Status, Decision, §1, §3, §4, §5, §9, Consequences and Verification now describe the built code, and Verification names the tests behind each item. Two Consequences bullets are done and removed: the stale code comments, and chapter 05 and `workspace.dsl` gaining the module. The follow-up links TDR 0004. | The devbook still called the record proposed and not built after PR #1617 merged, and named the types the build retired. |

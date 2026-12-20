@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sessions.Adapters.GitHub;
 /// machine is a candidate. Read on every call, so a clone registered while the pane is open
 /// places the next reading.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §2</remarks>
+/// <remarks>Decision: local ADR 0085 §8</remarks>
 public sealed class SettingsSessionRepositoryResolver(GitHubSettingsStore settings) : ISessionRepositoryResolver, IRegisteredClones
 {
     public string? RepositoryOf(string workingFolder)

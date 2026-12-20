@@ -312,7 +312,7 @@ public class SyncClientRegistrationTests
     }
 
     /// <summary>
-    /// The two ports the Sessions context reaches the loop through (local ADR 0078 §3) are
+    /// The two ports the Sessions context reaches the loop through (local ADR 0085 §11) are
     /// Sync's to answer: the republish trigger, which says no while sync is off and asks for
     /// nothing then, and the device id the service issued, null while this device is not
     /// paired.
@@ -591,7 +591,7 @@ public class SyncClientRegistrationTests
         services.AddSingleton<IReplicatedSessionStore>(new InMemoryReplicatedSessionStore());
         services.AddSyncClient(SyncAddress);
         services.AddSessionSyncClient(SyncAddress);
-        // Sessions' half (local ADR 0078). The replicated store is the in-memory one above,
+        // Sessions' half (local ADR 0085 §11). The replicated store is the in-memory one above,
         // so the folder is never written.
         services.AddSessionsSync(Path.Combine(Path.GetTempPath(), "backlog-session-sync-never-written"));
 

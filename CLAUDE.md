@@ -207,7 +207,7 @@ harness. The Devbook panels read it and degrade to the Markdown, then to scannin
 folder, so browsing always works; search alone needs the database.
 `Backlog.Modules.Devbook.Contracts.Database` publishes the reader, its rows and the
 refresher port other contexts read through; `Backlog.Modules.Devbook.Adapters` holds the
-builder and the refresher (local ADR 0074 §2). The
+builder and the refresher (local ADR 0085 §8). The
 product reads `.devbook/<name>` first and a root-level `.<name>` as the legacy fallback.
 
 `tools/devbook/build-database.mjs` is the reference the C# builder is held to:

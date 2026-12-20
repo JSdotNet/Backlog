@@ -6,7 +6,7 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 /// <summary>
 /// Puts Insights' page on the settings screen: the weekly usage reset and
 /// the spend budget. The working week is Work's, and its page is the plan UI's
-/// (<c>RoadmapSettingsRegistration</c>, local ADR 0073 §1).
+/// (<c>RoadmapSettingsRegistration</c>, local ADR 0085 §1).
 /// </summary>
 /// <remarks>
 /// The shell knows the page only as the <see cref="SettingsSection"/> this adds, from

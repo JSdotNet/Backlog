@@ -5,7 +5,7 @@
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <!-- The module's screens: the Tasks pane and the Roadmap band, whose bUnit tests
-         sit here with them (local ADR 0067). The tests that compose the shell around
+         sit here with them (local ADR 0085 §5). The tests that compose the shell around
          them stay in Backlog.Desktop.UI.UnitTests. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.UI\Backlog.Modules.Work.UI.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />

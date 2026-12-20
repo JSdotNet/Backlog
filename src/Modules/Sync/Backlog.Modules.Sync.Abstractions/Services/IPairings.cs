@@ -38,7 +38,7 @@ public sealed record PairingRefusal(PairingRefusalOutcome Outcome, string? Code 
 
 /// <summary>
 /// The pairings this desktop's codes opened, as the answer to a pairing question and the
-/// startup probe ask after them (local ADR 0078, decision Q2). Sync answers it over the pairings
+/// startup probe ask after them (local ADR 0085 §11, decision Q2). Sync answers it over the pairings
 /// it keeps in memory and the device list; the Notifications context's adapters ask it from the
 /// answer handler and the probe they register for the <c>sync</c> source.
 /// </summary>

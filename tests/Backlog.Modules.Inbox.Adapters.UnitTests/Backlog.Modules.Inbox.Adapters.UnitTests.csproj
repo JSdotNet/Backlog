@@ -2,7 +2,7 @@
 
   <!--
     The suite of the Inbox's adapters: its file stores and joins, its SQLite store
-    over a database in a temporary folder, the way the app opens one (local ADR 0074 §6),
+    over a database in a temporary folder, the way the app opens one (local ADR 0085 §5),
     and its MCP tool group (Mcp/).
   -->
   <ItemGroup>
@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <!-- Wire/Fixtures: the note documents the task feed carried before the note mapping moved
-       here from Sync's adapters (local ADR 0078), read through the shared WireFixture. -->
+       here from Sync's adapters (local ADR 0085 §11), read through the shared WireFixture. -->
   <ItemGroup>
     <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
     <None Update="Wire\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />

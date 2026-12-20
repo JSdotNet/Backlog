@@ -15,7 +15,7 @@ public sealed record DevbookSubjectMergeOutcome(int Applied);
 /// Devbook decides behind <see cref="IDevbookSubjectReplication"/>, skipping a record it cannot file.
 /// </para>
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone; local ADR 0074 §2</remarks>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone; local ADR 0085 §8</remarks>
 public sealed class DevbookSubjectReplicaMerge
 {
     private readonly IDevbookSubjectReplication _replication;

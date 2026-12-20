@@ -6,7 +6,7 @@
     they render. Its own project so it can sit on the workspace without sharing
     one with Tasks or the Shell. What the pane publishes to a mode from another
     context is in Backlog.Modules.Devbook.Contracts.UI, and the chapter viewer
-    (DevbookMarkdownView) in Backlog.UI.Components (local ADR 0073 §9).
+    (DevbookMarkdownView) in Backlog.UI.Components (local ADR 0085 §3).
 
     The panels' own rules ship here too, in wwwroot/devbook.css, served at
     _content/Backlog.Modules.Devbook.UI/devbook.css; every host that renders the
@@ -54,7 +54,7 @@
     <!-- And the design/ai document provider into its Documents/ folder; the sync
          reader and writer it uses went into Chapters/ beside the status writer. -->
     <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Documents" />
-    <!-- The chapter model the viewer draws moved into the kernel (local ADR 0073 §9). -->
+    <!-- The chapter model the viewer draws moved into the kernel (local ADR 0085 §3). -->
     <Using Include="Backlog.SharedKernel.Devbook" />
   </ItemGroup>
 

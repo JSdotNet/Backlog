@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-24
-related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 c4: [backlog.desktop.mcp]
 c4-touches: [backlog.mobile, backlog.desktop.work, backlog.desktop.sessions]
 ```
@@ -25,7 +25,7 @@ local ADR 0004 anticipated ("every channel — desktop, mobile, IDE, a future MC
 server — reads one schema") and the consumer local ADR 0011 left room for ("the
 store sits behind a port an MCP tool or a review flow can serve from"). It
 extends local ADR 0002 to a second client — an AI session — without opening a
-second write path into an entry, and it leaves local ADRs 0003, 0004 and 0011
+second write path into an entry, and it leaves local ADRs 0086 §1, 0004 and 0011
 intact: one canonical task store, a generated devbook index nothing in C#
 writes, and a private remark that never becomes a repository artefact by the
 app's hand.
@@ -46,7 +46,7 @@ product already manages MCP registrations for them — `DevToolService` in
 `Backlog.Desktop` registers, re-registers and unregisters servers with the
 Claude CLI at user scope and describes each one as a row in the Tools pane.
 
-**The data is in one running process.** Local ADR 0003 makes `backlog.db` the
+**The data is in one running process.** Local ADR 0086 §1 makes `backlog.db` the
 canonical task store and the desktop app is its writer: `SaveFromTextAsync`
 stamps and spawns recurrence successors inside one save, three sync loops
 (`TaskSyncWorker` and its two siblings) hold per-device watermarks and push

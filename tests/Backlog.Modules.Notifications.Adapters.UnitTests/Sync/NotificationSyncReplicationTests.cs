@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Notifications.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// The Notifications context's answers to Sync's notification ports (local ADR 0078):
+/// The Notifications context's answers to Sync's notification ports (local ADR 0085 §11):
 /// <see cref="NotificationReplication"/> decides whether a reply's owner may act, maps the gate's
 /// refusals to the published reasons and closes a notification owned elsewhere — or says it keeps
 /// none — and <see cref="PairingNotices"/> raises the pairing question through the owner's port.

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-15
-related: [".devbook/domain/work/domain.task.md#source-ref", ".devbook/domain/work/domain.md#linked-task", ".devbook/domain/work/domain.md#task-connector", ".devbook/domain/work/domain.md#source-state", ".devbook/domain/work/domain.md#connected-target", ".devbook/domain/work/domain.task.md#projection-ref", ".devbook/domain/work/domain.md#tombstone", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/requirements.task.md#linked-tasks", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/work/domain.md#source-label", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md"]
+related: [".devbook/domain/work/domain.task.md#source-ref", ".devbook/domain/work/domain.md#linked-task", ".devbook/domain/work/domain.md#task-connector", ".devbook/domain/work/domain.md#source-state", ".devbook/domain/work/domain.md#connected-target", ".devbook/domain/work/domain.task.md#projection-ref", ".devbook/domain/work/domain.md#tombstone", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/requirements.task.md#linked-tasks", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/work/domain.md#source-label", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md"]
 c4: [backlog.desktop.work, github]
 c4-touches: [backlog.cloud]
 ```
@@ -181,7 +181,7 @@ A linked task carries one `SourceRef` with seven values:
 `ConnectorId` is a string, not an enum. A new connector needs no schema change,
 and a device that meets an id it does not know still shows the stored display
 key under a neutral badge. The local store holds `SourceRef` in an additive
-`source_ref` JSON column (ADR 0006), and the replica payload carries it. A task
+`source_ref` JSON column (ADR 0086 §4), and the replica payload carries it. A task
 without a `SourceRef` is local work and shows no source badge.
 
 `ProjectionRef` keeps its meaning: an artifact created *from* a task. The GitHub
@@ -222,7 +222,7 @@ A connector is registered with `AddTaskConnector<T>()`. The Tasks module never
 names GitHub or spec-manager, and `ModuleBoundaryTests` hold that. The GitHub
 connector lives in `Backlog.Modules.Work.Adapters/GitHub/`, over the client in
 `Backlog.Infrastructure.GitHub`, and the spec-manager connector in
-`Backlog.Modules.Work.Adapters/SpecManager/` (local ADR 0074 §1).
+`Backlog.Modules.Work.Adapters/SpecManager/` (local ADR 0085 §9).
 
 ### 4. The source owns three fields; Backlog owns the rest
 

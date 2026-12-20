@@ -1347,7 +1347,7 @@ public sealed class SessionSyncSessionTests
 
             var source = new StubSessionSource(sessions ?? []);
 
-            // Composed through the Sessions half of the exchange (local ADR 0078), so what
+            // Composed through the Sessions half of the exchange (local ADR 0085 §11), so what
             // the push sends and what the pull keeps are asserted on the bytes and the store.
             var session = new SessionSyncSession(
                 new SessionSyncClient(http),

@@ -224,7 +224,7 @@
        leaves, and nothing here ever reads the repository back into
        the folder. A backup that came home on its own would be file
        sync by another name, and R9 in .devbook/arc42/11-risks-and-technical-debt.md
-       is what that did to this database. Local ADR 0010 is the
+       is what that did to this database. Local ADR 0086 §14 is the
        decision; BackupWorker is the mechanism. *@
     <SettingsCard Title="Backup"
                   Id="storage-backup-title"
@@ -253,10 +253,10 @@
                         TestId="storage-backup-copies" />
         </MetricGrid>
 
-        @* A backup commits the whole copy, base64-encoded (local ADR 0010), and
+        @* A backup commits the whole copy, base64-encoded (local ADR 0086 §14), and
            GitHub refuses a file past 100 MiB, so a last backup whose upload is past
            BackupUploadLimit.WarnAboveEncodedBytes is said here, beside the figures.
-           The copy leaves the change history out (local ADR 0071 §6), so it is the
+           The copy leaves the change history out (local ADR 0086 §11), so it is the
            copy's size that counts, not backlog.db's. Renders nothing below the
            threshold or before the first backup. *@
         <Alert Message="@LargeDatabaseWarning"
@@ -380,7 +380,7 @@
 @* The checkpoints the MCP server takes before an agent's write
    (AgentCheckpoints): read-only, and deliberately without a restore button -
    putting one back is a file copy a person makes, as it is for a backup
-   (local ADR 0010). Always drawn, so the settings search never names a card
+   (local ADR 0086 §14). Always drawn, so the settings search never names a card
    that is not there; a host that composes none says so. *@
 <SettingsCard Title="Checkpoints"
               Id="storage-checkpoints-title"
@@ -432,7 +432,7 @@
     }
 </SettingsCard>
 
-@* The change journal (local ADR 0071 §6): how long it keeps what each change
+@* The change journal (local ADR 0086 §11): how long it keeps what each change
    set replaced, and a way to drop all of it. Always drawn, so the settings
    search never names a card that is not there; a host that composes no worker
    offers the period alone. Clearing asks first, in the page, because nothing
@@ -969,7 +969,7 @@
     /// <summary>The Backup card's warning while the last backup's encoded upload is
     /// past <see cref="BackupUploadLimit.WarnAboveEncodedBytes"/>, else null - which
     /// renders nothing. The copy, not <c>backlog.db</c>: the backup leaves the change
-    /// journal out (local ADR 0071 §6), so the file on disk is larger than what a
+    /// journal out (local ADR 0086 §11), so the file on disk is larger than what a
     /// backup sends, and clearing the history does not shrink a backup.</summary>
     private string? LargeDatabaseWarning =>
         _backup?.Last.LastCopyBytes is { } bytes && BackupUploadLimit.IsNearLimit(bytes)

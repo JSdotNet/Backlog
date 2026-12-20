@@ -67,7 +67,7 @@ public sealed class SqliteGoalsViewStore : IGoalsViewStore
 
     public SqliteGoalsViewStore(string databasePath) =>
         // A phone holding progress_view and progress_cursor carries its rows and cursor
-        // over (local ADR 0073 §10).
+        // over (local ADR 0085 §4).
         _view = new SqliteViewStore<GoalsViewRow>(databasePath, "goals", Mapping, renamedFrom: "progress");
 
     public IReadOnlyList<GoalsViewRow> ReadRows() => _view.ReadRows();

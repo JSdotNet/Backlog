@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Brain's adapters (local ADR 0040 §1, local ADR 0074 §2): the Brain
+    The Brain's adapters (local ADR 0040 §1, local ADR 0085 §8): the Brain
     setting's file, its folder source, the note writer, the folder watch, the
     corpus profile Devbook's builder reads the Brain under, the backlink,
     task-link and roadmap note readers over its database, Events' note-link read,
@@ -73,9 +73,9 @@
   <ItemGroup>
     <!-- Its MCP tool group (Mcp/), an inbound adapter: capture_note and list_brain_reviews,
          their payloads and BrainMcpTools, the set the channel composes into its catalog
-         (local ADR 0074 §2). The Brain's other MCP reach is the #brain scope of the devbook
+         (local ADR 0085 §8). The Brain's other MCP reach is the #brain scope of the devbook
          tools, read through the personal source this project answers. The tool tests
-         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         live in this project's own test project, under Mcp/ (local ADR 0085 §5); the
          composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />

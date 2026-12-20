@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Insights module's outbound adapters (local ADR 0074 §2): each answers a
+    The Insights module's outbound adapters (local ADR 0085 §8): each answers a
     port in Backlog.Modules.Insights.Abstractions from one provider's client,
     in a folder named for that technology:
       GitHub/        the repository directory, activity and its baseline,
@@ -25,7 +25,7 @@
     <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
-         write with (local ADR 0074 §2). -->
+         write with (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
 

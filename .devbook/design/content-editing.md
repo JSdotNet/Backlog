@@ -15,7 +15,7 @@ flowchart LR
 > Rules for the product's core editing surface: **direct Markdown editing through
 > a rich text (WYSIWYG-style) editor**. Markdown is a task's canonical content,
 > stored as text in SQLite
-> (`.devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md`). The
+> (`.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). The
 > editor is a view over that Markdown and MUST never corrupt it.
 > Rendering uses the tokens in `typography-and-layout.md`; editor persistence
 > follows `interaction-guidelines.md#auto-save-no-save-buttons`.

@@ -51,7 +51,7 @@ public enum AttachmentRequestOutcome
     Unreadable,
 
     /// <summary>This head applies no attachment request, so the document stays on the replica
-    /// for a desktop that does (local ADR 0078, decision Q3).</summary>
+    /// for a desktop that does (local ADR 0085 §11, decision Q3).</summary>
     NotKept,
 }
 
@@ -68,7 +68,7 @@ public sealed record AttachmentRequestResult(AttachmentRequestOutcome Outcome, E
 /// <summary>
 /// The port the knowledge event exchange reads this device's events and series from and hands
 /// other desktops' copies to, and the task exchange hands the phone's attachment requests to
-/// (local ADR 0078, ADR 0050 §2–§3). Events answers it in its adapters: a document is mapped to
+/// (local ADR 0085 §11, ADR 0050 §2–§3). Events answers it in its adapters: a document is mapped to
 /// and from Events' own shapes there, and whether a copy beats the local one, whether a request
 /// is applied, and when this device changed something are Events' to say. The exchanges keep the
 /// watermarks, the cursor, the per-page winner (<c>KnowledgeEventReplicaMerge.Wins</c>), the

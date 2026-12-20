@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Capture context's adapters (local ADR 0074 §2) — what actually reads a
+    The Capture context's adapters (local ADR 0085 §8) — what actually reads a
     source, and where a capture goes once the run has made one:
       Feeds/        SourceTargets, the per-target loop every web adapter shares,
                     and FeedEntries, a feed's entries in Capture's words
@@ -48,7 +48,7 @@
          offered only while that area is on. The published surface only. -->
     <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
-         write with (local ADR 0074 §2). -->
+         write with (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
 

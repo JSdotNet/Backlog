@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// <summary>
 /// An <see cref="Error"/> as the failure a client sees: an <see cref="McpException"/>
 /// carrying <c>Error.ToString</c> (<c>code: message</c>), the one exception text the SDK
-/// lets reach a client. Every tool group asks it (local ADR 0074 §2).
+/// lets reach a client. Every tool group asks it (local ADR 0085 §8).
 /// </summary>
 public static class McpFailure
 {

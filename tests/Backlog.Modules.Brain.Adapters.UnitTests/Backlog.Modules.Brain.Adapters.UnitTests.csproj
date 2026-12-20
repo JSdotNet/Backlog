@@ -7,7 +7,7 @@
     and capture_note are tested with the devbook tools, in
     Modules.Devbook.Adapters.UnitTests, which Devbook's internals open to. The Brain folder,
     journal, note writer and settings suites moved here from Infrastructure.FileSystem.UnitTests
-    (local ADR 0074 §6). The pickup's rules are the module's, tested
+    (local ADR 0085 §5). The pickup's rules are the module's, tested
     in Backlog.Modules.Brain.UnitTests.
   -->
   <ItemGroup>

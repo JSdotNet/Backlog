@@ -7,7 +7,7 @@
     inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." ".NET" "Core"
     notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." ".NET" "Generic"
     sync = component "Sync" "Device pairing and the push and pull loops against the cloud service." ".NET" "Generic"
-    work = component "Work" "Tasks, plans, goals and impediments (local ADRs 0073 §1, 0075): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up." ".NET" "Core"
+    work = component "Work" "Tasks, plans, goals and impediments (local ADRs 0085 §1, 0075): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up." ".NET" "Core"
 }
 
 backlog.desktop.devbook -> backlog.desktop.notifications "References"

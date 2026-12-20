@@ -16,7 +16,7 @@ namespace Backlog.Modules.Work.Adapters;
 
 /// <summary>
 /// Wires the file-system adapters that answer Work's ports and its joins with the
-/// contexts beside it (local ADR 0074 §2), such as <see cref="IRoadmapItemRollup"/>,
+/// contexts beside it (local ADR 0085 §8), such as <see cref="IRoadmapItemRollup"/>,
 /// <see cref="ILinkedSessionStates"/> and <see cref="IEntrySessionRequests"/>.
 /// <para>
 /// One place both hosts call, so lifetimes cannot drift. The rollup is <c>Scoped</c>

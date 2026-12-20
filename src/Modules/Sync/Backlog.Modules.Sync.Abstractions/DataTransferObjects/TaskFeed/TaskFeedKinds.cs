@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 /// the ones a person holds one of. Every token and id is persisted on every replica: <b>never
 /// renamed, never changed</b>. A build writing under another id would fork the document.
 /// </summary>
-/// <remarks>Decision: local ADR 0078 §1</remarks>
+/// <remarks>Decision: local ADR 0085 §11</remarks>
 public static class TaskFeedKinds
 {
     /// <summary>A capture the phone made, for the Inbox's intake (local ADR 0009).</summary>
@@ -33,7 +33,7 @@ public static class TaskFeedKinds
     /// <summary>The stand-up context a desktop writes for the phone, under <see cref="StandUpContextId"/> (local ADR 0035 §8).</summary>
     public const string StandUpContext = "stand-up-context";
 
-    /// <summary>The Work plan, under <see cref="PlanId"/>, since Tasks and Roadmap Planning merged (local ADR 0073 §10).</summary>
+    /// <summary>The Work plan, under <see cref="PlanId"/>, since Tasks and Roadmap Planning merged (local ADR 0085 §4).</summary>
     public const string Plan = "work-plan";
 
     /// <summary>The token the plan carried before that rename; still read, never written.</summary>

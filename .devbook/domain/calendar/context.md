@@ -10,7 +10,7 @@ related: [.devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-la
 The Calendar lays what other contexts own out on a month or a week. It owns no data:
 each source draws on it as a [Calendar Layer](domain.md#calendar-layer).
 
-It is a composition, not a context (local ADR 0073 §6); its chapters stay in `domain/` because its requirements live here.
+It is a composition, not a context (local ADR 0085 §2); its chapters stay in `domain/` because its requirements live here.
 
 It has no journey: the backlog works without the Calendar, which only lays out what other contexts own, so its requirements are proved below the end-to-end level.
 
@@ -119,7 +119,7 @@ apart from Show plans.
 
 ## Over MCP
 
-The Calendar has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). It is a composition and owns no data; its layers are Work's and Events', and their groups answer for them.
+The Calendar has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). It is a composition and owns no data; its layers are Work's and Events', and their groups answer for them.
 
 ## Dependencies
 

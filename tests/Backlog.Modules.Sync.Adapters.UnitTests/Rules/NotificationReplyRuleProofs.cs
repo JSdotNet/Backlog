@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests.Rules;
 /// The proof of the Notifications reply rule the owner's exchange,
 /// <see cref="NotificationSyncSession"/>, declares (local ADR 0079 §4): run with its rule on
 /// and again knocked out, passing only when the knockout turns it red. The same-owner rule is the
-/// owner's decision (local ADR 0078) and is proved with it, in the Notifications adapters' suite. The id is the invariant
+/// owner's decision (local ADR 0085 §11) and is proved with it, in the Notifications adapters' suite. The id is the invariant
 /// chapter's <c>rule:</c> in <c>.devbook/domain/notifications/domain.invariants.md</c>. Each proof
 /// is the test the chapter already names, run on a fresh instance of its own class, because that
 /// class drives the exchange over a scripted wire and the rule is only honestly seen in what

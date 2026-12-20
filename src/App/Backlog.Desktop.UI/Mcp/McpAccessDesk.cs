@@ -620,7 +620,7 @@ public static class McpAccessRules
     }
 
     /// <summary>The scopes, without repeats, in <see cref="McpScopes.All"/>'s order, each under
-    /// the name it goes by now (local ADR 0073 §10).</summary>
+    /// the name it goes by now (local ADR 0085 §4).</summary>
     public static IReadOnlyList<string> Ordered(IEnumerable<string> scopes)
     {
         var on = McpScopes.Resolve(scopes).ToHashSet(StringComparer.Ordinal);

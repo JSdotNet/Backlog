@@ -5,7 +5,7 @@ namespace Backlog.Modules.Notifications.Abstractions;
 /// other devices (local ADR 0039, <c>.devbook/domain/notifications/context.md</c>): the open
 /// notifications, and any one notification as it stands. Read-only — a reply goes back in
 /// through <see cref="INotificationReplies"/>, so the owner's gate stays the one every change
-/// passes through. The adapters answer the sync exchange's own port over it (local ADR 0078).
+/// passes through. The adapters answer the sync exchange's own port over it (local ADR 0085 §11).
 /// <para>
 /// Registered on an owner instance only. A viewer owns nothing to carry.
 /// </para>

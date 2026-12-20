@@ -11,7 +11,7 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Notifications.Adapters.Mcp;
 
 /// <summary>
-/// What an agent may do with the change journal (local ADR 0071 §5): <c>list_change_sets</c>
+/// What an agent may do with the change journal (local ADR 0086 §10): <c>list_change_sets</c>
 /// reads, and <c>propose_restore</c> asks the person an <c>mcp</c>-source question and no tool
 /// restores. The answer's handler is the host's (<see cref="RestoreProposals"/>), since what opens
 /// a view lives under <c>src/App</c>. An instance per call, as <see cref="WorkTools"/> states.
@@ -137,7 +137,7 @@ public sealed class ChangeTools(INotifications notifications, IChangeJournal? jo
 }
 
 /// <summary>
-/// The restore proposal's spelling (local ADR 0071 §5), in one place for the tool that asks
+/// The restore proposal's spelling (local ADR 0086 §10), in one place for the tool that asks
 /// and the host's handler that answers: the two answers, the source key that carries the
 /// change set's id, and the question's words.
 /// </summary>

@@ -7,7 +7,7 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
-/// The Sessions context's half of the session exchange (local ADR 0078): which of this
+/// The Sessions context's half of the session exchange (local ADR 0085 §11): which of this
 /// machine's sessions go, the record each goes as, and where the pulled records are kept.
 /// Sync's exchange batches what this answers, keeps the watermark and the cursor, and logs
 /// what moved. Only this machine's own records are pushed.

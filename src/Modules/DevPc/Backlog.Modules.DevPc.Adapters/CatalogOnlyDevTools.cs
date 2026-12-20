@@ -75,7 +75,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// shape a browser test here could not tell from a broken one.</summary>
     private readonly HashSet<string> _removedCache = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The machine whose per-PC folder this reads (local ADR 0073 §7).</summary>
+    /// <summary>The machine whose per-PC folder this reads (local ADR 0085 §3).</summary>
     private readonly Machine _machine;
 
     public CatalogOnlyDevTools(ITaskStore store, Machine machine)

@@ -12,8 +12,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Inbox.UnitTests;
 
 /// <summary>
-/// Every decision the Inbox pane makes on one item names its writer (local ADR 0071
-/// §2): with no change set current it is the person's gesture, under a set labelled by
+/// Every decision the Inbox pane makes on one item names its writer (local ADR 0086
+/// §7): with no change set current it is the person's gesture, under a set labelled by
 /// the item, and inside a wider one, an agent's MCP call, it joins that set. Read at
 /// the store, where the journal reads <see cref="ChangeContext.Current"/>.
 /// <para>

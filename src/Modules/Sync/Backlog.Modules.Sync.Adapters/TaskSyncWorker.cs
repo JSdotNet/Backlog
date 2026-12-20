@@ -118,7 +118,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     private bool _disposed;
 
-    /// <param name="tasks">Work's answer to the exchange (local ADR 0078): its local-change
+    /// <param name="tasks">Work's answer to the exchange (local ADR 0085 §11): its local-change
     /// notice runs a cycle <see cref="ChangeSettleDelay"/> later, and it says which of Work's
     /// documents this head keeps. Null on a head that composed none: schedule and button only.</param>
     /// <param name="github">The GitHub settings replication port, for its local-change
@@ -251,7 +251,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// is not running or the first cycle has finished; a failed cycle counts as finished,
     /// and a timeout is logged, never thrown.
     /// </summary>
-    /// <remarks>Decision: local ADR 0078</remarks>
+    /// <remarks>Decision: local ADR 0085 §11</remarks>
     public async Task CatchUpAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         if (_firstCycle.Task.IsCompleted || !ShouldRun) return;
@@ -316,7 +316,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
             {
                 // Created on the writer's call, inside its save, so without the
                 // detachment the timer would hold the writer's execution context — its
-                // change set (local ADR 0071 §2), the Tasks pane's self-write mark — and
+                // change set (local ADR 0086 §7), the Tasks pane's self-write mark — and
                 // every cycle after would run in it for the app's life.
                 using (ChangeContext.Detach())
                 {

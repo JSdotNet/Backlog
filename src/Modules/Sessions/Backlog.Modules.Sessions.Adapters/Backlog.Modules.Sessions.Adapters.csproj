@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Sessions context's adapters (local ADR 0074 §2): the readers of the Claude and
+    The Sessions context's adapters (local ADR 0085 §8): the readers of the Claude and
     Copilot session files in the signed-in profile, the delivery-run stores and their
     telemetry, the delivery surface's writing half, the joins that answer
     Notifications' subject probe, its half of the session exchange (Sync/), and the
@@ -15,7 +15,7 @@
     none of this project, so the edge runs from here to the module and never back.
 
     Its SQLite stores, under Sqlite/, keep the context's tables in the shared backlog.db
-    (local ADR 0074 §6); the file, its open and its stamp are Backlog.Infrastructure.Sqlite's.
+    (local ADR 0085 §4); the file, its open and its stamp are Backlog.Infrastructure.Sqlite's.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sessions.Adapters</RootNamespace>
@@ -58,25 +58,25 @@
     <!-- ITaskFollowUps: the validation answers hand a follow-up to Tasks. The published
          surface only, never the module. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- Sync's published surface (local ADR 0074 §4, local ADR 0078): Sync/ answers the
+    <!-- Sync's published surface (local ADR 0085 §5 and §11): Sync/ answers the
          session exchange's ISessionReplication — which sessions this machine pushes, the
          record each goes as (SessionRecordMapping), and the store the pulled records are
          kept in — contributes the two replicated sources to the merged ports, and answers
          ISessionRecordPublisher over Sync's ISessionSyncTrigger. Never Sync's adapters. -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
-         write with (local ADR 0074 §2). -->
+         write with (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
     <!-- The GitHub settings store the session repository resolver (GitHub/) reads the
-         registered clones off (local ADR 0074 §2). -->
+         registered clones off (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
-         SessionsMcpTools, the set the channel composes into its catalog (local ADR 0074 §2).
+         SessionsMcpTools, the set the channel composes into its catalog (local ADR 0085 §8).
          Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
-         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         live in this project's own test project, under Mcp/ (local ADR 0085 §5); the
          composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />

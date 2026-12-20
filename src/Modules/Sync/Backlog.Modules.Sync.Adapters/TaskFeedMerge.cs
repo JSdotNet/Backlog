@@ -24,7 +24,7 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// </summary>
 /// <remarks>A throw would leave the pull cursor on this page, replaying it on every sync, so one
 /// unreadable document would stop this device receiving anything. Whether a winner replaces the
-/// local copy is Work's rule: local ADR 0074 §3. Decision: local ADR 0005 §The sync model
+/// local copy is Work's rule: local ADR 0085 §10. Decision: local ADR 0005 §The sync model
 /// Routing: .devbook/domain/sync/context.md#inbound-dependents-known, local ADR 0032 §3, local ADR 0036 §4</remarks>
 public sealed partial class TaskFeedMerge(
     ITaskReplication tasks,

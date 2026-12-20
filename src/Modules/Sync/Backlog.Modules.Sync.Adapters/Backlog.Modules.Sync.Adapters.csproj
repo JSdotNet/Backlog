@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Sync's adapters on the client (local ADR 0074 §2): the client half of the sync
+    Sync's adapters on the client (local ADR 0085 §8): the client half of the sync
     exchange (ADR 0005 §Identity). The service side lives in Backlog.Modules.Sync and
     Backlog.Modules.Sync.Api; this project is what every head — desktop, mobile
     and the two browser harnesses — puts in front of it:
@@ -38,7 +38,7 @@
     Hosts choose which credential store and which sync-state store are behind those
     ports; AddSyncClient deliberately registers neither.
 
-    What it references, and why (local ADR 0078 §4, pinned by
+    What it references, and why (local ADR 0085 §11, pinned by
     InfrastructureKnowsNoContextTests.Sync_client_adapters_reference_no_module_but_sync
     with no exception):
       Backlog.SharedKernel          the results, errors and time every project shares

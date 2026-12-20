@@ -21,7 +21,7 @@ public sealed record AgentCheckpoint(DateTimeOffset TakenAt, long SizeBytes, str
 /// newest <see cref="Keep"/> are kept. A failed checkpoint is logged, its folder removed, and
 /// the write goes on. Putting one back is a file copy a person makes.
 /// </summary>
-/// <remarks>Decision: local ADR 0071 §7 and §8. Rule: .devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write</remarks>
+/// <remarks>Decision: local ADR 0086 §12 and §13. Rule: .devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write</remarks>
 public sealed partial class AgentCheckpoints
 {
     /// <summary>The folder beside <c>backlog.db</c> the checkpoints go in.</summary>
@@ -44,7 +44,7 @@ public sealed partial class AgentCheckpoints
 
     /// <summary>The stores copied beside the database, by their folder under the root:
     /// Devbook's subject states and remarks. Stored names, written here as the literals
-    /// the Devbook adapters keep (local ADR 0074 §6), so this project sees no context;
+    /// the Devbook adapters keep (local ADR 0085 §4), so this project sees no context;
     /// the Devbook adapters' tests pin the two to their stores' folder names.</summary>
     public static IReadOnlyList<string> CopiedFolders { get; } =
     [

@@ -5,7 +5,7 @@ namespace Backlog.Modules.Inbox.Adapters.Sync;
 
 /// <summary>
 /// Answers the Inbox's <see cref="IInboxAttachmentSource"/> port over Sync's
-/// <see cref="ISyncAttachmentDownloads"/> (local ADR 0014; local ADR 0078 §3): the bytes as the
+/// <see cref="ISyncAttachmentDownloads"/> (local ADR 0014; local ADR 0085 §11): the bytes as the
 /// sync service hands them out, and one translation. This answer lands on a file row in the
 /// Inbox, read by a person rather than branched on by a screen, so the one failure with a cause
 /// the person can understand — the blob is gone — is said in those terms.

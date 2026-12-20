@@ -7,7 +7,7 @@ using Backlog.Modules.Sync.Abstractions.Services;
 namespace Backlog.Modules.Inbox.Adapters.Sync;
 
 /// <summary>
-/// The Inbox's answer to <see cref="INoteReplication"/> (local ADR 0078): a capture or note document mapped to the
+/// The Inbox's answer to <see cref="INoteReplication"/> (local ADR 0085 §11): a capture or note document mapped to the
 /// Inbox's shapes and handed to its intake, note and outbox ports. Each port is optional; without one a document is
 /// answered <see cref="NoteIntakeOutcome.NotKept"/>. A document the aggregate refuses (<see cref="FormatException"/>,
 /// <see cref="ArgumentException"/>) is answered <see cref="NoteIntakeOutcome.Unreadable"/>, so the page goes on.

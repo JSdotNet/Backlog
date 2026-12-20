@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// Keeps the change journal in <c>backlog.db</c> bounded (local ADR 0071 §6): once a
+/// Keeps the change journal in <c>backlog.db</c> bounded (local ADR 0086 §11): once a
 /// day it deletes the revisions and change sets older than
 /// <see cref="WorkspaceSettingsStore.ChangeHistoryDays"/>, and on the person's word
 /// it deletes all of them. A singleton with its own timer, because MAUI has no generic
@@ -52,7 +52,7 @@ public sealed partial class ChangeHistoryWorker : IDisposable
 
     /// <summary>Raised after a prune or a clear deleted something. No screen redraws
     /// on it: the Backup card's size warning reads the last backup's copy, which leaves
-    /// the journal out (local ADR 0071 §6), so a prune does not move it. A caller waits
+    /// the journal out (local ADR 0086 §11), so a prune does not move it. A caller waits
     /// on it to know a prune ended. Arrives on a thread-pool thread.</summary>
     public event Action? Changed;
 

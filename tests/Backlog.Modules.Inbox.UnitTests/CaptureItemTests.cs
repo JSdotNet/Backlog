@@ -61,7 +61,7 @@ public sealed class CaptureItemTests
     }
 
     /// <summary>The pane's own capture box opens no change set, so the capture is the
-    /// person's gesture (local ADR 0071 §2), labelled by what was captured.</summary>
+    /// person's gesture (local ADR 0086 §7), labelled by what was captured.</summary>
     [Fact]
     public async Task A_capture_with_no_change_set_writes_under_a_person_set_labelled_by_its_title()
     {

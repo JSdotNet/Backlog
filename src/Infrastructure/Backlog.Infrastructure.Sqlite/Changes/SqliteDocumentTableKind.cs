@@ -7,7 +7,7 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// <summary>
 /// A journalled kind kept as one stored <c>document</c> per row, with <c>id</c> and
 /// <c>updated_at</c> beside it: its prior stored document comes back verbatim, stamped
-/// past the one held (local ADR 0071 §4). A document the change set created is
+/// past the one held (local ADR 0086 §9). A document the change set created is
 /// tombstoned through <paramref name="tombstone"/> when the owner has one, and stays
 /// otherwise, which the plan says.
 /// </summary>

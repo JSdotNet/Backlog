@@ -8,7 +8,7 @@ namespace Backlog.Modules.DevPc;
 ///
 /// <para>The adapter's store reads and writes the file; whether a record read
 /// back counts and what it hides on the way out are this context's rules
-/// (local ADR 0074 §3).</para>
+/// (local ADR 0085 §10).</para>
 /// </summary>
 public static class DevToolLastRunRecord
 {

@@ -232,7 +232,7 @@ public sealed partial class AnnotationSyncSession
         Error? Applied(PullAnnotationsResponse feed)
         {
             pulled += feed.Annotations.Count;
-            // One applied page is one sync change set (local ADR 0071 §2).
+            // One applied page is one sync change set (local ADR 0086 §7).
             using (ChangeContext.Begin(ChangeActor.Sync, "applying an annotation sync page"))
             {
                 applied += _merge.Apply(feed.Annotations).Applied;

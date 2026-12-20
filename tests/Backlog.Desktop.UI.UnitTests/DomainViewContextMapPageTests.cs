@@ -242,12 +242,12 @@ public sealed class DomainViewContextMapPageTests : IDisposable
 
         Assert.Null(read.Problem);
         // Five core and five supporting contexts, the two generic ones, and the Calendar
-        // composition (local ADR 0075 §7, local ADR 0073 §6).
+        // composition (local ADR 0075 §7, local ADR 0085 §2).
         Assert.Equal(13, read.Map.Contexts.Count);
         Assert.Contains(read.Map.Contexts, context => context.Slug == "brain");
         // Goals folded into Work (local ADR 0075 §7): no card is Goals'.
         Assert.DoesNotContain(read.Map.Contexts, context => context.Slug == "goals");
-        // The Calendar is a composition, not a context (local ADR 0073 §6): its element's
+        // The Calendar is a composition, not a context (local ADR 0085 §2): its element's
         // Composition tag shows it as one, outside the parts of the product, and its
         // page states no subdomain type.
         Assert.True(read.Map.Contexts.Single(context => context.Slug == "calendar").IsComposition);
@@ -294,7 +294,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var catalog = await DomainContextMapSource.CatalogAsync(services.GetRequiredService<C4DevbookStore>(), harness.RepositoryAlias);
         var read = DomainViewContextMapPage.Read(view, catalog);
         Assert.Null(read.Problem);
-        // Every folder is a card, a composition's among them (local ADR 0073 §6).
+        // Every folder is a card, a composition's among them (local ADR 0085 §2).
         Assert.Equal(folders, read.Map.Contexts.Select(context => context.Slug).OfType<string>().Order(StringComparer.OrdinalIgnoreCase));
 
         var tree = await services.GetRequiredService<DevbookMenu>().LoadAsync(["domain"], harness.RepositoryAlias, TestContext.Current.CancellationToken);

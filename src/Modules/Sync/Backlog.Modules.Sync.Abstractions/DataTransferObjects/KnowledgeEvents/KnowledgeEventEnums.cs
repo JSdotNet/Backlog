@@ -1,6 +1,6 @@
 namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
-// The wire's copies of the Events enums a knowledge event document carries (local ADR 0078 §1).
+// The wire's copies of the Events enums a knowledge event document carries (local ADR 0085 §11).
 // Each member travels as its kebab-case name — "going", "event-page", "not-bought" — so a member
 // is never renamed and the set is Events' own: Events' adapters map one to the other member by
 // member, and a member added on either side fails their build until it is mapped.

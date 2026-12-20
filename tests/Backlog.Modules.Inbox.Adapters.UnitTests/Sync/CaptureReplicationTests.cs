@@ -7,7 +7,7 @@ using Backlog.Modules.Sync.Abstractions.Services;
 namespace Backlog.Modules.Inbox.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// A capture document as the Inbox's intake receives it (local ADR 0078): the person the service
+/// A capture document as the Inbox's intake receives it (local ADR 0085 §11): the person the service
 /// wrote among the tags, the body, the files it names and the withdrawal stamp, mapped by the
 /// Inbox's answer to the task exchange. Moved from Sync's <c>TaskReplicaMergeCaptureTests</c>
 /// with their names; the exchange's counting stays there.

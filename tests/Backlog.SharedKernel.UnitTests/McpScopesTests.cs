@@ -3,7 +3,7 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.SharedKernel.UnitTests;
 
 /// <summary>
-/// The Work scopes went by <c>tasks:*</c> before local ADR 0073 §10 renamed them. An old name
+/// The Work scopes went by <c>tasks:*</c> before local ADR 0085 §4 renamed them. An old name
 /// still means its new scope wherever one arrives, so a grant, a token or a request written
 /// before the rename keeps working without the person approving it again.
 /// </summary>

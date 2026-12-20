@@ -22,7 +22,7 @@ using Backlog.Modules.Work.Adapters.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// The inbox items and the knowledge events in the change journal (local ADR 0071 §2):
+/// The inbox items and the knowledge events in the change journal (local ADR 0086 §7):
 /// their triggers write the revisions, a triage decision is one change set over the item
 /// and the task it makes, and a restore takes each back through its own repository.
 /// </summary>
@@ -180,7 +180,7 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
         Assert.NotNull(document.Before);
     }
 
-    /// <summary>A hard delete is restorable (local ADR 0071 §4): the row comes back as
+    /// <summary>A hard delete is restorable (local ADR 0086 §9): the row comes back as
     /// it was, with the acknowledgement flag its before-image held, and the deleted-capture
     /// row the delete left goes, so the phone is not told again that a restored item was
     /// deleted. Its attachment files do not come back: the delete removed them.</summary>

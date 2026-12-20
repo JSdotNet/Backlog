@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// its signature is this adapter's own, and a module may not reference infrastructure.
 /// It takes a title and a body; what makes a good issue is the asking context's business.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §4</remarks>
+/// <remarks>Decision: local ADR 0085 §5</remarks>
 public sealed partial class GitHubIntegration(
     GitHubSettingsStore settings,
     IGitHubClient client,

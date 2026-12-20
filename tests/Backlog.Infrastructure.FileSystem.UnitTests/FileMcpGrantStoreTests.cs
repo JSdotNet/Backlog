@@ -364,7 +364,7 @@ public sealed class FileMcpGrantStoreTests : IDisposable
         var grant = Store().Find("g_handseeded000000");
 
         // Read under the new names, at the version its tokens were minted at: no token is
-        // retired and the person approves nothing again (local ADR 0073 §10).
+        // retired and the person approves nothing again (local ADR 0085 §4).
         Assert.Equal(["work:read", "work:write", "devbook:read"], grant?.Scopes);
         Assert.Equal(3, grant?.Version);
     }

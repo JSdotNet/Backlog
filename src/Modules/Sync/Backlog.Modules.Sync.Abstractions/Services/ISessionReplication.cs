@@ -24,7 +24,7 @@ public sealed record OutgoingSessionRecord(string SessionId, string Title, DateT
 /// that as session sync not composed.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0078</remarks>
+/// <remarks>Decision: local ADR 0085 §11</remarks>
 public interface ISessionReplication
 {
     /// <summary>

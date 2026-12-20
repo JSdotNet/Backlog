@@ -7,7 +7,7 @@ using Wire = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEven
 namespace Backlog.Modules.Events.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// Events' replica shapes against the wire copies they map to (local ADR 0078 §1): the event and
+/// Events' replica shapes against the wire copies they map to (local ADR 0085 §11): the event and
 /// the series recorded before the move — every field and every enum token the phone reads — read
 /// into Events' own shapes and written back through the mapping, byte for byte as recorded.
 /// </summary>

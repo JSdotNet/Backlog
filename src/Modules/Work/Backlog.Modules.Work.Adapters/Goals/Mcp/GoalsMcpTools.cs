@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 /// <summary>
 /// Work's goal MCP tool groups — the goals and the impediments — with the scope each tool
 /// requires and the notice each write raises. Part of Work's inbound surface, shipped from
-/// its adapters (local ADR 0074 §2, ADR 0075 §6); the channel composes it into the catalog.
+/// its adapters (local ADR 0085 §8, ADR 0075 §6); the channel composes it into the catalog.
 /// Always listed: goals have no switch of their own — goals, impediments and the stand-up
 /// are always on (local ADR 0035 §10).
 /// </summary>

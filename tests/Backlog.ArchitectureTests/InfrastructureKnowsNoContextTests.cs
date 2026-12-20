@@ -5,14 +5,14 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// Infrastructure knows technology, never a bounded context (local ADR 0074 §1,
-/// §2, §4, enforced as §5 names). A project under <c>src/Infrastructure</c>
+/// Infrastructure knows technology, never a bounded context (local ADR 0085 §9,
+/// §5, §8, enforced as §13 names). A project under <c>src/Infrastructure</c>
 /// references no module project and is named, foldered and namespaced for a
 /// technology; the code that binds a context's port to a technology lives in
 /// that context's <c>Backlog.Modules.&lt;Context&gt;.Adapters</c> project; a
 /// module sees neither its adapters nor a technology; and Sync's client adapters,
-/// <c>Backlog.Modules.Sync.Adapters</c>, reference no module but Sync (local ADR 0078
-/// §4) — an owner's decision reaches the exchange as a participant port in
+/// <c>Backlog.Modules.Sync.Adapters</c>, reference no module but Sync (local ADR 0085
+/// §11) — an owner's decision reaches the exchange as a participant port in
 /// <c>Sync.Abstractions/Services</c> answered in that owner's <c>.Adapters/Sync</c>.
 ///
 /// <para>Each rule reads both the project files and the compiled assemblies, the
@@ -72,7 +72,7 @@ public class InfrastructureKnowsNoContextTests
     [
     ];
 
-    /// <summary>The <c>.Adapters</c> references §4 forbids that a move left behind:
+    /// <summary>The <c>.Adapters</c> references local ADR 0085 §5 forbids that a move left behind:
     /// none, since Devbook published its database read surface
     /// (<c>Backlog.Modules.Devbook.Contracts.Database</c>).</summary>
     internal static readonly (string Project, string Reference, string Reason)[] AdapterReferenceExceptions =
@@ -84,7 +84,7 @@ public class InfrastructureKnowsNoContextTests
     internal static readonly (string Project, string Reference, string Reason)[] ModuleTechnologyExceptions = [];
 
     /// <summary>The modules other than Sync that Sync's client adapters reference: none, since the
-    /// owners answer Sync's participant ports in their own adapters (local ADR 0078 §4).</summary>
+    /// owners answer Sync's participant ports in their own adapters (local ADR 0085 §11).</summary>
     internal static readonly (string Project, string Reference, string Reason)[] SyncClientModuleExceptions = [];
 
     private const string SyncClientAdapters = "Backlog.Modules.Sync.Adapters";
@@ -108,7 +108,7 @@ public class InfrastructureKnowsNoContextTests
             found,
             ModuleReferenceExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(ModuleReferenceExceptions),
-            "An infrastructure project knows technology only (local ADR 0074 §1). Answer the port in the "
+            "An infrastructure project knows technology only (local ADR 0085 §9). Answer the port in the "
             + "context's Backlog.Modules.<Context>.Adapters project instead");
     }
 
@@ -132,7 +132,7 @@ public class InfrastructureKnowsNoContextTests
             ContextNameExceptions.Select(row => row.Name),
             nameof(ContextNameExceptions),
             "An infrastructure project, folder or namespace is named for a technology, never for a context "
-            + "under src/Modules (local ADR 0074 §1)");
+            + "under src/Modules (local ADR 0085 §9)");
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class InfrastructureKnowsNoContextTests
             nameof(AdapterReferenceExceptions),
             "A context's .Adapters project references its own module and .Abstractions, other modules' "
             + ".Abstractions and .Contracts.*, and technology projects — never another module's "
-            + "implementation or .Adapters, and never a .UI (local ADR 0074 §4)");
+            + "implementation or .Adapters, and never a .UI (local ADR 0085 §5)");
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class InfrastructureKnowsNoContextTests
             ModuleTechnologyExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(ModuleTechnologyExceptions),
             "A module declares ports; its .Adapters project answers them over a technology, and the module "
-            + "sees neither (local ADR 0074 §4)");
+            + "sees neither (local ADR 0085 §5)");
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class InfrastructureKnowsNoContextTests
             SyncClientModuleExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(SyncClientModuleExceptions),
             "Sync's client adapters are owner-blind: an owner's decision is a participant port in "
-            + "Sync.Abstractions/Services answered in the owner's .Adapters/Sync (local ADR 0078 §4)");
+            + "Sync.Abstractions/Services answered in the owner's .Adapters/Sync (local ADR 0085 §11)");
     }
 
     /// <summary>A ratchet row that does not say which move removes it is a
@@ -248,7 +248,7 @@ public class InfrastructureKnowsNoContextTests
     [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Work.UI", false)]
     [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.UI", false)]
     [InlineData("Backlog.Modules.Work.Adapters", "Backlog.UI.Components", false)]
-    public void An_adapters_reference_is_judged_by_section_4(string adapters, string reference, bool allowed)
+    public void An_adapters_reference_is_judged_by_the_reference_table(string adapters, string reference, bool allowed)
     {
         Assert.Equal(allowed, AdapterReferenceViolation(adapters, reference) is null);
     }
@@ -445,7 +445,7 @@ public class InfrastructureKnowsNoContextTests
         return null;
     }
 
-    /// <summary>Why <paramref name="reference"/> breaks §4 for the
+    /// <summary>Why <paramref name="reference"/> breaks local ADR 0085 §5 for the
     /// <paramref name="adapters"/> project, or <see langword="null"/> when it may
     /// take it. Core, technology and hosting projects are not a context's and
     /// are allowed.</summary>
@@ -472,11 +472,11 @@ public class InfrastructureKnowsNoContextTests
     }
 
     /// <summary>Why Sync's client adapters may not take <paramref name="reference"/>, or
-    /// <see langword="null"/> when they may. An allow-list (local ADR 0078 §4): the shared kernel,
+    /// <see langword="null"/> when they may. An allow-list (local ADR 0085 §11): the shared kernel,
     /// technology projects and Sync's own projects pass; every other <c>Backlog.*</c> project — any
     /// other context's, published surfaces included, an app or a UI project — is refused. What is
-    /// not <c>Backlog.*</c> (the runtime, packages) is not this rule's. The other §4 rules (local
-    /// ADR 0074) still judge the Sync ones.</summary>
+    /// not <c>Backlog.*</c> (the runtime, packages) is not this rule's. The other rules on adapters (local
+    /// ADR 0085 §5) still judge the Sync ones.</summary>
     internal static string? SyncClientReferenceViolation(string reference)
     {
         if (!reference.StartsWith("Backlog.", StringComparison.Ordinal)) return null;

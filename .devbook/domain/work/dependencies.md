@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/calendar/context.md]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/calendar/context.md]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or
@@ -145,7 +145,7 @@ the impediment reach each other inside the context, so no row names any of them;
 
 ## Notes
 
-- **The task and the plan meet inside Work** (local ADR 0073 §1). Their meeting
+- **The task and the plan meet inside Work** (local ADR 0085 §1). Their meeting
   points are services in `Backlog.Modules.Work` itself, under
   `Backlog.Modules.Work.Services`, composed by `AddWorkJoins`; they were adapters in
   `Backlog.Infrastructure.FileSystem` while the two sat in separate modules:

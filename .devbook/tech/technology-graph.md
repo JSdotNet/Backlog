@@ -2,7 +2,7 @@
 
 ```meta
 rating: adopted
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md"]
+related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md"]
 ```
 
 > The root view of `.devbook/tech`: which technologies this project is built with,
@@ -412,7 +412,7 @@ project. They fall into five groups:
 | `retired` | No longer used; kept for history |
 
 The ladder and each chapter's `version` are this repository's technology policy.
-No bounded context keeps a baseline beside them (local ADR 0073 §5):
+No bounded context keeps a baseline beside them (local ADR 0085 §1):
 
 - **An approved version** is the chapter's `version`: the one the repository
   builds on, or the one it moves to next.

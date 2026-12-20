@@ -46,10 +46,10 @@ public sealed class TaskSyncSession
     private readonly INoteReplication? _notes;
     private readonly PhoneRequestRetirements? _retirements;
 
-    /// <param name="tasks">Work's answer to the exchange (local ADR 0074 §2): the tasks
+    /// <param name="tasks">Work's answer to the exchange (local ADR 0085 §8): the tasks
     /// changed here and Work's whole documents, each listed empty on a head that keeps none.</param>
     /// <param name="credentials">Whose device this is; see <see cref="ReconcileIdentity"/>.</param>
-    /// <param name="notes">The Inbox's answer to the exchange (local ADR 0078): the notes
+    /// <param name="notes">The Inbox's answer to the exchange (local ADR 0085 §11): the notes
     /// edited here and the acknowledgements waiting to leave. Null on a head that composes no Inbox half.</param>
     /// <param name="activity">Where each document that leaves is written down by name, or null.</param>
     /// <param name="github">Where the GitHub settings are read from (local ADR 0021), or null.</param>
@@ -476,7 +476,7 @@ public sealed class TaskSyncSession
         {
             pulled += feed.Tasks.Count;
 
-            // One applied page is one sync change set (local ADR 0071 §2): every task,
+            // One applied page is one sync change set (local ADR 0086 §7): every task,
             // plan, goal and impediment the page carries, and any occurrence it spawns
             // under its own system change set.
             TaskMergeOutcome merged;

@@ -2877,7 +2877,7 @@ A tag chip SHALL show a general tag with a `#` and a person or plan tag with its
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#backup-to-a-repository, .devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md]
+related: [.devbook/domain/work/features.task.md#backup-to-a-repository, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md]
 ```
 
 ### Requirement: A backup with nothing new is skipped

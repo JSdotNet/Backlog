@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// scope each tool requires and the notice each write raises. Every backlog write goes through
 /// the Tasks port's one text grammar rather than setting a field.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §2
+/// <remarks>Decision: local ADR 0085 §8
 /// Rule: .devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</remarks>
 public static class WorkMcpTools
 {
@@ -46,7 +46,7 @@ public static class WorkMcpTools
         ]);
 
     /// <summary>The planned-work tool, and <c>get_roadmap</c>, the name it had before Tasks and
-    /// Roadmap Planning merged into Work (local ADR 0073 §10), kept as its alias. Always
+    /// Roadmap Planning merged into Work (local ADR 0085 §4), kept as its alias. Always
     /// listed: the roadmap is not switchable. Its own group because a group is a tool class,
     /// and this class holds the plan's port alone.</summary>
     public static McpToolGroup Roadmap { get; } = new(

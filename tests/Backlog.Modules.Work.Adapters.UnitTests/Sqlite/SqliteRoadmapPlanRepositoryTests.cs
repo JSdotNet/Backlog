@@ -443,7 +443,7 @@ public sealed class SqliteRoadmapPlanRepositoryTests : IDisposable
     [Fact]
     public async Task AnItemStoredBeforeImportsPlacedAnything_ReadsAsPlacedByAPerson()
     {
-        // Additive, per local ADR 0006: no key is the state of every item written before
+        // Additive, per local ADR 0086 §4: no key is the state of every item written before
         // this field existed, and the safe reading of it keeps the dates somebody chose.
         var json = JsonSerializer.Serialize(new
         {
@@ -632,7 +632,7 @@ public sealed class SqliteRoadmapPlanRepositoryTests : IDisposable
     {
         // The upgrade path for everyone who already has a backlog.db: the tasks table
         // is there, work_plan is not, and the plan repository has to create its own
-        // table on the way in rather than expecting one. Local ADR 0003's idempotent
+        // table on the way in rather than expecting one. Local ADR 0086 §4's idempotent
         // open is what makes that a non-event; this is the test that says so.
         var tasks = new SqliteTaskRepository(_dir);
         var task = new TaskItem("Was here first", "Body.", EntryType.Task);
@@ -650,9 +650,9 @@ public sealed class SqliteRoadmapPlanRepositoryTests : IDisposable
     [Fact]
     public async Task APlanABuildBeforeTheRenameKeptInRoadmapPlan_IsCarriedOver_AndTheOldTableIsKept()
     {
-        // Local ADR 0073 §10: the table was roadmap_plan, stamped under the owner
+        // Local ADR 0085 §4: the table was roadmap_plan, stamped under the owner
         // roadmap. A file from before the rename has its row copied into work_plan on
-        // the first open, and the old table stays behind unread (ADR 0006 never drops).
+        // the first open, and the old table stays behind unread (ADR 0086 §4 never drops).
         var plan = RoadmapPlan.Empty();
         plan.AddItem("Planned before the rename", Window(5, 9));
         var document = System.Text.Json.JsonSerializer.Serialize(

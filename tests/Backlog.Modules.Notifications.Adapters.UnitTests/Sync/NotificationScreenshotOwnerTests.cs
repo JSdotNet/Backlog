@@ -13,7 +13,7 @@ using Backlog.Tests;
 namespace Backlog.Modules.Notifications.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// The owner's half of a question's screenshots (local ADR 0039 §7, local ADR 0078): the body the
+/// The owner's half of a question's screenshots (local ADR 0039 §7, local ADR 0085 §11): the body the
 /// Notifications mapping pushes, with the image references ahead of the handoff and no local path
 /// on the wire, and the bytes <see cref="NotificationImageFiles"/> reads only from the stored path
 /// itself. The exchange's half — uploads, holds, retries — stays in Sync's suite

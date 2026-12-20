@@ -23,7 +23,7 @@ public sealed class InsightsUiRegistrationTests
         var services = new ServiceCollection();
         services.AddInsightsUi();
 
-        // Dev PCs owns the Machine (local ADR 0073 §7): the filter reads its registry,
+        // Dev PCs owns the Machine (local ADR 0085 §3): the filter reads its registry,
         // which infrastructure registers, so the pane registers nothing for it.
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(Backlog.Modules.DevPc.Abstractions.IMachineRegistry));
 
@@ -46,7 +46,7 @@ public sealed class InsightsUiRegistrationTests
         Assert.Null(section.FeatureKey);
     }
 
-    /// <summary>The working week is Work's capacity (local ADR 0073 §1), read by the
+    /// <summary>The working week is Work's capacity (local ADR 0085 §1), read by the
     /// roadmap as well as the dashboard (ADR 0019), so the roadmap registers its page,
     /// with no switch, after the dashboard's own page — and the dashboard no longer
     /// does.</summary>

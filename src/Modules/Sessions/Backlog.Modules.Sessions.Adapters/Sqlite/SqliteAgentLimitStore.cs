@@ -16,7 +16,7 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 /// <c>backlog.db</c> the session requests live in. This machine's; nothing replicates it.
 /// <para>
 /// The tables are this context's, created by idempotent <c>IF NOT EXISTS</c> DDL on any open
-/// the file is not yet stamped for (local ADR 0003). No row reads as nothing set.
+/// the file is not yet stamped for (local ADR 0086 §4). No row reads as nothing set.
 /// </para>
 /// </summary>
 public sealed class SqliteAgentLimitStore : IAgentLimitStore

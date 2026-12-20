@@ -336,7 +336,7 @@ No desktop shows a notification another desktop owns, so the phone's Dismiss is 
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0085 §2).
 
 - `NotificationTools`: `notify`, `ask`, `get_answer` and `close`, behind the `notifications` flag.
 - `NeedsYouTools`: `list_needs_you` and `answer_question`, behind the same flag, under `herdr:mods`, so no agent grant reaches them (local ADR 0058 §4). Each listed question names the repository it belongs to, which herdr's bell mode groups and filters by.

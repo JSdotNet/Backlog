@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// How Work's documents are written on the task feed — the mapping half that moved here from
-/// Sync's adapters (local ADR 0078), tests and names kept: a goal's and an impediment's kind token
+/// Sync's adapters (local ADR 0085 §11), tests and names kept: a goal's and an impediment's kind token
 /// and per-document mark, the roadmap's two documents, both plan tokens, the ids that are never
 /// changed, and the phone's impediment edit.
 /// </summary>
@@ -81,7 +81,7 @@ public sealed class WorkReplicaDocumentsTests
     [Fact]
     public void Both_plan_kinds_read_as_the_plan_and_the_new_one_is_written()
     {
-        // The second of two steps (local ADR 0073 §10): every paired device reads both, so
+        // The second of two steps (local ADR 0085 §4): every paired device reads both, so
         // the new token is written and the old one is still read from a replica that kept it.
         Assert.Equal("work-plan", RoadmapReplicaDocuments.TypeOf(RoadmapReplicaDocument.Plan));
         Assert.Equal(RoadmapReplicaDocument.Plan, RoadmapReplicaDocuments.KindOf("work-plan"));

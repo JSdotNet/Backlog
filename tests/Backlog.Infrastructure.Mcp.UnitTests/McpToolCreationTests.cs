@@ -211,7 +211,7 @@ public class McpToolCreationTests
     }
 
     /// <summary>
-    /// Every write takes the caller's <c>sessionId</c> (local ADR 0071 §3), so it can join the
+    /// Every write takes the caller's <c>sessionId</c> (local ADR 0086 §8), so it can join the
     /// session's change set: the change-set filter reads the argument by name, and a write
     /// that does not declare it is filed under its caller alone. Over every writer the catalog
     /// publishes, so the next one added is held to it too. <c>mark_session_request</c> and
@@ -351,7 +351,7 @@ public class McpToolCreationTests
                 var subject = tool.ProtocolTool.InputSchema.GetProperty("properties").GetProperty("subject");
 
                 Assert.Equal(["kind", "name", "path", "pullRequest"], Properties(subject));
-                // Every argument but the optional session id (local ADR 0071 §3).
+                // Every argument but the optional session id (local ADR 0086 §8).
                 Assert.Equal(schemas[name].Where(argument => argument != "sessionId"), Required(tool));
             });
 
@@ -415,7 +415,7 @@ public class McpToolCreationTests
     /// The SDK reads a tool's schema and annotations from its method, never from the target,
     /// so each target is an uninitialized instance of its class. That keeps this test free of
     /// every context's port doubles: those live with the context's own tool tests, in
-    /// <c>Backlog.Modules.&lt;Context&gt;.Adapters.UnitTests</c> (local ADR 0074 §6).
+    /// <c>Backlog.Modules.&lt;Context&gt;.Adapters.UnitTests</c> (local ADR 0085 §5).
     /// </para>
     /// </summary>
     private static IEnumerable<McpServerTool> Tools()

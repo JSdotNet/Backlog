@@ -14,9 +14,9 @@ namespace Backlog.Modules.Notifications.Adapters.Sqlite;
 
 /// <summary>
 /// Local-first <see cref="INotificationRepository"/>: one row per notification in
-/// <c>notifications</c> in the tasks' SQLite database (local ADR 0003, local ADR 0039 §3), the
+/// <c>notifications</c> in the tasks' SQLite database (local ADR 0086 §1, local ADR 0039 §3), the
 /// whole notification as one JSON document beside its state and whether an answer awaits its
-/// handler. Creates only its own table under its own schema stamp (local ADR 0006).
+/// handler. Creates only its own table under its own schema stamp (local ADR 0086 §4).
 /// </summary>
 /// <remarks>A document that will not parse is skipped, not rewritten, so a bad write never becomes data loss.</remarks>
 public sealed class SqliteNotificationRepository : INotificationRepository
@@ -146,7 +146,7 @@ public sealed class SqliteNotificationRepository : INotificationRepository
 
     /// <summary>
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped for
-    /// (local ADR 0003, ADR 0006), under its own stamp. An existing <c>backlog.db</c> gains the
+    /// (local ADR 0086 §1 and §4), under its own stamp. An existing <c>backlog.db</c> gains the
     /// table and loses nothing.
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(

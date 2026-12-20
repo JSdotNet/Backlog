@@ -16,8 +16,8 @@ namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
 /// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Work's published <see cref="ITaskItems"/>
-/// (local ADR 0074 §2): saves, imports and undoes what a routed item becomes. The entry text is <see cref="InboxEntryText"/>'s
-/// (local ADR 0074 §3); the <c>repo:</c> token is resolved by the ordinary save path without registering.
+/// (local ADR 0085 §8): saves, imports and undoes what a routed item becomes. The entry text is <see cref="InboxEntryText"/>'s
+/// (local ADR 0085 §10); the <c>repo:</c> token is resolved by the ordinary save path without registering.
 /// </summary>
 internal sealed partial class InboxBacklogTarget(
     ITaskItems tasks,

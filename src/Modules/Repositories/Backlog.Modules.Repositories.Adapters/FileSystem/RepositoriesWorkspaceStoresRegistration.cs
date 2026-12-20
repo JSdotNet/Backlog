@@ -9,7 +9,7 @@ namespace Backlog.Modules.Repositories.Adapters.FileSystem;
 /// Repositories' per-machine store under the activity cache: the merged pull requests remembered across a restart. Each a singleton over the folder <see cref="WorkspaceSettingsStore"/> names
 /// beside the per-user settings, never under the backlog root, read per call so a folder
 /// that moves is followed. A host registers that store before calling this. Moved out of
-/// FileSystem's workspace caches with the stores (local ADR 0074 §2); the folder names are
+/// FileSystem's workspace caches with the stores (local ADR 0085 §8); the folder names are
 /// unchanged.
 /// </summary>
 public static class RepositoriesWorkspaceStoresRegistration

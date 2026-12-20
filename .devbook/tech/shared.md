@@ -13,7 +13,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/02-constraints.md
 ```meta
 rating: adopted
 type: format
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
 ```
 
 The language of a task's content and of this repository's devbook folders.
@@ -23,7 +23,7 @@ The language of a task's content and of this repository's devbook folders.
   - the documents in the five `.devbook/` folders;
   - the knowledge notes the product manages.
 - **Why** — plain text is durable and diffable, and anyone can edit it without
-  the app. [ADR 0003](../arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md)
+  the app. [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)
   draws the boundary: markdown is the *content* of a task, not its *storage
   format*.
 
@@ -347,7 +347,7 @@ The observability stack wired into every host through `ServiceDefaults`.
 rating: adopted
 type: library
 depends-on: [".devbook/tech/shared.md#markdown"]
-related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
 alternatives: ["Markdown files with YAML frontmatter", "LiteDB", "Azure Cosmos DB"]
 ```
 
@@ -360,13 +360,13 @@ The embedded database that is the canonical local store for tasks.
   - Work keeps the plan in the `work_plan` table, one document row per
     workspace. It was `roadmap_plan` before Tasks and Roadmap Planning merged
     into Work; an older file has its row copied over on first open (local
-    ADR 0073 §10).
+    ADR 0085 §4).
   - The Inbox keeps `inbox_items`, `inbox_lists` and `inbox_groups`.
 
   The phone keeps its outbox and task view in its own SQLite file, and the
   generated devbook database is SQLite too.
 - **Why** — accepted by
-  [ADR 0003](../arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md),
+  [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md),
   which retired three files that could disagree about one task. It supersedes
   "markdown is the canonical format" for storage, leaving markdown as the
   published entry language (ADR 0002).
@@ -535,7 +535,7 @@ Five packages from `JSdotNet/app-defaults` on nuget.org, released at one shared 
 rating: hold
 type: package
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md"]
+related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
 alternatives: ["Markdig", "hand-written meta-block parser"]
 ```
 
@@ -545,7 +545,7 @@ A YAML serializer that no project pins or references.
   Aspire AppHost, at whatever version that resolution lands on.
   `Directory.Packages.props` carries no `PackageVersion` entry for it.
 - **Why `hold`** — it was the frontmatter serializer for the markdown task store
-  that `.devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md`
+  that `.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`
   retired, which names its round-trip repair pass as a reason. Kept because the
   transitive dependency is still real; do not add new usage.
 

@@ -4,7 +4,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// The Insights module's provider adapters live in its own adapters project, one
-/// folder per technology, and nowhere else (local ADR 0074 §2).
+/// folder per technology, and nowhere else (local ADR 0085 §8).
 /// <para>
 /// They started in <c>Backlog.Modules.Insights.UI/Adapters</c>, which made the pane
 /// unhostable without all three provider clients and put HTTP-backed code in a screen

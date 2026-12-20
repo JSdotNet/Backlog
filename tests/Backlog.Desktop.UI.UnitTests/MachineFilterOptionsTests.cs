@@ -4,7 +4,7 @@ using Backlog.Modules.Insights.UI;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Insights machine filter's options over Dev PCs' machines (local ADR 0073 §7):
+/// The Insights machine filter's options over Dev PCs' machines (local ADR 0085 §3):
 /// valued by id, labelled by name, and told apart where a name is shared.
 /// </summary>
 public sealed class MachineFilterOptionsTests

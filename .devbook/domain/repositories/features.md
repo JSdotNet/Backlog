@@ -252,7 +252,7 @@ Aggregate package versions across repositories to see platform-wide adoption. Th
 ```meta
 type: feature
 depends-on: [.devbook/domain/repositories/features.md#repository-registration]
-related: [.devbook/domain/devbook/features.md#technology-view, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md]
+related: [.devbook/domain/devbook/features.md#technology-view, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md]
 ```
 
 Read the technology graph of every registered repository's devbook through
@@ -271,7 +271,7 @@ writes none and keeps no baseline of its own. It is planned and not built.
 
 ```meta
 type: feature
-related: [.devbook/domain/repositories/domain.md#environment, .devbook/domain/repositories/domain.md#environment-launch, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#3-repositories]
+related: [.devbook/domain/repositories/domain.md#environment, .devbook/domain/repositories/domain.md#environment-launch, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 ```
 
 Open the places a repository runs from the repository itself, without digging through portals, terminal history or documentation. They are its local harness, development, staging and production, and its cloud dashboards. Environment folded into this context, so these are a registered repository's own [environments](domain.md#environment). It is built on the repository's card in Settings → Repositories.

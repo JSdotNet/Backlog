@@ -375,7 +375,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
 
     /// <summary>The goals' setup runs under a stamp of its own, and a file an older build
     /// gave the retired <c>progress_series</c> table gains the goals' table and keeps that
-    /// one as it was: local ADR 0006 adds and never drops (ADR 0035, Consequences).</summary>
+    /// one as it was: local ADR 0086 §4 adds and never drops (ADR 0035, Consequences).</summary>
     [Fact]
     public async Task The_table_is_set_up_under_its_own_stamp_and_the_retired_table_is_kept()
     {
@@ -393,7 +393,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     }
 
     /// <summary>A file a build before the rename wrote keeps its goals in
-    /// <c>progress_goals</c> (local ADR 0073 §10): the first open copies them into
+    /// <c>progress_goals</c> (local ADR 0085 §4): the first open copies them into
     /// <c>work_goal</c> as they were, and the old table stays in the file unread.</summary>
     [Fact]
     public async Task Goals_a_build_before_the_rename_kept_in_progress_goals_are_carried_over()

@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backlog.Modules.Sessions.Adapters.Sync;
 
-/// <summary>Sessions' half of the session exchange (local ADR 0078): what a head that composes
+/// <summary>Sessions' half of the session exchange (local ADR 0085 §11): what a head that composes
 /// the session readers registers beside <c>AddSessionSyncClient</c>.</summary>
 public static class SessionsSyncRegistration
 {

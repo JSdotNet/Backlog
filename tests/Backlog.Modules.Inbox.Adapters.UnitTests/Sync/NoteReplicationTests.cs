@@ -7,7 +7,7 @@ using Backlog.Modules.Sync.Abstractions.Services;
 namespace Backlog.Modules.Inbox.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// The Inbox's answer to the task exchange (local ADR 0078): a head with no inbox store keeps
+/// The Inbox's answer to the task exchange (local ADR 0085 §11): a head with no inbox store keeps
 /// nothing and lists nothing, so its documents stay on the replica; a document the Inbox refuses
 /// comes back unreadable with the refusal rather than thrown; and a meeting keeps its kind on the
 /// note document.

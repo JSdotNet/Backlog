@@ -7,7 +7,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sync;
 /// <summary>
 /// Where the annotation exchange's wire shape and the store's record meet, in both directions,
 /// so "what leaves this machine" and "what is written into it" have one place to be read
-/// (local ADR 0074 §2).
+/// (local ADR 0085 §8).
 /// </summary>
 public static class AnnotationReplicaDocuments
 {

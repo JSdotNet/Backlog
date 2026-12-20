@@ -514,7 +514,7 @@ public sealed class SqliteInboxRepositoryTests : IDisposable
     public async Task An_inbox_table_written_before_suggestions_gains_the_column_and_its_rows_load_with_none_turned_down()
     {
         // A database from before the column: the inbox_items table as it shipped,
-        // holding a row. The next open adds the column (local ADR 0006) and the
+        // holding a row. The next open adds the column (local ADR 0086 §4) and the
         // row reads with nothing refused.
         Directory.CreateDirectory(Path.GetDirectoryName(_repository.DatabasePath)!);
         await using (var connection = await OpenAsync())
@@ -558,7 +558,7 @@ public sealed class SqliteInboxRepositoryTests : IDisposable
     {
         // The upgrade path for everyone who already has a backlog.db: the tasks
         // table is there, the inbox tables are not, and this repository creates
-        // its own on the way in rather than expecting them (local ADR 0003).
+        // its own on the way in rather than expecting them (local ADR 0086 §4).
         var tasks = new SqliteTaskRepository(_root);
         var task = new TaskItem("Was here first", "Body.", EntryType.Task);
         await tasks.SaveAsync(task, TestContext.Current.CancellationToken);

@@ -41,7 +41,7 @@ public sealed class SqliteTaskViewStore : ITaskViewStore
     /// <summary>The table the plan document is kept in.</summary>
     internal const string PlanTable = "work_plan";
 
-    /// <summary>The plan's table before the rename (local ADR 0073 §10).</summary>
+    /// <summary>The plan's table before the rename (local ADR 0085 §4).</summary>
     internal const string LegacyPlanTable = "roadmap_plan";
 
     private readonly SqliteViewStore<TaskViewRow> _view;
@@ -56,7 +56,7 @@ public sealed class SqliteTaskViewStore : ITaskViewStore
         var hadPreferences = HasTable(connection, transaction, "my_day_preferences");
         var hadPlan = HasTable(connection, transaction, PlanTable);
 
-        // A file holding roadmap_plan renames it once (local ADR 0073 §10), keeping the plan
+        // A file holding roadmap_plan renames it once (local ADR 0085 §4), keeping the plan
         // and its cursor; nothing else reads that table, so it is renamed, not copied.
         if (!hadPlan && HasTable(connection, transaction, LegacyPlanTable))
         {

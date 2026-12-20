@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Notifications.Adapters.Sync;
 
 /// <summary>The Notifications context's half of the notification exchange and of the pairing
-/// questions (local ADR 0078): what an owner desktop that composes <c>AddNotificationsModule()</c>
+/// questions (local ADR 0085 §11): what an owner desktop that composes <c>AddNotificationsModule()</c>
 /// registers beside <c>AddSyncClient</c> and <c>AddNotificationSyncClient</c>.</summary>
 public static class NotificationsSyncRegistration
 {

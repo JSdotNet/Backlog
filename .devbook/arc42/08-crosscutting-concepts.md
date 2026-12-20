@@ -16,7 +16,7 @@ related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/ar
   in the same database. JSON files hold the workspace settings and feature flags,
   which are per-device.
 
-  See `.devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md`. Three owners share the file and not the schema: Work (`tasks` and `work_plan`, which was `roadmap_plan` before local ADR 0073 §10) and the Inbox (`inbox_items`, `inbox_lists`, `inbox_groups`).
+  See `.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`. Three owners share the file and not the schema: Work (`tasks` and `work_plan`, which was `roadmap_plan` before local ADR 0085 §4) and the Inbox (`inbox_items`, `inbox_lists`, `inbox_groups`).
 - **The Devbook is the other way round.** A repository's devbook folders stay markdown-canonical, and only the layer derived from them is a database. The app owns a task; the repository owns a devbook chapter, edited outside the app. See
   `.devbook/arc42/08-crosscutting-concepts.md#devbook-database`.
 - **Repository paths are configurable.** A repo registry in `config/repos.json` holds them.
@@ -28,7 +28,7 @@ Optional cloud sync carries this state between a person's devices. Every kind ri
 | Task aggregate | a task document in the `tasks` container | [last-write-wins](12-glossary.md#terms), whole document ([Task Sync](#task-sync)) | local ADR 0005 |
 | Phone capture | kind `capture` in `tasks` | the desktop takes it into the Inbox and acknowledges it by tombstone; a tombstone beats a live copy whatever the stamps | local ADR 0009 |
 | Note | kind `note` in `tasks` | the later edit wins, in both directions | local ADR 0025 |
-| Roadmap plan | kind `roadmap-plan` in `tasks`; `work-plan`, its name since local ADR 0073 §10, is read too and written once no paired device lacks that read | last-write-wins on `work_plan.updated_at` | local ADRs 0018 and 0073 |
+| Roadmap plan | kind `roadmap-plan` in `tasks`; `work-plan`, its name since local ADR 0085 §4, is read too and written once no paired device lacks that read | last-write-wins on `work_plan.updated_at` | local ADRs 0018 and 0085 §1 |
 | Planning pace and working week | kind `planning-pace` in `tasks`, with a `workingWeek` key | last-write-wins | local ADRs 0018 and 0019 |
 | Repository registry | kind `repository-registry` in `tasks` | last-write-wins | local ADR 0021 |
 | GitHub accounts | kind `github-accounts` in `tasks`, never a token | last-write-wins | local ADR 0021 |
@@ -399,7 +399,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Work | `.devbook/domain/work/domain.plan.md#roadmap-tag` | Devbook |
 | Devbook | The devbook convention (local ADR 0016) and the [planning fields](../domain/devbook/domain.md#shared-value-objects) a chapter carries | Brain, Work |
 | Devbook | The devbook database of each registered repository, read through Devbook's reader (local ADR 0015) | Brain, read-only, for the [Lobes atlas](../domain/brain/features.md#lobes-atlas); Repositories, read-only, for [portfolio technology adoption](../domain/repositories/features.md#portfolio-technology-adoption) (not built) |
-| Dev PC Management | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.DevPc.Abstractions`, under `.devbook/domain/dev-pc-management/domain.md#machine` (local ADR 0073 §7) | Insights, for its machine filter |
+| Dev PC Management | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.DevPc.Abstractions`, under `.devbook/domain/dev-pc-management/domain.md#machine` (local ADR 0085 §3) | Insights, for its machine filter |
 | Dev PC Management | `.devbook/domain/dev-pc-management/domain.md#machinestatuschanged`, `.devbook/domain/dev-pc-management/domain.md#complianceupdated` | Insights (not built) |
 | Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Abstractions` (local ADR 0042) | Work through adapters, Sessions through the shell |
 | Work | `ITaskLookup` in `Backlog.Modules.Work.Abstractions` (local ADR 0042 §9), from a session id or a pull request to its task | The desktop shell, for Repositories' and Sessions' screens |
@@ -417,7 +417,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 
 - Only the owning context defines a published language. Consumers conform to it and never reach into the supplier's aggregate shape.
 - `Work` splits the word *priority* on purpose, as an invariant between its two
-  aggregates (local ADR 0073 §1). A task owns its **status and execution
+  aggregates (local ADR 0085 §1). A task owns its **status and execution
   priority**. A plan owns **planning priority and sequence**. Neither writes or
   derives the other's value. A roadmap item may name the task that executes it. A
   plan also holds work with no task yet, so the plan is stored rather than projected.
@@ -449,7 +449,7 @@ related: [.devbook/arc42/05-building-block-view.md]
   [roadmap tag](../domain/work/domain.plan.md#roadmap-tag) is the vocabulary a task's picker
   offers and a devbook chapter names in its `roadmap` list. A plan gathers
   tasks and chapters by tag and by direct reference and adds up their effort. It registers no effort.
-- No context owns a technology baseline (local ADR 0073 §5). A repository's
+- No context owns a technology baseline (local ADR 0085 §1). A repository's
   technologies, their ratings and approved versions are its devbook `tech/` folder;
   `Repositories` reads them across the portfolio through Devbook's reader,
   and the tools a machine must have are `Dev PC Management`'s tool catalog.
@@ -502,7 +502,7 @@ related: [.devbook/arc42/05-building-block-view.md]
   the product-wide device identity issued by the shared kernel
   (`.devbook/domain/work/domain.md#device`). No bounded context owns that identity.
   `Dev PC Management` owns the Machine and builds it over the same identity (local
-  ADR 0073 §7), so an `EnvironmentId` names a Machine's `MachineId`, while Sessions
+  ADR 0085 §3), so an `EnvironmentId` names a Machine's `MachineId`, while Sessions
   holds no Machine.
 - `Work`'s goals read each thing they name from its owner on every reading,
   Work's own task and plan included. A goal names them by these identities:
@@ -561,14 +561,14 @@ related: [.devbook/arc42/05-building-block-view.md]
   - a Brain note by its path from the Brain's root;
   - a Talk note by its Inbox note id, until the event is harvested. The harvest
     writes it into the Brain's inbox, links it there by path and archives it in
-    the Inbox (local ADR 0073 §8), so a Talk note has one home.
+    the Inbox (local ADR 0085 §3), so a Talk note has one home.
 
   The links run one way. `Work` and `Brain` know no event, and no task or note
   field, tag or link names one. Its documents ride `Sync` as Notifications' do,
   on a replica container of their own that Sync never reads. The Calendar's Events
   layer reads Events' read contract through a port the Calendar owns. Events publishes no
   domain event.
-- The Calendar is a composition, not a context (local ADR 0073 §6). It owns its grid, reads layers and owns no data
+- The Calendar is a composition, not a context (local ADR 0085 §2). It owns its grid, reads layers and owns no data
   (`.devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md` and
   `.devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md`).
   `Work` answers two layer ports of the [Calendar](../domain/calendar/context.md), the Tasks

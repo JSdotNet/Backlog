@@ -23,7 +23,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// and the bytes, pushes the notification only once every upload is done, drops an image the
 /// store refuses, and holds the notification on a failure that may pass. The owner's half — the
 /// body it is pushed with and the bytes read from disk — is proved in the Notifications adapters'
-/// suite (<c>NotificationScreenshotOwnerTests</c>, local ADR 0078).
+/// suite (<c>NotificationScreenshotOwnerTests</c>, local ADR 0085 §11).
 /// </summary>
 public sealed class NotificationScreenshotTests : IDisposable
 {

@@ -13,11 +13,11 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 public static class TaskNotificationSubjects
 {
     /// <summary>The subject context a task is named under: the Work context, which Tasks
-    /// and Roadmap Planning merged into (local ADR 0073 §1).</summary>
+    /// and Roadmap Planning merged into (local ADR 0085 §1).</summary>
     public const string Context = "work";
 
-    /// <summary>The subject context a task was named under before the merge (local ADR 0073
-    /// §10). Never written; a notification stored by an older build still carries it, and
+    /// <summary>The subject context a task was named under before the merge (local ADR 0085
+    /// §4). Never written; a notification stored by an older build still carries it, and
     /// <see cref="IsLegacy"/> lets the store read it as <see cref="Context"/>.</summary>
     public const string LegacyContext = "tasks";
 

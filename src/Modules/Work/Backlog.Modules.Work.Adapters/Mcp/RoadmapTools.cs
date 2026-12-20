@@ -30,7 +30,7 @@ public sealed class RoadmapTools(
     internal const string GetPlannedWork = "get_planned_work";
 
     /// <summary>The tool's name before Tasks and Roadmap Planning merged into Work (local
-    /// ADR 0073 §10). Still registered, answering exactly as <see cref="GetPlannedWork"/>
+    /// ADR 0085 §4). Still registered, answering exactly as <see cref="GetPlannedWork"/>
     /// does, so an agent or skill written against it keeps working.</summary>
     internal const string GetRoadmap = "get_roadmap";
 

@@ -297,7 +297,7 @@ It also keeps what the next sync compares with and what the task shows:
   [refusal to finish the item](requirements.task.md#requirement-a-write-back-refusal-stays-until-it-is-settled).
 
 Each sync rewrites the Source Ref. It is held in an additive `source_ref`
-column (local ADR 0006) and travels in the replica payload. A
+column (local ADR 0086 §4) and travels in the replica payload. A
 [Projection Ref](#projection-ref) points the other way: at an artifact created
 from the task.
 

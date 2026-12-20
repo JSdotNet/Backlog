@@ -25,7 +25,7 @@ public enum NoteIntakeOutcome
     Unreadable,
 
     /// <summary>This head keeps no inbox for the document, so it stays on the replica for a
-    /// device that does (local ADR 0078, decision Q3).</summary>
+    /// device that does (local ADR 0085 §11, decision Q3).</summary>
     NotKept,
 }
 
@@ -58,7 +58,7 @@ public sealed record NoteAcknowledgement(Guid Id, string Title, DateTimeOffset C
 /// <see cref="NoteIntakeOutcome.NotKept"/> and lists nothing, so the documents stay on the replica.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0078</remarks>
+/// <remarks>Decision: local ADR 0085 §11</remarks>
 public interface INoteReplication
 {
     /// <summary>Offers a capture document another device wrote.</summary>

@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Inbox.Adapters;
 
 /// <summary>
-/// Wires the adapters that answer the Inbox's ports (local ADR 0074 §2): under <c>FileSystem/</c> the joins to Work's
+/// Wires the adapters that answer the Inbox's ports (local ADR 0085 §8): under <c>FileSystem/</c> the joins to Work's
 /// and Events' published surfaces, the To Brain stand-in, and where an item's files and transcriptions are kept.
 /// </summary>
 /// <remarks>

@@ -40,7 +40,7 @@ related: [.devbook/arc42/06-runtime-view.md#remote-pc-wake-and-status-update, .d
 
 - Dev PC Management owns the team tool baseline: its
   [tool catalog](features.md#copilot-tool-catalog) declares it, and no other
-  context defines one (local ADR 0073 §5).
+  context defines one (local ADR 0085 §1).
 - Package-manager execution is behind an anti-corruption layer per tool, so
   external command semantics never leak into the `Machine` model.
 - The desktop app is dual-role: an agent that registers and reports, and a client

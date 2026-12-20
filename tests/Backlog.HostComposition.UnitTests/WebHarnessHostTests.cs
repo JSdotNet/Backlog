@@ -473,7 +473,7 @@ public class WebHarnessHostTests
     /// <summary>
     /// Every context that asks questions registers an answer handler for its source, and
     /// the port resolves with them: the MCP tools — twice, the second taking an agent's
-    /// restore proposal (local ADR 0071 §5) — the Settings page's test question
+    /// restore proposal (local ADR 0086 §10) — the Settings page's test question
     /// (Notifications), a run's Personal Validation (Sessions), a factory run's gate questions
     /// (Factory, read back by the run itself), a spec-manager question
     /// (the spec-manager adapter), and the device that
@@ -542,7 +542,7 @@ public class WebHarnessHostTests
     /// adapters: the task target over Tasks' published port, and the Brain's own note
     /// reader, which replaced the every-note-missing stand-in because the desktop composes
     /// the Brain; and the Brain's Talk-note filer, which replaced the keep-every-note stand-in
-    /// for the same reason (local ADR 0073 §8).
+    /// for the same reason (local ADR 0085 §3).
     /// </summary>
     [Fact]
     public void The_desktop_harness_composes_the_events_pane_over_its_task_and_brain_adapters()

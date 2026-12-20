@@ -247,7 +247,7 @@ and `TechAdoptionTrends`.
 ```meta
 type: entity
 aliases: [environment_id, EnvironmentShortcut]
-related: [.devbook/domain/repositories/features.md#environment-quick-access, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#3-repositories, .devbook/domain/sessions/domain.md#environment]
+related: [.devbook/domain/repositories/features.md#environment-quick-access, .devbook/domain/repositories/domain.invariants.md#repository-registry, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/domain/sessions/domain.md#environment]
 ```
 
 A named destination of a [Repository](#repository) the person wants quick access to, such as its local Aspire dashboard, its staging web app, its Azure resource group or its production admin surface. A repository holds any number of them, and a destination that belongs to no repository sits in the [No-repository Group](#no-repository-group) instead. Each carries:
@@ -258,7 +258,7 @@ A named destination of a [Repository](#repository) the person wants quick access
 - any number of [Access Hints](#access-hint);
 - whether it is pinned or hidden, and its order among its repository's environments.
 
-It is not the [Sessions Environment](../sessions/domain.md#environment), which is only where an agent session ran (local ADR 0073 §3). The code names it `RepositoryEnvironment`. Environments are kept per device, in `environments.json` beside the registry's `github.json`, keyed on the repository's owner and name and read through its [renames](#rename-record).
+It is not the [Sessions Environment](../sessions/domain.md#environment), which is only where an agent session ran (local ADR 0085 §1). The code names it `RepositoryEnvironment`. Environments are kept per device, in `environments.json` beside the registry's `github.json`, keyed on the repository's owner and name and read through its [renames](#rename-record).
 
 ### No-repository Group
 

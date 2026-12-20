@@ -17,7 +17,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The adapter behind Events' <see cref="IEventTalkNotes"/> (local ADR 0073 §8), over the real
+/// The adapter behind Events' <see cref="IEventTalkNotes"/> (local ADR 0085 §3), over the real
 /// Inbox module and its <c>backlog.db</c> and a real Brain folder: a Talk note taken on the phone
 /// becomes a note in the Brain's inbox with its words unchanged, and is then archived in the
 /// Inbox; with no Brain set it stays where it is.

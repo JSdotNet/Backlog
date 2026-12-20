@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// The Work documents the task feed carries, recorded before their mapping moved here from Sync's
-/// adapters (local ADR 0078): goal, impediment, impediment edit, iteration settings, My Day
+/// adapters (local ADR 0085 §11): goal, impediment, impediment edit, iteration settings, My Day
 /// preferences, stand-up context, plan and pace. Each is written from today's sample exactly as
 /// recorded, and the recorded payload reads back and goes out again unchanged — so a move that
 /// renames a property, a kind token or a constant id fails here.

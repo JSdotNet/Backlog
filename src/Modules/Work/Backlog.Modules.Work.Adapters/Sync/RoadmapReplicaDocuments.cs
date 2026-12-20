@@ -7,14 +7,14 @@ namespace Backlog.Modules.Work.Adapters.Sync;
 /// <summary>
 /// How the two roadmap documents are written on the task feed (local ADR 0018): the kind token
 /// each carries, the one id each is stored under, and the title the activity log shows. Work's
-/// mapping half (local ADR 0078): the exchange routes both tokens; what a document says, and which
+/// mapping half (local ADR 0085 §11): the exchange routes both tokens; what a document says, and which
 /// copy wins, is Work's, behind <see cref="IRoadmapReplication"/>.
 /// </summary>
 public static class RoadmapReplicaDocuments
 {
     /// <summary>
     /// The plan document's kind token since Tasks and Roadmap Planning merged into Work
-    /// (local ADR 0073 §10). Read and written — see <see cref="WrittenPlanType"/>.
+    /// (local ADR 0085 §4). Read and written — see <see cref="WrittenPlanType"/>.
     /// </summary>
     public const string PlanType = TaskFeedKinds.Plan;
 

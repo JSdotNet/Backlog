@@ -372,7 +372,7 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
 
         // The place the person set in the queue (local ADR 0038 §4, amended). Nullable
         // and never backfilled: a row from before the column was never moved, and an
-        // unranked row reads oldest first after the ranked ones (local ADR 0006).
+        // unranked row reads oldest first after the ranked ones (local ADR 0086 §4).
         columns:
         [
             new("session_requests", "rank", "INTEGER NULL"),

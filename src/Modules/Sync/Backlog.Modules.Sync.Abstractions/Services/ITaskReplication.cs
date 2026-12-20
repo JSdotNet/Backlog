@@ -79,7 +79,7 @@ public enum TaskFeedDocumentOutcome
     Unreadable,
 
     /// <summary>This head keeps no such document, so it is skipped and left on the replica for
-    /// a build that does (local ADR 0078, decision Q3).</summary>
+    /// a build that does (local ADR 0085 §11, decision Q3).</summary>
     NotKept,
 }
 
@@ -107,7 +107,7 @@ public enum ImpedimentEditRequestOutcome
     Unreadable,
 
     /// <summary>This head applies no impediment edit, so the edit stays on the replica for a
-    /// desktop that does (local ADR 0078, decision Q3).</summary>
+    /// desktop that does (local ADR 0085 §11, decision Q3).</summary>
     NotKept,
 }
 
@@ -131,7 +131,7 @@ public sealed record ImpedimentEditRequestResult(ImpedimentEditRequestOutcome Ou
 /// does not <see cref="Keeps"/> it.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0078</remarks>
+/// <remarks>Decision: local ADR 0085 §11</remarks>
 public interface ITaskReplication
 {
     /// <summary>Raised after a task or one of Work's documents was written on this machine by a

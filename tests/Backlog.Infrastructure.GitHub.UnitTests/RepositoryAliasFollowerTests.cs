@@ -333,7 +333,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
         Assert.Equal(1, replicated.Changes);
     }
 
-    // --- Change sets (local ADR 0071 §2) ---------------------------------------------
+    // --- Change sets (local ADR 0086 §7) ---------------------------------------------
 
     [Fact]
     public async Task An_edit_raised_inside_a_change_set_re_keys_the_replicated_stores_under_it()

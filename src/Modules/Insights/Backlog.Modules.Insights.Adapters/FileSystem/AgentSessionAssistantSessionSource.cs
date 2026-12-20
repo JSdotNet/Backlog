@@ -9,7 +9,7 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// available: an agent never installed is a missing folder, which is no failure, and a folder
 /// that cannot be read is named in the catalog's <c>Unreadable</c>.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §2</remarks>
+/// <remarks>Decision: local ADR 0085 §8</remarks>
 public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessions) : IAssistantSessionSource
 {
     public Task<InsightAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default) =>

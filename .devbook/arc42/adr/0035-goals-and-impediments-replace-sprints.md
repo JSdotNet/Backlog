@@ -344,7 +344,7 @@ Negative:
   `progress` flag.
 - **Recorded series are dropped, not converted.** A series, its sprints and its
   close outcomes do not become goals. The `progress_series` table stays in
-  `backlog.db` unread, because local ADR 0006 adds and never drops. A
+  `backlog.db` unread, because local ADR 0086 §4 adds and never drops. A
   `sprint-series` document on the replica is ignored by the merge.
 - **A stored identifier changes.** `ShellView` gains a `Goals` member appended
   after the others, and a stored `InProgress` reads as Goals. A person's earlier
@@ -480,7 +480,7 @@ Look for tests that show these behaviours:
 | --- | --- | --- |
 | 2026-12-03 | §3, §4 and §5 reduced to their architecture: the iteration lengths, the stand-up blocks and Planned rule, the impediment states, held-back kinds, settled rule and Ready to resolve reading now live only in [Iteration](../../domain/work/domain.md#iteration), [The stand-up](../../domain/work/features.goals.md#the-stand-up), [Planned](../../domain/work/domain.md#planned), [Impediment](../../domain/work/domain.impediment.md#impediment), [Holds Back](../../domain/work/domain.impediment.md#holds-back), [Settled](../../domain/work/domain.md#settled) and [Ready to resolve](../../domain/work/domain.md#ready-to-resolve), which already stated them. | A local record keeps the architecture only; the domain rules have one home. |
 | 2026-12-03 | Amended §10: Goals leaves the `Goals \| Sessions \| Pull requests` group and leads the view switch, `Goals \| Tasks \| Board \| Roadmap`; Sessions and Pull requests stay fused on their own. | Goals belong to Work (ADR 0075), so the person reads them with its other views. |
-| 2026-11-26 | Note: the context is named Goals, and its chapters live in `.devbook/domain/goals/` (local [ADR 0073 §4](0073-the-bounded-contexts-are-redrawn.md#4-goals)). This record keeps its title and wording; read Progress as Goals. | The bounded contexts were redrawn, and Progress was renamed for what it owns. |
+| 2026-11-26 | Note: the context is named Goals, and its chapters live in `.devbook/domain/goals/` (local [ADR 0085, History, 2026-11-26](0085-solution-structure-modules-use-case-files-and-contracts.md#history)). This record keeps its title and wording; read Progress as Goals. | The bounded contexts were redrawn, and Progress was renamed for what it owns. |
 | 2026-11-12 | Accepted, as built. | Goals, impediments and the stand-up ship, and the sprint code is gone. |
 | 2026-10-29 | Amended §2, §5, §6, §8, §9 and verification items 3, 5, 7, 9 to 11: an impediment holds back tasks, pull requests and plans, and reads as ready to resolve once all are settled, while resolving stays a person's move. The blocked-task policy is retired, and the `impediment` document moves to version 2. | The policy raised 29 impediments nobody resolved, and the person wants to raise their own and name the work they hold back. |
 | 2026-10-26 | Amended §2 and verification item 3: the due date is optional, and a goal without one is due on the last day of next, derived on every reading and never stored. | A goal already sits in the iteration, so the person should not have to give it a date. |

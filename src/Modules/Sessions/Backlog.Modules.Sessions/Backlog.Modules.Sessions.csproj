@@ -2,7 +2,7 @@
 
   <!--
     Sessions module — the Sessions bounded context's rules (.devbook/domain/sessions,
-    local ADR 0074 §3): which question a session's Personal Validation asks and how its
+    local ADR 0085 §10): which question a session's Personal Validation asks and how its
     answer is recorded (ValidationQuestions), how a waiting question is relayed and
     escalated (QuestionRelay, QuestionRelayEscalation), when a session alert is raised
     or ended (SessionAlertPublisher), and how much room this machine has for another

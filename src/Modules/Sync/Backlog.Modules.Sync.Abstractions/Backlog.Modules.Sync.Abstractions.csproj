@@ -31,7 +31,7 @@
       NotificationExchange  the feature key the notification exchange is gated on,
                             the Notifications context's own, copied (pinned equal)
       Services/             the participant ports the client hands each owner's
-                            documents to and reads them from (local ADR 0078):
+                            documents to and reads them from (local ADR 0085 §11):
                             ITaskReplication (Work: tasks and Work's whole
                             documents, TaskFeedDocument), IGitHubSettingsReplication
                             (Repositories, local ADR 0021), INoteReplication
