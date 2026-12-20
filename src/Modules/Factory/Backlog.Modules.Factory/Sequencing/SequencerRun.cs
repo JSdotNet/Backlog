@@ -239,10 +239,13 @@ public sealed record SequencerPair(string Previous, string Step, string Mode)
 /// <param name="Note">The words behind it: the person's, the stand-in's findings, or why it parked.</param>
 /// <param name="Choice">The Personal Validation answer — <c>approve</c>, <c>approve-follow-up</c>, <c>revise</c> or <c>reject</c> — or null.</param>
 /// <param name="FollowUpEntryId">The entry Approve + follow-up filed, or null.</param>
-/// <param name="By"><c>person</c>, <c>session</c>, <c>stand-in</c> or <c>project-manager</c>; null for a fact.</param>
-/// <param name="Provider">The stand-in reviewer's provider, or null.</param>
-/// <param name="Model">The stand-in reviewer's model, or null.</param>
+/// <param name="By"><c>person</c>, <c>session</c>, <c>stand-in</c> or <c>project-manager</c>; null for a fact.
+/// On the wire a project manager's reads <c>stand-in</c> with <c>delegated</c>.</param>
+/// <param name="Provider">The provider that judged it — the stand-in reviewer's or the project manager's — or null.</param>
+/// <param name="Model">The model that judged it, or null.</param>
 /// <param name="At">When the answer was recorded.</param>
+/// <param name="Queued">The person's queue approval a project manager decided under; null for
+/// every other answer, and where the record holds none.</param>
 public sealed record GateDecision(
     string Decision,
     string? Note,
@@ -251,7 +254,8 @@ public sealed record GateDecision(
     string? By,
     string? Provider,
     string? Model,
-    DateTimeOffset At);
+    DateTimeOffset At,
+    RunQueueApproval? Queued = null);
 
 /// <summary>The words the sequencer uses on the wire, spelled once.</summary>
 public static class SequencerSteps
@@ -284,7 +288,8 @@ public static class SequencerSteps
     public const string ByStandIn = "stand-in";
 
     /// <summary>The repository's project manager answered, delegated, inside the person's queue
-    /// approval (local ADR 0080 §3).</summary>
+    /// approval (local ADR 0080 §3). Kept on the run's record; on the wire it is
+    /// <c>delegated.to</c>, the engine having no such <c>by</c>.</summary>
     public const string ByProjectManager = "project-manager";
 
     /// <summary>The engine's three decisions.</summary>

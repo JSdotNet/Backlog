@@ -199,11 +199,11 @@ public sealed class DevbookPaneBranchOverviewTests
         });
     }
 
-    /// <summary>The Quality tab follows the folders a repository's Domain or
-    /// Architecture is read from, with its own glyph; it is no folder, so it has no
+    /// <summary>The Quality tab follows a repository's folders when Domain is
+    /// among them, with its own glyph; it is no folder, so it has no
     /// chapter menu beside it.</summary>
     [Fact]
-    public async Task The_Quality_tab_follows_the_folders_when_Architecture_is_visible()
+    public async Task The_Quality_tab_follows_the_folders_when_Domain_is_visible()
     {
         await using var harness = CreateHarness(branches: ["main"]);
 
@@ -222,6 +222,24 @@ public sealed class DevbookPaneBranchOverviewTests
         {
             Assert.NotNull(component.Find("[data-testid='devbook-quality']"));
             Assert.Empty(component.FindAll("[data-testid='devbook-atlas-toggle']"));
+        });
+    }
+
+    /// <summary>Quality reads the Domain folder, so a repository with that folder
+    /// turned off gets no Quality tab, Architecture on or not.</summary>
+    [Fact]
+    public async Task The_Quality_tab_is_absent_when_Domain_is_turned_off()
+    {
+        await using var harness = CreateHarness(branches: ["main"], foldersOff: [".domain"]);
+
+        var component = harness.Render();
+
+        component.WaitForAssertion(() =>
+        {
+            var tabs = component.FindAll("[role='tab']").Select(tab => tab.TextContent.Trim()).ToList();
+            Assert.Contains("Architecture", tabs);
+            Assert.DoesNotContain("Domain", tabs);
+            Assert.DoesNotContain("Quality", tabs);
         });
     }
 
@@ -431,7 +449,7 @@ public sealed class DevbookPaneBranchOverviewTests
         component.FindAll("[data-testid='devbook-source-select-list'] [role=option]")
             .Single(option => option.QuerySelector(".devbook-stack__source-name")?.TextContent.Trim() == name);
 
-    private static Harness CreateHarness(List<string> branches, string? failure = null, string? source = null, bool holdMenuListing = false)
+    private static Harness CreateHarness(List<string> branches, string? failure = null, string? source = null, bool holdMenuListing = false, string[]? foldersOff = null)
     {
         var temp = new TemporaryDirectory("backlog-devbook-pane-branch-overview-tests");
         var root = temp.Path;
@@ -449,7 +467,7 @@ public sealed class DevbookPaneBranchOverviewTests
         var configuredRepository = Assert.Single(repositories) with
         {
             CloneDirectory = clone,
-            DevbookFolders = DevbookFolderSetting.Defaults()
+            DevbookFolders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = foldersOff?.Contains(folder.Key) is not true })]
         };
         Assert.IsType<Ok>(gitHubSettings.SetRepositories([configuredRepository]).Value);
         if (source is not null) Assert.IsType<Ok>(gitHubSettings.SetDevbookSource(configuredRepository.Alias, source, useLocalFolder: false).Value);

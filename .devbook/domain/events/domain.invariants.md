@@ -6,8 +6,9 @@ type: invariants
 
 What each aggregate and domain service on [`domain.md`](domain.md) enforces, one chapter each,
 with the unit tests that prove it. Every invariant but "A request never changes" is a named
-rule in code (local ADR 0079): its `rule:` is the rule's id — for a rule that refuses, the code
-of the error it refuses with — and the `[ProofFact]` that proves it comes first in `tests:`.
+rule in code (local ADR 0079). Its `rule:` is the rule's id, which for a rule that refuses is
+the code of the error it refuses with. The `[ProofFact]` that proves it comes first in
+`tests:`.
 
 ## Knowledge Event
 
@@ -232,7 +233,7 @@ rule: events.knowledge-event.changed-address-is-not-looked-up
 tests: unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventRuleProofs.A_new_address_is_not_looked_up_yet_whatever_lookup_it_came_with
 ```
 
-When the event's place takes an address that differs from the one it held, its address lookup is Not looked up yet and it carries no map point, whatever lookup the new place came with; an unchanged address keeps its lookup and point.
+When the event's place takes an address that differs from the one it held, its address lookup is Not looked up yet and it carries no map point, whatever lookup the new place came with. An unchanged address keeps its lookup and point.
 So a point found for an old address never lands on a new one. When the save geocodes the changed address is the requirement [An address is geocoded once, when it is saved](requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved).
 
 Enforced at: `KnowledgeEventRules.ChangedAddressIsNotLookedUp`, applied in `SetPlace()` (`events.knowledge-event.changed-address-is-not-looked-up`)
@@ -421,6 +422,7 @@ tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.HarvestTaskPolicyRule
 ```
 
 Marking an event Harvested archives a Talk note in the Inbox only after the note is written into the Brain and the
-event's link to it is a saved Brain link; a Talk note the Brain did not take keeps its link and stays in the Inbox.
+event's link to it is a saved Brain link. A Talk note the Brain did not take keeps its link and
+stays in the Inbox.
 
 Enforced at: `HarvestTaskPolicy.TalkNoteLeavesInboxOnceLinked`, checked in `OnHarvestedAsync()` (`events.harvest-task-policy.talk-note-leaves-inbox-once-linked`)

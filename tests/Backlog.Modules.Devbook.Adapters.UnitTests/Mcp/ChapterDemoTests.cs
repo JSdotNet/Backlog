@@ -70,7 +70,7 @@ public sealed class ChapterDemoTests : IDisposable
     [Fact]
     public async Task A_field_names_the_meta_block_it_sits_in()
     {
-        var review = await Tools().ReadKnowledgeChapterAsync(
+        var review = await Tools().ReadChapterAsync(
             "JSdotNet/Backlog", ".domain/ordering/features.md", review: true, TestContext.Current.CancellationToken);
 
         Assert.All(
@@ -102,12 +102,12 @@ public sealed class ChapterDemoTests : IDisposable
     {
         var tools = Tools();
 
-        await Assert.ThrowsAnyAsync<Exception>(() => tools.ReadKnowledgeChapterAsync(
+        await Assert.ThrowsAnyAsync<Exception>(() => tools.ReadChapterAsync(
             "JSdotNet/Backlog", ".domain/ordering/features.demo.html", cancellationToken: TestContext.Current.CancellationToken));
     }
 
     private Task<ChapterPayload> Read(string chapterPath) =>
-        Tools().ReadKnowledgeChapterAsync("JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken);
+        Tools().ReadChapterAsync("JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken);
 
     private DevbookTools Tools() =>
         new(

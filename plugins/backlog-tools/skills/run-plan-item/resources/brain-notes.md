@@ -10,7 +10,7 @@ Read them after the `Read first:` references and before any work.
 - A reference written `#brain:<path>[#heading]` (local ADR 0053) is a note in the person's own
   Brain. `list_devbook_references` answers it with `scope: "#brain"` and `path` the note's path
   from the Brain's root.
-- Read it with `read_knowledge_chapter`, `repository` `#brain` and that `path` as `chapterPath`,
+- Read it with `devbook_read_chapter`, `repository` `#brain` and that `path` as `chapterPath`,
   at its `#heading` when it names one. Look a `#brain:` reference up only this way, never in the
   repository's devbook.
 - One answering `unverified` or `unknown-page` cannot be read on this device: name it and go on.

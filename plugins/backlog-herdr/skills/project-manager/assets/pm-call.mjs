@@ -55,7 +55,7 @@ import path from "node:path";
 
 import { claudeFolders, repositoryOfOrigin, settingsFrom, settingsPath } from "../../execute-plan/assets/agent-settings.mjs";
 import { labelsOf } from "../../execute-plan/assets/plan-children.mjs";
-import { herdrHost, sendOutcome } from "../../orchestrator/assets/herdr-host.mjs";
+import { herdrHost, planParentsOf, sendOutcome } from "../../orchestrator/assets/herdr-host.mjs";
 import { limitsFrom } from "../../orchestrator/assets/orchestrator-logic.mjs";
 import { callAsProjectManager } from "./pm-grant.mjs";
 import {
@@ -65,6 +65,7 @@ import {
     closingPullRequests,
     answerArgsOf,
     digestLineOf,
+    approvedByManager,
     decideGateArgsOf,
     filesOf,
     gateChecksOf,
@@ -82,7 +83,6 @@ import {
     mergedSinceOf,
     passUpOf,
     planChildRecordsOf,
-    planParentsOf,
     pullRequestOfRecord,
     releaseEnded,
     releaseLine,
@@ -757,7 +757,7 @@ async function decide(repository, runId, spec, rest = []) {
     if (outcome.decision === "approve") {
         try {
             const answered = await call(repository, "decide_gate", decideGateArgsOf({ gate, note: outcome.note, judgeOn, judge }));
-            if (answered?.by === "project-manager" && answered?.decision === "approve") {
+            if (approvedByManager(answered)) {
                 state.gates[key] = { decision: "approve", at: new Date().toISOString() };
                 writeState(repository, state);
                 return { runId: gate.runId, gate: gate.gate, decision: "approve", answered };
@@ -838,7 +838,7 @@ async function digest(repository, rest) {
 // which holds every one to its own repository. Nothing here starts, stops or edits.
 const CALLABLE = new Set([
     "read_item", "find_item", "get_plan_items", "list_entries", "list_goals",
-    "list_knowledge_chapters", "read_knowledge_chapter", "list_runs", "get_run", "notify",
+    "devbook_list_chapters", "devbook_read_chapter", "list_runs", "get_run", "notify",
 ]);
 
 async function passThrough(repository, tool, spec) {

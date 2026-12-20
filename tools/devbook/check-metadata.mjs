@@ -123,9 +123,8 @@ const COMPUTED_SHAPE = /\bcomput(?:ed|es)\b|\bordinary tests?\b/i;
 const ORDINARY_TEST = /;\s*its ordinary test is `([A-Za-z_]\w*)(?:\.([A-Za-z_]\w*))?`/;
 
 /** The test source trees a named ordinary test is looked up in: every project
- *  under `tests/`, and each library's own `tests/` under `src/Libraries/`. */
+ *  under `tests/`. */
 const TEST_SOURCE_ROOTS = ['tests'];
-const LIBRARY_ROOT = join('src', 'Libraries');
 const SKIPPED_SOURCE_DIRECTORIES = new Set(['bin', 'obj', 'node_modules', '.git']);
 const TYPE_DECLARATION = /\b(?:record\s+(?:class|struct)|class|record|struct)\s+([A-Za-z_]\w*)/g;
 
@@ -283,20 +282,11 @@ async function csharpUnder(directory, found = []) {
  * Index this repository's test sources once and answer the resolver
  * `enforcementIssue` takes: `resolved` when a class of that name is declared in
  * a test source (and, with a method, the method is declared in one of that
- * class's files), else `no-class` or `no-method`. Read from `tests/` and each
- * `src/Libraries/<library>/tests/`.
+ * class's files), else `no-class` or `no-method`. Read from `tests/`.
  */
 export async function indexTestSources(root = DEFAULT_ROOT) {
     const repoRoot = resolve(root);
     const directories = TEST_SOURCE_ROOTS.map((folder) => join(repoRoot, folder));
-    try {
-        const libraries = await readdir(join(repoRoot, LIBRARY_ROOT), { withFileTypes: true });
-        for (const library of libraries) {
-            if (library.isDirectory()) directories.push(join(repoRoot, LIBRARY_ROOT, library.name, 'tests'));
-        }
-    } catch {
-        // No libraries folder: only `tests/` is indexed.
-    }
 
     /** class name -> the texts of the files that declare it (partials span several). */
     const classes = new Map();

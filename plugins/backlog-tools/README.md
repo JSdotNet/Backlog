@@ -15,6 +15,9 @@ works in herdr — its `orchestrator` and `execute-plan` — is in [`backlog-her
 the ones `grep -rlE "start_session|ccd_|send_message|wake_when_done|local_"` listed here, with what
 they import. **Install** below says which to install where.
 
+The skills that read a Brain note or a devbook chapter call `devbook_list_contexts` and
+`devbook_read_chapter`, which need a Backlog app newer than v0.1.172.
+
 - **`import-plan`** — turns an agreed specification into a Backlog import plan
   (ADR 0007: `.devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md`). Every entry is
   a `prompt` an AI session runs, or a `task` or `test` only the user does — never both in one
@@ -176,7 +179,7 @@ they import. **Install** below says which to install where.
   (`.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md`), over the
   three homes: the Inbox, the Brain and the backlog. It reads them through the `backlog` MCP
   server — `list_inbox_items` (unprocessed and deferred), `list_entries`, `get_planned_work` and
-  `get_plan_items`, `list_goals`, `list_brain_reviews`, and `read_knowledge_chapter` under
+  `get_plan_items`, `list_goals`, `list_brain_reviews`, and `devbook_read_chapter` under
   `#brain` for each note's `tasks` and `roadmap` fields. The server says whether a Brain is set
   but never where it is, so the skill lists an area's notes from the folder given as
   `brain:<path>`, or from the working directory when it holds a `CONVENTIONS.md`. Without either,
@@ -377,7 +380,8 @@ the hook exits 0, so a closed app costs a session nothing.
 `hooks/backlog-grant.mjs` and `tests/fake-backlog-app.mjs` have a byte-identical copy in
 `backlog-desktop`, since an installed plugin reaches no sibling's files: edit them here and copy
 them there, which `backlog-desktop/tests/shared-copies.test.mjs` holds. Its tests run with
-`node --test plugins/backlog-tools/tests/*.test.mjs`.
+`node --test plugins/backlog-tools/tests/*.test.mjs`, and in the `node-plugins` job of
+`.github/workflows/pull-request.yml`.
 
 The plugin ships both manifests: `.claude-plugin/plugin.json` for Claude Code, and
 `.github/plugin/plugin.json` for GitHub Copilot, which lists the skills only — the hooks are

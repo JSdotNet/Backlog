@@ -426,7 +426,7 @@ public sealed class ChapterFidelityTests : IDisposable
             new FakeDevbookAnnotationStore(notes),
             new FakeRepositoryDirectory([Backlog]));
 
-        return tools.ReadKnowledgeChapterAsync(
+        return tools.ReadChapterAsync(
             "JSdotNet/Backlog",
             ChapterPath,
             review,

@@ -1,8 +1,8 @@
 // Reviews: the Menu's Reviews mode (backlog-area's menu-modes.js), the team members' open pull
-// requests in Backlog's repositories that are not archived — also when nobody asked for the
-// person's review. The document is reviews.mjs's, read through gh as the account chosen per
+// requests in the shown repositories of the person's list (./repositories.js) — also when nobody
+// asked for the person's review. The document is reviews.mjs's, read through gh as the account chosen per
 // repository, published by the top bar's poll as backlog.reviews (./reviews-poll.js) and kept on
-// disk, so the mode works while Backlog is closed, and draws the kept list after a herdr start
+// disk, so the mode never needs the Backlog app, and draws the kept list after a herdr start
 // until the first read answers.
 //
 // - Two filters, a project and a team member, hidden while there is nothing to filter.
@@ -16,7 +16,7 @@
 // With props.view "review" it is instead a pull request's page, the Session area's `review` view
 // (./review-page.js): the one a row's click picked (backlog.selectedReview). On a new pick it runs
 // review.mjs once — the overview through gh, and the head fetched into the repository's clone folder
-// Backlog keeps — and publishes what the Changes tab shows (backlog.reviewChanges).
+// the list keeps — and publishes what the Changes tab shows (backlog.reviewChanges).
 //
 // The page's Overview holds the Walkthrough and Review cards (./review-session.js): one Claude session
 // per pull request, started in the clone, read-only and unable to post (the launcher's
@@ -44,16 +44,17 @@ import { randomUUID } from "crypto";
 import { mkdir } from "fs/promises";
 import { theme, props, shared, setShared, checking, layout, exec, run, appHome, hc, agents, terminals, spaces, home, readTextFile, writeTextFile, window as app } from "herdr";
 import { launchProfile, profileArguments } from "./agent-settings.js";
-import { BacklogClient } from "./backlog.js";
 import { button as buttonStyle, fonts, message as messageStyle, palette, row as rowStyle } from "./backlog-theme.js";
+import { REPOSITORIES_CHANGED, REPOSITORIES_TAB, SETTINGS_ASK, folderOf, readList } from "./repositories.js";
 import { REVIEWS, isStale, readKept, readReviews } from "./reviews-poll.js";
-import { UNREAD, viewOf } from "./reviews.js";
-import { OPEN_PAGE, PICKED_REVIEW, REVIEW_CHANGES, SELECTED, changesOf, cloneFrom, pageOf, pickOf, reviewKey, rowOf } from "./review-page.js";
+import { NO_MATCH, UNREAD, listNote, listedIn, shownIn, viewOf } from "./reviews.js";
+import { OPEN_PAGE, PICKED_REVIEW, REVIEW_CHANGES, SELECTED, changesOf, pageOf, pickOf, reviewKey, rowOf } from "./review-page.js";
 import { FIND_MS, NO_CLONE_CARD, REPORT_MS, keyParts, accountOf, cardsOf, deliveryOf, openedTab, recordOf, sessionKey, sessionLabels, sessionTabName, sessionTerminal, sessionsToEnd, skillMessage, startArguments, startRefusal, startedTerminal, undoStart } from "./review-session.js";
 import { ASK_LABEL, REVIEW_JUMP, askText, jumpOf, openJumpOf, placeOf, restLabel, walkTabOf } from "./walkthrough-tab.js";
 import { ALL_DECIDED, MESSAGE_LABEL, REMARKS_CHANGED, REVIEW_AGAIN, postAnswerOf, postBarOf, remarkJumpOf, remarksOf, remarksTabOf, rowNoteOf, tabNoteOf } from "./remarks-tab.js";
+import { POST_TIMEOUT_MS, afterPost, failureToShow, mayPost, postArgv, pressQueue } from "./remark-actions.js";
 
-const MENU_STACK = "menu-modes";
+// The mod's folder under the app home's mods.
 const CHILD = "backlog-reviews";
 const TICK_MS = 1_000;
 // How often the rows' ages redraw.
@@ -68,11 +69,6 @@ const findNode = (node, id) => {
   }
   return null;
 };
-
-// Whether the Menu shows this mode: the stack's active child, the Menu not collapsed.
-function shownIn(tree) {
-  return findNode(tree, MENU_STACK)?.active === CHILD && findNode(tree, "sidebar")?.hidden !== true;
-}
 
 const slashed = (p) => String(p ?? "").replace(/\\/g, "/").replace(/\/+$/, "");
 // One review.mjs run: gh's 30 s and a fetch that may take minutes.
@@ -101,14 +97,18 @@ function keepClosed(set) {
     // Kept in memory for this window.
   }
 }
+// How long the top bar's poll is given to answer a changed repository list before the mode reads itself:
+// with the bar off nothing else would.
+const CHANGED_MS = 20_000;
+// The person's repository list (./repositories.js), and when its file last changed through the dialog.
+const readRepositories = () => readList({ read: (path) => readTextFile(path), appHome: appHome() });
+const listChangedAt = () => shared(REPOSITORIES_CHANGED)?.at ?? 0;
 const VIEWS = "views";
 const sessionScript = (home) => `${home}/mods/${CHILD}/review-session.mjs`;
 // How often the mode re-reads what its rows say of each pull request's review ("3 to decide").
 const MARKS_MS = 5_000;
 // How long an edit waits after the last key before it is saved.
 const EDIT_MS = 400;
-// One post-review.mjs run: three gh calls of up to 30 s each.
-const POST_TIMEOUT_MS = 150_000;
 // The entry sessions' launch profile and the repository's account: what a review session starts under.
 const entryProfile = (repository) => launchProfile("entries", {
   appHome: appHome(),
@@ -130,7 +130,6 @@ const sorted = (v) => JSON.stringify(v ?? null, (_k, x) => (x && typeof x === "o
 
 export default class Reviews extends View {
   init(_props, cx) {
-    this.client = new BacklogClient(props()?.build);
     if (props()?.view === "review") return this.initPage(cx);
     this.picked = { project: null, person: null };
     this.folded = {};
@@ -140,6 +139,9 @@ export default class Reviews extends View {
     this.wasShown = false;
     // The list kept on disk, drawn until a document is published: UNREAD until it has been looked for.
     this.kept = UNREAD;
+    // The repository list, null until read, and the change it was last read after.
+    this.list = null;
+    this.listSeen = null;
     // Clean-up: the read it last ran after, when it last ran, and the closed pull requests whose
     // sessions are still to end once idle.
     this.cleanedAfter = 0;
@@ -164,7 +166,17 @@ export default class Reviews extends View {
     this.cleanup(cx);
     if (app()?.visible === false) return;
     const shown = shownIn(layout());
-    if (shown && !this.wasShown && isStale(shared(REVIEWS), Date.now())) this.read(cx);
+    const changed = listChangedAt();
+    if (shown && (this.listSeen !== changed || !this.wasShown)) {
+      this.listSeen = changed;
+      cx.spawn(async (cx) => { this.list = await readRepositories(); cx.notify(); });
+    }
+    const readAt = shared(REVIEWS)?.readAt ?? 0;
+    const behind = changed > readAt && Date.now() - changed > CHANGED_MS && this.readFor !== changed;
+    if (shown && ((!this.wasShown && isStale(shared(REVIEWS), Date.now())) || behind)) {
+      if (behind && !this.reading) this.readFor = changed;
+      this.read(cx);
+    }
     if (shown) this.readMarks(cx);
     this.wasShown = shown;
   }
@@ -199,8 +211,8 @@ export default class Reviews extends View {
 
   // After a Reviews read, at most every CLEANUP_MS: the stored pull requests it no longer lists are
   // asked about, and the merged or closed ones lose their refs and stored folder (review-session.mjs
-  // cleanup); their sessions end once idle (endClosed). One whose clone is not known here — Backlog
-  // closed, or no clone folder — is kept for a later pass; the script logs why (its `errors`) to
+  // cleanup); their sessions end once idle (endClosed). One whose clone folder the list does
+  // not name is kept for a later pass; the script logs why (its `errors`) to
   // backlog/reviews-cleanup.log under the app home.
   cleanup(cx) {
     const doc = shared(REVIEWS);
@@ -215,10 +227,9 @@ export default class Reviews extends View {
         const read = (doc.projects ?? []).filter((p) => p && !p.error && p.readAt > 0).map((p) => p.repository);
         const open = (doc.projects ?? []).flatMap((p) => (p.rows ?? []).map((r) => sessionKey(p.repository, r.number))).filter(Boolean);
         const args = ["cleanup", "--open", open.join(","), "--read", read.join(",")];
-        let answer = null;
-        try { answer = await this.client.call("list_repositories"); } catch { this.client.forget?.(); }
+        const { repositories } = await readRepositories();
         for (const repository of read) {
-          const clone = answer ? cloneFrom(answer, repository) : null;
+          const clone = folderOf(repositories, repository);
           if (clone) args.push("--clone", `${repository}=${clone}`);
         }
         const out = await sessionCommand(args, CLEANUP_TIMEOUT_MS);
@@ -250,7 +261,7 @@ export default class Reviews extends View {
     cx.notify();
     cx.spawn(async (cx) => {
       try {
-        const doc = await readReviews({ exec, appHome: appHome(), client: this.client, only });
+        const doc = await readReviews({ exec, appHome: appHome(), read: (path) => readTextFile(path), only });
         if (doc) setShared(REVIEWS, doc);
         this.failed = doc === null;
       } catch {
@@ -340,8 +351,9 @@ export default class Reviews extends View {
     this.doc = null;
     this.key = null;
     this.reading = false;
-    // The pick's clone folder: a folder, null when Backlog keeps none, false when it could not be asked.
+    // The pick's clone folder: a folder, null when the list names none.
     this.clone = undefined;
+    this.listSeen = listChangedAt();
     // The pick's session: { key, doc } — review-session.mjs status — and when it was last read.
     this.status = null;
     this.statusAt = 0;
@@ -358,7 +370,8 @@ export default class Reviews extends View {
     this.ask = InputState.new({ placeholder: "What does this change do to…" });
     this.ask.on("submit", (_e, cx) => { if (cx) this.sendAsk(cx); });
     // The Remarks tab: the remark picked and the one being edited, its box, the words typed and not yet
-    // saved ({ key, id, text, at }), a remark change under way and the last one that failed.
+    // saved ({ key, id, text, at }), the decisions pressed and not yet saved, whether one is, and the
+    // last change that failed.
     this.remarkPicked = null;
     this.editing = null;
     this.editBox = TextareaState.new({ placeholder: "The remark, as the author will read it" });
@@ -369,6 +382,7 @@ export default class Reviews extends View {
       cx?.notify();
     });
     this.dirty = null;
+    this.decisions = pressQueue();
     this.remarkBusy = false;
     this.remarkError = null;
     this.remarksSeen = shared(REMARKS_CHANGED)?.at ?? 0;
@@ -381,8 +395,20 @@ export default class Reviews extends View {
     this.posting = false;
     this.postLast = null;
     if (checking()) return;
-    cx.timer.every(TICK_MS, (cx) => { this.followPick(cx); this.followSession(cx); this.saveEdit(cx); this.followRemarks(); this.followWalk(cx); });
+    cx.timer.every(TICK_MS, (cx) => { this.followList(cx); this.followPick(cx); this.followSession(cx); this.saveEdit(cx); this.followRemarks(); this.followWalk(cx); });
     cx.timer.every(AGES_MS, (cx) => { if (app()?.visible !== false) cx.notify(); });
+  }
+
+  // A clone folder set or changed while the page shows: the pick is read again with it.
+  followList(cx) {
+    const changed = listChangedAt();
+    if (changed === this.listSeen || this.reading) return;
+    this.listSeen = changed;
+    const pick = shared(PICKED_REVIEW);
+    if (!pick || this.clone === undefined) return;
+    cx.spawn(async () => {
+      if (folderOf((await readRepositories()).repositories, pick.repository) !== this.clone) this.key = null;
+    });
   }
 
   // A new pick — another pull request, or the same one picked again — is read once.
@@ -413,14 +439,11 @@ export default class Reviews extends View {
     cx.notify();
     cx.spawn(async (cx) => {
       try {
-        let clone = null;
-        let asked = true;
-        try { clone = cloneFrom(await this.client.call("list_repositories"), pick.repository); } catch { this.client.forget?.(); asked = false; }
-        if (shared(PICKED_REVIEW)?.repository === pick.repository && shared(PICKED_REVIEW)?.number === pick.number) this.clone = clone ?? (asked ? null : false);
+        const clone = folderOf((await readRepositories()).repositories, pick.repository);
+        if (shared(PICKED_REVIEW)?.repository === pick.repository && shared(PICKED_REVIEW)?.number === pick.number) this.clone = clone;
         const home = slashed(appHome());
         const args = [`${home}/mods/${CHILD}/review.mjs`, "--app-home", home, "--repository", pick.repository, "--number", String(pick.number)];
         if (clone) args.push("--clone", clone);
-        else if (!asked) args.push("--no-backlog");
         const r = await exec("node", args, { timeout: PAGE_TIMEOUT_MS }).catch(() => null);
         let doc = null;
         try { doc = r && r.code === 0 ? JSON.parse(String(r.stdout).trim()) : null; } catch { doc = null; }
@@ -445,7 +468,9 @@ export default class Reviews extends View {
   }
 
   // While the page shows, its session's record, outputs and the installed skills are read again every
-  // STATUS_MS (review-session.mjs status, under the account a start there runs as).
+  // STATUS_MS (review-session.mjs status). The repository's account is handed over as the one a first
+  // start runs under; for a recorded conversation the script reads the account that conversation
+  // resumes under instead (its statusConfigDir), so the policy told is the next delivery's.
   followSession(cx) {
     const key = this.pickedKey();
     const shown = findNode(layout(), VIEWS)?.active === "review" && app()?.visible !== false;
@@ -729,17 +754,22 @@ export default class Reviews extends View {
     });
   }
 
-  // Approve or Reject; the one already chosen, pressed again, takes the decision back.
+  // Approve or Reject; the one already chosen, pressed again, takes the decision back. A press made
+  // while another is saved waits its turn (this.decisions), and a save that failed stays said after
+  // the presses behind it saved, while its pull request is the one shown.
   decide(key, remark, decision, cx) {
-    if (this.remarkBusy) return;
     this.remarkBusy = true;
     this.remarkPicked = remark.id;
     cx.spawn(async (cx) => {
       try {
-        await this.flushEdit(cx);
-        await this.remarkCommand(key, ["decide", "--id", remark.id, "--decision", decision], cx);
+        await this.decisions.push(async () => {
+          await this.flushEdit(cx);
+          return (await this.remarkCommand(key, ["decide", "--id", remark.id, "--decision", decision], cx)) ? null : this.remarkError;
+        }, key);
       } finally {
-        this.remarkBusy = false;
+        this.remarkBusy = this.decisions.size > 0;
+        const failed = failureToShow({ waiting: this.decisions.size, failure: this.decisions.failureOf(key), key, shown: this.pickedKey() });
+        if (failed) this.remarkError = failed;
         cx.notify();
       }
     });
@@ -805,23 +835,21 @@ export default class Reviews extends View {
   // The buttons are off while it runs, so a second press posts nothing. Posted: the remarks read again,
   // the message cleared. Anything else keeps every remark and the message, and says why.
   postReview(key, event, head, cx) {
+    if (!mayPost({ posting: this.posting, key, head })) return;
     const pr = keyParts(key);
-    if (this.posting || !pr || !head) return;
     this.posting = true;
     this.postLast = null;
     cx.notify();
     cx.spawn(async (cx) => {
       try {
         await this.flushEdit(cx);
-        const home = slashed(appHome());
-        const message = this.postMessage.value();
-        const argv = [`${home}/mods/${CHILD}/post-review.mjs`, "--repository", pr.repository, "--number", String(pr.number),
-          "--event", event, "--head", head, "--app-home", home, ...(message.trim() ? ["--message", message] : [])];
-        const r = await exec("node", argv, { timeout: POST_TIMEOUT_MS }).catch((e) => ({ code: null, stderr: String(e?.message ?? e) }));
+        const r = await exec("node", postArgv({ home: slashed(appHome()), repository: pr.repository, number: pr.number, event, head, message: this.postMessage.value() }), { timeout: POST_TIMEOUT_MS })
+          .catch((e) => ({ code: null, stderr: String(e?.message ?? e) }));
         const doc = postAnswerOf(r);
+        const after = afterPost(doc);
         this.postLast = { key, doc };
-        if (Array.isArray(doc.remarks) && this.status?.key === key && this.status.doc) this.status = { key, doc: { ...this.status.doc, remarks: { list: doc.remarks } } };
-        if (doc.outcome === "posted") {
+        if (after.remarks && this.status?.key === key && this.status.doc) this.status = { key, doc: { ...this.status.doc, remarks: { list: after.remarks } } };
+        if (after.posted) {
           if (this.messageKey === key) this.postMessage.set_value("");
           delete this.messages[key];
           this.statusAt = 0;
@@ -1035,9 +1063,9 @@ export default class Reviews extends View {
   render() {
     const t = palette(theme());
     if (props()?.view === "review") return this.renderPage(t);
-    const doc = shared(REVIEWS) ?? null;
-    const view = viewOf(doc, this.picked, this.folded, Date.now(), this.failed, this.kept);
+    const view = viewOf(listedIn(shared(REVIEWS) ?? null, this.list), this.picked, this.folded, Date.now(), this.failed, this.kept);
     const f = view.filters;
+    const note = listNote(this.list);
     return v_flex()
       .id("backlog-reviews")
       .size_full()
@@ -1048,6 +1076,11 @@ export default class Reviews extends View {
       .font_family(fonts.base)
       .text_size(13)
       .text_color(t.foreground)
+      .when(note !== null, (el) => el.child(v_flex().id("reviews-list-note").flex_none().p(4).pb(8).gap(8)
+        .child(messageStyle(h_flex().id("reviews-list-note-text"), { tone: "info", marker: div() }).child(div().flex_1().min_w(0).child(note)))
+        .child(h_flex().child(buttonStyle(div().id("reviews-repositories")).flex_none().cursor_pointer()
+          .on_click(() => { setShared(SETTINGS_ASK, { tab: REPOSITORIES_TAB, at: Date.now() }); run("mod.open", { name: "backlog-area" }); })
+          .child("Choose repositories…")))))
       .when(f.shown && view.failure === null, (el) => el.child(h_flex().id("reviews-filters").flex_none().px(4).pb(10).gap(6)
         .child(this.filter(t, "project", "Project", f.projects, f.project, (v) => { this.picked = { ...this.picked, project: v }; }))
         .child(this.filter(t, "person", "Team member", f.people, f.person, (v) => { this.picked = { ...this.picked, person: v }; }))))
@@ -1055,7 +1088,7 @@ export default class Reviews extends View {
         .child(messageStyle(div().id("reviews-failure-text"), { tone: "warning" }).child(div().flex_1().child(view.failure)))
         .child(h_flex().child(this.tryAgain(t, "reviews-retry", null)))))
       .when(view.failure === null, (el) => el.child(v_flex().id("reviews-rows").flex_1().min_h(0).overflow_y_scrollbar()
-        .when(view.message !== null, (el) => el.child(div().px(8).py(4).text_color(t.muted).child(view.message)))
+        .when(view.message !== null && (note === null || view.message === NO_MATCH), (el) => el.child(div().px(8).py(4).text_color(t.muted).child(view.message)))
         .children(view.groups.map((g) => this.group(t, g)))));
   }
 }

@@ -127,7 +127,9 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         "Waits up to 50 seconds for the gate the run stands at. A decision gate answers { decision, note, choice, "
         + "followUpEntryId, by }: decision approve, revise or decline — the Personal Validation question's Approve and "
         + "Approve + follow-up read approve, Revise revise, Reject decline — and by person, session or stand-in (with "
-        + "provider and model). At an effective factory or dark level the reviewer and every merge check answer Personal "
+        + "provider and model). A project manager's answer at Personal Validation is by: stand-in with provider, model and "
+        + "delegated: { to: \"project-manager\", queued, at } — what the person queued, entry or plan +tag, and when, in ISO "
+        + "8601 with its offset; no other answer carries delegated. At an effective factory or dark level the reviewer and every merge check answer Personal "
         + "Validation unless a switch sends it to the person. A notification ask is answered by the person's reply to its "
         + "waiting question. A fact gate (dependencies, no-impediment, pr-checks, in-iteration) answers { cleared: true, "
         + "note } once its fact clears, or { parked: true, note } once its timeout ran out — then park the run: Backlog "
@@ -151,19 +153,23 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         + "answers { held: true, note } until the target is green, and a project manager's decision on it is refused "
         + "(sequencer.pause_is_the_persons). Never record a reviewer's or your own judgement here — only the person's "
         + "words. Under a project "
-        + "manager's grant it records the project manager's decision instead, by: project-manager, delegated under "
-        + "the person's queue approval: accepted only for its own repository's run whose session came from an entry "
+        + "manager's grant it records the project manager's decision instead, delegated under the person's queue "
+        + "approval and answered by: stand-in with provider, model and delegated: { to: \"project-manager\", queued, at }: "
+        + "taken at Personal Validation alone and from an effective assisted up — an approval gate, a notification ask and "
+        + "every gate at manual are refused (sequencer.gate_is_the_persons), pass them on to the person; accepted only for its own repository's run whose session came from an entry "
         + "or plan the person queued, and refused (sequencer.not_queued_work) for a fixer's or any other run; "
         + "and only while the gate is held for it — once that hold has ended the gate is the person's, and the "
         + "decision is refused (sequencer.hold_ended): pass the gate on to the person instead. A project manager "
         + "approves only with every check Backlog can know passing; otherwise approve is refused, saying to pass the "
-        + "gate on to the person: at Personal Validation, the run's own checks or its pull request's not green "
-        + "(sequencer.checks_not_green) — a mid-lane approval or ask is not held to them; at any gate, "
+        + "gate on to the person: its own session worked on the run (sequencer.judge_not_independent), "
+        + "the run's own checks or its pull request's not green (sequencer.checks_not_green), "
         + "a protected path touched (sequencer.protected_path), a decision record or devbook chapter touched "
         + "(sequencer.decision_record), the day's token budget or the entry's cap spent (sequencer.limit_reached), "
         + "or one of these unreadable (sequencer.unread_fact). Pull request checks still running, or no pull "
         + "request open yet, refuse it as sequencer.checks_pending: try again within the hold, and pass the gate on "
-        + "to the person once it ends. Revise and decline are never refused for them.")]
+        + "to the person once it ends. Revise and decline are never refused for them. A decision whose judge stays "
+        + "unknown — provider or model neither named nor read from the project manager's session — is refused "
+        + "(sequencer.judge_unknown).")]
     public Task<JsonObject> DecideGateAsync(
         [Description("The run id start_run answered with.")]
         string runId,
@@ -184,7 +190,7 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     /// <summary><c>list_held_gates</c>.</summary>
     [McpServerTool(Name = ListHeldGates, Title = "List the gates held for the project manager", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
-        "The decision gates a repository's runs stand at that Backlog holds for its project manager first, for one "
+        "The Personal Validation gates a repository's runs stand at that Backlog holds for its project manager first, for one "
         + "of its ticks, before routing them to the person: { repository, gates: [{ runId, gate, kind, entryId, "
         + "reachedAt, heldUntil, approval }] }. approval is the person's queue approval the run carries — what they "
         + "queued and when — or null, where only the person decides the gate. Read-only.")]

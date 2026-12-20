@@ -102,7 +102,7 @@ related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-jour
 
 See only the work notes, or only the personal ones, in one Brain, so one folder holds both lives. The pane carries an **All / Work / Personal** lens beside its tabs that filters every tab, collections included. All, the default, shows every note.
 
-A note's [life](domain.md#life) comes from the note itself, else from the folder it is filed in. The person's own Work and Personal folders stay where they are: listed as [lens folders](domain.md#lens-folder), they are no tabs, and their notes show in the area tabs they match, or under Areas in a group named after the folder ([Life lens](requirements.md#life-lens)).
+A note's [life](domain.md#life) comes from the note itself, else from the folder it is filed in. The person's own Work and Personal folders stay where they are. Listed as [lens folders](domain.md#lens-folder), they are no tabs, and their notes show in the area tabs they match, or under Areas in a group named after the folder ([Life lens](requirements.md#life-lens)).
 
 ## Collections
 

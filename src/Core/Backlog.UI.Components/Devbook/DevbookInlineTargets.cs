@@ -24,12 +24,16 @@ public static class DevbookInlineTargets
     /// normalises it first. Null leaves relative links unfollowable rather than guessed.</param>
     /// <param name="hrefFor">The host's route for a reference, when it has one.</param>
     /// <param name="onNavigate">Raised with the reference a reader followed.</param>
+    /// <param name="images">What draws a chapter's addressed images, when the host has it.</param>
+    /// <param name="reviewFolder">The review folder the document is read in, whose own pages
+    /// its links may then reach; null for a document read in a devbook section.</param>
     public static MarkdownRender.MarkdownInlineTarget For(
         string? documentPath,
         Func<DevbookReference, string?>? hrefFor,
         EventCallback<DevbookReference> onNavigate,
-        IDevbookImageSource? images = null) =>
-        (target, text, kind) => Draw(target, text, kind, documentPath, hrefFor, onNavigate, images);
+        IDevbookImageSource? images = null,
+        string? reviewFolder = null) =>
+        (target, text, kind) => Draw(target, text, kind, documentPath, hrefFor, onNavigate, images, reviewFolder);
 
     /// <summary>
     /// What one code span, link or image draws. Null leaves it to <see cref="MarkdownRender"/>'s
@@ -45,7 +49,8 @@ public static class DevbookInlineTargets
         string? documentPath,
         Func<DevbookReference, string?>? hrefFor,
         EventCallback<DevbookReference> onNavigate,
-        IDevbookImageSource? images)
+        IDevbookImageSource? images,
+        string? reviewFolder)
     {
         // Asked and answered before a reference is looked for at all, because an
         // image never becomes one. `![the model](domain.md)` is an author writing
@@ -57,11 +62,11 @@ public static class DevbookInlineTargets
             // it does not claim keeps the rule below.
             if (images?.Image(target, text, documentPath) is { } image) return image;
 
-            return LinkSchemes.NamesScheme(target) ? null : Inert(text, "md-image--inert");
+            return LinkSchemes.NamesScheme(target) ? null : Inert(builder => builder.AddContent(0, text), "md-image--inert");
         }
 
         var reference = kind is MarkdownInlineKind.Link
-            ? DevbookReference.ParseDevbookPath(target, documentPath)
+            ? DevbookReference.ParseDevbookPath(target, documentPath, reviewFolder)
             : DevbookReference.ParseDevbookPath(target);
 
         if (reference is not null)
@@ -84,7 +89,7 @@ public static class DevbookInlineTargets
 
         if (kind is not MarkdownInlineKind.Link || LinkSchemes.NamesScheme(target)) return null;
 
-        return Inert(text, "md-link--inert");
+        return Inert(MarkdownRender.LinkWords(text), "md-link--inert");
     }
 
     private static RenderFragment Link(
@@ -106,11 +111,11 @@ public static class DevbookInlineTargets
     /// <c>md-link--inert</c> for a link it will not follow, <c>md-image--inert</c>
     /// for a picture it will not fetch — and a reader should meet the same two
     /// here rather than a third of this file's own.</summary>
-    private static RenderFragment Inert(string text, string className) => builder =>
+    private static RenderFragment Inert(RenderFragment words, string className) => builder =>
     {
         builder.OpenElement(0, "span");
         builder.AddAttribute(1, "class", className);
-        builder.AddContent(2, text);
+        builder.AddContent(2, words);
         builder.CloseElement();
     };
 }
