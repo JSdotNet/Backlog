@@ -1544,9 +1544,9 @@ the first.
 
 A drag or a scroll that starts on a floating part leaves the camera alone. In a
 window 60rem wide or narrower nothing floats: the parts stack in one column in the
-order the keyboard meets them — title, controls, chips on one row that scrolls
-sideways, one disclosure folding the panel and scope card away, the map with its
-list under it, the foot.
+order the keyboard meets them. That order is the title, the controls, the chips on
+one row that scrolls sideways, one disclosure folding the panel and scope card
+away, the map with its list under it, and the foot.
 
 **Camera.**
 
@@ -1683,9 +1683,10 @@ remarks carry a mark at the row's trailing edge. While any remark is open it is 
 filled brand pill with the open count; once all are resolved it is a hollow grey
 ring with no count. The two differ by shape as well as colour. A folder, and an
 arc42 chapter that holds a list, carries the mark of the pages beneath it, with
-the open counts summed. The drawing is hidden from a screen reader, which hears
-", 2 open remarks" or ", remarks resolved" after the row's label. Brain rows carry
-no mark.
+the open counts summed.
+
+The drawing is hidden from a screen reader, which hears ", 2 open remarks" or ",
+remarks resolved" after the row's label. Brain rows carry no mark.
 
 ## Materialization
 

@@ -278,12 +278,13 @@ the root names by id: the class a dashed line reaches, or the aggregate or entit
 chapter whose alias or heading the id attribute spells.
 The context's domain-service chapters sit below it, and a class no
 aggregate holds is a card outside every boundary. A diagram that does not parse
-or has no aggregate root is drawn with mermaid as before. **Fields** lists each
-class's attributes grouped by kind, with the model's relationship notes beneath and how each domain service runs, read from
-its chapter's invocation semantics. **Events** reads each `domain-event` chapter
-as a contract: what raises it, who consumes it, its payload and its
-published-language rules, and whether the chapters say it is emitted or only
-documented.
+or has no aggregate root is drawn with mermaid as before.
+
+**Fields** lists each class's attributes grouped by kind, with the model's
+relationship notes beneath and how each domain service runs, read from its chapter's
+invocation semantics. **Events** reads each `domain-event` chapter as a contract:
+what raises it, who consumes it, its payload and its published-language rules, and
+whether the chapters say it is emitted or only documented.
 
 On Domain, an unsplit `domain.md` offers its units in a chapter bar, and a split
 file opens on its one aggregate. An aggregate reads as **About** beside **Always
