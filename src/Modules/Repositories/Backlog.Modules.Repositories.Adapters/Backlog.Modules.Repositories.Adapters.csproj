@@ -7,7 +7,7 @@
                repositories and the named environments, all over the GitHub
                client and its settings store
       Sync/    GitHubSettingsReplication, the answer to Sync's GitHub settings
-               replication port (local ADR 0021) over that store, since the
+               replication port (local ADR 0088 §6 and §7) over that store, since the
                registry and the accounts are this context's (local ADR 0085 §11)
       Mcp/     RepositoryTools (list_repositories) and the group the MCP channel
                composes (local ADR 0058 §4)

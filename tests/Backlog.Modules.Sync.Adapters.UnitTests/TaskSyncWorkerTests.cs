@@ -542,7 +542,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal(0, fixture.SessionsResolved);
     }
 
-    // --- The roadmap's documents (local ADR 0018) -------------------------------
+    // --- The roadmap's documents (local ADR 0088 §4) -------------------------------
 
     /// <summary>A plan saved or a pace set here is pushed after the same settle
     /// delay a task write is, so the window in which two PCs overwrite each
@@ -568,7 +568,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal("work-plan", Assert.Single(Pushed(Assert.Single(fixture.PushedBodies))).Task.Type);
     }
 
-    /// <summary>ADR 0021, Decision §4: a binding set or an account added here is
+    /// <summary>ADR 0088 §2: a binding set or an account added here is
     /// pushed after the same settle delay a task write is.</summary>
     [Fact]
     public async Task A_github_settings_change_runs_a_cycle_after_the_settle_delay()
@@ -625,7 +625,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.False(github.HasListeners);
     }
 
-    // --- The My Day preferences (local ADR 0032) -------------------------------
+    // --- The My Day preferences (local ADR 0088 §9) -------------------------------
 
     /// <summary>The switch flipped here is pushed after the same settle delay a task
     /// write is.</summary>
@@ -666,7 +666,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
     }
 
     /// <summary>
-    /// ADR 0032 Verification 10: a device upgraded to a build that knows the
+    /// ADR 0088 §3: a device upgraded to a build that knows the
     /// preferences reads the feed from the start once, so it takes a document its
     /// cursor had already passed while it skipped the kind. The replay is recorded, so
     /// it happens once.
@@ -907,7 +907,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
             hasMore = false
         });
 
-    // --- The iteration settings (local ADR 0036) ---------------------------------
+    // --- The iteration settings (local ADR 0088 §10) ---------------------------------
 
     /// <summary>A length chosen here is pushed after the same settle delay a task write
     /// is.</summary>
@@ -948,7 +948,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
     }
 
     /// <summary>
-    /// ADR 0036 Verification 6: a device upgraded to a build that knows the iteration
+    /// ADR 0088 §3: a device upgraded to a build that knows the iteration
     /// settings reads the feed from the start once, so it takes a document its cursor had
     /// already passed while it skipped the kind. The replay is recorded, so it happens
     /// once.
@@ -989,7 +989,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Single(iteration.Offered);
     }
 
-    /// <summary>ADR 0036 Verification 6: a device that has replayed for the iteration
+    /// <summary>ADR 0088 §3: a device that has replayed for the iteration
     /// settings already — this build, started again — keeps its cursor.</summary>
     [Fact]
     public async Task A_device_that_has_replayed_for_the_iteration_settings_keeps_its_cursor_when_it_starts_again()
@@ -1103,7 +1103,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal("work-plan", Assert.Single(Pushed(Assert.Single(fixture.PushedBodies))).Task.Type);
     }
 
-    /// <summary>ADR 0018, Consequences: the roadmap's first read follows a pull. On a
+    /// <summary>ADR 0088 §4: the roadmap's first read follows a pull. On a
     /// device that is not replicating there is no pull to wait for, so it returns at
     /// once and runs nothing.</summary>
     [Fact]

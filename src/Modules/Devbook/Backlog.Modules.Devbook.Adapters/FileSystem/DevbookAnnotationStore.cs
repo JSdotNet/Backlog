@@ -17,7 +17,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// one file it touched, and an unreadable file reads as empty so a chapter still opens.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0011</remarks>
+/// <remarks>Decision: local ADR 0087 §8</remarks>
 // Not on JsonFileStore<T>: one file per repository under a root that can move, not one document at one path.
 public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositoryAliasKeyedStore, IJournalledDocumentStore
 {

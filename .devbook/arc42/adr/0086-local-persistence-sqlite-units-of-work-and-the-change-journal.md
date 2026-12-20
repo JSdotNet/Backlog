@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0063-the-sync-tier-deploys-from-hand-written-bicep-through-azd.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
+related: [".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
 c4: [backlog.taskStore, backlog.desktop.persistence]
 c4-touches: [backlog.desktop, backlog.desktop.mcp, backlog.desktop.work, backlog.mobile, backlog.cloud, backlog.cloudDb, github]
 ```
@@ -85,7 +85,7 @@ domain events of the solution refactor.
 
 **Backlog is mostly a client app.** The store is a file on the person's desktop, opened inside a
 MAUI process, so no host can run a migration before it. The modules share one process, and
-between devices the replica carries each change (ADR 0005). The cloud holds whole Cosmos
+between devices the replica carries each change (ADR 0087). The cloud holds whole Cosmos
 documents per kind, with nothing relational in them.
 
 **A command is not one transaction today.** Each repository opens its own connection, so a
@@ -142,7 +142,7 @@ SQLite is read and written with `Microsoft.Data.Sqlite` and hand-written SQL, an
 - `Backlog.Infrastructure.Sqlite` and `Backlog.Infrastructure.Cosmos` hold only what knows no
   context: the connection, the setup runner, the change journal, the Cosmos client.
 - There is no migration-runner resource. The desktop and the phone bring their own file up to
-  date (§4), and Bicep declares the Cosmos containers (ADR 0063).
+  date (§4), and Bicep declares the Cosmos containers (ADR 0087 §4).
 
 ### 4. The schema changes by additive, idempotent setup
 
@@ -218,7 +218,7 @@ inside the transaction, such as a remote call. Its record is written in the comm
 and it runs after the commit, at least once, so the handler is idempotent.
 
 There are no integration events and there is no broker between modules. Between devices the replica
-and the phone's write outbox carry the change (ADR 0005). `DeviceOutbox` on the phone is not the
+and the phone's write outbox carry the change (ADR 0087). `DeviceOutbox` on the phone is not the
 outbox of this section.
 
 ### 7. The change journal
@@ -353,7 +353,7 @@ of ADR 0058 §4.
 - **GitHub pull requests.** GitHub keeps their history, and the person reverts there.
 - **The Brain folder,** including the links the app writes into its notes (ADR 0052). Its files fit
   git better than a table.
-- **The settings that ride the task feed** (ADRs 0018, 0021, 0025, 0032 and 0036), beyond the
+- **The settings that ride the task feed** (ADR 0088), beyond the
   checkpoint.
 
 ### 14. A backup is the database committed to a repository

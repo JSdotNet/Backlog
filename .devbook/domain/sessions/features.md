@@ -129,7 +129,7 @@ recorded shows nothing rather than a zero.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/requirements.md#sessions-from-another-machine, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/sessions/requirements.md#sessions-from-another-machine, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/features.md#group-by-environment, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 [With sync on](requirements.md#requirement-no-session-from-another-machine-shows-while-sync-is-off),
@@ -211,7 +211,7 @@ Research, Hold, Plan run, Entry, Scheduled, Other.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#environment, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/sessions/domain.md#environment, .devbook/domain/sessions/features.md#sessions-from-another-machine, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 A section per machine that has reported, with its own count: a session sits under the

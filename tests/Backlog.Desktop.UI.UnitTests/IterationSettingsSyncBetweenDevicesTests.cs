@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// Two paired desktops sharing their iteration — the length and the two-week start —
-/// through the task feed (local ADR 0036, Verification 1, 3, 4 and 5, end to end).
+/// through the task feed (local ADR 0088 §2 and §10, end to end).
 /// <para>
 /// Each device is composed the way a host composes itself — its own per-user
 /// <c>iteration-settings.json</c>, seeded at the floor stamp where a test says, as an

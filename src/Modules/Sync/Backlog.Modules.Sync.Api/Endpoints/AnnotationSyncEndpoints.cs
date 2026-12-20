@@ -8,7 +8,7 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The two directions of annotation replication (local ADR 0011): a device pushes the remarks it
+/// The two directions of annotation replication (local ADR 0087 §8): a device pushes the remarks it
 /// changed on its Devbook chapters, and pulls what its other devices changed. Neither route
 /// interprets a remark.
 /// <para>

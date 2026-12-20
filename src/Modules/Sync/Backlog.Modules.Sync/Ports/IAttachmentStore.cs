@@ -10,8 +10,8 @@ namespace Backlog.Modules.Sync.Ports;
 /// owner's id reads as never uploaded. A store that cannot be reached throws
 /// <see cref="SyncReplicaException"/> with <c>SyncErrorCodes.AttachmentStoreUnavailable</c>.
 /// </summary>
-/// <remarks>Decision: local ADR 0014 §Lifecycle</remarks>
-/// <remarks>Decision: local ADR 0005 §Identity</remarks>
+/// <remarks>Decision: local ADR 0087 §9</remarks>
+/// <remarks>Decision: local ADR 0087 §11</remarks>
 public interface IAttachmentStore
 {
     /// <summary>What is stored under this owner and id, or null when nothing

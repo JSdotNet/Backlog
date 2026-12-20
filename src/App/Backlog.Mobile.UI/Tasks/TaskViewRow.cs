@@ -33,7 +33,7 @@ public sealed record TaskViewRow(
 
     /// <summary>
     /// In My Day on <paramref name="today"/> under Clear My Day overnight
-    /// (.devbook/arc42/adr/0032, §5): not deleted, not closed, and in by the one rule
+    /// (.devbook/arc42/adr/0088 §9): not deleted, not closed, and in by the one rule
     /// both heads read (<see cref="MyDay.Includes"/>). With the switch on that is
     /// <see cref="IsInMyDay(DateOnly)"/>; with it off, a pick made on an earlier day
     /// carries over until the task is finished.

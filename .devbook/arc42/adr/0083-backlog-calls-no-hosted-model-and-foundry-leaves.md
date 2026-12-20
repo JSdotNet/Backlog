@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/arc42/adr/0063-the-sync-tier-deploys-from-hand-written-bicep-through-azd.md", ".devbook/arc42/adr/0070-model-calls-stay-on-the-foundry-adapter-and-gain-an-evaluation-set.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/domain/insights/features.md#ai-providers-overview"]
+related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/arc42/adr/0070-model-calls-stay-on-the-foundry-adapter-and-gain-an-evaluation-set.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/domain/insights/features.md#ai-providers-overview"]
 c4: [backlog.desktop]
 c4-touches: [backlog.cloud, backlog.mobile, backlog.desktop.shell, backlog.desktop.inbox, backlog.desktop.insights, backlog.desktop.devbook, backlog.desktop.brain]
 ```
@@ -73,7 +73,7 @@ which never asked a model, stay.
 ```
 
 The phone and the desktop record a meeting as before (ADR 0048), and the audio stays
-on its note (ADR 0014). `IInboxRecordingTranscriber` and the write-back
+on its note (ADR 0087 §9). `IInboxRecordingTranscriber` and the write-back
 stay, with no transcriber bound. Transcribe is a button on each recording row, shown
 disabled with "No transcription service is set up"; a recording is no longer
 transcribed on download. ADR 0049 keeps the rules a later transcriber
@@ -113,7 +113,7 @@ provider.
 
 `infra/foundry`, the `deploy-foundry` workflow, the sync tier's Foundry role grant and
 settings, and the Foundry test service in the AppHost are deleted. The sync tier
-deploys as ADR 0063 says, without them.
+deploys as ADR 0087 §4 says, without them.
 
 ## Why
 

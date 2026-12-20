@@ -18,7 +18,7 @@ public static class WorkspaceCachesRegistration
     /// <summary>
     /// Registers the three GitHub caches, each a singleton over its folder, read per call so
     /// a folder that moves is followed. Every folder is beside the per-user settings
-    /// and never under the backlog root: ADR 0005 syncs the workspace, and a
+    /// and never under the backlog root: ADR 0087 syncs the workspace, and a
     /// per-machine cache travelling to another device is exactly the hazard.
     /// </summary>
     public static IServiceCollection AddWorkspaceCaches(this IServiceCollection services)

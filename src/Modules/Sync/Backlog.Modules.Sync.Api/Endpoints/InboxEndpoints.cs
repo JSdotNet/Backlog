@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// <summary>
 /// The captures waiting to reach the desktop, called by the mobile client, the desktop inbox pane
 /// and the editor extension. A capture is a task document in the replica, so the desktop pulls it
-/// through the ordinary task feed (local ADR 0009).
+/// through the ordinary task feed (local ADR 0087 §7).
 /// </summary>
 internal static class InboxEndpoints
 {

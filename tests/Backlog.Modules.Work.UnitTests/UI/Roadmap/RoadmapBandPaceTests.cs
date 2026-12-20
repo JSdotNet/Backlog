@@ -741,7 +741,7 @@ public sealed class RoadmapBandPaceTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// A pace change is the pace's document and nothing else (local ADR 0018): the
+    /// A pace change is the pace's document and nothing else (local ADR 0088 §5): the
     /// plan's stored document and its <c>updated_at</c> are what they were, and no plan
     /// change is announced — so a plan edit another PC made in the same interval is
     /// never overwritten by a newer plan stamp from this one.

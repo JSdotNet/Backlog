@@ -3,7 +3,7 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>
-/// The one name a Devbook chapter has on every device (local ADR 0011): the area's
+/// The one name a Devbook chapter has on every device (local ADR 0087 §8): the area's
 /// <em>conventional</em> folder (<c>.arc42</c>, <c>.domain</c>, …), never the configured
 /// one, which moves per machine, followed by the chapter's path within the configured
 /// folder. An <c>instructions</c> path matches no area and comes back unchanged.

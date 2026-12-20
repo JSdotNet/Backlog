@@ -9,7 +9,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 /// narrowed to.
 /// <para>
 /// Shared, in the registry row beside the alias and the hue, so it travels to every
-/// paired device inside the registry document (local ADR 0021) with no sync code of
+/// paired device inside the registry document (local ADR 0088 §6) with no sync code of
 /// its own. Asserted against the files as well as through <c>Current</c>, for the
 /// reason <see cref="RepositoryRegistrySplitTests"/> gives.
 /// </para>

@@ -22,7 +22,7 @@ public sealed record TodayPlan(
     /// reading each row's slot on <paramref name="today"/>. A task carried over from
     /// an earlier day with Clear My Day overnight off has none
     /// (<see cref="TaskViewRow.AgendaTimeOn"/>), so it shows no time and sits among
-    /// the untimed tasks (.devbook/arc42/adr/0032, §5). Tasks that start together
+    /// the untimed tasks (.devbook/arc42/adr/0088 §9). Tasks that start together
     /// keep their My Day order.
     /// </summary>
     public static TodayPlan For(IEnumerable<TaskViewRow> day, DateOnly today)

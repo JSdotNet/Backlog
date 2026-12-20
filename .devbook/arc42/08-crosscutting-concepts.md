@@ -6,7 +6,7 @@
 ## Storage and Sync
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach"]
 ```
 
 - **Local-first, one canonical local store.** The desktop's own store is the single
@@ -25,18 +25,18 @@ Optional cloud sync carries this state between a person's devices. Every kind ri
 
 | State | Travels as | Reconciled by | Decision |
 |---|---|---|---|
-| Task aggregate | a task document in the `tasks` container | [last-write-wins](12-glossary.md#terms), whole document ([Task Sync](#task-sync)) | local ADR 0005 |
-| Phone capture | kind `capture` in `tasks` | the desktop takes it into the Inbox and acknowledges it by tombstone; a tombstone beats a live copy whatever the stamps | local ADR 0009 |
-| Note | kind `note` in `tasks` | the later edit wins, in both directions | local ADR 0025 |
-| Roadmap plan | kind `roadmap-plan` in `tasks`; `work-plan`, its name since local ADR 0085 §4, is read too and written once no paired device lacks that read | last-write-wins on `work_plan.updated_at` | local ADRs 0018 and 0085 §1 |
-| Planning pace and working week | kind `planning-pace` in `tasks`, with a `workingWeek` key | last-write-wins | local ADRs 0018 and 0019 |
-| Repository registry | kind `repository-registry` in `tasks` | last-write-wins | local ADR 0021 |
-| GitHub accounts | kind `github-accounts` in `tasks`, never a token | last-write-wins | local ADR 0021 |
-| My Day preferences | kind `my-day-preferences` in `tasks`, written by a desktop and folded read-only by the phone | last-write-wins | local ADR 0032 |
-| Goal | kind `goal` in `tasks`, one document per goal under its own id | last-write-wins per goal on its `updated_at` | local ADR 0018's arrangement, local ADR 0035 |
-| Impediment | kind `impediment` in `tasks`, one document per impediment under its own id | last-write-wins per impediment on its `updated_at` | local ADR 0018's arrangement, local ADR 0035 |
-| Session records | a record in the `sessions` container | not reconciled: one machine writes each ([Session Record Sync](#session-record-sync)) | local ADR 0005 |
-| Remarks on devbook chapters | a remark in the `annotations` container | the task container's last-write-wins and tombstone terms | local ADR 0011 |
+| Task aggregate | a task document in the `tasks` container | [last-write-wins](12-glossary.md#terms), whole document ([Task Sync](#task-sync)) | local ADR 0087 |
+| Phone capture | kind `capture` in `tasks` | the desktop takes it into the Inbox and acknowledges it by tombstone; a tombstone beats a live copy whatever the stamps | local ADR 0087 §7 |
+| Note | kind `note` in `tasks` | the later edit wins, in both directions | local ADR 0088 §8 |
+| Roadmap plan | kind `work-plan` in `tasks`; `roadmap-plan`, its name before local ADR 0085 §4, is still read | last-write-wins on `work_plan.updated_at` | local ADRs 0088 §4 and 0085 §1 |
+| Planning pace and working week | kind `planning-pace` in `tasks`, with a `workingWeek` key | last-write-wins | local ADRs 0088 §5 and 0019 |
+| Repository registry | kind `repository-registry` in `tasks` | last-write-wins | local ADR 0088 §6 |
+| GitHub accounts | kind `github-accounts` in `tasks`, never a token | last-write-wins | local ADR 0088 §7 |
+| My Day preferences | kind `my-day-preferences` in `tasks`, written by a desktop and folded read-only by the phone | last-write-wins | local ADR 0088 §9 |
+| Goal | kind `goal` in `tasks`, one document per goal under its own id | last-write-wins per goal on its `updated_at` | local ADR 0088's arrangement, local ADR 0035 |
+| Impediment | kind `impediment` in `tasks`, one document per impediment under its own id | last-write-wins per impediment on its `updated_at` | local ADR 0088's arrangement, local ADR 0035 |
+| Session records | a record in the `sessions` container | not reconciled: one machine writes each ([Session Record Sync](#session-record-sync)) | local ADR 0087 |
+| Remarks on devbook chapters | a remark in the `annotations` container | the task container's last-write-wins and tombstone terms | local ADR 0087 §8 |
 | Devbook subject state | one document per subject in the `devbookSubjects` container, under an id every device derives alike | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0044 |
 | Autonomy record | one document per repository of kind `autonomy` in the `factoryConfigurations` container, under an id every device derives alike, one version holding the record as JSON; the factory configuration is committed in the repository and does not replicate | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted; the desktop applies a pulled autonomy level only when it is lower and a person set it later, and shows a higher one as another device's | local ADR 0081 |
 | Knowledge event, event series and the `events` switch | a document in the `knowledgeEvents` container, kind `knowledge-event`, `event-series` or `events-area` (one per owner) | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0050 |
@@ -98,7 +98,7 @@ merged pull requests, closed issues and per-pull-request detail a listing walk
 found. `spend-cache` holds Claude Code days and Copilot months that are over.
 `session-activity-cache` holds what a pass over this machine's own transcripts
 established. Each is keyed per author, login, actor or file, so a second identity
-never reads the first's. None may sit under the workspace root: a per-machine cache carried by a file-sync product is the hazard `.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md` removes.
+never reads the first's. None may sit under the workspace root: a per-machine cache carried by a file-sync product is the hazard `.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md` removes.
 
 The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, which `AppDataPaths` in `Backlog.SharedKernel` names. `Backlog` is shared by every build, so a Debug head reads the same settings as the installed app. `Backlog.Debug` in a Debug build, and `Backlog` in a Release one, holds the files a Debug head must never share, such as the workspace pointer, the device identity, the feature flags and the logs. A store whose file sits at one fixed path and is written synchronously reads and writes it through `JsonFileStore<T>`. A missing, locked or corrupt file reads as the store's default. A refused write keeps the change for the session and returns the store's own message. An empty document deletes the file. `ShellNavigationStore` and `ShellWindowStore` read through it and write through their queue. Other stores keep their own code, with the reason in a comment beside the class. The reasons include a write through a temporary file and a move, a value sealed with DPAPI, a root that can move, a copy kept as raw text (`StampedJsonFile`), and a project without a shared-kernel reference.
 
@@ -129,7 +129,7 @@ The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, whic
   every container. Service code confines a device: it reads the `ownerId` out of
   that device's JWT and refuses to issue a query outside the partition it names.
   The isolation is one check in one service, not a property of the storage layer.
-- **Never file-sync the local store.** The workspace root is a local folder, and multi-device use goes through the sync service, because a file-sync product corrupts the database ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
+- **Never file-sync the local store.** The workspace root is a local folder, and multi-device use goes through the sync service, because a file-sync product corrupts the database ([local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
 - **Desktop works fully standalone.** The cloud connection is purely additive. The one qualification is a repository configured to read its knowledge from a branch rather than a clone. It needs the network to list the branch and the first time each area is opened, and reads offline afterwards. A repository with a clone is unaffected, and is what an install with no stored preference reads. See
   `.devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md`.
 - **Local credential handling includes Copilot sessions** — desktop workers and
@@ -382,7 +382,7 @@ three places.
 The cloud service persists only sync-oriented state derived from these types, as
 the glossary's *Thin cloud* says (`.devbook/arc42/12-glossary.md#terms`).
 [Storage and Sync](#storage-and-sync) lists its Cosmos containers, and capture
-files sit beside them in the `attachments` blob container (local ADR 0014).
+files sit beside them in the `attachments` blob container (local ADR 0087 §9).
 
 ## Published languages
 
@@ -429,7 +429,7 @@ related: [.devbook/arc42/05-building-block-view.md]
   Work's published grammar. Neither module references the other's implementation.
 - A capture reaches the Inbox in one of two ways:
   - **From another device**, as a `capture`-kind document on the sync replica
-    (`.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md`).
+    (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`).
   - **From a source monitor on the desktop** (a YouTube channel, a website),
     in-process and without the replica. It delivers through the same
     `IInboxIntake` port the sync path hands `capture`-kind documents to.

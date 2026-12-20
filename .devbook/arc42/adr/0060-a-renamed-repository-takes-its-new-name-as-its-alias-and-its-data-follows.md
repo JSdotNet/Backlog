@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-03
-related: [".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name", ".devbook/domain/repositories/domain.md#repository-alias", ".devbook/domain/repositories/domain.md#rename-record", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
+related: [".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name", ".devbook/domain/repositories/domain.md#repository-alias", ".devbook/domain/repositories/domain.md#rename-record", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
 c4: [backlog.desktop.persistence]
 c4-touches: [backlog.desktop.work, backlog.desktop.devbook, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.mobile, backlog.cloud]
 ```
@@ -45,7 +45,7 @@ has not caught up, and a reconcile pass at start re-points what is left
 Nothing like that exists for the alias. A relabel today leaves every alias-keyed
 store behind under a label no row carries.
 
-The registry is one whole document on the task feed (ADR 0021). The alias-keyed
+The registry is one whole document on the task feed (ADR 0088 §6). The alias-keyed
 stores travel as other documents, or not at all. A second device therefore receives
 the relabelled registry and the re-keyed stores in no fixed order.
 
@@ -56,11 +56,11 @@ the relabelled registry and the re-keyed stores in no fixed order.
 
 | Store | What holds the alias | Travels | How it follows |
 | --- | --- | --- | --- |
-| Roadmap plan (`RoadmapPlanDocument`) | `BandColours` keys; item and milestone Repository Scope lists | Replicated, whole document (ADR 0018) | Re-keyed by the editing device |
-| Planning pace (`PlanningVelocitySettingsStore`) | `repositories` keys | Replicated, whole document (ADR 0018) | Re-keyed by the editing device |
+| Roadmap plan (`RoadmapPlanDocument`) | `BandColours` keys; item and milestone Repository Scope lists | Replicated, whole document (ADR 0088 §4) | Re-keyed by the editing device |
+| Planning pace (`PlanningVelocitySettingsStore`) | `repositories` keys | Replicated, whole document (ADR 0088 §5) | Re-keyed by the editing device |
 | Devbook subject state (`DevbookSubjectStateStore`) | File per alias; document id `DevbookSubject.IdFor(alias, subject)` | Replicated (ADR 0044) | Re-keyed by the editing device: it deletes the old record and pushes only the new one. No tombstone travels |
 | Devbook sync direction map and its imported mark | Per-alias entries in the same file | Local | Re-keyed on each device, apart from the states |
-| Devbook annotations (`DevbookAnnotationStore`) | File per alias | Replicated (ADR 0011) | Re-keyed by the editing device |
+| Devbook annotations (`DevbookAnnotationStore`) | File per alias | Replicated (ADR 0087 §8) | Re-keyed by the editing device |
 | Session records (`SessionDocument`) | `RepositoryAlias` | Replicated | Resolved at read: a record of what happened |
 | Notifications | `PublishedRepository(alias)`; remark links `backlog://devbook/<alias>/<path>` | Replicated (ADR 0039) | Resolved at read: a record of what happened |
 | Shell navigation (`ShellNavigationStore`) | Header scope; atlas scope and `LastSurface` in `repo:`/`ghost:<alias>` form; roadmap collapsed groups | Local | Re-keyed on each device |

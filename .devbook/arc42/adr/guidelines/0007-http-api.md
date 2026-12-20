@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0065-sync-clients-share-the-contract-assembly-instead-of-a-generated-client.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0007 (as of 2026-12-20,
@@ -55,7 +55,7 @@ renders it in development. Authorization, rate limits and tags are set on the ro
 - **The OAuth 2.1 authorization server answers RFC 6749 error bodies**
   ([local ADR 0058 §8](../0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service)).
   Its endpoints are protocol endpoints, and a connector client reads that shape.
-- **The clients are hand-written and share the service's contract assembly** (local ADR 0065).
+- **The clients are hand-written and share the service's contract assembly** (local ADR 0087 §13).
 - **Some codes choose their own status**, because the table has no row for them: 413 for a document that
   is too large, 415 for a file type, 429 and 503 for a replica that cannot answer now. A 401 answers a
   credential that did not match, and a 403 a cursor, a revocation or a

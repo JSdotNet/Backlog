@@ -53,7 +53,7 @@ public sealed class WorkReplicaDocumentsTests
         Assert.Equal(copy, ImpedimentReplicaDocuments.ToCopy(change));
     }
 
-    /// <summary>The wire shape of local ADR 0018 Decision §1: one constant id, the stamp, the
+    /// <summary>The wire shape of local ADR 0088 §1: one constant id, the stamp, the
     /// kind token, the text verbatim, a title, the Tasks defaults, and never a
     /// tombstone.</summary>
     [Fact]

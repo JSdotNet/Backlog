@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-30
-related: [".devbook/domain/devbook/context.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/work/domain.plan.md#plan", ".devbook/tech/tooling.md#devbook-meta-generator"]
+related: [".devbook/domain/devbook/context.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/work/domain.plan.md#plan", ".devbook/tech/tooling.md#devbook-meta-generator"]
 c4: [backlog.desktop.devbook]
 ```
 
@@ -148,7 +148,7 @@ engine's roles are bound to the `jsdotnet-ai-plugins` agents:
 `product` and `security` stay unbound. That marketplace has no agent for either,
 and an unbound role is the honest answer.
 
-**Local ADR 0011 stands unchanged.** It decided that a devbook `annotation`
+**Local ADR 0087 §8 stands unchanged.** It decided that a devbook `annotation`
 fence and a person's private reading note are two different things. The fence
 is a shared review note inside the chapter, written only by `annotations.mjs`.
 The note is the person's own data, which Backlog stores and replicates.

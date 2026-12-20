@@ -24,7 +24,7 @@ public static class WorkSqliteRegistration
     /// <remarks>
     /// The change signal is taken lazily through <c>GetService</c>, so registration order with
     /// <c>AddTasksModule()</c> does not matter. One plan instance answers every roadmap port, so the
-    /// plan the module loads and the replica (local ADR 0018) never follow two roots.
+    /// plan the module loads and the replica (local ADR 0088 §4) never follow two roots.
     /// </remarks>
     public static IServiceCollection AddWorkSqlite(this IServiceCollection services, Func<IServiceProvider, string> rootDirectory)
     {

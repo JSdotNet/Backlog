@@ -36,7 +36,7 @@ public interface IReplicatedSessionStore
     /// <summary>
     /// Takes a pull's worth of records, replacing any it already holds for the
     /// same session, and raises <see cref="Changed"/>. Replacing, because a session
-    /// that moves is pushed again as a later record (local ADR 0005 §Session records).
+    /// that moves is pushed again as a later record (local ADR 0087 §6).
     /// Keyed on the machine id, the agent and the session id together.
     /// </summary>
     /// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#session-identity</remarks>

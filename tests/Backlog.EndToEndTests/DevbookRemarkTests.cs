@@ -22,7 +22,7 @@ namespace Backlog.EndToEndTests;
 /// which fails when another element is on top — so each click here is the
 /// assertion that nothing is.</para>
 ///
-/// <para>Remarks live in the app's database (local ADR 0011), not in the chapter, and
+/// <para>Remarks live in the app's database (local ADR 0087 §8), not in the chapter, and
 /// every remark a run creates is deleted again, pass or fail.</para>
 /// </summary>
 [Collection(DevbookRemarkCollection.Name)]

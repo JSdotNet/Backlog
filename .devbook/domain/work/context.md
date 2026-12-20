@@ -65,7 +65,7 @@ planning priority and sequence, and
 
 The plan, the pace and the working week follow their owner across the devices they
 have paired
-([ADR 0018](../../arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md),
+([ADR 0088](../../arc42/adr/0088-what-rides-the-task-feed.md),
 [ADR 0019](../../arc42/adr/0019-roadmap-counts-the-working-week.md)).
 
 Outside it:
@@ -124,7 +124,7 @@ type: setting
 key: my-day-preferences.json
 scope: user
 default: on
-related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.md#my-day, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md]
+related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.md#my-day, .devbook/domain/work/requirements.task.md#my-day, .devbook/arc42/adr/0088-what-rides-the-task-feed.md]
 ```
 
 Whether today's [My Day](domain.md#my-day) starts empty each morning. On, the
@@ -138,7 +138,7 @@ both (local ADR 0072).
 The person sets it on the desktop, on the Tasks page of Settings. The phone has
 no switch of its own and follows the desktop's choice. The choice syncs, so
 every paired device lists the same My Day
-([ADR 0032](../../arc42/adr/0032-my-day-preferences-ride-the-task-feed.md),
+([ADR 0088 §9](../../arc42/adr/0088-what-rides-the-task-feed.md),
 accepted). Flipping it never rewrites a task, because each device applies it
 when it reads My Day. A device that never received a choice reads it as on.
 
@@ -149,7 +149,7 @@ type: setting
 key: planning-velocity.json
 scope: user
 default: 7
-related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#syncing-the-plan-between-devices, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#4-the-importer-places-the-window-velocity-is-the-readers, .devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md, .devbook/domain/work/context.md#working-week]
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#syncing-the-plan-between-devices, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#4-the-importer-places-the-window-velocity-is-the-readers, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md, .devbook/domain/work/context.md#working-week]
 ```
 
 This setting is how many story points the reader gets through in a working week.
@@ -262,7 +262,7 @@ How the pace is stored and travels:
 - The choice is one person's, so it follows that person. With sync on, the typed
   pace, the chosen source and every repository's own pace travel between their
   paired devices. A second machine then does not start again at seven
-  ([ADR 0018](../../arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md);
+  ([ADR 0088](../../arc42/adr/0088-what-rides-the-task-feed.md);
   see [Syncing the plan between devices](features.plan.md#syncing-the-plan-between-devices)).
 - The working week travels with the pace, as a `workingWeek` key in the same file
   and the same synced document

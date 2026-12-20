@@ -6,7 +6,7 @@ namespace Backlog.Mobile.UI.TalkNotes;
 
 /// <summary>
 /// What the phone checks about a file before it will queue it: the cap and the
-/// allowlist of local ADR 0014, the same defaults the sync service enforces. A
+/// allowlist of local ADR 0087 §9, the same defaults the sync service enforces. A
 /// file the service would answer 413 or 415 to is refused on its tile, with the
 /// reason, rather than parked in the outbox an hour later with an error code.
 /// </summary>

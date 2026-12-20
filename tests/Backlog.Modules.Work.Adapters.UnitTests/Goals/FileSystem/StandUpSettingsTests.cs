@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem;
 /// <summary>
 /// What the stand-up asks of the desktop: the person's iteration length and two-week start,
 /// kept in the per-user iteration settings file that travels between desktops (local ADR
-/// 0036; <c>.devbook/domain/work/context.md#iteration-length</c>, <c>#two-week-start</c>)
+/// 0088 §10; <c>.devbook/domain/work/context.md#iteration-length</c>, <c>#two-week-start</c>)
 /// and seeded once from the shell navigation file an earlier build kept them in.
 /// </summary>
 public sealed class StandUpSettingsTests : IDisposable
@@ -163,7 +163,7 @@ public sealed class StandUpSettingsTests : IDisposable
         Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)new DateOnly(2026, 10, 19)), (settings.Length, settings.TwoWeekStart));
     }
 
-    /// <summary>ADR 0036 §3: a copy another desktop sent, taken by the store, is what the
+    /// <summary>ADR 0088 §10: a copy another desktop sent, taken by the store, is what the
     /// setting reads, and the Goals view and the stand-up hear it.</summary>
     [Fact]
     public async Task A_copy_the_store_took_is_read_and_announced()
@@ -183,7 +183,7 @@ public sealed class StandUpSettingsTests : IDisposable
         Assert.Equal(1, changes);
     }
 
-    /// <summary>ADR 0036 §4: a length a newer build wrote reads as Week here but rides along —
+    /// <summary>ADR 0088 §2: a length a newer build wrote reads as Week here but rides along —
     /// moving only the two-week start keeps it verbatim rather than replacing it with
     /// <c>week</c> and pushing that to every desktop.</summary>
     [Fact]

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-15
-related: [".devbook/domain/work/domain.task.md#source-ref", ".devbook/domain/work/domain.md#linked-task", ".devbook/domain/work/domain.md#task-connector", ".devbook/domain/work/domain.md#source-state", ".devbook/domain/work/domain.md#connected-target", ".devbook/domain/work/domain.task.md#projection-ref", ".devbook/domain/work/domain.md#tombstone", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/requirements.task.md#linked-tasks", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/work/domain.md#source-label", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md"]
+related: [".devbook/domain/work/domain.task.md#source-ref", ".devbook/domain/work/domain.md#linked-task", ".devbook/domain/work/domain.md#task-connector", ".devbook/domain/work/domain.md#source-state", ".devbook/domain/work/domain.md#connected-target", ".devbook/domain/work/domain.task.md#projection-ref", ".devbook/domain/work/domain.md#tombstone", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/requirements.task.md#linked-tasks", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/work/domain.md#source-label", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md"]
 c4: [backlog.desktop.work, github]
 c4-touches: [backlog.cloud]
 ```
@@ -119,7 +119,7 @@ Backlog already has pieces that point toward an answer:
   CLI task created *from* a task. It points the wrong way for an item that
   started somewhere else.
 - **The task replica** carries every task between devices and merges a task
-  whole, last writer wins on `UpdatedAt` (ADR 0005).
+  whole, last writer wins on `UpdatedAt` (ADR 0087).
 - **Roadmap Planning** gathers tasks by their `+` plan tag, and changes only
   through a person's gesture (ADR 0013, ruling 3).
 

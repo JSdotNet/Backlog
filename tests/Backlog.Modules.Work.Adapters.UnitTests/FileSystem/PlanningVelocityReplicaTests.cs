@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
 /// The pace file as the second document that travels between a person's devices
-/// (local ADR 0018, Decision §2): it gains an <c>updatedAt</c> written on every
+/// (local ADR 0088 §5): it gains an <c>updatedAt</c> written on every
 /// change, a file from before that is stamped from when it was last written, and a
 /// copy from another device replaces it whole at the stamp it arrived with.
 /// </summary>
@@ -39,7 +39,7 @@ public sealed class PlanningVelocityReplicaTests : IDisposable
         Assert.Equal(RoadmapReplicaDocument.Pace, ((IRoadmapReplicaStore)Store()).Document);
     }
 
-    /// <summary>ADR 0018 Verification 5: no velocity file means no pace document, so
+    /// <summary>ADR 0088 §2: no velocity file means no pace document, so
     /// a device that never set a pace never sends the default of seven.</summary>
     [Fact]
     public async Task A_reader_who_never_set_a_pace_has_no_document()
@@ -84,7 +84,7 @@ public sealed class PlanningVelocityReplicaTests : IDisposable
         Assert.Equal(4m, (decimal)JsonNode.Parse(copy.Content)!["storyPointsPerWeek"]!);
     }
 
-    /// <summary>ADR 0018 Verification 4, at the store: the typed pace, the source and
+    /// <summary>ADR 0088 §5, at the store: the typed pace, the source and
     /// a repository's pair set on one device read the same on another, at the stamp
     /// they were set at.</summary>
     [Fact]

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-19
-related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, github, claude]
 ```
@@ -516,7 +516,7 @@ server** for it.
 - **It starts with `inbox:capture`.** Read scopes from §4 may follow; `work:admin`
   and `devbook:decide` never do.
 - **It writes the replica, never the desktop.** A capture lands as a document on the
-  replica (ADR 0009), and the desktop picks it up at its next sync.
+  replica (ADR 0087 §7), and the desktop picks it up at its next sync.
 
 The desktop listener stays bound to loopback. The person can revoke the connector's
 access from Settings.
@@ -533,7 +533,7 @@ connector token fails on the sync API. A 401 names
 `/.well-known/oauth-protected-resource/mcp`, whose RFC 9728 document names the service as
 the authorization server; a token without `inbox:capture` is a 403 `insufficient_scope`.
 The one tool, `capture_to_inbox`, calls the handler behind `POST /api/sync/inbox` in
-process under the token's owner, so the capture is a `capture`-kind document (ADR 0009)
+process under the token's owner, so the capture is a `capture`-kind document (ADR 0087 §7)
 filed under the channel `claude`, and the token goes no further.
 
 **The authorization server's errors take OAuth's shape, not Problem Details.** Its
@@ -584,7 +584,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
   grant's id sits in `settings.json` like every grant's, so a local agent with a shell can mint
   its token and call `answer_question`, its own `ask` included. Grant ids are labels (§5); the
   audit log names the grant, and the answer is stamped as this desktop's.
-- **There is still one user.** This keeps ADR 0005's single-owner model, with no
+- **There is still one user.** This keeps ADR 0087's single-owner model, with no
   roles and no sharing.
 - **The phone cannot allow a grant.** A grant is a desktop decision, so a request
   notification on the phone only tells the person.

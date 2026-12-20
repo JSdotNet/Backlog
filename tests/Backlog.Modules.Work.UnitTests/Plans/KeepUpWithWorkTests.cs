@@ -12,8 +12,8 @@ namespace Backlog.Modules.Work.Plans.UnitTests;
 /// <summary>
 /// The keep-up writer: an item the import sized by its effort is laid out again from
 /// its unfinished work and the moved window is stored (ADR 0013, ruling 5 as amended on
-/// 2026-09-27 and 2026-10-07; local ADR 0018, "The daily re-projection counts as a
-/// save"). Through the handler and a store that hands out a fresh plan on every load,
+/// 2026-09-27 and 2026-10-07; local ADR 0088 §4: the daily re-projection counts
+/// as a save). Through the handler and a store that hands out a fresh plan on every load,
 /// so a run that moved nothing can be seen to have saved nothing.
 /// <para>
 /// Today is Monday 12 October 2026, on the default working week. <c>app</c> runs at 8

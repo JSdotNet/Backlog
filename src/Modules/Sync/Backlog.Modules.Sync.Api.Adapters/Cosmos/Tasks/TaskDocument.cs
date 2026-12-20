@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Tasks;
 /// <see cref="JsonPropertyNameAttribute"/>, so a change to the camelCase policy in
 /// <see cref="ReplicaDocumentSerialization"/> cannot rename them or stop the TTL.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Storage</remarks>
+/// <remarks>Decision: local ADR 0087 §2</remarks>
 internal sealed class TaskDocument
 {
     /// <summary>The task's own id, as <c>Guid.ToString("D")</c> — the same text

@@ -2,7 +2,7 @@
 
   <!--
     Sync's adapters on the service (local ADR 0085 §8): the Cosmos replica stores
-    the sync service reads and writes (.devbook/arc42/adr/0005), one folder per
+    the sync service reads and writes (.devbook/arc42/adr/0087), one folder per
     container under Cosmos/. They answer the ports Backlog.Modules.Sync declares —
     the task, session, annotation, devbook-subject, knowledge-event and
     notification replicas, the device registry, the pairing-code store, the
@@ -30,7 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- BlobStorage/: the attachment store behind IAttachmentStore (.devbook/arc42/adr/0014).
+    <!-- BlobStorage/: the attachment store behind IAttachmentStore (.devbook/arc42/adr/0087 §9).
          The Aspire package reads the connection the AppHost supplies and registers the
          container client; the SDK package is what the store is written against. -->
     <PackageReference Include="Aspire.Azure.Storage.Blobs" />

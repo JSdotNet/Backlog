@@ -8,7 +8,7 @@ namespace Backlog.EndToEndTests;
 /// Architecture chapter, and the remarks a reader leaves on that chapter's blocks.
 ///
 /// <para>Remarks are the person's own data, kept in the app's database (local ADR
-/// 0011) and never in the chapter file, so leaving one changes no file in any
+/// 0087 §8) and never in the chapter file, so leaving one changes no file in any
 /// repository. The database is the shared <c>Backlog.Debug</c> workspace, so a
 /// scenario only ever touches the remarks it created.</para>
 /// </summary>

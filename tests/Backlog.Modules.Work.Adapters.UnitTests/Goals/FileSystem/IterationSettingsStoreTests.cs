@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem;
 
 /// <summary>
-/// The iteration settings file (local ADR 0036, §1–§3, §5): the length and the two-week
+/// The iteration settings file (local ADR 0088 §10): the length and the two-week
 /// start as one document; a copy that does not read as the settings left alone; and a
 /// copy an earlier build seeded at the floor stamp. The stamping and the last-write-wins
 /// rule both settings files share are <see cref="StampedSettingsStoreTests"/>'.
@@ -44,7 +44,7 @@ public sealed class IterationSettingsStoreTests : IDisposable
 
     // --- The settings --------------------------------------------------------------
 
-    /// <summary>ADR 0036 §4 "A device that never set it sends nothing": no file is Week,
+    /// <summary>ADR 0088 §2 "A device that never set it sends nothing": no file is Week,
     /// and no document to send.</summary>
     [Fact]
     public async Task With_no_file_there_is_no_choice_and_nothing_to_send()
@@ -130,7 +130,7 @@ public sealed class IterationSettingsStoreTests : IDisposable
 
     // --- The document that travels ------------------------------------------------
 
-    /// <summary>ADR 0036 Verification 2: a later stamp is taken whole — length and start
+    /// <summary>ADR 0088 §2: a later stamp is taken whole — length and start
     /// together, at the inbound stamp, keys this build does not know included. The screen
     /// hears of it; the sync does not, so no push follows a pull.</summary>
     [Fact]
@@ -159,7 +159,7 @@ public sealed class IterationSettingsStoreTests : IDisposable
     }
 
     /// <summary>A length this build does not know is still taken verbatim, so it rides
-    /// along (ADR 0036 §4); what it reads as is <see cref="IterationSettings.Parse"/>'s
+    /// along (ADR 0088 §2); what it reads as is <see cref="IterationSettings.Parse"/>'s
     /// business.</summary>
     [Fact]
     public async Task A_length_this_build_does_not_know_is_taken_verbatim()
@@ -172,7 +172,7 @@ public sealed class IterationSettingsStoreTests : IDisposable
         Assert.Equal("quarter", store.Choice!.Length);
     }
 
-    /// <summary>ADR 0036 Verification 2: an unreadable payload leaves the local value.</summary>
+    /// <summary>ADR 0088 §2: an unreadable payload leaves the local value.</summary>
     [Theory]
     [InlineData("not json")]
     [InlineData("[\"week\"]")]
@@ -193,7 +193,7 @@ public sealed class IterationSettingsStoreTests : IDisposable
         Assert.Equal(new IterationChoice("two-weeks", Monday19), store.Choice);
     }
 
-    // --- A copy an earlier build seeded at the floor (ADR 0036 §5) -----------------
+    // --- A copy an earlier build seeded at the floor (ADR 0088 §10) -----------------
 
     /// <summary>The file as an earlier build seeded it: the choice, at the floor stamp.</summary>
     private IterationSettingsStore Seeded(string device, string length, DateOnly? start)
@@ -203,7 +203,7 @@ public sealed class IterationSettingsStoreTests : IDisposable
         return Store(device);
     }
 
-    /// <summary>ADR 0036 Verification 5: a document already on the feed — any real stamp —
+    /// <summary>ADR 0088 §10: a document already on the feed — any real stamp —
     /// wins over the seeded copy.</summary>
     [Fact]
     public async Task A_document_from_the_feed_wins_over_the_seeded_copy()
@@ -216,7 +216,7 @@ public sealed class IterationSettingsStoreTests : IDisposable
         Assert.Equal(new IterationChoice("month", null), store.Choice);
     }
 
-    /// <summary>ADR 0036 Verification 5 "Two seeded desktops converge": at the floor stamp
+    /// <summary>ADR 0088 §10 "Two seeded desktops converge": at the floor stamp
     /// alone, an equal stamp carrying another choice is taken rather than an echo.</summary>
     [Fact]
     public async Task At_the_floor_an_equal_stamp_with_another_choice_is_taken()

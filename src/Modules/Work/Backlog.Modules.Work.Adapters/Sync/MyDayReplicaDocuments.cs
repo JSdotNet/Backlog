@@ -6,7 +6,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// How the My Day preferences are written on the task feed (local ADR 0032 §1): one whole
+/// How the My Day preferences are written on the task feed (local ADR 0088 §9): one whole
 /// document under one constant id, with the kind token <c>my-day-preferences</c>. Work's mapping
 /// half (local ADR 0085 §11): the exchange routes it by its token; what the document says, and which
 /// copy wins, is the store's, behind <see cref="IMyDayPreferencesReplication"/>.

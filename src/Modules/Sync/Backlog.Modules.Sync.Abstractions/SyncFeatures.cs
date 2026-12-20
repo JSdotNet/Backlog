@@ -11,6 +11,6 @@ public static class SyncFeatures
     /// One switch, because the question a person answers on the settings screen is
     /// whether this machine takes part in sync at all.
     /// </para></summary>
-    /// <remarks>Decision: local ADR 0005</remarks>
+    /// <remarks>Decision: local ADR 0087</remarks>
     public const string Sync = "sync";
 }

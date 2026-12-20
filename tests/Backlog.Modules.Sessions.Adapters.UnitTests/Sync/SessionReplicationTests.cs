@@ -19,7 +19,7 @@ public sealed class SessionReplicationTests
 
     /// <summary>
     /// A record from another environment is not this machine's to publish: only a session of
-    /// local or recorded origin is listed (local ADR 0005 §Session records, the single-writer
+    /// local or recorded origin is listed (local ADR 0087 §6, the single-writer
     /// rule). The proof of <c>sessions.session-log.only-the-gathering-environment-writes-a-session-record</c>.
     /// </summary>
     [Fact]

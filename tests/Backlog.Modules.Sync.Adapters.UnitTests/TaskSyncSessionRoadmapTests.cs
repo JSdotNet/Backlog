@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// The roadmap's two documents leave the machine on the push, after the tasks,
 /// whenever the stamp is later than the one this device last had accepted for it
-/// (local ADR 0018, Decision §3) — and a device that never saved one sends
+/// (local ADR 0088 §2) — and a device that never saved one sends
 /// nothing.
 /// </summary>
 public sealed class TaskSyncSessionRoadmapTests
@@ -109,7 +109,7 @@ public sealed class TaskSyncSessionRoadmapTests
         Assert.Equal(Morning, state.Current.DocumentWatermark("roadmap-plan"));
     }
 
-    /// <summary>ADR 0018 Verification 5: a device with no saved plan and no velocity
+    /// <summary>ADR 0088 §2: a device with no saved plan and no velocity
     /// file pushes nothing — never an empty plan, never the default of seven.</summary>
     [Fact]
     public async Task A_device_that_never_saved_either_document_sends_nothing()
@@ -124,7 +124,7 @@ public sealed class TaskSyncSessionRoadmapTests
         Assert.Empty(fixture.Handler.Requests);
     }
 
-    /// <summary>ADR 0018 Verification 2: the older push is refused — a short
+    /// <summary>ADR 0088 §2: the older push is refused — a short
     /// accepted count — and said so in the summary. The mark still moves past it:
     /// the replica holds a later version, which the pull brings back.</summary>
     [Fact]
@@ -197,7 +197,7 @@ public sealed class TaskSyncSessionRoadmapTests
         Assert.Single(fixture.Bodies);
     }
 
-    /// <summary>ADR 0018 Verification 7: a session whose merge has no Roadmap port —
+    /// <summary>ADR 0088 §2: a session whose merge has no Roadmap port —
     /// the older build — counts both kinds Skipped, writes no task, and still moves
     /// the cursor past the page.</summary>
     [Fact]

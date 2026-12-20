@@ -101,7 +101,7 @@ its last run.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
 ```
 
 Leave a [remark](domain.md#remark) on a block of a chapter while reading: a
@@ -116,7 +116,7 @@ so open questions are found without opening every chapter.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/requirements.md#review-notes-in-a-chapter]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/requirements.md#review-notes-in-a-chapter]
 ```
 
 See the [review notes](domain.md#review-note) a repository keeps in its chapters

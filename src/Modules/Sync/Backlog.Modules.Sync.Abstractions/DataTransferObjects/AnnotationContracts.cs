@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// annotation store holds, field for field, and nothing the replica has to
 /// understand. No owner and no device id: both come from the caller's validated token.
 /// </summary>
-/// <remarks>Decision: local ADR 0011 §The record and the port</remarks>
+/// <remarks>Decision: local ADR 0087 §8</remarks>
 /// <param name="RepositoryAlias">Which repository the chapter is in, as its
 /// registry alias.</param>
 /// <param name="ChapterPath">The chapter, repository-relative and forward-slashed

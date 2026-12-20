@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// the service never parses. A field this build has no member for is carried in
 /// <see cref="Unrecognised"/>, not dropped.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Storage</remarks>
+/// <remarks>Decision: local ADR 0087 §2</remarks>
 public sealed record TaskPayload(
     string Title,
     string ContentMd,
@@ -42,7 +42,7 @@ public sealed record TaskPayload(
     // which is what it was.
     DateOnly? CompletedOn = null,
     // Only a capture carries these — the files it names in the attachment store
-    // (local ADR 0014), metadata only. Defaulted for the reason CompletedOn is,
+    // (local ADR 0087 §9), metadata only. Defaulted for the reason CompletedOn is,
     // and null rather than empty on every document that has none, so a task
     // document serialises exactly as it did before.
     IReadOnlyList<AttachmentMetadata>? Attachments = null,
@@ -199,7 +199,7 @@ public sealed record SourceRefPayload(
 /// write into somebody else's data; <see cref="TaskChangeRecord"/> adds them back on the
 /// way out. A deletion is a tombstone with <see cref="DeletedAt"/> set, never an absence.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Identity; rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie</remarks>
+/// <remarks>Decision: local ADR 0087 §11; rule: .devbook/domain/sync/domain.invariants.md#invariant-the-later-stamp-wins-and-a-tombstone-wins-a-tie</remarks>
 public sealed record TaskChange(Guid Id, DateTimeOffset UpdatedAt, DateTimeOffset? DeletedAt, TaskPayload Task);
 
 /// <summary>

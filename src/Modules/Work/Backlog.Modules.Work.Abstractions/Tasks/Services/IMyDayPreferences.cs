@@ -1,8 +1,8 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
-/// The person's My Day preferences as a screen reads and sets them (local ADR 0032,
-/// §2). Today one switch, Clear My Day overnight.
+/// The person's My Day preferences as a screen reads and sets them (local ADR 0088
+/// §9). Today one switch, Clear My Day overnight.
 /// <para>
 /// The same store answers <see cref="IMyDayPreferencesReplication"/>, so the screen
 /// and the sync see one value. A host that keeps no store reads

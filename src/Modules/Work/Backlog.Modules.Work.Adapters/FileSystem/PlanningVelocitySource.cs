@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// settings file.
 /// <para>
 /// Read per call rather than pinned at construction, so a pace changed on the roadmap
-/// is what the next placement divides by (local ADR 0018).
+/// is what the next placement divides by (local ADR 0088 §5).
 /// </para>
 /// </summary>
 public sealed class PlanningVelocitySource : IPlanningVelocitySettings

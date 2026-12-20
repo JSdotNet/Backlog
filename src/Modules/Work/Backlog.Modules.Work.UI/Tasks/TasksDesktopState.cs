@@ -137,7 +137,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private readonly IShowArchivedRepositories? _showArchived;
     private bool _showArchivedHere;
     /// <summary>The person's Clear My Day overnight switch, which decides how a
-    /// <c>myday:</c> stamp from an earlier day reads (local ADR 0032, §5).
+    /// <c>myday:</c> stamp from an earlier day reads (local ADR 0088 §9).
     /// <see cref="DefaultMyDayPreferences"/> in a host that keeps none, which reads
     /// every stamp the way the list always has. See <see cref="IsInMyDay"/>.</summary>
     private readonly IMyDayPreferences _myDayPreferences;
@@ -321,7 +321,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// the one rule both heads read (<see cref="MyDay.Includes"/>). The caller says what
     /// today is: the clock is the pane's.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-unfinished-task-carries-over-when-my-day-is-kept
-    /// (local ADR 0032 §5).</remarks>
+    /// (local ADR 0088 §9).</remarks>
     public bool IsInMyDay(EntryRow row, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(row);

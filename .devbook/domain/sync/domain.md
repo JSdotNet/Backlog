@@ -69,7 +69,7 @@ Its hash matches nothing the service holds, so there is no code to count it agai
 What bounds guessing is the number of codes, about 8.5 x 10^11 from 31 symbols over
 eight characters, tried against a single-use code within ten minutes. Slowing a
 caller who guesses in bulk is left to the per-address rate limit that local
-[ADR 0066 §2](../../arc42/adr/0066-sync-identity-stays-github-and-device-keys-and-every-anonymous-route-is-rate-limited.md#decision) proposes.
+[ADR 0087 §12](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#12-every-anonymous-route-gets-a-rate-limit) proposes.
 
 ## Enrolment Ticket
 
@@ -150,7 +150,7 @@ family, and [a spent one presented again revokes it](domain.invariants.md#invari
 ```meta
 type: domain-service
 aliases: [TaskChangePrecedence, AnnotationChangePrecedence, DevbookSubjectChangePrecedence, KnowledgeEventChangePrecedence, last-write-wins]
-related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
+related: [.devbook/domain/sync/domain.invariants.md#change-precedence, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/work/requirements.task.md#requirement-the-later-edit-wins-whole]
 ```
 
 Decides whether a pushed copy of a document may replace the copy the replica
@@ -169,13 +169,13 @@ There are five copies of the rule: `TaskChangePrecedence` for the task feed,
 `KnowledgeEventChangePrecedence` for the knowledge event feed, and
 `FactoryConfigurationChangePrecedence` for the factory feed, which carries only the autonomy
 record and compares the stamp alone as the devbook subject copy does (local ADR 0081 §1). The change records
-share a shape and not a type, and the rule is four lines (local ADRs 0011 and
+share a shape and not a type, and the rule is four lines (local ADRs 0087 §8 and
 0044). The devbook subject copy
 [compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone), and so does
 [the knowledge event copy](domain.invariants.md#invariant-a-knowledge-events-later-stamp-wins-alone). Both replica adapters of a feed, the
 in-memory one and the Cosmos one, call the same copy, so they cannot disagree
 about what a stale push is. Session records need no precedence: each is
-written by one machine only (local ADR 0005 §Session records).
+written by one machine only (local ADR 0087 §6).
 
 Invocation semantics: command-invoked, by a push, once per document.
 
@@ -232,7 +232,7 @@ out of its [Device token](#device-token) and nowhere else. Every handler that
 touches an owner's data takes one, so the scope is a parameter a handler cannot
 forget rather than a check it might. The store underneath does not re-check it:
 the service reaches the store under one identity that can see every partition
-(local ADR 0005 §Identity).
+(local ADR 0087 §11).
 
 ### SyncCursor
 
@@ -288,7 +288,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [the owner's backlog]
-related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#identity, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#1-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#1-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 ```
 
 The backlog an [OwnerId](#ownerid) names, held by one GitHub account matched by its

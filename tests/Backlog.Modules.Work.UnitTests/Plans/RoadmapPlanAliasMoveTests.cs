@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Plans.UnitTests;
 /// <summary>
 /// A relabelled repository's roadmap data follows it (local ADR 0060 §3): the band colour
 /// it was given and every item and milestone filed under it move to the new alias. The
-/// plan travels as one document (local ADR 0018), so the move is a save the replica
+/// plan travels as one document (local ADR 0088 §4), so the move is a save the replica
 /// pushes like any other edit.
 /// </summary>
 public class RoadmapPlanAliasMoveTests
@@ -225,7 +225,7 @@ public class RoadmapPlanAliasMoveTests
     public async Task A_backstop_move_keeps_the_plan_stamp_but_still_stores_and_announces_it()
     {
         // Every device's backstop re-keys its own copy; stamped now, a stale copy would
-        // outrank the editing device's re-keyed plan and lose its edits (ADR 0018, LWW).
+        // outrank the editing device's re-keyed plan and lose its edits (ADR 0088 §4, LWW).
         var plans = new InMemoryPlans(PlanColoured(("backlog", 3)));
         ItemUnder(plans.Plan, "backlog");
         var changes = new RoadmapPlanChanges();

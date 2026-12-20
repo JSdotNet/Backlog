@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/adr/0066-sync-identity-stays-github-and-device-keys-and-every-anonymous-route-is-rate-limited.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0008 (dated 2026-12-15,
@@ -52,7 +52,7 @@ or user. Exceeding it answers 429 Problem Details.
 **Deviations**, kept on purpose:
 
 - **The owner signs in with GitHub's OAuth, and devices use keys**, not an OpenID Connect provider
-  ([local ADR 0066](../0066-sync-identity-stays-github-and-device-keys-and-every-anonymous-route-is-rate-limited.md)).
+  ([local ADR 0087 §11](../0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
   A device key authenticates a machine, not a person. If the product gains user accounts, this decision
   governs them.
 - **A host without a key store exchanges a registration credential** instead: the mobile web harness and
@@ -64,7 +64,7 @@ or user. Exceeding it answers 429 Problem Details.
 
 - The device registration, pairing-code and device-token routes and `/` are anonymous without a rate
   limit. Only the authorization server, owner enrolment and the remote MCP metadata have one. Local ADR
-  0066 decides the rest, not yet built.
+  0087 §12 decides the rest, not yet built.
 - The limits that exist count the whole service, not a client.
 - The sync service logs its refusals and keeps no audit store. Writes between modules are not audited.
 

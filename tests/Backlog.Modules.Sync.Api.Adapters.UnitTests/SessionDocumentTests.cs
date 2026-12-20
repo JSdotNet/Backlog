@@ -165,7 +165,7 @@ public class SessionDocumentTests
     /// <summary>
     /// The whole whitelist, and nothing beside it. Written as a set comparison
     /// rather than as twenty assertions because the failure worth catching is the
-    /// twenty-first property somebody adds — .devbook/arc42/adr/0005 §Session records says a
+    /// twenty-first property somebody adds — .devbook/arc42/adr/0087 §6 says a
     /// field not in its table does not sync, and a test that only checked the
     /// twenty were present would pass with a transcript path beside them.
     /// </summary>
@@ -179,7 +179,7 @@ public class SessionDocumentTests
         Assert.Equal(
             new HashSet<string>(StringComparer.Ordinal)
             {
-                // The twenty ADR 0005 permits...
+                // The twenty ADR 0087 permits...
                 "sessionId", "agentKind", "machineId", "machineName", "repositoryAlias", "resolvedRepositoryAlias",
                 "branch", "startedAt", "lastActivityAt", "turnCount", "durationSeconds",
                 "runs", "waits", "title", "worktreeKey", "limitHits",
@@ -234,7 +234,7 @@ public class SessionDocumentTests
     /// The machine id leads the key, so a machine can only ever address documents
     /// beginning with its own device id. Two machines that somehow reported the
     /// same session get two documents rather than one overwriting the other,
-    /// which is .devbook/arc42/adr/0005's single-writer rule held structurally rather than
+    /// which is .devbook/arc42/adr/0087's single-writer rule held structurally rather than
     /// by the stamping check alone.
     /// </summary>
     [Fact]

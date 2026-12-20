@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md#2-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
+related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md#2-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
 ```
 
 A notification is a document one desktop instance owns and alone writes. It
@@ -50,8 +50,8 @@ agent attaches images to `notify` and `ask` by path, from registered checkouts o
 amends §4 of local ADR 0058. It is built by flow-code run `run-mx3wgfus-z4ahro`.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
-means the local one. It **extends** ADR 0005 with a fourth replica container,
-on ADR 0011's precedent, and builds the Notification Service that the building
+means the local one. It **extends** the sync of ADR 0087 with a fourth replica container,
+on ADR 0087 §8's precedent, and builds the Notification Service that the building
 block view reserved without deciding.
 
 ## Context
@@ -74,7 +74,7 @@ a connection open on the sync service keeps a replica running around the clock.
 **A replicated document with two writers needs merge rules.** The replica's
 precedence rules settle which of two copies wins. They cannot merge a state
 change from one device with an answer from another. The Inbox avoided the
-problem for captures: the phone proposes, and the desktop decides (ADR 0009).
+problem for captures: the phone proposes, and the desktop decides (ADR 0087 §7).
 
 ## Decision
 
@@ -93,7 +93,7 @@ checks it against the question's answer spec, and accepts or rejects it. The fir
 valid reply the owner processes wins, and the owner rejects the rest. Once the
 owner has processed a reply, it deletes the reply document, as the Inbox does with
 a capture's tombstone. So every document on the container has one writer, and the
-replica needs no merge rule beyond the one ADR 0005 already has.
+replica needs no merge rule beyond the one ADR 0087 already has.
 
 The sync API accepts a reply only from a device under the same owner. The owner
 checks that again before it accepts.
@@ -136,7 +136,7 @@ reads, and a reply is a mailbox its owner instance empties. They do not ride the
 - they are high in volume compared with tasks;
 - they need a faster exchange cycle than the task feed's.
 
-This is ADR 0011's reasoning for `annotations`. Serverless billing charges nothing
+This is ADR 0087 §8's reasoning for `annotations`. Serverless billing charges nothing
 per container to trade against it. The owner keeps SQLite as its local store, as
 ADR 0086 §1 does for tasks.
 
@@ -245,7 +245,7 @@ out alone. The field holds one of two answers, and its absence is a third:
 
 **Amended 2026-11-18.** A notification may carry images. Their bytes travel
 through the blob store of
-[local ADR 0014](0014-attachments-travel-through-a-blob-store-beside-the-replica.md),
+[local ADR 0087 §9](0087-multi-device-sync-the-replica-its-documents-and-its-identity.md),
 never in the document, and the body names each one by its attachment id. The case
 that drives it is the Personal Validation question: the person reviews a run from
 the phone and needs to see the run's screenshots, not paths only the desktop can
@@ -267,7 +267,7 @@ sequenceDiagram
   Phone->>Sync: GET /api/sync/attachments/{id}, each image the body names
 ```
 
-- **The owner desktop uploads.** It puts each image through ADR 0014's
+- **The owner desktop uploads.** It puts each image through ADR 0087 §9's
   `PUT /api/sync/attachments/{id}` with its own device token, under the same
   owner prefix, size cap and allowlist a phone's upload meets. A desktop becomes
   an uploader beside the phone; the service's routes and checks do not change.
@@ -280,13 +280,13 @@ sequenceDiagram
   for good.
 - **The id is derived, so a repeat is free.** The owner derives each attachment
   id from the notification id and the image's sha256. A gate reported twice, or an
-  exchange retried, names the same id with the same hash, which ADR 0014's `PUT`
+  exchange retried, names the same id with the same hash, which ADR 0087 §9's `PUT`
   takes as a success that writes nothing.
 - **The list sits beside the document.** The published notification carries an
   `attachments` list on the `NotificationChange` envelope, as §4's push preview
   does, so the sync service reads it without opening the document. Per
   attachment: `id`, file `name`, `contentType`, `sizeBytes` and `sha256`, the
-  names ADR 0014 uses for a capture. The owner leaves an image whose upload was refused off
+  names ADR 0087 §9 uses for a capture. The owner leaves an image whose upload was refused off
   the list and out of the body.
 - **A missing attachment refuses one change, not the batch.** The service stores no change
   that lists an attachment missing under the owner's prefix or differing in size or hash.
@@ -314,7 +314,7 @@ sequenceDiagram
 - **Images go first.** The pushed body puts its images before the text, so the 32 KiB
   cut of the body never removes an image reference.
 - **The blob store's backstop is the whole lifecycle.** Nothing releases a
-  notification's attachments. ADR 0014's 30-day lifecycle rule deletes them, which
+  notification's attachments. ADR 0087 §9's 30-day lifecycle rule deletes them, which
   is no later than Cosmos TTL removes a notification closed when they were
   uploaded. Cosmos TTL raises no event for the service to act on, and a release on
   close would strip the images from a closed notification someone is still
@@ -447,7 +447,7 @@ Negative, and accepted:
 - **Free-tier limits bound the design.** Twenty desktop connections and 500 push
   devices are far above a personal setup, but a shared setup would need a paid tier.
   Check the current tier limits before building.
-- **A fourth container and a fourth copy of the exchange loop.** ADR 0011 already
+- **A fourth container and a fourth copy of the exchange loop.** ADR 0087 already
   accepted a third copy. Extraction stays deferred.
 - **A settled notification's repository can go stale.** The owner resolves it
   at push time, and a settled notification is not pushed again. A session
@@ -483,7 +483,7 @@ Negative, and accepted:
 - **A server-sent events (SSE) stream on the sync service.** It needs no new
   resource, but each open stream holds a sync replica awake. That ends the
   scale-to-zero that keeps the service free while nobody syncs.
-- **Riding the `tasks` container with a `notification` kind token** (the ADR 0009
+- **Riding the `tasks` container with a `notification` kind token** (the ADR 0087 §7
   pattern). Notifications expire and are high in volume, and the task feed's cycle
   is minutes. The feed would carry two kinds with different retention needs.
 - **Two writers per notification, with viewers changing its state.** It would need
@@ -507,7 +507,7 @@ Negative, and accepted:
   `data:` sources so a body cannot smuggle content past the allowlist.
 - **An `https:` image URL to the attachment route.** An `<img>` cannot send the
   device's bearer token, and a URL that carried a token in its query would be a
-  credential in every log that saw it — ADR 0014's reason to reject SAS URLs.
+  credential in every log that saw it — ADR 0087 §9's reason to reject SAS URLs.
 - **Widening `LinkSchemes` with `backlog-attachment:`.** The scheme would become
   a link every Markdown surface follows. Only an image source needs it, and only
   the render hook can resolve it.
@@ -650,7 +650,7 @@ entered, so no test or device check has yet seen a push reach a phone.
 | 2026-11-30 | §8 added: `notify` and `ask` take images by path, read only from registered checkouts, through no link, under `notify:ask` and `runs:write`; one refused file refuses the call. | Attachments on `notify` had no specification, and any MCP client could otherwise have arbitrary files uploaded. |
 | 2026-11-30 | §7 levelled with the build: the owner's centre draws from its own files and other desktops show names; a push answers a change with missing attachments in `AttachmentsMissing`, stores the rest, and the owner uploads again under the same ids. | PR #2108 built it so, and the decision text still described one render hook and a refused push. |
 | 2026-11-24 | §2: the owner rejects a reply from a device not paired now before it accepts it, and the notification stays Open. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0058 §2): a revoked device must not answer, and a paired one still can. |
-| 2026-11-18 | §7 added: a notification's images travel as ADR 0014 attachments the owner desktop uploads outside the run gate, listed beside the document and named in the body as `backlog-attachment:<id>`, which the phone's render hook fetches; the blob backstop is their only release. The Personal Validation question carries up to six of the run's evidence screenshots. | The person reviews runs from the phone, where the evidence paths open nothing. |
+| 2026-11-18 | §7 added: a notification's images travel as ADR 0087 §9 attachments the owner desktop uploads outside the run gate, listed beside the document and named in the body as `backlog-attachment:<id>`, which the phone's render hook fetches; the blob backstop is their only release. The Personal Validation question carries up to six of the run's evidence screenshots. | The person reviews runs from the phone, where the evidence paths open nothing. |
 | 2026-11-05 | §6 added: the owner publishes the repository each notification is about, as an optional field on the document, resolved at push time to its alias or the Brain, and absent when unknown. | The phone's Notifications tab filters by repository, and the phone cannot work the repository out alone. |
 | 2026-11-04 | §2 amended: a viewer acknowledges an alert with a reply that holds no choice, text or note, through the same outbox, route and container; the owner takes the first one and records the device. | The phone's swipe pager needs a Dismiss for alerts, and a dismiss kept only on the phone would leave the alert open on every other device. |
 | 2026-11-02 | Accepted. | Built on main by PR #1499 and its follow-ups #1537, #1561 and #1601; the owner accepted it at the gate of flow-spec run `run-mvzoobww-d5511o`. |

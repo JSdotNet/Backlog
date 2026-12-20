@@ -40,7 +40,7 @@ React, Angular, Vue and Svelte are not options.
 
 - **Each module ships its own `.UI` project**, and the apps under `src/App/` compose them
   ([local ADR 0085 §5](../0085-solution-structure-modules-use-case-files-and-contracts.md)).
-- **The API clients are hand-written** over the shared contract assembly (local ADR 0065).
+- **The API clients are hand-written** over the shared contract assembly (local ADR 0087 §13).
 - **One ServiceDefaults serves services and MAUI heads.** There is no separate MAUI project for it.
 - **The component library and the catalog are projects of their own**, under `src/Core/` and
   `src/Harness/`.

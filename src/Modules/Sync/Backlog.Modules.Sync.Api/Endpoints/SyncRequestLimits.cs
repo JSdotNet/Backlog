@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// billed per request, so these bounds are what stand between it and an unbounded write.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Identity</remarks>
+/// <remarks>Decision: local ADR 0087 §11</remarks>
 internal static class SyncRequestLimits
 {
     /// <summary>
@@ -117,7 +117,7 @@ internal static class SyncRequestLimits
     /// because the pusher has to match it exactly: it truncates to the cap and this refuses above it.
     /// A record at the cap in both lists is about 96 KB.
     /// </summary>
-    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
+    /// <remarks>Decision: local ADR 0087 §6</remarks>
     internal const int MaximumSessionIntervals = SessionRecordLimits.IntervalsPerList;
 
     /// <summary>
@@ -139,7 +139,7 @@ internal static class SyncRequestLimits
     /// <summary>How long an agent kind may be. It names the assistant that ran
     /// the session — <c>claude</c>, <c>copilot</c> — so anything longer is not an
     /// agent kind. It stays a string rather than becoming an enum
-    /// (local ADR 0005 §Storage: no domain logic runs against the replica), and
+    /// (local ADR 0087 §2: no domain logic runs against the replica), and
     /// this length is what a string costs instead.</summary>
     internal const int MaximumAgentKind = 50;
 
@@ -149,7 +149,7 @@ internal static class SyncRequestLimits
     internal const int MaximumMachineName = 255;
 
     /// <summary>How long a repository alias may be. An alias, never a path
-    /// (local ADR 0005 §Session records), so it is a short name rather than
+    /// (local ADR 0087 §6), so it is a short name rather than
     /// something that grows with a directory tree.</summary>
     internal const int MaximumRepositoryAlias = 200;
 

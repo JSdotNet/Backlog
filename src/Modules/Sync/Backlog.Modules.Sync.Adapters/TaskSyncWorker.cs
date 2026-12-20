@@ -122,7 +122,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// notice runs a cycle <see cref="ChangeSettleDelay"/> later, and it says which of Work's
     /// documents this head keeps. Null on a head that composed none: schedule and button only.</param>
     /// <param name="github">The GitHub settings replication port, for its local-change
-    /// notice only (local ADR 0021). Null on a head that keeps no GitHub settings.</param>
+    /// notice only (local ADR 0088 §6 and §7). Null on a head that keeps no GitHub settings.</param>
     public TaskSyncWorker(
         IServiceProvider services,
         IAppFeatureSettings features,
@@ -544,7 +544,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
     /// has not replayed yet, recorded in the same save so a restart does not take it again.
     /// </summary>
     /// <remarks>A build that could not take a kind moved its cursor past such documents;
-    /// a replayed page writes nothing. Decision: local ADR 0036 §6</remarks>
+    /// a replayed page writes nothing. Decision: local ADR 0088 §3</remarks>
     private void ApplyFeedReplays()
     {
         var state = _state.Current;

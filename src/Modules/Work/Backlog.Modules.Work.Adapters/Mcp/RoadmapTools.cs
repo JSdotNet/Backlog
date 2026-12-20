@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// The plan above the backlog: what is scheduled, the days it is read against, and where it
 /// disagrees with itself. An item the import sized by its effort is answered with the window
 /// <see cref="RoadmapProjection"/> gives it today, not the window last stored (local ADR 0013,
-/// ruling 5; local ADR 0018).</summary>
+/// ruling 5; local ADR 0088 §4).</summary>
 /// <remarks>
 /// Its own tool class: the SDK constructs the whole class per invocation, so one port per class
 /// keeps a head that composes the backlog without the plan from failing <c>list_entries</c>.

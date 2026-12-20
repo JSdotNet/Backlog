@@ -172,7 +172,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTe
 ```
 
 A replicated session record carries exactly the fields in [the published list](domain.session-log.md#session-log) and nothing else, so no prompt, tool output or file content ever leaves the machine.
-That is the whole reason a record may leave the machine at all (local ADR 0005).
+That is the whole reason a record may leave the machine at all (local ADR 0087).
 
 Enforced at: structure — the `SessionRecord` wire contract, which only `SessionRecordMapping.ToRecord()` builds
 

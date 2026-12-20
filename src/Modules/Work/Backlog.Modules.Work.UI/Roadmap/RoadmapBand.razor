@@ -493,7 +493,7 @@
     /// Stores the window each item sized by its effort now makes from its unfinished work,
     /// counted from the day this band draws as today (ADR 0013, ruling 5 as amended on
     /// 2026-09-27). Run when the roadmap opens and when a task changes — never on a pace
-    /// change or a plan pulled from another PC, which only redraw (local ADR 0018).
+    /// change or a plan pulled from another PC, which only redraw (local ADR 0088 §4).
     /// <para>
     /// A failure is logged, not shown: the plan still opens, drawn through the same rule
     /// from what is stored, and the next open or task change stores it.
@@ -1511,7 +1511,7 @@
     /// never a plan write.
     /// </summary>
     /// <remarks>
-    /// Rule: .devbook/domain/work/requirements.plan.md#requirement-the-pace-syncs-apart-from-the-plan (local ADR 0018)
+    /// Rule: .devbook/domain/work/requirements.plan.md#requirement-the-pace-syncs-apart-from-the-plan (local ADR 0088 §5)
     /// The one redraw a pace change gets: the controls' OnPaceChanged reports the same save,
     /// and a second load would read the backlog again for nothing.
     /// </remarks>

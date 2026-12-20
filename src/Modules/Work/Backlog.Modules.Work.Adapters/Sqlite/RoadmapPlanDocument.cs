@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Adapters.Sqlite;
 /// no time and no offset: a planned day is a day, wherever it is read.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0018 §1 (the plan is one document).
+/// Decision: local ADR 0088 §1 (the plan is one document).
 /// Every edit rewrites the whole document in one atomic UPSERT (<see cref="SqliteRoadmapPlanRepository"/>);
 /// <see cref="Version"/> lets a later shape change be read rather than guessed at.
 /// </remarks>
@@ -149,7 +149,7 @@ internal sealed record RoadmapItemDocument
     /// <summary>The day a person put this item's plan on My Day, written as a plain
     /// <c>yyyy-MM-dd</c> (local ADR 0072 §8); omitted while it is on none, so an ordinary
     /// item costs no key. Spelled out for the reason <see cref="CompletedOn"/>'s name is: it
-    /// is persisted and synced on the task feed with the whole document (ADR 0018), and a
+    /// is persisted and synced on the task feed with the whole document (ADR 0088), and a
     /// renamed property would silently take every plan off My Day. Additive, absent means
     /// on none, so no version bump, per ADR 0086 §4 — and an older build keeps the key it does
     /// not read, because a replica copy is stored verbatim.</summary>

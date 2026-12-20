@@ -125,7 +125,7 @@ The system SHALL save a review folder only as a forward-slash path inside the re
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_section_points_into_the_review_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_record_s_state_from_either_tab, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.No_section_reads_the_file]
 ```
 
@@ -198,7 +198,7 @@ While [Devbook status](context.md#devbook-status) is on, the system SHALL show a
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md]
 tests: [seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.ReviewFolderSettingsTests.A_device_with_no_clone, seam:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_device_with_no_clone]
 ```
 
@@ -1912,8 +1912,8 @@ The system SHALL show beside an ADR or TDR on the surface where it lands on the 
 
 #### Scenario: A decision record
 
-- **Given** ADR 0005 names Cloud Service and Cloud Database
-- **When** the reader opens ADR 0005 on the surface
+- **Given** ADR 0087 names Cloud Service and Cloud Database
+- **When** the reader opens ADR 0087 on the surface
 - **Then** a container view beside it marks the elements it decides and touches
 - **And** its chain shows what it builds on and what builds on it
 

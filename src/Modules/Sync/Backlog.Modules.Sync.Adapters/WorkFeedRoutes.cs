@@ -27,7 +27,7 @@ internal static class WorkFeedRoutes
     ];
 
     /// <summary>The documents a build learned to take after devices had already pulled past
-    /// them, each replayed from the start of the feed once (local ADR 0032, 0035 §9, 0036 §6),
+    /// them, each replayed from the start of the feed once (local ADRs 0088 §3 and 0035 §9),
     /// and the token its replay is recorded under.</summary>
     public static IReadOnlyList<(TaskFeedDocument Document, string Kind)> Replayable { get; } =
     [

@@ -148,7 +148,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton(options.UsageResetSettings);
         services.AddSingleton(options.SpendBudgetSettings);
         services.AddSingleton(options.PlanningVelocitySettings);
-        // One store behind both My Day ports (local ADR 0032, §2): the screens read and
+        // One store behind both My Day ports (local ADR 0088 §9): the screens read and
         // set the switch, and the sync client — which takes the replication port as an
         // optional parameter of the merge, the session and the loop — carries it.
         services.AddSingleton(options.MyDayPreferences);
@@ -341,7 +341,7 @@ public static partial class DesktopCompositionRegistration
         // The device half of cloud sync and this device's replication progress, per
         // machine and never in the workspace root: a workspace root can be a folder
         // some other product syncs, at which point another device would adopt this
-        // one's watermark and skip its own unpushed work (ADR 0005). AddSyncClient
+        // one's watermark and skip its own unpushed work (ADR 0087). AddSyncClient
         // registers no store of its own, so a head without one would have the
         // session registered and unconstructable.
         services.AddSingleton(options.DeviceCredentialStore);
@@ -566,7 +566,7 @@ public static partial class DesktopCompositionRegistration
         // one is added.
         services.AddTaskConnectorSettings();
         // The Tasks page: My Day's Clear My Day overnight switch, over the
-        // preferences store registered with the sync ports (local ADR 0032).
+        // preferences store registered with the sync ports (local ADR 0088 §9).
         services.AddTasksSettings();
         // The Devices page: register or pair this device, where the sync service
         // is, and the task and session loops. Offered behind the sync switch.
@@ -668,7 +668,7 @@ public static partial class DesktopCompositionRegistration
         // hint — kept in the same per-device navigation file.
         services.AddSingleton<Backlog.Modules.Devbook.Abstractions.IDevbookViewPreferences>(sp =>
             new DevbookViewPreferences(sp.GetService<ShellNavigationStore>()));
-        // The iteration the Goals view and the stand-up read in (local ADR 0036, §3): one
+        // The iteration the Goals view and the stand-up read in (local ADR 0088 §10): one
         // store behind the screens' port and the replication port the sync client takes
         // as an optional parameter of the merge, the session and the loop.
         services.AddSingleton(options.IterationSettings);
@@ -747,8 +747,8 @@ public static partial class DesktopCompositionRegistration
     /// <summary>
     /// The per-user settings files an agent checkpoint copies, asked of the stores this
     /// composition holds so a head that scopes them elsewhere is copied where they are: the
-    /// GitHub accounts (local ADR 0021), the pace (ADR 0018), My Day (ADR 0032), the iteration
-    /// settings (ADR 0036), then <paramref name="headFiles"/>, which the head keeps alone - the
+    /// GitHub accounts (local ADR 0088 §7), the pace (ADR 0088 §5), My Day (ADR 0088 §9), the iteration
+    /// settings (ADR 0088 §10), then <paramref name="headFiles"/>, which the head keeps alone - the
     /// MCP grants (ADR 0058 §3). The repository registry sits under the root and is the
     /// checkpoint's own. A store this head does not compose names nothing.
     /// </summary>

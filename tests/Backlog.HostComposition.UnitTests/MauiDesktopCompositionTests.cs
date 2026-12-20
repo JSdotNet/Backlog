@@ -422,8 +422,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     }
 
     /// <summary>
-    /// The head keeps one My Day preferences store behind both ports (local ADR 0032,
-    /// §2), and the sync merge it composes hands a <c>my-day-preferences</c> document to
+    /// The head keeps one My Day preferences store behind both ports (local ADR 0088
+    /// §9), and the sync merge it composes hands a <c>my-day-preferences</c> document to
     /// it: the switch another desktop turned off reads off here, on the screen's port.
     /// </summary>
     [Fact]
@@ -455,7 +455,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The head keeps one iteration settings store behind the screens' port and the
-    /// replication port (local ADR 0036, §3), so the length the Goals view sets is the
+    /// replication port (local ADR 0088 §10), so the length the Goals view sets is the
     /// document the sync sends — and it is seeded from the shell navigation file an
     /// earlier build kept the choice in (§5).
     /// </summary>
@@ -482,7 +482,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The sync merge the head composes hands an <c>iteration-settings</c> document to
-    /// its one store (local ADR 0036, §4): two weeks chosen on another desktop reads as
+    /// its one store (local ADR 0088 §2): two weeks chosen on another desktop reads as
     /// two weeks here, on the screens' port.
     /// </summary>
     [Fact]

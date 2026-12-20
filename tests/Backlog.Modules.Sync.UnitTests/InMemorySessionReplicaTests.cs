@@ -41,7 +41,7 @@ public class InMemorySessionReplicaTests
     /// <summary>
     /// Single-writer, held structurally. The record is keyed on the machine id
     /// first, so two machines reporting the same session id keep two records and
-    /// neither can reach the other's — which is .devbook/arc42/adr/0005 §Session records'
+    /// neither can reach the other's — which is .devbook/arc42/adr/0087 §6's
     /// rule surviving even a bug in the code that stamps the id.
     /// </summary>
     [Fact]
@@ -147,7 +147,7 @@ public class InMemorySessionReplicaTests
     /// not something a person did: the handler verifies it first. It throws rather
     /// than answering an empty page, because an empty page looks exactly like a
     /// drained feed and would hide the bug — which is the failure
-    /// .devbook/arc42/adr/0005 §Consequences says must not pass quietly.
+    /// .devbook/arc42/adr/0087 §11 says must not pass quietly.
     /// </summary>
     [Fact]
     public async Task A_cursor_for_another_owner_is_a_bug_and_says_so()

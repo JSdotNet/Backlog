@@ -13,7 +13,7 @@ namespace Backlog.Modules.Repositories.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// The repository registry and the account identities as two whole documents that
-/// travel between paired devices (local ADR 0021).
+/// travel between paired devices (local ADR 0088 §6 and §7).
 /// <para>
 /// A device is a per-user <c>github.json</c> over its own workspace root — never a
 /// shared one, because the point of the decision is that the root is on a local disk
@@ -657,7 +657,7 @@ public sealed class GitHubSettingsReplicationTests : IDisposable
 
     /// <summary>A copy from a PC whose clock runs ahead carries a stamp this clock has
     /// not reached. The next local change is stamped past it rather than at "now",
-    /// or it would read as older than the copy it was made on (ADR 0018's rule).</summary>
+    /// or it would read as older than the copy it was made on (ADR 0088 §2's rule).</summary>
     [Fact]
     public async Task A_change_made_after_taking_a_copy_from_the_future_is_stamped_past_it()
     {

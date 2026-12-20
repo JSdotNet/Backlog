@@ -334,7 +334,7 @@ The system SHALL fetch no devbook snapshot of an archived repository on its own.
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.ResolveAnnotationTests.A_note_on_an_archived_repository_is_refused, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DevbookToolsTests.Annotations_of_an_archived_repository_still_list_and_say_it_is_archived, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_repositorys_notes_are_listed_and_never_written]
 ```
 
@@ -444,7 +444,7 @@ The system SHALL return an unarchived repository to every place it held while ac
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md]
 tests: integration:dotnet:Backlog.Modules.Repositories.Adapters.UnitTests.Sync.GitHubSettingsReplicationTests.An_archive_and_its_unarchive_on_one_device_reach_the_other
 ```
 
@@ -460,7 +460,7 @@ The system SHALL carry whether a repository is archived to every paired device w
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0088-what-rides-the-task-feed.md]
 ```
 
 > Where a repository's published evidence is read from: a branch and the folder
@@ -536,7 +536,7 @@ The system SHALL refuse an evidence branch with a space, a leading dash or a `..
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md, .devbook/domain/repositories/domain.invariants.md#invariant-every-other-registry-edit-keeps-the-evidence-source]
+related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/domain/repositories/domain.invariants.md#invariant-every-other-registry-edit-keeps-the-evidence-source]
 tests: integration:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.The_source_travels_to_a_paired_device_in_the_registry_document
 ```
 

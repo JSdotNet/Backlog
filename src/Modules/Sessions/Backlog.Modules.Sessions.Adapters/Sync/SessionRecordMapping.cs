@@ -7,13 +7,13 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 /// The sanitization boundary, as one pure function each way, and the only place a
 /// session record is built. <see cref="AgentSession.WorkingFolder"/> never leaves; its
 /// one-way key travels instead. <see cref="AgentSession.Title"/> leaves, cut to
-/// <see cref="SessionRecordLimits.TitleLength"/> (local ADR 0005).
+/// <see cref="SessionRecordLimits.TitleLength"/> (local ADR 0087).
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/domain.session-log.invariants.md#invariant-only-the-published-fields-travel</remarks>
 public static class SessionRecordMapping
 {
     /// <summary>The token an agent kind travels as. Lower case, and opaque to the
-    /// service by design (.devbook/arc42/adr/0005 §Storage: no domain logic runs against
+    /// service by design (.devbook/arc42/adr/0087 §2: no domain logic runs against
     /// the replica).</summary>
     private const string ClaudeToken = "claude";
 

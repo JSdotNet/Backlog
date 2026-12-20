@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <c>TaskFold</c> skips the same two, and neither side may see the other.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0021</remarks>
+/// <remarks>Decision: local ADR 0088 §6 and §7</remarks>
 public static class GitHubReplicaDocuments
 {
     /// <summary>The kind token the repository registry document carries.</summary>

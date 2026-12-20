@@ -573,7 +573,7 @@ static GitHubSettingsStore CreateLocalDevelopmentGitHubSettingsStore(string cont
     }
 
     // Ensured rather than set. The registry is the workspace's shared one and
-    // travels to every paired device (local ADR 0021), so a seed that replaced the
+    // travels to every paired device (local ADR 0088 §6 and §7), so a seed that replaced the
     // list dropped every other repository and its account binding on each start,
     // and reset the folder choices of the row it kept. Upserting adds this
     // checkout when it is missing, moves only its clone directory when it is not,

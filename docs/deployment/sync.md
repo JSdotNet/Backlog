@@ -2,8 +2,8 @@
 
 Backlog deploys the cloud sync tier through Bicep in `infra/sync/` and the Azure
 Developer CLI (`azd`), driven by the `Deploy Sync` GitHub Actions workflow. The
-decision this implements is local ADR 0005,
-[`.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`](../../.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md);
+decision this implements is local ADR 0087,
+[`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`](../../.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md);
 read that first for *why* the containers are split, why the TTLs are what they are,
 and why nothing domain-shaped is allowed into the telemetry.
 
@@ -116,7 +116,7 @@ Devices page saved in `%LOCALAPPDATA%\Backlog\sync-service.json`.
 
 ### 4. Set a budget alert
 
-ADR 0005 puts the expected cost well under €5/month, and the point of a budget alert
+ADR 0087 puts the expected cost well under €5/month, and the point of a budget alert
 is to be told when that stops being true — Cosmos serverless bills per request, so a
 sync bug that loops is a cost bug before it is anything else.
 
@@ -125,7 +125,7 @@ az consumption budget create --budget-name backlog-sync --amount 10 --time-grain
 ```
 
 > **Still outstanding:** current Cosmos serverless pricing has not been re-verified
-> against the numbers ADR 0005 quotes. Check it before the first `provision` run.
+> against the numbers ADR 0087 quotes. Check it before the first `provision` run.
 
 ### 5. Create the Key Vault and seed the device-token signing key
 
@@ -304,7 +304,7 @@ closes; the first revision provisioned with a key is the first one that can come
 | Notification Hubs namespace `ntfns-<token>` | Free tier; the Android push (local ADR 0039 §4) |
 | Notification hub `backlog` | Rules `sync-send` (Send) and `sync-manage` (Listen, Manage, Send); no FCM credential |
 
-The container registry is not in ADR 0005's resource list. It is there because `azd`
+The container registry is there because `azd`
 deploying a container app has to push the built image somewhere; it issues no
 credentials of its own, and the container app pulls from it with the same managed
 identity it uses for everything else.
@@ -321,15 +321,15 @@ identity it uses for everything else.
 | `assertionReplays` | `defaultTtl: -1` | TTL enabled; every spent assertion id carries its own |
 
 `sessions` is straightforward: the whole record is history, and the retention is a
-container setting exactly as ADR 0005 describes.
+container setting exactly as ADR 0087 describes.
 
 `tasks` is not, and the difference matters. A Cosmos container has **one** TTL, and
-ADR 0005 wants two behaviours out of it — tombstones expiring at 180 days while *"a
-live task document carries no expiry"*. A container-level 180 days would delete live
+ADR 0087 wants two behaviours out of it — tombstones expiring at 180 days while a
+live document never expires. A container-level 180 days would delete live
 tasks. So the container enables TTL without a default, and the 180 days is stamped on
 the individual document by the write that sets `deleted_at`. Cosmos still performs the
 deletion — no reaper runs, and no scheduled job can fail silently, which is the
-property ADR 0005 was buying — but the value comes from the writer.
+property ADR 0087 was buying — but the value comes from the writer.
 
 That value is provisioned, not hard-coded: the container app receives it as
 `Sync__Cosmos__TaskTombstoneTtlSeconds` (15552000), from the `taskTombstoneTtlSeconds`
@@ -417,7 +417,7 @@ so no person handles either, and no output echoes them. The service sends with t
 Send-only rule; it keeps the phones' installations with the Manage rule, because Notification
 Hubs requires Manage to create or delete one.
 
-**The data-plane role is account-scoped**, and ADR 0005 says plainly why that is not
+**The data-plane role is account-scoped**, and ADR 0087 says plainly why that is not
 per-partition isolation: Cosmos cannot authorize device-session JWTs it has never
 heard of, so keeping a device inside its own partition is a check in the service code,
 in front of a credential that can see everything. Nothing in this template changes
@@ -596,7 +596,7 @@ Two things about the local resource are deliberate:
 
 - **The TTLs and the `sessions` indexing policy are not declared in the AppHost.** The
   emulator honours neither, and declaring them there would create a second place for
-  them to drift from `infra/sync/main.bicep`, which is where ADR 0005 puts them.
+  them to drift from `infra/sync/main.bicep`, which is where ADR 0087 puts them.
 - **Nothing waits on the emulator.** `sync` references it but does not `WaitFor` it,
   because `mobile-web-harness` waits on `sync` — a wait here would put the emulator's
   startup in front of an unrelated harness on every run.
@@ -823,11 +823,11 @@ that reports.
 
 ## Cost
 
-Indicative, at single-user volume, per ADR 0005: Cosmos serverless a few cents per
+Indicative, at single-user volume, per ADR 0087: Cosmos serverless a few cents per
 month, Container Apps nothing while scaled to zero, Key Vault and Log Analytics inside
 the free grants. Well under €5/month. The daily ingestion cap bounds the one line that
 could run away: even a day of runaway logging costs about $3, not hundreds.
 
-The container registry is the one line item ADR 0005 did not budget for — Basic is a
+The container registry is the one line item that is not usage-based — Basic is a
 small fixed monthly charge rather than a consumption one, so it is the only thing here
 that costs money while nobody is syncing.

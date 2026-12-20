@@ -66,7 +66,7 @@ public static class GoalsModuleRegistration
             sp.GetRequiredService<IIterationSettings>(),
             sp.GetRequiredService<TimeProvider>()));
 
-        // Each goal as a `goal` document on the task feed (local ADR 0018).
+        // Each goal as a `goal` document on the task feed (local ADR 0088).
         services.TryAddSingleton<IGoalReplication>(sp => new GoalReplication(
             sp.GetService<IGoalReplicaStore>(),
             sp.GetRequiredService<GoalSaved>(),

@@ -38,7 +38,7 @@ public sealed record CaptureOutcome(InboxItem Item, bool Created);
 /// already be stored, or the whole capture is refused naming the ids. <c>CapturedAt</c> becomes
 /// the creation stamp, or the arrival time without one; the change stamp is the service's clock.
 /// </summary>
-/// <remarks>Decision: local ADR 0009 §The document</remarks>
+/// <remarks>Decision: local ADR 0087 §7</remarks>
 /// <remarks>Rule: .devbook/domain/inbox/domain.invariants.md#invariant-a-resent-capture-is-the-same-capture</remarks>
 public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttachmentStore attachments, TimeProvider clock)
     : ICommandHandler<CaptureInboxItemCommand, Result<CaptureOutcome>>

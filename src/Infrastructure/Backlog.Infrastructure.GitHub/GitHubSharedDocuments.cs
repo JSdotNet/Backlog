@@ -1,7 +1,7 @@
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>The two GitHub settings documents a person's devices share (local ADR
-/// 0021): the repository registry, and the account identities. Two rather than one,
+/// 0088 §6 and §7): the repository registry, and the account identities. Two rather than one,
 /// so an account added on one PC and a binding changed on another both survive.</summary>
 internal enum GitHubSharedDocument
 {

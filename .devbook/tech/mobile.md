@@ -40,7 +40,7 @@ rating: adopted
 type: library
 version: "4.158.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/capture/features.md#talk-note", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md"]
+related: [".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/capture/features.md#talk-note", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["ImageSharp", "Android Bitmap plus a browser canvas"]
 ```
 

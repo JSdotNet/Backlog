@@ -2765,7 +2765,7 @@
             // Only while the row was put in My Day today: a slot belongs to the
             // stamp's day, so a slot in yesterday's plan is no slot today, even on
             // a task Clear My Day overnight being off has carried into today's list
-            // (local ADR 0032, §5).
+            // (local ADR 0088 §9).
             Agenda = IsPlannedForToday(row) ? FormatAgenda(row.PreviewAgendaTime) : null
         })];
 
@@ -4464,7 +4464,7 @@
                    In the lead rather than a group because it is part of the same
                    morning decision, and it appears only once that decision is made.
                    Made today: a task carried over from an earlier day is in My Day
-                   with no slot, since its slot was that day's (local ADR 0032, §5). *@
+                   with no slot, since its slot was that day's (local ADR 0088 §9). *@
                 @if (IsPlannedForToday(row))
                 {
                     <TaskAction Icon="🕒"

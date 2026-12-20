@@ -20,7 +20,7 @@ namespace Backlog.Modules.Work.Adapters.Sqlite;
 /// <see cref="ReadAsync"/> hands out the stored text and its stamp, and <see cref="TryWriteAsync"/>
 /// takes another device's copy verbatim, so a field a newer build wrote survives here.
 /// </summary>
-/// <remarks>Decision: local ADR 0018 §1</remarks>
+/// <remarks>Decision: local ADR 0088 §1</remarks>
 public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadmapReplicaStore
 {
     /// <summary>The row's identity. One workspace plans one roadmap, so the id is a
@@ -97,7 +97,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
         // Round-trippable, and the same format a task's timestamps use, because it has
         // to mean the same thing: an instant that survives a read on another machine
         // unchanged. It was written from the table's first day so that replicating the
-        // plan (local ADR 0018) found no generation of rows to back-seed, the way the
+        // plan (local ADR 0088 §4) found no generation of rows to back-seed, the way the
         // tasks table had to back-seed its own from created_at.
         //
         // Never at or before the stamp the row already has. A copy taken from a PC
@@ -136,7 +136,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
         await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // --- The replicated document (local ADR 0018) ---------------------------
+    // --- The replicated document (local ADR 0088) ---------------------------
 
     public RoadmapReplicaDocument Document => RoadmapReplicaDocument.Plan;
 

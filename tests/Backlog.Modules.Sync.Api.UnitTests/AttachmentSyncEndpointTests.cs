@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// The attachment store's one door (local ADR 0014): an upload is bounded by
+/// The attachment store's one door (local ADR 0087 §9): an upload is bounded by
 /// the cap and the allowlist and checked against its digest, a download is the
 /// caller's own or nothing, and a capture can only name what was uploaded — and
 /// releases it when it is acknowledged.

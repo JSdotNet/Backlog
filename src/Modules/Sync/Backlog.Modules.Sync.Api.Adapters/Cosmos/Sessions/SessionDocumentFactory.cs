@@ -21,7 +21,7 @@ internal static class SessionDocumentFactory
     /// and leads the document key, so a machine can only address its own documents. No <c>ttl</c> is
     /// written: it would override the container's <c>defaultTtl</c>.
     /// </summary>
-    /// <remarks>Decision: local ADR 0005 §Session records</remarks>
+    /// <remarks>Decision: local ADR 0087 §6</remarks>
     public static SessionDocument From(OwnerScope scope, SessionRecord record) =>
         new()
         {

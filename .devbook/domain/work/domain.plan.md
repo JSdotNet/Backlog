@@ -112,9 +112,9 @@ stores is the one
 [its parts make together](requirements.plan.md#requirement-each-repository-draws-its-own-part-at-its-own-pace).
 
 `in_my_day_on` is the plan's My Day date, the counterpart of a task's (local ADR 0072).
-It rides the plan document on the task feed (ADR 0018) with the rest of the item, and
+It rides the plan document on the task feed (ADR 0088 §4) with the rest of the item, and
 [is read by the task rule](domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)
-(ADR 0032). It is not a window:
+(ADR 0088 §9). It is not a window:
 [it never moves the bar](domain.invariants.md#invariant-putting-a-plan-on-my-day-never-moves-its-window).
 [A plan tag that no item carries gets one](requirements.task.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day)
 when it is put on My Day, with the tag as its title.

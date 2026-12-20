@@ -65,7 +65,7 @@ public sealed class SqliteTaskViewStoreTests : IDisposable
         Assert.Null(new SqliteTaskViewStore(_path).ReadMyDayPreferences());
     }
 
-    /// <summary>ADR 0032 Verification 4: the preferences document is kept with the page
+    /// <summary>ADR 0088 §9: the preferences document is kept with the page
     /// that carried it — its rows and its cursor — and comes back after a restart.</summary>
     [Fact]
     public async Task The_my_day_preferences_survive_a_new_store_beside_the_rows_and_cursor_of_their_page()
@@ -101,7 +101,7 @@ public sealed class SqliteTaskViewStoreTests : IDisposable
         Assert.Equal(second, store.ReadMyDayPreferences());
     }
 
-    /// <summary>ADR 0032 Verification 10: a phone upgraded from a build without the
+    /// <summary>ADR 0088 §3: a phone upgraded from a build without the
     /// preferences table pulls the feed from the start once — its cursor had already
     /// passed any preferences document — and keeps every row while it does.</summary>
     [Fact]
@@ -206,7 +206,7 @@ public sealed class SqliteTaskViewStoreTests : IDisposable
         command.ExecuteNonQuery();
     }
 
-    /// <summary>Takes the file back to the shape a build before ADR 0032 left it in.</summary>
+    /// <summary>Takes the file back to the shape a build before ADR 0088 §9 left it in.</summary>
     private void DropPreferencesTable() => DropTable("my_day_preferences");
 
     private void DropTable(string table)

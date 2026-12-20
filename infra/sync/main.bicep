@@ -1,6 +1,6 @@
 targetScope = 'resourceGroup'
 
-// Sync infrastructure for local ADR 0005 — an Azure-hosted task replica carries
+// Sync infrastructure for local ADR 0087 — an Azure-hosted task replica carries
 // multi-device sync. Provisioned and deployed with `azd`; see docs/deployment/sync.md.
 //
 // The resource group itself is NOT created here. It is created by hand once, so a
@@ -30,16 +30,16 @@ param containerImage string = ''
 @description('Cosmos DB database holding the replica containers — tasks, sessions, annotations, devbookSubjects, factoryConfigurations, knowledgeEvents, notifications and notificationReplies — and the two registry containers beside them.')
 param databaseName string = 'backlog'
 
-// ADR 0005 fixes this at 180 days. It is provisioned rather than written into
+// ADR 0087 fixes this at 180 days. It is provisioned rather than written into
 // service code so the retention stays an infrastructure setting, per that
 // record's "retention is Cosmos TTL, not code".
-@description('Seconds a task tombstone survives in the tasks container. ADR 0005 fixes this at 180 days.')
+@description('Seconds a task tombstone survives in the tasks container. ADR 0087 fixes this at 180 days.')
 param taskTombstoneTtlSeconds int = 15552000
 
-@description('Seconds a session record survives in the sessions container. ADR 0005 fixes this at 12 months.')
+@description('Seconds a session record survives in the sessions container. ADR 0087 fixes this at 12 months.')
 param sessionRetentionSeconds int = 31536000
 
-@description('Seconds an annotation tombstone survives in the annotations container. Local ADR 0011 keeps it at the same 180 days as a task tombstone.')
+@description('Seconds an annotation tombstone survives in the annotations container. Local ADR 0087 §8 keeps it at the same 180 days as a task tombstone.')
 param annotationTombstoneTtlSeconds int = 15552000
 
 @description('Seconds a notification survives in the notifications container after it left Open. Local ADR 0039 fixes this at 30 days.')
@@ -306,11 +306,11 @@ resource cosmosDatabase 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024
   }
 }
 
-// Three replica containers, not one — ADR 0005 "Two containers, not one", and
-// local ADR 0011 adding the third on the same terms. Each carries its own change
+// Three replica containers, not one — local ADR 0087 §2, and
+// local ADR 0087 §8 adding the third on the same terms. Each carries its own change
 // feed, its own indexing policy and its own TTL, and under serverless another
 // container costs nothing. Two more beside them, `devices`
-// and `pairingCodes`, hold the registry ADR 0005 Identity describes; they are not
+// and `pairingCodes`, hold the registry ADR 0087 §11 describes; they are not
 // replicas — no change feed is ever read from them — and they are partitioned
 // differently, for a reason given at each one.
 
@@ -319,7 +319,7 @@ resource cosmosDatabase 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024
 //
 // defaultTtl is -1: TTL is *enabled* on the container but no document expires on
 // its own. A container has one TTL, and a container-level 180 days would expire
-// live tasks as readily as tombstones — which ADR 0005 explicitly does not want
+// live tasks as readily as tombstones — which ADR 0087 explicitly does not want
 // ("a live task document carries no expiry"). So the 180 days is stamped per
 // document, on the write that sets `deleted_at`, from the value provisioned as
 // Sync__Cosmos__TaskTombstoneTtlSeconds below. Cosmos still does the deleting;
@@ -412,7 +412,7 @@ resource sessionsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/c
   }
 }
 
-// `annotations` — the third replica container (local ADR 0011): a person's
+// `annotations` — the third replica container (local ADR 0087 §8): a person's
 // remarks on Devbook chapters, travelling between their desktops. The task
 // container's arrangement rather than the session one's, because an annotation
 // is edited and deleted like a task: default indexing, and defaultTtl -1 with
@@ -793,7 +793,7 @@ resource assertionReplaysContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDat
 }
 
 // The data-plane role the sync service reaches Cosmos with. Scoped to the account,
-// which is as narrow as it goes: ADR 0005 Identity records that this grants sight
+// which is as narrow as it goes: ADR 0087 §11 records that this grants sight
 // of every partition, and that keeping a device inside its own partition is a check
 // in the service, not a property of this assignment.
 resource cosmosDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-11-15' = {
@@ -807,7 +807,7 @@ resource cosmosDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAss
 }
 
 // ---------------------------------------------------------------------------
-// Attachment store (local ADR 0014)
+// Attachment store (local ADR 0087 §9)
 //
 // Where a capture's files wait between the phone that uploaded them and the
 // desktop that fetches them. Bytes only: the capture document in Cosmos carries
@@ -852,7 +852,7 @@ resource attachmentsContainer 'Microsoft.Storage/storageAccounts/blobServices/co
 // for 30 days is deleted — the uploads whose capture never arrived, and the
 // releases that failed. Thirty days is far longer than a conference trip and far
 // shorter than the 180-day tombstone horizon; a desktop away longer loses a waiting
-// capture's files but not the capture (ADR 0014 Consequences). Azurite runs no
+// capture's files but not the capture (ADR 0087 §9). Azurite runs no
 // management policies, so this is deployed-only behaviour.
 resource attachmentsLifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05-01' = {
   parent: storageAccount
@@ -1034,8 +1034,8 @@ resource pushHubManageRule 'Microsoft.NotificationHubs/namespaces/notificationHu
 // ---------------------------------------------------------------------------
 // Container registry
 //
-// Not named in ADR 0005's resource list, but `azd` deploying a container app has
-// to push the built image somewhere. Admin user is off, so the registry issues no
+// Here because `azd` deploying a container app has to push the built image
+// somewhere. Admin user is off, so the registry issues no
 // credentials either; the container app pulls with the same managed identity.
 // ---------------------------------------------------------------------------
 

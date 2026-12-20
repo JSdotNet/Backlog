@@ -109,7 +109,7 @@ public class CosmosReplicaRegistrationTests
     }
 
     /// <summary>
-    /// The seam ADR 0005 §Scope promised — "one line rather than a fork" —
+    /// The seam between the service and the Cosmos store of ADR 0087 §2,
     /// proven from the host's side: with Cosmos configured and the module
     /// registered after it, the module's <c>TryAdd</c>s yield and the resolved
     /// registry and code store are the Cosmos ones. Resolved rather than read off

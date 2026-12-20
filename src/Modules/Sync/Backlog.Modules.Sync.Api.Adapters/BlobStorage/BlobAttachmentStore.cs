@@ -20,7 +20,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.BlobStorage;
 /// </summary>
 /// <remarks>
 /// The owner prefix keeps one owner out of another's files: the service sees every
-/// blob under one identity. Decision: local ADR 0014 §The store
+/// blob under one identity. Decision: local ADR 0087 §9
 /// </remarks>
 internal sealed class BlobAttachmentStore(BlobContainerClient container) : IAttachmentStore
 {

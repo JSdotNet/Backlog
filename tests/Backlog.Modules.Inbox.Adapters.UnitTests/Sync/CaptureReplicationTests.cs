@@ -39,7 +39,7 @@ public sealed class CaptureReplicationTests
 
     /// <summary>The files a capture names travel to the intake as metadata —
     /// id, name, type, size, digest — and a capture that names none hands over
-    /// none, so every capture from before ADR 0014 reads as it did.</summary>
+    /// none, so every capture from before ADR 0087 §9 reads as it did.</summary>
     [Fact]
     public async Task A_captures_files_arrive_as_its_attachments()
     {

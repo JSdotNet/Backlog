@@ -267,7 +267,7 @@ since stands.
 
 A goal and an impediment each travel as one document under their own id, of the
 kinds `goal` and `impediment` in the `tasks` container. They are reconciled
-last-write-wins per document on its `updated_at`. That is local ADR 0018's
+last-write-wins per document on its `updated_at`. That is local ADR 0088's
 arrangement, as the series had, and the two kinds take the place of
 `sprint-series` ([Syncing goals and impediments](../../domain/work/features.goals.md#syncing-goals-and-impediments)).
 Two more kinds serve the phone (§8): the one `stand-up-context` document under

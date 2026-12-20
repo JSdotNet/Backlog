@@ -76,7 +76,7 @@ public sealed class PlanningVelocityWorkingWeekTests : IDisposable
         Assert.Equal(sent.UpdatedAt, (await Replica(b.Pace).ReadAsync(Cancellation))!.UpdatedAt);
     }
 
-    /// <summary>ADR 0019 §3 with ADR 0018 §3: a device that never set a pace still sends
+    /// <summary>ADR 0019 §3 with ADR 0088 §2: a device that never set a pace still sends
     /// nothing. Editing its week writes <c>working-hours.json</c> alone — no pace file is
     /// created, so there is no document to push the default pace over another device's.
     /// The key follows at its first pace change.</summary>

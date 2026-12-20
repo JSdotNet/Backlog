@@ -566,7 +566,7 @@ public sealed class ImportPlanTests
         Assert.Equal("Revised body.", imported.Body.Trim());
 
         // The one it replaced is tombstoned rather than dropped, so the
-        // replacement travels to the other devices too (ADR 0005).
+        // replacement travels to the other devices too (ADR 0087).
         Assert.NotNull(store.Entries[firstId].DeletedAt);
     }
 

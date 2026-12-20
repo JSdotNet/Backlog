@@ -8,7 +8,7 @@ namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 /// capture the replica never held, so no tombstone is pushed for it. <paramref name="Tags"/> (with or without <c>#</c>) and <paramref name="Person"/>
 /// (<c>@name</c> or bare) are what the channel said beyond the text. <paramref name="Kind"/> (a content-kind slug, kept as written) and <paramref name="ListId"/>
 /// (a list the caller checked exists) are an import manifest's facts (local ADR 0017). <paramref name="Attachments"/> are the files the capture names,
-/// metadata only (local ADR 0014); null or empty for none. <paramref name="Event"/> is what an event page capture found
+/// metadata only (local ADR 0087 §9); null or empty for none. <paramref name="Event"/> is what an event page capture found
 /// (<c>.devbook/domain/inbox/domain.md#event-facts</c>), null for every other channel. Kind, list and event never touch an item already here.</summary>
 public sealed record InboxCaptureDto(
     Guid Id,

@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/inbox/domain.invariants.md#inbox-item, .devbook/domain/capture/domain.md#capture, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md, .devbook/domain/inbox/domain.md#note, .devbook/arc42/06-runtime-view.md#mobile-note-sync]
+related: [.devbook/domain/inbox/domain.invariants.md#inbox-item, .devbook/domain/capture/domain.md#capture, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/inbox/domain.md#note, .devbook/arc42/06-runtime-view.md#mobile-note-sync]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxAttachmentTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.NoteTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.ReceiveCaptureTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.CaptureEditTests]
 aliases: [InboxItem, InboxItemDto, inbox_items, dismissed_suggestions, DuplicateOf, DuplicateOfTask, duplicate_of, duplicate_of_task, RestoredAt, restored_at]
 ```
@@ -133,7 +133,7 @@ An item of kind `note` is a [Note](#note), the one kind that lives on the phone
 as well as the desktop. Each side may change its title,
 body and files, and both keep the later edit, by the last-write-wins rule the
 task feed uses
-(`.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`).
+(`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`).
 
 A note keeps its id on every device. Unlike a `text` capture, it is not
 acknowledged away from the phone when the desktop takes it in or routes
@@ -230,7 +230,7 @@ Equality is by value.
 
 ```meta
 type: value-object
-related: [.devbook/domain/inbox/domain.invariants.md#inbox-item, .devbook/domain/inbox/features.md#capture-attachments, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md]
+related: [.devbook/domain/inbox/domain.invariants.md#inbox-item, .devbook/domain/inbox/features.md#capture-attachments, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxAttachmentTests]
 aliases: [InboxAttachment, InboxAttachmentDto, inbox_item_attachments, file]
 ```
@@ -268,7 +268,7 @@ halves, because they come from two places and change at different rates.
 
 The bytes do not travel on the replica. The capture names the file, and the
 desktop fetches it from the sync service's attachment store afterwards (local
-ADR 0014). A Recorded file is shown in the pane as *Waiting
+ADR 0087 §9). A Recorded file is shown in the pane as *Waiting
 to download*. A Downloaded file is in the item's
 [attachment folder](#attachment-folder). A Failed file keeps its reason and
 waits for the person to press Retry.
@@ -369,7 +369,7 @@ entry above the lists in the side menu is not a list: it is the items whose
 `list_id` is empty.
 
 Lists are local-only organisation and are hard-deleted. Tombstoning exists for
-documents that travel (`.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`),
+documents that travel (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`),
 and nothing replicates a list. Names are unique among siblings without regard
 to case. The create and rename commands apply that rule, because the aggregate
 cannot see its siblings.
@@ -637,7 +637,7 @@ A note is not a *Brain note*, a
 [Knowledge Note](../brain/domain.md#knowledge-note), which is a file in
 the person's [Brain](../brain/domain.md#brain). The folder's own sync carries
 it between machines, never the task feed, so the phone does not see it
-(local ADRs 0025 and 0026). Triaging a note
+(local ADRs 0088 §8 and 0026). Triaging a note
 [To Brain](features.md#route-to-brain) writes a Brain note from it. The
 Capture context's [talk note](../capture/features.md#talk-note) is a note
 written on the phone. Its home is the Inbox only until the event it is attached
@@ -671,7 +671,7 @@ related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/do
 
 An Inbox Item of `Content Kind` `journal`: the lines the phone writes into one
 day's journal, `- HH:MM <text>` each, one item per day, titled with the day. It syncs as a
-[Note](#note) does (local ADR 0025), and is never triaged: the desktop appends
+[Note](#note) does (local ADR 0088 §8), and is never triaged: the desktop appends
 each new line to the Brain's [journal day](../brain/domain.md#journal-day) for
 that date. A line marked `[ ]` reaches the Inbox as a capture only from the
 Brain's file, once sent (local ADR 0076 §7).

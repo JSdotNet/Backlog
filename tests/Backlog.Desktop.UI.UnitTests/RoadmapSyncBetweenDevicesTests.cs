@@ -34,8 +34,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Two paired desktops sharing a roadmap through the task feed (local ADR 0018,
-/// Verification 1, 2, 4 and 5).
+/// Two paired desktops sharing a roadmap through the task feed (local ADR 0088 §2, §4 and
+/// §5).
 /// <para>
 /// Each device is composed the way a host composes itself — the real Roadmap module,
 /// the real plan row in its own <c>backlog.db</c>, the real pace file, the real
@@ -63,7 +63,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         _temp.Dispose();
     }
 
-    /// <summary>ADR 0018 Verification 1: A saves a plan and syncs; B syncs and loads
+    /// <summary>ADR 0088 §4: A saves a plan and syncs; B syncs and loads
     /// the same items and milestones, and its <c>roadmap_plan.updated_at</c> equals
     /// A's.</summary>
     [Fact]
@@ -89,7 +89,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.Equal(sent.Content, held.Content);
     }
 
-    /// <summary>ADR 0018 Verification 2: both save before either syncs; after both
+    /// <summary>ADR 0088 §2: both save before either syncs; after both
     /// sync, both hold the later plan. The older push is refused — a short accepted
     /// count — and an older copy pulled writes nothing. Scenario "Both devices saved"
     /// of requirement "The newer saved plan replaces the older whole".</summary>
@@ -138,7 +138,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.Equal(mine, await b.PlanCopyAsync());
     }
 
-    /// <summary>ADR 0018 Verification 4: A changes the typed pace, the source and one
+    /// <summary>ADR 0088 §5: A changes the typed pace, the source and one
     /// repository's pair and syncs; B then reads the same values and places by the
     /// same paces. A pace change on A and a plan edit on B, made in the same interval,
     /// both survive. Scenario "Pace on one device, plan on the other" of requirement
@@ -189,7 +189,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>
-    /// ADR 0018 Verification 4, driven the way a person drives it: B edits the plan, and
+    /// ADR 0088 §5, driven the way a person drives it: B edits the plan, and
     /// afterwards — so a plan stamp from A would be the newer one — A types a pace into
     /// its open roadmap. A pace change writes the pace's document and nothing else, so
     /// after both sync B's edit stands on both; and B, whose roadmap is open when the
@@ -263,7 +263,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         var onB = b.Roadmap();
 
         // A keeps a pace of its own, so it has a pace document to carry the week: a
-        // device that never set one sends nothing (ADR 0018 §3, ADR 0019 §3).
+        // device that never set one sends nothing (ADRs 0088 §2 and 0019 §3).
         Assert.Null(a.Pace.Set(14m));
 
         // A works Monday mornings only, 08:00 to 12:00.
@@ -323,7 +323,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         return (start, bars.Max(bar => bar.End).DayNumber - start.DayNumber + 1);
     }
 
-    /// <summary>ADR 0018 Verification 5, for the plan: B has no plan row, pairs and
+    /// <summary>ADR 0088 §2, for the plan: B has no plan row, pairs and
     /// syncs. It pushes nothing, and afterwards both hold A's plan. Scenario "Pairing a
     /// new machine" of requirement "A device that never saved a plan sends none".</summary>
     [Fact]
@@ -352,7 +352,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         Assert.Equal("A's plan", Assert.Single((await b.Planning(planning => planning.GetPlanAsync())).Items).Title);
     }
 
-    /// <summary>ADR 0018 Verification 5, for the pace: B never set one, pairs and syncs,
+    /// <summary>ADR 0088 §2, for the pace: B never set one, pairs and syncs,
     /// and both then place plans at A's pace rather than B's untouched seven a week.
     /// Scenario "Pairing a device with no pace" of requirement "A device that never set
     /// a pace sends none".</summary>

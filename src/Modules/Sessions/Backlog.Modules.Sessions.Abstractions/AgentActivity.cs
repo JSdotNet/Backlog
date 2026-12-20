@@ -90,7 +90,7 @@ public sealed record AgentLimitHit(DateTimeOffset At, AgentLimitKind Kind, strin
 /// <param name="Id">The agent's own identifier, so an activity record and a session
 /// row are the same session by identity.</param>
 /// <param name="Kind">Which assistant.</param>
-/// <param name="EnvironmentId">ADR 0005's machine id, stamped by the source.</param>
+/// <param name="EnvironmentId">ADR 0087's machine id, stamped by the source.</param>
 /// <param name="Environment">What that machine is called.</param>
 /// <param name="Runs">Ordered, disjoint, ascending.</param>
 /// <param name="Waits">Ordered, disjoint, ascending. Empty for every Copilot session,
@@ -141,7 +141,7 @@ public sealed record AgentSessionActivity(
 /// <param name="SessionId">The session that spawned it, read off the folder the
 /// transcript is filed under.</param>
 /// <param name="Kind">Which assistant spawned it.</param>
-/// <param name="EnvironmentId">ADR 0005's machine id, stamped by the source.</param>
+/// <param name="EnvironmentId">ADR 0087's machine id, stamped by the source.</param>
 /// <param name="Environment">What that machine is called.</param>
 /// <param name="Runs">Ordered, disjoint, ascending. They overlap the parent session's
 /// runs.</param>

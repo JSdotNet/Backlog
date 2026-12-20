@@ -23,7 +23,7 @@ owns, and what an item becomes once it is routed. A
 [Knowledge Note](../brain/domain.md#knowledge-note) in the person's
 [Brain](../brain/domain.md#brain) to Devbook. How a synced capture reaches the
 Inbox's intake is decided in
-`.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md`.
+`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`.
 
 ```mermaid
 flowchart LR

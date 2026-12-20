@@ -88,7 +88,7 @@ public sealed class SqliteTaskViewStore : ITaskViewStore
             """;
         command.ExecuteNonQuery();
 
-        // The one-time replay (.devbook/arc42/adr/0032, Verification 10): a build
+        // The one-time replay (.devbook/arc42/adr/0088 §3): a build
         // before the preferences table folded their document away and moved its
         // cursor past it, so the first build that keeps it pulls the feed again from
         // the start. The rows stay — a full pull folds over them to the same result.

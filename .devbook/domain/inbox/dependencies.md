@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md, .devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/05-building-block-view.md#desktop-app]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or
@@ -16,7 +16,7 @@ related: [.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md
 | [Work](../work/domain.task.md#task) | OHS + Published Language (Inbox = supplier) | In-process port and adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/inbox/domain.md#itemtriaged` | Work creating one draft Task per assigned repository. |
 | [Brain](../brain/domain.md#knowledge-note) | OHS + Published Language (Inbox = supplier) | In-process port and adapter | `.devbook/domain/inbox/domain.md#itemtriaged` | The Brain writing a Knowledge Note into its inbox area. |
 | [Events](../events/context.md) | OHS + Published Language (Inbox = supplier) | In-process port and adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/inbox/domain.md#itemtriaged`, route `events` | Events making a Spotted knowledge event. |
-| [Sync](../sync/context.md) | Customer/Supplier (Inbox = customer of the intake channel) | Replica intake and outbox ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md` | One sync path that brings captures in and reports their fate. |
+| [Sync](../sync/context.md) | Customer/Supplier (Inbox = customer of the intake channel) | Replica intake and outbox ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md` | One sync path that brings captures in and reports their fate. |
 
 Both routes are in-process ports the Inbox declares, not async events; their names and payloads are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 

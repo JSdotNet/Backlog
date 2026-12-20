@@ -17,7 +17,7 @@ internal static class TaskDocumentFactory
 {
     /// <summary>
     /// The document to write for one change: a live task carries no <c>ttl</c>, a tombstone carries the
-    /// configured one (local ADR 0005 §Retention is Cosmos TTL, not code).
+    /// configured one (local ADR 0087 §3).
     /// <para>
     /// The container's <c>defaultTtl</c> is -1, so the absence of the property is what keeps a task.
     /// Re-pushing a tombstone restarts its clock, which a device still catching up needs. The emulator

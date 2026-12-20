@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-03
-related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.plan.md#reading-the-near-term-closely", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/context.md#working-week", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/domain.md", ".devbook/domain/sessions/domain.session-log.md#activity-window", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.plan.md#setting-days-off-in-a-list", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours"]
+related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.plan.md#reading-the-near-term-closely", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/context.md#working-week", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/domain.md", ".devbook/domain/sessions/domain.session-log.md#activity-window", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.plan.md#setting-days-off-in-a-list", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.insights, backlog.desktop.sessions, backlog.cloud]
 ```
@@ -95,9 +95,9 @@ calculations?" They chose a report opened from a roadmap head (§6).
 | How the person checks a figure (2026-10-05) | **An hours report opened from a begun head's hours**: the week's working days and the stretches behind each (§6). |
 
 This record **amends** ADR 0013 ruling 4, which drew a window in calendar days
-because "Roadmap models no working week". It also **amends** ADR 0018 §2, which
-kept the working week on the device because "nothing in placement reads it".
-Since 2026-10-03 it also **amends** ADR 0005's session whitelist, which stood at
+because "Roadmap models no working week". It also changed the pace document, now
+ADR 0088 §5, which had kept the working week on the device because "nothing in placement reads it".
+Since 2026-10-03 it also **amends** ADR 0087's session whitelist, which stood at
 nineteen fields: the replicated activity record gains a twentieth, the instants
 of the person's human turns (§6). Instants only, never a word of the turn. All
 three records carry a dated note pointing here.
@@ -126,10 +126,10 @@ is a run of whole seven-day weeks. Any seven consecutive days hold each weekday
 exactly once. So a stretch of N weeks always holds N working weeks of hours,
 whatever the pattern is.
 
-**The pace already travels, and the plan with it.** ADR 0018 replicates the plan
+**The pace already travels, and the plan with it.** ADR 0088 §4 and §5 replicate the plan
 as a `roadmap-plan` document and the pace as a `planning-pace` document. It kept
 the working week behind because placement did not read it. Once placement reads
-it, the reason ADR 0018 gave for the pace applies to the week too. Two devices
+it, the reason ADR 0088 §5 gave for the pace applies to the week too. Two devices
 with different weeks would redraw the same `effort`-placed items to different
 dates, and the plan would change hands on every load.
 
@@ -185,7 +185,7 @@ measured pace counts the hours in its stretch is
 ```meta
 ```
 
-The `planning-pace` document of ADR 0018 §2 gains one key, `workingWeek`. It
+The `planning-pace` document of ADR 0088 §5 gains one key, `workingWeek`. It
 holds the seven days, each with its working flag, start and end. Times use the
 `HH:mm` spelling `working-hours.json` already uses. It travels under the
 document's one `updatedAt` stamp and the same last-write-wins rule. A working week
@@ -217,7 +217,7 @@ key. A pace file or document without `workingWeek` reads the device's own
 `working-hours.json`, or the default week when that file is missing. A
 `workingWeek` without `overrides` reads as no overrides. The device writes the
 keys on its next change to the pace or the working week, and pushes them then. A
-device that never set a pace still sends nothing, as ADR 0018 §3 says.
+device that never set a pace still sends nothing, as ADR 0088 §2 says.
 
 An older build narrows the document when it saves a pace change, because it
 writes only the keys it knows. A newer device that pulls that document keeps its
@@ -409,7 +409,7 @@ Neutral:
   keyboard moves keep their step.
 - `planning-velocity.json` gains one additive key with a defined absent reading,
   and that key gains an additive array. Both are within ADR 0086 §4's terms, as
-  ADR 0018 already notes for its stamp.
+  ADR 0088 §2 already notes for its stamp.
 - The sync service does not change. It still never looks inside the document.
 - The override set grows over the years. At a few dozen dates a year, it stays
   small enough to carry whole in every push.
@@ -424,7 +424,7 @@ Neutral:
 
 - **Keeping the working week per device.** The same plan would draw different
   bar lengths on two PCs, and each device would save its own dates as the newer
-  plan. This is the loop ADR 0018 closed for the pace. The owner rejected it.
+  plan. This is the loop ADR 0088 §5 closed for the pace. The owner rejected it.
 - **Keeping overrides per device.** The bars would differ between devices in the
   same way. Overrides travel with the week instead.
 - **Narrowing the columns of days off.** The axis would become uneven, and a drag

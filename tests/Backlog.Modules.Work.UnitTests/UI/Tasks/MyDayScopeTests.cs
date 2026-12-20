@@ -327,7 +327,7 @@ public sealed class MyDayScopeTests
         Assert.Equal([yesterdays], host.State.FilteredRows);
     }
 
-    // --- Clear My Day overnight off (local ADR 0032) ------------------------------
+    // --- Clear My Day overnight off (local ADR 0088 §9) ------------------------------
     //
     // The switch changes how an earlier stamp reads and nothing else: a task carried
     // over is in My Day while unfinished, and on the day it is finished, and every
@@ -453,7 +453,7 @@ public sealed class MyDayScopeTests
 
     /// <summary>The detail pane says the task is in My Day, and offers no agenda
     /// time: the slot it had was the day it was stamped for, so a carried task shows
-    /// none on its row either (ADR 0032, §5; V7).</summary>
+    /// none on its row either (ADR 0088 §9; V7).</summary>
     [Fact]
     public async Task With_the_switch_off_a_carried_task_reads_added_and_has_no_agenda_slot()
     {

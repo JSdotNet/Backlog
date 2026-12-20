@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Devices;
 /// re-checks the owner: callers pass the one out of a verified token. A registry, not a replica,
 /// so it has no change feed, cursor, tombstone or TTL.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Identity</remarks>
+/// <remarks>Decision: local ADR 0087 §11</remarks>
 internal sealed class CosmosDeviceRegistry : IDeviceRegistry
 {
     private const string UnavailableMessage = "The device registry is not available yet. Try again shortly.";

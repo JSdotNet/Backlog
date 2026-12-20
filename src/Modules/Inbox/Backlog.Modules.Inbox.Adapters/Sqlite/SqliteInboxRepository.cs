@@ -821,7 +821,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
             CREATE INDEX IF NOT EXISTS ix_inbox_items_list     ON inbox_items (list_id);
             CREATE INDEX IF NOT EXISTS ix_inbox_items_ack      ON inbox_items (replica_ack_pending);
 
-            -- The files a capture arrived with (local ADR 0014), one row each.
+            -- The files a capture arrived with (local ADR 0087 §9), one row each.
             -- A table of its own added beside the others rather than a column
             -- on inbox_items: additive, so a database written before it
             -- simply has none (local ADR 0086 §4). The first five columns are
@@ -842,7 +842,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
             );
 
             -- What is left of a deleted replica-backed item until the phone
-            -- has its tombstone (local ADR 0009): enough to rebuild the
+            -- has its tombstone (local ADR 0087 §7): enough to rebuild the
             -- capture document, and nothing else. A table of its own, so the
             -- item row really is gone, and additive (local ADR 0086 §4).
             CREATE TABLE IF NOT EXISTS inbox_deleted_captures (

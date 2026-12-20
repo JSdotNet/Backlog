@@ -18,7 +18,7 @@ namespace Backlog.Modules.Sync.UnitTests;
 /// <summary>
 /// The attachment slices against the in-memory store: the upload's cap and
 /// digest, a capture's refusal of files it was never given, and the release on
-/// acknowledgement that must never fail the acknowledgement (local ADR 0014).
+/// acknowledgement that must never fail the acknowledgement (local ADR 0087 §9).
 /// </summary>
 public sealed class AttachmentStoreHandlerTests
 {

@@ -95,7 +95,7 @@ public static partial class MauiProgram
         // above, so a checkout run beside a paired installed app starts unpaired
         // rather than syncing as that device. The watermark and cursor describe how
         // far *this machine* has got, which is why they are never in the workspace
-        // root (ADR 0005). The per-user settings stores take their own per-user files.
+        // root (ADR 0087). The per-user settings stores take their own per-user files.
         var appData = WorkspaceSettingsStore.DefaultAppDataDirectory;
         builder.Services.AddDesktopComposition(new DesktopCompositionOptions
         {
@@ -103,13 +103,13 @@ public static partial class MauiProgram
             // factory: the identity belongs to the installation, not to whichever
             // surface first asks for it, so device.json exists from the first start
             // whether or not Insights or Sessions is ever opened — the pairing
-            // that ADR 0005 attaches to this id will need it before any pane does.
+            // that ADR 0087 attaches to this id will need it before any pane does.
             // Constructed rather than resolved for a second reason: the store offers
             // three public constructors, and letting the container choose between
             // them would make which file the real installation writes to depend on a
             // rule nobody reading this line can see.
             DeviceIdentity = new DeviceIdentityStore(),
-            // DPAPI is the store ADR 0005 asks for on Windows, and this head is the
+            // DPAPI is the store ADR 0087 asks for on Windows, and this head is the
             // Windows one; the credential belongs to this machine and not to the
             // workspace.
             DeviceCredentialStore = _ => new DpapiDeviceCredentialStore(Path.Combine(appData, "device-credential.json")),
@@ -137,9 +137,9 @@ public static partial class MauiProgram
             // The pace document carries the device's working week (local ADR 0019), and
             // the Roadmap's Days off presses block a day in it.
             PlanningVelocitySettings = sp => new PlanningVelocitySettingsStore(sp.GetRequiredService<WorkingHoursSettingsStore>()),
-            // %LOCALAPPDATA%\Backlog\my-day-preferences.json, beside the pace (local ADR 0032).
+            // %LOCALAPPDATA%\Backlog\my-day-preferences.json, beside the pace (local ADR 0088 §9).
             MyDayPreferences = _ => new MyDayPreferencesStore(),
-            // %LOCALAPPDATA%\Backlog\iteration-settings.json (local ADR 0036).
+            // %LOCALAPPDATA%\Backlog\iteration-settings.json (local ADR 0088 §10).
             IterationSettings = _ => new IterationSettingsStore(),
             // The head's own app-data folder, like the log and the per-machine files:
             // a Debug head restoring and writing the installed app's last surface

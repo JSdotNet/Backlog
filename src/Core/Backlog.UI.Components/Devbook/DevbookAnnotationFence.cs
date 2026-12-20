@@ -4,7 +4,7 @@ namespace Backlog.UI.Components.Devbook;
 /// One <c>annotation</c> fence: a review note the repository keeps in the chapter itself.
 /// Only read here: <c>annotations.mjs</c> is its only writer, so there is no serialiser.
 /// </summary>
-/// <remarks>Term: .devbook/domain/devbook/domain.md#review-note — not the remark (local ADR 0011).</remarks>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#review-note — not the remark (local ADR 0087 §8).</remarks>
 public sealed record DevbookAnnotationFence
 {
     /// <summary>The fence language that marks a note.</summary>

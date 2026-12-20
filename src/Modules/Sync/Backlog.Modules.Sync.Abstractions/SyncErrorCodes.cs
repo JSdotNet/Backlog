@@ -71,7 +71,7 @@ public static class SyncErrorCodes
     /// <summary>A capture names an attachment this owner has not uploaded, or
     /// one whose size or digest differs from what was stored. Refused whole,
     /// naming the ids, so a capture on the replica never names a blob that is not
-    /// there (local ADR 0014). The fix is to upload them and post again.</summary>
+    /// there (local ADR 0087 §9). The fix is to upload them and post again.</summary>
     public const string CaptureAttachmentMissing = "inbox.capture_attachment_missing";
 
     /// <summary>An upload that is not one: an empty id, no digest header or one
@@ -79,7 +79,7 @@ public static class SyncErrorCodes
     /// declared. The message names the header or the field.</summary>
     public const string AttachmentInvalid = "sync.attachment_invalid";
 
-    /// <summary>An upload larger than the per-file cap (local ADR 0014), whether
+    /// <summary>An upload larger than the per-file cap (local ADR 0087 §9), whether
     /// its <c>Content-Length</c> said so up front or the stream went past the cap
     /// on the way in. Mapped to 413: sending it again will not help.</summary>
     public const string AttachmentTooLarge = "sync.attachment_too_large";
@@ -247,7 +247,7 @@ public static class SyncErrorCodes
     /// to 403 rather than 404 on purpose: this is not a caller who mistyped an
     /// id, it is a correctly-signed cursor for another person's feed being
     /// replayed, and the one thing that must not happen is for it to pass
-    /// quietly (local ADR 0005 §Consequences).</summary>
+    /// quietly (local ADR 0087 §11).</summary>
     public const string SyncCursorNotYours = "sync.cursor_not_yours";
 
     /// <summary>The cursor is ours and the store cannot resume from it.

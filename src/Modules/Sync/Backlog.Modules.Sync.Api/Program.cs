@@ -49,7 +49,7 @@ builder.Services.AddValidation();
 // bare `dotnet run` work with no emulator anywhere.
 builder.AddCosmosReplicas();
 
-// The attachment store (local ADR 0014), on the same terms: before AddSyncModule
+// The attachment store (local ADR 0087 §9), on the same terms: before AddSyncModule
 // so the blob-backed store wins, and a no-op in Development with no `attachments`
 // connection, which leaves the module's in-memory store standing.
 builder.AddAttachmentBlobStore();

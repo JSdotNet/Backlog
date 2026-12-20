@@ -63,7 +63,7 @@
     <PackageVersion Include="Aspire.Microsoft.Azure.Cosmos" Version="17.0.1" />
 
     <!--
-      The client-side half of the attachment store (local ADR 0014): it reads the
+      The client-side half of the attachment store (local ADR 0087 §9): it reads the
       `attachments` connection the AppHost hands the sync service and registers
       the BlobContainerClient that Backlog.Modules.Sync.Api.Adapters/BlobStorage resolves.
       Moves with the hosting packages above, like the Cosmos one.

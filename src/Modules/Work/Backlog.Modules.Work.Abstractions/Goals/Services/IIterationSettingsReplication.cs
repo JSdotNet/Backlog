@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 
 /// <summary>
 /// The port the sync client hands the replicated iteration settings to, and reads them
-/// from (local ADR 0036, §3–§4): the length and the two-week start as one whole
+/// from (local ADR 0088 §2 and §10): the length and the two-week start as one whole
 /// document, the later stamp winning. The client routes by kind and never looks inside; a
 /// head without the port skips the document.
 /// </summary>
@@ -33,7 +33,7 @@ public interface IIterationSettingsReplication
     /// the stored text replaced verbatim, keys this build does not know included, at the
     /// inbound stamp rather than this machine's clock. An equal stamp is an echo and an
     /// older one is refused; neither writes anything. The one exception is the floor
-    /// stamp a legacy value is seeded at (ADR 0036, §5): there an equal stamp carrying
+    /// stamp a legacy value is seeded at (ADR 0088 §10): there an equal stamp carrying
     /// another choice is taken, so two seeded desktops converge. A copy that does not
     /// read as the settings leaves the local one as it was.
     /// </summary>

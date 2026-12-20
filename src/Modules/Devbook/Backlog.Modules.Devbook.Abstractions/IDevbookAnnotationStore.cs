@@ -7,7 +7,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <see cref="Delete"/>) stamp <c>UpdatedAt</c> from the store's clock; <see cref="Apply"/>
 /// writes a replicated document exactly as it arrived.
 /// </summary>
-/// <remarks>Term: .devbook/domain/devbook/domain.md#remark (local ADR 0011)</remarks>
+/// <remarks>Term: .devbook/domain/devbook/domain.md#remark (local ADR 0087 §8)</remarks>
 public interface IDevbookAnnotationStore
 {
     /// <summary>Raised after any write, on whichever thread wrote. A panel

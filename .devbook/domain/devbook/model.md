@@ -127,6 +127,6 @@ classDiagram
   their tool means by them, so this context
   [carries them as written](requirements.md#requirement-another-tools-state-is-carried-as-written).
 - **`ReviewNote` and `Remark` are two things on purpose.** Both draw their kind
-  from `NoteKind`. Local ADR 0011
-  (`.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md`)
+  from `NoteKind`. Local ADR 0087 §8
+  (`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`)
   records why the two are kept apart and when one becomes the other.

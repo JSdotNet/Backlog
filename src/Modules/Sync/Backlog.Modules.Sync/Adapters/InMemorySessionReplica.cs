@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// the owner's session history again from the beginning. A per-owner sequence number stands in
 /// for Cosmos's <c>_ts</c>, and the continuation is that number as text.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Session records</remarks>
+/// <remarks>Decision: local ADR 0087 §6</remarks>
 public sealed class InMemorySessionReplica : ISessionReplica
 {
     private readonly ConcurrentDictionary<OwnerId, OwnerPartition> _byOwner = new();
@@ -87,7 +87,7 @@ public sealed class InMemorySessionReplica : ISessionReplica
             lock (_gate)
             {
                 // Keyed the same way the Cosmos document is, and the machine id
-                // leading the key is what makes .devbook/arc42/adr/0005's single-writer
+                // leading the key is what makes .devbook/arc42/adr/0087's single-writer
                 // rule structural: this machine can only ever address records
                 // whose key begins with its own id, so re-pushing a session
                 // replaces its own record and can never touch another machine's

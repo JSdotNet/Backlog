@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// Roadmap's replication port, holding one copy of each document and answering
 /// whatever the test set. The sync client never sees past this port (local ADR
-/// 0018), so what the roadmap does with a copy is not this project's business —
+/// 0088 §4), so what the roadmap does with a copy is not this project's business —
 /// only that it was handed over whole, and how the answer is counted.
 /// </summary>
 internal sealed class RecordingRoadmapReplication : IRoadmapReplication

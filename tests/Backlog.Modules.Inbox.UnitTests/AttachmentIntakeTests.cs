@@ -14,7 +14,7 @@ namespace Backlog.Modules.Inbox.UnitTests;
 
 /// <summary>
 /// A capture that names files becomes an item that carries them (local ADR
-/// 0014): the metadata is recorded before anything is fetched, each file is
+/// 0087 §9): the metadata is recorded before anything is fetched, each file is
 /// fetched into the item's folder once, a fetch that fails is recorded on the
 /// file without failing the capture, and a replayed page fetches nothing twice.
 /// </summary>

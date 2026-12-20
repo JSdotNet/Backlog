@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// through <see cref="SyncHttp"/> as <see cref="TaskSyncClient"/> does. Neither call names a machine:
 /// the service stamps it from this device's token.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Session records</remarks>
+/// <remarks>Decision: local ADR 0087 §6</remarks>
 public sealed class SessionSyncClient
 {
     /// <summary>What a pull asks for when the caller does not say — the same

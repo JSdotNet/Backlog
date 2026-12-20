@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
 /// The port the sync client hands the replicated My Day preferences to, and reads
-/// them from (local ADR 0032, §2–§3): one whole document, the later stamp winning, on
+/// them from (local ADR 0088 §2 and §9): one whole document, the later stamp winning, on
 /// the terms the plan side's <c>IRoadmapReplication</c> keeps for the pace.
 /// <para>
 /// The client routes by kind and never looks inside. A head without the port — an

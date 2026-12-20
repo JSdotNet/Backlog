@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Ports;
 /// operations; the desktop's Factory store is the system of record.
 /// <para>
 /// Every method takes the owner, from the caller's validated token; nothing underneath
-/// re-checks it (local ADR 0005 §Identity).
+/// re-checks it (local ADR 0087 §11).
 /// </para>
 /// </summary>
 public interface IFactoryConfigurationReplica

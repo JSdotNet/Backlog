@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.FileSystem;
 
 /// <summary>
 /// Answers Work's <see cref="IIterationSettings"/> from <see cref="IterationSettingsStore"/>
-/// (local ADR 0036): the length as <c>day</c>, <c>week</c>, <c>two-weeks</c> or <c>month</c>
+/// (local ADR 0088 §10): the length as <c>day</c>, <c>week</c>, <c>two-weeks</c> or <c>month</c>
 /// (.devbook/domain/work/context.md#iteration-length), else Week, and the two-week start
 /// as an ISO date, else none. Without a store the choices live for this instance's life.
 /// </summary>

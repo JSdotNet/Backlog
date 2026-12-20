@@ -9,8 +9,8 @@ namespace Backlog.Modules.Sync.Ports;
 /// system of record. Every method takes the owner from the caller's validated token, and nothing
 /// underneath re-checks it.
 /// </summary>
-/// <remarks>Decision: local ADR 0011</remarks>
-/// <remarks>Decision: local ADR 0005 §Identity</remarks>
+/// <remarks>Decision: local ADR 0087 §8</remarks>
+/// <remarks>Decision: local ADR 0087 §11</remarks>
 public interface IAnnotationReplica
 {
     /// <summary>Writes a batch of changes and answers how many were taken.

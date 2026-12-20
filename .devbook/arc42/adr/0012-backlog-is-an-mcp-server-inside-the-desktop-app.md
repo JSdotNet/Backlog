@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-24
-related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 c4: [backlog.desktop.mcp]
 c4-touches: [backlog.mobile, backlog.desktop.work, backlog.desktop.sessions]
 ```
@@ -22,10 +22,10 @@ rest still stops short.
 
 A **local** decision, numbered in the local sequence. It is the MCP server
 local ADR 0004 anticipated ("every channel — desktop, mobile, IDE, a future MCP
-server — reads one schema") and the consumer local ADR 0011 left room for ("the
-store sits behind a port an MCP tool or a review flow can serve from"). It
+server — reads one schema") and the consumer local ADR 0087 §8 left room for, since
+the store sits behind a port a tool can serve from. It
 extends local ADR 0002 to a second client — an AI session — without opening a
-second write path into an entry, and it leaves local ADRs 0086 §1, 0004 and 0011
+second write path into an entry, and it leaves local ADRs 0086 §1, 0004 and 0087 §8
 intact: one canonical task store, a generated devbook index nothing in C#
 writes, and a private remark that never becomes a repository artefact by the
 app's hand.
@@ -39,7 +39,7 @@ item's status back is planned, not built — do not attempt either." The item
 arrives as text; whether it is still outstanding is worked out from git; its
 status in Backlog "has to be set by hand until the feedback loop exists". The
 same gap sits on the devbook side: a person leaves a remark on a chapter in the
-arc42 or domain panel and it goes into the store local ADR 0011 built, where no
+arc42 or domain panel and it goes into the store local ADR 0087 §8 built, where no
 session can read it. The Model Context Protocol is the one tool surface both
 Claude Code and GitHub Copilot sessions on this machine already speak, and the
 product already manages MCP registrations for them — `DevToolService` in
@@ -98,7 +98,7 @@ chapter* — a repository artefact with a schema (`author`, `date`, `body`,
 `kind`, `status`, `quote`, `replies`), a position rule, a lifecycle in which
 "resolving a note means deleting it", and one writer: "Every write goes
 through `annotations.mjs` — `list`, `add`, `reply`, `resolve`. Nothing else
-writes a fence with a regular expression of its own." Local ADR 0011 already
+writes a fence with a regular expression of its own." Local ADR 0087 §8 already
 ruled that the two are different things with different owners.
 
 **A repository has two names.** `TasksRepositoryRef` carries an `Alias` — "the
@@ -259,7 +259,7 @@ none, so it calls with no token, under local ADR 0059's Unauthenticated row.
   and **never composes a second `ITaskItems` or opens a second SQLite
   connection.** A second composition would be a second `Changed` graph the
   panes do not listen to and a second connection the sync loops do not know,
-  which is the file-syncing failure local ADR 0005 exists to rule out, inside
+  which is the file-syncing failure local ADR 0087 exists to rule out, inside
   one machine.
 
 ### 3. The server id is `backlog` in every registration
@@ -326,7 +326,7 @@ the same from the outside, and the person closes it, exactly as
 - **Backlog's private reading note is the inbox.** `DevbookAnnotation`, behind
   `IDevbookAnnotationStore`, is what a session reads over MCP: `List(alias,
   chapterPath)` and `Find(id)` serve it, drafts (`IsDraft`) and tombstones
-  (`!IsLive`) excluded. It stays private on local ADR 0011's terms: the
+  (`!IsLive`) excluded. It stays private on local ADR 0087 §8's terms: the
   person's data, in Backlog's store, replicated between their desktops.
 - **The answer is a devbook `annotation` fence, written by the session.** The
   session puts its reply into the chapter as a fence — beside the passage the
@@ -353,8 +353,8 @@ the fence are still two things, with one bridge in one direction:
   note operations of devbook's `devbook.decision@1` (local ADR 0044 §6), and the
   note it posts is a `DevbookAnnotation` with a `kind`.
 - **Open fences are imported once into remarks.** Each open `annotation` fence on
-  a repository's default branch becomes a remark of its kind, per local ADR 0011's
-  amendment of this date. No remark is ever turned into a fence.
+  a repository's default branch becomes a remark of its kind, per local ADR 0087
+  §8. No remark is ever turned into a fence.
 - **`list_annotations` lists one branch's remarks**: those of the branch the
   repository is configured to read, the default branch being the null one.
 
@@ -459,7 +459,7 @@ day this record was accepted. A row marked **Built** is one the plan has closed.
 | 3 — `backlog` server id | **Built.** `.mcp.json` at the repository root declares the project-scope registration, its bearer token supplied by the `headersHelper` `tools/mcp/backlog-mcp-headers.mjs` — `BACKLOG_MCP_TOKEN`, else a broker token for the `mcpServer.grants.delivery` grant the app's `settings.json` names, fetched again by Claude Code after a 401 — rather than a static `${BACKLOG_MCP_TOKEN}` header, which left every session whose environment lacked the variable unauthorized. The Dev PC catalog carries a `backlog` row that `DevToolService` applies as `claude mcp add --transport http --scope user backlog <url> --header "Authorization: Bearer <token>"`. `DevToolMcpMechanism` gained `Http` beside `DotNetTool`, `Command` and `Manual`. The catalog holds `${BACKLOG_MCP_PORT}`/`${BACKLOG_MCP_TOKEN}` placeholders rather than literals — it is committed and resolves out of a synced folder — and the host expands them at apply time, from a closed vocabulary that never reads the environment. Since 2026-11-12 `${BACKLOG_MCP_TOKEN}` resolves only under the escape hatch of decision 1, and the app's start rewrites a registration that still carries the retired token to `headersHelper --grant`. |
 | 4 — `repository` argument | **Built.** `IRepositoryDirectory.Resolve` does the mapping and `RepositoryScope.Resolve` is what every repository-scoped tool calls before it reads or writes, so an unregistered `owner/name` is a refusal rather than an empty answer. `run-plan-item` step 2 now reads `repository` off the git remote and carries it on every connector call — the half this row recorded as missing. The delivery surface's eight tools are the documented exception and take a **`worktree`** instead: a run belongs to a checkout rather than to a repository, two worktrees of one clone hold two independent runs, and `start_run` reattaches per skill *within* a worktree. That is the same rule, not a departure from it — the caller still names the scope and the server still infers nothing. The devbook tools carry a second exception: they also take `#brain`, the Brain (local ADR 0027), matched before `RepositoryScope.Resolve` asks the directory. The caller still names the scope; `#brain` cannot be an `owner/name`, so it shadows no repository, and an empty argument is still refused rather than read as the Brain. |
 | 5 — status is a token | `EntryTextParser.WithStatus`, `SaveFromTextAsync` and `TaskItem.IsTransitionAllowed` all exist, and `EntryStatusFlow.NextFrom` lists the legal next statuses. `TaskItem.ChangeStatus`, the throwing form, has no caller in `src/`; the tool uses the predicate, not this method. Nothing today refuses a jump on the save path, so the refusal is the tool's to make. |
-| 6 — two annotation kinds | `IDevbookAnnotationStore` has `List`, `Find` and `SetResolved`. `annotations.mjs` is not installed in this repository: the checked-in generator under `.github/tools/knowledge-meta/` predates it, and the installed copy arrives with the devbook contract v6 adoption (`devbook-sync`), a standing follow-up. Until then a session writes the fence with the plugin's own copy of the tool. Since 2026-11-02 (plan entry 6), `devbook_post_note` writes a remark and no fence, and a repository's open fences on its default branch are imported once into remarks (local ADR 0011). `list_annotations` lists the remarks of the branch the repository is configured to read. |
+| 6 — two annotation kinds | `IDevbookAnnotationStore` has `List`, `Find` and `SetResolved`. `annotations.mjs` is not installed in this repository: the checked-in generator under `.github/tools/knowledge-meta/` predates it, and the installed copy arrives with the devbook contract v6 adoption (`devbook-sync`), a standing follow-up. Until then a session writes the fence with the plugin's own copy of the tool. Since 2026-11-02 (plan entry 6), `devbook_post_note` writes a remark and no fence, and a repository's open fences on its default branch are imported once into remarks (local ADR 0087 §8). `list_annotations` lists the remarks of the branch the repository is configured to read. |
 | 7 — feature flags | **Built.** Six groups now, the sixth being `Surface` — the delivery engine's `delivery.surface.lifecycle@1`, eight tools over `IDeliverySurfaceLifecycle`, which had been implemented and tested since the run store landed while nothing published it: a flow resolves a surface by matching those names against its live tool list, so the capability the engine's contract binds ahead of the dashboards resolved to "no surface bound" every time. It shares `SessionFeatures.Sessions` with the `Sessions` group, which is §7 as written rather than an exception to it — the rule is one check per group, each behind its own *context's* flag, and a run recorded into the Sessions pane is that context. The listener has no flag of its own: `AppFeatures.McpServer` and its catalog entry are gone, and the settings store drops a stored `mcp-server` choice when it normalises. `McpServerWorker` no longer reads `IAppFeatureSettings`. It starts the listener when it is constructed and rebinds only when `McpServerPort` moves. `IMcpEndpointSource` lost `Enabled`, so the Tools pane's "switched off" note and the refusal to register went with it. The web harness no longer answers 404 on `/mcp` and `/telemetry`; the loopback `Origin` check stays. The `backlog` row now names a reason for silence only when `IMcpEndpointSource.Unavailable` gives one, most often a port somebody else holds. The devbook group holds two writes, `resolve_annotation` and `capture_note`. The latter creates a new Brain note through `IBrainNoteWriter` and never opens an existing file, so decision 6's "never writes a fence" holds. The Brain has no flag of its own and rides `DevbookFeatures.RepositoryDevbook`. Two groups followed: `Impediments` behind the Tasks key (local ADR 0035), and `Notifications` behind `NotificationsFeatures.Notifications` (local ADR 0039) — `notify`, `ask`, `get_answer` and `close`, over `INotifications` and `INotificationStatuses`. `ask` answers the notification id at once and the session polls `get_answer`, so no tool call waits on a person. The `Windows` group, `open_window` (local ADR 0043 §7), is the one group behind no key: `McpToolGroup.FeatureKey` is null for it, and both filters list and pass it whatever the flags say. `DecisionTools.Group` followed on 2026-10-30 (local ADR 0044 §6): four tools behind `DevbookFeatures.RepositoryDevbook`, over `IDevbookSubjectStateStore`. They refuse the Brain with `brain.no_workflow_state` and an archived repository's writes with `repository.archived`. On 2026-11-02 (plan entry 6) `devbook_list_notes`, `devbook_post_note` and `devbook_resolve_note` joined them over `IDevbookAnnotationStore`, so the group lists all seven operations and a caller of `devbook.decision@1` binds it. A note's replies are folded into the remark's body by `DevbookNoteReplies`. An open `question` note under `openspec/changes/<name>/` makes approve and accept refuse `open-question`, and post and resolve refuse an archived repository with `repository.archived`. |
 
 ## Alternatives considered
@@ -471,7 +471,7 @@ day this record was accepted. A row marked **Built** is one the plan has closed.
   graph the panes never hear. It would also have to re-read the feature
   switches from disk to honour them. The one thing it offers — tools without
   Backlog open — is the thing decision 1 accepts losing.
-- **The sync service as the MCP host** — rejected: local ADR 0005 keeps each
+- **The sync service as the MCP host** — rejected: local ADR 0087 keeps each
   device's SQLite canonical and the replica a copy; a tool that wrote status
   through the cloud would be writing to the copy. It would also need the
   device JWT in every session, and would make an optional cloud a

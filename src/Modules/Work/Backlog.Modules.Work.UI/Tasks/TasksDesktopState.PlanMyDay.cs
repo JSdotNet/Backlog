@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// stamp is read by (<see cref="MyDay.Includes"/>). A plan counts as finished once every
 /// entry it gathers is ticked off.</summary>
 /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-plan-is-in-my-day-by-the-task-rule
-/// (local ADR 0072 §8, local ADR 0018).</remarks>
+/// (local ADRs 0072 §8 and 0088 §4).</remarks>
 public sealed partial class TasksDesktopState
 {
     /// <summary>The plans put on My Day and the day each was picked for, by the roadmap's

@@ -7,7 +7,7 @@ that talk to the sync service (`Backlog.Modules.Sync.Api`).
 ## Pair with the desktop
 
 Every inbox route requires a paired device, so the extension joins your desktop's
-owner the way a second device does (local ADR 0005):
+owner the way a second device does (local ADR 0087):
 
 1. In the desktop app, open **Settings > Devices** and choose **Generate a code**
    under **Let another device in**. The code is single-use and expires in minutes.

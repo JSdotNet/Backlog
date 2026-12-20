@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Modules.Sync.Abstractions.Services;
 
 /// <summary>The two GitHub settings documents that travel between a person's
-/// devices (local ADR 0021): the repository registry, and the account identities.
+/// devices (local ADR 0088 §6 and §7): the repository registry, and the account identities.
 /// Two rather than one, so an account added on one PC and a binding changed on
 /// another both survive.</summary>
 public enum GitHubReplicaDocument
@@ -22,7 +22,7 @@ public enum GitHubReplicaDocument
 /// own settings, and an adapter may see a module's published surface but never another adapter.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0021</remarks>
+/// <remarks>Decision: local ADR 0088 §6 and §7</remarks>
 public interface IGitHubSettingsReplication
 {
     /// <summary>

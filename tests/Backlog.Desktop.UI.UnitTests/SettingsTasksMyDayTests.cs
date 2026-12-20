@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// Settings › Tasks: the My Day card and its one switch, Clear My Day overnight (local
-/// ADR 0032). On by default, saved as it is changed, kept across a restart, and found
+/// ADR 0088 §9). On by default, saved as it is changed, kept across a restart, and found
 /// by the search under its card's title.
 /// <para>
 /// Most of these render the page on its own; the last render the settings screen to

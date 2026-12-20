@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Plans;
 
 /// <summary>
 /// Where one replicated roadmap document is kept, read and written as stored text
-/// rather than as the aggregate (local ADR 0018), and which says whether a copy reads
+/// rather than as the aggregate (local ADR 0088 §4), and which says whether a copy reads
 /// as that document before anything is written. An internal port the host registers.
 /// </summary>
 /// <remarks>Text, so a copy from another device is stored verbatim and a newer build's

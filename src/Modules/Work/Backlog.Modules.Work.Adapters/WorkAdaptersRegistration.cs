@@ -76,7 +76,7 @@ public static class WorkAdaptersRegistration
         services.AddSingleton<IPlanningVelocitySettings, PlanningVelocitySource>();
 
         // The same file is the pace document that travels between devices (local ADR
-        // 0018): Work's replication port reads and writes it through its store
+        // 0088 §5): Work's replication port reads and writes it through its store
         // port. A singleton over the singleton store, for the reason the line above is.
         services.AddSingleton<IRoadmapReplicaStore>(sp => sp.GetRequiredService<PlanningVelocitySettingsStore>());
 
