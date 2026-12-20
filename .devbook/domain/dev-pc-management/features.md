@@ -23,6 +23,9 @@ machine's:
 A heartbeat tracks whether the machine is online, sleeping or offline, and the
 registration is removed after a period of inactivity.
 
+Not built. The Dev PCs app needs no machine identity, and the machine list moves to
+[Sessions](../sessions/domain.session-log.md#session-log), which session records fill.
+
 ## Wake-on-LAN
 
 ```meta
@@ -55,6 +58,9 @@ sequenceDiagram
 A wake counts as done only when the PC's heartbeat resumes. A request that needs
 the relay waits in the cloud's queue until it can be sent.
 
+Not built, and left out of the Dev PCs app: waking another PC needs more than an
+app on one PC.
+
 ## Remote desktop session
 
 ```meta
@@ -65,6 +71,8 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#pc-registration]
 Start a remote desktop session to any online PC, over RDP with VNC as the
 fallback. The cloud brokers the connection details, and a relay can tunnel the
 session to a machine behind NAT or a firewall.
+
+Not built, and left out of the Dev PCs app.
 
 ## Machine status dashboard
 
@@ -175,6 +183,9 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#configuration-and-too
 Trigger single, targeted, or bulk tool updates from the dashboard. Updates queue
 for offline PCs.
 
+Not built, and left out of the Dev PCs app, which updates only the PC it runs on, through
+[local tool enablement and updates](#local-tool-enablement-and-updates).
+
 **Tool update lifecycle**
 
 ```mermaid
@@ -221,6 +232,68 @@ Keep the last run this machine finished, whether an Update all, Update, Install
 or Clear stale cache, so its outcome, each tool's step and the whole transcript
 survive an app restart. Only the latest is kept: a new run replaces it once it
 finishes.
+
+## Setup run
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+```mermaid
+flowchart LR
+    Check[Check the PC] --> Groups[Group: app installs, administrator, by hand]
+    Groups --> Run[Run in the order the needs give]
+    Run --> Admin[Administrator step: own elevated process]
+    Run --> Restart[Restart needed: save the place]
+    Restart --> Resume[Continue after sign-in]
+    Admin --> Run
+    Resume --> Run
+    Run --> Done[Done, failed, and the checklist by hand]
+```
+
+Set up a new PC from start to finish with the app alone. Each row of the list names the rows
+it needs, and the run follows that order; a failed step holds back only the steps that need
+it. Windows asks once per administrator step while the app itself runs without those rights.
+When a step needs a restart, the run continues after sign-in. Not built.
+
+### Script steps
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+```
+
+Let a step run a PowerShell script from the list's scripts folder that the list names. The
+person sees a script before its first run and again after it changed. A script asks nothing,
+can run again without harm, and ends done, failed or restart needed. A step's check command
+says whether it is already done. Not built.
+
+## Disk space
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+Notice a drive running full and free space without losing work. The app checks each drive on
+start and every hour while open, and warns under Needs you below a limit per drive: 15% free
+at first, a guess the person can change in settings. The warning opens the worktrees that can
+go, each with its size; the person chooses and confirms, and the app shows the space freed.
+It deletes nothing by itself. Built after the setup run works; not built yet.
+
+### Worktrees in use
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#disk-space]
+```
+
+Leave a worktree somebody is working in off the list: one where a file, or a Claude or
+Copilot session log for that folder, changed in the last 24 hours. Caches and Docker data
+come later. Not built.
 
 ## Security
 

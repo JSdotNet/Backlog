@@ -38,6 +38,11 @@ related: [.devbook/arc42/06-runtime-view.md#remote-pc-wake-and-status-update, .d
 
 ## Notes
 
+- **Decided, not built:** [ADR 0103](../../arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)
+  makes Dev PCs an app of its own that needs no Backlog module. The Machine and the machine
+  list move to Sessions, and Insights reads them there (local ADR 0073 §7, amended); the Work,
+  Sessions, device identity and cloud rows above leave with that move, and these tables change
+  in the same pull request as the code.
 - Dev PC Management owns the team tool baseline: its
   [tool catalog](features.md#copilot-tool-catalog) declares it, and no other
   context defines one (local ADR 0073 §5).
