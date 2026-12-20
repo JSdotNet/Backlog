@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The Loop State (local ADR 0051 §3, <c>.devbook/domain/sessions/domain.md#loop-state</c>):
+/// The Loop State (local ADR 0094 §12, <c>.devbook/domain/sessions/domain.md#loop-state</c>):
 /// Listening or Holding while a loop checks in, Stalled past its heartbeat plus 10 minutes
 /// with its process alive, Not running with no process or its session archived — and the
 /// monitor a screen reads them through.
@@ -86,7 +86,7 @@ public class LoopSessionsTests
     public void Only_a_project_manager_names_one_repository(LoopKind kind, string? repository, bool taken) =>
         Assert.Equal(taken, LoopSessions.RepositoryRefusal(kind, repository) is null);
 
-    // --- Holding, as the app's own reading decides it (local ADR 0051 §4) -------------------
+    // --- Holding, as the app's own reading decides it (local ADR 0094 §13) -------------------
 
     /// <summary>A dispatcher's check-in as the app recorded it: its own word, the reading the
     /// app took at it against the default limits, and the requests waiting then.</summary>
@@ -284,7 +284,7 @@ public class LoopSessionsTests
         Assert.Null(cleared.CommandSetAt);
     }
 
-    /// <summary>A dispatch wait (local ADR 0051 §3) is a check-in with only the session and
+    /// <summary>A dispatch wait (local ADR 0094 §12) is a check-in with only the session and
     /// the time: everything else the last check-in said, its own time, and the person's
     /// command stay.</summary>
     [Fact]

@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// grants are made only while unrecorded, so a revoked one stays revoked, and a failed write
 /// keeps its token recorded for the next start.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §3</remarks>
+/// <remarks>Decision: local ADR 0093 §10</remarks>
 public static class McpTokenRetirement
 {
     /// <summary>The delivery grant's name on the Agents card.</summary>
@@ -35,7 +35,7 @@ public static class McpTokenRetirement
     public const string HerdrModsGrantName = "Herdr mods";
 
     /// <summary>What a project manager's grant is named before its repository: "Project manager ·
-    /// JSdotNet/Backlog" (local ADR 0080 §2).</summary>
+    /// JSdotNet/Backlog" (local ADR 0094 §16).</summary>
     public const string ProjectManagerGrantPrefix = "Project manager · ";
 
     /// <summary>The name of the grant bound to <paramref name="repository"/>.</summary>
@@ -55,8 +55,8 @@ public static class McpTokenRetirement
     /// user-scope one the Dev PC row installs — is what the delivery flows call through:
     /// <c>devbook:write</c> for their review notes, <c>ui:open</c> for the windows they open, and
     /// <c>factory:sequence</c> for the <c>delivery.sequencer@1</c> tools a run calls on Backlog's
-    /// <c>backlog</c> MCP server (local ADR 0081 §4). <c>sessions:dispatch</c> is not among them: it is the
-    /// <see cref="ManagerGrantName"/> grant's alone (local ADR 0058 §4).</summary>
+    /// <c>backlog</c> MCP server (local ADR 0094 §25). <c>sessions:dispatch</c> is not among them: it is the
+    /// <see cref="ManagerGrantName"/> grant's alone (local ADR 0093 §11).</summary>
     public static IReadOnlyList<string> DeliveryAdditions { get; } =
         [McpScopes.DevbookWrite, McpScopes.UiOpen, McpScopes.FactorySequence];
 
@@ -72,7 +72,7 @@ public static class McpTokenRetirement
 
     /// <summary>The Manager grant's scopes: the Manager role's preset, <c>sessions:dispatch</c>
     /// with <c>work:read</c> and <c>work:write</c>. <c>agents:grant</c> is never granted at
-    /// start: switching it on asks for Windows Hello (local ADR 0058 §5).</summary>
+    /// start: switching it on asks for Windows Hello (local ADR 0093 §12).</summary>
     public static IReadOnlyList<string> ManagerScopes { get; } = McpAgents.PresetOf("Manager")
         ?? throw new InvalidOperationException("McpAgents has no Manager role.");
 
@@ -112,7 +112,7 @@ public static class McpTokenRetirement
     /// <summary>
     /// <see cref="EnsureGrants(WorkspaceSettingsStore, IMcpGrantStore)"/>, and a project manager
     /// grant bound to each of <paramref name="repositories"/> (<c>owner/name</c>) that has none
-    /// recorded yet (local ADR 0080 §2). Each is recorded once under
+    /// recorded yet (local ADR 0094 §16). Each is recorded once under
     /// <c>mcpServer.grants.projectManagers</c>, like the others: one the person revokes is never
     /// made again, and a repository registered later gets its grant on the next start.
     /// </summary>

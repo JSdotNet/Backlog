@@ -8,7 +8,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// grants and the requests are the desktop head's; a host that keeps no grants composes
 /// none, and the tools say so. Every granter rule is the host's to enforce, never the tool's.
 /// </summary>
-/// <remarks>Rule: local ADR 0058 §5</remarks>
+/// <remarks>Rule: local ADR 0093 §12</remarks>
 public interface IAgentGrants
 {
     /// <summary>The requests waiting for an answer, and the grants <paramref name="caller"/> made.

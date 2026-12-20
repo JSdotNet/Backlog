@@ -3,7 +3,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Sync.UnitTests;
 
 /// <summary>
-/// The one rule both ends of the factory configuration exchange run (local ADR 0081 §1):
+/// The one rule both ends of the factory configuration exchange run (local ADR 0094 §22):
 /// what a factory record must be for the service to store it. The desktop leaves out of its
 /// push whatever this refuses, and the endpoint refuses a batch carrying one, so each case
 /// here is a change that would otherwise take its whole batch down on every cycle.
@@ -129,7 +129,7 @@ public class FactoryConfigurationRecordLimitsTests
     }
 
     /// <summary>The autonomy record travels as one version whose text is the record as JSON
-    /// (local ADR 0081 §1), held to the same alias, size and by bounds as a configuration.</summary>
+    /// (local ADR 0094 §22), held to the same alias, size and by bounds as a configuration.</summary>
     [Fact]
     public void An_autonomy_record_of_one_version_is_stored()
     {

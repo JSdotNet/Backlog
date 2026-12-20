@@ -17,7 +17,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// the queue, none while paused). It hands a request out and never claims it. A <c>sessionId</c>
 /// query parameter records the call as that Manager's check-in; a register failure never fails it.
 /// </summary>
-/// <remarks>Decision: local ADR 0038 §4</remarks>
+/// <remarks>Decision: local ADR 0094 §4</remarks>
 public static class SessionRequestWaitEndpoint
 {
     /// <summary>Where the route is served, under the listener's address.</summary>
@@ -61,7 +61,7 @@ public static class SessionRequestWaitEndpoint
     /// composed none.</param>
     /// <param name="contact">Where the call is recorded as dispatcher contact while held and
     /// when answered; a <c>404</c> is no contact. Null where the host keeps no record.</param>
-    /// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6); a
+    /// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0094 §18–§20); a
     /// request they hold is not handed out. Null where the host reads none.</param>
     public static async Task<Reply> WaitAsync(
         ISessionRequestStore requests,
@@ -133,7 +133,7 @@ public static class SessionRequestWaitEndpoint
 
             // Backlog's limits, read on every poll while a reader is composed (its heavy inputs
             // are cached). The kill switch, or settings that cannot be read, hand out nothing:
-            // no delivery and no request (local ADR 0080 §6).
+            // no delivery and no request (local ADR 0094 §20).
             var (reading, stopped, limitsFailure) = await LimitsAsync(limits, cancellationToken).ConfigureAwait(false);
             keptFailure ??= limitsFailure;
 
@@ -214,7 +214,7 @@ public static class SessionRequestWaitEndpoint
 
     /// <summary>The wait recorded as <paramref name="sessionId"/>'s check-in, when the call
     /// names a session, the host composed a register and <c>sessions</c> is on (local ADR
-    /// 0051 §6). A session the register does not know is left unknown.</summary>
+    /// 0094 §14). A session the register does not know is left unknown.</summary>
     private static async Task RecordWaitAsync(
         string? sessionId,
         ILoopRegister? loops,

@@ -135,7 +135,7 @@ The system SHALL open the body of an agent's alert or question with the up to si
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#4-scopes-decide-who-may-call-a-tool-that-is-switched-on]
+related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#11-scopes-decide-who-may-call-a-tool-that-is-switched-on]
 tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.The_question_hook_naming_an_image_is_refused_for_want_of_runs_write, integration:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.An_images_argument_in_another_case_is_refused_for_want_of_runs_write, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.A_call_naming_images_needs_runs_write_as_well_as_notify_ask, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.A_call_naming_no_images_needs_notify_ask_alone, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.An_images_argument_in_any_case_needs_runs_write]
 ```
 
@@ -1317,7 +1317,7 @@ The system SHALL close every Open notification about a subject when the context 
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#4-scopes-decide-who-may-call-a-tool-that-is-switched-on, .devbook/domain/sessions/domain.md#question-relay]
+related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#11-scopes-decide-who-may-call-a-tool-that-is-switched-on, .devbook/domain/sessions/domain.md#question-relay]
 tests: [seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.An_alert_older_than_the_cutoff_is_acknowledged_and_a_newer_one_is_untouched, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.The_cutoff_defaults_to_seven_days, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_cutoff_under_one_day_is_refused_and_nothing_changes, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_notification_settled_after_the_list_was_read_counts_as_skipped, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.The_answer_names_each_settled_notification_oldest_first, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_second_call_settles_nothing_new, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.Without_a_centre_or_snapshots_the_tool_refuses_as_not_available, integration:dotnet:Backlog.HostComposition.UnitTests.McpStepUpTests.A_confirmed_admin_tool_runs_after_the_prompt, integration:dotnet:Backlog.HostComposition.UnitTests.McpStepUpTests.A_cancelled_prompt_refuses_the_admin_tool, integration:dotnet:Backlog.HostComposition.UnitTests.McpStepUpTests.An_unavailable_prompt_refuses_the_admin_tool, integration:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.A_grant_without_work_admin_is_refused_clear_notifications]
 ```
 

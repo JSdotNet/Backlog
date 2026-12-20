@@ -155,7 +155,7 @@ Every container is composed from the same kinds of project. Infrastructure is or
 ## Desktop App
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#task-to-github-issue", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/domain/events/context.md", ".devbook/domain/calendar/context.md", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/06-runtime-view.md#task-to-github-issue", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/domain/events/context.md", ".devbook/domain/calendar/context.md", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 The desktop app is the local-first Windows client and the one channel that serves every domain. It runs **Standalone** or **Connected** (`.devbook/arc42/12-glossary.md#terms`).
@@ -299,12 +299,12 @@ Their `RootedSqlite*` repositories bind the tables to the person's workspace roo
 
 **Background workers** are in-process hosted services: the sync workers, `BackupWorker`, `McpServerWorker`, `LinkedTaskSyncWorker` and the Events harvest worker. Fetching stays local, which keeps external credentials off the cloud (quality goal 2). Capture runs on demand, not as a worker; email capture and stale-item detection are designed as further workers and not built.
 
-**MCP server** is hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0012). `Backlog.Infrastructure.Mcp` holds its context-free half: the tool group and catalog shapes, the feature and scope gating, and the channel's own tools. Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
+**MCP server** is hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0093 §1). `Backlog.Infrastructure.Mcp` holds its context-free half: the tool group and catalog shapes, the feature and scope gating, and the channel's own tools. Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
 
 ### MCP channel
 
 ```meta
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/05-building-block-view.md"]
+related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/05-building-block-view.md"]
 ```
 
 The MCP server is a channel, like the desktop shell, and not a context (local ADR 0085 §2). It owns no domain data. Each tool group is one `[McpServerToolType]` class and passes a call to one context's Abstractions. A context's groups ship from its own `Backlog.Modules.<Context>.Adapters/Mcp`, as its screens ship from its `.UI` (local ADR 0085 §8).
@@ -332,12 +332,12 @@ flowchart LR
   Composed -->|both contexts' Abstractions| Contexts
 ```
 
-- **The channel's own groups** stay in `Backlog.Infrastructure.Mcp`. `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADRs 0058, 0059, 0069). `WindowTools` (`open_window`) opens a registered surface (local ADR 0043 §7). None of them is a context's.
+- **The channel's own groups** stay in `Backlog.Infrastructure.Mcp`. `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADR 0093 §10 to §13). `WindowTools` (`open_window`) opens a registered surface (local ADR 0043 §7). None of them is a context's.
 - **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0086 §10).
 - **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Work's goal and impediment groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
 - **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0092 §8).
-- **Repositories' group** is `RepositoryTools` (`list_repositories`) in its adapters: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves the herdr New session view and the aliases the bell mode names its project groups by (local ADR 0058 §4).
+- **Repositories' group** is `RepositoryTools` (`list_repositories`) in its adapters: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves the herdr New session view and the aliases the bell mode names its project groups by (local ADR 0093 §11).
 - **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
 **Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0085 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`. It holds the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work.Adapters/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0085 §10).
@@ -461,7 +461,7 @@ The Inbox calls no model (local ADR 0083). It keeps one unbound port, `IInboxRec
 
 **Sync Client** is `Backlog.Modules.Sync.Adapters`, shared by the desktop head and both web harnesses. The harnesses register it separately, so they pair as two distinct devices. Its parts:
 
-- `IDeviceKeyStore` holds the device key, a P-256 key whose private half cannot be exported (local ADR 0058 §2). On Windows, `CngDeviceKeyStore` keeps it in the TPM's Platform Crypto Provider, or in the Software Key Storage Provider where there is no usable TPM. On the phone, `AndroidKeystoreDeviceKeyStore` tries StrongBox first. The development harnesses use `DpapiDeviceKeyStore`, a software key under DPAPI, and tests use an in-memory store. Each reports whether its key is in hardware or software.
+- `IDeviceKeyStore` holds the device key, a P-256 key whose private half cannot be exported (local ADR 0093 §16). On Windows, `CngDeviceKeyStore` keeps it in the TPM's Platform Crypto Provider, or in the Software Key Storage Provider where there is no usable TPM. On the phone, `AndroidKeystoreDeviceKeyStore` tries StrongBox first. The development harnesses use `DpapiDeviceKeyStore`, a software key under DPAPI, and tests use an in-memory store. Each reports whether its key is in hardware or software.
 - `IDeviceCredentialStore` holds what the device is: its owner, device id and name, and, only for a device not yet on a key, its registration credential. `DpapiDeviceCredentialStore` serves Windows, `SecureValueDeviceCredentialStore` Android over MAUI `SecureStorage` (Keystore-wrapped `EncryptedSharedPreferences`) so a force-stop does not un-pair the phone, and an in-memory store tests.
 - `SyncTokenProvider` gets a device token and caches it, refreshing within two minutes of expiry and never retrying a 401. A key-bound device signs a fresh `DeviceAssertion` (`private_key_jwt`) for every fetch. A device still on a credential with a key store moves onto the key at its next fetch, sending the credential, the public key and an assertion that key signed, then deletes the credential. A host with no key store sends the credential.
 - `SyncAuthenticationHandler` attaches the token to outbound requests.
@@ -527,7 +527,7 @@ what the rule means and links here for the name the code gives it.
 #### Sessions adapters
 
 ```meta
-related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.md#session-grouping", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
+related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.md#session-grouping", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md"]
 ```
 
 - **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Modules.Sessions.Adapters`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Modules.Sync.Adapters`, so the Sessions pane and the dashboard read the same list.
@@ -1014,7 +1014,7 @@ through a file-sync product (`.devbook/arc42/02-constraints.md#technical-constra
 ## IDE Extensions
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#ide-context-aware-capture", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ide.md#vs-code-extension-api"]
+related: [".devbook/arc42/06-runtime-view.md#ide-context-aware-capture", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/tech/ide.md#vs-code-extension-api"]
 ```
 
 ![Component Diagram — herdr Plugin](c4:components-herdr)
@@ -1065,7 +1065,7 @@ The inbox routes require a paired device, so the extension joins the desktop's o
 
 The extension is a TypeScript project outside `Backlog.slnx`. In development the AppHost hosts it through two explicit-start resources: `ide-vscode-build` runs `npm run watch`, and `ide-vscode-host` opens a VS Code Extension Development Host with it side-loaded. `.devbook/tech/ide.md#vs-code-extension-api` has the detail.
 
-Agent sessions reach Backlog the way an IDE does and are not a container of their own. Local ADR 0012 has them call the MCP server inside the desktop app, `Backlog.Infrastructure.Mcp`. Its tools read and change the desktop's store: tasks, the roadmap, devbook chapters and their [remarks](../domain/devbook/domain.md#remark), sessions and delivery runs. The chapters include the Brain's notes, and a new note is written into the Brain's inbox area.
+Agent sessions reach Backlog the way an IDE does and are not a container of their own. Local ADR 0093 §1 has them call the MCP server inside the desktop app, `Backlog.Infrastructure.Mcp`. Its tools read and change the desktop's store: tasks, the roadmap, devbook chapters and their [remarks](../domain/devbook/domain.md#remark), sessions and delivery runs. The chapters include the Brain's notes, and a new note is written into the Brain's inbox area.
 
 Visual Studio has no extension yet; `.devbook/tech/ide.md` lists Visual Studio extensibility and a VS Code webview UI as candidates.
 
@@ -1118,8 +1118,8 @@ Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Ba
 - `Backlog.Modules.Sync.Api.Adapters` holds Sync's stores on the service (local ADR 0085 §8). Under `Cosmos/` it implements the replica ports against the
   `tasks`, `sessions`, `annotations`, `devbookSubjects`, `factoryConfigurations`, `knowledgeEvents`,
   `notifications` and `notificationReplies` containers (local ADRs 0087, 0039, 0089 §14, 0050 and
-  0081). It
-  serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0058 §2, §8). `AddCosmosReplicas` registers them all.
+  0094 §22). It
+  serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0093 §16 and §19). `AddCosmosReplicas` registers them all.
 - `Backlog.Infrastructure.Cosmos` is the technology and knows no context (local ADR 0085 §9). It holds the account's one client and its registration, `CosmosOptions` with the database and container names, the readiness gate, the container handle and the documents' JSON contract. It is the only project referencing the Cosmos SDK.
 - Under `BlobStorage/`, `Backlog.Modules.Sync.Api.Adapters` implements `IAttachmentStore`
   against the `attachments` blob container (local ADR 0087 §9).
@@ -1140,9 +1140,9 @@ desktop that meets a bare 404 on `/api/sync/devbook-subjects`, `/api/sync/knowle
 or `/api/sync/factory-configurations` takes it for a service not yet deployed with the route.
 It asks again on its next cycle (local ADR 0089 §14). A service whose factory route predates
 the autonomy record refuses that kind as invalid; the desktop holds its autonomy records back
-under their own watermark and sends them once the service is updated (local ADR 0081 §1).
-Since local ADR 0081 §1's 2026-12-16 amendment, `/api/sync/factory-configurations` carries
-the autonomy record alone, because the configuration is committed in the repository.
+under their own watermark and sends them once the service is updated (local ADR 0094 §22).
+`/api/sync/factory-configurations` carries the autonomy record alone, because the
+configuration is committed in the repository.
 
 Captures have no container of their own. A capture is a document kind in the
 `tasks` container, and the module writes it through `ITaskReplica` (local ADR

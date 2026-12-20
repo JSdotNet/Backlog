@@ -12,7 +12,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <see cref="McpScopes.HerdrMods"/> are listed too, so this one list says what the grant can do.
 /// </summary>
 /// <remarks>
-/// Rule: local ADR 0058 §4; local ADR 0080 §5. String literals because the modules keep their
+/// Rule: local ADR 0093 §11; local ADR 0094 §19. String literals because the modules keep their
 /// tool names internal; <c>McpModAccessTests</c> fails on a name no module serves.
 /// </remarks>
 public static class McpModAccess
@@ -45,7 +45,7 @@ public static class McpModAccess
 
     /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/> on its herdr
     /// mods grant alone: it is an authenticated caller (<see cref="McpScopePolicies.CallerOf"/>)
-    /// holding <see cref="McpScopes.HerdrMods"/>, is not the tokenless caller of local ADR 0059,
+    /// holding <see cref="McpScopes.HerdrMods"/>, is not the tokenless caller of local ADR 0093 §13,
     /// and the tool is one of <see cref="Tools"/>, spelled exactly. False says only that this
     /// grant does not admit the call; the tool's own policy may still.</summary>
     public static bool Admits(ClaimsPrincipal? user, string? toolName) =>

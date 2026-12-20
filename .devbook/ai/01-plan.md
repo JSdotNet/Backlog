@@ -113,7 +113,7 @@ substage: [specify/specify]
 feeds: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec: chapter fixes an answer needs"]
 evidence: partial
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
+related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 date: 2026-09-26
 ```
 

@@ -10,7 +10,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// within <see cref="Lifetime"/>, for a cookie value the listener sets and every
 /// later request of that page — its files and its circuit — carries instead. A cookie
 /// value expires after <see cref="IdleTimeout"/> idle, slid by every request and a live circuit
-/// (local ADR 0058 §4). In memory only, so a restart forgets every token and cookie value.
+/// (local ADR 0093 §11). In memory only, so a restart forgets every token and cookie value.
 /// </summary>
 /// <remarks>Here, beside <see cref="McpLoopbackGuard"/>, so this security surface can be tested directly.</remarks>
 public sealed class WindowLinkTokens(TimeProvider? clock = null)
@@ -21,7 +21,7 @@ public sealed class WindowLinkTokens(TimeProvider? clock = null)
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
     /// <summary>How long a cookie value stays valid with no request carrying it and no
-    /// connection held open on it (local ADR 0058 §4).</summary>
+    /// connection held open on it (local ADR 0093 §11).</summary>
     public static readonly TimeSpan IdleTimeout = TimeSpan.FromHours(8);
 
     /// <summary>The query key a web link carries its token under.</summary>

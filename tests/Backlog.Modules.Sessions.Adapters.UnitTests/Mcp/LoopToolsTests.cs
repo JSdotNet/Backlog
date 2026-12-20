@@ -8,7 +8,7 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// <c>check_in</c> (local ADR 0051 §3): a check-in is recorded per loop session, its answer
+/// <c>check_in</c> (local ADR 0094 §12): a check-in is recorded per loop session, its answer
 /// carries the command the person last set — none by default — and a dispatcher's answer
 /// carries the session requests and answer deliveries waiting.
 /// </summary>
@@ -75,7 +75,7 @@ public class LoopToolsTests
         Assert.Equal("stop", (await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct)).Command);
     }
 
-    /// <summary>A dispatch wait moves only the time (local ADR 0051 §3); the next
+    /// <summary>A dispatch wait moves only the time (local ADR 0094 §12); the next
     /// <c>check_in</c> records everything it says again.</summary>
     [Fact]
     public async Task A_check_in_after_a_wait_records_the_full_check_in_again()
@@ -279,7 +279,7 @@ public class LoopToolsTests
         Assert.Equal(["pause", "pause", "resume"], new[] { first.Command, second.Command, resumed.Command });
     }
 
-    // --- The loop's limits and the app's reading (local ADR 0051 §4) ----------------------
+    // --- The loop's limits and the app's reading (local ADR 0094 §13) ----------------------
 
     [Fact]
     public async Task A_check_in_without_limits_holds_the_default_limits()
@@ -365,7 +365,7 @@ public class LoopToolsTests
         Assert.Equal(LoopState.Holding, LoopSessions.StateAt(stored, LoopProcess.Alive, Noon));
     }
 
-    /// <summary>A paused queue hands out no request (local ADR 0038 §3), so nothing it holds
+    /// <summary>A paused queue hands out no request (local ADR 0094 §3), so nothing it holds
     /// is work waiting: none on the wire, none stored, and a reached limit holds nothing back.
     /// A pending delivery still counts — deliveries flow while the queue is paused.</summary>
     [Fact]

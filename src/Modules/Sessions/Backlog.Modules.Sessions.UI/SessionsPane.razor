@@ -86,14 +86,14 @@
     remembered — the pane opens on the list, the way every filter here opens on its
     first option.
 
-    Schedules is the takeover's second page, on the same terms (local ADR 0051 §6): the
+    Schedules is the takeover's second page, on the same terms (local ADR 0094 §14): the
     header's button switches to it, its breadcrumb switches back, and its Open run comes
     back to the list on the run's session row. The pane reads the schedule register with
     every reading, against the same session records, because a run reads Handled by its
     session's archived flag (or, failed, once a later run of its schedule finishes clean).
 
     The loop sessions — the session dispatcher and the Brain tender a person keeps under
-    /loop (local ADR 0051 §3) — lead the list in an Agents section under every grouping.
+    /loop (local ADR 0094 §12) — lead the list in an Agents section under every grouping.
     Their titles make them the Agent purpose, and their state is the one their check-ins
     with Backlog decide, not the process's. The panel shows such a row's loop card, whose
     Pause, Resume and Stop set the command the next check_in answer carries. The Scheduled
@@ -401,7 +401,7 @@ else
                         if (ReferenceEquals(section, agents))
                         {
                             @* The loop sessions, always first whatever the grouping (local ADR
-                               0051 §6): the agents that keep the rest of the list moving, so
+                               0094 §14): the agents that keep the rest of the list moving, so
                                a stalled one is the first thing a reader sees. *@
                             <div class="sessions-group sessions-group--agents" @key="@AgentSessionGroups.AgentsKey" data-testid="sessions-group" data-group-key="@AgentSessionGroups.AgentsKey">
                                 <h3 class="sessions-group__heading">
@@ -608,7 +608,7 @@ else
                 @if (reading.Purpose is SessionPurpose.Agent)
                 {
                     @* A loop session's state is the Loop State its check-ins decide,
-                       not the process's: a hung loop keeps its process (local ADR 0051 §3). *@
+                       not the process's: a hung loop keeps its process (local ADR 0094 §12). *@
                     @LoopStateChip(LoopOf(row), row, "sessions-loop-row-state")
                 }
                 else if (IsIdle(row))
@@ -671,7 +671,7 @@ else
                 @if (loop is { State: LoopState.Holding, Loop.CheckIn.Kind: LoopKind.Dispatcher })
                 {
                     @* Which limit holds it, from the reading the app took at its check-in
-                       (local ADR 0051 §4), so why the queue waits is read off the row. *@
+                       (local ADR 0094 §13), so why the queue waits is read off the row. *@
                     <span class="sessions-row__line sessions-row__holds" data-testid="sessions-loop-row-holding">@LoopSessionView.HoldingLine(LoopSessionView.WhatHolds(loop.Loop.CheckIn, _capacity))</span>
                 }
             }
@@ -1163,7 +1163,7 @@ else
 
     /// <summary>Every loop session that has checked in, by its session id, as the Loop
     /// Register and the session list read them at the last refresh; empty where the host
-    /// composed no register (local ADR 0051 §3).</summary>
+    /// composed no register (local ADR 0094 §12).</summary>
     private IReadOnlyDictionary<string, LoopSessionReading> _loops = new Dictionary<string, LoopSessionReading>(StringComparer.Ordinal);
 
     /// <summary>When the loops were read: what a check-in's age is measured against.</summary>
@@ -1565,7 +1565,7 @@ else
             }
         }
 
-        // What the project managers answered and decided today (local ADR 0080 §3), read only
+        // What the project managers answered and decided today (local ADR 0094 §17), read only
         // while one is listed; every repository's, each card keeping its own.
         IReadOnlyList<ProjectManagerDigestEntry>? digest = null;
 
@@ -2231,7 +2231,7 @@ else
     private bool _schedulesPage;
 
     /// <summary>Every schedule the register holds, read at the pane's last reading against
-    /// that reading's session records (local ADR 0051 §2).</summary>
+    /// that reading's session records (local ADR 0094 §11).</summary>
     private IReadOnlyList<ScheduleReadingResult> _schedules = [];
 
     /// <summary>Why the schedules could not be read at the last reading, or null.</summary>

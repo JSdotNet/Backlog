@@ -27,8 +27,8 @@ public static class SessionsSurfaceRegistration
     /// <see cref="SchedulesPage"/>, or the list when it is absent.</summary>
     public const string PageKey = "page";
 
-    /// <summary>The <see cref="PageKey"/> value that opens the Schedules page (local ADR 0051
-    /// §6) — what a schedule alert's Open Schedules links to.</summary>
+    /// <summary>The <see cref="PageKey"/> value that opens the Schedules page (local ADR 0094
+    /// §14) — what a schedule alert's Open Schedules links to.</summary>
     public const string SchedulesPage = "schedules";
 
     /// <summary>The query key naming the schedule the Schedules page opens on, picked in its

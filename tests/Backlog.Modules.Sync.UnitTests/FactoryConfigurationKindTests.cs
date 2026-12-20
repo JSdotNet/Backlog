@@ -8,8 +8,7 @@ using Backlog.Modules.Sync.Services;
 namespace Backlog.Modules.Sync.UnitTests;
 
 /// <summary>
-/// A repository's lanes moved to its own <c>.devbook/factory.json</c> (local ADR 0081 as
-/// amended), so the factory exchange carries the autonomy record alone: a push refuses a record
+/// A repository's lanes moved to its own <c>.devbook/factory.json</c> (local ADR 0094 §22), so the factory exchange carries the autonomy record alone: a push refuses a record
 /// of the retired configuration kind without counting it and still writes the rest of its batch,
 /// and a pull leaves one out whatever the replica holds.
 /// </summary>

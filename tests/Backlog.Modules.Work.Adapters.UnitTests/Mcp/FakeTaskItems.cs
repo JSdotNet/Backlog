@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Mcp;
 /// <para>
 /// <b>The four are recorded; every other write still throws.</b> That split is
 /// the assertion rather than a convenience. It used to be "every write throws",
-/// which stated local ADR 0012's read-only claim in the only place a test could
+/// which stated the MCP server's first read-only claim in the only place a test could
 /// fail on it, and <see cref="TrackerTools"/> made the blanket form false.
 /// What survives is the part that was always the point: a tool reaching for
 /// <c>DeleteAsync</c>, <c>ReorderAsync</c>, <c>ImportPlanAsync</c>

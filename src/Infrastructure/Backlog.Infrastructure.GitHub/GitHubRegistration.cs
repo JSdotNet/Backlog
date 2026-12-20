@@ -41,22 +41,22 @@ public static class GitHubRegistration
         services.AddSingleton<IGitHubTreeClient>(sp => new GitHubTreeClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
         // What guards a default branch, its tip and files on it: what raising a repository's
-        // autonomy level depends on (local ADR 0081 §3).
+        // autonomy level depends on (local ADR 0094 §24).
         services.AddSingleton<IGitHubDefaultBranchSafeguardsClient>(sp => new GitHubDefaultBranchSafeguardsClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
         // Who said something on a pull request and when, and what they may do in the
         // repository: Repositories' trusted review activity, which a ship flow reads (local
-        // ADR 0081 §6). Never the words.
+        // ADR 0094 §2). Never the words.
         services.AddSingleton<IGitHubReviewActivityClient>(sp => new GitHubReviewActivityClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
         // A target branch's checks after a merge, and the revert of a merge that turned it
         // red: what the Factory's merge queue asks beyond a pull request's state (local ADR
-        // 0081 §7).
+        // 0094 §27).
         services.AddSingleton<IGitHubMergeQueueClient>(sp => new GitHubMergeQueueClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
         // One file proposed as a pull request from its own branch, never written on the
         // default branch: how Backlog changes a repository's .devbook/factory.json (local ADR
-        // 0081 as amended).
+        // 0094 §22).
         services.AddSingleton<IGitHubPullRequestProposalClient>(sp => new GitHubPullRequestProposalClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
         // What a branch changed: against its base, and commit by commit. Read

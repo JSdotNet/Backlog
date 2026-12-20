@@ -37,7 +37,7 @@ and a token it already holds lasts until it expires.
 
 [A device on a credential moves onto a key once](requirements.md#requirement-a-credential-device-moves-onto-its-key-once),
 at a token fetch (local
-[ADR 0058 §2](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key)).
+[ADR 0093 §16](../../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
 
 It is not the machine. The machine is the shared kernel's
 [Device](../work/domain.md#device), which every context shares. This aggregate is
@@ -76,7 +76,7 @@ caller who guesses in bulk is left to the per-address rate limit that local
 ```meta
 type: aggregate
 aliases: [EnrolmentTicket, enrolment code, owner sign-in]
-related: [.devbook/domain/sync/domain.md#owner, .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#1-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#owner, .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 ```
 
 One step of the [Owner](#owner)'s GitHub sign-in, which enrols the first device or
@@ -94,7 +94,7 @@ invitation, not a credential, and the registration it allows burns it.
 ```meta
 type: aggregate
 aliases: [ConnectorClient, claude-connector, remote connector, connector secret]
-related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/domain/sync/features.md#capturing-from-claudeai, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service]
+related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/domain/sync/features.md#capturing-from-claudeai, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service]
 ```
 
 The one OAuth client the sync service's authorization server knows: claude.ai's
@@ -170,7 +170,7 @@ There are five copies of the rule, one per feed:
 - **Devbook subjects:** `DevbookSubjectChangePrecedence`.
 - **Knowledge events:** `KnowledgeEventChangePrecedence`.
 - **Factory:** `FactoryConfigurationChangePrecedence`. The feed carries only the autonomy record, and
-  the copy compares the stamp alone as the devbook subject copy does (local ADR 0081 §1).
+  the copy compares the stamp alone as the devbook subject copy does (local ADR 0094 §22).
 
 The change records share a shape and not a type, and the rule is four lines
 (local ADRs 0087 §8 and 0089 §14). The devbook subject copy
@@ -293,7 +293,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [the owner's backlog]
-related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#1-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/domain/sync/features.md#syncing-between-devices, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 ```
 
 The backlog an [OwnerId](#ownerid) names, held by one GitHub account matched by its
@@ -316,7 +316,7 @@ It is the partition each stored document and file carries:
 ```meta
 type: term
 aliases: [device signing key, non-exportable key, hardware-bound key]
-related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key]
+related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
 ```
 
 The P-256 key pair a device makes for itself, whose private half cannot be exported:

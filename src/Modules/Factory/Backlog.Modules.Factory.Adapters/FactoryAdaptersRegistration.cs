@@ -25,7 +25,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backlog.Modules.Factory.Adapters;
 
-/// <summary>What a desktop head composes for the Factory (local ADR 0081 §1).</summary>
+/// <summary>What a desktop head composes for the Factory (local ADR 0094 §22).</summary>
 public static class FactoryAdaptersRegistration
 {
     /// <summary>
@@ -44,7 +44,7 @@ public static class FactoryAdaptersRegistration
 
         services.TryAddSingleton(sp => new FactoryConfigurationStore(rootDirectory(sp)));
         services.TryAddSingleton<IFactoryLocalStore>(sp => sp.GetRequiredService<FactoryConfigurationStore>());
-        // A repository's committed configuration (local ADR 0081 as amended): its clone's HEAD
+        // A repository's committed configuration (local ADR 0094 §22): its clone's HEAD
         // first, then its default branch on GitHub in the read a raise already makes. A host
         // without the registry gets the module's unreadable source.
         services.TryAddSingleton<IFactoryConfigurationFiles>(sp =>
@@ -54,8 +54,8 @@ public static class FactoryAdaptersRegistration
                     sp.GetService<IGitHubDefaultBranchSafeguardsClient>(),
                     new ClonedFactoryConfigurationFiles(alias => registry.Current.Find(alias)?.CloneDirectory))
                 : new UnreadableFactoryConfigurationFiles());
-        // The autonomy record beside them, in its own folder (local ADR 0081 §1), and the facts a
-        // raise reads from the default branch on GitHub (§3). A host without GitHub registered
+        // The autonomy record beside them, in its own folder (local ADR 0094 §22), and the facts a
+        // raise reads from the default branch on GitHub (§24). A host without GitHub registered
         // gets the module's unknown-facts source, which raises nothing above Assisted.
         services.TryAddSingleton(sp => new FactoryAutonomyStore(rootDirectory(sp)));
         services.TryAddSingleton<IFactoryAutonomyStore>(sp => sp.GetRequiredService<FactoryAutonomyStore>());
@@ -65,7 +65,7 @@ public static class FactoryAdaptersRegistration
                 ? new GitHubAutonomyRepositoryFacts(alias => settings.Current.Find(alias), safeguards)
                 : new UnknownAutonomyRepositoryFacts());
         // An edit that passes is proposed as a pull request through Repository Management (local
-        // ADRs 0042 and 0081 as amended), by the registry's owner/name. A host without the registry
+        // ADRs 0042 and 0094 §22), by the registry's owner/name. A host without the registry
         // gets the module's unavailable proposals, and keeps every passing edit as a draft.
         services.TryAddSingleton<IFactoryProposals>(sp =>
             sp.GetService<GitHubSettingsStore>() is { } repositories
@@ -80,7 +80,7 @@ public static class FactoryAdaptersRegistration
     }
 
     /// <summary>
-    /// The sequencer (local ADR 0081 §1, §4 and §5): the run store under the storage folder, the
+    /// The sequencer (local ADR 0094 §22, §25 and §26): the run store under the storage folder, the
     /// worktree read through git, a run's record read and its approval written through the
     /// delivery surface's port, the entry moved through Work's, and no stand-in reviewer until a
     /// host registers one — so a run at Factory or Dark waits for the person. Answers
@@ -95,7 +95,7 @@ public static class FactoryAdaptersRegistration
         services.TryAddSingleton<IRunRecords>(sp => new SessionRunRecords(sp.GetRequiredService<IDeliverySurfaceLifecycle>()));
         services.TryAddSingleton<IEntryStatusMover>(sp => new WorkEntryStatus(sp.GetRequiredService<IServiceScopeFactory>()));
         services.TryAddSingleton<IStandInReviewer, UnavailableStandInReviewer>();
-        // The gates Backlog holds at run time (§5 and §6): the facts through Work's and Repository
+        // The gates Backlog holds at run time (§26 and §2): the facts through Work's and Repository
         // Management's published surfaces, the notices through Notifications and the question
         // relay, the resume through Sessions' request queue — each resolved when asked, so a host
         // that composes one later, or none, still starts.
@@ -109,13 +109,13 @@ public static class FactoryAdaptersRegistration
             sp.GetService<IDeliverySurfaceLifecycle>()));
         services.TryAddSingleton<IRunResumer>(sp => new SessionRequestResumer(() => sp.GetService<ISessionRequestStore>(), sp.GetService<TimeProvider>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationAnswerHandler, FactoryGateAnswers>());
-        // The open pull requests limit's count (§7), through Repositories' surface; a host without
+        // The open pull requests limit's count (§27), through Repositories' surface; a host without
         // it counts nothing, and no run starts at Factory or Dark there.
         services.TryAddSingleton<IOpenPullRequestCount>(sp =>
             sp.GetService<IPullRequests>() is { } pullRequests
                 ? new RepositoryOpenPullRequestCount(pullRequests)
                 : new UnreadableOpenPullRequestCount());
-        // The repository's project manager (local ADR 0080 §3): whether one is checked in, read
+        // The repository's project manager (local ADR 0094 §17): whether one is checked in, read
         // from Sessions' loops, and the queue approval a run carries, from its request queue and,
         // for a plan's child run, whether the plan's session still runs.
         services.TryAddSingleton<IProjectManagerGates>(sp => new SessionProjectManagerGates(
@@ -124,7 +124,7 @@ public static class FactoryAdaptersRegistration
             sp.GetService<IDeliverySurfaceLifecycle>(),
             sp.GetService<IServiceScopeFactory>(),
             () => sp.GetService<IAgentSessionSource>()));
-        // The spend a project manager's approval is checked against (§3, §4), through Sessions'
+        // The spend a project manager's approval is checked against (§17, §18), through Sessions'
         // limits, resolved when asked; a host without them approves nothing a project manager asks.
         services.TryAddSingleton<IAgentSpendLimits>(sp => new SessionAgentSpendLimits(() => sp.GetService<IAgentLimitsReader>()));
         services.TryAddSingleton(sp => new FactorySequencing(
@@ -164,7 +164,7 @@ public static class FactoryAdaptersRegistration
     }
 
     /// <summary>
-    /// The ship flow (local ADR 0081 §6) and the merge queue after it (§7): its watches beside the runs, the pull request read
+    /// The ship flow (local ADR 0094 §2) and the merge queue after it (§27): its watches beside the runs, the pull request read
     /// through Repositories' contract, ship requests queued in Sessions' queue, a stop told through
     /// Notifications, and the timer a head resolves at startup. Repositories' contract is
     /// required: a host that registers the Factory registers Repositories too. A host without a
@@ -193,13 +193,13 @@ public static class FactoryAdaptersRegistration
             sp.GetRequiredService<IShipNotices>(),
             sp.GetService<TimeProvider>(),
             sp.GetService<IRepositoryPauses>()));
-        // The merge queue behind the ship flow (local ADR 0081 §7): its merges and pauses beside
+        // The merge queue behind the ship flow (local ADR 0094 §27): its merges and pauses beside
         // the watches, every act through Repositories' surface, its notices through
         // Notifications. The same timer drives it, after the ship flow's look.
         services.TryAddSingleton(sp => new MergeQueueStore(rootDirectory(sp)));
         services.TryAddSingleton<IMergeQueueStore>(sp => sp.GetRequiredService<MergeQueueStore>());
         services.TryAddSingleton<IRepositoryPauses>(sp => sp.GetRequiredService<MergeQueueStore>());
-        // The map's view of a pause and the person's Resume (§7), by the registry's alias.
+        // The map's view of a pause and the person's Resume (§27), by the registry's alias.
         services.TryAddSingleton<IFactoryPauses>(sp => new FactoryPauses(
             sp.GetRequiredService<IRepositoryPauses>(),
             sp.GetRequiredService<IMergeQueueNotices>(),

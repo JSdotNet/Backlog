@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem;
 /// <summary>
 /// The presence settings kept in the workspace settings file's notification row: away
 /// after and notify after, which the question relay reads on this desktop
-/// (local ADR 0041). The file is FileSystem's; the defaults and ranges are read here.
+/// (local ADR 0094 §8). The file is FileSystem's; the defaults and ranges are read here.
 /// Every store is built on the test-seam constructor; nothing here touches
 /// <c>%LOCALAPPDATA%</c>.
 /// </summary>

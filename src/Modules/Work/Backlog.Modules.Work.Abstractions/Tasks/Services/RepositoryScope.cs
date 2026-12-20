@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// <summary>
 /// An <c>owner/name</c> a session sent, as a repository this product knows, mapped only
 /// through <see cref="IRepositoryDirectory.Resolve"/> and never registered: a name the
-/// directory does not know is an ordinary answer that says so (local ADR 0012 §4).
+/// directory does not know is an ordinary answer that says so (local ADR 0093 §4).
 /// </summary>
 /// <remarks>No matching rule of its own, so no tool second-guesses what a repository is
 /// called; beside <see cref="IRepositoryDirectory"/> because every context's MCP tool

@@ -18,7 +18,7 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// the same for the Brain, the scope <see cref="PersonalScope.Value"/>. Without an
 /// <see cref="IDevbookPersonalSource"/> the Brain answers unavailable in words. Its one
 /// write is <see cref="ResolveAnnotationFor"/> over <see cref="IDevbookAnnotationStore.SetResolved"/>;
-/// no chapter file is opened but to read (local ADR 0012 §6).
+/// no chapter file is opened but to read (local ADR 0093 §6).
 /// </summary>
 /// <remarks>Rule: .devbook/domain/brain/context.md#over-mcp</remarks>
 [McpServerToolType]
@@ -245,7 +245,7 @@ public sealed class DevbookTools(
         string repository,
         [Description(
             "The chapter, repository-relative and with its area folder on the front, e.g. "
-            + ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md. For " + PersonalScope.Value
+            + ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md. For " + PersonalScope.Value
             + ", the note's path from the Brain's root, e.g. projects/plan.md.")]
         string chapterPath,
         [Description("Read it as a reviewer: keep the meta and annotation fences, and interleave the reader's private notes. Defaults to false.")]

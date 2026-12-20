@@ -13,11 +13,11 @@ using ModelContextProtocol.Server;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// Windows Hello before a <see cref="McpScopes.WorkAdmin"/> tool runs (local ADR 0058 §6):
+/// Windows Hello before a <see cref="McpScopes.WorkAdmin"/> tool runs (local ADR 0093 §17):
 /// deleting a goal, and any bulk change that joins that scope. The call waits while the desktop
 /// asks the person through <see cref="IUserConsent"/>, runs only when they confirm, and is
 /// refused when they cancel or nothing here can ask. Read per scope from
-/// <see cref="McpToolScopes"/>; the web harness's own caller passes (local ADR 0058 §9), and every
+/// <see cref="McpToolScopes"/>; the web harness's own caller passes (local ADR 0093 §20), and every
 /// other caller is asked every time (<see cref="IUserConsent.VerifyEveryTimeAsync"/>).
 /// </summary>
 public static class McpStepUp

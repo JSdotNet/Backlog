@@ -164,4 +164,4 @@ if it comes, is built in-product or run behind the
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). `capture_to_inbox` is the [Inbox](../inbox/context.md#over-mcp)'s: an agent's capture lands as an Inbox Item.
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). `capture_to_inbox` is the [Inbox](../inbox/context.md#over-mcp)'s: an agent's capture lands as an Inbox Item.

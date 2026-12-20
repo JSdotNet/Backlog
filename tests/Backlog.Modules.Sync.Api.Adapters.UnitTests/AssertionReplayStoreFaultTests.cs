@@ -13,7 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Api.Adapters.UnitTests;
 
 /// <summary>
-/// The shared replay store (local ADR 0058 §2): an assertion id is spent once per device
+/// The shared replay store (local ADR 0093 §16): an assertion id is spent once per device
 /// across every instance of the service, because the store's own create-or-conflict is
 /// what decides; and when the store cannot answer, the mint is refused rather than taken
 /// unchecked (inherited ADR 0004). The container is <see cref="ScriptedContainer"/>.

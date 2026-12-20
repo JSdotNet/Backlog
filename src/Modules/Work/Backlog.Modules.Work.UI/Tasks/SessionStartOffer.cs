@@ -18,7 +18,7 @@ public sealed record SessionStartTarget(string Repository, string? CloneFolder)
 }
 
 /// <summary>
-/// Whether an entry offers Start session, and on what terms (local ADR 0038 §1;
+/// Whether an entry offers Start session, and on what terms (local ADR 0094 §1;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).
 /// Only a saved prompt offers it; one without a clone folder or repository offers it
 /// disabled with the reason (.devbook/design/interaction-guidelines.md#action-density-and-overflow).

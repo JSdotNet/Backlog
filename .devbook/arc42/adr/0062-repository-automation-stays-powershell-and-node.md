@@ -36,7 +36,7 @@ is in two languages, and each one has a reason to stay:
 | --- | --- | --- |
 | `build/*.ps1` (8 scripts) | Release versioning, MSIX app installer, Android install, the Azure deploy, the self-hosted runner, stopping Aspire before a pull request | Windows-only steps that call `signtool`, `adb`, `az` and `azd`. They run in the CI jobs' PowerShell shells and on the person's own machine |
 | `tools/devbook/*.mjs` | `build-database.mjs`, `check-metadata.mjs`, `brain.mjs`, the schema | `DevbookBuilderParityTests` holds the C# builder to `build-database.mjs`. The devbook plugin's own tooling is Node, and a devbook release lands as a Node diff that is ported here |
-| `tools/mcp/backlog-mcp-headers.mjs` | The `headersHelper` that asks the token broker for a grant's token (local ADR 0058 §3) | Claude Code runs it at every connect. A Node process starts in tens of milliseconds, and a `dotnet run` of a file-based app takes seconds the first time |
+| `tools/mcp/backlog-mcp-headers.mjs` | The `headersHelper` that asks the token broker for a grant's token (local ADR 0093 §10) | Claude Code runs it at every connect. A Node process starts in tens of milliseconds, and a `dotnet run` of a file-based app takes seconds the first time |
 
 Each of these scripts has a `*.test.mjs` or a C# test beside it.
 

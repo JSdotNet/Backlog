@@ -318,7 +318,7 @@ is retired after that release.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
 
 - `DevbookTools`: `list_knowledge_contexts`, `read_knowledge_chapter`, `list_annotations`, `resolve_annotation`, `capture_note` and `list_brain_reviews`. The [Brain](../brain/context.md#over-mcp) is a scope on it, `#brain`, not a second group.
 - `DecisionTools`: `devbook_get_state`, `devbook_set_state`, `devbook_list_notes`, `devbook_post_note` and `devbook_resolve_note`: a subject's workflow state and its review notes (local ADR 0089 §13).

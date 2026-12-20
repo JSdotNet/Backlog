@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
-/// <summary>Which of the six causes of local ADR 0051 §5 an alert is raised for.</summary>
+/// <summary>Which of the six causes of local ADR 0094 §14 an alert is raised for.</summary>
 public enum SessionAlertCause
 {
     /// <summary>A run reported Needs-you lines, and its session is not archived.</summary>
@@ -90,7 +90,7 @@ public sealed record LoopWaitingWork(int SessionRequests, int Deliveries)
 }
 
 /// <summary>
-/// The alerts of local ADR 0051 §5, read from the schedule and loop readings, as pure functions.
+/// The alerts of local ADR 0094 §14, read from the schedule and loop readings, as pure functions.
 /// Keys: Needs you and Failed on the run (<see cref="Recoveries"/> clears a Failed one); Held on
 /// the run that holds the streak (the one a skip named, else its oldest skip); Missed on the due
 /// time; Stalled and Not running on the latest check-in of the newest loop of each kind.

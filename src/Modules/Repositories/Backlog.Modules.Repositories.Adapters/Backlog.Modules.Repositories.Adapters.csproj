@@ -10,7 +10,7 @@
                replication port (local ADR 0088 §6 and §7) over that store, since the
                registry and the accounts are this context's (local ADR 0085 §11)
       Mcp/     RepositoryTools (list_repositories) and the group the MCP channel
-               composes (local ADR 0058 §4)
+               composes (local ADR 0093 §11)
     RepositoriesAdaptersRegistration is the one call the composition roots make;
     a host that syncs adds AddRepositoriesSync() beside it.
   -->

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
 /// A session request whose work the person finished in the app leaves the queue
-/// (local ADR 0038 §3): a plan request once every entry of the plan is Done or
+/// (local ADR 0094 §3): a plan request once every entry of the plan is Done or
 /// Archived, an entry request once its entry is. A Claimed one is left to its
 /// dispatcher, and a plan with no entries is not finished.
 /// </summary>

@@ -3,7 +3,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <summary>
 /// A person's approval or acceptance of a change proposal: the open-question check,
 /// then the store's own rules (<see cref="DevbookSubjectRules.Approve"/>,
-/// <see cref="DevbookSubjectRules.Accept"/>). Nothing on the MCP path calls this (local ADR 0058 §7).
+/// <see cref="DevbookSubjectRules.Accept"/>). Nothing on the MCP path calls this (local ADR 0093 §18).
 /// </summary>
 public static class DevbookProposalDecision
 {

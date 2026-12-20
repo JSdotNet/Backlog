@@ -39,7 +39,7 @@ cosmosDatabase.AddContainer("annotations", "/ownerId");
 // Devbook subject state — a change proposal's, a decision record's, a debt record's —
 // partitioned on the owner like the other replicas, with no TTL: a state is never deleted.
 cosmosDatabase.AddContainer("devbookSubjects", "/ownerId");
-// Each repository's factory configuration (local ADR 0081 §1), partitioned on the owner like
+// Each repository's factory configuration (local ADR 0094 §22), partitioned on the owner like
 // the other replicas, with no TTL: a factory record is never deleted.
 cosmosDatabase.AddContainer("factoryConfigurations", "/ownerId");
 // Knowledge events and event series (local ADR 0050 §2), partitioned on the owner like the
@@ -52,12 +52,12 @@ cosmosDatabase.AddContainer("notifications", "/ownerId");
 cosmosDatabase.AddContainer("notificationReplies", "/ownerId");
 cosmosDatabase.AddContainer("devices", "/id");
 cosmosDatabase.AddContainer("pairingCodes", "/id");
-// The remote connector's credentials (local ADR 0058 §8): its client's secret hash, its
+// The remote connector's credentials (local ADR 0093 §19): its client's secret hash, its
 // refresh tokens and a marker per revoked token family, partitioned on /id for the reason
 // `pairingCodes` is. The tokens' and markers' TTLs are stamped per document and the
 // indexing policy lives only in the bicep.
 cosmosDatabase.AddContainer("connectorCredentials", "/id");
-// Spent device assertion ids (local ADR 0058 §2), partitioned on /id for the reason
+// Spent device assertion ids (local ADR 0093 §16), partitioned on /id for the reason
 // `pairingCodes` is; their TTLs are stamped per document and live only in the bicep.
 cosmosDatabase.AddContainer("assertionReplays", "/id");
 
@@ -94,7 +94,7 @@ var sync = builder.AddDotnetProject("sync", "..\\..\\Modules\\Sync\\Backlog.Modu
 
 
 // The connector's authorization server says who it is and which resource its tokens are for
-// (local ADR 0058 §8). Ports are dynamic, so both come from the service's own endpoint rather
+// (local ADR 0093 §19). Ports are dynamic, so both come from the service's own endpoint rather
 // than the Development default of http://localhost, which nothing would answer on.
 // Published, the public origin is a parameter instead (SyncDeployment).
 if (!builder.ExecutionContext.IsPublishMode)

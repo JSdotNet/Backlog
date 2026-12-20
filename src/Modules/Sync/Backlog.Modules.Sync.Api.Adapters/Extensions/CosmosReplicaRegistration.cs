@@ -68,13 +68,13 @@ public static class CosmosReplicaRegistration
         builder.Services.AddSingleton<IDeviceRegistry, CosmosDeviceRegistry>();
         builder.Services.AddSingleton<IPairingCodeStore, CosmosPairingCodeStore>();
 
-        // The remote connector's client secret hash and refresh tokens (local ADR 0058 §8):
+        // The remote connector's client secret hash and refresh tokens (local ADR 0093 §19):
         // both outlive a restart of a service that scales to zero. Its authorization steps
         // live minutes and stay with the module's in-memory store, like enrolment tickets.
         builder.Services.AddSingleton<IConnectorClientStore, CosmosConnectorClientStore>();
         builder.Services.AddSingleton<IConnectorRefreshTokenStore, CosmosConnectorRefreshTokenStore>();
 
-        // Spent device assertion ids (local ADR 0058 §2), shared by every instance of the
+        // Spent device assertion ids (local ADR 0093 §16), shared by every instance of the
         // service so a restart or a second revision does not forget them.
         builder.Services.AddSingleton<IAssertionReplayCache, CosmosAssertionReplayCache>();
 

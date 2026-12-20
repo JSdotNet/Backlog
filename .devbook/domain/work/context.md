@@ -367,7 +367,7 @@ The date two-week iterations are counted from; each window starts on it or a who
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). Its groups are always listed: Work has no switch.
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Its groups are always listed: Work has no switch.
 
 - `WorkTools`: `list_entries` and `get_plan_items`.
 - `RoadmapTools`: `get_planned_work`, and `get_roadmap`, its old name, kept as an alias.

@@ -846,7 +846,7 @@ public sealed partial class DevToolService : IDevToolService
 
     /// <summary>
     /// The absolute path of the question hook script this build writes, which every installed
-    /// hook command names (local ADR 0041). The desktop head sets it to the script under its own
+    /// hook command names (local ADR 0094 §10). The desktop head sets it to the script under its own
     /// app data folder, so a Debug build installs hooks that run the Debug build's script; a host
     /// that sets none gets the release build's folder.
     /// </summary>
@@ -1139,7 +1139,7 @@ public sealed partial class DevToolService : IDevToolService
     /// <summary>
     /// What one Claude MCP registration is, in the terms the row acts on: its command stands in for
     /// the version, as a re-add fixes a stale one. A registration at any scope but <c>user</c> is
-    /// reported with matching versions and left alone (local ADR 0012 §3).
+    /// reported with matching versions and left alone (local ADR 0093 §3).
     /// </summary>
     private static DevToolHostState DescribeClaudeRegistration(
         string serverName,
@@ -2005,7 +2005,7 @@ public sealed partial class DevToolService : IDevToolService
     /// <summary>
     /// The user-scope <c>claude mcp</c> registration for one server entry. A registration in another
     /// scope is reported and left alone; one whose command drifted is removed and re-added, as the
-    /// CLI has no edit (local ADR 0012 §3).
+    /// CLI has no edit (local ADR 0093 §3).
     /// </summary>
     private async Task<DevToolActionResult> ApplyClaudeMcpRegistrationAsync(JsonNode server, JsonNode claude, bool enabled, CommandLog log, CancellationToken ct)
     {
@@ -2110,7 +2110,7 @@ public sealed partial class DevToolService : IDevToolService
     }
 
     /// <summary>
-    /// The question relay's hooks (local ADR 0041), which travel with the user-scope
+    /// The question relay's hooks (local ADR 0094 §10), which travel with the user-scope
     /// <c>backlog</c> registration: merged into Claude's <c>settings.json</c> once the
     /// server is registered there, and taken out once it is not. Only after the
     /// registration itself succeeded at user scope — a server left alone at another scope
@@ -3413,7 +3413,7 @@ public sealed partial class DevToolService : IDevToolService
     /// <remarks>
     /// <c>claude mcp get</c> has no scope flag and finds project scope by walking up from the current
     /// directory, so asked from a worktree it would answer this repository's <c>.mcp.json</c>, which
-    /// is left alone (local ADR 0012 §3). Every <c>get</c>, <c>add</c> and <c>remove</c> goes through here.
+    /// is left alone (local ADR 0093 §3). Every <c>get</c>, <c>add</c> and <c>remove</c> goes through here.
     /// </remarks>
     private static Task<CommandResult> RunClaudeMcpAsync(string cli, IReadOnlyList<string> arguments, CommandLog log, CancellationToken ct) =>
         RunAsync(cli, arguments, log, ct, workingDirectory: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));

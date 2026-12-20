@@ -62,7 +62,7 @@ public class BacklogMcpToolsTests
                 "list_brain_reviews",
 
                 // devbook.decision@1's operations bar approve and accept, which
-                // are the person's in the app (local ADR 0058 §7) — two on state,
+                // are the person's in the app (local ADR 0093 §18) — two on state,
                 // three on notes — and Backlog's own bulk removal of resolved notes,
                 // beside the devbook tools and behind the same key.
                 "devbook_get_state",
@@ -94,7 +94,7 @@ public class BacklogMcpToolsTests
                 // The measured usage of every run, beside the surface rather than on it.
                 "list_run_usage",
 
-                // A scheduled run's report (local ADR 0051).
+                // A scheduled run's report (local ADR 0094 §11).
                 "report_schedule_run",
 
                 // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0035).
@@ -113,34 +113,34 @@ public class BacklogMcpToolsTests
                 "detach_from_goal",
                 "delete_goal",
 
-                // The dispatcher tools of the session request queue (local ADR 0038).
+                // The dispatcher tools of the session request queue (local ADR 0094 §4).
                 "claim_session_request",
                 "mark_session_request",
                 "list_session_requests",
 
-                // The Manager's answer deliveries, beside them (local ADR 0041).
+                // The Manager's answer deliveries, beside them (local ADR 0094 §9).
                 "claim_delivery",
                 "mark_delivery",
                 "list_deliveries",
 
                 // The herdr mods' pause and resume of the queue, their Start session action
                 // and their read and answer of the questions waiting on the person (local ADR
-                // 0058 §4).
+                // 0093 §11).
                 "set_dispatch_paused",
                 "start_session",
                 "list_needs_you",
                 "answer_question",
 
                 // Backlog's limits on the orchestrating agents and the person's kill switch
-                // and Resume, under the same grant (local ADR 0080 §4-§6).
+                // and Resume, under the same grant (local ADR 0094 §18–§20).
                 "get_agent_limits",
                 "set_kill_switch",
                 "resume_repository",
 
-                // The loop sessions' two-way check-in (local ADR 0051 §3).
+                // The loop sessions' two-way check-in (local ADR 0094 §12).
                 "check_in",
 
-                // The project managers' digest: record a step of the tick, read it back (local ADR 0080 §2).
+                // The project managers' digest: record a step of the tick, read it back (local ADR 0094 §16).
                 "record_digest",
                 "list_digest",
 
@@ -162,16 +162,16 @@ public class BacklogMcpToolsTests
                 // Events: add a knowledge event as the pane's Add does (local ADR 0050).
                 "add_knowledge_event",
 
-                // Backlog's repositories, for the herdr New session view (local ADR 0058 §4).
+                // Backlog's repositories, for the herdr New session view (local ADR 0093 §11).
                 "list_repositories",
 
                 // The surface windows (local ADR 0043 §7).
                 "open_window",
 
-                // An agent asking the person for more (local ADR 0058 §5).
+                // An agent asking the person for more (local ADR 0093 §12).
                 "request_access",
 
-                // A granter agent granting other agents (local ADR 0058 §5).
+                // A granter agent granting other agents (local ADR 0093 §12).
                 "list_agent_requests",
                 "grant_agent",
                 "edit_agent_scopes",
@@ -183,7 +183,7 @@ public class BacklogMcpToolsTests
 
     /// <summary>
     /// One check per group, each group behind the flag of the area it belongs to
-    /// (local ADR 0012 §7) — or behind none, for an area no switch turns off: the
+    /// (local ADR 0093 §7) — or behind none, for an area no switch turns off: the
     /// backlog, the roadmap and the devbook are permanent.
     /// </summary>
     [Fact]
@@ -203,10 +203,10 @@ public class BacklogMcpToolsTests
         // Goals has no switch: its impediment and goal tools are always listed.
         Assert.Null(BacklogMcpTools.Impediments.FeatureKey);
         Assert.Null(BacklogMcpTools.Goals.FeatureKey);
-        // The dispatcher tools have the queue's own key, off by default (local ADR 0038 §5).
+        // The dispatcher tools have the queue's own key, off by default (local ADR 0094 §5).
         Assert.Equal(SessionFeatures.SessionRequests, BacklogMcpTools.SessionRequests.FeatureKey);
         // The herdr mods' queue pause and Start session ride the queue's key; their questions
-        // read and answer ride notifications' (local ADR 0058 §4).
+        // read and answer ride notifications' (local ADR 0093 §11).
         Assert.Equal(SessionFeatures.SessionRequests, SessionsMcpTools.QueueControl.FeatureKey);
         Assert.Equal(SessionFeatures.SessionRequests, WorkMcpTools.EntrySessions.FeatureKey);
         Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.NeedsYou.FeatureKey);
@@ -230,7 +230,7 @@ public class BacklogMcpToolsTests
     /// means "Backlog is not where I watch my agents work", which does not stop at
     /// the reads. The usage tool reads the same runs and sessions, apart from the
     /// surface so the flow driving a run is never handed its measured figures, and
-    /// <c>check_in</c> rides the same key (local ADR 0051 §6).
+    /// <c>check_in</c> rides the same key (local ADR 0094 §14).
     /// </para>
     /// <para>
     /// The groups of an area no switch turns off carry no key at all: the backlog,
@@ -275,7 +275,7 @@ public class BacklogMcpToolsTests
             [BacklogMcpTools.Sessions, BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops, BacklogMcpTools.Digest],
             byKey[SessionFeatures.Sessions]);
 
-        // The herdr mods' tools (local ADR 0058 §4) sit beside the area they act on, behind
+        // The herdr mods' tools (local ADR 0093 §11) sit beside the area they act on, behind
         // its key: the queue's pause and an entry's Start session are the session queue, and
         // the questions waiting on the person are the notifications. Each is its own group
         // because its own scope, herdr:mods, and its own class.

@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
-/// The question relay's hooks in Claude's <c>settings.json</c> (local ADR 0041): merged beside
+/// The question relay's hooks in Claude's <c>settings.json</c> (local ADR 0094 §10): merged beside
 /// what the person has, removed leaving everything else, and a rerun changing nothing. Every
 /// test writes a temp file; the real <c>~/.claude/settings.json</c> is never touched.
 /// </summary>

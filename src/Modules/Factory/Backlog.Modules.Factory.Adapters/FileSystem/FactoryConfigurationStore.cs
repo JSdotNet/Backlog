@@ -13,7 +13,7 @@ namespace Backlog.Modules.Factory.Adapters.FileSystem;
 /// from opening.
 /// </para>
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1</remarks>
+/// <remarks>Rule: local ADR 0094 §22</remarks>
 public sealed class FactoryConfigurationStore : IFactoryLocalStore
 {
     /// <summary>The folder under the storage root the files go in.</summary>

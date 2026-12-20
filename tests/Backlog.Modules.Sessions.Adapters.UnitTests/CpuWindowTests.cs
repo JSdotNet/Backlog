@@ -3,7 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests;
 
 /// <summary>
-/// The CPU figure of a capacity reading (local ADR 0051 §4; <c>dispatch-sessions</c>' "cpu
+/// The CPU figure of a capacity reading (local ADR 0094 §13; <c>dispatch-sessions</c>' "cpu
 /// average % over 30 s"): the busy share over the last 30 seconds of samples, however long
 /// ago the previous read was, and over what is held while less than that has been sampled.
 /// </summary>

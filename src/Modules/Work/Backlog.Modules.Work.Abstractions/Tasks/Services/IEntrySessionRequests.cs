@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// <see cref="LinkedSessionState"/> is one; a Linked or Cancelled request is not waiting,
 /// so the port answers nothing for it.
 /// </summary>
-/// <remarks>Term: .devbook/domain/sessions/domain.md#session-request-queue (local ADR 0038 §3)</remarks>
+/// <remarks>Term: .devbook/domain/sessions/domain.md#session-request-queue (local ADR 0094 §3)</remarks>
 public enum EntrySessionRequestState
 {
     /// <summary>Waiting for a dispatcher; the person may still cancel it. A claim
@@ -37,7 +37,7 @@ public sealed record EntrySessionRequest(
     int? QueuePosition = null);
 
 /// <summary>
-/// The session queue's Reorder (local ADR 0038 §4, amended): the person moves a
+/// The session queue's Reorder (local ADR 0094 §4): the person moves a
 /// Requested request — an entry's or a plan's, they share one queue — to another place
 /// among the Requested ones, and a dispatcher is handed them in that order. Only the
 /// app moves a request; no MCP tool does.
@@ -60,7 +60,7 @@ public interface ISessionQueueOrder
 }
 
 /// <summary>
-/// Dispatcher contact as the Tasks screens draw it (local ADR 0038 §4): when a dispatcher
+/// Dispatcher contact as the Tasks screens draw it (local ADR 0094 §4): when a dispatcher
 /// last reached this application, and whether it has gone silent — more than two minutes
 /// without contact, counted from the application's start when none ever came. Work's own
 /// copy, for the reason <see cref="EntrySessionRequestState"/> is one.
@@ -86,7 +86,7 @@ public sealed record DispatcherContactReading(DateTimeOffset? LastHeardAt, bool 
 }
 
 /// <summary>
-/// The Start session action's port (local ADR 0038 §1): queue a session request for
+/// The Start session action's port (local ADR 0094 §1): queue a session request for
 /// one prompt entry, read which entries have one waiting, and cancel one.
 /// <para>
 /// Answered by an adapter over the Sessions context's request queue, so this module never

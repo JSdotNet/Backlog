@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// What the host makes of an unset <c>Owner:OwnerId</c> (local ADR 0058 §1): a deployed
+/// What the host makes of an unset <c>Owner:OwnerId</c> (local ADR 0093 §15): a deployed
 /// service guards enrolment against orphaning the owner it already holds and says so at
 /// startup; a Development run does neither. Built on the registration alone, because a
 /// Production host of the whole service needs a vault.

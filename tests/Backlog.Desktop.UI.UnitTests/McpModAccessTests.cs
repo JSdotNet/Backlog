@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The herdr mods' grant on the MCP listener (local ADR 0058 §4): a grant holding
+/// The herdr mods' grant on the MCP listener (local ADR 0093 §11): a grant holding
 /// <c>herdr:mods</c> alone calls the fixed tool list <see cref="McpModAccess"/> names and nothing
 /// else — every other tool the catalog serves, <c>request_access</c> and every route but
 /// <c>/mcp</c> are refused — and the seven tools it brought are refused to every other grant the
@@ -134,7 +134,7 @@ public sealed class McpModAccessTests : IDisposable
     public async Task The_new_tools_are_refused_to_the_shared_token(string tool) =>
         Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, McpScopePolicies.SharedTokenCaller, tool));
 
-    /// <summary>The tokenless caller of local ADR 0059 is refused them even holding every scope
+    /// <summary>The tokenless caller of local ADR 0093 §13 is refused them even holding every scope
     /// the Unauthenticated row offers, and even where a hand edit claims <c>herdr:mods</c>.</summary>
     [Theory]
     [MemberData(nameof(NewTools))]

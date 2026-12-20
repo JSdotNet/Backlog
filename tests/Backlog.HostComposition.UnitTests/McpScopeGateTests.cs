@@ -18,7 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// The scope policies of local ADR 0058 §4 over the real endpoint: a call to a tool runs only
+/// The scope policies of local ADR 0093 §11 over the real endpoint: a call to a tool runs only
 /// for a caller holding the tool's scope, the audit names that caller, and a switched-off group
 /// is still unknown whatever the caller holds.
 /// <para>
@@ -37,7 +37,7 @@ public sealed class McpScopeGateTests
 {
     private const string ScopesHeader = "X-Test-Scopes";
 
-    /// <summary>Puts the tokenless caller of local ADR 0059 on the request, holding the
+    /// <summary>Puts the tokenless caller of local ADR 0093 §13 on the request, holding the
     /// header's scopes, the way the desktop listener does for a call with no
     /// <c>Authorization</c> header while the Unauthenticated row is open.</summary>
     private const string UnauthenticatedHeader = "X-Test-Unauthenticated";
@@ -136,7 +136,7 @@ public sealed class McpScopeGateTests
     }
 
     /// <summary>A tokenless caller's <c>tools/list</c> names only the tools its scopes reach,
-    /// and never <c>request_access</c> (local ADR 0059 §3).</summary>
+    /// and never <c>request_access</c> (local ADR 0093 §13).</summary>
     [Fact]
     public async Task The_unauthenticated_caller_lists_only_the_tools_its_scopes_reach()
     {
@@ -174,7 +174,7 @@ public sealed class McpScopeGateTests
 
     /// <summary>A tokenless call outside the row's scopes is refused in-band - a JSON-RPC
     /// answer, never a 401 that would send the client to OAuth - and the audit names the caller
-    /// <c>unauthenticated</c> (local ADR 0059 §3, §5).</summary>
+    /// <c>unauthenticated</c> (local ADR 0093 §13).</summary>
     [Fact]
     public async Task A_tokenless_call_outside_its_scopes_is_refused_in_band_and_audited_as_unauthenticated()
     {
@@ -204,7 +204,7 @@ public sealed class McpScopeGateTests
 
     /// <summary><c>request_access</c> asks on behalf of a grant, and a tokenless caller has none:
     /// it is refused to it, in-band like any other refused call and never with a 401, and the
-    /// audit names the caller <c>unauthenticated</c> (local ADR 0059 §3).</summary>
+    /// audit names the caller <c>unauthenticated</c> (local ADR 0093 §13).</summary>
     [Fact]
     public async Task Request_access_is_refused_to_a_tokenless_caller_in_band_and_audited()
     {
@@ -262,7 +262,7 @@ public sealed class McpScopeGateTests
     }
 
     /// <summary><c>clear_notifications</c> settles the person's notifications in bulk, so it needs
-    /// <c>work:admin</c> (local ADR 0058 §4): a grant that publishes and closes its own
+    /// <c>work:admin</c> (local ADR 0093 §11): a grant that publishes and closes its own
     /// notifications through <c>notify:ask</c>, even beside <c>work:write</c>, is refused it before
     /// anything is read or settled.</summary>
     [Fact]
@@ -283,7 +283,7 @@ public sealed class McpScopeGateTests
 
     /// <summary>A grant holding only a single-purpose scope - the Question hook's
     /// <c>notify:ask</c> - calls no tool, <c>request_access</c> included: the refusal is
-    /// in-band, says how to ask instead, and the audit names the grant (local ADR 0024).</summary>
+    /// in-band, says how to ask instead, and the audit names the grant (local ADR 0093 §12).</summary>
     [Fact]
     public async Task Request_access_is_refused_to_a_grant_holding_only_a_single_purpose_scope()
     {

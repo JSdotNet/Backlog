@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Gates;
 
 /// <summary>
-/// The session a project manager's gate decision is held to (local ADR 0081 §5): what it runs on,
+/// The session a project manager's gate decision is held to (local ADR 0094 §26): what it runs on,
 /// read from the session inventory, and whether it worked on the run it judges.
 /// </summary>
 public sealed class SessionProjectManagerGatesTests

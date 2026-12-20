@@ -81,7 +81,7 @@ per-user settings, and never synced.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
 
 - `InboxTools`: `list_inbox_items`, `read_inbox_item`, `archive_inbox_item` and `capture_to_inbox`, always listed.
   - `list_inbox_items` lists newest first, `unprocessed` unless `status` names another or `all`, filtered by `channel`, `kind` and a UTC `from`–`to` day range. A row carries a body length, a preview, an attachment count and a deferred item's `deferredUntil`.

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// A repository's pause as the Factory map shows it (local ADR 0081 §7): why it paused, when,
+/// A repository's pause as the Factory map shows it (local ADR 0094 §27): why it paused, when,
 /// and whether the person lifts it.
 /// </summary>
 /// <param name="Reason">What the person reads.</param>
@@ -11,7 +11,7 @@ namespace Backlog.Modules.Factory.Abstractions;
 public sealed record FactoryPause(string Reason, DateTimeOffset PausedAt, bool ResumedByPerson);
 
 /// <summary>
-/// The pauses that stop a repository's factory (local ADR 0081 §7), for the Factory map: read
+/// The pauses that stop a repository's factory (local ADR 0094 §27), for the Factory map: read
 /// one, and resume a repository its runs paused for failures in a row. Resuming changes no
 /// level, so it asks no Windows Hello.
 /// </summary>

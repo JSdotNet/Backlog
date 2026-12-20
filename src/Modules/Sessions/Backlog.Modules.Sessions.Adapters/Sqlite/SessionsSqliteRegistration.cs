@@ -34,7 +34,7 @@ public static class SessionsSqliteRegistration
                 SqliteProjectManagerDigest.Schema,
             ]));
 
-        // The Claude Code api_request events the /v1/logs endpoint keeps (local ADR 0024).
+        // The Claude Code api_request events the /v1/logs endpoint keeps (local ADR 0093 §9).
         services.AddSingleton<IClaudeApiRequestStore>(sp =>
             new RootedSqliteClaudeApiRequestStore(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
 
@@ -43,35 +43,35 @@ public static class SessionsSqliteRegistration
         services.AddSingleton<IModelPriceStore>(sp =>
             new RootedSqliteModelPriceStore(() => rootDirectory(sp)));
 
-        // The session requests a click in the app queues for a dispatcher (local ADR 0038).
+        // The session requests a click in the app queues for a dispatcher (local ADR 0094 §1).
         services.AddSingleton<ISessionRequestStore>(sp =>
             new RootedSqliteSessionRequestStore(() => rootDirectory(sp)));
 
-        // The questions sessions are waiting on (local ADR 0041).
+        // The questions sessions are waiting on (local ADR 0094 §8).
         services.AddSingleton<IWaitingQuestionStore>(sp =>
             new RootedSqliteWaitingQuestionStore(() => rootDirectory(sp)));
 
-        // The schedules and runs their reports describe (local ADR 0051 §1).
+        // The schedules and runs their reports describe (local ADR 0094 §11).
         services.AddSingleton<IScheduleRegister>(sp =>
             new RootedSqliteScheduleRegister(() => rootDirectory(sp)));
 
         // The loop sessions' latest check-ins and the command the person set on each
-        // (local ADR 0051 §3).
+        // (local ADR 0094 §12).
         services.AddSingleton<ILoopRegister>(sp =>
             new RootedSqliteLoopRegister(() => rootDirectory(sp)));
 
         // What the person set for the orchestrating agents: the daily budget, the per-item
-        // cap, the kill switch and the repositories they resumed (local ADR 0080 §4–§6).
+        // cap, the kill switch and the repositories they resumed (local ADR 0094 §18–§20).
         services.AddSingleton<IAgentLimitStore>(sp =>
             new RootedSqliteAgentLimitStore(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
 
         // Every answer and delegated gate decision a project manager gave, per repository and
-        // day, for the person to read (local ADR 0080 §2–§3).
+        // day, for the person to read (local ADR 0094 §16 and §17).
         services.AddSingleton<IProjectManagerDigest>(sp =>
             new RootedSqliteProjectManagerDigest(() => rootDirectory(sp)));
 
         // Whether a project manager is checked in for a repository, read from the loops'
-        // check-ins: what holds a question or a gate for it first (local ADR 0080 §3).
+        // check-ins: what holds a question or a gate for it first (local ADR 0094 §17).
         services.AddSingleton<IProjectManagerPresence>(sp =>
             new LoopRegisterProjectManagerPresence(sp.GetRequiredService<ILoopRegister>(), sp.GetService<TimeProvider>()));
 

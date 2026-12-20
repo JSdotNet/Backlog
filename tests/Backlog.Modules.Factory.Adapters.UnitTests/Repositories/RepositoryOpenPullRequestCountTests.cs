@@ -6,7 +6,7 @@ using Backlog.Tests;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Repositories;
 
 /// <summary>
-/// The open pull requests limit's count (local ADR 0081 §7): the open and draft pull requests
+/// The open pull requests limit's count (local ADR 0094 §27): the open and draft pull requests
 /// Repositories lists for the repository, as the Factory map's figure counts them; a listing
 /// that failed or threw is no count.
 /// </summary>

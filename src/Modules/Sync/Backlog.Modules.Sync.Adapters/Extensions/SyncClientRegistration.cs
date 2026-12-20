@@ -79,7 +79,7 @@ public static class SyncClientRegistration
         services.AddHttpClient<DevicePairingClient>((sp, client) => client.BaseAddress = baseAddress(sp))
             .AddSyncPipeline();
 
-        // The claude.ai connector's owner calls (local ADR 0058 §8), all bearer: the
+        // The claude.ai connector's owner calls (local ADR 0093 §19), all bearer: the
         // Remote connector card resolves the port, and a host with no sync client none.
         services.AddHttpClient<RemoteConnectorClient>((sp, client) => client.BaseAddress = baseAddress(sp))
             .AddSyncPipeline();
@@ -417,7 +417,7 @@ public static class SyncClientRegistration
     private const string FactoryConfigurationSyncStateFileName = "factory-configuration-sync-state.json";
 
     /// <summary>
-    /// The one file factory configuration replication keeps (local ADR 0081 §1), inside
+    /// The one file factory configuration replication keeps (local ADR 0094 §22), inside
     /// <paramref name="folderPath"/> — the per-installation folder the other feeds' progress
     /// sits in. One file, because the configurations themselves live in the Factory store the
     /// host composes. <c>TryAdd</c>, so a host or a test that chose its store keeps it.
@@ -434,7 +434,7 @@ public static class SyncClientRegistration
     }
 
     /// <summary>
-    /// Adds factory configuration replication (local ADR 0081 §1) on top of
+    /// Adds factory configuration replication (local ADR 0094 §22) on top of
     /// <see cref="AddSyncClient"/>: the replica client, the merge, the exchange and the loop
     /// that runs it.
     /// <para>
@@ -571,7 +571,7 @@ public static class SyncClientRegistration
 
         // The exchange takes IPairedDevices from AddSyncClient and the head's IMcpAuditLog when
         // they are composed, so a reply from a device not paired now is rejected and audited
-        // before it is accepted (ADR 0058, Phase 2); without them it takes every reply.
+        // before it is accepted (ADR 0093 §16); without them it takes every reply.
         services.TryAddTransient<NotificationSyncSession>();
         services.TryAddSingleton<NotificationSyncWorker>();
 

@@ -10,7 +10,7 @@ using ModelContextProtocol.Protocol;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// What the digest records of a project manager's calls (local ADR 0080 §2–§3): an answer by the
+/// What the digest records of a project manager's calls (local ADR 0094 §16 and §17): an answer by the
 /// question it answered and the labels it picked, read before the call; a gate decision by its
 /// gate, run and decision, delegated; nothing for any other tool; and a digest that cannot be
 /// written never fails the call.

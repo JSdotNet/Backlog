@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.UnitTests;
 /// <summary>
 /// Which owner a signed-in enrolment joins, and the refusal that keeps an unpinned
 /// deployed service from orphaning the owner whose devices it already holds (local
-/// ADR 0058 §1): with no <c>Owner:OwnerId</c>, the derived owner is a new, empty one,
+/// ADR 0093 §15): with no <c>Owner:OwnerId</c>, the derived owner is a new, empty one,
 /// and a recovery under it would leave every existing device out of reach.
 /// </summary>
 public class OwnerPinTests

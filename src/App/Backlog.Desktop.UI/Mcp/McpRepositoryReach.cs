@@ -6,7 +6,7 @@ namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// Which repository a call reaches (an entry's, a session's, a run's or a plan's), for
-/// <see cref="McpProjectManagerAccess"/> (local ADR 0080 §2), and this host's
+/// <see cref="McpProjectManagerAccess"/> (local ADR 0094 §16), and this host's
 /// <see cref="IQuestionRepositoryReader"/>: the repository <c>list_needs_you</c> names on each
 /// question it lists, a held one placed by its session. Fails closed: an unknown answers null or
 /// empty. Each parameter is null where the host composed none.
@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <param name="runs">The delivery runs; null where the host composed none.</param>
 /// <param name="centre">The notification centre the questions are read from; null where none.</param>
 /// <param name="directory">The registered repositories, to read an alias as <c>owner/name</c>; null where none.</param>
-/// <param name="held">The questions Backlog holds for a project manager first (local ADR 0080 §3),
+/// <param name="held">The questions Backlog holds for a project manager first (local ADR 0094 §17),
 /// which a question id may name before it is published; null where none.</param>
 public sealed class McpRepositoryReach(
     ITaskItems? entries = null,

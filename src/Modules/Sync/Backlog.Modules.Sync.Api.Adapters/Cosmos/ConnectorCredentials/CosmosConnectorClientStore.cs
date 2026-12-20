@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.ConnectorCredentials;
 
 /// <summary>
 /// The remote connector's client — its secret hash, times and generation — in Cosmos DB
-/// (local ADR 0058 §8), so a restart or a scale to zero does not disconnect the connector.
+/// (local ADR 0093 §19), so a restart or a scale to zero does not disconnect the connector.
 /// <para>
 /// One document per client id, every operation a point operation, both writes conditioned on a
 /// read's etag: <see cref="Save"/> stores the next generation only over the one before it, and

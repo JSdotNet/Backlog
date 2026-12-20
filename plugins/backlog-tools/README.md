@@ -235,7 +235,7 @@ they import. **Install** below says which to install where.
   or a held pull request whose checks have failed for a day, and resolving one that reads ready to
   resolve; both thresholds are arguments with these defaults. A proposal is applied only on the person's yes: in chat when they
   started the run, else through `ask` and the answer `get_answer` reads or `dispatch-sessions`
-  delivers (local ADR 0041). Raising and resolving stay the person's move, as ADR 0035 sets. It
+  delivers (local ADR 0094 §9). Raising and resolving stay the person's move, as ADR 0035 sets. It
   reports per goal its standing, what finished in the last iteration, the next step and its open
   impediments, then what needs the person; `weekly` reads a week and words it for a stakeholder.
   It never transitions, tags or edits an entry, never deletes a goal, creates or edits one or links a
@@ -254,7 +254,7 @@ as a long-running agent: it gives each one an icon and an ALL CAPS title (`📡 
 `backlog-desktop`'s `resources/mark-session.md`: on its first turn `dispatch-sessions`, and `tend-brain` and
 `track-goals` where `backlog-desktop` is loaded, title their own session, file it under the `Agents` sidebar
 section and pin it, skipping any step the host lacks. Under herdr nothing marks a session and nothing says so.
-Every tick of `dispatch-sessions` and `tend-brain` then opens with the `backlog` server's `check_in` (local ADR 0051 §3),
+Every tick of `dispatch-sessions` and `tend-brain` then opens with the `backlog` server's `check_in` (local ADR 0094 §12),
 which passes the session's own id (`${CLAUDE_SESSION_ID}`), its state and its heartbeat, and
 whose answer carries the person's last command: `pause` does no work and keeps checking in at
 the heartbeat, `resume` carries on, and `stop` ends the loop and says so. A loop that cannot
@@ -274,7 +274,7 @@ run with nobody present, so they do not.
 plan lands under — the keys of a repository's `.devbook/backlog-tools.json` — read by
 `final-check`, `close-merged` and `backlog-desktop`'s `execute-plan` alike.
 
-`resources/dispatch/assets/` holds the dispatcher of local ADR 0038 without its host. A
+`resources/dispatch/assets/` holds the dispatcher of local ADR 0094 §4 without its host. A
 dispatcher acts on sessions only through the **session-host port**, `session-host-port.mjs`:
 five operations — start a session in a new worktree with the fixed brief, report its id, list
 the sessions, read one's state (working, waiting, idle) and deliver a message — that each host
@@ -283,7 +283,7 @@ session left behind once its pull request merged or closed: the Docker resources
 `backlog.worktree=<its worktree>` (`WORKTREE_LABEL`, from `BACKLOG_WORKTREE`), the worktree and the
 tab. A dispatcher asks for it only through `canCleanUp`; `backlog-herdr`'s orchestrator implements
 it. `dispatcher-logic.mjs` holds the steps every adapter
-runs the same way: releasing a restart's held claims, answer delivery (local ADR 0041 §3), the
+runs the same way: releasing a restart's held claims, answer delivery (local ADR 0094 §9), the
 claim and start of a request with the late-report rule, capacity against the check-in answer
 with the fixers the app never counts, the queue in the person's order, and the mend of a bot's
 red pull request (§6, `mend-logic.mjs`). The long poll is `wait-requests.mjs`, its decisions
@@ -358,7 +358,7 @@ It also registers `hooks/telemetry-forwarder.mjs` for `PreToolUse`, `PostToolUse
 the app attributes the tool calls, delegated agents, token usage and context gauge to the
 delivery run that session is driving, which the Sessions pane shows under the run's row. Each
 post carries a token for the app's **Telemetry** grant (`mcpServer.grants.telemetry` in its
-`settings.json`, local ADR 0058), which `hooks/backlog-grant.mjs` asks for through the headers
+`settings.json`, local ADR 0093 §10), which `hooks/backlog-grant.mjs` asks for through the headers
 helper the app installs, `<app data>\hooks\backlog-mcp-headers.mjs --grant <id>`; no token is
 kept in a file. `BACKLOG_MCP_TOKEN`, the dev and CI escape hatch, is sent only where no
 Telemetry grant is recorded, and `BACKLOG_MCP_PORT` overrides the port. The tool-call events

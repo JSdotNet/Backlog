@@ -5,7 +5,7 @@ using Backlog.Desktop.UI.Mcp;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The question hook script as the app carries it (local ADR 0041): embedded, and written to
+/// The question hook script as the app carries it (local ADR 0094 §10): embedded, and written to
 /// <c>&lt;app data&gt;\hooks</c> on every start so the installed hook is the running app's own.
 /// </summary>
 public sealed class AskBacklogHookTests : IDisposable

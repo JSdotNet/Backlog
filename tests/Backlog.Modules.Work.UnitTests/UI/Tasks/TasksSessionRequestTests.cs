@@ -13,7 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// Queueing a session on a prompt entry and the waiting chip (local ADR 0038;
+/// Queueing a session on a prompt entry and the waiting chip (local ADR 0094 §1;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>): who is
 /// offered the queue icon on the row and in the open entry, the repository choice,
 /// the disabled reason, Cancel, and the chip through Requested, Claimed and Started
@@ -1092,7 +1092,7 @@ public sealed class TasksSessionRequestTests
         Assert.NotNull(rows[1].QuerySelector("[data-testid='session-queue-cancel']"));
     }
 
-    // --- Reordering the queue (local ADR 0038 §4, amended) -----------------------
+    // --- Reordering the queue (local ADR 0094 §4) -----------------------
 
     /// <summary>Three Requested requests in queue order — first, second, third — none of
     /// whose entries the loaded rows hold, so each row is named neutrally.</summary>

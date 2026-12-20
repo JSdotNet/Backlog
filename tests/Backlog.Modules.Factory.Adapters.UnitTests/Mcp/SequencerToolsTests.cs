@@ -8,7 +8,7 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// The sequencer tools as a caller sees them (local ADR 0081 §4): the schema the SDK builds from
+/// The sequencer tools as a caller sees them (local ADR 0094 §25): the schema the SDK builds from
 /// each method, as <c>tools/list</c> would carry it, and the notice each write names.
 /// </summary>
 public sealed class SequencerToolsTests
@@ -42,7 +42,7 @@ public sealed class SequencerToolsTests
         });
     }
 
-    /// <summary><c>decide_gate</c> under a project manager's grant (local ADR 0080 §3) decides as that
+    /// <summary><c>decide_gate</c> under a project manager's grant (local ADR 0094 §17) decides as that
     /// repository's project manager; any other caller records the session's words.</summary>
     [Fact]
     public void A_caller_bound_to_a_repository_decides_as_its_project_manager()
@@ -70,7 +70,7 @@ public sealed class SequencerToolsTests
     }
 
     /// <summary><c>decide_gate</c> takes the provider and model that judged a project manager's
-    /// decision as two optional arguments (local ADR 0080 §3), named nowhere as required.</summary>
+    /// decision as two optional arguments (local ADR 0094 §17), named nowhere as required.</summary>
     [Fact]
     public void Decide_gate_takes_an_optional_provider_and_model()
     {

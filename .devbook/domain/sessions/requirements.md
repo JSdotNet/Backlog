@@ -387,7 +387,7 @@ type: requirements
 related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/domain.md#session-request-queue]
 ```
 
-> Local ADR 0038 decides these requirements. Both sides are built. The queue icons
+> Local ADR 0094 §1 decides these requirements. Both sides are built. The queue icons
 > create a request on an entry, on a plan's roadmap item, and beside a selected plan
 > filter chip. The filter bar's session queue lists every open request, lets the person
 > order the Requested ones, warns when no dispatcher has been heard, and pauses and resumes the queue. The dispatcher side is the wait route and the claim,
@@ -1036,10 +1036,10 @@ The system SHALL disable an entry's queue icon, naming the reason, when no repos
 
 ```meta
 type: requirements
-related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/sessions/domain.md#question-relay, .devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md]
+related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/sessions/domain.md#question-relay, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
-> Local ADR 0041 decides these requirements, and local ADR 0051 §6 the question on a Waiting
+> Local ADR 0094 §8 decides these requirements, and local ADR 0094 §14 the question on a Waiting
 > row. They are built, except what its 2026-12-07 amendment changed: the dialog that opens
 > while the person is away, a delivery for every answer given in Backlog, and its withdrawal.
 
@@ -1070,7 +1070,7 @@ The system SHALL publish as a notification, once [no project manager holds it](#
 
 ```meta
 type: requirement
-related: [.devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md#3-a-question-or-a-gate-goes-to-the-project-manager-first]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first]
 tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.With_a_project_manager_checked_in_the_question_is_held_from_the_person_for_its_tick, seam:dotnet:Backlog.Modules.Sessions.UnitTests.ProjectManagerFirstTests.Unanswered_after_the_tick_it_routes_by_presence_and_reaches_the_person]
 ```
 
@@ -1268,7 +1268,7 @@ type: requirements
 related: [.devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/domain.md#schedule-register]
 ```
 
-> Local ADR 0051 decides these requirements. They are built, and the harness validation of
+> Local ADR 0094 §11 decides these requirements. They are built, and the harness validation of
 > 2026-11-11 exercised each state on the Schedules page and each alert in the notification centre.
 
 ### Requirement: A schedule is known only from its runs' reports
@@ -1420,7 +1420,7 @@ type: requirements
 related: [.devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/sessions/domain.md#loop-register]
 ```
 
-> Local ADR 0051 decides these requirements. They are built, and the harness validation of
+> Local ADR 0094 §12 decides these requirements. They are built, and the harness validation of
 > 2026-11-11 exercised Listening, Holding and Stalled rows, Pause, Resume and Stop, and the loop
 > alerts.
 

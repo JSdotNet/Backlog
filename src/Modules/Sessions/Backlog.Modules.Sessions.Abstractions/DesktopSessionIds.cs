@@ -18,7 +18,7 @@ public sealed record SessionTarget(string SessionId, string? DesktopSessionId);
 /// <para>
 /// Reads the session list once per instance (one wait or tool call), again only for an id
 /// not looked up before. A session the desktop app holds no record of, or archived, has no
-/// desktop target (local ADR 0041 §3).
+/// desktop target (local ADR 0094 §9).
 /// </para>
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-session-is-keyed-by-its-transcript-id-and-a-desktop-id-is-its-alias</remarks>

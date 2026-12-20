@@ -10,7 +10,7 @@ namespace Backlog.Modules.Factory.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// The Factory's half of the factory configuration exchange after the lanes moved to
-/// <c>.devbook/factory.json</c> (local ADR 0081 as amended): a configuration saved here never
+/// <c>.devbook/factory.json</c> (local ADR 0094 §22): a configuration saved here never
 /// leaves the device, and one that arrives from another device, or from the service's older
 /// documents, is skipped and never filed.
 /// </summary>

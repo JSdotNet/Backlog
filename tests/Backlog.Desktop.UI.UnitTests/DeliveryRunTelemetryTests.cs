@@ -382,7 +382,7 @@ public sealed class DeliveryRunTelemetryTests : IDisposable
         Assert.Single(sink.Events);
     }
 
-    /// <summary>The route feeds the desktop's presence too (local ADR 0041): a
+    /// <summary>The route feeds the desktop's presence too (local ADR 0094 §8): a
     /// <c>UserPromptSubmit</c> it takes is that session's last prompt, whether or not a run
     /// is attributed to the session, and a body it refuses is no prompt.</summary>
     [Fact]

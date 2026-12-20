@@ -21,7 +21,7 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
 {
     // The table's hook_polled_at column is left out on purpose: it is neither read nor written,
-    // because no hook holds a dialog (local ADR 0041 §1), and keeping it needs no migration.
+    // because no hook holds a dialog (local ADR 0094 §8), and keeping it needs no migration.
     private const string Columns =
         "id, session_id, tool_use_id, kind, route, state, questions, notification_ids, answers, " +
         "asked_at, escalate_at, delivery, close_reason, ended_at, delivery_claimed_by, delivery_lease_ends_at";
@@ -301,7 +301,7 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
             """,
         columns:
         [
-            // The delivery's claim (local ADR 0041, Amends), added after the table shipped.
+            // The delivery's claim (local ADR 0094 §9), added after the table shipped.
             new("waiting_questions", "delivery_claimed_by", "TEXT NULL"),
             new("waiting_questions", "delivery_lease_ends_at", "TEXT NULL")
         ]);

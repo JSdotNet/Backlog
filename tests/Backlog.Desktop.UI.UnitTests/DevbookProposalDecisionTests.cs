@@ -13,8 +13,8 @@ using Backlog.SharedKernel.Devbook;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The person's approval and acceptance of a change proposal, which local ADR 0058
-/// §7 moved off MCP into the devbook view: the shared use case
+/// The person's approval and acceptance of a change proposal, which local ADR 0093
+/// §18 moved off MCP into the devbook view: the shared use case
 /// (<see cref="DevbookProposalDecision"/>), the rows the view offers
 /// (<see cref="DevbookProposals"/>), and the Instructions area's Proposals tab
 /// that draws Approve and Accept. A decision made here keeps the host's local

@@ -3,7 +3,7 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// An answer delivery's claim (local ADR 0041, Amends;
+/// An answer delivery's claim (local ADR 0094 §9;
 /// <c>.devbook/domain/sessions/domain.invariants.md#invariant-only-one-manager-holds-a-delivery</c>):
 /// claimed only while Pending under a two-minute lease, a lapsed lease reading Pending again,
 /// a release holding it back from the wait route for one lease, and Delivered final.

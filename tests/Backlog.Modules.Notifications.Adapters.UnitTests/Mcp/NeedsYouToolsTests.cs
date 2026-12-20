@@ -11,7 +11,7 @@ namespace Backlog.Modules.Notifications.Adapters.UnitTests.Mcp;
 
 /// <summary>
 /// <c>list_needs_you</c> and <c>answer_question</c>, the herdr mods' read of the questions waiting
-/// on the person and their answer to one (local ADR 0058 §4): the list holds the open questions
+/// on the person and their answer to one (local ADR 0093 §11): the list holds the open questions
 /// alone, newest first, with how each may be answered; the answer goes to the notification centre
 /// as given, and the centre's refusal reaches the caller with its code.
 /// </summary>
@@ -56,7 +56,7 @@ public sealed class NeedsYouToolsTests
         Assert.False(first.Answer.AllowMultiple);
     }
 
-    /// <summary>Narrowed to one repository (local ADR 0080 §2), the list holds only the questions
+    /// <summary>Narrowed to one repository (local ADR 0094 §16), the list holds only the questions
     /// the host places in it, matched without regard to case; with no reader composed it holds none.</summary>
     [Fact]
     public async Task A_list_narrowed_to_a_repository_holds_only_its_questions()
@@ -77,7 +77,7 @@ public sealed class NeedsYouToolsTests
     }
 
     /// <summary>A question Backlog still holds for the repository's project manager (local ADR
-    /// 0080 §3) is listed first in that repository's list, marked held until it is published,
+    /// 0094 §17) is listed first in that repository's list, marked held until it is published,
     /// and never in another repository's or the unnarrowed list.</summary>
     [Fact]
     public async Task A_list_narrowed_to_a_repository_holds_its_sessions_held_questions_marked_held()
@@ -196,7 +196,7 @@ public sealed class NeedsYouToolsTests
         Assert.Single(centre.Answers);
     }
 
-    /// <summary>A project manager is asked first for one tick (local ADR 0080 §3): a question
+    /// <summary>A project manager is asked first for one tick (local ADR 0094 §17): a question
     /// Backlog no longer holds for it — published to the person, its hold ended — is refused,
     /// saying to pass it on, and the centre is never asked.</summary>
     [Fact]

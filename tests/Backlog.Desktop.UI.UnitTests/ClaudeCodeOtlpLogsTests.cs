@@ -6,7 +6,7 @@ using Backlog.Desktop.UI.Mcp;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The OTLP logs reader and the <c>/v1/logs</c> handling over it (local ADR 0024).
+/// The OTLP logs reader and the <c>/v1/logs</c> handling over it (local ADR 0093 §8).
 /// <para>
 /// The fixtures under <c>tests/Fixtures/claude-code-otlp</c> are what Claude Code
 /// 2.1.293 actually posted — one export in each encoding, its identity values

@@ -9,7 +9,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// listener takes, the grants the app made for what it installs, and the escape hatch's
 /// debug setting.
 /// <para>
-/// Since the shared token was retired (local ADR 0058, Phase 1) the file holds no MCP
+/// Since the shared token was retired (local ADR 0093 §10) the file holds no MCP
 /// secret: a token an earlier build wrote is read only to be retired, and dropped once the
 /// migration has rewritten what names it.
 /// </para>
@@ -197,7 +197,7 @@ public class WorkspaceMcpServerSettingsTests : IDisposable
         Assert.True(Store().McpServerAcceptsEnvironmentToken);
     }
 
-    /// <summary>The Unauthenticated row (local ADR 0059 §1): no scopes until somebody opens one,
+    /// <summary>The Unauthenticated row (local ADR 0093 §13): no scopes until somebody opens one,
     /// so a fresh or upgraded install answers a tokenless call with a bare 401.</summary>
     [Fact]
     public void The_unauthenticated_row_starts_with_no_scopes()
@@ -239,7 +239,7 @@ public class WorkspaceMcpServerSettingsTests : IDisposable
         }
     }
 
-    /// <summary>A hand edit cannot open what the row never offers (local ADR 0059 §2): the six
+    /// <summary>A hand edit cannot open what the row never offers (local ADR 0093 §13): the six
     /// locked scopes are stripped on read, and so is any scope the
     /// app does not know.</summary>
     [Fact]

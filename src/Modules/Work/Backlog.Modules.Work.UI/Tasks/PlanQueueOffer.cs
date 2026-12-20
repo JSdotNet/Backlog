@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>Whether the pressed plan filter, or the roadmap item dialog's plan icon, offers
-/// its queue icon, and where the session would start (local ADR 0038 §2;
+/// its queue icon, and where the session would start (local ADR 0094 §2;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).</summary>
 /// <remarks>The session starts in the plan's first repository, in its roadmap item's order,
 /// that has a clone folder here; with none the icon is offered disabled with the reason.</remarks>

@@ -100,7 +100,7 @@ rating: adopted
 type: package
 version: "11.0.0"
 depends-on: [".devbook/tech/desktop.md#windows", ".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/domain/sync/domain.md#registration-credential", ".devbook/domain/sync/domain.md#device-key"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#11-a-device-proves-itself-and-the-service-keeps-it-in-its-owners-partition", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/domain/sync/features.md#pairing-a-device", ".devbook/domain/sync/domain.md#registration-credential", ".devbook/domain/sync/domain.md#device-key"]
 ```
 
 The .NET wrapper over the Windows Data Protection API (DPAPI).
@@ -109,7 +109,7 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
   - `DpapiDeviceCredentialStore` in `Backlog.Modules.Sync.Adapters` seals the
     device's registration. It holds a registration credential only for a device
     without a [Device key](../domain/sync/domain.md#device-key), and the desktop
-    head's key lives in CNG instead (local ADR 0058 §2). On the desktop head the
+    head's key lives in CNG instead (local ADR 0093 §16). On the desktop head the
     file is `%LOCALAPPDATA%\Backlog\device-credential.json`. Each web harness keeps
     its own copy, so the two harnesses register as distinct devices.
   - `DpapiDeviceKeyStore` seals the desktop web harness's software device key.
@@ -131,7 +131,7 @@ rating: adopted
 type: package
 version: "2.4.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
+related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
 ```
 
 The `ModelContextProtocol` packages behind the desktop app's own MCP server.
@@ -142,7 +142,7 @@ The `ModelContextProtocol` packages behind the desktop app's own MCP server.
   `ModelContextProtocol.AspNetCore` in the desktop head and its web harness hosts
   the Streamable HTTP endpoint that agents reach as the `backlog` server.
 - **Why** — the server lives inside the running app
-  ([local ADR 0012](../arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md)),
+  ([local ADR 0093 §1](../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback)),
   and the official SDK carries the protocol, so the repository writes only tools.
 
 ## Microsoft.CodeAnalysis.CSharp

@@ -90,7 +90,7 @@ public class McpToolNameSetTests
     }
 
     /// <summary>The scope table names every pinned tool but <c>request_access</c>, which no
-    /// scope serves (local ADR 0058 §5): a tool dropped from its module's scopes would reach
+    /// scope serves (local ADR 0093 §12): a tool dropped from its module's scopes would reach
     /// no grant.</summary>
     [Fact]
     public void Every_pinned_tool_but_the_requester_has_a_scope()

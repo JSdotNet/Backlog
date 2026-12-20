@@ -1274,7 +1274,7 @@
     [Parameter]
     public TasksLayout Layout { get; set; } = TasksLayout.List;
 
-    // --- Session requests (local ADR 0038) ---------------------------------
+    // --- Session requests (local ADR 0094 §1) ---------------------------------
 
     /// <summary>The session requests the entries have open, the queue icon's press
     /// and Cancel. Offers nothing in a host that composed no queue, or while the
@@ -1440,7 +1440,7 @@
         _ => state.ToString().ToLowerInvariant()
     };
 
-    // --- The plan filter's queue icon (local ADR 0038 §2) ----------------------
+    // --- The plan filter's queue icon (local ADR 0094 §2) ----------------------
 
     /// <summary>The plan session requests and where each plan is filed, through Work's
     /// own port — offers nothing in a host that composed no queue, or while the
@@ -1719,7 +1719,7 @@
                                Title="@SessionRequestTitle(request)"
                                TestId="@testId" />;
 
-    // --- The session queue (local ADR 0038) ------------------------------------
+    // --- The session queue (local ADR 0094 §1) ------------------------------------
 
     /// <summary>The queue's popover, held so a row that jumps can close it.</summary>
     private PopoverButton? _sessionQueuePopover;

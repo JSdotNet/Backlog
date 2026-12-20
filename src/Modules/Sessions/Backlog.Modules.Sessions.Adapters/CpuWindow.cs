@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 public readonly record struct CpuTimes(ulong Idle, ulong Kernel, ulong User);
 
 /// <summary>
-/// The CPU busy share a loop's capacity reading takes (local ADR 0051 §4): the share over the
+/// The CPU busy share a loop's capacity reading takes (local ADR 0094 §13): the share over the
 /// last <see cref="Span"/> of the cumulative CPU times a platform samples — between the newest
 /// sample and the newest one at least that much older — whenever the read comes. While less
 /// than <see cref="Span"/> has been sampled, the share is over all that is held. It keeps only

@@ -3,7 +3,7 @@ using Backlog.Modules.Sync.Adapters;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// A phone bound to its Keystore key whose key will not open (local ADR 0058 §2):
+/// A phone bound to its Keystore key whose key will not open (local ADR 0093 §16):
 /// it has no proof to send, so nothing syncs, and the shell says so on every tab
 /// with the way back — pairing again — rather than going quiet.
 /// </summary>

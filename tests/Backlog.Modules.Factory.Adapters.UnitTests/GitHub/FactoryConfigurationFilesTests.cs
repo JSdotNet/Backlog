@@ -7,8 +7,7 @@ using Backlog.Modules.Factory.Autonomy;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.GitHub;
 
 /// <summary>
-/// Where the Factory map reads a repository's <c>.devbook/factory.json</c> (local ADR 0081 as
-/// amended): the <c>HEAD</c> commit of its clone first, then the tip of its default branch on
+/// Where the Factory map reads a repository's <c>.devbook/factory.json</c> (local ADR 0094 §22): the <c>HEAD</c> commit of its clone first, then the tip of its default branch on
 /// GitHub, in the read that already fetches <c>.devbook/config.json</c>. A source that answers
 /// that the file is not there is <c>None</c>; one that cannot answer passes on, and the last
 /// one's failure is <c>Unreadable</c>, never thrown.

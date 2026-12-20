@@ -15,7 +15,7 @@ public enum WaitingQuestionKind
 }
 
 /// <summary>Where a <see cref="WaitingQuestion"/> was sent when it was asked, from the
-/// person's presence at that moment (local ADR 0041 §1). Set once, never changed.</summary>
+/// person's presence at that moment (local ADR 0094 §8). Set once, never changed.</summary>
 public enum WaitingQuestionRoute
 {
     /// <summary>The person was at the keyboard: the question stays in the session and is
@@ -58,7 +58,7 @@ public enum AnswerDeliveryState
     Delivered
 }
 
-/// <summary>Why a <see cref="WaitingQuestion"/> was closed (local ADR 0041, Amends).</summary>
+/// <summary>Why a <see cref="WaitingQuestion"/> was closed (local ADR 0094 §8).</summary>
 public enum WaitingQuestionCloseReason
 {
     /// <summary>The person answered in the session; the answers are kept and shown on
@@ -66,7 +66,7 @@ public enum WaitingQuestionCloseReason
     AnsweredInSession,
 
     /// <summary>The caller stopped waiting. The current hook never sends it, since the
-    /// dialog always opens (local ADR 0041).</summary>
+    /// dialog always opens (local ADR 0094 §8).</summary>
     TimedOut,
 
     /// <summary>The session ended.</summary>
@@ -143,7 +143,7 @@ public sealed record RelayAnswer(IReadOnlyList<string> Choices, string? Text = n
 /// <summary>
 /// One question a session asked the person and is waiting on — the record of the Sessions
 /// context's Question Relay (<c>.devbook/domain/sessions/domain.md#waiting-question</c>,
-/// local ADR 0041). The relay owns the waiting and the route; Notifications owns the
+/// local ADR 0094 §8). The relay owns the waiting and the route; Notifications owns the
 /// notifications it publishes, one per question, in <see cref="NotificationIds"/>.
 /// </summary>
 /// <param name="Id">The question's own id, and the source key of its notifications.</param>
@@ -242,7 +242,7 @@ public sealed record WaitingQuestionOutcome(WaitingQuestion? Question, string? R
 }
 
 /// <summary>
-/// The Waiting Question's states and transitions (local ADR 0041), as pure functions of
+/// The Waiting Question's states and transitions (local ADR 0094 §8), as pure functions of
 /// the question and the clock. The store applies them inside one write.
 /// <code>
 /// [new] → InSession → Notified (published: at once when away, else at escalate)
@@ -345,7 +345,7 @@ public static class WaitingQuestions
     /// — due at once — and <c>session</c> otherwise, due <paramref name="notifyAfter"/>
     /// from now. With <paramref name="projectManagerTick"/>, a project manager is checked in
     /// and the question is held from the person for that tick: due no sooner than
-    /// <c>now + tick</c> (local ADR 0080 §3).
+    /// <c>now + tick</c> (local ADR 0094 §17).
     /// </summary>
     /// <exception cref="ArgumentException">The questions are not one to four dialog
     /// questions, or one open question for prose.</exception>
@@ -396,9 +396,9 @@ public static class WaitingQuestions
 
     /// <summary>
     /// Records a project manager's answer to question <paramref name="index"/> of a question
-    /// Backlog still holds — InSession, published to nobody (local ADR 0080 §3). Once every
+    /// Backlog still holds — InSession, published to nobody (local ADR 0094 §17). Once every
     /// question has one, the question is Answered and its answers become a Pending delivery, as
-    /// an answer accepted in Backlog does (local ADR 0041 §3). Refused on any other state, once it
+    /// an answer accepted in Backlog does (local ADR 0094 §9). Refused on any other state, once it
     /// is due to the person — the hold has ended — on an index it does not hold, and on a question
     /// already answered.
     /// </summary>
@@ -516,7 +516,7 @@ public static class WaitingQuestions
     /// Records the accepted answer to the notification <paramref name="notificationId"/>.
     /// Once every question has one, the question is Answered and its answers become a
     /// Pending delivery: no hook holds the dialog, so every answer from Backlog reaches the
-    /// session through the Manager (local ADR 0041 §3). A second answer to the same notification changes
+    /// session through the Manager (local ADR 0094 §9). A second answer to the same notification changes
     /// nothing, so a replayed answer is harmless.
     /// </summary>
     public static WaitingQuestionOutcome Answer(
@@ -859,7 +859,7 @@ public static class WaitingQuestions
 }
 
 /// <summary>
-/// PORT — this machine's waiting questions (local ADR 0041). One row per question in the
+/// PORT — this machine's waiting questions (local ADR 0094 §8). One row per question in the
 /// app's local database, beside the session requests; it does not replicate.
 /// <para>
 /// Every write reads and writes in one transaction, so a transition checks the state and

@@ -45,8 +45,8 @@ What separates these records from their siblings is **authorship, not kind**:
 - **`.devbook/arc42/09-architecture-decisions.md`** links to both and says which
   decision governs which part of the system.
 
-The two sequences are independent. **Inherited ADR 0012** (agents in applications) and
-**local ADR 0012** (the MCP server in the desktop app) are different decisions, so always
+The two sequences are independent. **Inherited ADR 0002** (Aspire, configuration and infrastructure) and
+**local ADR 0002** (the entry text language) are different decisions, so always
 say which set you mean. "Org ADR" and "app-defaults ADR" name the inherited set.
 
 ## Index

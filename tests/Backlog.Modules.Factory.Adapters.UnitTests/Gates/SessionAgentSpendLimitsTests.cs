@@ -5,7 +5,7 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Gates;
 
 /// <summary>
-/// The spend a project manager's approval is checked against (local ADR 0080 §3 and §4), as
+/// The spend a project manager's approval is checked against (local ADR 0094 §17 and §18), as
 /// Sessions' limits read it: the day's budget and the run's entry's cap.
 /// </summary>
 public sealed class SessionAgentSpendLimitsTests

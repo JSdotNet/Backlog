@@ -126,7 +126,7 @@ public static class WorkAdaptersRegistration
                 : NoBranchPullRequests.Instance);
 
         // The queue icons that queue an entry session and queue a plan session, over
-        // the Sessions context's request queue (local ADR 0038). Only when the host composed
+        // the Sessions context's request queue (local ADR 0094 §1). Only when the host composed
         // the queue: without one nothing is registered and neither icon is offered. One
         // instance answers both ports, a singleton over the singleton store.
         // Without a queue both ports answer with one that is never offered, the way
@@ -153,7 +153,7 @@ public static class WorkAdaptersRegistration
         services.AddSingleton<IPlanSessionRequests>(sp => sp.GetRequiredService<SessionRequestActions>());
 
         // The queue's order is one across both kinds, so the session queue's Move
-        // controls ask the same instance (local ADR 0038 §4, amended).
+        // controls ask the same instance (local ADR 0094 §4).
         services.AddSingleton<ISessionQueueOrder>(sp => sp.GetRequiredService<SessionRequestActions>());
 
         // What the docked queue shows beside the requests (local ADR 0072 §6): the

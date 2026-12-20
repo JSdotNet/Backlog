@@ -6,7 +6,7 @@ using Backlog.Modules.Repositories.Adapters.Mcp;
 namespace Backlog.Modules.Repositories.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// <c>list_repositories</c> (local ADR 0058 §4): each configured repository's owner/name, alias,
+/// <c>list_repositories</c> (local ADR 0093 §11): each configured repository's owner/name, alias,
 /// clone folder and archived flag, in the registry's order — and never a token or an account,
 /// which the herdr mods grant that reads it must not see.
 /// </summary>

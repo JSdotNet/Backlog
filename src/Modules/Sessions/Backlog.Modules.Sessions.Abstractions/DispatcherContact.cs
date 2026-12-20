@@ -2,7 +2,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// When a dispatcher last reached this application on its wait route, so the queue can
-/// warn that nobody is there to answer a request (local ADR 0038 §4). A call held open
+/// warn that nobody is there to answer a request (local ADR 0094 §4). A call held open
 /// counts as contact while it is held.
 /// <para>
 /// In memory, as <see cref="SessionPrompts"/>: a live dispatcher calls again within one

@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
 /// The five-field cron a schedule reports, read for its next due time — what Missed is
-/// measured from (local ADR 0051 §2).
+/// measured from (local ADR 0094 §11).
 /// </summary>
 public sealed class ScheduleCronTests
 {

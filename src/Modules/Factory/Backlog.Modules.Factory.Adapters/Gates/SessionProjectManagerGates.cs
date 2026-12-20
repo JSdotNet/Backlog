@@ -8,7 +8,7 @@ namespace Backlog.Modules.Factory.Adapters.Gates;
 /// <summary>The project manager as the sequencer sees it, through Sessions' published surface:
 /// whether one is checked in for a repository, the queue approval a run carries
 /// (<see cref="ProjectManagers.QueueApprovalOf"/>), and the session it decides from. Anything not composed or not read answers none.</summary>
-/// <remarks>Rule: local ADR 0080 §3</remarks>
+/// <remarks>Rule: local ADR 0094 §17</remarks>
 /// <param name="presence">Whether a project manager is checked in; null where none.</param>
 /// <param name="requests">The session request queue; null where none.</param>
 /// <param name="surface">The delivery surface, read for the run's sessions; null where none.</param>

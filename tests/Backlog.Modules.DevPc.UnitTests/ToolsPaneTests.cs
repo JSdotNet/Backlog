@@ -231,7 +231,7 @@ public sealed class ToolsPaneTests
     /// the registration.
     ///
     /// <para>The server does not move to another port when it cannot bind — local
-    /// ADR 0012 is explicit that every registration names the port — so the
+    /// ADR 0093 §1 is explicit that every registration names the port — so the
     /// collision is carried as a note and the registration is still judged on its
     /// own merits. The row that is both colliding and pointing elsewhere says both
     /// and still offers the repair.</para>

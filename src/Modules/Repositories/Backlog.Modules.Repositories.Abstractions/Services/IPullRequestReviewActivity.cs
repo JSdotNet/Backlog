@@ -8,7 +8,7 @@ namespace Backlog.Modules.Repositories.Abstractions.Services;
 /// reads as a review comment to answer. Only who spoke and when crosses this port, never the words.
 /// </summary>
 /// <remarks>Trusted: write, maintain or admin from the collaborator permission endpoint, never
-/// <c>authorAssociation</c>, and never a bot (local ADR 0081 §6).</remarks>
+/// <c>authorAssociation</c>, and never a bot (local ADR 0094 §2).</remarks>
 public interface IPullRequestReviewActivity
 {
     /// <summary>

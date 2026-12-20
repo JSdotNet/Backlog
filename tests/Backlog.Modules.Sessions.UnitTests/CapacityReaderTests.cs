@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The app measuring a Capacity Reading from its own stores (local ADR 0051 §4): every
+/// The app measuring a Capacity Reading from its own stores (local ADR 0094 §13): every
 /// figure it can read is passed through, and a store that is missing or fails leaves only
 /// its own figure unavailable.
 /// </summary>

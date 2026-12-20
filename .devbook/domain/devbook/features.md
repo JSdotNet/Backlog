@@ -87,7 +87,7 @@ kept out of search.
 ```meta
 type: sub-feature
 feature-flag: [.devbook/domain/devbook/context.md#devbook-editing, .devbook/domain/devbook/context.md#devbook-status]
-related: [.devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence, .devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/repositories/features.md#repository-devbook-folder-settings]
+related: [.devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence, .devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/domain/devbook/domain.md#subject-state, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/model.md#chapter-metadata-the-panels-read, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/repositories/features.md#repository-devbook-folder-settings]
 ```
 
 Read each area's documents as content: headings, the
@@ -116,7 +116,7 @@ so open questions are found without opening every chapter.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/requirements.md#review-notes-in-a-chapter]
+related: [.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/requirements.md#review-notes-in-a-chapter]
 ```
 
 See the [review notes](domain.md#review-note) a repository keeps in its chapters

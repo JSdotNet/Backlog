@@ -19,7 +19,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 /// read's etag. A document of the retired configuration kind is left in place and out of every
 /// page (<see cref="FactoryConfigurationDocumentFactory.ToPulled"/>).
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 internal sealed partial class CosmosFactoryConfigurationReplica : IFactoryConfigurationReplica
 {
     private const string UnavailableMessage = "The factory configuration replica is not available yet. Try again shortly.";

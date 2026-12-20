@@ -139,7 +139,7 @@ public partial class TasksPane
     private void OnSessionQueueDraftDismissed(SessionQueuePullRequest draft) => _dismissedDrafts.Add(draft.Key);
 
     /// <summary>Answer pressed: the session that asked opens, where its question is
-    /// answered (local ADR 0041).</summary>
+    /// answered (local ADR 0094 §8).</summary>
     private Task OnSessionQueueAnswerAsync(SessionQueueQuestion question) =>
         OnOpenSession.HasDelegate ? OnOpenSession.InvokeAsync(question.SessionId) : Task.CompletedTask;
 

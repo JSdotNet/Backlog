@@ -127,7 +127,7 @@ servers a flow run reports its stages to, released together with the engine.
 rating: adopted
 type: protocol
 depends-on: [".devbook/tech/ai-development.md#claude-code"]
-related: [".devbook/tech/ai-development.md#delivery-surfaces", ".devbook/tech/testing.md#playwright", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
+related: [".devbook/tech/ai-development.md#delivery-surfaces", ".devbook/tech/testing.md#playwright", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 The tool-server protocol that gives agents capabilities they do not ship with.

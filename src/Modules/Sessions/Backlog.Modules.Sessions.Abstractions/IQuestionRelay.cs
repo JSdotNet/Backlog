@@ -3,7 +3,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// <summary>
 /// PORT — the Sessions context's question relay as the MCP <c>ask</c>, <c>get_answer</c> and
 /// <c>close</c> tools reach it (<c>.devbook/domain/sessions/domain.md#question-relay</c>, local
-/// ADR 0041). The desktop composes one over its waiting questions; a host that composes none
+/// ADR 0094 §8). The desktop composes one over its waiting questions; a host that composes none
 /// leaves the tools on their Notifications-only behaviour.
 /// </summary>
 public interface IQuestionRelay
@@ -34,7 +34,7 @@ public interface IQuestionRelay
     /// Closes an open question with <paramref name="reason"/> — answered in the session with
     /// <paramref name="answers"/>, one per question; timed out; or session ended. On a question
     /// Backlog already answered, answered in the session withdraws a delivery no dispatcher has
-    /// claimed, and session ended any unsent one (local ADR 0041 §3).
+    /// claimed, and session ended any unsent one (local ADR 0094 §9).
     /// </summary>
     Task<QuestionRelayResult> CloseAsync(
         Guid id,

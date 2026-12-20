@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// Factory record replication over HTTP (local ADR 0081 §1, as amended): an autonomy record one
+/// Factory record replication over HTTP (local ADR 0094 §22): an autonomy record one
 /// desktop saves, another desktop of the same owner takes out — the cases
 /// <see cref="DevbookSubjectSyncEndpointTests"/> pins, over the factory container, with the
 /// real cursor codec. A repository's lanes live in its <c>.devbook/factory.json</c> now, so a

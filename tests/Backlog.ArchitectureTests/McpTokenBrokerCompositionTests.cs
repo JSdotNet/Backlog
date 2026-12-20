@@ -1,8 +1,8 @@
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// The MCP grant store and its token broker (local ADR 0058 §3) are the installed app's: the
-/// desktop head composes and starts them, and the web harness composes neither (§9), so its
+/// The MCP grant store and its token broker (local ADR 0093 §10) are the installed app's: the
+/// desktop head composes and starts them, and the web harness composes neither (§20), so its
 /// <c>/mcp</c> keeps no auth. A MAUI head cannot be composed in a test process, so this is a
 /// text scan over the composition sources, the way <c>TaskSyncClientRegistrationTests</c>
 /// guards the same heads — deliberately narrow: it reads names, not whether a line runs.
@@ -30,7 +30,7 @@ public class McpTokenBrokerCompositionTests
 
         Assert.True(
             offenders.Count == 0,
-            "The MCP grant store and token broker belong to the desktop head alone (local ADR 0058 §9); "
+            "The MCP grant store and token broker belong to the desktop head alone (local ADR 0093 §20); "
             + "these files name them:\n" + string.Join('\n', offenders));
     }
 

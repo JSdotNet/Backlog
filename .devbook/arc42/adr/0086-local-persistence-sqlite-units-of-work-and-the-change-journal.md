@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
+related: [".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
 c4: [backlog.taskStore, backlog.desktop.persistence]
 c4-touches: [backlog.desktop, backlog.desktop.mcp, backlog.desktop.work, backlog.mobile, backlog.cloud, backlog.cloudDb, github]
 ```
@@ -36,7 +36,7 @@ Built: the store (§1 to §4), the journal (§7 to §13) and the backup (§14). 
 ```
 
 **The candidate choice: the backup copy also leaves out `claude_api_requests`,** the request log
-of ADR 0024 §4. The backup worker empties that table in its temporary copy beside the journal's
+of ADR 0093 §9. The backup worker empties that table in its temporary copy beside the journal's
 tables, then runs `VACUUM`, before it reads the bytes. The live database keeps every row. The
 standing choice in §14 names the journal alone.
 
@@ -93,7 +93,7 @@ command that saves twice can stop halfway. A reaction to a change runs after the
 in-process signal, and is lost if the app stops in between.
 
 **An agent's mistake had to be reversible.** An agent writes through the MCP server inside the
-desktop app (ADR 0012), and a write replaces the row. An AI-applied change MUST be undoable like
+desktop app (ADR 0093 §1), and a write replaces the row. An AI-applied change MUST be undoable like
 any other edit ([Undo and History](../../design/interaction-guidelines.md#undo-and-history)).
 
 ## Decision
@@ -269,8 +269,8 @@ change set over several commits.
 
 **The actor and the change set of an MCP write:**
 
-- The actor is the principal ADR 0058 names on every call: the grant by name and id, or
-  `unauthenticated` under ADR 0059.
+- The actor is the principal ADR 0093 §14 names on every call: the grant by name and id, or
+  `unauthenticated` under ADR 0093 §13.
 - Every write tool takes an optional `sessionId`.
 - Writes join one change set per caller and session within 30 minutes of the previous write. The
   same session id from another caller opens a set of its own. A write without a session id joins
@@ -317,7 +317,7 @@ A restore is never a rewind, so it reaches other devices through ordinary sync.
 | `propose_restore` | `work:write` |
 
 A proposal only asks. Restoring is the person's action in the app. Both tools join the scope table
-of ADR 0058 §4.
+of ADR 0093 §11.
 
 ### 11. The journal is local, kept 90 days, and left out of the backup
 

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
-/// <summary>The Schedules page's Show filter (local ADR 0051 §6).</summary>
+/// <summary>The Schedules page's Show filter (local ADR 0094 §14).</summary>
 public enum ScheduleFilter
 {
     /// <summary>Every schedule.</summary>

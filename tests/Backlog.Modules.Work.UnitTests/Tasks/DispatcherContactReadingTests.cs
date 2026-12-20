@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
-/// The session queue's warning (local ADR 0038 §4): it is raised only while a request
+/// The session queue's warning (local ADR 0094 §4): it is raised only while a request
 /// waits Requested and no dispatcher has been heard for longer than the silence
 /// threshold. A request already Claimed or Started has a dispatcher, so it warns of none.
 /// </summary>

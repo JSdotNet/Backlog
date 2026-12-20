@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel;
 
 /// <summary>
-/// <see cref="IUserConsent"/> that lets one confirmation hold for a while (local ADR 0058 §6):
+/// <see cref="IUserConsent"/> that lets one confirmation hold for a while (local ADR 0093 §17):
 /// after a <see cref="UserConsentOutcome.Verified"/> answer, a <see cref="VerifyAsync"/> within
 /// <see cref="DefaultWindow"/> answers Verified without asking again. <see cref="VerifyEveryTimeAsync"/>
 /// always asks and never opens the window; a Declined or unavailable answer is never remembered.

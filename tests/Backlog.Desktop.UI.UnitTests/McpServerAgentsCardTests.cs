@@ -14,7 +14,7 @@ using static Backlog.Desktop.UI.UnitTests.McpServerSettingsPageTests;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The MCP server page's Agents card (local ADR 0058 §3): one row per grant not revoked, with
+/// The MCP server page's Agents card (local ADR 0093 §10): one row per grant not revoked, with
 /// its role, source, last use and scopes; Edit scopes opening the switches in place, each
 /// stored on change; Revoke confirmed in place; and Add agent in two steps - name, role and
 /// switches, then the registration to copy. The grants are an in-memory stand-in at
@@ -243,8 +243,8 @@ public sealed class McpServerAgentsCardTests
         Assert.Single(consent.Asked);
     }
 
-    /// <summary><c>agents:grant</c> must be a prompt UI automation cannot pass (local ADR 0058
-    /// §5), so a confirmation the person gave a moment ago does not answer it.</summary>
+    /// <summary><c>agents:grant</c> must be a prompt UI automation cannot pass (local ADR 0093
+    /// §12), so a confirmation the person gave a moment ago does not answer it.</summary>
     [Fact]
     public async Task Switching_agents_grant_on_asks_Windows_Hello_even_within_a_remembered_confirmation()
     {
@@ -436,7 +436,7 @@ public sealed class McpServerAgentsCardTests
         Assert.Single(page.FindAll("[data-testid='mcp-server-agent']"));
     }
 
-    /// <summary>The Unauthenticated row (local ADR 0059 §1): last on the card, saying it is
+    /// <summary>The Unauthenticated row (local ADR 0093 §13): last on the card, saying it is
     /// what a call with no token gets, with Edit scopes and no Revoke - and it is no agent, so
     /// the headline does not count it.</summary>
     [Fact]
@@ -487,7 +487,7 @@ public sealed class McpServerAgentsCardTests
     }
 
     /// <summary>A host that keeps no grants - the web harness - shows no Unauthenticated row
-    /// (local ADR 0059 §5).</summary>
+    /// (local ADR 0093 §13).</summary>
     [Fact]
     public void A_host_that_keeps_no_grants_draws_no_unauthenticated_row()
     {
@@ -501,7 +501,7 @@ public sealed class McpServerAgentsCardTests
     }
 
     /// <summary>Its switches draw every scope, the six it never offers locked and the rest -
-    /// inbox:capture among them - switchable (local ADR 0059 §2).</summary>
+    /// inbox:capture among them - switchable (local ADR 0093 §13).</summary>
     [Fact]
     public void The_unauthenticated_switches_lock_the_six_and_offer_the_rest_inbox_capture_included()
     {
@@ -529,7 +529,7 @@ public sealed class McpServerAgentsCardTests
 
     /// <summary>Switching a scope on asks Windows Hello first and stores it only on a yes; a
     /// cancelled or unavailable prompt leaves the row as it was. Switching one off asks
-    /// nothing (local ADR 0059 §4).</summary>
+    /// nothing (local ADR 0093 §13).</summary>
     [Theory]
     [InlineData(UserConsentOutcome.Verified, true)]
     [InlineData(UserConsentOutcome.Declined, false)]
@@ -563,7 +563,7 @@ public sealed class McpServerAgentsCardTests
     }
 
     /// <summary>Widening the Unauthenticated row must be a prompt UI automation cannot pass
-    /// (local ADR 0058 §5), so a confirmation the person gave a moment ago does not answer it.</summary>
+    /// (local ADR 0093 §12), so a confirmation the person gave a moment ago does not answer it.</summary>
     [Fact]
     public async Task Opening_an_unauthenticated_scope_asks_Windows_Hello_even_within_a_remembered_confirmation()
     {

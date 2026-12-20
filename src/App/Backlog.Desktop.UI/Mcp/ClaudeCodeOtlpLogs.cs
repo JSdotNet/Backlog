@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <c>request_id</c>, is dropped here. The event is recognised by its body, its <c>event.name</c>
 /// attribute or its <c>event_name</c>, any one being enough.
 /// </summary>
-/// <remarks>Decision: local ADR 0024 §3. Hand-decoded (the SDK's protobuf types are internal); unused fields are skipped by wire type.</remarks>
+/// <remarks>Decision: local ADR 0093 §9. Hand-decoded (the SDK's protobuf types are internal); unused fields are skipped by wire type.</remarks>
 public static class ClaudeCodeOtlpLogs
 {
     /// <summary>The event this reader keeps, as the record's body and its

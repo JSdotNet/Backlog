@@ -1,7 +1,7 @@
 name: Sync signing-key rotation reminder
 
 # Plans the rotation of the sync service's device-token signing key
-# (`sync-token-signing-key` in `kv-backlog-sync-we`, local ADR 0058): once a
+# (`sync-token-signing-key` in `kv-backlog-sync-we`, local ADR 0093 §16): once a
 # quarter it opens one issue that asks a person to rotate the key by the
 # runbook in docs/deployment/sync.md, "Rotating the signing key".
 #
@@ -52,7 +52,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
 
           gh label create $env:ISSUE_LABEL --color 'D93F0B' `
-            --description 'Planned rotation of the sync signing key (local ADR 0058)' --force | Out-Null
+            --description 'Planned rotation of the sync signing key (local ADR 0093 §16)' --force | Out-Null
 
           $open = gh issue list --label $env:ISSUE_LABEL --state open --json number --jq '.[].number'
           if ($open) {

@@ -7,7 +7,7 @@ using Backlog.Desktop.UI.Mcp;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// <c>ask-backlog.mjs</c>, run rather than read (local ADR 0041): the installed script is started
+/// <c>ask-backlog.mjs</c>, run rather than read (local ADR 0094 §10): the installed script is started
 /// in Node once per hook event against a fake MCP endpoint — a Node HTTP server answering
 /// <c>tools/call</c> from a script of replies, the way the SDK's stateless transport does, as one
 /// server-sent event — and what it sent, what it printed and how it exited are asserted.
@@ -58,7 +58,7 @@ public sealed class AskBacklogScriptTests : IDisposable
     /// <summary>
     /// With no token in the environment the hook reads the Question hook grant's id from the
     /// app's settings.json beside its folder, asks the broker for a token for it, and presents
-    /// that (local ADR 0058, Phase 1) — never a token settings.json still carries from before.
+    /// that (local ADR 0093 §10) — never a token settings.json still carries from before.
     /// </summary>
     [Fact]
     public async Task The_hook_presents_a_broker_token_for_the_question_hook_grant_and_never_a_retired_token()
@@ -154,7 +154,7 @@ public sealed class AskBacklogScriptTests : IDisposable
 
     /// <summary>
     /// Away: one ask, nothing printed, so the dialog opens at once beside the notification
-    /// Backlog publishes (local ADR 0041 §1). The hook never waits for
+    /// Backlog publishes (local ADR 0094 §8). The hook never waits for
     /// Backlog's answer — that comes back as a delivery — and keeps the id for post and end.
     /// </summary>
     [Fact]

@@ -6,7 +6,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
 /// Where a device stands with the owner, read from the sync service's device list
-/// (local ADR 0058, Phase 2): paired while listed, revoked once listed and then gone,
+/// (local ADR 0093 §16): paired while listed, revoked once listed and then gone,
 /// unknown when never listed, and never paired when the list cannot be read.
 /// </summary>
 public sealed class RosterPairedDevicesTests

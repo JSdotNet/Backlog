@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
-/// Backlog's answer to <c>delivery.sequencer@1</c> (local ADR 0081 §4 and §5): what a run pins
+/// Backlog's answer to <c>delivery.sequencer@1</c> (local ADR 0094 §25 and §26): what a run pins
 /// at the start, the edges it takes and the entry it moves, and who answers a gate — the person
 /// on the run's record, the session's chat, or at Factory and Dark the stand-in — with
 /// <c>{ pending: true }</c> while nobody has.
@@ -104,7 +104,7 @@ public sealed class FactorySequencingTests
         Assert.True(reattached["resumed"]!.GetValue<bool>());
     }
 
-    // ------------------------------------------------------------------ the limits (§7)
+    // ------------------------------------------------------------------ the limits (§27)
 
     /// <summary>At Factory and Dark no run starts while the repository's open pull requests are
     /// at their limit, nor while the count cannot be read.</summary>
@@ -544,7 +544,7 @@ public sealed class FactorySequencingTests
         Assert.Null(_runs.Find("run-1"));
     }
 
-    // ------------------------------------------------------------------ the pause gate (§7)
+    // ------------------------------------------------------------------ the pause gate (§27)
 
     [Fact]
     public async Task While_the_repository_is_paused_next_step_answers_the_pause_gate_and_then_the_step_again()
@@ -860,7 +860,7 @@ public sealed class FactorySequencingTests
 
     /// <summary>A lower level another device set later, merged in by replication, reaches a run
     /// in flight at its next gate as a lower made here does; a higher one pulled in never
-    /// reaches a run, in flight or next (local ADR 0081 §1 and §3).</summary>
+    /// reaches a run, in flight or next (local ADR 0094 §22 and §24).</summary>
     [Fact]
     public async Task A_level_pulled_from_another_device_lowers_a_run_at_its_next_gate_and_never_raises_one()
     {

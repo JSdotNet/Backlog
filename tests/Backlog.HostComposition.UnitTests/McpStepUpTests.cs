@@ -20,11 +20,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// Windows Hello before a <c>work:admin</c> tool runs (local ADR 0058 §6), over the real
+/// Windows Hello before a <c>work:admin</c> tool runs (local ADR 0093 §17), over the real
 /// endpoint: the call waits for the person, runs when they confirm, and is refused — with
 /// nothing changed and the refusal audited — when they cancel or nothing can ask. A
 /// <c>work:write</c> tool, <c>transition</c> to Done among them, asks nothing, and neither
-/// does the web harness's own caller (§9).
+/// does the web harness's own caller (§20).
 /// <para>
 /// A grant's principal is put on the request from a header, as <see cref="McpScopeGateTests"/>
 /// does, and the harness's <see cref="IUserConsent"/> is replaced by one that answers as told.

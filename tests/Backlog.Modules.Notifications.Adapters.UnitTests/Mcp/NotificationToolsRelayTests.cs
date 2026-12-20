@@ -11,7 +11,7 @@ namespace Backlog.Modules.Notifications.Adapters.UnitTests.Mcp;
 
 /// <summary>
 /// <c>ask</c>, <c>get_answer</c> and <c>close</c> over the Sessions question relay (local ADR
-/// 0041): an <c>ask</c> with the relay's arguments registers a waiting question and answers its
+/// 0094 §8): an <c>ask</c> with the relay's arguments registers a waiting question and answers its
 /// route and id; <c>get_answer</c> holds on the relay's completion source for
 /// at most 55 seconds and answers open, answered with the dialog's answers, or closed with its
 /// reason; <c>close</c> takes the waiting question's id and the relay's three reasons, and

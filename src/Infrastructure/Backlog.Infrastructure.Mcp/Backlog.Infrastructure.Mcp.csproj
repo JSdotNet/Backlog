@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The MCP channel's technology half (local ADR 0012), with no transport under it:
+    The MCP channel's technology half (local ADR 0093 §1), with no transport under it:
     the tool group, tool set and catalog shapes every module's tools are declared in,
     the feature and scope gating the hosts install, the argument check, the failure
     crossing, and the channel's own tools - the agent grants and the requests for them,

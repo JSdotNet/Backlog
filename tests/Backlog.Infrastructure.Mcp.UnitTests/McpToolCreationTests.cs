@@ -292,7 +292,7 @@ public class McpToolCreationTests
         Assert.Equal(["olderThanDays", "includeQuestions", "reason", "sessionId"], schemas["clear_notifications"]);
         Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "clear_notifications")));
 
-        // A session hook relaying its question passes questions instead of a title (local ADR 0041),
+        // A session hook relaying its question passes questions instead of a title (local ADR 0094 §8),
         // so ask requires neither at the schema level; the tool refuses a call with neither.
         Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "ask")));
         Assert.Equal(["id"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "get_answer")));
@@ -378,7 +378,7 @@ public class McpToolCreationTests
         Assert.Equal(["worktree", "runId"], schemas["get_run"]);
 
         // The dispatcher tools take a request id and a dispatcher, never a brief
-        // (local ADR 0038 §4).
+        // (local ADR 0094 §4).
         Assert.Equal(["id", "dispatcher", "sessionId"], schemas["claim_session_request"]);
         Assert.Equal(["id", "outcome", "dispatcher", "sessionId"], schemas["mark_session_request"]);
         Assert.Equal(["id", "outcome", "dispatcher"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "mark_session_request")));
@@ -398,13 +398,13 @@ public class McpToolCreationTests
         Assert.Equal(["grantId", "scopes", "sessionId"], schemas["edit_agent_scopes"]);
         Assert.Equal(["grantId", "scopes"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "edit_agent_scopes")));
         Assert.Equal(["grantId", "sessionId"], schemas["revoke_agent"]);
-        // The delivery tools take a delivery id and a dispatcher, never a message (local ADR 0041).
+        // The delivery tools take a delivery id and a dispatcher, never a message (local ADR 0094 §9).
         Assert.Equal(["id", "dispatcher", "sessionId"], schemas["claim_delivery"]);
         Assert.Equal(["id", "outcome", "dispatcher", "sessionId"], schemas["mark_delivery"]);
         Assert.Equal(["state"], schemas["list_deliveries"]);
         Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "list_deliveries")));
 
-        // A scheduled run's report: its two ids and its event are required, the rest optional (local ADR 0051 §1).
+        // A scheduled run's report: its two ids and its event are required, the rest optional (local ADR 0094 §11).
         Assert.Equal(["scheduleId", "sessionId", "event", "title", "repository", "cron", "verdict", "needsYou", "heldBy"], schemas["report_schedule_run"]);
         Assert.Equal(["scheduleId", "sessionId", "event"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "report_schedule_run")));
     }

@@ -128,7 +128,7 @@ public static class FactoryGates
 }
 
 /// <summary>
-/// A repository's factory configuration as the Factory map reads and edits it (local ADR 0081 §2):
+/// A repository's factory configuration as the Factory map reads and edits it (local ADR 0094 §23):
 /// the shared start and the lanes, each lane's steps in forward-edge order, and every edit as the
 /// next configuration's JSON text. It never decides validity — the checker behind
 /// <c>IFactoryConfigurations</c> does — but keeps each edit inside the contract's shape where it

@@ -11,10 +11,10 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The long poll a dispatcher waits on (local ADR 0038 §4): it answers <c>200</c> with
+/// The long poll a dispatcher waits on (local ADR 0094 §4): it answers <c>200</c> with
 /// the Requested request at the head of the queue the moment there is one, <c>204</c> once the
 /// hold has passed without one, and <c>404</c> while <c>session-requests</c> is off; a call
-/// naming its loop session moves that session's check-in time (local ADR 0051 §3). A call that
+/// naming its loop session moves that session's check-in time (local ADR 0094 §12). A call that
 /// is held runs on a <see cref="FakeTimeProvider"/>, so the route's own
 /// <see cref="SessionRequestWaitEndpoint.Hold"/> and poll pass as advanced time, not wall-clock time.
 /// </summary>
@@ -33,7 +33,7 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(TimeSpan.FromSeconds(50), SessionRequestWaitEndpoint.Hold);
     }
 
-    /// <summary>Backlog's limits (local ADR 0080 §5): a request in a paused repository is not
+    /// <summary>Backlog's limits (local ADR 0094 §19): a request in a paused repository is not
     /// handed out, and the next one in queue order that nothing holds is.</summary>
     [Fact]
     public async Task A_request_the_limits_hold_is_passed_over_for_the_next_one_they_do_not()
@@ -51,7 +51,7 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(other.Id, json.RootElement.GetProperty("id").GetGuid());
     }
 
-    /// <summary>The kill switch (local ADR 0080 §6) holds every request: the call is held and
+    /// <summary>The kill switch (local ADR 0094 §20) holds every request: the call is held and
     /// answered <c>204</c>, so a dispatcher is never sent to a claim that would be refused.</summary>
     [Fact]
     public async Task Nothing_is_handed_out_while_the_kill_switch_is_on()
@@ -66,7 +66,7 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(204, (await AdvanceUntilAnsweredAsync(waiting, clock)).StatusCode);
     }
 
-    /// <summary>Limits that cannot be read hand out nothing (local ADR 0080 §6): the kill switch
+    /// <summary>Limits that cannot be read hand out nothing (local ADR 0094 §20): the kill switch
     /// is among them, so the wait fails closed and keeps the failure for the log.</summary>
     [Fact]
     public async Task Nothing_is_handed_out_while_the_limits_cannot_be_read()
@@ -82,7 +82,7 @@ public class SessionRequestWaitEndpointTests
         Assert.NotNull(reply.Failure);
     }
 
-    /// <summary>The kill switch stops deliveries too (local ADR 0080 §6: the agents deliver nothing).</summary>
+    /// <summary>The kill switch stops deliveries too (local ADR 0094 §20: the agents deliver nothing).</summary>
     [Fact]
     public async Task No_answer_delivery_is_handed_out_while_the_kill_switch_is_on()
     {
@@ -580,7 +580,7 @@ public class SessionRequestWaitEndpointTests
     }
 
     /// <summary>A Manager's wait is a check-in with only the session and the time (local ADR
-    /// 0051 §3): everything its last check-in said, and the command the person set, stay.</summary>
+    /// 0094 §12): everything its last check-in said, and the command the person set, stay.</summary>
     [Fact]
     public async Task A_wait_naming_a_loop_session_moves_only_its_check_in_time()
     {
@@ -666,7 +666,7 @@ public class SessionRequestWaitEndpointTests
         Assert.Empty(await loops.ListAsync(TestContext.Current.CancellationToken));
     }
 
-    /// <summary>The Loop Register sits behind <c>sessions</c> (local ADR 0051 §6), so with it
+    /// <summary>The Loop Register sits behind <c>sessions</c> (local ADR 0094 §14), so with it
     /// off a wait still serves the queue and records nothing.</summary>
     [Fact]
     public async Task A_wait_while_sessions_is_off_records_nothing()
@@ -788,7 +788,7 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(request.Id, json.RootElement.GetProperty("id").GetGuid());
     }
 
-    // --- Dispatcher contact (local ADR 0038 §4) -----------------------------------------
+    // --- Dispatcher contact (local ADR 0094 §4) -----------------------------------------
 
     [Fact]
     public async Task A_call_held_open_counts_as_dispatcher_contact_until_it_is_answered()

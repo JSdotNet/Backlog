@@ -12,7 +12,7 @@ namespace Backlog.Modules.Factory.Adapters.Notifications;
 /// failures pause, and an informational alert when a pause lifts. Every call is best effort: a
 /// refusal is logged, and the queue never stops for it.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §7</remarks>
+/// <remarks>Rule: local ADR 0094 §27</remarks>
 public sealed partial class MergeQueueNotices(Func<INotifications?> notifications, ILogger<MergeQueueNotices>? logger = null) : IMergeQueueNotices
 {
     /// <summary>The source context the Factory's notifications are raised under.</summary>

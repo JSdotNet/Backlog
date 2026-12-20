@@ -9,7 +9,7 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests.Mcp;
 /// <summary>
 /// <c>resolve_annotation</c> — the one write this library publishes.
 /// <para>
-/// It is how a session closes the loop local ADR 0012 §6 describes: the answer
+/// It is how a session closes the loop local ADR 0093 §6 describes: the answer
 /// goes into the chapter as a devbook fence, written by the session in its own
 /// checkout, and then the private note is marked answered here. So what these
 /// tests are about is mostly what it refuses, because a write that resolves the

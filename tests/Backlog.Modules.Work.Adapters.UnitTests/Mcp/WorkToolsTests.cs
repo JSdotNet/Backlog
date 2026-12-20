@@ -58,7 +58,7 @@ public class WorkToolsTests
     /// <summary>
     /// An <c>owner/name</c> the registry has never seen is an ordinary answer
     /// that says so — and never a registration. "A session mentioning a
-    /// repository is not a plan introducing one" (local ADR 0012 §4).
+    /// repository is not a plan introducing one" (local ADR 0093 §4).
     /// </summary>
     [Fact]
     public async Task An_unknown_repository_is_an_error_naming_it_and_never_a_registration()

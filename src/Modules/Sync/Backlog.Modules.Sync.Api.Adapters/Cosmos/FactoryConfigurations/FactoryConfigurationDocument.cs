@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 /// One repository's factory record as it sits in the <c>factoryConfigurations</c> container: the
 /// wire payload — the alias, the kind and every version as sent — plus what the service adds and
 /// what Cosmos maintains. <see cref="DevbookSubjects.DevbookSubjectDocument"/>'s envelope, without
-/// a tombstone or a TTL, because a factory record is never deleted (local ADR 0081 §1).
+/// a tombstone or a TTL, because a factory record is never deleted (local ADR 0094 §22).
 /// <para>
 /// <see cref="OwnerId"/> is the partition key. The Cosmos-reserved names carry an explicit
 /// <see cref="JsonPropertyNameAttribute"/> so a naming-policy change cannot unpartition the container.

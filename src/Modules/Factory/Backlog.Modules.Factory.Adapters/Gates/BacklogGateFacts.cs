@@ -15,7 +15,7 @@ namespace Backlog.Modules.Factory.Adapters.Gates;
 /// <c>in-iteration</c> — read through the published surfaces of the contexts that keep them.
 /// A service the host did not compose, or a read that fails, holds the gate, never clears it.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §5</remarks>
+/// <remarks>Rule: local ADR 0094 §26</remarks>
 /// <param name="scopes">Where Work's scoped services are resolved, one scope per reading.</param>
 /// <param name="pullRequests">Repository Management's pull-request contract, or null in a host without it.</param>
 /// <param name="headBranch">The branch a worktree has checked out, or null.</param>

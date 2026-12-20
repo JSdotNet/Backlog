@@ -7,7 +7,7 @@ namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>
 /// The question relay's five hooks, installed beside the user-scope <c>backlog</c> MCP server
-/// registration in Claude's <c>settings.json</c> and nowhere else (local ADR 0041 §4).
+/// registration in Claude's <c>settings.json</c> and nowhere else (local ADR 0094 §10).
 /// </summary>
 /// <remarks>The file is the person's whole Claude configuration, so this edits the document it read
 /// and puts back only the entries whose command runs an <c>ask-backlog.mjs</c> in the entry's mode,
@@ -39,7 +39,7 @@ public static partial class DevToolClaudeQuestionHooks
     }
 
     /// <summary>The five hooks. Every mode returns at once: <c>pre</c> registers the question and
-    /// lets the dialog open, never holding it for an answer from Backlog (local ADR 0041 §1),
+    /// lets the dialog open, never holding it for an answer from Backlog (local ADR 0094 §8),
     /// so an earlier install's 8-hour timeout is corrected to 10 seconds.</summary>
     public static IReadOnlyList<Entry> Entries { get; } =
     [

@@ -14,7 +14,7 @@ namespace Backlog.Modules.Factory.Autonomy;
 /// this class's clock. Every record answered carries the policy of the last
 /// <c>.devbook/factory.json</c> read; a policy edit goes through <see cref="IFactoryConfigurations"/>.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1 and §3</remarks>
+/// <remarks>Rule: local ADR 0094 §22 and §24</remarks>
 public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
 {
     /// <summary>The longest budget text a record keeps.</summary>

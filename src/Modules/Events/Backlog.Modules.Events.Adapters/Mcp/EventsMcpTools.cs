@@ -17,7 +17,7 @@ public static class EventsMcpTools
     /// <summary>
     /// <c>add_knowledge_event</c>, behind <c>events</c> — the one key Events owns, which
     /// withdraws the whole area (local ADR 0050 §6). Off, the tool is absent from
-    /// <c>tools/list</c> and a call to it is an unknown tool, as ADR 0012 §7 has every group;
+    /// <c>tools/list</c> and a call to it is an unknown tool, as ADR 0093 §7 has every group;
     /// there is no refusal of its own.
     /// </summary>
     public static McpToolGroup Events { get; } = new(

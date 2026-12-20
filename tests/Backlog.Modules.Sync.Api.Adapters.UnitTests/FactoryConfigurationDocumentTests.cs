@@ -69,7 +69,7 @@ public class FactoryConfigurationDocumentTests
     }
 
     /// <summary>The autonomy record is one more document in the container, its kind and its one
-    /// version's JSON text kept as sent (local ADR 0081 §1).</summary>
+    /// version's JSON text kept as sent (local ADR 0094 §22).</summary>
     [Fact]
     public void An_autonomy_record_round_trips_through_a_document_with_its_kind_and_text()
     {
@@ -110,7 +110,7 @@ public class FactoryConfigurationDocumentTests
         Assert.Equal(FactoryRecordKinds.Autonomy, FactoryConfigurationDocumentFactory.ToPulled(autonomy)?.Change.Configuration.Kind);
     }
 
-    /// <summary>No tombstones and no TTL (local ADR 0081 §1): a factory record is never
+    /// <summary>No tombstones and no TTL (local ADR 0094 §22): a factory record is never
     /// deleted, so nothing here may expire.</summary>
     [Fact]
     public void A_document_carries_no_ttl()

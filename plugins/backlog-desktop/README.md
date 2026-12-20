@@ -68,17 +68,17 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   another integration pattern `execute-plan` and `close-merged` do it. User-invoked only. `backlog-tools`' `UserPromptSubmit` hook
   stays quiet on a prompt that names this skill, so a pasted plan is not mistaken for one item.
 - **`dispatch-sessions`** — this machine's Manager session, the first dispatcher of local
-  ADR 0038 (`.devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md`).
+  ADR 0094 §4 (`.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md`).
   A person starts it once as `/loop /backlog-desktop:dispatch-sessions` in a pinned Claude
   Desktop session. It works under the app's **Manager** grant (`mcpServer.grants.manager`,
-  local ADR 0058), the only grant holding `sessions:dispatch`: the six request and delivery
+  local ADR 0093 §10), the only grant holding `sessions:dispatch`: the six request and delivery
   tools go through `assets/manager-call.mjs`, one JSON-RPC call to the app's `/mcp` each, not
   through the `backlog` server, whose delivery grant the app refuses them. A Monitor runs
   `skills/dispatch-sessions/assets/wait-requests.mjs`, which takes a Manager token per call
   the way the telemetry forwarder takes its own (`hooks/backlog-grant.mjs`), loops on
   `GET /session-requests/wait` — naming the Manager's own session as `sessionId`, so each wait
-  counts as its loop check-in (local ADR 0051 §3) — and prints each item once — an answer delivery (`delivery`,
-  local ADR 0041) before any session request (`request`) — so the Manager spends no turn
+  counts as its loop check-in (local ADR 0094 §12) — and prints each item once — an answer delivery (`delivery`,
+  local ADR 0094 §9) before any session request (`request`) — so the Manager spends no turn
   while nothing is queued; it never polls the request tools in a loop. It delivers first: for
   each pending delivery whose session the Claude desktop app holds open it claims it
   (`claim_delivery`), sends "You asked: <question>. The answer from Backlog: <answer>" to the
@@ -111,7 +111,7 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   claims its dispatcher still holds. The dispatcher is named for the machine, and the skill runs one Manager per
   machine. A request released after a failed start is skipped for that turn and comes up again
   on the next tick or re-armed Monitor. With the queue empty and room left it **mends** (local
-  ADR 0038 §6): for each `mend` clone folder — this session's checkout by default, `off` for none —
+  ADR 0094 §6): for each `mend` clone folder — this session's checkout by default, `off` for none —
   `assets/red-bot-prs.mjs` lists the open pull requests a bot opened on a branch of the repository
   itself — never a fork's — whose checks all settled with one or more failed, skipping one a fixer still open holds — titled
   `CI fix <owner/name>#<number>`, or an update fixer `Update <owner/name>#<number>` — one an open session is bound to, and one that had two fixers; the Manager starts a
@@ -126,10 +126,10 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   yet model-invocable: `/loop` runs its inner command through the Skill tool, which refuses a
   `disable-model-invocation` skill, so its description confines invocation to that start and
   `tests/loop-skills.test.mjs` holds every `/loop`-started skill to it. It is the **Claude
-  Desktop adapter** of the session-host port (local ADR 0038 §4): `assets/claude-desktop-host.mjs`
+  Desktop adapter** of the session-host port (local ADR 0094 §4): `assets/claude-desktop-host.mjs`
   writes each operation down as the call the skill makes — Start is `start_session`, Report id
   the id it answers, List Claude Desktop's `list_sessions`, Read state `backlog`'s `list_sessions`
-  `Waiting` else `isRunning`, Deliver `send_message`, then `stop_session` when a dialog's answer queued behind that dialog (local ADR 0041 §3) — and `tests/claude-desktop-host.test.mjs`
+  `Waiting` else `isRunning`, Deliver `send_message`, then `stop_session` when a dialog's answer queued behind that dialog (local ADR 0094 §9) — and `tests/claude-desktop-host.test.mjs`
   holds those calls to the arguments the skill sends, run through the shared `dispatcher-logic.mjs`.
   Every other file in `assets/` is a byte-identical copy of `backlog-tools`'
   `resources/dispatch/assets/`, the host-neutral dispatcher (its README says what each holds),
@@ -141,7 +141,7 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
 ## Scheduled run reports
 
 `hooks/schedule-run-report.mjs` reports each run a Claude Desktop schedule starts to the app's
-Schedules page (local ADR 0051 §1). Such a run's first prompt opens with
+Schedules page (local ADR 0094 §11). Such a run's first prompt opens with
 `<scheduled-task name="<taskId>" …>`, and that task id is the schedule's id in Backlog.
 
 - **SessionStart** (`startup`) reads that first prompt from the transcript — Claude Desktop

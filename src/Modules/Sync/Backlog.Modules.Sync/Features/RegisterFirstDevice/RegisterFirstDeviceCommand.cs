@@ -13,9 +13,9 @@ namespace Backlog.Modules.Sync.Features.RegisterFirstDevice;
 /// <summary>
 /// A device enrols as the owner's: the first device, or — when the owner already has
 /// devices — a recovery. What authorizes it is the one-time code an owner sign-in
-/// handed back to its loopback and the PKCE verifier behind it (local ADR 0058 §1).
+/// handed back to its loopback and the PKCE verifier behind it (local ADR 0093 §15).
 /// A device that sends its <paramref name="PublicKey"/> is bound to that key and gets
-/// no credential (§2).
+/// no credential (§16).
 /// </summary>
 public sealed record RegisterFirstDeviceCommand(string DeviceName, string? EnrolmentCode = null, string? CodeVerifier = null, string? PublicKey = null);
 
@@ -26,7 +26,7 @@ public sealed record RegisterFirstDeviceCommand(string DeviceName, string? Enrol
 /// Under a configured owner, every other device that owner has is revoked; with none configured, a
 /// Development service only, each enrolment mints an owner of its own.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §1</remarks>
+/// <remarks>Decision: local ADR 0093 §15</remarks>
 /// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-an-unpinned-deployed-service-enrols-no-device-beside-another-owners</remarks>
 public sealed partial class RegisterFirstDeviceCommandHandler(
     IDeviceRegistry devices,

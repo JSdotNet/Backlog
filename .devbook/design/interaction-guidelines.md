@@ -1564,7 +1564,7 @@ Where the idle turn starts, stops and pauses is the recorded deviation in
 ## Collapsible Side Panel
 
 ```meta
-related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#2-the-factory-tab-is-one-page-per-repository"]
+related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository"]
 ```
 
 A panel beside a map or diagram may fold away so the picture takes the full width. The
@@ -1581,10 +1581,10 @@ Factory map's settings panel is the first.
 ## Factory Map
 
 ```meta
-related: [".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#2-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups"]
+related: [".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups"]
 ```
 
-The Factory map edits a repository's `.devbook/factory.json` (ADR 0081 §2). An
+The Factory map edits a repository's `.devbook/factory.json` (ADR 0094 §23). An
 edit that passes is proposed as a pull request, and one the checker refuses stays
 a draft on this device. The blocks above the map say where the edits stand.
 

@@ -67,4 +67,4 @@ The flag is marked `DEV` in the feature catalog in `AppFeatures.cs`, the setting
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). A tool's `repository` argument is resolved against the registered repositories and never registers one (local ADR 0012 §4).
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). A tool's `repository` argument is resolved against the registered repositories and never registers one (local ADR 0093 §4).

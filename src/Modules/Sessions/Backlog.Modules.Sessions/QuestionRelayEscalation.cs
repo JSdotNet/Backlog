@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// The question relay's one scheduled step (local ADR 0041 §1): every
+/// The question relay's one scheduled step (local ADR 0094 §8): every
 /// <see cref="Interval"/> it publishes the waiting questions whose notify delay has passed
 /// while they are still InSession — a dialog left open in the session included.
 /// <para>

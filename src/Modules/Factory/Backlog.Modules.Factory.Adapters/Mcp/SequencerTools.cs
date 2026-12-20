@@ -29,7 +29,7 @@ public sealed class SequencerRepositories(Func<string, (string Alias, string Ful
 /// A thin door onto <see cref="FactorySequencing"/>: a refusal there reaches the caller with its
 /// code. None writes an autonomy level.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §4 and §5</remarks>
+/// <remarks>Rule: local ADR 0094 §25 and §26</remarks>
 [McpServerToolType]
 public sealed class SequencerTools(FactorySequencing sequencing, SequencerRepositories repositories, ShipFlow shipping)
 {
@@ -41,7 +41,7 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     internal const string ListHeldGates = "list_held_gates";
 
     /// <summary>The names, as the catalog lists them: the five operations, and the gates held for
-    /// a project manager (local ADR 0080 §3).</summary>
+    /// a project manager (local ADR 0094 §17).</summary>
     internal static IReadOnlyList<string> All { get; } = [GetConfiguration, NextStep, CompleteStep, WaitGate, DecideGate, ListHeldGates];
 
     /// <summary><c>get_configuration</c>.</summary>
@@ -61,7 +61,7 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         CancellationToken cancellationToken = default)
     {
         // The operation's optional entryId is not declared: the configuration is per repository
-        // (local ADR 0081 §4), and an argument the schema does not name is left unbound.
+        // (local ADR 0094 §25), and an argument the schema does not name is left unbound.
         if (repositories.Resolve(repository) is not { } resolved) return Task.FromResult(new JsonObject { ["none"] = true });
 
         return Guard(() => sequencing.GetConfigurationAsync(resolved.Alias, commit, cancellationToken));
@@ -201,7 +201,7 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         Guard(() => sequencing.ListHeldGatesAsync(repository, cancellationToken));
 
     /// <summary>Who calls <c>decide_gate</c>: the project manager of the repository its grant is
-    /// bound to (local ADR 0080 §2), or the session recording the person's words.</summary>
+    /// bound to (local ADR 0094 §16), or the session recording the person's words.</summary>
     internal static GateDecider DeciderOf(ClaimsPrincipal? user) => DeciderOf(user, null, null);
 
     /// <summary>Who calls <c>decide_gate</c>, with the provider and model that judged a project

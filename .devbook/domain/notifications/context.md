@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.notifications]
-related: [.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/tech/cloud.md#azure-web-pubsub, .devbook/tech/cloud.md#azure-notification-hubs]
+related: [.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/06-runtime-view.md#notification-reply, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#focus-and-selection, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/tech/cloud.md#azure-web-pubsub, .devbook/tech/cloud.md#azure-notification-hubs]
 code: [src/Modules/Notifications]
 ```
 
@@ -154,7 +154,7 @@ These parts are built:
   at startup and after a sync, to catch an end the owner missed. Sessions also asks its
   own probe every five minutes about the runs that open Personal Validation questions are about.
 - **Clearing:** On the person's request, an agent calls `clear_notifications` on the owner
-  desktop. It is a `work:admin` tool, so Windows Hello confirms every call (local ADR 0058 §4
+  desktop. It is a `work:admin` tool, so Windows Hello confirms every call (local ADR 0093 §11
   and §6). It acknowledges the alerts older than a cutoff, 7 days by default, through the
   centre, and, only when asked, closes the old questions through `CloseAsync`, never one a
   live session or a run's gate waits on. Each write is the owner's own, so the exchange
@@ -337,10 +337,10 @@ No desktop shows a notification another desktop owns, so the phone's Dismiss is 
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0085 §2).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0093 §1, 0085 §2).
 
 - `NotificationTools`: `notify`, `ask`, `get_answer` and `close`, behind the `notifications` flag.
-- `NeedsYouTools`: `list_needs_you` and `answer_question`, behind the same flag, under `herdr:mods`, so no agent grant reaches them (local ADR 0058 §4). Each listed question names the repository it belongs to, which herdr's bell mode groups and filters by.
+- `NeedsYouTools`: `list_needs_you` and `answer_question`, behind the same flag, under `herdr:mods`, so no agent grant reaches them (local ADR 0093 §11). Each listed question names the repository it belongs to, which herdr's bell mode groups and filters by.
 - `ClearTools`: `clear_notifications`, behind the same flag, under `work:admin`, so Windows Hello confirms every call. It [clears the older notifications on the person's request](requirements.md#requirement-the-person-clears-older-notifications-through-an-agent).
 
 The channel's own `ChangeTools` publishes its restore proposal through this context's port, as any other source does.
@@ -419,11 +419,11 @@ contract, as an open host service.
   as a small text action after the buttons. `get_run` returns the choice that
   answered and the follow-up entry's id, so an orchestrator tells Reject from
   Revise; an older build's open-text answer records as Revise. The follow-up is a
-  task, not a session request (local ADR 0038 §1), and an attended `execute-plan`
+  task, not a session request (local ADR 0094 §1), and an attended `execute-plan`
   runs it once the gated entry lands.
 - **Sessions, schedules and loops.** Alerts come from "Backlog · <repository> ·
   Schedules" (Open run, Open Schedules) and "Backlog · Sessions" (Open Sessions,
-  Acknowledge), per local ADR 0051. One closes when the run's session is archived,
+  Acknowledge), per local ADR 0094 §14. One closes when the run's session is archived,
   a missed schedule's run starts, the loop checks in again, or, for Failed, a later
   run finishes Review ready. An alert the `sessions` flag closed is raised again when
   the flag comes back on while its cause holds.
@@ -449,7 +449,7 @@ contract, as an open host service.
   `questions` or `kind` goes to the Sessions
   [Question Relay](../sessions/domain.md#question-relay) instead, through the
   port [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters) names. `get_answer` and `close` given a waiting question's id answer from it
-  (local ADR 0041). A call with none of them behaves as above.
+  (local ADR 0094 §8). A call with none of them behaves as above.
 - **Sync.** The question is published on the desktop whose code a device redeemed,
   with `answerOn: owner`. It closes by subject when the question is answered or the
   code expires unredeemed.

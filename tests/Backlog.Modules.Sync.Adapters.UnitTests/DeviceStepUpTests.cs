@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
 /// Windows Hello before a pairing code is minted, a device revoked, or a pairing refused (local
-/// ADR 0058 §6): with a <see cref="DeviceStepUp"/> composed, each call reaches the service only
+/// ADR 0093 §17): with a <see cref="DeviceStepUp"/> composed, each call reaches the service only
 /// once the person confirms; cancelled, unavailable or — for a refusal — unconfirmed in time,
 /// nothing is sent and the failure says which. Without one — the web harness and the phone — the
 /// client asks nothing.

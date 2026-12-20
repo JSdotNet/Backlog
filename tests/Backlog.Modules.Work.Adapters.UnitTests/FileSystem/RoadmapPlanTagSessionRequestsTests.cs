@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 
 /// <summary>
 /// The plan filter chip's queue port, answered through the roadmap's plan session queue
-/// (local ADR 0038 §2): a plan request read from the filter bar carries what the
+/// (local ADR 0094 §2): a plan request read from the filter bar carries what the
 /// roadmap's own read does, when it was requested included.
 /// </summary>
 [Collection(SqlitePoolClearingCollection.Name)]

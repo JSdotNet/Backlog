@@ -158,7 +158,7 @@ public class McpServerCompositionTests
             group =>
             {
                 // A group no flag gates — open_window (local ADR 0043 §7), request_access
-                // and the granting tools (local ADR 0058 §5), and the permanent areas: the
+                // and the granting tools (local ADR 0093 §12), and the permanent areas: the
                 // backlog, the roadmap, the devbook, Goals — has no key to ask about.
                 if (group.FeatureKey is null) return;
 

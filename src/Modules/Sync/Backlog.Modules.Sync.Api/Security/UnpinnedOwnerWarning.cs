@@ -3,7 +3,7 @@ using Backlog.Modules.Sync.Features.Enrolment;
 namespace Backlog.Modules.Sync.Api.Security;
 
 /// <summary>
-/// Says at startup that a deployed service has no pinned owner (local ADR 0058 §1).
+/// Says at startup that a deployed service has no pinned owner (local ADR 0093 §15).
 /// Registered outside Development only. Existing devices keep syncing either way; what
 /// the warning is for is the enrolment and recovery the service will refuse while
 /// another owner's devices are on record, so the operator learns it before the owner does.

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests.Shipping;
 
 /// <summary>
-/// The Factory map's pause and Resume (local ADR 0081 §7): a pause read by the repository's
+/// The Factory map's pause and Resume (local ADR 0094 §27): a pause read by the repository's
 /// alias, and a pause after failures in a row lifted by the person in one click, its time
 /// recorded and the person told; a red target's pause is not the person's to lift there.
 /// </summary>

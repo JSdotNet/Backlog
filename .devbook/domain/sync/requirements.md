@@ -18,7 +18,7 @@ related: [.devbook/domain/sync/features.md#pairing-a-device]
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#ownerid, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#1-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
+related: [.devbook/domain/sync/domain.md#ownerid, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#15-the-owner-is-one-github-account-matched-by-its-numeric-user-id]
 tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.OwnerPinTests.A_pinned_owner_id_is_the_owner_ahead_of_the_derived_one, unit:dotnet:Backlog.Modules.Sync.UnitTests.OwnerPinTests.An_unpinned_deployed_owner_with_devices_under_another_owner_refuses_enrolment_and_changes_nothing, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.OwnerEnrolmentEndpointTests.A_pinned_owner_id_is_the_owner_a_signed_in_enrolment_joins, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.OwnerEnrolmentEndpointTests.Recovery_under_a_pinned_owner_id_keeps_that_owner_and_revokes_the_rest, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.OwnerEnrolmentEndpointTests.An_unpinned_owner_with_devices_under_another_owner_refuses_enrolment, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.OwnerEnrolmentRegistrationTests.A_deployed_service_without_a_pinned_owner_warns_at_startup]
 ```
 
@@ -148,7 +148,7 @@ The sync service SHALL hand a device registering or pairing without a [Device ke
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#device-key, .devbook/domain/sync/domain.md#registration-credential, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key]
+related: [.devbook/domain/sync/domain.md#device-key, .devbook/domain/sync/domain.md#registration-credential, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
 tests: [seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DeviceKeyClientTests.Registering_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DeviceKeyClientTests.Pairing_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing, seam:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DeviceKeyClientTests.Pairing_again_once_the_key_opens_binds_the_key]
 ```
 
@@ -165,7 +165,7 @@ A device with a key store whose [Device key](domain.md#device-key) cannot be ope
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#device-assertion, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key]
+related: [.devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#device-assertion, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key]
 tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.DeviceKeyEndpointTests.A_key_bound_device_signs_for_a_thirty_minute_token_that_syncs, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.DeviceKeyEndpointTests.A_key_bound_device_has_no_credential_path, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.DeviceKeyEndpointTests.A_replayed_assertion_is_unauthorized, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.DeviceKeyEndpointTests.An_assertion_signed_by_another_key_is_unauthorized, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.DeviceKeyRoundTripTests.A_device_registered_with_its_key_signs_for_a_token_that_syncs_and_keeps_no_secret, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.DeviceKeyRoundTripTests.A_bound_device_sending_its_secret_alone_is_refused]
 ```
 
@@ -439,7 +439,7 @@ The authorization server SHALL issue an authorization code only to the `claude-c
 
 ```meta
 type: requirement
-related: [.devbook/domain/sync/domain.md#connector-token, .devbook/domain/sync/domain.md#device-token, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service]
+related: [.devbook/domain/sync/domain.md#connector-token, .devbook/domain/sync/domain.md#device-token, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service]
 tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.ConnectorAuthorizationEndpointTests.The_access_token_is_for_the_mcp_resource_for_fifteen_minutes_and_not_cached, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.ConnectorAuthorizationEndpointTests.The_sync_API_refuses_a_connector_token, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_device_token_is_not_a_connector_token, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_connector_token_is_not_a_device_token, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_token_for_another_audience_is_refused_as_an_invalid_token, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_token_without_inbox_capture_is_refused_as_insufficient_scope, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.RemoteMcpEndpointTests.A_call_without_a_token_is_challenged_with_the_metadata_address]
 ```
 

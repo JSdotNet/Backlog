@@ -5,7 +5,7 @@ using Backlog.Modules.Factory.Shipping;
 namespace Backlog.Modules.Factory.Adapters.FileSystem;
 
 /// <summary>
-/// The merge queue's merges and the Factory's pauses (local ADR 0081 §7), under
+/// The merge queue's merges and the Factory's pauses (local ADR 0094 §27), under
 /// <see cref="FolderName"/> in the storage folder: one JSON file per merged run in <c>merges</c>,
 /// one per paused repository in <c>pauses</c>, and one per repository the person resumed from a
 /// failures pause in <c>resumes</c>, holding when they last did. Read from disk on every call and written through a

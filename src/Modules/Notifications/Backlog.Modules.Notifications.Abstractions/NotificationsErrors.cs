@@ -164,7 +164,7 @@ public static class NotificationsErrors
 
     /// <summary>A reply from a device that is not one of the owner's paired devices now —
     /// revoked, or never one of them. Rejected before the reply is accepted, so the
-    /// notification stays open and a paired device can still answer it (ADR 0058, Phase 2).</summary>
+    /// notification stays open and a paired device can still answer it (ADR 0093 §16).</summary>
     public static Error ReplyUnpairedDevice() =>
         Error.Conflict("reply.unpaired_device", "The reply comes from a device that is not paired now.");
 

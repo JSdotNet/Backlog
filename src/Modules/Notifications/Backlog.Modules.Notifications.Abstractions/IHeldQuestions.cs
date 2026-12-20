@@ -3,7 +3,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// PORT — the questions Backlog holds for a project manager first (local ADR 0080 §3), one per
+/// PORT — the questions Backlog holds for a project manager first (local ADR 0094 §17), one per
 /// question of a dialog, read through <c>list_needs_you</c> and answered through
 /// <c>answer_question</c>. Once published a question is the centre's and not held any more. A
 /// host without the Sessions question relay holds nothing.

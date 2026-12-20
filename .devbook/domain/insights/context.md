@@ -117,4 +117,4 @@ How the [dashboard](features.md#personal-productivity-dashboard) reads its sourc
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).

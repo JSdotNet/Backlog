@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// </summary>
 /// <remarks>
 /// Behind exactly <c>/mcp</c>'s gate (listener, <c>Origin</c> check, bearer token): the same trust
-/// boundary. Here so both heads share the handling; each head maps the route (local ADR 0012 §2).
+/// boundary. Here so both heads share the handling; each head maps the route (local ADR 0093 §2).
 /// </remarks>
 public static class BacklogTelemetryEndpoint
 {
@@ -38,7 +38,7 @@ public static class BacklogTelemetryEndpoint
 
     /// <summary>The same, and hands the event to <paramref name="prompts"/> as well,
     /// which keeps the last <c>UserPromptSubmit</c> per Claude session for the desktop's
-    /// presence (local ADR 0041). The prompts are taken before the run attribution, so a
+    /// presence (local ADR 0094 §8). The prompts are taken before the run attribution, so a
     /// prompt counts even in a session no run is attributed to.</summary>
     public static async Task<int> AcceptAsync(
         Stream body,

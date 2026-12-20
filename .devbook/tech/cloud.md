@@ -212,7 +212,7 @@ The secret store for the cloud service; what it holds and who reads it are
 [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure).
 
 - **Why** — no secret lives in app configuration, a Bicep parameter or a GitHub
-  secret ([local ADR 0058](../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md)).
+  secret ([local ADR 0093 §16](../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
 
 ## Azure Monitor
 

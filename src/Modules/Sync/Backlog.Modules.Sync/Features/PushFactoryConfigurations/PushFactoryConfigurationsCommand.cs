@@ -21,7 +21,7 @@ public sealed record PushFactoryConfigurationsCommand(OwnerScope Scope, IReadOnl
 /// <see cref="FactoryRecordKinds.Configuration"/> kind is never written and never counted, while
 /// the rest of the batch is still written.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public sealed class PushFactoryConfigurationsCommandHandler(IFactoryConfigurationReplica replica)
     : ICommandHandler<PushFactoryConfigurationsCommand, Result<PushFactoryConfigurationsResponse>>
 {

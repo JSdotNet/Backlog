@@ -4,7 +4,7 @@ namespace Backlog.Modules.Factory.Adapters.Git;
 
 /// <summary>
 /// Reads a repository's <c>.devbook/factory.json</c> from its clone on this machine (local ADR
-/// 0081 as amended): the blob at the clone's <c>HEAD</c> commit, never the working tree, so what
+/// 0094 §22): the blob at the clone's <c>HEAD</c> commit, never the working tree, so what
 /// the map shows is always a commit — and the branch checked out there. A clone without the file
 /// answers <see cref="FactoryConfigurationSource.None"/> at its commit; no clone, or one git
 /// cannot read, answers <see cref="FactoryConfigurationSource.Unreadable"/>, so the next source

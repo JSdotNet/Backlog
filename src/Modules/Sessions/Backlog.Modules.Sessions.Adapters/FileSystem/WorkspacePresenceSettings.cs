@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sessions.Adapters.FileSystem;
 
 /// <summary>
 /// The question relay's <see cref="PresenceSettings"/> on this desktop, kept in the
-/// workspace settings file's notification row (local ADR 0041,
+/// workspace settings file's notification row (local ADR 0094 §8,
 /// <c>.devbook/domain/sessions/domain.md#presence</c>). The file is the workspace
 /// store's; what the row means is decided here: an absent value reads as
 /// <see cref="PresenceSettings.Default"/>, and a row that does not read as settings

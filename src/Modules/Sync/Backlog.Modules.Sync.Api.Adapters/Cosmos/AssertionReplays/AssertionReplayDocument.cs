@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.AssertionReplays;
 
 /// <summary>
 /// One spent device assertion as it sits in the <c>assertionReplays</c> container (local
-/// ADR 0058 §2): the hash it is addressed by, the device that spent it, until when it
+/// ADR 0093 §16): the hash it is addressed by, the device that spent it, until when it
 /// could still be taken, and the <c>ttl</c> that reaps it after that.
 /// <para>
 /// <see cref="Id"/> is the partition key: SHA-256 hex of the device id and the assertion's

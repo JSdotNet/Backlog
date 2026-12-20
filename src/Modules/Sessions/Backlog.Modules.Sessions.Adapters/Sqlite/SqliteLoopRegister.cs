@@ -305,7 +305,7 @@ public sealed class SqliteLoopRegister : ILoopRegister
         columns:
         [
             // The check-in's limits, the reading the app took at it and the work waiting then
-            // (local ADR 0051 §4), added after the table shipped. A null limit reads as its
+            // (local ADR 0094 §13), added after the table shipped. A null limit reads as its
             // default; no reading_taken marker reads as no reading; a null work_waiting is unknown.
             new("loop_check_ins", "limit_sessions", "INTEGER NULL"),
             new("loop_check_ins", "limit_usage_percent", "REAL NULL"),
@@ -318,9 +318,9 @@ public sealed class SqliteLoopRegister : ILoopRegister
             new("loop_check_ins", "reading_free_memory_gb", "REAL NULL"),
             new("loop_check_ins", "work_waiting", "INTEGER NULL"),
             // The full check-in's own time once a dispatch wait moved checked_in_at past it
-            // (local ADR 0051 §3); null reads as checked_in_at, which a row from before it is.
+            // (local ADR 0094 §12); null reads as checked_in_at, which a row from before it is.
             new("loop_check_ins", "reported_at", "TEXT NULL"),
-            // The repository a project manager checks in for (local ADR 0080 §2); null for a
+            // The repository a project manager checks in for (local ADR 0094 §16); null for a
             // loop that serves every repository, which every row from before it is.
             new("loop_check_ins", "repository", "TEXT NULL")
         ]);

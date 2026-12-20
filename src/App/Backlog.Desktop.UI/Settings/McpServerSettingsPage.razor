@@ -1,12 +1,12 @@
 @*
     One page of the Settings screen: this machine's own MCP server (local ADR
-    0012) - whether it holds its port, the address a client registers, the port
+    0093 §1) - whether it holds its port, the address a client registers, the port
     itself, why nothing is listening when nothing is, the agents that can reach it
-    each by a grant of its own (local ADR 0058 §3), and the latest tool calls the
-    audit log holds (local ADR 0058, Phase 0).
+    each by a grant of its own (local ADR 0093 §10), and the latest tool calls the
+    audit log holds (local ADR 0093 §14).
 
     The Agents card took the Bearer token card's place. The shared token is retired
-    (local ADR 0058, Phase 1): a registration made from here names a grant, and the
+    (local ADR 0093 §10): a registration made from here names a grant, and the
     first start after the upgrade made three for what the app installs itself.
 
     Offered whatever any feature says. The server is always on while the app runs,
@@ -120,7 +120,7 @@
         }
     </SettingsCard>
 
-    @* The agents waiting for the person (local ADR 0058 §5): one row each, with Trim scopes,
+    @* The agents waiting for the person (local ADR 0093 §12): one row each, with Trim scopes,
        Decline and Allow with Hello. Drawn only while one waits, so the page says nothing
        about requests while there are none; the headline counts them either way. *@
     @if (_waiting.Count > 0)
@@ -156,7 +156,7 @@
         </SettingsCard>
     }
 
-    @* The agents that can reach Backlog, each by a grant of its own (local ADR 0058 §3),
+    @* The agents that can reach Backlog, each by a grant of its own (local ADR 0093 §10),
        in the Bearer token card's old place. Grants are made, changed and revoked here and
        nowhere else: nothing in Dev PC or the Tools pane reads or writes one. A host that
        composes no grant store - the browser harness, which asks for no token - says so
@@ -255,7 +255,7 @@
                 <ul class="agent-list" aria-label="@AgentsCardTitle" data-testid="mcp-server-agents">
                     @* A grant another agent made sits indented under its granter, saying who
                        granted it and when it expires, with Revoke alone: its scopes are its
-                       granter's to set, and trimming the granter trims it (local ADR 0058 §5). *@
+                       granter's to set, and trimming the granter trims it (local ADR 0093 §12). *@
                     @foreach (var listed in McpAgents.Listed(_agents))
                     {
                         var grant = listed.Grant;
@@ -283,10 +283,10 @@
                 </ul>
             }
 
-            @* The Unauthenticated row (local ADR 0059 §1), last and in a list of its own: it is
+            @* The Unauthenticated row (local ADR 0093 §13), last and in a list of its own: it is
                no agent, so neither the headline nor the empty sentence counts it. It holds no
                token, so it has no Revoke; switching every scope off closes it. Opening a scope
-               asks Windows Hello first (§4); the six it never offers are drawn locked (§2). *@
+               asks Windows Hello first (§17); the ones it never offers are drawn locked (§13). *@
             @if (_workspace is not null)
             {
                 <ul class="agent-list" aria-label="@McpAgents.UnauthenticatedName" data-testid="mcp-server-agents-unauthenticated">
@@ -310,7 +310,7 @@
         }
     </SettingsCard>
 
-    @* The claude.ai connector (local ADR 0058 §8): what to enter in claude.ai, where the
+    @* The claude.ai connector (local ADR 0093 §19): what to enter in claude.ai, where the
        secret stands, and Create, Replace and Revoke over the sync service. A host with no
        sync client, or a device not paired, says so and offers nothing. A secret just made
        is shown once, under the state line, until Done; the desktop keeps no copy. *@
@@ -862,7 +862,7 @@
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
 
         // The Unauthenticated row's scopes live in the workspace settings, never in the grants
-        // file, so the broker can never mint a token for them (local ADR 0059).
+        // file, so the broker can never mint a token for them (local ADR 0093 §13).
         _workspace = Services.GetService<WorkspaceSettingsStore>();
 
         // The row follows a change made anywhere, on any thread: the store announces it.
@@ -872,7 +872,7 @@
         // an agent that registers itself: the card follows both.
         _grants.Changed += OnGrantsChanged;
 
-        // The requests waiting for the person (local ADR 0058 §5), made over the pipe or by
+        // The requests waiting for the person (local ADR 0093 §12), made over the pipe or by
         // request_access off this thread: the waiting card follows them.
         _desk = Services.GetService<McpAccessDesk>();
         if (_desk is not null) _desk.Changed += OnGrantsChanged;
@@ -1010,7 +1010,7 @@
     }
 
     /// <summary>
-    /// Windows Hello before <c>agents:grant</c> is switched on (local ADR 0058 §5 and §6): true
+    /// Windows Hello before <c>agents:grant</c> is switched on (local ADR 0093 §12 and §17): true
     /// when <paramref name="scopes"/> hold none that asks for it, or the person confirmed it.
     /// Otherwise the card says why, and nothing is written.
     /// </summary>
@@ -1021,7 +1021,7 @@
 
     /// <summary>
     /// Asks Windows Hello <paramref name="question"/> every time, never answered from a remembered
-    /// confirmation, so UI automation cannot pass it (local ADR 0058 §5, §6): true when the person
+    /// confirmation, so UI automation cannot pass it (local ADR 0093 §12 and §17): true when the person
     /// confirmed it. Otherwise the card says <paramref name="notConfirmed"/>, or
     /// <paramref name="unavailable"/> where Windows Hello cannot ask, and the caller writes nothing.
     /// </summary>
@@ -1044,7 +1044,7 @@
         if (_editingUnauthenticated) _editing = null;
     }
 
-    /// <summary>Stores one of the Unauthenticated row's switches at once (local ADR 0059 §1, §4).
+    /// <summary>Stores one of the Unauthenticated row's switches at once (local ADR 0093 §13).
     /// Opening a scope asks Windows Hello first and a cancelled or unavailable prompt leaves the
     /// row as it was; closing one asks nothing.</summary>
     private async Task SetUnauthenticatedScopeAsync(AgentScopeChange change)

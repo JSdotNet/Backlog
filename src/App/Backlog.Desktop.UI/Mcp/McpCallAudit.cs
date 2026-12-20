@@ -20,7 +20,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// Information; any other error is <see cref="McpCallOutcome.Failed"/>. A failed audit write goes
 /// to the host's log and never fails the call.
 /// </summary>
-/// <remarks>Decision: local ADR 0012 §1.</remarks>
+/// <remarks>Decision: local ADR 0093 §1.</remarks>
 public static partial class McpCallAudit
 {
     /// <summary>The longest target id a record keeps; anything longer is cut, so an

@@ -6,7 +6,7 @@ namespace Backlog.Modules.Sync.Api.Security;
 
 /// <summary>
 /// The signing key from Key Vault, read with the service's managed identity
-/// (local ADR 0058; the role is Key Vault Secrets User on the one vault).
+/// (local ADR 0093 §16; the role is Key Vault Secrets User on the one vault).
 /// <para>
 /// The latest enabled version of <see cref="SyncTokenOptions.SigningKeySecretName"/> is the
 /// current key, the one before it the previous key, accepted until the current version's

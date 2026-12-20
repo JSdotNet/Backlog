@@ -8,8 +8,8 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
 /// <c>set_dispatch_paused</c>: pauses or resumes the session request queue as a whole, the way
-/// the app's own Pause and Resume action does (local ADR 0038). For the herdr mods' grant alone
-/// (<c>herdr:mods</c>, local ADR 0058 §4) — a dispatcher holding <c>sessions:dispatch</c> still
+/// the app's own Pause and Resume action does (local ADR 0094 §4). For the herdr mods' grant alone
+/// (<c>herdr:mods</c>, local ADR 0093 §11) — a dispatcher holding <c>sessions:dispatch</c> still
 /// only reads the paused state and is refused a claim while it holds.
 /// <para>
 /// Its own group (<see cref="SessionsMcpTools.QueueControl"/>) behind <c>session-requests</c>;

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// Proposes a change to one file as a pull request (local ADR 0081 as amended): the file is
+/// Proposes a change to one file as a pull request (local ADR 0094 §22): the file is
 /// written on its own branch, cut from the default branch's head, and a pull request opens into
 /// the default branch. The default branch itself is never written. Kept off
 /// <see cref="IGitHubClient"/> so the fakes that implement it are not widened.

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
-/// The plan filter's queue icon port (local ADR 0038 §2): queue a session that runs a
+/// The plan filter's queue icon port (local ADR 0094 §2): queue a session that runs a
 /// whole plan, named by its tag, read which plans have one waiting, cancel one, and learn
 /// which repositories the plan is filed under. Requests come back as
 /// <see cref="EntrySessionRequest"/>; a host that composed no queue answers that the

@@ -2,7 +2,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
 /// Where a session request for a plan stands while it is still waiting to be
-/// answered (local ADR 0038 §3). The plan side's own copy of the three open states, for the
+/// answered (local ADR 0094 §3). The plan side's own copy of the three open states, for the
 /// reason the task side's port keeps its own: a screen asks its own module, and the adapter
 /// that sees the Sessions context translates. Linked and Cancelled have no member.
 /// </summary>
@@ -34,7 +34,7 @@ public sealed record PlanSessionRequest(
     int? QueuePosition = null);
 
 /// <summary>
-/// The plan queue icon's port (local ADR 0038 §2): queue a plan session — a request
+/// The plan queue icon's port (local ADR 0094 §2): queue a plan session — a request
 /// for a session that runs a whole plan, by its tag — read which plans have one waiting,
 /// and cancel one. Answered by an adapter over the Sessions context's queue; a host with
 /// none registers nothing and the roadmap offers no queue icon.

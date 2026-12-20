@@ -78,7 +78,7 @@ public static class SessionsAdapterRegistration
         // and not here, so a context whose answer handler reads sessions cannot make
         // the two singletons wait on each other; a host that composed none closes
         // nothing.
-        // And the question relay read in last (local ADR 0041): a live session holding an
+        // And the question relay read in last (local ADR 0094 §8): a live session holding an
         // open waiting question reads Waiting. Resolved per reading for the reason
         // Notifications is: a host that composed no relay gets the list unchanged.
         services.AddSingleton<IAgentSessionSource>(sp =>
@@ -91,7 +91,7 @@ public static class SessionsAdapterRegistration
                 sp.GetService<QuestionRelay>,
                 sp.GetService<ILogger<WaitingSessionSource>>()));
 
-        // What a loop has room for (local ADR 0051 §4), over the relay-applied sessions
+        // What a loop has room for (local ADR 0094 §13), over the relay-applied sessions
         // above so Waiting is not counted. Every other port is optional: a figure whose
         // store a host did not compose reads unavailable, and only the desktop head
         // registers an IMachineLoad.
@@ -105,7 +105,7 @@ public static class SessionsAdapterRegistration
                 sp.GetService<TimeProvider>(),
                 sp.GetService<ILogger<CapacityReader>>()));
 
-        // Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6), over the
+        // Backlog's limits on the orchestrating agents (local ADR 0094 §18–§20), over the
         // settings the person set, the runs' recorded usage and the dispatched sessions. Only
         // where a host composed the settings store: one without it holds nothing back.
         services.AddSingleton<IAgentLimitsReader>(sp =>

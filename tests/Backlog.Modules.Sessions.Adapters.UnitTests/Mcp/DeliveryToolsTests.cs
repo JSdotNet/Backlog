@@ -8,7 +8,7 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// The answer delivery tools beside the request tools (local ADR 0041, Amends): a claim takes
+/// The answer delivery tools beside the request tools (local ADR 0094 §9): a claim takes
 /// the 2-minute lease or reports the delivery taken, a mark moves a held delivery to Delivered
 /// or gives it back, a lapsed claim reads as Pending again, and the list answers what a
 /// restarted Manager may still hold — each delivery carrying the desktop session it goes to.
@@ -55,7 +55,7 @@ public class DeliveryToolsTests
     }
 
     /// <summary>A dialog's delivery says so, so a dispatcher whose host queues the message
-    /// knows the session is mid-turn on that dialog (local ADR 0041 §3).</summary>
+    /// knows the session is mid-turn on that dialog (local ADR 0094 §9).</summary>
     [Fact]
     public void A_dialogs_delivery_carries_its_question_kind()
     {

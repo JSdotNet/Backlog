@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// One factory configuration exchange (local ADR 0081 §1): where the push watermark lands,
+/// One factory configuration exchange (local ADR 0094 §22): where the push watermark lands,
 /// how a push is batched, when the cursor is written down, what the pull does with what it
 /// gets — the questions <see cref="DevbookSubjectSyncSessionTests"/> asks of the loop this
 /// one copies, a service without the route included.
@@ -57,7 +57,7 @@ public sealed class FactoryConfigurationSyncSessionTests
     }
 
     /// <summary>The autonomy records go out after the lanes, in a batch of their own under
-    /// their own watermark (local ADR 0081 §1); one the service would refuse — two versions — is
+    /// their own watermark (local ADR 0094 §22); one the service would refuse — two versions — is
     /// left out like any other.</summary>
     [Fact]
     public async Task The_autonomy_record_follows_the_lanes_in_its_own_batch_and_a_malformed_one_is_left_out()

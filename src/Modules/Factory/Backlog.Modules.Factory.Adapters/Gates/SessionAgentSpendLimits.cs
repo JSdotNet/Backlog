@@ -4,7 +4,7 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
-/// The spend a project manager's approval is checked against (local ADR 0080 §3 and §4), read
+/// The spend a project manager's approval is checked against (local ADR 0094 §17 and §18), read
 /// through the Sessions context's published limits: the day's budget spent, and the run's entry's
 /// per-item cap spent. A host that composed no limits reads as unknown, and a read that fails is
 /// the sequencer's to read as unknown: neither lets an approval through.

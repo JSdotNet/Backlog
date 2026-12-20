@@ -96,7 +96,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProof
 ```
 
 A session that would read Running or Stalled reads Waiting while it holds a Waiting Question in InSession or Notified, and a Finished session never reads Waiting.
-The relay registers every question a session asks, so the waiting state is derived from that record rather than claimed (local ADR 0041).
+The relay registers every question a session asks, so the waiting state is derived from that record rather than claimed (local ADR 0094 §8).
 
 Enforced at: `WaitingQuestions.AnOpenWaitingQuestionMakesALiveSessionWaiting` (`sessions.session-log.an-open-waiting-question-makes-a-live-session-waiting`), in `WaitingQuestions.StateWith()`; also held at `WaitingQuestions.StateWith()`, `WaitingSessionSource` (the session list reads the relay last)
 

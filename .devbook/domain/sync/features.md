@@ -9,7 +9,7 @@ type: features
 ```meta
 type: feature
 feature-flag: .devbook/domain/sync/context.md#taking-part-in-sync
-related: [.devbook/arc42/adr/guidelines/0008-security.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#pairing-code, .devbook/domain/sync/requirements.md#pairing-a-device, .devbook/domain/work/domain.md#device, .devbook/domain/notifications/context.md, .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
+related: [.devbook/arc42/adr/guidelines/0008-security.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sync/domain.md#device, .devbook/domain/sync/domain.md#pairing-code, .devbook/domain/sync/requirements.md#pairing-a-device, .devbook/domain/work/domain.md#device, .devbook/domain/notifications/context.md, .devbook/domain/capture/scenarios.md#capture-on-the-phone-and-find-it-on-the-desktop, .devbook/domain/sync/scenarios.md#keep-one-backlog-on-the-desktop-and-the-phone]
 ```
 
 ```mermaid
@@ -100,7 +100,7 @@ until the app is updated or the service rolled back
 
 ```meta
 type: feature
-related: [.devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service, .devbook/domain/sync/requirements.md#capturing-from-claudeai, .devbook/domain/sync/domain.md#connector-client, .devbook/domain/sync/domain.md#connector-authorization, .devbook/domain/sync/domain.md#connector-refresh-token, .devbook/domain/sync/domain.md#connector-token]
+related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service, .devbook/domain/sync/requirements.md#capturing-from-claudeai, .devbook/domain/sync/domain.md#connector-client, .devbook/domain/sync/domain.md#connector-authorization, .devbook/domain/sync/domain.md#connector-refresh-token, .devbook/domain/sync/domain.md#connector-token]
 depends-on: [.devbook/domain/sync/features.md#carrying-captures-to-the-inbox]
 ```
 

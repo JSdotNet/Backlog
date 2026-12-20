@@ -38,7 +38,7 @@ Optional cloud sync carries this state between a person's devices. Every kind ri
 | Session records | a record in the `sessions` container | not reconciled: one machine writes each ([Session Record Sync](#session-record-sync)) | local ADR 0087 |
 | Remarks on devbook chapters | a remark in the `annotations` container | the task container's last-write-wins and tombstone terms | local ADR 0087 §8 |
 | Devbook subject state | one document per subject in the `devbookSubjects` container, under an id every device derives alike | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0089 §14 |
-| Autonomy record | one document per repository of kind `autonomy` in the `factoryConfigurations` container, under an id every device derives alike, one version holding the record as JSON; the factory configuration is committed in the repository and does not replicate | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted; the desktop applies a pulled autonomy level only when it is lower and a person set it later, and shows a higher one as another device's | local ADR 0081 |
+| Autonomy record | one document per repository of kind `autonomy` in the `factoryConfigurations` container, under an id every device derives alike, one version holding the record as JSON; the factory configuration is committed in the repository and does not replicate | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted; the desktop applies a pulled autonomy level only when it is lower and a person set it later, and shows a higher one as another device's | local ADR 0094 §22 |
 | Knowledge event, event series and the `events` switch | a document in the `knowledgeEvents` container, kind `knowledge-event`, `event-series` or `events-area` (one per owner) | the later `updatedAt` wins whole, a tie changes nothing, and nothing is deleted | local ADR 0050 |
 | Event attachment request | kind `event-attachment-request` in `tasks`, written by the phone | a desktop with Events on applies it, then tombstones it; others hold it | local ADR 0050, on ADR 0035 §8's terms |
 | Notifications and replies | a notification in the `notifications` container, a reply in `notificationReplies` | not reconciled; see [Notifications](#notifications) | local ADR 0039 |
@@ -116,8 +116,8 @@ A store whose file sits at one fixed path and is written synchronously reads and
 
   They are separate because each wants its own change feed, indexing policy and retention, and serverless billing has no per-container charge. Four are not replicas, since no change feed is read from them, and all four are partitioned on `/id`:
   - `devices` and `pairingCodes` hold the device registry. The read on every token mint has only the device id in hand.
-  - `connectorCredentials` holds the remote connector's client and refresh tokens (local ADR 0058 §8).
-  - `assertionReplays` holds the spent device assertions (local ADR 0058 §2).
+  - `connectorCredentials` holds the remote connector's client and refresh tokens (local ADR 0093 §19).
+  - `assertionReplays` holds the spent device assertions (local ADR 0093 §16).
 - **Retention is a store setting, not code.** Cosmos TTL expires task and
   annotation tombstones after 180 days, stamped on each tombstone. It expires
   whole session records after 12 months, set on the `sessions` container. It
@@ -143,7 +143,7 @@ A store whose file sits at one fixed path and is written synchronously reads and
 ## Change Notices
 
 ```meta
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/sessions/features.md#re-read-on-request"]
+related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/sessions/features.md#re-read-on-request"]
 ```
 
 An open page shows a write made elsewhere because the module that owns the data
@@ -231,10 +231,10 @@ references, they stay node attributes and produce no edges in the knowledge grap
 ## Authentication and Authorization
 
 ```meta
-related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
+related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
-Local ADR 0058 decides how each principal proves itself. It is built, and the table
+Local ADR 0093 decides how each principal proves itself. It is built, and the table
 says how each principal is proven today.
 
 | Principal | Proven by | Today |
@@ -249,9 +249,9 @@ says how each principal is proven today.
 - **GitHub integration uses OAuth 2.0** for issue sync and webhook registration.
 - **The cloud connection authenticates the device, and the owner only at enrolment.**
   The owner signs in with GitHub, matched by numeric user id, to enrol the first
-  device and to recover (local ADR 0058 §1). Every sync call after that carries a
+  device and to recover (local ADR 0093 §15). Every sync call after that carries a
   30-minute device JWT. The device gets it by signing a `private_key_jwt` assertion
-  with its non-exportable key (§2). `Backlog.Modules.Sync.Api` implements it:
+  with its non-exportable key (§16). `Backlog.Modules.Sync.Api` implements it:
   - every sync request is bearer-only;
   - the service validates the JWT's issuer, audience and lifetime, plus its signature and algorithm;
   - a fallback-deny policy covers any endpoint not explicitly opened;
@@ -265,7 +265,7 @@ says how each principal is proven today.
   names the grant. The listener takes grant tokens: a named pipe for the person's SID
   mints a grant's 15-minute JWT, and the listener refuses one older than its grant's version.
   A call with no token gets the scopes of the Agents card's Unauthenticated row, which are
-  none by default (local ADR 0059). The shared, question-hook and telemetry tokens are
+  none by default (local ADR 0093 §13). The shared, question-hook and telemetry tokens are
   retired, and `settings.json` holds only grant ids. A debug setting can let the listener
   accept `BACKLOG_MCP_TOKEN`. It is off by default, and that caller holds neither
   `telemetry:write` nor `agents:grant`. `request_access` needs a scope beyond
@@ -277,11 +277,11 @@ says how each principal is proven today.
 - **An agent may grant others only within what it holds.** The person switches
   `agents:grant` on for an orchestrator. It then grants, trims and revokes other agents,
   one level deep, without `devbook:decide`, `agents:grant` or `work:admin`. Its grants
-  expire after 7 days unless renewed, and each mint cuts them to its scopes. Local ADR 0058 §5
+  expire after 7 days unless renewed, and each mint cuts them to its scopes. Local ADR 0093 §12
   has the rules.
 - **Windows Hello confirms what is hard to undo:** a `work:admin` tool, revoking a
   device, refusing a pairing, minting a pairing code, allowing an agent's grant,
-  switching `agents:grant` on, and widening the Unauthenticated row (local ADR 0059).
+  switching `agents:grant` on, and widening the Unauthenticated row (local ADR 0093 §13).
   The Refuse prompt expires after 2 minutes, and an unconfirmed Refuse keeps the device
   and raises an alert. A transition to Done asks for none.
 - **Devbook decisions are human-only.** Approve and accept are not served over MCP,
@@ -292,7 +292,7 @@ says how each principal is proven today.
   app stores is sealed under the signed-in Windows user with DPAPI, or in the
   platform secure store on Android. The settings files seal only the secret value
   and stay legible otherwise. No MCP credential is stored in plaintext since local
-  ADR 0058 retired the loopback token. Local ADR 0030 has the threat model.
+  ADR 0093 §10 retired the loopback token. Local ADR 0030 has the threat model.
 
 For the cloud service specifically, two inherited decisions apply:
 
@@ -302,7 +302,7 @@ For the cloud service specifically, two inherited decisions apply:
 ## Configuration
 
 ```meta
-related: [".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 Org ADR 0002 sets the rules: settings bind to validated options, Aspire parameters are the
@@ -344,7 +344,7 @@ takes one.
   Development run keeps its defaults, and `Program.cs` points the connector's issuer at the
   service's own endpoint.
 - **Key Vault secrets are not parameters.** The token signing key and the GitHub OAuth client
-  secret stay in Key Vault, read with the service's managed identity (local ADR 0058). The
+  secret stay in Key Vault, read with the service's managed identity (local ADR 0093 §16). The
   Notification Hubs connection strings are the only secret parameters, because that service
   takes no managed identity.
 - **Nothing secret is committed.** The service's `appsettings.json` holds only defaults and
@@ -555,7 +555,7 @@ related: [.devbook/arc42/05-building-block-view.md]
   Sessions records the answer on the run; Work decides
   what the follow-up is born with. Both use infrastructure adapters, and
   neither module references the other. The follow-up is a task, never a session
-  request (local ADR 0038 §1).
+  request (local ADR 0094 §1).
 - `Events` keeps knowledge events only, attended to learn something
   (`.devbook/arc42/adr/0050-events-is-its-own-bounded-context.md`). It names
   what it links by these identities:

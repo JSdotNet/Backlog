@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
 
 /// <summary>
 /// <c>set_dispatch_paused</c>, the herdr mods' pause and resume of the session request queue
-/// (local ADR 0058 §4): it sets the queue's paused state and answers it read back.
+/// (local ADR 0093 §11): it sets the queue's paused state and answers it read back.
 /// </summary>
 public sealed class QueueControlToolsTests
 {

@@ -61,8 +61,8 @@ public enum SessionQueueStep
 /// <summary>
 /// The session queue's words and order: every open request, entry and plan — the
 /// Claimed and Started ones first, then the Requested ones in the order the person set
-/// (local ADR 0038 §4, amended) — named from what the pane already holds. The Sessions
-/// record carries no entry text (local ADR 0038 §1), so a title is joined here and never
+/// (local ADR 0094 §4) — named from what the pane already holds. The Sessions
+/// record carries no entry text (local ADR 0094 §1), so a title is joined here and never
 /// travels back.
 /// </summary>
 public static class SessionQueue
@@ -286,7 +286,7 @@ public sealed record LongRunningAgent(string Command, string Name, string Purpos
 /// </summary>
 public static class LongRunningAgents
 {
-    /// <summary>The Manager session that starts what this queue holds (local ADR 0038).</summary>
+    /// <summary>The Manager session that starts what this queue holds (local ADR 0094 §4).</summary>
     public const string DispatchSessions = "/loop /backlog-desktop:dispatch-sessions";
 
     /// <summary>The agent that tends the Brain folder (local ADR 0092 §1).</summary>

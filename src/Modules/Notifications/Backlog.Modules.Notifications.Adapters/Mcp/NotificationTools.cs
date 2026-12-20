@@ -14,7 +14,7 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 /// <summary>The tools a session tells or asks the person through (local ADR 0039): <c>notify</c>,
 /// <c>ask</c>, <c>get_answer</c> and <c>close</c>, under the <c>mcp</c> source with a fresh key per
 /// call, each seeing only what this server published. A relay <c>ask</c> goes through
-/// <see cref="IQuestionRelay"/> (local ADR 0041 §1, §3); images are checked by
+/// <see cref="IQuestionRelay"/> (local ADR 0094 §8 and §9); images are checked by
 /// <see cref="AgentImages"/> first (local ADR 0039 §8).</summary>
 /// <remarks><c>ask</c> never blocks: a question has no deadline, so the session polls instead.</remarks>
 /// <param name="notifications">The Notifications port every publish and close goes through.</param>
@@ -66,7 +66,7 @@ public sealed class NotificationTools(
     internal const string BacklogRoute = "backlog";
 
     /// <summary>The longest one <c>get_answer</c> holds, under Claude Code's two-minute
-    /// background and five-minute idle limits for an MCP call (local ADR 0041).</summary>
+    /// background and five-minute idle limits for an MCP call (local ADR 0094 §8).</summary>
     internal const int MaxWaitSeconds = 55;
 
     /// <summary>The argument <c>notify</c> and <c>ask</c> take image paths in, which needs

@@ -17,7 +17,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <c>answer_question</c> answers only a session's question about itself (<see cref="MayAnswer"/>).
 /// A project manager's own bound grant is <see cref="McpProjectManagerAccess"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §4 (the <c>sessions:dispatch</c> row)</remarks>
+/// <remarks>Decision: local ADR 0093 §11 (the <c>sessions:dispatch</c> row)</remarks>
 public static class McpManagerAccess
 {
     /// <summary>The claim a grant token carries when the app made its grant itself
@@ -65,7 +65,7 @@ public static class McpManagerAccess
 
     /// <summary>Whether the Manager grant may answer <paramref name="question"/>: an open
     /// question a Claude session asked about itself — source <c>sessions</c>, subject
-    /// <c>sessions/session/&lt;transcript id&gt;</c>, the question relay's (local ADR 0041).</summary>
+    /// <c>sessions/session/&lt;transcript id&gt;</c>, the question relay's (local ADR 0094 §8).</summary>
     public static bool MayAnswer(NotificationView? question) =>
         question is { IsOpen: true, AnswerSpec: not null }
         && string.Equals(question.Source.Context, "sessions", StringComparison.Ordinal)

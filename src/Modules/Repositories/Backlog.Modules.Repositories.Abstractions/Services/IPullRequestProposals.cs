@@ -26,7 +26,7 @@ public sealed record FileChangeProposal(
 /// Opens the pull request that proposes a change to one file, and adds later changes to it as
 /// commits on its branch. Repository Management owns it because it owns pull request state
 /// (local ADR 0042); the Factory proposes its <c>.devbook/factory.json</c> through it (local ADR
-/// 0081 as amended). Nothing is ever written to the default branch, and nothing throws for
+/// 0094 §22). Nothing is ever written to the default branch, and nothing throws for
 /// GitHub's sake: a refusal is a failed result worded for a person.
 /// </summary>
 public interface IPullRequestProposals

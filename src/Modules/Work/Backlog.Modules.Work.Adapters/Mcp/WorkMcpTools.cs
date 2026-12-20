@@ -55,8 +55,8 @@ public static class WorkMcpTools
         [RoadmapTools.GetPlannedWork, RoadmapTools.GetRoadmap]);
 
     /// <summary>
-    /// <c>start_session</c>, an entry's Start session action for the herdr mods (local ADR 0058
-    /// §4), behind <c>session-requests</c> — the key that gates the action in the Tasks pane,
+    /// <c>start_session</c>, an entry's Start session action for the herdr mods (local ADR 0093
+    /// §11), behind <c>session-requests</c> — the key that gates the action in the Tasks pane,
     /// named from Sessions' published surface, which these adapters see. Its scope is
     /// <c>herdr:mods</c>, its own.
     /// </summary>

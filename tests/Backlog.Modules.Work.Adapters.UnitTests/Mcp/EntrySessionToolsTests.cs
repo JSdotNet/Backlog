@@ -8,7 +8,7 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Work.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// <c>start_session</c>, the herdr mods' Start session action (local ADR 0058 §4): it queues a
+/// <c>start_session</c>, the herdr mods' Start session action (local ADR 0093 §11): it queues a
 /// request on the Tasks pane's terms — a saved prompt, outside every plan, in a repository the
 /// entry names whose clone folder this machine has — and refuses everything else, queueing
 /// nothing.

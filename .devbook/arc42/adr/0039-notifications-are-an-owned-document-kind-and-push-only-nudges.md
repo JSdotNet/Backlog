@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md#9-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
+related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md#9-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
 ```
 
 A notification is a document one desktop instance owns and alone writes. It
@@ -47,7 +47,7 @@ is built by flow-code run `run-mwy3bo2q-bp42ba`.
 §7 was levelled with that build, and §8 added, in place on 2026-11-30 by flow-spec run
 `run-mx3okqe5-5bscll`, accepted by the repository owner at its Personal Validation gate: an
 agent attaches images to `notify` and `ask` by path, from registered checkouts only. §8
-amends §4 of local ADR 0058. It is built by flow-code run `run-mx3wgfus-z4ahro`.
+adds the second scope that local ADR 0093 §11 names. It is built by flow-code run `run-mx3wgfus-z4ahro`.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. It **extends** the sync of ADR 0087 with a fourth replica container,
@@ -98,7 +98,7 @@ replica needs no merge rule beyond the one ADR 0087 already has.
 The sync API accepts a reply only from a device under the same owner. The owner
 checks that again before it accepts.
 
-**Amended 2026-11-24 (local ADR 0058 §2).** Before it accepts a reply, the owner also
+**Amended 2026-11-24 (local ADR 0093 §16).** Before it accepts a reply, the owner also
 rejects one from a device that is not one of its paired devices now, for every source
 (`reply.unpaired_device`). The notification stays Open for a paired device to answer. A
 device whose standing cannot be read stops the exchange before that reply is deleted,
@@ -353,7 +353,7 @@ without images needs `notify:ask` alone, as now. Reporting a run already lets a 
 evidence screenshots (§7), so `runs:write` gains no new reach. The Question hook
 grant holds `notify:ask` alone and cannot attach. A call with no token may attach only where
 the person opened both scopes on the Unauthenticated row of
-[local ADR 0059](0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md).
+[local ADR 0093 §13](0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#13-a-call-with-no-token-gets-the-scopes-the-person-opens-to-it).
 
 **Which paths are allowed.** A registered checkout is the clone folder of a registered
 repository, or a worktree of that clone. A worktree counts only when the clone's git
@@ -391,7 +391,7 @@ the image.
 
 | Refused because | Code |
 | --- | --- |
-| The caller lacks `runs:write` | The scope refusal of ADR 0058 §4 |
+| The caller lacks `runs:write` | The scope refusal of ADR 0093 §11 |
 | The path fails steps 1 to 3, or its real path is outside | `notification.image_not_allowed` |
 | A file inside a checkout is absent or unreadable | `notification.image_not_found` |
 | Type, signature, size, count or name | `notification.image_invalid` |
@@ -649,7 +649,7 @@ entered, so no test or device check has yet seen a push reach a phone.
 | 2026-12-01 | §8 built. A stored image path is the file's final spelling, and every later read compares it with the real path of the handle it opened. | Flow-code run `run-mx3wgfus-z4ahro`: comparing with a path derived at read time let a swap inside the read pass. |
 | 2026-11-30 | §8 added: `notify` and `ask` take images by path, read only from registered checkouts, through no link, under `notify:ask` and `runs:write`; one refused file refuses the call. | Attachments on `notify` had no specification, and any MCP client could otherwise have arbitrary files uploaded. |
 | 2026-11-30 | §7 levelled with the build: the owner's centre draws from its own files and other desktops show names; a push answers a change with missing attachments in `AttachmentsMissing`, stores the rest, and the owner uploads again under the same ids. | PR #2108 built it so, and the decision text still described one render hook and a refused push. |
-| 2026-11-24 | §2: the owner rejects a reply from a device not paired now before it accepts it, and the notification stays Open. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0058 §2): a revoked device must not answer, and a paired one still can. |
+| 2026-11-24 | §2: the owner rejects a reply from a device not paired now before it accepts it, and the notification stays Open. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0093 §16): a revoked device must not answer, and a paired one still can. |
 | 2026-11-18 | §7 added: a notification's images travel as ADR 0087 §9 attachments the owner desktop uploads outside the run gate, listed beside the document and named in the body as `backlog-attachment:<id>`, which the phone's render hook fetches; the blob backstop is their only release. The Personal Validation question carries up to six of the run's evidence screenshots. | The person reviews runs from the phone, where the evidence paths open nothing. |
 | 2026-11-05 | §6 added: the owner publishes the repository each notification is about, as an optional field on the document, resolved at push time to its alias or the Brain, and absent when unknown. | The phone's Notifications tab filters by repository, and the phone cannot work the repository out alone. |
 | 2026-11-04 | §2 amended: a viewer acknowledges an alert with a reply that holds no choice, text or note, through the same outbox, route and container; the owner takes the first one and records the device. | The phone's swipe pager needs a Dismiss for alerts, and a dismiss kept only on the phone would leave the alert open on every other device. |

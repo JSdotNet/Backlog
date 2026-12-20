@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <see cref="HarnessCaller"/>); a request with none is refused by every policy.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0058 §4. Named rather than <c>AuthorizationOptions.FallbackPolicy</c>,
+/// Decision: local ADR 0093 §11. Named rather than <c>AuthorizationOptions.FallbackPolicy</c>,
 /// because the harness's own Blazor pages must not inherit them.
 /// </remarks>
 public static class McpScopePolicies
@@ -35,7 +35,7 @@ public static class McpScopePolicies
     /// <summary>The policy of <c>request_access</c> (<see cref="McpToolScopes.RequesterTools"/>):
     /// an admitted caller holding a grantable scope beyond <see cref="McpScopes.SinglePurpose"/>,
     /// so a grant made for the logs route or the Question hook alone calls no tool (local ADR
-    /// 0024).</summary>
+    /// 0093 §12).</summary>
     public const string Requester = Prefix + "requester";
 
     /// <summary>The claim naming who a principal is for the audit log.</summary>
@@ -47,7 +47,7 @@ public static class McpScopePolicies
     /// <summary>The policy name for <paramref name="scope"/>: <see cref="Prefix"/> and the scope.</summary>
     public static string PolicyName(string scope) => Prefix + scope;
 
-    /// <summary>The <c>BACKLOG_MCP_TOKEN</c> escape hatch (local ADR 0058, Phase 1): a dev or CI
+    /// <summary>The <c>BACKLOG_MCP_TOKEN</c> escape hatch (local ADR 0093 §10): a dev or CI
     /// run's static token, accepted only where a debug setting switched it on. Every grantable
     /// scope but <see cref="McpScopes.TelemetryWrite"/>, <see cref="McpScopes.AgentsGrant"/> and
     /// <see cref="McpScopes.HerdrMods"/>: it stands in for no particular agent, yet it is a static
@@ -59,7 +59,7 @@ public static class McpScopePolicies
         McpScopes.Grantable.Where(scope => scope is not McpScopes.TelemetryWrite and not McpScopes.AgentsGrant and not McpScopes.HerdrMods));
 
     /// <summary>The web harness's caller, which presents nothing: every grantable scope, since
-    /// the harness keeps no auth (ADR 0058) and its tools are QA's.</summary>
+    /// the harness keeps no auth (ADR 0093 §20) and its tools are QA's.</summary>
     public static ClaimsPrincipal HarnessCaller { get; } = Static(McpAudit.HarnessCaller, McpScopes.Grantable);
 
     /// <summary>
@@ -143,7 +143,7 @@ public static class McpScopePolicies
 
     /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/>. A tool
     /// <see cref="McpToolScopes.RequesterTools"/> names - <c>request_access</c> - passes
-    /// <see cref="Requester"/>, and is refused for the tokenless caller of local ADR 0059: it asks
+    /// <see cref="Requester"/>, and is refused for the tokenless caller of local ADR 0093 §13: it asks
     /// on behalf of a grant, and that caller has none.</summary>
     public static Task<bool> AuthorizeToolAsync(IAuthorizationService authorization, ClaimsPrincipal? user, string? toolName) =>
         AuthorizeToolAsync(authorization, user, toolName, arguments: null);
@@ -165,7 +165,7 @@ public static class McpScopePolicies
 
         if (NeedsGrantToken(user, toolName)) return false;
 
-        // A grant bound to one repository — a project manager's (local ADR 0080 §2) — reaches its
+        // A grant bound to one repository — a project manager's (local ADR 0094 §16) — reaches its
         // fixed tool list and nothing else, whatever scopes it holds; which repository each call
         // reaches is McpProjectManagerAccess.RefusalAsync's, asked by the call filter.
         if (McpProjectManagerAccess.IsBound(user))
@@ -236,7 +236,7 @@ public static class McpScopePolicies
     }
 
     /// <summary>The principal the listener admits a call with no <c>Authorization</c> header as
-    /// (local ADR 0059 §3): <see cref="McpAudit.UnauthenticatedCaller"/>, holding the row's
+    /// (local ADR 0093 §13): <see cref="McpAudit.UnauthenticatedCaller"/>, holding the row's
     /// <paramref name="scopes"/> that the row may offer and nothing else.</summary>
     public static ClaimsPrincipal Unauthenticated(IEnumerable<string> scopes)
     {
@@ -253,7 +253,7 @@ public static class McpScopePolicies
     public static bool IsRequesterTool(string? toolName) =>
         toolName is not null && McpToolScopes.RequesterTools.Contains(toolName);
 
-    /// <summary>Whether <paramref name="user"/> is the tokenless caller of local ADR 0059.</summary>
+    /// <summary>Whether <paramref name="user"/> is the tokenless caller of local ADR 0093 §13.</summary>
     public static bool IsUnauthenticated(ClaimsPrincipal? user) =>
         string.Equals(CallerOf(user), McpAudit.UnauthenticatedCaller, StringComparison.Ordinal);
 
@@ -289,7 +289,7 @@ public static class McpScopePolicies
 
     /// <summary>Meets a <see cref="ScopeRequirement"/> when the principal holds the scope, and
     /// never one for <see cref="McpScopes.DevbookDecide"/>, whatever a token claims; nor, for
-    /// the tokenless caller, one the Unauthenticated row never offers (local ADR 0059 §2) —
+    /// the tokenless caller, one the Unauthenticated row never offers (local ADR 0093 §13) —
     /// the second guard behind <see cref="Unauthenticated"/>.</summary>
     internal sealed class ScopeHandler : AuthorizationHandler<ScopeRequirement>
     {

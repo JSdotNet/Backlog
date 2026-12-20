@@ -464,7 +464,7 @@ type: invariants
 related: [.devbook/domain/sessions/domain.md#session-request-queue]
 ```
 
-> The rules the queue holds every session request to (local ADR 0038). The record and its queue are built: `SessionRequest` and the pure transitions in `SessionRequests`, in the Sessions abstractions, and `SqliteSessionRequestStore`, which applies each transition inside one immediate transaction. The queue icons are built too, in the Tasks pane (on a prompt entry and beside a selected plan filter chip) and the roadmap item's dialog, through `SessionRequestActions`. So is the dispatcher side: the wait route, `SessionRequestWaitEndpoint`, and the MCP tools that claim, mark and list requests, `SessionRequestTools`. The person orders the Requested requests in the session queue; no tool does. The queue's pause is built: a single-row table beside the requests, read by `SqliteSessionRequestStore.ClaimAsync()` and `NextAsync()`.
+> The rules the queue holds every session request to (local ADR 0094 §3). The record and its queue are built: `SessionRequest` and the pure transitions in `SessionRequests`, in the Sessions abstractions, and `SqliteSessionRequestStore`, which applies each transition inside one immediate transaction. The queue icons are built too, in the Tasks pane (on a prompt entry and beside a selected plan filter chip) and the roadmap item's dialog, through `SessionRequestActions`. So is the dispatcher side: the wait route, `SessionRequestWaitEndpoint`, and the MCP tools that claim, mark and list requests, `SessionRequestTools`. The person orders the Requested requests in the session queue; no tool does. The queue's pause is built: a single-row table beside the requests, read by `SqliteSessionRequestStore.ClaimAsync()` and `NextAsync()`.
 
 ### Invariant: A request carries no entry text
 
@@ -484,7 +484,7 @@ A session request holds these and no field for anything an entry says:
 
 Entry text arrives through sync, imports and capture, so a brief built from it would run whatever anyone who can write an entry wrote.
 
-Enforced at: structure — `SessionRequest`, which has no field for entry text (ADR 0038 §1)
+Enforced at: structure — `SessionRequest`, which has no field for entry text (ADR 0094 §1)
 
 ### Invariant: Only the app creates a request
 
@@ -494,7 +494,7 @@ rule: sessions.session-request-queue.only-the-app-creates-a-request
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.Rules.SessionRequestAccessRuleProofs.Only_the_grants_the_app_makes_reach_start_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpManagerAccessTests.Only_the_grants_the_app_makes_reach_start_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpModAccessTests.The_new_tools_are_refused_to_every_other_grant_the_app_makes, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.EntrySessionToolsTests.An_entry_that_is_not_a_prompt_is_refused, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.EntrySessionToolsTests.An_entry_of_a_roadmap_plan_is_refused_because_a_plan_is_queued_as_a_whole]
 ```
 
-A request is created only by the app, in two ways. The person presses a queue icon in the desktop app, or `start_session` is called under one of the two grants the app makes on start. Those are Herdr mods, for a herdr mod's Start session, and Manager, for a project manager (ADR 0038 §4, local ADR 0058 §4, local ADR 0080 §2). The tool queues on the Start session action's terms. The app also queues a resume or ship request for a run a request started (ADR 0038 §1). No other MCP tool, no grant a person or an agent made, and no import, sync or capture creates one.
+A request is created only by the app, in two ways. The person presses a queue icon in the desktop app, or `start_session` is called under one of the two grants the app makes on start. Those are Herdr mods, for a herdr mod's Start session, and Manager, for a project manager (ADR 0094 §4, local ADR 0093 §11, local ADR 0094 §16). The tool queues on the Start session action's terms. The app also queues a resume or ship request for a run a request started (ADR 0094 §1). No other MCP tool, no grant a person or an agent made, and no import, sync or capture creates one.
 
 Enforced at: `McpToolScopes`, which places `start_session` under `herdr:mods`, a scope only the app's Herdr mods grant holds; `McpManagerAccess.OnlyTheAppCreatesARequest` (`sessions.session-request-queue.only-the-app-creates-a-request`), asked by `McpManagerAccess.Admits()`, which admits it for the app's own Manager grant alone; and `SessionStartRules`, the terms the tool and the Start session action share. `EntrySessionTools.StartSessionAsync()` is the only MCP tool that calls `IEntrySessionRequests.RequestAsync()`
 
@@ -522,7 +522,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.
 A claim succeeds only on a request in Requested while the queue runs, and moves it to Claimed in the same write. A claim on any other state is refused for that state, paused or not. A claim on a Requested request while the queue is paused is refused for the pause.
 So two dispatchers waiting at once never both start one request.
 
-Enforced at: `SessionRequests.OnlyARequestedRequestCanBeClaimed` (`sessions.session-request-queue.only-a-requested-request-can-be-claimed`), in `SessionRequests.Claim()`; also held at `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.ClaimAsync()` inside one immediate transaction (ADR 0038 §3)
+Enforced at: `SessionRequests.OnlyARequestedRequestCanBeClaimed` (`sessions.session-request-queue.only-a-requested-request-can-be-claimed`), in `SessionRequests.Claim()`; also held at `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.ClaimAsync()` inside one immediate transaction (ADR 0094 §3)
 
 ### Invariant: Only a Requested request moves
 
@@ -535,7 +535,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.
 A move succeeds only on a request that reads Requested, a lapsed claim included, and places it among the Requested requests alone; a move of a Claimed, Started, Linked or Cancelled request is refused and changes no order.
 A dispatcher already acts on a Claimed or Started request, so moving it would change nothing it does, and a move racing a claim must not reorder what the claim took.
 
-Enforced at: `SessionRequests.OnlyARequestedRequestMoves` (`sessions.session-request-queue.only-a-requested-request-moves`), in `SessionRequests.Move()`; also held at `SessionRequests.Move()`, applied by `SqliteSessionRequestStore.MoveAsync()` inside one immediate transaction (ADR 0038 §4)
+Enforced at: `SessionRequests.OnlyARequestedRequestMoves` (`sessions.session-request-queue.only-a-requested-request-moves`), in `SessionRequests.Move()`; also held at `SessionRequests.Move()`, applied by `SqliteSessionRequestStore.MoveAsync()` inside one immediate transaction (ADR 0094 §4)
 
 ### Invariant: A paused queue hands out no request
 
@@ -549,7 +549,7 @@ While the queue is paused, the next request reads as none and every claim on a R
 A person who pauses the queue must be able to trust that a dispatcher starts nothing new, including one that claims at the moment of the pause.
 A queue never paused, or kept in a database written before the pause existed, runs.
 
-Enforced at: `SessionRequests.APausedQueueHandsOutNoRequest` (`sessions.session-request-queue.a-paused-queue-hands-out-no-request`), in `SessionRequests.Claim()`; also held at `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.ClaimAsync()`, which reads the pause inside the claim's immediate transaction, and `SqliteSessionRequestStore.NextAsync()`, which answers none while paused, so `SessionRequestWaitEndpoint` hands out no request (ADR 0038 §3, §4)
+Enforced at: `SessionRequests.APausedQueueHandsOutNoRequest` (`sessions.session-request-queue.a-paused-queue-hands-out-no-request`), in `SessionRequests.Claim()`; also held at `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.ClaimAsync()`, which reads the pause inside the claim's immediate transaction, and `SqliteSessionRequestStore.NextAsync()`, which answers none while paused, so `SessionRequestWaitEndpoint` hands out no request (ADR 0094 §3 and §4)
 
 ### Invariant: A lapsed claim returns the request to Requested
 
@@ -564,7 +564,7 @@ The dispatcher whose lease ran out may still report its `started` session while 
 Once another dispatcher claims it, the late report is refused, and a lapsed holder can never release it.
 A dispatcher that stopped mid-dispatch does not keep the request from the next one, and a slow start is not dispatched a second time by the same dispatcher.
 
-Enforced at: `SessionRequest.ALapsedClaimReturnsTheRequestToRequested` (`sessions.session-request-queue.a-lapsed-claim-returns-the-request-to-requested`), in `SessionRequest.StateAt()`; also held at `SessionRequest.StateAt()`, which every read of `SqliteSessionRequestStore` and every transition in `SessionRequests` asks, and `SessionRequests.Report()`, applied by `SqliteSessionRequestStore.ReportStartedAsync()` inside one immediate transaction (ADR 0038 §3)
+Enforced at: `SessionRequest.ALapsedClaimReturnsTheRequestToRequested` (`sessions.session-request-queue.a-lapsed-claim-returns-the-request-to-requested`), in `SessionRequest.StateAt()`; also held at `SessionRequest.StateAt()`, which every read of `SqliteSessionRequestStore` and every transition in `SessionRequests` asks, and `SessionRequests.Report()`, applied by `SqliteSessionRequestStore.ReportStartedAsync()` inside one immediate transaction (ADR 0094 §3)
 
 ### Invariant: A request never expires
 
@@ -575,7 +575,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Re
 
 A Requested request stays Requested however long no dispatcher runs; only the person's cancel ends it unanswered.
 
-Enforced at: structure — `SessionRequests` and `SqliteSessionRequestStore`, which have no expiry (ADR 0038 §3)
+Enforced at: structure — `SessionRequests` and `SqliteSessionRequestStore`, which have no expiry (ADR 0094 §3)
 
 ### Invariant: Linked and Cancelled are final
 
@@ -587,7 +587,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.
 
 A Linked or Cancelled request changes no further: it cannot be claimed, reported, linked again or cancelled.
 
-Enforced at: `SessionRequests.LinkedAndCancelledAreFinal` (`sessions.session-request-queue.linked-and-cancelled-are-final`), in `SessionRequests.Cancel()`; also held at `SessionRequests.Claim()`, `Report()`, `Link()` and `Cancel()` (ADR 0038 §3)
+Enforced at: `SessionRequests.LinkedAndCancelledAreFinal` (`sessions.session-request-queue.linked-and-cancelled-are-final`), in `SessionRequests.Cancel()`; also held at `SessionRequests.Claim()`, `Report()`, `Link()` and `Cancel()` (ADR 0094 §3)
 
 ### Invariant: A session is keyed by its transcript id, and a desktop id is its alias
 
@@ -601,7 +601,7 @@ A session link, a Started request and an answer delivery name a Claude session b
 A Claude desktop app id, `local_<guid>`, is accepted wherever a session id is, and is stored as the transcript id its desktop record names; one no record names yet is kept as given.
 A link, request or delivery stored under the desktop id still resolves to the same session, so a session linked under either id is linked once.
 
-Enforced at: `DesktopSessionIds.ASessionIsKeyedByItsTranscriptId` (`sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id`), in `DesktopSessionIds.ResolveAsync()`; also held at `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `TrackerTools.LinkSessionAsync()`, `SessionRequestTools.MarkSessionRequestAsync()` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0038 §3)
+Enforced at: `DesktopSessionIds.ASessionIsKeyedByItsTranscriptId` (`sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id`), in `DesktopSessionIds.ResolveAsync()`; also held at `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `TrackerTools.LinkSessionAsync()`, `SessionRequestTools.MarkSessionRequestAsync()` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0094 §3)
 
 ## Agent Limits
 
@@ -610,7 +610,7 @@ type: invariants
 related: [.devbook/domain/sessions/domain.md#agent-limits]
 ```
 
-> The limits every start is checked against (local ADR 0080 §4–§6). Built: `AgentLimitSettings`, `AgentLimitsReading` and the pure `AgentLimits` in the Sessions abstractions, `AgentLimitsReader` in the Sessions module, `SqliteAgentLimitStore`, the MCP tools `get_agent_limits`, `set_kill_switch` and `resume_repository` (`AgentLimitTools`), the hold in `SessionRequestTools` and `SessionRequestWaitEndpoint`, and the Settings page `AgentLimitsSettingsPage`.
+> The limits every start is checked against (local ADR 0094 §18–§20). Built: `AgentLimitSettings`, `AgentLimitsReading` and the pure `AgentLimits` in the Sessions abstractions, `AgentLimitsReader` in the Sessions module, `SqliteAgentLimitStore`, the MCP tools `get_agent_limits`, `set_kill_switch` and `resume_repository` (`AgentLimitTools`), the hold in `SessionRequestTools` and `SessionRequestWaitEndpoint`, and the Settings page `AgentLimitsSettingsPage`.
 
 ### Invariant: A held request is neither claimed nor handed out
 
@@ -626,7 +626,7 @@ Limits that cannot be read hold every request, so a failed read never lets the k
 A held request changes no state, and a reached limit stops no running session.
 The daily budget and the per-item cap also hold back a project manager's approval of a gate, refused with `sequencer.limit_reached`, and a spend that cannot be read refuses it with `sequencer.unread_fact`.
 
-Enforced at: `AgentLimits.AHeldRequestIsNotStarted` (`sessions.agent-limits.a-held-request-is-not-started`), through `AgentLimitsReading.HoldOf()`, asked by `SessionRequestTools.ClaimSessionRequestAsync()` before the claim and by `SessionRequestWaitEndpoint.WaitAsync()` before it hands a request out (ADR 0080 §4–§6); a project manager's approval is held back by `FactorySequencing.DecideGateAsync()`, which reads the spend through `SessionAgentSpendLimits` (ADR 0080 §3)
+Enforced at: `AgentLimits.AHeldRequestIsNotStarted` (`sessions.agent-limits.a-held-request-is-not-started`), through `AgentLimitsReading.HoldOf()`, asked by `SessionRequestTools.ClaimSessionRequestAsync()` before the claim and by `SessionRequestWaitEndpoint.WaitAsync()` before it hands a request out (ADR 0094 §18–§20); a project manager's approval is held back by `FactorySequencing.DecideGateAsync()`, which reads the spend through `SessionAgentSpendLimits` (ADR 0094 §17)
 
 ### Invariant: Three failed sessions in a row pause a repository until the person resumes it
 
@@ -641,7 +641,7 @@ A session stopped on a usage limit counts neither way either: the last thing its
 Its records are matched by session id, for each request started or linked since the last resume, however long before the request they were written.
 Only `resume_repository` or the Settings page's Resume lifts it, and no agent holds the Herdr mods grant it needs.
 
-Enforced at: `AgentLimits.ThreeFailuresInARowPauseARepository` (`sessions.agent-limits.three-failures-in-a-row-pause-a-repository`), in `AgentLimits.PausedRepositories()`, over `AgentLimits.OutcomeOf()` and `AgentLimits.StoppedOnAUsageLimit()`, which `AgentLimitsReader` feeds the usage-limit refusals `AgentSessionRecordStore` keeps in the session records; `SqliteAgentLimitStore.ResumeRepositoryAsync()` (ADR 0080 §5)
+Enforced at: `AgentLimits.ThreeFailuresInARowPauseARepository` (`sessions.agent-limits.three-failures-in-a-row-pause-a-repository`), in `AgentLimits.PausedRepositories()`, over `AgentLimits.OutcomeOf()` and `AgentLimits.StoppedOnAUsageLimit()`, which `AgentLimitsReader` feeds the usage-limit refusals `AgentSessionRecordStore` keeps in the session records; `SqliteAgentLimitStore.ResumeRepositoryAsync()` (ADR 0094 §19)
 
 ### Invariant: The kill switch answers a dispatcher's check-in with stop and delivers nothing
 
@@ -653,7 +653,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.KillSwitch
 
 While the kill switch is on, every dispatcher's `check_in` answer carries the command `stop`, the time the switch was set, and the limits it read. The wait hands out no answer delivery, and `claim_delivery` refuses one. A loop of another role is not stopped by it.
 
-Enforced at: `LoopCheckInPayload.TheKillSwitchAnswersStop` (`sessions.agent-limits.the-kill-switch-answers-stop`), in `LoopCheckInPayload.From()`, which `LoopTools.CheckInAsync()` answers through; `SessionRequestWaitEndpoint.WaitAsync()` and `SessionRequestTools.ClaimDeliveryAsync()` (ADR 0080 §6)
+Enforced at: `LoopCheckInPayload.TheKillSwitchAnswersStop` (`sessions.agent-limits.the-kill-switch-answers-stop`), in `LoopCheckInPayload.From()`, which `LoopTools.CheckInAsync()` answers through; `SessionRequestWaitEndpoint.WaitAsync()` and `SessionRequestTools.ClaimDeliveryAsync()` (ADR 0094 §20)
 
 ## Question Relay
 
@@ -662,7 +662,7 @@ type: invariants
 related: [.devbook/domain/sessions/domain.md#question-relay]
 ```
 
-> The rules the relay holds every waiting question and every delivery to (local ADR 0041). `WaitingQuestions` holds the transitions, the delivery's claim among them. `QuestionRelay` holds the route, the publishing and the answers, and `SqliteWaitingQuestionStore` the record. The session-request tools and the dispatch wait route hand the deliveries to the Manager.
+> The rules the relay holds every waiting question and every delivery to (local ADR 0094 §9). `WaitingQuestions` holds the transitions, the delivery's claim among them. `QuestionRelay` holds the route, the publishing and the answers, and `SqliteWaitingQuestionStore` the record. The session-request tools and the dispatch wait route hand the deliveries to the Manager.
 
 ### Invariant: Presence picks the route once
 
@@ -771,7 +771,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.
 A delivery holds the session id, the question as the session asked it and the answer the owner accepted, and nothing else the Manager could act on.
 The Manager never answers a question itself, and writes its message from these alone.
 
-Enforced at: `WaitingQuestions.ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer` (`sessions.question-relay.a-delivery-carries-only-the-stored-question-and-the-accepted-answer`), in `WaitingQuestions.DeliveryText()`; also held at `WaitingQuestions.DeliveryText()`, `AnswerDeliveryPayload.From()` (ADR 0041 §3)
+Enforced at: `WaitingQuestions.ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer` (`sessions.question-relay.a-delivery-carries-only-the-stored-question-and-the-accepted-answer`), in `WaitingQuestions.DeliveryText()`; also held at `WaitingQuestions.DeliveryText()`, `AnswerDeliveryPayload.From()` (ADR 0094 §9)
 
 ### Invariant: Only one Manager holds a delivery
 
@@ -785,7 +785,7 @@ A delivery is claimed only while Pending, under a two-minute lease; a lease that
 Only the dispatcher holding the claim marks it, but its `delivered` still counts after its lease ran out while nobody else claimed it, because the answer was sent.
 A release holds the delivery back from the wait route and from a new claim for one lease.
 
-Enforced at: `WaitingQuestions.OnlyOneManagerHoldsADelivery` (`sessions.question-relay.only-one-manager-holds-a-delivery`), in `WaitingQuestions.ClaimDelivery()`; also held at `WaitingQuestions.ClaimDelivery()`, `MarkDelivered()`, `ReleaseDelivery()`, applied in one write by `SqliteWaitingQuestionStore.ChangeAsync()` (ADR 0041, Amends)
+Enforced at: `WaitingQuestions.OnlyOneManagerHoldsADelivery` (`sessions.question-relay.only-one-manager-holds-a-delivery`), in `WaitingQuestions.ClaimDelivery()`; also held at `WaitingQuestions.ClaimDelivery()`, `MarkDelivered()`, `ReleaseDelivery()`, applied in one write by `SqliteWaitingQuestionStore.ChangeAsync()` (ADR 0094 §9)
 
 ### Invariant: Deliveries come before session requests, and only for a session the desktop app holds open
 
@@ -799,4 +799,4 @@ The dispatch wait route hands out a due delivery, oldest answer first, before an
 A delivery whose session has no open record in the Claude desktop app is never handed out.
 A CLI session gets its answer only in the session, and an ended one has nobody to send it to.
 
-Enforced at: `WaitingQuestions.DeliveriesGoOnlyToASessionTheDesktopAppHoldsOpen` (`sessions.question-relay.deliveries-go-only-to-a-session-the-desktop-app-holds-open`), in `WaitingQuestions.FirstDeliverable()`; also held at `SessionRequestWaitEndpoint.WaitAsync()`, `WaitingQuestions.DueDeliveries()`, `DesktopSessionIds` (ADR 0041, Amends)
+Enforced at: `WaitingQuestions.DeliveriesGoOnlyToASessionTheDesktopAppHoldsOpen` (`sessions.question-relay.deliveries-go-only-to-a-session-the-desktop-app-holds-open`), in `WaitingQuestions.FirstDeliverable()`; also held at `SessionRequestWaitEndpoint.WaitAsync()`, `WaitingQuestions.DueDeliveries()`, `DesktopSessionIds` (ADR 0094 §9)

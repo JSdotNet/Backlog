@@ -8,7 +8,7 @@ using Backlog.Modules.Repositories.Adapters.GitHub;
 namespace Backlog.Modules.Repositories.Adapters.UnitTests.GitHub;
 
 /// <summary>
-/// Repositories' file proposals over GitHub (local ADR 0042, local ADR 0081 as amended): a pull
+/// Repositories' file proposals over GitHub (local ADR 0042, local ADR 0094 §22): a pull
 /// request opened or a commit added in the registered repository, and every refusal — GitHub's,
 /// an unregistered repository's, an archived one's — a failed result rather than a throw.
 /// </summary>

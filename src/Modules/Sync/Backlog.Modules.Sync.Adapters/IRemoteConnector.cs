@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <see cref="CreateSecretAsync"/> hands back once and drops it.
 /// </para>
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-connector-secret-is-shown-once-to-the-owner; local ADR 0058 §8</remarks>
+/// <remarks>Rule: .devbook/domain/sync/requirements.md#requirement-the-connector-secret-is-shown-once-to-the-owner; local ADR 0093 §19</remarks>
 public interface IRemoteConnector
 {
     /// <summary>Whether this device holds a credential, so the owner calls have a bearer to

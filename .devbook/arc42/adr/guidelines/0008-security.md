@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/domain/sync/domain.md#device-assertion", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0008 (dated 2026-12-15,
@@ -35,7 +35,7 @@ or user. Exceeding it answers 429 Problem Details.
 
 - **The product needs no account**: standalone mode has no sign-in (`.devbook/arc42/02-constraints.md`).
 - **The owner signs in with GitHub**, only to enrol the first device and to recover. The sync service
-  matches the owner by GitHub's numeric user id (local ADR 0058 §1).
+  matches the owner by GitHub's numeric user id (local ADR 0093 §15).
 - **A device proves itself with a key.** It signs a `private_key_jwt` assertion with a key it cannot
   export, and gets a device token of 30 minutes. A token's
   lifetime may be set from 15 to 60 minutes. A fresh assertion takes the place of a refresh token.
@@ -44,7 +44,7 @@ or user. Exceeding it answers 429 Problem Details.
   `OwnerScopeFilter` serves only the token's own owner.
 - **The MCP surface** gives each agent a grant whose 15-minute token carries scopes. Named policies check
   them under a fallback that denies, and Windows Hello confirms the actions that are hard to undo. A
-  call without a token gets only the scopes the person opened (local ADR 0059).
+  call without a token gets only the scopes the person opened (local ADR 0093 §13).
 - The MCP listener records every admitted and refused call in `mcp-audit.db` for 30 days.
 
 ## Deviations and gaps
@@ -73,8 +73,8 @@ or user. Exceeding it answers 429 Problem Details.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-20 | Replaced by app-defaults ADR 0008, which holds what was inherited as 0012 (authentication) and 0013 (authorization) and adds rate limiting. | Plan `backlog-solution-refactor` re-imported the app-defaults decisions. |
-| 2026-11-25 | Local ADR 0058's application to the MCP surface and to device and owner identity is built, and local ADR 0059 amends it. | Plan `zero-trust-auth` landed (#1878, #1971). |
+| 2026-11-25 | The application of local ADR 0093 to the MCP surface and to device and owner identity is built, with its tokenless row (§13). | Plan `zero-trust-auth` landed (#1878, #1971). |
 | 2026-11-12 | The MCP listener takes grant tokens only. `BACKLOG_MCP_TOKEN` is accepted under a debug setting that is off by default. | Plan `zero-trust-auth` (#1828). |
-| 2026-11-11 | Applied to the MCP surface by local ADR 0058. | The listener's one plaintext token opened every tool (#1753). |
+| 2026-11-11 | Applied to the MCP surface by local ADR 0093. | The listener's one plaintext token opened every tool (#1753). |
 | 2026-09-07 | The sync service denies by default and checks the owner. | Device pairing built the first surface with anything to protect (#413). |
 | 2026-08-27 | First imported. | The guidelines moved into the repository from the guidelines MCP server. |

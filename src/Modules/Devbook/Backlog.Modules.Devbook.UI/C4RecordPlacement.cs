@@ -280,7 +280,7 @@ public sealed partial record C4RecordPlacement(
     /// <summary>
     /// Reads the section a TDR says where the debt came from: <c>## Origin</c>, or
     /// <c>## Why it exists</c> as the debt-record contract names it, up to the next
-    /// heading of its level. An ADR cited as "ADR 0012" or "local ADR 0012" is a
+    /// heading of its level. An ADR cited as "ADR 0093" or "local ADR 0093" is a
     /// local one; "guideline ADR" or "inherited ADR", the wording this repository's
     /// chapters use for <c>adr/guidelines/</c>, a guideline.
     /// </summary>

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.AssertionReplays;
 
 /// <summary>
-/// Spent device assertion ids, in Cosmos DB (local ADR 0058 §2), so every instance of the
+/// Spent device assertion ids, in Cosmos DB (local ADR 0093 §16), so every instance of the
 /// service refuses an id another already took. The in-memory cache stays the Development stand-in.
 /// <para>
 /// Spending is one create: a 201 is the first spend; a 409 a replay, or a lapsed id not yet

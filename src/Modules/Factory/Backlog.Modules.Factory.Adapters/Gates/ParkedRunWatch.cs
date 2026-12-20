@@ -6,7 +6,7 @@ namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
 /// Resumes the runs that parked on a fact gate: every <see cref="Interval"/> it asks the sequencer
-/// to look again at each parked gate (local ADR 0081 §6).
+/// to look again at each parked gate (local ADR 0094 §2).
 /// <para>
 /// A plain singleton the head resolves once at startup: neither desktop head has a generic host
 /// to start an <c>IHostedService</c>. A tick still running skips the next, one past

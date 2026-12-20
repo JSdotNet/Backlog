@@ -69,8 +69,8 @@ internal sealed class SyncServiceFactory : WebApplicationFactory<Program>
     /// thing that is missing.</summary>
     internal IReadOnlyList<(string Key, string? Value)> MoreConfiguration { get; init; } = [];
 
-    /// <summary>The owner a deployed service needs before it starts (local ADR 0058
-    /// §1): a GitHub user id and both halves of the OAuth App. Test values.</summary>
+    /// <summary>The owner a deployed service needs before it starts (local ADR 0093
+    /// §15): a GitHub user id and both halves of the OAuth App. Test values.</summary>
     internal static IReadOnlyList<(string Key, string? Value)> ConfiguredOwner { get; } =
     [
         ("Owner:GitHubUserId", "7655166"),
@@ -79,12 +79,12 @@ internal sealed class SyncServiceFactory : WebApplicationFactory<Program>
     ];
 
     /// <summary><see cref="ConfiguredOwner"/> with an existing owner id pinned, the shape
-    /// of a deployment that kept the owner minted before sign-in (local ADR 0058 §1).</summary>
+    /// of a deployment that kept the owner minted before sign-in (local ADR 0093 §15).</summary>
     internal static IReadOnlyList<(string Key, string? Value)> PinnedOwner(Guid ownerId) =>
         [.. ConfiguredOwner, ("Owner:OwnerId", ownerId.ToString("D"))];
 
     /// <summary>The remote connector's issuer and resource a deployed service needs before it
-    /// starts (local ADR 0058 §8). Test values.</summary>
+    /// starts (local ADR 0093 §19). Test values.</summary>
     internal static IReadOnlyList<(string Key, string? Value)> ConfiguredConnector { get; } =
     [
         ("Modules:Sync:Connector:Issuer", "https://sync.test"),

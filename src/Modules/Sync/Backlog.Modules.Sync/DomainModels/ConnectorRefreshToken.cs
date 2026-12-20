@@ -4,7 +4,7 @@ using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Sync.DomainModels;
 
 /// <summary>
-/// One refresh token of the remote connector (local ADR 0058 §8), stored by hash; it
+/// One refresh token of the remote connector (local ADR 0093 §19), stored by hash; it
 /// rotates on use.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sync/domain.md#connector-refresh-token</remarks>

@@ -16,7 +16,7 @@ using Microsoft.Net.Http.Headers;
 namespace Backlog.Modules.Sync.Api.Security;
 
 /// <summary>
-/// The remote <c>/mcp</c> endpoint as an OAuth 2.1 resource server (local ADR 0058 §8): a
+/// The remote <c>/mcp</c> endpoint as an OAuth 2.1 resource server (local ADR 0093 §19): a
 /// bearer scheme of its own, beside the device scheme rather than in it, that accepts only
 /// the connector's access tokens: <c>aud</c> the <c>/mcp</c> resource (RFC 8707), <c>iss</c> the
 /// configured issuer. A 401 names the protected-resource metadata (RFC 9728 §5.1); a token
@@ -35,7 +35,7 @@ internal static class RemoteMcpAuthentication
     internal const string InboxCapturePolicy = "mcp:inbox-capture";
 
     /// <summary>The scopes the remote endpoint serves. <c>work:admin</c> and
-    /// <c>devbook:decide</c> never join it (local ADR 0058 §8).</summary>
+    /// <c>devbook:decide</c> never join it (local ADR 0093 §19).</summary>
     internal static IReadOnlyList<string> ServedScopes { get; } = [McpScopes.InboxCapture];
 
     internal static void AddRemoteMcpAuthentication(this IHostApplicationBuilder builder)

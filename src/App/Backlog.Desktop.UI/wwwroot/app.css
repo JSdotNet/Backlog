@@ -766,7 +766,7 @@ h1, h2, h3 {
 }
 
 /*
-   The pressed plan's queue icon (local ADR 0038 §2): a third segment of the pair,
+   The pressed plan's queue icon (local ADR 0094 §2): a third segment of the pair,
    after the copy. It wears the copy segment's class, so it takes the same fill,
    border, hairline and hover, and the copy hands it the pair's rounded end. Like the
    copy it stays inside the strip's one-row clip, which cuts anything taller than a
@@ -6623,7 +6623,7 @@ a.pull-request-detail-checks__name:hover {
     }
 }
 
-/* The agent request window (local ADR 0058 §5): one request, read in a pop-out of its
+/* The agent request window (local ADR 0093 §12): one request, read in a pop-out of its
    own, with its switches as the content and Decline and Allow with Hello under them. */
 .agent-request-window {
     display: grid;

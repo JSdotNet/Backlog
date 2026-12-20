@@ -97,20 +97,20 @@ and changes no file: started once as
 `/loop /backlog-desktop:dispatch-sessions` in a pinned Claude Desktop session, it turns each
 session request the app queues into a new session whose whole prompt is the app's fixed
 `run-plan-item` or `execute-plan` brief, so that session meets the gate like a pasted entry (local
-ADR 0038). It also hands each answer the app accepted for a waiting session back to that session
-as a message (local ADR 0041), which runs nothing new. With the queue empty it starts a fixer session, on a fixed
+ADR 0094 §1). It also hands each answer the app accepted for a waiting session back to that session
+as a message (local ADR 0094 §9), which runs nothing new. With the queue empty it starts a fixer session, on a fixed
 brief from the repository, number and head commit alone, for each bot-opened pull request whose
-checks failed and that no session watches (local ADR 0038 §6); the fixer meets the gate itself. It is no flow and adds no execution path
+checks failed and that no session watches (local ADR 0094 §6); the fixer meets the gate itself. It is no flow and adds no execution path
 beside the gate.
 `orchestrator` (`backlog-herdr`) is the same dispatcher for herdr, started as
 `/loop /backlog-herdr:orchestrator` in a pinned herdr tab: each session it starts is a herdr tab in
 its own worktree whose whole prompt is the same fixed brief, a plan brief mapped to
 `/backlog-herdr:execute-plan` with its tag and landing kept, so it too is no flow and adds no path beside the gate.
 `project-manager` (`backlog-herdr`) is started by the person once per repository, as
-`/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2), and changes no
+`/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0094 §16), and changes no
 repository file and queues nothing: it answers its own sessions' waiting questions through Backlog,
 approves a step's gate Backlog holds for it only inside work the person queued and when every check
-passes, judged in a fresh context, and passes every other gate to the person (local ADR 0080 §3),
+passes, judged in a fresh context, and passes every other gate to the person (local ADR 0094 §17),
 steers a stuck session of its repository with a message that never answers a gate or changes its
 brief, follows up a blocked run with a proposal to the person, reviews its repository's open pull
 requests read only, with a verdict note on the entry and a proposed merge order, moves merged

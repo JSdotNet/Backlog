@@ -47,7 +47,7 @@ public interface IShipPullRequests
 /// request and head its brief names.</summary>
 public sealed record ShipRequest(string Repository, Guid EntryId, string Block, int PullRequest, string Head);
 
-/// <summary>The session request queue, as the ship flow uses it (local ADR 0038 §1, as amended).</summary>
+/// <summary>The session request queue, as the ship flow uses it (local ADR 0094 §1).</summary>
 public interface IShipSessionQueue
 {
     /// <summary>
@@ -61,7 +61,7 @@ public interface IShipSessionQueue
 /// <summary>Why a ship flow stopped, for the notice that asks the person.</summary>
 public sealed record ShipStop(string RunId, string Repository, int PullRequest, string? Url, Guid? EntryId, string Reason);
 
-/// <summary>Tells the person a ship flow stopped (local ADR 0081 §6): a limit is spent, a block
+/// <summary>Tells the person a ship flow stopped (local ADR 0094 §2): a limit is spent, a block
 /// could not go on, or the change now comes to them.</summary>
 public interface IShipNotices
 {

@@ -145,13 +145,13 @@ A call under the gate is a [revise round](#revise-round)'s.
 
 ```meta
 type: domain-service
-related: [.devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.invariants.md#claude-api-request-log]
+related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.invariants.md#claude-api-request-log]
 aliases: [ClaudeApiRequest, IClaudeApiRequestStore, ClaudeCodeOtlpLogs, cost receiver]
 ```
 
 The model requests Claude Code reported making, as it reported them. There is one
 record per `claude_code.api_request` event that its OpenTelemetry exporter sends to the
-desktop app at `/v1/logs` (local ADR 0024). Each record names the session, the prompt,
+desktop app at `/v1/logs` (local ADR 0093 §9). Each record names the session, the prompt,
 the sub-agent and the skill it ran under. It holds the model, the effort, Claude Code's
 cost estimate in whole micro-dollars, the four token counts and the duration.
 
@@ -618,7 +618,7 @@ entries by step. Each part keeps most recently active first. Under When,
 **An Agents section leads the list.** Before any grouping, every row whose
 Session Purpose is Agent is taken out of its section into one leading "Agents" section, the dispatcher before the Brain tender and each most recently active first. It drops no
 row and, with no Agent session in the view, draws no section. Every grouping applies it, None included
-(local [ADR 0051](../../arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md)).
+(local [ADR 0094 §14](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#14-alerts-use-the-notification-centre-and-the-screens-sit-in-sessions)).
 
 **In the Open view, the scheduled runs close the list.** After any grouping,
 every row whose session is a run of a desktop scheduled task is taken out of its
@@ -648,7 +648,7 @@ The grouping in force is the reader's choice, not part of this context's state.
 
 ```meta
 type: aggregate
-related: [.devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/context.md#session-requests, .devbook/domain/sessions/domain.invariants.md#session-request-queue]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/domain/sessions/context.md#session-requests, .devbook/domain/sessions/domain.invariants.md#session-request-queue]
 ```
 
 The sessions a person has asked for and no session has answered yet. It is the one
@@ -656,7 +656,7 @@ part of this context that is not a reading of evidence. A person creates a reque
 with a click, and a dispatcher outside the context turns it into a running session,
 which the [Session Log](domain.session-log.md#session-log) then reads. The queue
 never starts a session itself (local
-[ADR 0038](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md)).
+[ADR 0094 §1](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#1-a-session-request-is-a-backlog-record-a-click-creates)).
 
 The queue is this machine's: a request names a clone folder on this machine. It does
 not replicate.
@@ -664,7 +664,7 @@ not replicate.
 Invocation semantics: command-oriented. A click creates a request, and the person
 moves it in the queue or cancels it. A dispatcher waits on the listener's long poll,
 claims a request and reports its session, as local
-[ADR 0038 §4](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#4-dispatchers-wait-on-a-long-poll-and-act-through-mcp-tools)
+[ADR 0094 §4](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#4-a-dispatcher-waits-on-a-long-poll-and-acts-through-a-session-host-port)
 lays out. `link_session` from the started session links it.
 
 - **The wait** hands out an answer delivery of the [Question Relay](#question-relay)
@@ -683,7 +683,7 @@ filter bar's session queue. Entry and plan requests share one order across every
 repository on this machine. A new request joins at the end, and one the person never
 moved keeps its place by when it was asked. [Only a Requested request
 moves](domain.invariants.md#invariant-only-a-requested-request-moves). Only the app reorders: no dispatcher call moves a
-request (local ADR 0038 §4).
+request (local ADR 0094 §4).
 
 **Paused.** The person can pause the queue as a whole and resume it, in the app only;
 no dispatcher call pauses or resumes it. [A paused queue hands out no
@@ -698,7 +698,7 @@ this machine's: it survives a restart and does not replicate.
 ```meta
 type: entity
 aliases: [SessionRequest, session request, entry request, plan request, ship request, dispatcher, Manager session]
-related: [.devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases]
+related: [.devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/work/features.task.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#2-each-kind-of-request-has-a-fixed-brief]
 ```
 
 A person's ask for a session that runs one entry or one plan, or the app's own ask for a
@@ -718,7 +718,7 @@ session that ships a run's pull request. It carries:
 
 [It carries nothing of the entry's text](domain.invariants.md#invariant-a-request-carries-no-entry-text):
 the brief a dispatcher hands the new session is fixed by its kind, as local
-[ADR 0038 §2](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#2-two-kinds-each-with-a-fixed-brief)
+[ADR 0094 §2](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#2-each-kind-of-request-has-a-fixed-brief)
 gives it.
 
 A plan session always runs unattended: it lands every entry on the plan's integration
@@ -729,7 +729,7 @@ run at Dark fails its checks, falls behind or conflicts with its base, or gets a
 someone the repository trusts. It does so only for a run an entry request started, Started or
 Linked. The ship request starts in that request's clone folder and closes with the entry
 (local
-[ADR 0081 §6](../../arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases)).
+[ADR 0094 §2](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#2-each-kind-of-request-has-a-fixed-brief)).
 Its brief names the block, the repository, the number and the head alone.
 
 **States.**
@@ -784,12 +784,11 @@ last waited on the route.
 ```meta
 type: aggregate
 aliases: [AgentLimitSettings, AgentLimitsReading, daily budget, per-item cap, failure pause, kill switch]
-related: [.devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md, .devbook/domain/sessions/domain.invariants.md#agent-limits, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/domain.md#loop-register]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.invariants.md#agent-limits, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/domain.md#loop-register]
 ```
 
 What the person allows the orchestrating agents on this machine, and how much of it is left
-(local [ADR 0080](../../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md)
-§4–§6). The person sets four things, in Settings, *Agent limits*, or a herdr mod under the Herdr
+(local [ADR 0094 §18–§20](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#18-backlog-holds-a-daily-token-budget-and-a-per-item-cap)). The person sets four things, in Settings, *Agent limits*, or a herdr mod under the Herdr
 mods grant; no agent sets any of them:
 
 - a **daily budget**, in tokens, and a **per-item cap**, in tokens — each a whole number above
@@ -828,7 +827,7 @@ file.
 
 ```meta
 type: aggregate
-related: [.devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md, .devbook/domain/sessions/domain.invariants.md#question-relay, .devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/notifications/context.md]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/domain.invariants.md#question-relay, .devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere, .devbook/domain/notifications/context.md]
 ```
 
 The questions sessions are waiting on, and when each one should reach the person
@@ -837,7 +836,7 @@ reads the person's [Presence](#presence) and decides whether the question stays 
 session for now or becomes a notification at once. The session asks the person in
 place either way: the relay adds a second place to answer and never replaces the
 first. It routes an answer given in Backlog back to the session (local
-[ADR 0041](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md)).
+[ADR 0094 §8](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#8-a-question-is-registered-through-ask-and-presence-decides-when-backlog-publishes-it)).
 
 The relay owns the waiting and the route. [Notifications](../notifications/context.md)
 owns the notification, the replies and which reply becomes the answer. The relay
@@ -853,9 +852,7 @@ call `ask`, `get_answer` and `close` on the MCP listener. A timer publishes a qu
 whose notify delay has run out. The Manager claims and marks deliveries through the
 dispatch wait route of the [Session Request Queue](#session-request-queue). The calls,
 their shapes and the wait's hold are local
-[ADR 0041 §3](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#3-the-answer-comes-back-through-the-hook-or-through-a-delivery)
-and its
-[Amends](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#amends).
+[ADR 0094 §9](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#9-an-answer-from-backlog-comes-back-as-a-delivery-and-the-first-answer-wins).
 What the record leaves to this context:
 
 - **`ask`:** It answers [the one question already registered for the same tool use](domain.invariants.md#invariant-one-waiting-question-per-tool-use).
@@ -871,14 +868,14 @@ What the record leaves to this context:
 - **The hook script:** The listener serves the hook script the desktop app embeds,
   behind its guard ([Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters)).
 
-The hooks are one script the desktop app ships (ADR 0041 §4). On a question dialog
+The hooks are one script the desktop app ships (ADR 0094 §10). On a question dialog
 it registers the question through `ask` and returns at once without output, so the
 dialog always opens; it never holds the dialog and never answers it. On any error it
 exits 0 without output, so the session never waits on Backlog being up.
 
 Five hooks are installed only at the user scope of the `backlog` server
 registration, never in a repository's settings (local
-[ADR 0041 §4](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#4-the-desktop-app-ships-the-hook-script-and-installs-it-beside-the-user-scope-backlog-server)).
+[ADR 0094 §10](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#10-the-desktop-app-ships-the-question-hook)).
 Registering the server adds exactly them, unregistering takes exactly them out and
 keeps every other hook, and a rerun changes nothing. The script's path, its modes,
 the hooks' timeouts and command line are [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters).
@@ -928,7 +925,7 @@ stateDiagram-v2
 - **InSession.** Every question starts here, and nothing is published until its
   escalate at. While a project manager is checked in for the repository, Backlog holds
   every question here for at least one of its ticks, even when the person is away (local
-  [ADR 0080 §3](../../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md#3-a-question-or-a-gate-goes-to-the-project-manager-first)).
+  [ADR 0094 §17](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#17-a-question-or-a-gate-goes-to-the-project-manager-first)).
 - **Notified.** Published as one notification per question, under the session as
   subject. [Coming back to the keyboard never takes it
   back](domain.invariants.md#invariant-presence-never-takes-a-question-back).
@@ -973,7 +970,7 @@ use](domain.invariants.md#invariant-one-waiting-question-per-tool-use).
 ```meta
 type: value-object
 aliases: [presence, away, at the keyboard, away after, notify after]
-related: [.devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
 Whether the person is at this desktop's keyboard, as the desktop reads it at the
@@ -1012,14 +1009,14 @@ those bounds is refused with the setting named.
 
 ```meta
 type: aggregate
-related: [.devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/requirements.md#schedules-and-their-runs]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/features.md#schedules-and-their-runs, .devbook/domain/sessions/requirements.md#schedules-and-their-runs]
 aliases: [ScheduleRegister, schedule, scheduled run report]
 ```
 
 The schedules this machine runs, as their runs reported them. It is evidence the runs send
 about themselves, beside the records the agents leave. A run reports its start and its finish
 through the MCP listener, from the `backlog-tools` hook pair of local
-[ADR 0051](../../arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md).
+[ADR 0094 §11](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#11-scheduled-runs-report-themselves-and-backlog-reads-seven-states).
 The register never reads Claude Desktop's own schedule or run files.
 
 A schedule enters the register with its first start report, keyed by its schedule id. That
@@ -1074,13 +1071,13 @@ The states are a reading, never stored, as the [Liveness Assessment](#liveness-a
 
 ```meta
 type: aggregate
-related: [.devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md, .devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/sessions/requirements.md#loop-sessions, .devbook/domain/sessions/domain.md#session-request-queue]
+related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md, .devbook/domain/sessions/features.md#loop-sessions, .devbook/domain/sessions/requirements.md#loop-sessions, .devbook/domain/sessions/domain.md#session-request-queue]
 aliases: [LoopRegister, loop session, check_in]
 ```
 
 The loop sessions this machine runs and their latest check-ins. A **loop session** is a session
 whose Session Purpose is Agent: the Manager of local
-[ADR 0038](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md)
+[ADR 0094 §4](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#4-a-dispatcher-waits-on-a-long-poll-and-acts-through-a-session-host-port)
 and the Brain tender, both under `/loop`. The goal tracker also runs under `/loop` but never
 checks in, so the register never holds it.
 
@@ -1089,7 +1086,7 @@ A loop checks in two ways:
 - **`check_in`**, an MCP tool it calls on every tick, with its state, its heartbeat and its
   limits;
 - **the dispatch wait**, a Manager's call to the
-  [wait route](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#4-dispatchers-wait-on-a-long-poll-and-act-through-mcp-tools).
+  [wait route](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#4-a-dispatcher-waits-on-a-long-poll-and-acts-through-a-session-host-port).
 
 The answer to `check_in` carries the `pause`, `resume` or `stop` the person last set. A
 dispatcher's answer also carries the work waiting for it and, where Backlog measures one, the
@@ -1546,7 +1543,7 @@ a revise round counts it among its re-entries.
 ```meta
 type: term
 aliases: [DispatcherContact, dispatcher contact, silent dispatcher]
-related: [.devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/requirements.md#start-a-session-from-an-entry, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md]
+related: [.devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/requirements.md#start-a-session-from-an-entry, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md]
 ```
 
 When a dispatcher last reached this app on the wait route: now, while a call is held.

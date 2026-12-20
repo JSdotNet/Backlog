@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Abstractions;
 /// claims <c>iss</c> and <c>sub</c> the device id, <c>aud</c> <see cref="Audience"/>, a random
 /// <c>jti</c>, and <c>iat</c>/<c>exp</c> at most <see cref="MaxLifetime"/> apart.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-an-assertion-is-es256-from-its-device-for-this-service; local ADR 0058 §2</remarks>
+/// <remarks>Rule: .devbook/domain/sync/domain.invariants.md#invariant-an-assertion-is-es256-from-its-device-for-this-service; local ADR 0093 §16</remarks>
 public static class SyncAssertion
 {
     /// <summary>The <c>aud</c> an assertion names. A stable identifier rather than the

@@ -3,10 +3,10 @@ using System.Collections.Frozen;
 namespace Backlog.SharedKernel.Mcp;
 
 /// <summary>
-/// The scopes a grant token claims (local ADR 0058 §4), one per area a tool group or route
+/// The scopes a grant token claims (local ADR 0093 §11), one per area a tool group or route
 /// serves. A scope decides which grant may call a tool that is listed; a tool group's feature
-/// flag still decides whether it is listed at all (local ADR 0012 §7). <see cref="DevbookDecide"/>
-/// is named only to show the boundary: no grant holds it (local ADR 0058 §7).
+/// flag still decides whether it is listed at all (local ADR 0093 §7). <see cref="DevbookDecide"/>
+/// is named only to show the boundary: no grant holds it (local ADR 0093 §18).
 /// <see cref="Resolve(string)"/> reads a stored <c>tasks:*</c> name as its Work scope (local ADR 0085 §4).
 /// </summary>
 public static class McpScopes
@@ -56,7 +56,7 @@ public static class McpScopes
     public const string RunsWrite = "runs:write";
 
     /// <summary>The <c>delivery.sequencer@1</c> tools — <c>get_configuration</c>, <c>next_step</c>,
-    /// <c>complete_step</c>, <c>wait_gate</c> and <c>decide_gate</c> (local ADR 0081 §4) — and
+    /// <c>complete_step</c>, <c>wait_gate</c> and <c>decide_gate</c> (local ADR 0094 §25) — and
     /// <c>list_held_gates</c> (the Factory module's <c>FactorySequencing.ListHeldGatesAsync</c>), on
     /// the Backlog delivery grant alone.
     /// <c>start_run</c> sits under <see cref="RunsWrite"/>.</summary>
@@ -86,7 +86,7 @@ public static class McpScopes
     /// delegated, never offered to a tokenless caller, and never one that may ask for more.</summary>
     public const string HerdrMods = "herdr:mods";
 
-    /// <summary>Every scope §4 names, <see cref="DevbookDecide"/> included, in its order.</summary>
+    /// <summary>Every scope §11 names, <see cref="DevbookDecide"/> included, in its order.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
         WorkRead, WorkWrite, WorkAdmin,
@@ -106,7 +106,7 @@ public static class McpScopes
     /// agent works with: the telemetry exporter's logs route, the Question hook's asks and the
     /// herdr mods' list. A grant holding nothing beyond them may not call <c>request_access</c>
     /// either, so a leaked Telemetry, Question hook or herdr mods block cannot ask for more
-    /// (local ADR 0024).</summary>
+    /// (local ADR 0093 §12).</summary>
     public static IReadOnlyList<string> SinglePurpose { get; } = [TelemetryWrite, NotifyAsk, HerdrMods];
 
     /// <summary>Whether a caller holding <paramref name="held"/> may ask for more scopes: it holds
@@ -128,10 +128,10 @@ public static class McpScopes
     public static bool IsAppOnly(string? scope) =>
         scope is not null && AppOnly.Contains(Resolve(scope), StringComparer.Ordinal);
 
-    /// <summary>The scopes an agent never grants another (local ADR 0058 §5): deciding, which no
+    /// <summary>The scopes an agent never grants another (local ADR 0093 §12): deciding, which no
     /// grant holds; granting, so delegation stays one level deep; the admin scope, which asks
     /// the person for Windows Hello each time; the sequencer's, whose <c>decide_gate</c>
-    /// records a person's answer at a gate (local ADR 0081 §4); and the herdr mods' grant, which
+    /// records a person's answer at a gate (local ADR 0094 §25); and the herdr mods' grant, which
     /// answers the person's questions and starts sessions on the app's own say alone.</summary>
     public static IReadOnlyList<string> NonDelegable { get; } = [DevbookDecide, AgentsGrant, WorkAdmin, FactorySequence, HerdrMods];
 
@@ -139,7 +139,7 @@ public static class McpScopes
     /// in <see cref="NonDelegable"/>.</summary>
     public static bool IsDelegable(string? scope) => IsGrantable(scope) && !NonDelegable.Contains(Resolve(scope!), StringComparer.Ordinal);
 
-    /// <summary>The scopes the Unauthenticated row draws locked (local ADR 0059 §2), in
+    /// <summary>The scopes the Unauthenticated row draws locked (local ADR 0093 §13), in
     /// <see cref="All"/>'s order: deletes and bulk changes, which need a caller that answers for
     /// them; granting; dispatching sessions, which run code; deciding, which no agent does; the
     /// telemetry exporter's own route; pop-out links, whose cookie outlives the call; and the
@@ -147,11 +147,11 @@ public static class McpScopes
     /// to a tokenless call even where a hand edit put them in the row.
     /// <see cref="FactorySequence"/> is among them: <c>decide_gate</c> records a person's answer
     /// at Personal Validation, which no caller that cannot answer for itself may do (local ADR
-    /// 0081 §4).</summary>
+    /// 0094 §25).</summary>
     public static IReadOnlyList<string> NeverUnauthenticated { get; } =
         [WorkAdmin, DevbookDecide, FactorySequence, UiOpen, SessionsDispatch, TelemetryWrite, AgentsGrant, HerdrMods];
 
-    /// <summary>The scopes the Unauthenticated row offers as switches (local ADR 0059 §2):
+    /// <summary>The scopes the Unauthenticated row offers as switches (local ADR 0093 §13):
     /// <see cref="Grantable"/> without <see cref="NeverUnauthenticated"/>, in its order.</summary>
     public static IReadOnlyList<string> UnauthenticatedOfferable { get; } =
         [.. Grantable.Where(scope => !NeverUnauthenticated.Contains(scope, StringComparer.Ordinal))];

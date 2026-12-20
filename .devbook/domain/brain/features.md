@@ -271,7 +271,7 @@ Typed text stays text, a target outside the Brain's areas writes nothing, and a 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#capture-into-the-brain]
-related: [.devbook/domain/brain/requirements.md#mcp-brain-scope, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/devbook/features.md#review-notes-in-a-chapter, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/work/domain.plan.md#knowledge-ref, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/brain/context.md#over-mcp]
+related: [.devbook/domain/brain/requirements.md#mcp-brain-scope, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/features.md#review-notes-in-a-chapter, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/work/domain.plan.md#knowledge-ref, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/brain/context.md#over-mcp]
 tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DevbookToolsCreationTests.A_host_without_the_brain_ports_still_builds_the_devbook_tools]
 ```
 

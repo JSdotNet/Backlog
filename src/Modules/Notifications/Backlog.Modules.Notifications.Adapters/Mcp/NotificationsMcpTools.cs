@@ -30,7 +30,7 @@ public static class NotificationsMcpTools
 
     /// <summary>
     /// <c>list_needs_you</c> and <c>answer_question</c>, the herdr mods' read of the questions
-    /// waiting on the person and their answer to one (local ADR 0058 §4), behind
+    /// waiting on the person and their answer to one (local ADR 0093 §11), behind
     /// <c>notifications</c> too: with notifications off there is nothing to read or answer.
     /// Each requires <c>herdr:mods</c>, a scope of its own, so no agent grant reaches them.
     /// </summary>
@@ -42,7 +42,7 @@ public static class NotificationsMcpTools
     /// <summary>
     /// <c>clear_notifications</c>, the person's request to settle the open notifications older than
     /// a cutoff, behind <c>notifications</c> too. It requires <c>work:admin</c>, the scope local ADR
-    /// 0058 §4 gives any bulk change, so Windows Hello confirms every call (§6).
+    /// 0093 §11 gives any bulk change, so Windows Hello confirms every call (§17).
     /// </summary>
     public static McpToolGroup Clear { get; } = new(
         NotificationsFeatures.Notifications,

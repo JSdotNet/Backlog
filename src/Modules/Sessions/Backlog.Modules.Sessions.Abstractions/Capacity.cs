@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>One of the four limits a <see cref="CapacityReading"/> is held against, in the
-/// order <see cref="CapacityReading.HeldBy"/> names them (local ADR 0051 §4).</summary>
+/// order <see cref="CapacityReading.HeldBy"/> names them (local ADR 0094 §13).</summary>
 public enum CapacityLimit
 {
     /// <summary>The loop's dispatched sessions working.</summary>
@@ -18,7 +18,7 @@ public enum CapacityLimit
 }
 
 /// <summary>
-/// The limits a loop starts no more sessions at (local ADR 0051 §4). Each can be
+/// The limits a loop starts no more sessions at (local ADR 0094 §13). Each can be
 /// overridden with <c>with</c>.
 /// </summary>
 /// <param name="Sessions">Dispatched sessions working at once.</param>
@@ -62,7 +62,7 @@ public interface IMachineLoad
 }
 
 /// <summary>
-/// What a loop has room for (local ADR 0051 §4,
+/// What a loop has room for (local ADR 0094 §13,
 /// <c>.devbook/domain/sessions/domain.md#capacity-reading</c>): four figures, each beside
 /// its limit. A null figure is unavailable and holds nothing back.
 /// </summary>

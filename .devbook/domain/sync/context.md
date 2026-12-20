@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.sync]
-related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md, .devbook/domain/capture/domain.md#capture, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#ownerid, .devbook/domain/work/domain.task.md#task, .devbook/domain/sessions/features.md#sessions-from-another-machine]
+related: [.devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/arc42/07-deployment-view.md#cloud-deployment-azure, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/capture/domain.md#capture, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#ownerid, .devbook/domain/work/domain.task.md#task, .devbook/domain/sessions/features.md#sessions-from-another-machine]
 code: [src/Modules/Sync]
 ```
 
@@ -48,7 +48,7 @@ Inside the boundary:
   [Connector Authorizations](domain.md#connector-authorization) and
   [Connector Refresh Tokens](domain.md#connector-refresh-token), and the `/mcp` resource server that takes
   its [Connector token](domain.md#connector-token) (local
-  [ADR 0058 §8](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service));
+  [ADR 0093 §19](../../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service));
 - the service's version, and whether an app may sync with it at all
   ([Syncing between devices](requirements.md#syncing-between-devices); local
   [ADR 0087 §14](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
@@ -62,7 +62,7 @@ Outside it: what each document means.
 - A knowledge event and an event series are
   [Events](../events/domain.md#knowledge-event)'.
 - A repository's autonomy record is the Factory's (local
-  [ADR 0081 §1](../../arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#1-the-repository-commits-its-configuration-and-backlog-keeps-the-autonomy-record)).
+  [ADR 0094 §22](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#22-the-repository-commits-its-factory-configuration-and-backlog-keeps-the-autonomy-record)).
 - A `capture`-kind document becomes an inbox item in the
   [Inbox](../inbox/domain.md#inbox-item) (local
   [ADR 0087 §7](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)).
@@ -153,7 +153,7 @@ sequenceDiagram
   non-exportable key and exchanges it for a short-lived JWT. A host with no key
   store holds a registration credential instead; today that is the mobile web
   harness. The VS Code extension still holds one too, a deferred exception
-  ([local ADR 0058 §2](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key)).
+  ([local ADR 0093 §16](../../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#16-a-device-proves-itself-with-a-non-exportable-key)).
   `ownerId` is the Cosmos partition key of the replica
   containers. The registry that holds the devices and codes is persisted in
   Cosmos as well, so a pairing survives a restart of the service.
@@ -288,7 +288,7 @@ Its key and where a person's choice is kept are [Sync and Notifications adapters
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0085 §2). The sync service runs a `/mcp` endpoint of its own for the claude.ai connector, apart from this channel: it files a capture on the replica, and the desktop picks it up at its next sync (local [ADR 0058 §8](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service)).
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0093 §1, 0085 §2). The sync service runs a `/mcp` endpoint of its own for the claude.ai connector, apart from this channel: it files a capture on the replica, and the desktop picks it up at its next sync (local [ADR 0093 §19](../../arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service)).
 
 ## Interfaces
 
@@ -313,7 +313,7 @@ client branches on. A handler's error is a `Result`'s `Error`, from the
   and probes each one without a token, with an empty object and with a body that is not JSON.
   `SyncResultsProblemTests` renders every code in `SyncErrorCodes` under every `ErrorType`.
 - **Routes with a contract of their own:** the OAuth authorization server answers RFC 6749
-  error bodies and browser pages (local ADR 0058 §8). The GitHub callback is a browser
+  error bodies and browser pages (local ADR 0093 §19). The GitHub callback is a browser
   redirect, `/mcp` answers JSON-RPC, and `/` describes the service. The coverage test pins
   this list, so a new root route must be placed on one side.
 - **API reference:** in Development the service maps its OpenAPI document and renders it with

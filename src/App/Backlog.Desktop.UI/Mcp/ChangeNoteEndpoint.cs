@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// unreadable or refused note, <c>404</c> for an unknown repository, <c>409</c> for an archived
 /// one, and <c>413</c> for a body over <see cref="MaxBodyBytes"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §4; a route, so no session can post a note in the person's name.</remarks>
+/// <remarks>Decision: local ADR 0093 §11; a route, so no session can post a note in the person's name.</remarks>
 public static class ChangeNoteEndpoint
 {
     /// <summary>Where the route is served, under the listener's address.</summary>

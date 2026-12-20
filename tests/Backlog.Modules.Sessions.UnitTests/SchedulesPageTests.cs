@@ -8,7 +8,7 @@ using static Backlog.Modules.Sessions.UnitTests.ScheduleFixtures;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The Schedules page on its own (local ADR 0051 §6;
+/// The Schedules page on its own (local ADR 0094 §14;
 /// <c>.devbook/domain/sessions/features.md#what-the-schedules-page-shows</c>): the way back,
 /// the Show filter and its counts, the cards of the schedules that need the person, the
 /// table by repository, and the selected schedule's detail with its recent runs and what

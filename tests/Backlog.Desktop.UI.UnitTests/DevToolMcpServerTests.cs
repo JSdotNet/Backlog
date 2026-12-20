@@ -605,7 +605,7 @@ public class DevToolMcpServerTests
     /// <para><c>hosts</c> is not decoration. Silence means
     /// <see cref="DevToolHosts.Default"/> — Copilot and Claude both — and Copilot
     /// has no HTTP registration path in this code, so the row would grow a half
-    /// nothing answers. Local ADR 0012 rules Claude Desktop out from the other
+    /// nothing answers. Local ADR 0093, Consequences, rules Claude Desktop out from the other
     /// side, for the matching reason: its configuration file takes stdio
     /// servers only.</para>
     /// </summary>
@@ -626,7 +626,7 @@ public class DevToolMcpServerTests
         Assert.Equal(BacklogServerUrl, server.Url);
 
         // A grant's headers helper, never a static bearer: since the shared token was retired
-        // (local ADR 0058, Phase 1) the listener refuses one.
+        // (local ADR 0093 §10) the listener refuses one.
         Assert.Empty(server.Headers);
         Assert.Equal($"${{{McpPlaceholders.HeadersHelperName}}}", server.HeadersHelper);
     }

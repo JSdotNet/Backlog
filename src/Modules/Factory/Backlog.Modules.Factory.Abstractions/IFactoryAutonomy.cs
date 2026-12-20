@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// A repository's autonomy record (local ADR 0081 §1 and §3), everything but its level: read
+/// A repository's autonomy record (local ADR 0094 §22 and §24), everything but its level: read
 /// it, check what raising it would need, propose its policy and save its protected paths. The
 /// policy — limits, switches, reviewer and auto-merge — is the repository's, committed in
 /// <c>.devbook/factory.json</c> and changed only through the configuration's pull request; the
@@ -56,7 +56,7 @@ public interface IFactoryAutonomy
 }
 
 /// <summary>
-/// The one way a repository's autonomy level changes (local ADR 0081 §3), for the Factory page's
+/// The one way a repository's autonomy level changes (local ADR 0094 §24), for the Factory page's
 /// level control to call on the person's click. No MCP tool, import or sync pull may depend on
 /// it — an architecture test holds every MCP tool's source to that.
 /// </summary>

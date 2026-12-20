@@ -19,9 +19,9 @@ namespace Backlog.Desktop.UI.Mcp;
 /// Wire format: one UTF-8 JSON line each way per connection. <c>{"grant":"g_…"}</c> (at most
 /// <see cref="MaxRequestBytes"/>) answers <c>{"token":"…","expiresAt":"…"}</c> or
 /// <c>{"error":"…"}</c>; with the access desk, <c>{"register":{…}}</c> makes a pending grant and
-/// <c>{"request":"g_…"}</c> focuses its request window (local ADR 0058 §5). No request changes a grant.
+/// <c>{"request":"g_…"}</c> focuses its request window (local ADR 0093 §12). No request changes a grant.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §3. One reused first instance, so the name is never free to take; <see cref="IsSameUser"/> re-checks each SID.</remarks>
+/// <remarks>Decision: local ADR 0093 §10. One reused first instance, so the name is never free to take; <see cref="IsSameUser"/> re-checks each SID.</remarks>
 public sealed partial class McpTokenBroker : IDisposable
 {
     /// <summary>The most a request may be, newline included.</summary>
@@ -54,7 +54,7 @@ public sealed partial class McpTokenBroker : IDisposable
     }
 
     /// <summary>The broker for this installation and Windows user, serving an agent's own
-    /// registration and request window through <paramref name="desk"/> (local ADR 0058 §5).</summary>
+    /// registration and request window through <paramref name="desk"/> (local ADR 0093 §12).</summary>
     public McpTokenBroker(McpGrantTokens tokens, McpAccessDesk? desk, ILogger<McpTokenBroker>? log = null)
         : this(tokens, PipeNameFor(WorkspaceSettingsStore.DefaultAppDataFolderName, Environment.UserName), log, desk: desk)
     {
@@ -494,7 +494,7 @@ public sealed partial class McpTokenBroker : IDisposable
 
     /// <summary>The file name of the program that ran the helper, read from the process id the
     /// helper names as its parent: what the request window shows as "from claude.exe". The
-    /// helper's own word for which process, so a label and never an identity (§5); null when
+    /// helper's own word for which process, so a label and never an identity (§12); null when
     /// that process cannot be read.</summary>
     private static string? ExecutableOf(int? parentPid)
     {

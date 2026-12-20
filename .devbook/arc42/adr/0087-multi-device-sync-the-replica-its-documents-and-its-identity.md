@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/devbook/context.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/devbook/context.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 c4: [backlog.cloud, backlog.cloudDb, backlog.attachments]
 c4-touches: [backlog.taskStore, backlog.mobile, backlog.ide, backlog.desktop, backlog.desktop.sessions, backlog.desktop.inbox, backlog.desktop.devbook, github]
 ```
@@ -71,7 +71,7 @@ so whatever carries the state has to be reachable that way.
 | Session records | One writer each, a field whitelist (§6) |
 | Remarks on devbook chapters | The task terms, in a container of their own (§8) |
 | Notifications and their replies | ADR 0039 |
-| Devbook subject state, knowledge events, factory configurations | ADRs 0089 §14, 0050 and 0081 |
+| Devbook subject state, knowledge events, factory configurations | ADRs 0089 §14, 0050 and 0094 §22 |
 | The files of a capture, a note and a notification | Beside the replica, in a blob store (§9) |
 
 Four things stay on the device, on purpose:
@@ -96,10 +96,10 @@ partitioned on `/ownerId`. A container that has to find out the owner is partiti
 | `tasks` | `/ownerId` | Tasks and the documents of ADR 0088 |
 | `sessions` | `/ownerId` | Session records (§6) |
 | `annotations` | `/ownerId` | Remarks (§8) |
-| `devbookSubjects`, `knowledgeEvents`, `factoryConfigurations` | `/ownerId` | ADRs 0089 §14, 0050 and 0081 |
+| `devbookSubjects`, `knowledgeEvents`, `factoryConfigurations` | `/ownerId` | ADRs 0089 §14, 0050 and 0094 §22 |
 | `notifications`, `notificationReplies` | `/ownerId` | ADR 0039 |
 | `devices`, `pairingCodes` | `/id` | The device registry (§11) |
-| `assertionReplays`, `connectorCredentials` | `/id` | ADR 0058 §2 and §8 |
+| `assertionReplays`, `connectorCredentials` | `/id` | ADR 0093 §16 and §19 |
 
 Cosmos, for three reasons that each hold alone:
 
@@ -129,7 +129,7 @@ EF Core (ADR 0086 §3).
 | `sessions` | The whole record after **12 months** |
 | `notifications`, `notificationReplies` | As ADR 0039 says |
 | `pairingCodes` | The code's window plus a grace. The handler's own expiry check is what refuses a stale code. |
-| `assertionReplays`, `connectorCredentials` | Per document (ADR 0058 §2 and §8) |
+| `assertionReplays`, `connectorCredentials` | Per document (ADR 0093 §16 and §19) |
 | `devices`, `devbookSubjects`, `knowledgeEvents`, `factoryConfigurations` | Never |
 
 No reaper runs, so none can fail silently. 180 days is how long a device may plausibly stay
@@ -371,7 +371,7 @@ follow, in this order:
 device enrols and for recovery, matched by the numeric user id. Another device joins with a
 short pairing code. A device holds a hardware-bound key and exchanges a signed assertion for a
 30-minute token. Only a device without such a key holds a registration credential, in the OS
-credential store. A remote agent uses OAuth 2.1 on the same service. ADR 0058 holds these rules.
+credential store. A remote agent uses OAuth 2.1 on the same service. ADR 0093 §15, §16 and §19 hold these rules.
 
 **No external OIDC provider is added**, a deliberate difference from inherited ADR 0008. GitHub
 is the identity provider, and that ADR does not cover devices.
@@ -535,7 +535,7 @@ the Storage screen says so. The check covers the whole root, not one file in it.
 | 2026-12-15 | Foundry leaves the cloud tier. | ADR 0083 removed the hosted models. |
 | 2026-12-10 | A remark keeps the words it was left on. | An orphan still says what it was about. |
 | 2026-11-25 | Hand-written Bicep, the shared contract assembly, GitHub identity, and a rate limit on every anonymous route (were ADRs 0063, 0065 and 0066). | Three differences from the org ADRs had no local decision. |
-| 2026-11-24 | Enrolment and recovery through GitHub, and hardware-bound device keys. | ADR 0058. |
+| 2026-11-24 | Enrolment and recovery through GitHub, and hardware-bound device keys. | ADR 0093 §15 and §16. |
 | 2026-11-10 | A note edit that drops a file releases its blob. | Only a tombstone released one before. |
 | 2026-11-02 | A remark carries a kind and a branch, and open fences are imported once. | devbook keeps an open note in the tool's store. |
 | 2026-10-14 | The desktop leaves out a remark the service would refuse. | One bad remark blocked every push, and the pull behind it. |

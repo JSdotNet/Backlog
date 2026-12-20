@@ -8,7 +8,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// right token included, and the trip is one audit record. One for the whole listener; thread-safe.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0012 §1. Here and not in the worker because no test project can
+/// Decision: local ADR 0093 §1. Here and not in the worker because no test project can
 /// reference the MAUI head.
 /// </remarks>
 public sealed class McpBearerLimiter(TimeProvider? time = null)

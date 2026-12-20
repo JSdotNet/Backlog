@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
-/// The Start session action's rules for one entry (local ADR 0038 §1;
+/// The Start session action's rules for one entry (local ADR 0094 §1;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>), as pure functions
 /// over what an entry names and what this machine has.
 /// <para>

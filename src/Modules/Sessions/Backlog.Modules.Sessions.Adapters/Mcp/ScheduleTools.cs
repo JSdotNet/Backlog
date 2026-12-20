@@ -8,11 +8,11 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
-/// The report tool of local ADR 0051 §1: a scheduled run tells Backlog that it started,
+/// The report tool of local ADR 0094 §11: a scheduled run tells Backlog that it started,
 /// skipped itself, finished or failed. The <c>backlog-desktop</c> hook pair posts the same
 /// report to <c>POST /schedule-runs</c> on the listener; both go through
 /// <see cref="ScheduleRunReporting"/>, so they record and answer alike.
-/// Its own group (<see cref="SessionsMcpTools.Schedules"/>) behind <c>sessions</c> (§6).
+/// Its own group (<see cref="SessionsMcpTools.Schedules"/>) behind <c>sessions</c> (§14).
 /// </summary>
 /// <param name="register">This machine's Schedule Register.</param>
 /// <param name="sessions">The session list, read for whether a run's session is archived;

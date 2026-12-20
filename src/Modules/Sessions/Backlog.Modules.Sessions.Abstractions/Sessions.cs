@@ -13,7 +13,7 @@ public enum AgentSessionKind
 
 /// <summary>
 /// How far along a session is. Waiting comes from the question relay, never from a file
-/// (<see cref="WaitingQuestions.StateWith"/>, local ADR 0041). The pane maps these onto
+/// (<see cref="WaitingQuestions.StateWith"/>, local ADR 0094 §8). The pane maps these onto
 /// the control library's <c>IntegrationSessionState</c>.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.session-log.md#session-state</remarks>
@@ -30,7 +30,7 @@ public enum AgentSessionState
     Finished,
 
     /// <summary>Live, and holding an open waiting question: it asked the person something
-    /// and no answer has reached it yet (local ADR 0041). Read in from the question relay
+    /// and no answer has reached it yet (local ADR 0094 §8). Read in from the question relay
     /// by <see cref="WaitingQuestions.StateWith"/>, never from a file; last, so the
     /// members before it keep their values.</summary>
     Waiting
@@ -198,7 +198,7 @@ public sealed record AgentSession(
     /// <summary>
     /// The Claude desktop app's own id for the session — <c>local_&lt;guid&gt;</c>, the id its
     /// session tools take — where its session store holds a record, else null. What the
-    /// Manager sends an answer delivery to (local ADR 0041 §3); local-only on the same
+    /// Manager sends an answer delivery to (local ADR 0094 §9); local-only on the same
     /// terms as <see cref="Archived"/>.
     /// </summary>
     public string? DesktopSessionId { get; init; }
@@ -838,7 +838,7 @@ public static class AgentSessionGroups
     /// The same sections, with every loop session — a row whose title reads
     /// <see cref="SessionPurpose.Agent"/> — taken out of the section it was in and put in
     /// one leading <see cref="Agents"/> section, in the order the sections held them
-    /// (local ADR 0051 §6). A step after <see cref="ScheduledApart"/>; it moves rows and
+    /// (local ADR 0094 §14). A step after <see cref="ScheduledApart"/>; it moves rows and
     /// never drops one. A section it took nothing from is the same instance, so a surface
     /// that tells the Scheduled section by reference still can.
     /// </summary>

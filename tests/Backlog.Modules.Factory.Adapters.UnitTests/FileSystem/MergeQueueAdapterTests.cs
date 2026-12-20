@@ -6,7 +6,7 @@ using Backlog.Modules.Notifications.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The merge queue's adapters (local ADR 0081 §7): its merges and pauses kept on disk across a
+/// The merge queue's adapters (local ADR 0094 §27): its merges and pauses kept on disk across a
 /// restart, and the spot-check asked as a question with Looks right and Revert and read back from
 /// the person's answer.
 /// </summary>
@@ -70,7 +70,7 @@ public sealed class MergeQueueAdapterTests : IDisposable
 
     /// <summary>A red target's pause never replaces a failures pause: it is kept beneath it,
     /// across a new store, and a resume lifts a pause only when it has the cause asked for — in
-    /// the same step as that check (local ADR 0081 §7).</summary>
+    /// the same step as that check (local ADR 0094 §27).</summary>
     [Fact]
     public void A_failures_pause_keeps_a_red_targets_beneath_it_and_resume_lifts_only_the_cause_asked_for()
     {

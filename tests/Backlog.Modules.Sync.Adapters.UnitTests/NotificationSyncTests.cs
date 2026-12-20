@@ -496,7 +496,7 @@ public sealed class NotificationSyncTests
         Assert.Equal(Instance, Assert.Single(fixture.Replies.Accepted).FromDeviceId);
     }
 
-    // --- Only a paired device answers (ADR 0058, Phase 2) ----------------------------
+    // --- Only a paired device answers (ADR 0093 §16) ----------------------------
 
     /// <summary>
     /// A reply from a device that is not paired now is rejected before the owner's gate takes

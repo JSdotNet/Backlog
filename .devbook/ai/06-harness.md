@@ -89,7 +89,7 @@ type: mcp-server
 layer: [harness]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#model-context-protocol-servers"]
-related: [".devbook/ai/02-code.md#backlog-as-the-delivery-tracker", ".devbook/ai/02-code.md#guidance-from-mcp-servers", ".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
+related: [".devbook/ai/02-code.md#backlog-as-the-delivery-tracker", ".devbook/ai/02-code.md#guidance-from-mcp-servers", ".devbook/ai/03-test.md#qa-agent-on-the-running-application", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 date: 2026-12-08
 ```
 
@@ -97,8 +97,8 @@ An MCP server exposes live state an agent cannot read from the repository.
 
 - **Used for** — the servers `.mcp.json` declares:
   - `backlog`, served by the running desktop app, with a 15-minute token for the Backlog
-    delivery grant that `tools/mcp/backlog-mcp-headers.mjs` prints (local ADRs 0012 and 0058
-    §3);
+    delivery grant that `tools/mcp/backlog-mcp-headers.mjs` prints (local ADR 0093 §1 and
+    §10);
   - `microsoft-learn`, for .NET and Azure API reference;
   - `jsdotnet-app-defaults`, the organization's defaults a checked-in guideline record cites,
     which that record overrides where the two differ (org ADR 0013).

@@ -2,7 +2,7 @@ using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
-/// <summary>What a scheduled run reported (local ADR 0051 §1).</summary>
+/// <summary>What a scheduled run reported (local ADR 0094 §11).</summary>
 public enum ScheduledRunEvent
 {
     /// <summary>The run began: its SessionStart hook reported it.</summary>
@@ -20,7 +20,7 @@ public enum ScheduledRunEvent
 
 /// <summary>
 /// What a run, and the schedule whose latest run it is, needs from the person — the seven
-/// states of local ADR 0051 §2. A reading, never stored.
+/// states of local ADR 0094 §11. A reading, never stored.
 /// </summary>
 public enum ScheduledRunState
 {
@@ -123,7 +123,7 @@ public sealed record ScheduledRun(
 public sealed record ScheduleRecord(Schedule Schedule, IReadOnlyList<ScheduledRun> Runs);
 
 /// <summary>
-/// This machine's Schedule Register (local ADR 0051 §1): the schedules and their runs as the
+/// This machine's Schedule Register (local ADR 0094 §11): the schedules and their runs as the
 /// runs reported them, kept in the workspace's local database and never replicated.
 /// </summary>
 public interface IScheduleRegister

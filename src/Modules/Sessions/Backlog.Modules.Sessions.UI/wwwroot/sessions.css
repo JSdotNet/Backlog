@@ -516,7 +516,7 @@
 }
 
 /* A loop session: the design's gold pill, solid like a hand-typed purpose because the
-   loop titles its own session on purpose (local ADR 0051 §3). */
+   loop titles its own session on purpose (local ADR 0094 §12). */
 .sessions-purpose--agent {
     border-color: var(--color-primary);
     color: var(--color-primary);
@@ -1785,7 +1785,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Schedules: the Sessions takeover's second page (local ADR 0051 §6). It wears
+   Schedules: the Sessions takeover's second page (local ADR 0094 §14). It wears
    Delivery economics' breadcrumb and panel, then its own parts: the cards of the
    schedules that need the person, and the table by repository beside the
    selected schedule's detail — the detail drops under the table at a narrow width.

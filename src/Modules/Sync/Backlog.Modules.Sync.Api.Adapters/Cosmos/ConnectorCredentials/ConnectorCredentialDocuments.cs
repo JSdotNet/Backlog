@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.ConnectorCredentials;
 /// refresh token never share an address. No <c>ttl</c>: the client never expires.
 /// <see cref="ETag"/> conditions the last-used stamp, so it cannot undo a racing revoke or new secret.
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §8</remarks>
+/// <remarks>Decision: local ADR 0093 §19</remarks>
 internal sealed class ConnectorClientDocument
 {
     /// <summary><c>client:&lt;client id&gt;</c>, and the partition key.</summary>
