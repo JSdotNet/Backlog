@@ -50,8 +50,9 @@ stand-in at Personal Validation for work the person queued is the repository's p
 
 Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
 the herdr session's provider, which reaches Backlog's tools only while the repository's project
-manager is checked in, and the Context reads delivery 1.46.0's binding shapes. Not built until the
-skill lands. The same day's amendment of §1 and §2 moves the configuration into
+manager is checked in, and the Context reads delivery 1.46.0's binding shapes. Built, in PR #2613;
+this repository binds it and commits `.devbook/factory.json` since 2026-12-20. The same day's
+amendment of §1 and §2 moves the configuration into
 `.devbook/factory.json`, as devbook's decision now commits it.
 
 ## Context
@@ -290,7 +291,13 @@ Validation from an effective Assisted up. `wait_gate` and `decide_gate` answer i
   devbook change goes to the person. Local ADR 0080 §3 lists both with their codes.
 
 The runner echoes the answer onto the run's record with a note opening `by: stand-in, delegated`,
-which never reads as the person's answer.
+which never reads as the person's answer. An approval takes the pull request out of draft, and the
+repository's own auto-merge workflow may then merge it (local ADR 0080 §3).
+
+**A gate in `.devbook/config.json` is not one of these.** The engine holds it beside its phase, on a
+lane as in the built-in order, and Backlog never sees it. This repository's `create-pr` gate, with
+`unattended: proceed`, asks the person in an attended run and lets a queued one go on. It stays out
+of the lanes: as a lane's `approval` gate it would hold every queued run for the person.
 
 ### 6. A session may start without a click in two cases
 
@@ -325,15 +332,19 @@ merge. It merges one at a time per target branch, only onto a target whose check
 through Repository Management's merge command and so the repository's own merge method, at most
 the repository's merges per day.
 
+Below Factory the queue merges nothing. The repository's own auto-merge workflow is not the queue,
+reads neither this section's limits nor `autoMerge`, and may merge what a project manager approved
+(local ADR 0080 §3).
+
 Its other two limits stop the repository's factory at an effective Factory or Dark; below it the
-person drives every run. A merge only lowers the count of open pull requests, so that limit is held
+person, or a project manager inside work they queued, approves every run. A merge only lowers the count of open pull requests, so that limit is held
 where a pull request starts: `start_run` refuses while the repository's open and draft pull
 requests, together with its runs at an effective Factory or Dark under way — not done, not blocked
 — that have not yet opened theirs, are at the limit, or while the pull requests cannot be counted.
 A run that stops blocked pauses the repository once its runs pinned at Factory or Dark that ended
 since the person last resumed it end in as many failures in a row as the limit — a red
-target lifting on its own does not start the count afresh; runs pinned lower, which the
-person drove, neither count nor break the row. That pause lifts only when the person presses
+target lifting on its own does not start the count afresh; runs pinned lower
+neither count nor break the row. That pause lifts only when the person presses
 Resume on the Factory map, which changes no level and so asks no Windows Hello, and a red target
 never replaces it: a red target's pause that lands while it holds, or that it lands on, is kept
 beneath it and lifts once the target is green, after the person's Resume. A Resume that lifts
@@ -375,6 +386,8 @@ While the project manager steers, Backlog holds each Personal Validation from an
 Assisted up for one of its ticks (local ADR 0080 §3): the project manager approves a step inside work the person queued through `decide_gate`, or
 passes it to the person, and the runner's `wait_gate` long-polls for that answer (§4). On
 `unavailable` the runner walks `.devbook/factory.json` locally and asks every gate in the session.
+A host without the `backlog-herdr` plugin, such as Claude Desktop, finds no provider behind the
+binding and does the same.
 
 The repository is the operation's `repository` argument, else the checkout's `origin` as
 `owner/name`. The skill writes nothing and decides nothing: it chooses no step, gate answer or
@@ -452,6 +465,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | Status: §8 is built, and this repository binds the provider and commits `.devbook/factory.json`. §5 says an approval takes the pull request out of draft, and that a gate in `.devbook/config.json` stays the engine's. §7 says the repository's own auto-merge workflow is not the merge queue, and who approves below Factory. §8 names a host without the plugin. | The person chose auto-merge for what a project manager approved (local ADR 0080 §3), and the `create-pr` gate had to keep working on the lanes. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
 | 2026-12-20 | §5, proposed and built: a project manager's decision answers `by: stand-in` with `provider`, `model` and `delegated: { to, queued, at }`, and the run keeps the queueing. It decides Personal Validation alone, from an effective Assisted up; an `approval` gate, an `ask` and every gate at Manual are the person's, held for no project manager and refused with `sequencer.gate_is_the_persons`. A decision whose judge stays unknown is refused. | Delivery 1.47.0 takes a delegated answer in that shape and at that gate only, and read `by: project-manager` as no answer, so the run parked. Plan `orchestrator-pm-roles`, item `send-delegated-approval`. |
 | 2026-12-17 | §5: a project manager's gate decision names the provider and model that judged it, its own session's by default, and the run records them. | Local ADR 0080 §3 has the approval judged on a configured provider and model, and nothing recorded which one judged it. Plan `orchestrator-pm-roles`'s final check. |
 | 2026-12-16 | Status: the amendment of §1 to §5 and §7 is built, in PR #2617. The versioned store and the configuration's replication are retired. The embedded contract is delivery 1.46.0's, whose rules are 1.45.0's. §8 stays not built. No decision changed. | PR #2617 merged, and the Status still called the amendment unbuilt. |
