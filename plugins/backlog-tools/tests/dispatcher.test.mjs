@@ -77,8 +77,10 @@ test("the port has the five operations of ADR 0038, and refuses a host that lack
 });
 
 test("a host's rows read in the port's shape, Claude Desktop's names included", () => {
-    assert.deepEqual(portSession({ sessionId: "local_1", title: "CI fix o/r#2", prNumber: 2, isArchived: true }), { id: "local_1", name: "CI fix o/r#2", prNumber: 2, archived: true });
-    assert.deepEqual(portSession({ id: "s1", name: "x" }), { id: "s1", name: "x", prNumber: null, archived: false });
+    assert.deepEqual(portSession({ sessionId: "local_1", title: "CI fix o/r#2", prNumber: 2, isArchived: true }), { id: "local_1", name: "CI fix o/r#2", prNumber: 2, archived: true, repository: null });
+    assert.deepEqual(portSession({ id: "s1", name: "x" }), { id: "s1", name: "x", prNumber: null, archived: false, repository: null });
+    assert.equal(portSession({ id: "s2", name: "x", prNumber: 3, repository: "o/r" }).repository, "o/r", "the repository a row names is kept, so the mend scopes its match");
+    assert.equal(portSession({ id: "s3", name: "x", repository: " " }).repository, null);
 });
 
 test("the fake host starts, names, lists, reads and delivers, and records each call", async () => {
