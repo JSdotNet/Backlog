@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Adapters;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;

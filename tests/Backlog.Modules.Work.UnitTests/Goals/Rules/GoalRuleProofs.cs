@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.Modules.Work.Goals.DomainModels.Rules;
+using Backlog.Modules.Work.Goals.Domain;
+using Backlog.Modules.Work.Goals.Domain.Rules;
 using Backlog.Modules.Work.Goals.Services;
 using JSdotNet.Domain.Testing;
 

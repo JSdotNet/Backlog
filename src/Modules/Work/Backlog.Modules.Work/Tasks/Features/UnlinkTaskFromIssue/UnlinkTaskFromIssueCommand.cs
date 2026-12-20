@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 

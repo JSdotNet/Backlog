@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 
@@ -17,7 +17,7 @@ namespace Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 /// entry typed by hand. Read on create only: an update keeps the stored provenance.</param>
 /// <param name="ExpectedUpdatedAt">The version the caller read the entry at, or
 /// null to save on whatever the store holds. Read on update only: another version
-/// refuses the save (<see cref="DomainModels.TaskItem.RequireLoadedAt"/>).</param>
+/// refuses the save (<see cref="Domain.TaskItem.RequireLoadedAt"/>).</param>
 public sealed record SaveTaskFromTextCommand(
     Guid? Id,
     string RawText,

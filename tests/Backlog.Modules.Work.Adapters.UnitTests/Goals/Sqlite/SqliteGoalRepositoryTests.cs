@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Work.Adapters.UnitTests.Sqlite;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Goals.Domain;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
@@ -38,7 +38,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
 
     private static Goal Goal(string title = "Customers get paid faster", DateTimeOffset? createdAt = null)
     {
-        return Modules.Work.Goals.DomainModels.Goal.Restore(
+        return Modules.Work.Goals.Domain.Goal.Restore(
             Guid.NewGuid(),
             title,
             "Invoices settle in a day",
@@ -108,7 +108,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     }
 
     private static Goal Placed(string title, DateTimeOffset createdAt, long? rank) =>
-        Modules.Work.Goals.DomainModels.Goal.Restore(Guid.NewGuid(), title, null, null, [], createdAt, rank);
+        Modules.Work.Goals.Domain.Goal.Restore(Guid.NewGuid(), title, null, null, [], createdAt, rank);
 
     private static readonly DateTimeOffset Eight = new(2026, 10, 17, 8, 0, 0, TimeSpan.Zero);
 
@@ -152,7 +152,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     [Fact]
     public async Task A_goal_without_a_date_is_keyed_alike_by_the_list_and_by_a_move()
     {
-        var undated = Modules.Work.Goals.DomainModels.Goal.Restore(Guid.NewGuid(), "U", null, null, []);
+        var undated = Modules.Work.Goals.Domain.Goal.Restore(Guid.NewGuid(), "U", null, null, []);
         await _repository.SaveAsync(undated, Cancellation);
         var a = Placed("A", DateTimeOffset.UtcNow.AddHours(1), null);
         var b = Placed("B", DateTimeOffset.UtcNow.AddHours(2), null);
@@ -183,7 +183,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var there = new SqliteGoalRepository(_other);
         // Moved to the top there: the same goal, now ranked before the first.
         await there.SaveAsync(
-            Modules.Work.Goals.DomainModels.Goal.Restore(second.Id, "Second", null, null, [], second.CreatedAt, Eight.UtcTicks - 1),
+            Modules.Work.Goals.Domain.Goal.Restore(second.Id, "Second", null, null, [], second.CreatedAt, Eight.UtcTicks - 1),
             Cancellation);
         var copy = (await there.ReadAsync(second.Id, Cancellation))! with { UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(1) };
 

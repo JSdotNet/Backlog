@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Backlog.Infrastructure.Cosmos;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Notifications;
 

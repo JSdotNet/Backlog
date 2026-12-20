@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 using Backlog.Modules.Work.Plans.Features.KeepUpWithWork;
 using Backlog.Modules.Work.Plans.Services;

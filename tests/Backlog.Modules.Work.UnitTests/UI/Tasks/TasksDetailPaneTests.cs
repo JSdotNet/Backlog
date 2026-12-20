@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.UI.Components.Tasks;
 using Microsoft.AspNetCore.Components.Web;
 using Bunit;

@@ -5,7 +5,7 @@ type: domain
 ```
 
 > The rules these types enforce are in [domain.invariants.md](domain.invariants.md). The types
-> live in `Backlog.Modules.Sync/DomainModels`.
+> live in `Backlog.Modules.Sync/Domain`.
 
 ## Device
 

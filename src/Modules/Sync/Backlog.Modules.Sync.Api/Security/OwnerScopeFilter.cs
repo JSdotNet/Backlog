@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Endpoints;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Api.Security;
 

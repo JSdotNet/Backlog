@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Features.DeleteList;
 using Backlog.Modules.Inbox.Features.MoveToList;
 using Backlog.Modules.Inbox.Features.UngroupLists;

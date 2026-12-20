@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Inbox.UnitTests.Rules;

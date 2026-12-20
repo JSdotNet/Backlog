@@ -153,7 +153,7 @@ public sealed class NotificationsTests
     [Fact]
     public async Task Closing_for_a_subject_leaves_another_owners_notifications_alone()
     {
-        var foreign = Assert.IsType<Ok<DomainModels.Notification>>(DomainModels.Notification.Publish(Guid.NewGuid(), OtherDesktop, Question(), Now).Value).Value;
+        var foreign = Assert.IsType<Ok<Domain.Notification>>(Domain.Notification.Publish(Guid.NewGuid(), OtherDesktop, Question(), Now).Value).Value;
         _store.Put(foreign);
 
         var closed = Assert.IsType<Ok<int>>((await Owner_().CloseForSubjectAsync(Session, "Session archived", TestContext.Current.CancellationToken)).Value).Value;
@@ -350,7 +350,7 @@ public sealed class NotificationsTests
         // A crash between the handler returning and the mark being stored: the row still says the
         // answer waits, so the next start hands it over again — the same answer, under the same id.
         var stored = (await _store.GetAsync(id, TestContext.Current.CancellationToken))!;
-        _store.Put(DomainModels.Notification.Restore(
+        _store.Put(Domain.Notification.Restore(
             stored.Id, stored.OwnerInstanceId, stored.Source, stored.Subject, stored.Kind, stored.Severity, stored.Title,
             stored.Summary, stored.BodyMarkdown, stored.AnswerSpec, stored.DeepLink, stored.IsPrivate, stored.CreatedAt,
             stored.State, stored.SettledAt, stored.CloseReason, stored.Answer, answerDeliveredAt: null));

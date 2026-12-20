@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Plans.Domain;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Work.Plans.UnitTests.Rules;

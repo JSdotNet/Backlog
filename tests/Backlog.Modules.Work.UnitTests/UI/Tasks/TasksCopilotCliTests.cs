@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 
 namespace Backlog.Modules.Work.UI.UnitTests;
 

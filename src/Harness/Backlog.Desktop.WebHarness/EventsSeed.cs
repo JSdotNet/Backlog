@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Desktop.WebHarness;

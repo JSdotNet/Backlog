@@ -80,7 +80,6 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
 
 | Today | The decision | Plan step |
 |---|---|---|
-| Seven domain folders are named `DomainModels/` | `Domain/` | `r1-domain-folders` |
 | Goals registers its handlers by concrete class | Registered under the interface | `r3-handler-registration` |
 | Storage, file-system and MCP code sit in an `.Adapters` project per module | Inside the module, storage under `Storage/` | `pilot-fold-work-adapters`, then each `wave3-*` step |
 | The contracts project is `.Abstractions` and holds service ports | `.Contracts`, without a service interface | `pilot-work-contracts`, then each `wave3-*` step |

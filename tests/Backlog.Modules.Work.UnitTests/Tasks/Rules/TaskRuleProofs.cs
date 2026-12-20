@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.DomainModels.Rules;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks.Domain.Rules;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Work.Tasks.UnitTests.Rules;

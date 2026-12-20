@@ -1,7 +1,7 @@
 using System.Reflection;
 
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 

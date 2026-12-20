@@ -20,7 +20,7 @@ states:
   and the outward ports declared in Abstractions (`IInboxBacklogTarget`, and the
   `IBacklogTagSource` and `IInboxRoutingRules` that Classification reads). Adapters live in `src/Infrastructure`.
 - It does not call another slice. Shared behaviour moves down into
-  `DomainModels/` or into `Services/`.
+  `Domain/` or into `Services/`.
 - It never composes entry text. What an inbox item looks like as a backlog entry
   is Tasks' grammar (local ADR 0096), and the adapter behind `IInboxBacklogTarget`
   is the one thing allowed to know it.

@@ -1,6 +1,6 @@
 using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.DomainModels.Rules;
+using Backlog.Modules.Inbox.Domain;
+using Backlog.Modules.Inbox.Domain.Rules;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Inbox.UnitTests.Rules;

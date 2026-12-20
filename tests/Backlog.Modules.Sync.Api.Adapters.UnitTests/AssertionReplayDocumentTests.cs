@@ -6,7 +6,7 @@
 using System.Text.Json;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.AssertionReplays;
 using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Services;
 
 namespace Backlog.Modules.Sync.Api.Adapters.UnitTests;

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Features.PushNotifications;
 using Backlog.Modules.Sync.Ports;
 using Microsoft.Extensions.Logging.Abstractions;

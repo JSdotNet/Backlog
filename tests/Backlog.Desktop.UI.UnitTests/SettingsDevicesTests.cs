@@ -18,7 +18,7 @@ using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;

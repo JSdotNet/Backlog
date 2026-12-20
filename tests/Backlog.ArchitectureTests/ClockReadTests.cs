@@ -30,13 +30,13 @@ public partial class ClockReadTests
         // An Android Service the OS builds, compiled only under the Android workload the slnf leaves out.
         "src/App/Backlog.Mobile/Platforms/Android/RecordingService.cs",
         // Aggregate stamped by 3 Touch() calls; a clock through every mutator is a domain redesign.
-        "src/Modules/Inbox/Backlog.Modules.Inbox/DomainModels/InboxGroup.cs",
+        "src/Modules/Inbox/Backlog.Modules.Inbox/Domain/InboxGroup.cs",
         // Aggregate stamped by 11 Touch() calls; a clock through every mutator is a domain redesign.
-        "src/Modules/Inbox/Backlog.Modules.Inbox/DomainModels/InboxItem.cs",
+        "src/Modules/Inbox/Backlog.Modules.Inbox/Domain/InboxItem.cs",
         // Aggregate stamped by 4 Touch() calls; a clock through every mutator is a domain redesign.
-        "src/Modules/Inbox/Backlog.Modules.Inbox/DomainModels/InboxList.cs",
+        "src/Modules/Inbox/Backlog.Modules.Inbox/Domain/InboxList.cs",
         // Aggregate stamped by 40 Touch() calls and ~250 test constructions: a domain redesign.
-        "src/Modules/Work/Backlog.Modules.Work/Tasks/DomainModels/TaskItem.cs",
+        "src/Modules/Work/Backlog.Modules.Work/Tasks/Domain/TaskItem.cs",
     ];
 
     [Fact]

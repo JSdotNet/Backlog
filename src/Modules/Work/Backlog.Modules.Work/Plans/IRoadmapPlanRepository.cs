@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Plans.Domain;
 
 namespace Backlog.Modules.Work.Plans;
 

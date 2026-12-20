@@ -1,6 +1,6 @@
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Features.Connector;
 using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.SharedKernel.Mcp;
@@ -218,7 +218,7 @@ public sealed class ConnectorTokenTests
     [Fact]
     public async Task Only_the_configured_owner_manages_the_secret()
     {
-        var stranger = new DomainModels.OwnerScope(new DomainModels.OwnerId(Guid.CreateVersion7()), new DomainModels.DeviceId(Guid.CreateVersion7()));
+        var stranger = new Domain.OwnerScope(new Domain.OwnerId(Guid.CreateVersion7()), new Domain.DeviceId(Guid.CreateVersion7()));
 
         var created = Assert.IsType<Failure>((await _connector.CreateSecret.Handle(new CreateConnectorSecretCommand(stranger), Cancellation)).Value).Error;
         var revoked = Assert.IsType<Failure>((await _connector.RevokeSecret.Handle(new RevokeConnectorSecretCommand(stranger), Cancellation)).Value).Error;

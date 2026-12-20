@@ -3,7 +3,7 @@ using System.Net;
 using System.Text;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
 

@@ -1,4 +1,4 @@
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Events.UnitTests.Rules;

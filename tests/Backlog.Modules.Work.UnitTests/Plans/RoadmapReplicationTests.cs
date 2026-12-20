@@ -256,13 +256,13 @@ public sealed class RoadmapReplicationTests
 
     private sealed class RecordingPlans(List<string> order) : IRoadmapPlanRepository
     {
-        public Task<DomainModels.RoadmapPlan> LoadAsync(CancellationToken cancellationToken = default)
+        public Task<Domain.RoadmapPlan> LoadAsync(CancellationToken cancellationToken = default)
         {
             order.Add("load");
-            return Task.FromResult(DomainModels.RoadmapPlan.Empty());
+            return Task.FromResult(Domain.RoadmapPlan.Empty());
         }
 
-        public Task SaveAsync(DomainModels.RoadmapPlan plan, CancellationToken cancellationToken = default) =>
+        public Task SaveAsync(Domain.RoadmapPlan plan, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
     }
 

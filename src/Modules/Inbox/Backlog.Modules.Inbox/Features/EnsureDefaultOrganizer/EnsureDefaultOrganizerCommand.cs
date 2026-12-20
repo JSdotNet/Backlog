@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Features.EnsureDefaultOrganizer;

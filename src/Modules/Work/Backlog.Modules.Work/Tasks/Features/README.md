@@ -18,7 +18,7 @@ Rules for a slice:
 - It talks to the outside world only through ports declared in this project
   (`IBacklogRepository`). Adapters live in `src/Infrastructure`.
 - It does not call another slice. Shared behaviour moves down into
-  `DomainModels/` or into `Services/`.
+  `Domain/` or into `Services/`.
 - Its tests live in `tests/Backlog.Modules.Work.UnitTests/Tasks`, mirroring this folder.
 
 Once the first slice exists, slices are registered with the host through an

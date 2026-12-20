@@ -3,7 +3,7 @@ using System.Globalization;
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Microsoft.Data.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;

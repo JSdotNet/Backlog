@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.DomainModels;
+using Backlog.Modules.Notifications.Domain;
 
 using JSdotNet.Domain.Testing;
 

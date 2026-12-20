@@ -17,7 +17,7 @@
                  queue. These were adapters in Backlog.Infrastructure.FileSystem while
                  the two sat in separate modules.
     Inside each, clean architecture, inside out:
-      DomainModels/  aggregates, value objects, enums, domain exceptions
+      Domain/        aggregates, value objects, enums, domain exceptions
       Features/      one vertical slice per use case (command/query + handler)
       Services/      domain services shared by more than one slice
       Extensions/    AddTasksModule() / AddRoadmapModule() / AddGoalsModule() composition roots for hosts

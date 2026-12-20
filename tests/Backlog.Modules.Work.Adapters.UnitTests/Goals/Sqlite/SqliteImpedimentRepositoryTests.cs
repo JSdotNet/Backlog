@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Work.Adapters.UnitTests.Sqlite;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Goals.Domain;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;

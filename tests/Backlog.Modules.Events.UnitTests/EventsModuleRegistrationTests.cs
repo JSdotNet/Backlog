@@ -1,6 +1,6 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.Services;
 using Microsoft.Extensions.DependencyInjection;

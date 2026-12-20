@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.Devices;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

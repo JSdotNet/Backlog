@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 
 namespace Backlog.Modules.Work.Tasks.UnitTests;

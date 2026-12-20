@@ -227,8 +227,8 @@ public sealed class MergeOnRouteTests
 
         // Its notes name the first item's title, which on its own is a tier-one
         // edge; inside a duplicate group it is the same thought captured twice.
-        var second = new DomainModels.InboxItem(Guid.CreateVersion7(), "Read the design docs", "After Read the design doc.", null,
-            Items.Noon, Items.Noon, ContentKind.Text, new DomainModels.InboxSource(InboxEnumMap.ManualChannel, null), replicaBacked: false);
+        var second = new Domain.InboxItem(Guid.CreateVersion7(), "Read the design docs", "After Read the design doc.", null,
+            Items.Noon, Items.Noon, ContentKind.Text, new Domain.InboxSource(InboxEnumMap.ManualChannel, null), replicaBacked: false);
         store.Seed(first);
         store.Seed(second);
 
