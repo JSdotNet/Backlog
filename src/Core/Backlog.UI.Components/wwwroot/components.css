@@ -2111,13 +2111,31 @@ button.md-check {
     color: var(--color-text-secondary);
 }
 
+/* The chip is a tint of the text rather than a surface token: prose sits on every
+   surface, and a token would vanish on the one it names. Cloned, so a span that
+   wraps is a whole chip on each line. */
 .md-inline-code {
     font-family: var(--font-family-mono);
     font-size: 0.9em;
-    padding: 0 var(--spacing-xs);
+    padding: 0.1em var(--spacing-xs);
     border-radius: var(--border-radius-sm);
-    background: var(--color-background);
+    background: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
     color: var(--color-text-primary);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+/* Inside a link the chip stays and the ink is the link's, so the link colour
+   alone says what can be followed. */
+.md-link .md-inline-code,
+.md-link--inert .md-inline-code {
+    color: inherit;
+}
+
+/* A reference is already monospace and small; the chip adds no second step down. */
+.devbook-ref .md-inline-code {
+    color: inherit;
+    font-size: inherit;
 }
 
 .md-divider {
