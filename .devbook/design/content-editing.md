@@ -109,7 +109,7 @@ related: [".devbook/design/content-editing.md#paste-behavior", ".devbook/design/
 | Construct | Notes |
 |---|---|
 | Bold, italic, strikethrough | `**`, `*`/`_`, `~~`. |
-| Inline code | Backticks; `font-family-mono`. |
+| Inline code | Backticks; `font-family-mono` on a subtle chip, a tint of `color-text-primary`. In a link's words the chip keeps the link's colour. |
 | Links | Editable target + text; keyboard-accessible link editing. Only some schemes render as a link. |
 | Bare web addresses | A bare `http://` or `https://` address in prose renders as a link. |
 | Addresses among other inlines | A code span, written link or image, autolink, or backed footnote mark binds before an address. |

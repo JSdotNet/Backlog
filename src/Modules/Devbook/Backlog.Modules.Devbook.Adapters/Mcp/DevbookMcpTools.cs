@@ -29,9 +29,9 @@ public static class DevbookMcpTools
         FeatureKey: null,
         typeof(DevbookTools),
         [
-            DevbookTools.ListKnowledgeContexts,
-            DevbookTools.ListKnowledgeChapters,
-            DevbookTools.ReadKnowledgeChapter,
+            DevbookTools.ListContexts,
+            DevbookTools.ListChapters,
+            DevbookTools.ReadChapter,
             DevbookTools.ListAnnotations,
             DevbookTools.ResolveAnnotation,
         ]);
@@ -49,9 +49,9 @@ public static class DevbookMcpTools
         [Devbook, DecisionTools.Group, SyncDirectionTools.Group],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            [DevbookTools.ListKnowledgeContexts] = McpScopes.DevbookRead,
-            [DevbookTools.ListKnowledgeChapters] = McpScopes.DevbookRead,
-            [DevbookTools.ReadKnowledgeChapter] = McpScopes.DevbookRead,
+            [DevbookTools.ListContexts] = McpScopes.DevbookRead,
+            [DevbookTools.ListChapters] = McpScopes.DevbookRead,
+            [DevbookTools.ReadChapter] = McpScopes.DevbookRead,
             [DevbookTools.ListAnnotations] = McpScopes.DevbookRead,
             [DecisionTools.GetState] = McpScopes.DevbookRead,
             [DecisionTools.ListNotes] = McpScopes.DevbookRead,
@@ -75,5 +75,13 @@ public static class DevbookMcpTools
             [DecisionTools.PostNote] = AnnotationChanges,
             [DecisionTools.ResolveNote] = AnnotationChanges,
             [DecisionTools.RemoveResolvedNotes] = AnnotationChanges,
-        });
+        })
+    {
+        FormerNames = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["list_knowledge_contexts"] = DevbookTools.ListContexts,
+            ["list_knowledge_chapters"] = DevbookTools.ListChapters,
+            ["read_knowledge_chapter"] = DevbookTools.ReadChapter,
+        },
+    };
 }

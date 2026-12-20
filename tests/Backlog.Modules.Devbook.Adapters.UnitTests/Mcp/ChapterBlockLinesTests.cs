@@ -93,7 +93,7 @@ public sealed class ChapterBlockLinesTests : IDisposable
             new FakeDevbookAnnotationStore(),
             new FakeRepositoryDirectory([Backlog]));
 
-        return await tools.ReadKnowledgeChapterAsync(
+        return await tools.ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review: false, TestContext.Current.CancellationToken);
     }
 }
