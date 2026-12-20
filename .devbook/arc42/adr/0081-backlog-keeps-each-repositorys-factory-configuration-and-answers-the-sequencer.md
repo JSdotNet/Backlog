@@ -51,7 +51,7 @@ stand-in at Personal Validation for work the person queued is the repository's p
 Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
 the herdr session's provider, which reaches Backlog's tools only while the repository's project
 manager is checked in, and the Context reads delivery 1.46.0's binding shapes. Since 2026-12-20 only
-starting a run needs that check-in; an operation on a run Backlog holds is relayed whatever it reads. Built, in PR #2613;
+starting a run needs that check-in; an operation on a run Backlog holds is relayed whatever the project manager's heartbeat reads. Built, in PR #2613;
 this repository binds it and commits `.devbook/factory.json` since 2026-12-20, the version the app
 kept: the default lanes, with the Feature lane's Review reading each slice while Implement builds
 the next. The 2026-12-16 amendment of §1 and §2 moves the configuration into
