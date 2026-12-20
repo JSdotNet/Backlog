@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
 /// Every route the sync service maps, read from the service's own endpoint data source,
-/// answers every failure as RFC 9457 Problem Details (org ADR 0004): a failure a handler's
+/// answers every failure as RFC 9457 Problem Details (org ADR 0007): a failure a handler's
 /// <c>Result</c> carries, a refusal the edge makes, a 401 from the bearer handler, a 400 from a
 /// body that does not bind. The table is the service's, not this file's, so a route added
 /// without going through <c>SyncResults</c> fails here without anyone having to list it.

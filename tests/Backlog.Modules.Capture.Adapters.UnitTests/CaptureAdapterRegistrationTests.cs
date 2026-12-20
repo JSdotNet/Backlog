@@ -169,7 +169,7 @@ public sealed class CaptureAdapterRegistrationTests
 
     /// <summary>A run happens on the reader's machine when they press the
     /// button, so a feed that never answers must not be a pane that never
-    /// answers (inherited ADR 0015).</summary>
+    /// answers (inherited ADR 0004).</summary>
     [Fact]
     public void The_feed_client_has_a_timeout_and_says_who_is_asking()
     {

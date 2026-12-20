@@ -2,7 +2,7 @@
 
   <!--
     The Devbook module's public surface — everything a host, an adapter or
-    this context's own UI is allowed to see (ADR 0005, ADR 0009):
+    this context's own UI is allowed to see (inherited ADR 0003):
       IDevbookFolderSource  the port: which local folder a knowledge area
                               resolves to for a given repository scope, and
                               which folders are configured for that scope

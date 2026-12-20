@@ -40,7 +40,7 @@ rating: adopted
 type: package
 version: "11.0.0"
 depends-on: [".devbook/tech/shared.md#aspnet-core"]
-related: [".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/domain/sync/context.md"]
+related: [".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/domain/sync/context.md"]
 ```
 
 Validates the device token on every sync request.
@@ -49,7 +49,7 @@ Validates the device token on every sync request.
   request, with no server-side session, it checks issuer, audience, lifetime,
   signature, and a pinned signing algorithm, ahead of the owner-scoping
   authorization filter.
-- **Why** — inherited ADR 0012 requires stateless validation of every field on a
+- **Why** — inherited ADR 0008 requires stateless validation of every field on a
   device-session JWT, and this is the governed package that does it.
 
 ## Microsoft.IdentityModel.JsonWebTokens
@@ -101,7 +101,7 @@ Renders the sync API's OpenAPI document as an interactive API reference.
 
 - **Used for** — `MapScalarApiReference()` at `/scalar` in `Backlog.Modules.Sync.Api`, in
   Development only, beside `MapOpenApi()`.
-- **Why** — the API reference org ADR 0004 names; it reads the
+- **Why** — the API reference org ADR 0007 names; it reads the
   first-party document and adds no generator of its own.
 
 ## Azure.Identity
@@ -205,7 +205,7 @@ The attachment store beside the Cosmos replica, provisioned as
 ```meta
 rating: trial
 type: service
-related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md"]
+related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0008-security.md"]
 ```
 
 The secret store for the cloud service; what it holds and who reads it are

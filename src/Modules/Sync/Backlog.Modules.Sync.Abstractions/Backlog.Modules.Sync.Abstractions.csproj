@@ -2,7 +2,7 @@
 
   <!--
     The Sync module's public surface — everything a host or a client is allowed
-    to see (ADR 0005, ADR 0009):
+    to see (inherited ADR 0003):
       DataTransferObjects/  the wire records the sync API accepts and returns;
                             TaskFeed/ holds the task feed's kind tokens and
                             constant ids (TaskFeedKinds) and the whole-document

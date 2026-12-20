@@ -3,7 +3,7 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// Everything the pane may do to the inbox, in one port (guideline ADR 0005), a plain delegation to the feature slices.
+/// Everything the pane may do to the inbox, in one port (guideline ADR 0003), a plain delegation to the feature slices.
 /// Receiving captures is <see cref="IInboxIntake"/> and draining acknowledgements <see cref="IInboxCaptureOutbox"/>,
 /// since their caller is the sync client. There is no "mark triaged": an item becomes <see cref="InboxStatus.Triaged"/>
 /// only by routing (.devbook/domain/inbox/domain.invariants.md#invariant-status-follows-the-lifecycle).

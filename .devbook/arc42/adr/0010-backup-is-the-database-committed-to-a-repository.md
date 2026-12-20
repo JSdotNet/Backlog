@@ -13,7 +13,7 @@ Accepted, and built: `BackupWorker` in `Backlog.Infrastructure.FileSystem`, the
 Storage settings tab landed together on 2026-09-16.
 
 A **local** decision, numbered in the local sequence — not to be confused with
-inherited ADR 0010 under `.devbook/arc42/adr/guidelines/`, which is about observability.
+inherited ADR 0010 under `.devbook/arc42/adr/guidelines/`, which is about testing.
 Every reference below to a local ADR by bare number means the local one.
 
 ## Proposed
@@ -89,7 +89,7 @@ have a run or session to join.
 backlog data, and no other device holds it, since it does not replicate either.
 
 **Built later, by a flow-code run.** A step the Sessions context owns empties the table in
-the copy, so the table stays Sessions' own (inherited ADR 0014 under
+the copy, so the table stays Sessions' own (inherited ADR 0005 under
 `.devbook/arc42/adr/guidelines/`).
 
 ## Context

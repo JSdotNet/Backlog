@@ -1,7 +1,7 @@
 # ADR 0007: Import reuses the entry text grammar; a plan is multi-task entry text
 
 ```meta
-related: [".devbook/domain/work/features.task.md#import", ".devbook/domain/work/domain.task.md#task", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/features.task.md#repository-resolution-on-import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/requirements.task.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none"]
+related: [".devbook/domain/work/features.task.md#import", ".devbook/domain/work/domain.task.md#task", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/features.task.md#repository-resolution-on-import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/requirements.task.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.taskStore, backlog.cloud]
 ```
@@ -65,12 +65,12 @@ new token MUST be added to the domain model, the entry DTO, and the canonical
 rewrite in the same change") and is implementation follow-up, not a further
 decision — it does not change what this ADR settles.
 
-Persistence has to answer to `.devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md`:
+Persistence has to answer to `.devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md`:
 persistence belongs to the module that owns the data, through an
 aggregate-focused repository port, in the one local schema ADR 0003 already
 established. An importer that grew its own table for "imported plans" would be
 a second persistence surface competing with `ITaskRepository`, in a module that
-guideline 0014 says gets exactly one.
+guideline 0005 says gets exactly one.
 
 ## Decision
 
@@ -188,7 +188,7 @@ recognized rather than stood beside.
 
 ### Storage: through `ITaskRepository`, no new table, no kept raw text
 
-Per ADR 0003 and guideline 0014, imported entries persist through the exact
+Per ADR 0003 and guideline 0005, imported entries persist through the exact
 same repository port and SQLite store every other entry does. Import is a use
 case that calls the existing port with the entries it built; it is not a
 reason to add a schema. No new table, and no separate "imported plan" record

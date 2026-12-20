@@ -44,7 +44,7 @@ public sealed class SyncAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// Inherited ADR 0015: never retry an authentication failure. One request
+    /// Inherited ADR 0004: never retry an authentication failure. One request
     /// out, one 401 back, and no second attempt with a token minted from the
     /// same credential that was just refused.
     /// </summary>

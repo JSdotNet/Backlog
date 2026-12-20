@@ -125,7 +125,7 @@ related: [".devbook/tech/shared.md#yamldotnet"]
 
 One file declaring every package version in the solution.
 
-- **Used for** — `Directory.Packages.props`, per org ADR 0002. Project files
+- **Used for** — `Directory.Packages.props`, per org ADR 0001. Project files
   reference packages by name only. A project-local `Version` attribute needs a
   justifying comment.
 - **Why** — one place to see and change what the solution resolves.

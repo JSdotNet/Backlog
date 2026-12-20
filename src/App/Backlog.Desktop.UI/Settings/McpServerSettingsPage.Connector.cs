@@ -90,7 +90,7 @@ public partial class McpServerSettingsPage
             var status = await _connector.GetStatusAsync(_connectorCancel.Token);
             if (_disposed) return;
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
             _connectorError = status switch
             {
                 Ok<ConnectorStatusResponse>(var read) => Shown(read),

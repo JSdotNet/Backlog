@@ -26,7 +26,7 @@ public class SyncCursorCodecTests
         }.DecodeSigningKey()));
 
     /// <summary>The issue time in the payload is read from the injected clock (app-defaults
-    /// ADR 0005), so a minted cursor carries a moment a test can name.</summary>
+    /// ADR 0006), so a minted cursor carries a moment a test can name.</summary>
     [Fact]
     public void A_cursor_carries_the_moment_the_injected_clock_minted_it_at()
     {

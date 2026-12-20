@@ -48,7 +48,7 @@ public sealed class ToolsPaneTests
     }
 
     /// <summary>A run's start and finish are read from the injected clock (app-defaults
-    /// ADR 0005), so a pinned clock gives a pinned run.</summary>
+    /// ADR 0006), so a pinned clock gives a pinned run.</summary>
     [Fact]
     public void A_run_is_stamped_from_the_injected_clock()
     {

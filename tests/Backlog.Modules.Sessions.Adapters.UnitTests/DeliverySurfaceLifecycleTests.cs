@@ -86,7 +86,7 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     }
 
     /// <summary>A run's stamps and the moment in its id come from the injected clock
-    /// (app-defaults ADR 0005), never the static one.</summary>
+    /// (app-defaults ADR 0006), never the static one.</summary>
     [Fact]
     public async Task A_started_run_is_stamped_from_the_injected_clock()
     {

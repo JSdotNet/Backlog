@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 // The logging source generator cannot see Razor-generated code, so this component's
-// [LoggerMessage] methods live here rather than in its @code block (org ADR 0007).
+// [LoggerMessage] methods live here rather than in its @code block (org ADR 0004).
 public partial class TaskConnectorSettings
 {
     [LoggerMessage(Level = LogLevel.Error, Message = "Listing the disconnected connector sources threw.")]

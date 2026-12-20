@@ -20,7 +20,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <remarks>
 /// Calls the token endpoint through <see cref="HttpClientName"/>, a client with no
 /// <see cref="SyncAuthenticationHandler"/>, so it can never ask itself for a token.
-/// Renewal is single-flight; a 401 is never retried (inherited ADR 0015). Decision: local ADR 0058 §2
+/// Renewal is single-flight; a 401 is never retried (inherited ADR 0004). Decision: local ADR 0058 §2
 /// </remarks>
 public sealed partial class SyncTokenProvider : IDisposable
 {

@@ -69,7 +69,7 @@ public static partial class PushChannelRegistration
         var hub = string.IsNullOrWhiteSpace(configuredHub) ? DefaultHub : configuredHub;
 
         // Built here rather than in the factory, so a connection string that is not one fails the
-        // start naming its key (guideline ADR 0018) instead of failing every owner push the first
+        // start naming its key (guideline ADR 0002) instead of failing every owner push the first
         // time a handler resolves the channel.
         var send = Client(SendConnectionStringKey, sendConnection!, hub);
         var manage = Client(ManageConnectionStringKey, manageConnection!, hub);
@@ -103,7 +103,7 @@ public static partial class PushChannelRegistration
 
             return new NotificationHubClient(connectionString, hub, new NotificationHubSettings
             {
-                // Guideline ADR 0015: no unbounded waits. The SDK's defaults wait 60 seconds per
+                // Guideline ADR 0004: no unbounded waits. The SDK's defaults wait 60 seconds per
                 // operation and retry several times, inside the owner's push request; one retry
                 // with a short timeout is all a push is worth.
                 OperationTimeout = TimeSpan.FromSeconds(5),

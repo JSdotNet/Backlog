@@ -171,7 +171,7 @@ see the amendment below.
 > local ADR 0057: no rows are copied, and this repository carries no `_archify/`.)*
 
 A **local** decision, numbered in the local sequence — not to be confused with
-inherited ADR 0004 (result objects for expected failures) under
+inherited ADR 0004 (observability and resilience) under
 `.devbook/arc42/adr/guidelines/`. Every reference below to ADR 0001–0004 without a
 qualifier means the local one.
 

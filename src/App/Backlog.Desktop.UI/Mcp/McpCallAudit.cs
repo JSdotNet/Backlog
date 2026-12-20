@@ -96,7 +96,7 @@ public static partial class McpCallAudit
             }
             finally
             {
-                // The host's clock (app-defaults ADR 0005); a container without one is a test's.
+                // The host's clock (app-defaults ADR 0006); a container without one is a test's.
                 var time = request.Services?.GetService<TimeProvider>() ?? TimeProvider.System;
 
                 if (log is not null)

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Work.UI.Roadmap;
 
 // The logging source generator cannot see Razor-generated code, so this component's
-// [LoggerMessage] methods live here rather than in its @code block (org ADR 0007).
+// [LoggerMessage] methods live here rather than in its @code block (org ADR 0004).
 public partial class RoadmapBand
 {
     [LoggerMessage(Level = LogLevel.Warning, Message = "The roadmap could not store the windows its effort-placed work now makes; it draws them from what is stored.")]

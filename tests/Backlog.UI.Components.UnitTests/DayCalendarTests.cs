@@ -5,7 +5,7 @@ namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
 /// A calendar given no month and no today takes both from the host's clock (app-defaults
-/// ADR 0005), so a test pins the date with a <see cref="FakeTimeProvider"/>; with none
+/// ADR 0006), so a test pins the date with a <see cref="FakeTimeProvider"/>; with none
 /// registered, as in Storybook, it still renders from the system clock.
 /// </summary>
 public sealed class DayCalendarTests

@@ -67,7 +67,7 @@ public sealed record DeviceTokenRequest(
     string? PublicKey = null);
 
 /// <summary>
-/// The short-lived token every other sync call carries. Per inherited ADR 0012
+/// The short-lived token every other sync call carries. Per inherited ADR 0008
 /// it is minutes rather than hours; <paramref name="ExpiresAt"/> is here so a
 /// client can renew before a call fails rather than after.
 /// </summary>

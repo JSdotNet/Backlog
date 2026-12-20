@@ -1,7 +1,7 @@
 # ADR 0008: The Devbook reads from a cached branch snapshot when there is no clone; only a clone is editable
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/devbook/context.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/devbook/context.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
 c4: [backlog.desktop.devbook, github]
 ```
 
@@ -140,8 +140,8 @@ Proposed.
 > `Prepare*Async` calls are what replaced it.
 
 A **local** decision, numbered in the local sequence — not to be confused with
-inherited ADR 0008 under `.devbook/arc42/adr/guidelines/`, which this repository did not
-import. Every reference below to a local ADR by bare number means the local one.
+inherited ADR 0008 under `.devbook/arc42/adr/guidelines/`, which is about security.
+Every reference below to a local ADR by bare number means the local one.
 
 It **narrows** local ADR 0004 on one point — where a derived artifact may live —
 and states the limit of the "desktop works fully standalone" concept in

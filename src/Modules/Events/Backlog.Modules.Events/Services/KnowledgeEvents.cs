@@ -77,7 +77,7 @@ internal sealed class KnowledgeEvents(
     }
 
     // A date with no time is never refused, so the Failure arm is the no-date answer the
-    // caller already handles rather than a throw (app-defaults ADR 0005).
+    // caller already handles rather than a throw (app-defaults ADR 0006).
     private static EventDate? DayOf(DateOnly day) =>
         EventDate.Create(day, null, null) switch
         {
@@ -86,7 +86,7 @@ internal sealed class KnowledgeEvents(
         };
 
     // A non-blank venue with no address is never refused, so the Failure arm is the no-place
-    // answer the caller already handles rather than a throw (app-defaults ADR 0005).
+    // answer the caller already handles rather than a throw (app-defaults ADR 0006).
     private static Place? PlaceOf(string? written)
     {
         if (string.IsNullOrWhiteSpace(written)) return null;
@@ -112,7 +112,7 @@ internal sealed class KnowledgeEvents(
         var name = string.IsNullOrWhiteSpace(request.SeriesPageTitle) ? HostOf(page) : request.SeriesPageTitle;
 
         // The name is the page's title or its host, never blank, so the Failure arm is the
-        // no-series answer above rather than a throw (app-defaults ADR 0005).
+        // no-series answer above rather than a throw (app-defaults ADR 0006).
         return EventSeries.Create(Guid.CreateVersion7(), name, organiser: null, link: page) switch
         {
             Ok<EventSeries>(var started) => await SavedAsync(started).ConfigureAwait(false),

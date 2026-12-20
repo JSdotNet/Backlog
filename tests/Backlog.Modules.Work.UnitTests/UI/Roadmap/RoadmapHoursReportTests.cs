@@ -89,7 +89,7 @@ public sealed class RoadmapHoursReportTests
     }
 
     /// <summary>A report its host passes no Today takes the date the injected clock says
-    /// (app-defaults ADR 0005), so Next week stops at the clock's week.</summary>
+    /// (app-defaults ADR 0006), so Next week stops at the clock's week.</summary>
     [Fact]
     public void A_report_given_no_today_reads_the_injected_clock()
     {

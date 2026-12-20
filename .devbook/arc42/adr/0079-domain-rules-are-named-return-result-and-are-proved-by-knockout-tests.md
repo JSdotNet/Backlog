@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-19
-related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
 ```
@@ -107,9 +107,8 @@ rather than the first. `Error` is the first error, for a caller that shows one. 
 `ImmutableArray<Error>` each convert implicitly to `Result` and `Result<T>`, so behaviour keeps
 writing `return error;` and a validator writes `return errors;`.
 
-This departs from the single-`Error` union Backlog applies under inherited
-[ADR 0004](guidelines/0004-result-objects-for-expected-failures.md), in which a failure is one
-`Error`. The shape follows the union of the Nijhuis template's
+Inherited [ADR 0006](guidelines/0006-application-layer.md) asks for this: a failure carries
+its errors as data. The shape follows the union of the Nijhuis template's
 [ADR 0020](https://github.com/BasNijhuis/Awesome-Opinionated-.NET-React-SSR-Template/blob/main/docs/adr/0020-result-as-csharp-union.md).
 
 A result is read with a `switch` expression, which CS8509 checks for a missing case. Two
@@ -127,7 +126,7 @@ named object, not an inline `if`: a `Guard<T>` rejects a change, an `Effect` mak
 
 The rule id is the code inside a domain only. Each published edge — the sync API, the MCP
 tools, the HTTP Problem Details of
-[guideline 0017](guidelines/0017-http-error-contract-and-problem-details.md) — translates it to
+[guideline 0007](guidelines/0007-http-api.md) — translates it to
 the code that edge already publishes, so no client-visible code changes.
 
 The exception is a context whose edge never published a code a client relied on for that

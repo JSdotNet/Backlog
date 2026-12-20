@@ -190,7 +190,7 @@ public class SyncEndpointAuthenticationTests : IDisposable
             ],
         };
 
-        // Inherited ADR 0018: bind, validate, fail fast. A service that started
+        // Inherited ADR 0002: bind, validate, fail fast. A service that started
         // anyway would sign tokens with nothing and only say so on the first
         // sync.
         Assert.ThrowsAny<Microsoft.Extensions.Options.OptionsValidationException>(

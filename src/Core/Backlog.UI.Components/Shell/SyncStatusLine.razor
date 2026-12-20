@@ -19,7 +19,7 @@
     public SyncStatusReading Reading { get; set; } = SyncStatusReading.NotPaired;
 
     /// <summary>The moment "3m ago" is measured from. Null reads the host's clock (app-defaults
-    /// ADR 0005), or the system's where none is registered, which is what a host wants; a storybook or a test passes a fixed instant so the
+    /// ADR 0006), or the system's where none is registered, which is what a host wants; a storybook or a test passes a fixed instant so the
     /// line says the same thing every time it is drawn.</summary>
     [Parameter]
     public DateTimeOffset? Now { get; set; }

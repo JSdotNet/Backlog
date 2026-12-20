@@ -65,7 +65,7 @@
          where no Playwright Chromium is installed. -->
     <PackageReference Include="Microsoft.Playwright" />
     <!-- A pinned clock, so McpEndpointGateTests can prove an audit record is
-         stamped from the host's TimeProvider (app-defaults ADR 0005). -->
+         stamped from the host's TimeProvider (app-defaults ADR 0006). -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 

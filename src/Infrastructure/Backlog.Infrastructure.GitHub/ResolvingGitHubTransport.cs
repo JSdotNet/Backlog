@@ -228,7 +228,7 @@ public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnecti
                 catch (GitHubException ex) when (ex.Status == HttpStatusCode.Unauthorized)
                 {
                     // Revoked or rotated since it was borrowed. Not sent again:
-                    // guideline 0015 resends nothing after an authentication failure.
+                    // guideline 0004 resends nothing after an authentication failure.
                     // Forgetting the token and the CLI's remembered availability
                     // makes the next call re-probe gh and borrow afresh — or fall
                     // back, when gh's own credential is the one that went bad.

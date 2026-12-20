@@ -13,7 +13,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// (which files are here, at which blob id) and <c>tree/</c>; every write keeps a file
 /// under <c>tree/</c> the indexed commit's version of that path.
 /// </summary>
-/// <param name="time">The clock a refresh is stamped from (app-defaults ADR 0005); the
+/// <param name="time">The clock a refresh is stamped from (app-defaults ADR 0006); the
 /// system's when not given.</param>
 public sealed class DevbookSnapshotCache(
     Func<string> cacheRoot,

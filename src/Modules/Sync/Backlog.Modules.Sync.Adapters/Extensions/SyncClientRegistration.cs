@@ -608,7 +608,7 @@ public static class SyncClientRegistration
     /// <para>
     /// The host default retries every method at ten seconds an attempt; a resent push that had
     /// landed is refused item by item, so the session reports as refused what the service kept.
-    /// Guideline ADR 0015: never retry a non-idempotent command.
+    /// Guideline ADR 0004: never retry a non-idempotent command.
     /// </para>
     /// </summary>
     private static IHttpClientBuilder WithReplicationPipeline(this IHttpClientBuilder client)
@@ -625,7 +625,7 @@ public static class SyncClientRegistration
         // HttpClient.Timeout wraps the whole chain, the token fetch in
         // SyncAuthenticationHandler included. The resilience handler leaves it
         // infinite so the pipeline's total is the budget; this puts a finite
-        // outer bound back (guideline ADR 0015: no infinite timeouts), past the
+        // outer bound back (guideline ADR 0004: no infinite timeouts), past the
         // pipeline's total so it never clips it. After the handler, so it is the
         // setting that stands.
         client.ConfigureHttpClient(http => http.Timeout = ReplicationTotalBudget + ReplicationClientMargin);

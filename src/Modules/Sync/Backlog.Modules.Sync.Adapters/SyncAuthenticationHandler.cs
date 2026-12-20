@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// Whether the work runs again is the caller's, on <see cref="SyncTokenProvider.TokensRefused"/>
 /// (<see cref="RefusedTokenRerun"/>).
 /// </remarks>
-/// <remarks>Rule: .devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md</remarks>
+/// <remarks>Rule: .devbook/arc42/adr/guidelines/0004-observability-and-resilience.md</remarks>
 public sealed class SyncAuthenticationHandler(SyncTokenProvider tokens) : DelegatingHandler
 {
     private readonly SyncTokenProvider _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));

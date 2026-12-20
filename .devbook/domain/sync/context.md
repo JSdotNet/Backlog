@@ -293,7 +293,7 @@ This context has no tool group on the [MCP channel](../../arc42/05-building-bloc
 ## Interfaces
 
 **Errors at the sync edge.** Every failure the sync service answers under `/api/sync` is an
-RFC 9457 Problem Details body, as org ADR 0004 asks. The body carries
+RFC 9457 Problem Details body, as org ADR 0007 asks. The body carries
 `type`, `title`, `status`, `traceId`, and for a handler's error also `detail` and the `code` a
 client branches on. A handler's error is a `Result`'s `Error`, from the
 [JSdotNet.Domain](../../arc42/building-blocks/jsdotnet-domain.md) building block.

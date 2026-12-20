@@ -115,7 +115,7 @@ public sealed class SqliteEventSeriesRepositoryTests : IDisposable
     }
 
     /// <summary>The table is set up under its own stamp (local ADR 0006), and only its own: the
-    /// events table is the event store's to create (inherited ADR 0014).</summary>
+    /// events table is the event store's to create (inherited ADR 0005).</summary>
     [Fact]
     public async Task The_table_is_set_up_under_its_own_stamp_and_no_other()
     {

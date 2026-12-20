@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-19
-related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, github, claude]
 ```
@@ -31,7 +31,7 @@ means the local one; an inherited one is named "guideline".
 
 It records the target shape of the zero-trust authorization proposal (revised
 2026-11-09) and the answers the owner gave to its three open questions. It applies
-guideline ADR 0013 to the MCP surface, and amends four records, each by a dated
+guideline ADR 0008 to the MCP surface, and amends four records, each by a dated
 note in the section that changes:
 
 - ADR 0012 §1: the one bearer token becomes a grant's short-lived token (§3).
@@ -90,7 +90,7 @@ something new.
 
 **Every request to Backlog names a principal, carries the least privilege it needs,
 and leaves an audit entry.** The nine decisions below are one record, because each
-is a part of the same answer to guideline ADR 0013.
+is a part of the same answer to guideline ADR 0008.
 
 ### 1. The owner is one GitHub account, matched by its numeric user id
 
@@ -539,9 +539,9 @@ filed under the channel `claude`, and the token goes no further.
 **The authorization server's errors take OAuth's shape, not Problem Details.** Its
 routes are protocol endpoints, so a failure answers RFC 6749's `{error,
 error_description}` body (§5.2), or an error on the redirect (§4.1.2.1), as a
-connector client reads them. This is a deliberate exception to guideline ADR 0017's
+connector client reads them. This is a deliberate exception to guideline ADR 0007's
 Problem Details contract, scoped to those routes; the sync API keeps guideline ADR
-0017.
+0007.
 
 ### 9. The Aspire web harness keeps no auth
 
@@ -571,7 +571,7 @@ Phase 1 retired Phase 0's telemetry and hook tokens and its Rotate button on
 2026-11-12, with the shared token they split from. Phase 3 needs only Phase 2's owner identity. Phase 2 also moves the sync service's
 signing key into Key Vault under a managed identity, with a planned rotation.
 
-- **Guideline ADR 0013 applies to the MCP surface**, besides the sync service: named
+- **Guideline ADR 0008 applies to the MCP surface**, besides the sync service: named
   policies over scopes, fallback-deny, short-lived tokens, and an audit of every call.
 - **Malware running as the person can still ask the pipe for a token.** Windows
   cannot reliably tell which process calls. What it gains is a 15-minute, scoped,
@@ -636,7 +636,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 | 2026-11-27 | §2: registering or pairing on a host whose key store cannot open or make the key is refused (`sync.device_key_unavailable`), with nothing sent, instead of falling back to a registration credential. | The fallback brought back, without a word, the credential §2 retires. The person chose refusal in the plan `zero-trust-auth` final check. |
 | 2026-11-26 | §6: the 5-minute window answers only minting a pairing code and revoking a device. Allow, switching `agents:grant` on and opening a scope on the Unauthenticated row ask every time, beside an agent's `tasks:admin` call and every Refuse. A Refuse is answered only on the desktop that showed the pairing code, not from the phone as the 2026-11-25 row said. §2 records the VS Code extension's credential as a deferred exception, and that the phone now shows an unavailable key. | §5 holds those three prompts to one UI automation cannot pass, and a remembered confirmation broke that. PR #2053. The person deferred the extension in plan `zero-trust-auth` entry 29. |
 | 2026-11-25 | §6: a Windows Hello confirmation holds for 5 minutes for the person's own acts at the desktop. An agent's `tasks:admin` call and a Refuse raised from the phone still ask every time. A release build opens no WebView2 remote-debugging port. | Switching several scopes on asked for the PIN at every switch. The person decided the window and its reach in a flow-code run. |
-| 2026-11-25 | §8 records that the authorization server's routes answer RFC 6749 errors, an exception to guideline ADR 0017. | Entry 21 built it that way and no record said so. Plan `zero-trust-auth` entry 27. |
+| 2026-11-25 | §8 records that the authorization server's routes answer RFC 6749 errors, an exception to guideline ADR 0007. | Entry 21 built it that way and no record said so. Plan `zero-trust-auth` entry 27. |
 | 2026-11-24 | Amended by local ADR 0071, proposed: §4 places `list_change_sets` under `tasks:read` and `propose_restore` under `tasks:write`. | Agents can read the change journal and propose a restore the person confirms. |
 | 2026-11-24 | §2's answer identity: the owner's notification exchange rejects a reply from a device not paired now before it accepts it, and the notification stays Open. | The question's notification stays answerable by a paired device; the relay's own check stays as defence in depth. Plan `zero-trust-auth` final check, PR #1971. |
 | 2026-11-24 | §6: refusing a pairing asks for Windows Hello, its prompt expires after 2 minutes, and an unconfirmed Refuse keeps the device and raises a Warning alert worded by the cause. Settings → Devices lists paired devices with a Hello-gated Revoke on the rows this desktop paired. This reverses the 2026-11-18 choice to refuse without a prompt. | The person decided it in the final-check flow-code run. Plan `zero-trust-auth` final check, PR #1971. |

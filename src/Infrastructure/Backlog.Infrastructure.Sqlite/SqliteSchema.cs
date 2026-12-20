@@ -7,7 +7,7 @@ namespace Backlog.Infrastructure.Sqlite;
 
 /// <summary>
 /// The open every repository in this project shares. The tables are each
-/// repository's own (inherited ADR 0014), so the schema stays with its owner and
+/// repository's own (inherited ADR 0005), so the schema stays with its owner and
 /// arrives here as a <see cref="SqliteSchemaDefinition"/>; what is shared is the
 /// file, the way into it, and the stamp that says a file has had an owner's
 /// setup already.

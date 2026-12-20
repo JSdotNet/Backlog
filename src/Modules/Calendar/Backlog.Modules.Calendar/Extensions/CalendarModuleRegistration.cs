@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Calendar.Extensions;
 
 /// <summary>
-/// The Calendar module's composition root (guideline ADR 0005, local ADR 0055 §6).
+/// The Calendar module's composition root (guideline ADR 0003, local ADR 0055 §6).
 /// </summary>
 public static class CalendarModuleRegistration
 {

@@ -7,12 +7,12 @@ namespace Backlog.Modules.Sync.Api.Options;
 /// <summary>
 /// The remote connector's authorization server (local ADR 0058 §8): who it says it is, the
 /// resource its tokens are for, its one client and redirect, and the token lifetimes
-/// (inherited ADR 0018: bind, validate, fail fast). Nothing here is a secret — the client
+/// (inherited ADR 0002: bind, validate, fail fast). Nothing here is a secret — the client
 /// secret is minted by the service and kept as a hash.
 /// </summary>
 public sealed class ConnectorOptions
 {
-    /// <summary>The section this binds to, named for the module per inherited ADR 0018.</summary>
+    /// <summary>The section this binds to, named for the module per inherited ADR 0002.</summary>
     public const string SectionName = "Modules:Sync:Connector";
 
     /// <summary>What a Development run with no issuer configured says it is.</summary>
@@ -36,7 +36,7 @@ public sealed class ConnectorOptions
     [Required]
     public string RedirectUri { get; set; } = ConnectorSettings.DefaultRedirectUri;
 
-    /// <summary>How long an access token lives. Inherited ADR 0012's band is 15 to 60 minutes.</summary>
+    /// <summary>How long an access token lives. Inherited ADR 0008's band is 15 to 60 minutes.</summary>
     [Range(15, 60)]
     public int AccessTokenMinutes { get; set; } = 15;
 

@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-27
-related: [".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.desktop]
 c4-touches: [backlog.desktop.devbook, backlog.desktop.brain, backlog.desktop.sync, backlog.desktop.mcp, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.devPc, backlog.mobile]
 ```
@@ -23,7 +23,7 @@ Accepted, 2026-12-02, when plan `infra-by-technology` emptied the ratchet of §5
 names it uses and none of whose sections it changes.
 
 A **local** decision. Every bare ADR number below means the local one. It amends local
-ADR 0064 §1 and the adapter deviation that inherited ADRs 0005 and 0014 record under
+ADR 0064 §1 and the adapter deviation that inherited ADRs 0003 and 0005 recorded at the time under
 *How Backlog applies it*.
 
 ## Context
@@ -37,8 +37,8 @@ Counts are from `src/` and `tests/` on `plan/boundary-redesign` at `7fb25c9`.
 `.Capture`, `.DevPc`, `.Devbook` and `.Sessions` are named after a context, and
 `.Sync` after the Sync module. Four of them back a context that has no module
 implementation project (Brain, DevPc, Devbook, Sessions), so the infrastructure project
-is where that context's logic lives. Inherited ADR 0005 already lists those modules as
-a gap.
+is where that context's logic lives. Inherited ADR 0003 already listed those modules
+as a gap.
 
 **Rules leaked into infrastructure.** Examples:
 
@@ -146,8 +146,8 @@ Each module that binds a port to a technology gets one
   hosts gate on that one catalog. The registration extension below adds no tool, so the
   desktop listener and the web harness cannot list different tools.
 - **Its persisted mappings and its bootstrap DDL.** Each module's tables are then
-  declared in the module that owns them, which inherited ADR 0014 already requires.
-- **One registration extension** the composition roots call (inherited ADR 0005).
+  declared in the module that owns them, which inherited ADR 0005 already requires.
+- **One registration extension** the composition roots call (inherited ADR 0003).
 
 A module with two deployables gets one adapters project per deployable. Sync is the
 only one: `Backlog.Modules.Sync.Adapters` is the client on the desktop and the phone,
@@ -163,7 +163,7 @@ A rule an adapter decides moves into the module implementation project of the co
 it belongs to. That covers which question to ask, when an alert is raised or ended, how
 two replicas merge, what becomes a task, and which tool needs a refresh. Brain, DevPc,
 Devbook and Sessions each gain `Backlog.Modules.<Context>`, which closes the gap
-inherited ADR 0005 lists. The devbook chapter format, its parser and its write guard are
+inherited ADR 0003 listed. The devbook chapter format, its parser and its write guard are
 Devbook's language and go in `Backlog.Modules.Devbook`. The `devbook.db` builder, the
 folder readers and the Roslyn code index go in `Backlog.Modules.Devbook.Adapters`.
 
@@ -275,7 +275,7 @@ registered module bootstrap when the database is opened, in today's table order.
   0073's modules (Work, Insights, Repositories, Goals), not the ones they replace.
 - **The records follow on acceptance.** ADR 0064 §1 reads *adapters per module over raw
   SQLite and the Cosmos SDK*, not *data access stays in the infrastructure projects*.
-  The *How Backlog applies it* sections of inherited ADRs 0005 and 0014, chapter 5,
+  The *How Backlog applies it* sections of inherited ADRs 0003 and 0005, chapter 5,
   and `CLAUDE.md`'s Devbook paragraph are rewritten by the entry that empties the
   ratchet.
 - **`Backlog.SharedKernel` still has `Devbook/` and `Mcp/` folders.** It is not
@@ -295,7 +295,7 @@ registered module bootstrap when the database is opened, in today's table order.
   `.Adapters` project per module cannot enforce. ADR 0064 rejected it together with
   EF Core.
 - **Put the adapters in the module implementation project.** The technology SDKs would
-  reach the domain, which inherited ADR 0005 forbids
+  reach the domain, which inherited ADR 0003 forbade at the time
   (`A_module_never_references_infrastructure`).
 - **Keep the MCP tool groups in `Backlog.Infrastructure.Mcp`, organised by concern.**
   Each tool group is one context's inbound surface. Keeping them in one project keeps
@@ -311,7 +311,7 @@ registered module bootstrap when the database is opened, in today's table order.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-11-27 | Proposed: infrastructure named and organised by technology and referencing no module; one `.Adapters` project per context; leaked rules into their module; a ratcheting architecture test; no stored value renamed. | The person, on `+boundary-redesign`: infrastructure should not know the boundary. |
-| 2026-12-02 | Accepted. Every exception list in `InfrastructureKnowsNoContextTests` is empty. The single-context AzureMaps, BlobStorage, NotificationHubs, WebPubSub and SpecManager projects folded into their context's `.Adapters` (§1). GitHub answers no module port. Devbook publishes its database reader as `Backlog.Modules.Devbook.Contracts.Database`. ADR 0064 §1, inherited ADRs 0005 and 0014, chapter 5 and `CLAUDE.md` now follow this record. | Plan `infra-by-technology`, entry `close-infra-ratchet`: the last move. |
+| 2026-12-02 | Accepted. Every exception list in `InfrastructureKnowsNoContextTests` is empty. The single-context AzureMaps, BlobStorage, NotificationHubs, WebPubSub and SpecManager projects folded into their context's `.Adapters` (§1). GitHub answers no module port. Devbook publishes its database reader as `Backlog.Modules.Devbook.Contracts.Database`. ADR 0064 §1, inherited ADRs 0003 and 0005, chapter 5 and `CLAUDE.md` now follow this record. | Plan `infra-by-technology`, entry `close-infra-ratchet`: the last move. |
 | 2026-12-02 | §1 says which workspace stores stay in `Backlog.Infrastructure.FileSystem` and why, and that an `InternalsVisibleTo` naming a module's adapters is not a reference; `UsageResetSettingsStore` moved to Insights' adapters. §2 names the replication port as the exception to the join rule: Sync's GitHub settings replication port is answered in Repositories' adapters, so Sync's adapters and the phone no longer carry the GitHub assembly. | Plan `infra-by-technology`, entry `ratchet-loose-ends`: the ratchet cannot see a store whose name is not a whole context segment. |
 | 2026-12-02 | §2: a context's MCP tool group is a static set the channel composes, not part of the adapters' registration extension. §6: each context's tool tests and the Brain's rule tests moved to the test project of the code they cover; `Backlog.Modules.Brain.UnitTests` added. | Plan `infra-by-technology`, entry `mirror-moved-tests`: the tool groups had been composed statically since `mcp-tool-groups`. |
 | 2026-12-03 | §1 lists the eight workspace stores that stay in `Backlog.Infrastructure.FileSystem/Workspace` and why. §2: one participant port per context; Annotations (`IAnnotationReplication`) and DevbookSubjects (`IDevbookSubjectReplication`) are inverted in JSdotNet/Backlog#2233. Notifications, Sessions, KnowledgeEvents and the task-feed kinds wait on a design of where the wire payloads the phone reads live and how a participant port carries owner behaviour (reply, close, images). | Plan `infra-by-technology`, final check entry 17. |

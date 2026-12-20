@@ -2,11 +2,11 @@
 
 ```meta
 date: 2026-12-10
-related: [".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 ```
 
-Telemetry follows inherited ADR 0010, wired once in `Backlog.Aspire.ServiceDefaults` for the
+Telemetry follows inherited ADR 0004, wired once in `Backlog.Aspire.ServiceDefaults` for the
 services and the MAUI hosts alike. Every product log line is a `[LoggerMessage]` method with a
 constant template, enforced by the build and by a test.
 
@@ -17,7 +17,7 @@ constant template, enforced by the build and by a test.
 
 Accepted and built, 2026-12-10. It records what chapter 8's **Observability** section held
 until devbook contract 46 kept chapter 8 to concepts applied alike across contexts. A
-**local** decision; it applies inherited ADR 0010 and org ADR 0007 and departs from neither.
+**local** decision; it applies inherited ADR 0004 and does not depart from it.
 
 ## Decision
 
@@ -30,7 +30,7 @@ Application Insights, is not built
 (`.devbook/domain/insights/features.md#personal-productivity-dashboard`).
 
 **Logging.** Every product log line is a `[LoggerMessage]` method on the type that logs it,
-with a constant message template, as org ADR 0007 asks. A template keeps its values as named
+with a constant message template, as org ADR 0004 asks. A template keeps its values as named
 fields the dashboard can query, and the generated method allocates nothing when the level is
 off.
 

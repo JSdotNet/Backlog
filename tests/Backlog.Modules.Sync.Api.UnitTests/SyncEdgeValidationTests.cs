@@ -7,7 +7,7 @@ using Backlog.Modules.Sync.Abstractions;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// The built-in minimal-API validation at the edge (org ADR 0004): a body that leaves out a
+/// The built-in minimal-API validation at the edge (org ADR 0007): a body that leaves out a
 /// field its request record marks <c>[Required]</c> is refused before any handler runs, as a
 /// 400 Problem Details with an <c>errors</c> extension naming the field. What the value means
 /// — a device name the model accepts, a code that matches — stays with the handler, which is

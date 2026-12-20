@@ -1339,7 +1339,7 @@ public sealed class TasksBulkEditTests
     }
 
     /// <summary>A failure is a value, never a throw
-    /// (<c>.devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md</c>).
+    /// (<c>.devbook/arc42/adr/guidelines/0006-application-layer.md</c>).
     /// A row whose text no longer parses to a title is the failure the module
     /// actually reports, and the outcome carries it back per row instead of the
     /// pane learning about it from an exception halfway through a batch.</summary>

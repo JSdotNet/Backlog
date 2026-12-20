@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Events.Extensions;
 
 /// <summary>
-/// The module's composition root (guideline ADR 0005, local ADR 0050 §7). A host calls
+/// The module's composition root (guideline ADR 0003, local ADR 0050 §7). A host calls
 /// <see cref="AddEventsModule"/> once.
 /// Registers <see cref="IKnowledgeEvents"/> and <see cref="IKnowledgeEventReader"/> as singletons, like the
 /// host's <see cref="IKnowledgeEventRepository"/> and <see cref="IEventSeriesRepository"/> they wrap, and

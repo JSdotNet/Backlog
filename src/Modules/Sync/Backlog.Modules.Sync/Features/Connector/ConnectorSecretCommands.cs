@@ -111,7 +111,7 @@ public sealed partial class CreateConnectorSecretCommandHandler(
         return new ConnectorSecretResponse(settings.ClientId, secret, now);
     }
 
-    // Inherited ADR 0013: an administrative operation leaves a trace — who and which
+    // Inherited ADR 0008: an administrative operation leaves a trace — who and which
     // generation, never the secret.
     [LoggerMessage(Level = LogLevel.Information, Message = "Connector client secret created by device {DeviceId}; client generation is now {Generation}.")]
     private static partial void LogCreated(ILogger logger, Guid deviceId, int generation);

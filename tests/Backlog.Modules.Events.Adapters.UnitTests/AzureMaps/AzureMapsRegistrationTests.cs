@@ -12,7 +12,7 @@ namespace Backlog.Modules.Events.Adapters.UnitTests.AzureMaps;
 /// <summary>
 /// What a host gets for calling <c>AddAzureMaps()</c> before <c>AddEventsModule()</c>: the adapter
 /// behind both of the module's map ports, and the geocoder's client carrying the pipeline guideline
-/// ADR 0015 and local ADR 0061 §5 ask for — a 10-second timeout and at most one retry —
+/// ADR 0004 and local ADR 0061 §5 ask for — a 10-second timeout and at most one retry —
 /// as its only resilience handler.
 /// </summary>
 public sealed class AzureMapsRegistrationTests : IDisposable

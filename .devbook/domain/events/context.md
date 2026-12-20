@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.events]
-related: [.devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/guidelines/0003-solution-structure.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/05-building-block-view.md#desktop-app]
 code: [src/Modules/Events]
 ```
 
@@ -64,7 +64,7 @@ and a task or note never names the event back. Events publishes no domain event.
 The module is `Backlog.Modules.Events`. It publishes its contracts to other
 contexts through `Backlog.Modules.Events.Abstractions`, with its screens in
 `Backlog.Modules.Events.UI` (inherited guideline
-[ADR 0005](../../arc42/adr/guidelines/0005-modular-monolith-structure.md)). It
+[ADR 0003](../../arc42/adr/guidelines/0003-solution-structure.md)). It
 reaches another context only through that context's `.Abstractions`, by an
 adapter in Infrastructure.
 

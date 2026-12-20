@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0003-aspire-for-web-services.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0033-the-dashboard-sends-its-figures-to-foundry-whichever-part-was-pressed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
 ```
 
 The phone may send one dictation's recorded audio to the sync service, which hands
@@ -56,7 +56,7 @@ deployment is `GlobalStandard`.
 
 **The cloud is meant to stay thin.** `02-constraints.md` says the cloud holds only
 sync state and coordination, and does no inbox fetching, domain CRUD or full-text
-search. Guideline 0014 says the cloud tier persists only sync-oriented state. ADR
+search. Guideline 0005 says the cloud tier persists only sync-oriented state. ADR
 0005 calls the replica "replication substrate" against which no domain logic runs.
 A transcription is neither sync state nor domain logic. It is a device capability
 the phone lacks, run on a model the phone cannot hold a key for.
@@ -168,9 +168,9 @@ phone sent one.
   a small bridge, so the adapter project needs no reference to the Sync module and
   the desktop, which also references the adapter, never loads the server module.
   With no endpoint set, the module composes a stand-in that answers "unavailable",
-  as `NoNotificationPushChannel` does for push. This keeps guideline 0005's rule
-  that an adapter project alone references its provider.
-- **Resilience.** Per guideline 0015, the call has a timeout and one retry on a
+  as `NoNotificationPushChannel` does for push. This keeps the rule
+  guideline 0003 held when this was written: an adapter project alone references its provider.
+- **Resilience.** Per guideline 0004, the call has a timeout and one retry on a
   `429` or a `5xx`. The whole call, retry included, is bounded at 50 seconds, so
   the service answers before the phone's 60-second upload timeout.
 
@@ -183,14 +183,14 @@ The service streams the audio to Foundry and drops it. It writes neither the aud
 nor the transcript to Cosmos, Blob, disk or a log.
 
 - **Telemetry** carries the request's size, content type, duration and outcome, and
-  nothing else. The HTTP client and server instrumentation of guideline 0010 records
+  nothing else. The HTTP client and server instrumentation of guideline 0004 records
   no body, and no enricher may add one.
 - **A failure** is logged by its status code and Foundry's error code. Foundry's
   error message is not logged, because it may quote the input.
 - **"Keeps none of it" is Backlog's promise, not Microsoft's.** Foundry's abuse
   monitoring may keep a flagged request for review (see **Context**).
 
-Guideline 0014 holds: the cloud tier persists nothing for this route at all.
+Guideline 0005 holds: the cloud tier persists nothing for this route at all.
 
 ### 5. The credential
 
@@ -203,13 +203,13 @@ account. `infra/sync/main.bicep` grants it. If the two templates sit in differen
 resource groups, the grant is a module scoped to Foundry's group. The adapter asks
 Entra for a token for `https://cognitiveservices.azure.com/.default`.
 
-- **No key in the sync service.** This follows guideline 0013 and the managed
+- **No key in the sync service.** This follows guideline 0008 and the managed
   identity posture of ADR 0005.
 - **No Foundry credential on the phone.** The phone sends its device token only.
   ADR 0030 therefore gains nothing to protect on the phone.
 - **Local runs** point `Endpoint` at a transcription stand-in in
   `Backlog.AzureFoundry.TestService`, which the AppHost already starts, and send no
-  credential. Guideline 0003 asks for the same path locally, and this gives it.
+  credential. Guideline 0002 asks for the same path locally, and this gives it.
 
 ### 6. The status codes
 
@@ -261,7 +261,7 @@ to `Language`. Like the language, it belongs to this phone and does not sync.
 
 - **The thin cloud is amended, not broken.** The relay persists nothing and runs no
   domain logic, so the service still holds only sync state (ADR 0005, guideline
-  0014). Transcription is the one compute it does beyond coordination, and the
+  0005). Transcription is the one compute it does beyond coordination, and the
   constraint and the glossary now say so.
 - **Local-first holds.** On-device is the default and the fallback, so dictation
   works with no cloud at all (`02-constraints.md`, *Local-first, offline-capable*).
@@ -322,7 +322,7 @@ Negative, and accepted:
 
 - **The phone calls Foundry directly.** The phone would hold a Foundry key. ADR 0014
   keeps every Azure credential off devices, ADR 0030 would have a new secret to
-  guard, and guideline 0013 asks for identity over keys.
+  guard, and guideline 0008 asks for identity over keys.
 - **Azure Speech real-time recognition.** Microsoft recommends it for live dictation.
   It needs another resource and its own setup, and does not bring the
   `gpt-4o-transcribe` quality this change is for. Record-then-send is enough for a

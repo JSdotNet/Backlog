@@ -30,7 +30,7 @@ internal static class TaskEntryFields
     /// aggregate stamps as <see cref="TaskItem.StartedOn"/> on the first move into
     /// progress. Read here, once for the module's saves, so the aggregate itself
     /// reads no clock. The handler's <see cref="TimeProvider"/> says what today is
-    /// (app-defaults ADR 0005).</summary>
+    /// (app-defaults ADR 0006).</summary>
     public static DateOnly LocalToday(TimeProvider clock) => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
     /// <summary>Constructs a new entry from a parsed segment, at the given manual

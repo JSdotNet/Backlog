@@ -8,7 +8,7 @@ namespace Backlog.Modules.Factory.Adapters.GitHub;
 /// Reads a repository's <c>.devbook/factory.json</c> (local ADR 0081 §1) from its clone when
 /// <paramref name="clone"/> can, else from its default branch's tip on GitHub, in the one GraphQL
 /// read that also fetches <c>.devbook/config.json</c>. Anything it cannot read answers
-/// <see cref="FactoryConfigurationSource.Unreadable"/>, never thrown (guideline ADR 0015).
+/// <see cref="FactoryConfigurationSource.Unreadable"/>, never thrown (guideline ADR 0004).
 /// </summary>
 /// <param name="findRepository">The registry's repository for an alias, or null.</param>
 /// <param name="client">The default-branch read, or null on a host without GitHub.</param>

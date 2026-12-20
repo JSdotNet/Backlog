@@ -798,7 +798,7 @@ public sealed class ValidationQuestionTests : IDisposable
     }
 
     /// <summary>When the question went out and when it was withdrawn are read from the
-    /// injected clock (app-defaults ADR 0005), so re-asking compares real moments.</summary>
+    /// injected clock (app-defaults ADR 0006), so re-asking compares real moments.</summary>
     [Fact]
     public async Task The_question_is_stamped_asked_and_dismissed_from_the_injected_clock()
     {

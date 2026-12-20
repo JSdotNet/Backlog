@@ -20,7 +20,7 @@
     Fetching and parsing are Backlog.Infrastructure.Web's, which returns its own
     model; the adapters here map that model onto the module's ports. Every fetch
     goes through IHttpClientFactory's named client with a timeout on it
-    (inherited ADR 0015), registered here: a run happens on the reader's machine
+    (inherited ADR 0004), registered here: a run happens on the reader's machine
     when they press the button, so a hung request would be a hung pane.
 
     Of the Capture module it sees the implementation, because the ports are

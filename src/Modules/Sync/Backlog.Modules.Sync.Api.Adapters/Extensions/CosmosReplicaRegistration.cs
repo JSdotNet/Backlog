@@ -34,7 +34,7 @@ public static class CosmosReplicaRegistration
     /// in-memory stores in Development and throws anywhere else, since after startup a memory-backed
     /// store looks like a working one.
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0018-configuration-and-options-binding.md</remarks>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md</remarks>
     public static TBuilder AddCosmosReplicas<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {

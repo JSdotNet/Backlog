@@ -4,7 +4,7 @@ using Backlog.Modules.Sync.Observability;
 namespace Backlog.Modules.Sync.Features.Connector;
 
 /// <summary>
-/// The one place a connector refusal is counted (inherited ADR 0013: every authorization
+/// The one place a connector refusal is counted (inherited ADR 0008: every authorization
 /// failure leaves a trace, never a token). Every refusal — in place, on the redirect or from
 /// the token endpoint — goes through <see cref="Record"/>, so
 /// <c>backlog.sync.connector.refused</c> counts all of them, tagged by the OAuth error and

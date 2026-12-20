@@ -46,7 +46,7 @@ public sealed class DeviceIdentityStore : IDeviceIdentitySource
 
     private readonly TimeSpan _adoptionWindow;
 
-    /// <summary>What an empty file's age is measured against (app-defaults ADR 0005).</summary>
+    /// <summary>What an empty file's age is measured against (app-defaults ADR 0006).</summary>
     private readonly TimeProvider _clock;
 
     /// <summary>The per-user location: <c>device.json</c> in the same app-data folder

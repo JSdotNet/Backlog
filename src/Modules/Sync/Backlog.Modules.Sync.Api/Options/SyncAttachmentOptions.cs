@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Api.Options;
 /// <summary>
 /// The two limits local ADR 0014 puts on an upload, both settings rather than
 /// constants so "any file" in the owner's sense is served by widening a
-/// setting, not by a redeploy of changed code (inherited ADR 0018: bind,
+/// setting, not by a redeploy of changed code (inherited ADR 0002: bind,
 /// validate, fail fast).
 /// </summary>
 public sealed class SyncAttachmentOptions

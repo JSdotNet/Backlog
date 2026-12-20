@@ -10,7 +10,7 @@ c4-touches: [backlog.desktop.devbook]
 
 Accepted. Implements the module structure `Backlog.Modules.Tasks.csproj` has
 described in a comment since it was created, and takes a deliberate position on a
-conflict between the JSdotNet guidelines ADR 0005 and ADR 0009 (see below).
+conflict inside inherited ADR 0003 (see below).
 
 ## Context
 
@@ -52,7 +52,7 @@ outside the module may see:
 | `EntryTextParser` | the entry text format — this context's **published language** |
 | `IBacklogEntries` | the service port, over the feature slices |
 
-`EntryTextParser` sits in Abstractions deliberately, even though ADR 0009
+`EntryTextParser` sits in Abstractions deliberately, even though inherited ADR 0003
 describes Abstractions as contracts rather than behaviour. The entry text format
 *is* a contract here: an entry in this product is its markdown, and an editor
 that cannot read and write that format cannot edit an entry at all. What was
@@ -63,10 +63,10 @@ text out, no aggregate in reach.
 
 ### The use cases
 
-Six feature slices per ADR 0009, each a command or query plus its handler:
+Six feature slices per inherited ADR 0003, each a command or query plus its handler:
 `ListEntries`, `SaveEntryFromText`, `DeleteEntry`, `ReorderEntries`,
 `LinkEntryToIssue`, `RecordEntryUsage`. `ICommandHandler`/`IQueryHandler` are new
-in `Backlog.SharedKernel.Handlers` — ADR 0006 puts them in a shared project, and
+in `Backlog.SharedKernel.Handlers` — inherited ADR 0006 puts them in a shared project, and
 this solution had none. There is no mediator: a caller resolves the handler it
 means and calls it.
 
@@ -93,11 +93,12 @@ adapter.
 
 ### Guidance conflict, resolved deliberately
 
-ADR 0005 says a host depends only on Abstractions. ADR 0009's own worked example
+Inherited ADR 0003 said, when this was written, that a host depends only on
+Abstractions. The same guidance's worked example for feature slices
 has the API host construct commands from the module's `Features` namespace, which
 requires referencing the implementation. Those cannot both hold.
 
-We read the rule as being about **reach, not references**: what ADR 0005 protects
+We read the rule as being about **reach, not references**: what inherited ADR 0003 protects
 is that nothing outside a module manipulates its aggregate. So the UI library
 takes the strict reading (Abstractions only, enforced by
 `ModuleSurfaceTests`), and the composition roots take the pragmatic one. If an

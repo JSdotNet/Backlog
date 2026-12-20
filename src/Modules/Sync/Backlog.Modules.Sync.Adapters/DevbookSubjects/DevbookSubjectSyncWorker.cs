@@ -194,7 +194,7 @@ public sealed partial class DevbookSubjectSyncWorker : IDisposable
             var result = await RefusedTokenRerun.RunAsync(
                 _services, () => session.SyncAsync(_lifetime.Token), _log, "devbook subject").ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
             LastError = result switch
             {
                 Ok<DevbookSubjectSyncSummary>(var summary) => Completed(summary),

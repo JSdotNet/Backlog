@@ -133,7 +133,7 @@ public sealed partial class AzureMapsGeocoder(
             {
                 if (!IsUsable(feature)) continue;
 
-                // A switch expression, so CS8509 checks every Result case (org ADR 0005).
+                // A switch expression, so CS8509 checks every Result case (org ADR 0006).
                 var placed = PointOf(feature) switch
                 {
                     Ok<MapPoint>(var point) => GeocodeAnswer.Placed(point),

@@ -270,7 +270,7 @@ public sealed class AzureMapsGeocoderTests : IDisposable
             Geocoder(handler).GeocodeAsync(AddressOf(null, null, "Nieuwegein", null), cancelled.Token));
     }
 
-    // --- What is logged (guideline 0010, ADR 0061 §5) --------------------------------------
+    // --- What is logged (guideline 0004, ADR 0061 §5) --------------------------------------
 
     [Fact]
     public async Task The_outcome_status_and_duration_are_logged()

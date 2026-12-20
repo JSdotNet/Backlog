@@ -735,7 +735,7 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// <para>
     /// Chapter paths are canonicalized in memory only and reach disk with the next ordinary
     /// <see cref="Save"/> of that file, no stamp touched: a startup rewrite would be the
-    /// automatic migration .devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md rules out.
+    /// automatic migration .devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md rules out.
     /// </para></summary>
     private void Load()
     {

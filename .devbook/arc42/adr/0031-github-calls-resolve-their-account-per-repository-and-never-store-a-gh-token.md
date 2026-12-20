@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-15
-related: [".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/tech/desktop.md#github-cli", ".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization"]
+related: [".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/tech/desktop.md#github-cli", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization"]
 c4: [backlog.desktop, github, claude]
 c4-touches: [backlog.desktop.sessions]
 ```
@@ -140,7 +140,7 @@ minutes, never persisted.
 `gh api` remains the fallback when `gh` holds no github.com token for that login,
 when the install-wide endpoint is not `api.github.com`, and when `GH_HOST` or
 `GH_ENTERPRISE_TOKEN` is set. A 401 on a borrowed token is not resent (inherited
-ADR 0015: no resend after an authentication failure). It surfaces as a
+ADR 0004: no resend after an authentication failure). It surfaces as a
 `GitHubException` with status 401, and the token and the CLI's cached availability
 are forgotten. The next call then probes `gh` again. This amendment reverses "the
 app never extracts a credential" for the default path. Injecting `GH_TOKEN` is

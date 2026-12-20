@@ -269,7 +269,7 @@ internal sealed class CosmosDeviceRegistry : IDeviceRegistry
         _container.ContainerAsync(cancellationToken);
 
     /// <summary>What a Cosmos failure becomes on the way out: a coded problem
-    /// rather than an unclassified 500 (inherited ADR 0017). Two answers rather
+    /// rather than an unclassified 500 (inherited ADR 0007). Two answers rather
     /// than the replica's three — nothing here can be too large.</summary>
     private static SyncReplicaException Fault(CosmosException failure) =>
         failure.StatusCode is HttpStatusCode.TooManyRequests

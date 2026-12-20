@@ -151,7 +151,7 @@ public class BlobAttachmentStoreTests
         Assert.Null(await store.Find(Owner, AttachmentId, TestContext.Current.CancellationToken));
     }
 
-    /// <summary>Guideline ADR 0004: nothing stored is an expected answer, not
+    /// <summary>Guideline ADR 0006: nothing stored is an expected answer, not
     /// an exception.</summary>
     [Fact]
     public async Task A_missing_blob_is_null_from_find_and_open()

@@ -428,7 +428,7 @@ public sealed partial class NotificationSyncSession
 
             var uploaded = await _client.PutAttachmentAsync(attachment, bytes, cancellationToken).ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
             var waiting = uploaded switch
             {
                 Ok<StoredAttachment> => Named(),
@@ -579,7 +579,7 @@ public sealed partial class NotificationSyncSession
                             : _notifications.RefuseUnpairedDevice();
                     }
 
-                    // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+                    // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
                     var taken = outcome.Outcome switch
                     {
                         NotificationReplyOutcome.Accepted => Accept(),

@@ -49,7 +49,7 @@ Both routes are in-process ports the Inbox declares, not async events; their nam
   between them, so neither sees the other.
 - The Inbox's own store is `inbox_items`, `inbox_lists` and
   `inbox_groups` in `backlog.db`. The adapter never touches another module's
-  table (`.devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md`).
+  table (`.devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md`).
   Lists and groups never sync.
 - The inbox is global, one per workspace root. Every source delivers to it, and
   repositories are assigned per item.

@@ -73,7 +73,7 @@ public sealed class Arc42DevbookStore : IDisposable
     /// (local ADR 0044 §4), so a branch snapshot takes it too; an archived repository
     /// refuses it before the store is asked (local ADR 0029 §4). The store is handed in
     /// so the panel's own resolution is the one written to.
-    /// Every no is an outcome, never a throw (guideline ADR 0004):
+    /// Every no is an outcome, never a throw (guideline ADR 0006):
     /// <see cref="DevbookSubjectOutcome.Refused"/> or <see cref="DevbookSubjectOutcome.Archived"/>,
     /// either making <see cref="DevbookSubjectOutcome.IsRefused"/> true.
     /// </summary>

@@ -162,7 +162,7 @@ public sealed class FeedbackDialogTests
     }
 
     /// <summary>The screenshot's file name carries the moment it was filed, read from the
-    /// injected clock (app-defaults ADR 0005), so two reports a second apart sort in order.</summary>
+    /// injected clock (app-defaults ADR 0006), so two reports a second apart sort in order.</summary>
     [Fact]
     public async Task The_screenshot_path_is_stamped_with_the_injected_clock()
     {

@@ -21,9 +21,7 @@ Accepted, 2026-10-15, by the repository owner at the Personal Validation gate of
 the flow-spec run that drafted it. Not yet built; the flow-code run that follows
 it builds it.
 
-A **local** decision, numbered in the local sequence. Inherited ADR 0018 under
-`.devbook/arc42/adr/guidelines/` is configuration and options binding, a different
-subject. Every bare ADR number below means the local one.
+A **local** decision, numbered in the local sequence. Every bare ADR number below means the local one.
 
 The flow-code run `run-mv9v919f-je84qi` escalated here. Its scope added the switch
 to the desktop alone, and the owner wants it to sync. The owner settled what the

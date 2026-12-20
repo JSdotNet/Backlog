@@ -468,7 +468,7 @@ public sealed class DeviceKeyTests : IDisposable
 
     /// <summary>The replay store is the only thing that knows whether an assertion was
     /// already taken, so when it cannot answer the mint is refused with its coded fault
-    /// rather than taken unchecked (inherited ADR 0015).</summary>
+    /// rather than taken unchecked (inherited ADR 0004).</summary>
     [Fact]
     public async Task A_replay_store_that_cannot_answer_mints_no_token()
     {
