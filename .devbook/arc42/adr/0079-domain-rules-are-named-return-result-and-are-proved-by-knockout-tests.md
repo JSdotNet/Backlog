@@ -1,7 +1,7 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-17
+date: 2026-12-19
 related: [".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
@@ -11,8 +11,8 @@ Every aggregate invariant becomes a named rule object whose id is `<context>.<ag
 Aggregate behaviour enforces it and returns a `Result` whose error code is that id. A knockout
 test proves each rule load-bearing in the ordinary `dotnet test`: the test passes with the rule
 on and fails with it off. A failed `Result` carries every error, not only the first, and
-immutable aggregates derive from their own record base. The types live in a self-contained
-`JSdotNet.Domain` package family, built in this repository first.
+immutable aggregates derive from their own record base. The types live in the `JSdotNet.Domain`
+package family, which Backlog takes from nuget.org and `JSdotNet/app-defaults` publishes.
 
 ## Status
 
@@ -29,6 +29,8 @@ Built on the plan's branch `plan/jsdotnet-domain-refactor-prep`, PRs #2567–#25
 in PR #2592.
 Amended 2026-12-17 by plan `jsdotnet-domain-to-app-defaults`: §1 and §2 put `Result` in its own
 package with its analyzers, and §1 and §9 name the domain markers.
+Amended 2026-12-19 by plan `backlog-uses-jsdotnet-packages`: §1 and Consequences take the five
+packages from nuget.org, switched in PR #2711, in place of the copy this repository built first.
 A **local** decision; bare ADR numbers are local.
 
 ## Context
@@ -54,12 +56,11 @@ other repository could reuse them.
 ```meta
 ```
 
-### 1. A `JSdotNet.Domain` package family, built here first
+### 1. A `JSdotNet.Domain` package family, taken from nuget.org
 
-`src/Libraries/JSdotNet.Domain/` is a self-contained folder: its own `JSdotNet.Domain.slnx`,
-`Directory.Build.props`, `Directory.Packages.props`, `src/` and `tests/`. It references no
-`Backlog.*` project and no file outside the folder. Backlog references its projects by
-`ProjectReference`. The family is five packages:
+`JSdotNet/app-defaults` builds the family, tests it and publishes it to nuget.org at one shared
+version. Backlog holds no copy of its source and takes it by `PackageReference`. The family is
+five packages:
 
 | Package | Holds |
 | --- | --- |
@@ -73,11 +74,19 @@ other repository could reuse them.
 endpoint or an MCP tool that returns one needs only `JSdotNet.Results`.
 
 The validation packages carry no `Domain` in their name: they serve the UI and API edge, not the
-domain layer, and depend on `JSdotNet.Domain` for the rules they surface. They incubate in the
-same folder.
+domain layer, and depend on `JSdotNet.Domain` for the rules they surface.
 
-Moving the folder to `JSdotNet/app-defaults`, publishing it to nuget.org and updating the
-app-defaults guidance is a follow-up plan, outside `proven-domain-rules`.
+Backlog takes them like this:
+
+- **Versions:** `Directory.Packages.props` pins all five, and Dependabot's `jsdotnet` group moves
+  them together.
+- **Every project:** the root `Directory.Build.props` references `JSdotNet.Domain` and
+  `JSdotNet.Results`, for their analyzers and the `RuleCatalog` generator as much as their types.
+  A project that uses neither opts out with `UseJSdotNetDomainResults` set to `false`.
+- **Where needed:** a project that proves or surfaces rules references `JSdotNet.Domain.Testing`,
+  `JSdotNet.Validation` or `JSdotNet.Validation.Blazor` itself.
+- **Publish age:** `nuget.config` exempts `JSdotNet.*` from the 72-hour minimum publish age, by
+  the person's decision of 2026-12-19. The minimum stays for every other package.
 
 ### 2. `Result` moves out of the SharedKernel
 
@@ -250,20 +259,19 @@ aggregate.
 - Each ruled invariant gains a `[ProofFact]` test; a vacuous existing test turns the suite red
   until it is fixed. A structure invariant gains none: its ordinary tests stay its proof.
 - An invariant chapter is ruled, open or structure (§6); one that is none of them is unfinished.
-- `JSdotNet.Domain.slnx` builds and tests on its own, and Backlog's build includes its projects.
+- A change to a rule type, an analyzer or the proof kit is made and tested in
+  `JSdotNet/app-defaults`, and reaches Backlog as a new package version.
 - The test run grows by one rule-off case per proving test, run serially.
-- A project that references `JSdotNet.Domain` by `ProjectReference` adds
-  `JSdotNet.Domain.Generators` and `JSdotNet.Results.Analyzers` as `Analyzer` references itself:
-  analyzers do not flow across project references. A package consumer of `JSdotNet.Domain` gets
-  `JSRES001` and `JSRES002` with it. A `RuleCoverageGate` over a domain assembly reads its `RuleCatalog` and
-  fails while a rule it declares has no `[ProofFact]`.
+- The generator and analyzers arrive inside the packages. Every project that does not opt out
+  references both packages directly (§1), so its rules do not hang on whether NuGet passes an
+  analyzer on through a project reference.
+- A `RuleCoverageGate` over a domain assembly reads its `RuleCatalog` and fails while a rule it
+  declares has no `[ProofFact]`.
 - `.editorconfig` raises `JSDOM002` (a state change that returns `void`) and `JSDOM003` (a
   `throw` other than an `ArgumentException`) to errors for `src/**.cs`.
 - Each rule-off case writes its verdict to `TestResults/rule-proofs.json`. The `dotnet` job of
   `.github/workflows/pull-request.yml` merges those files into a *Rule proofs* table on the job
-  summary and keeps them as the `rule-proofs` artifact. The `domain-library` job builds and tests
-  `JSdotNet.Domain.slnx` alone on Linux, so a dependency on the repository around the folder
-  fails before the move.
+  summary and keeps them as the `rule-proofs` artifact.
 - A failed `Result` is read as `Failure`, and a caller that shows one message reads
   `failure.Error`; one that shows every field reads `failure.Errors`.
 - From §8 step 1 until step 3 landed, CS8509 was off for the solution, so a switch that missed
@@ -326,6 +334,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-19 | Amended in place: §1 and Consequences take the five packages from nuget.org by `PackageReference`, published from `JSdotNet/app-defaults`. `src/Libraries/JSdotNet.Domain/`, its `JSdotNet.Domain.slnx` and the `domain-library` CI job are gone, and `JSdotNet.*` is exempt from the 72-hour minimum publish age. | Entry `amend-adr-packages` of plan `backlog-uses-jsdotnet-packages`: the packages are published, and PR #2711 replaced the copy built here. The person decided the exemption on 2026-12-19: "Exclude my own packages from the 72 hour rule". |
 | 2026-12-17 | Amended in place: §1 and §9 make `IAggregateRoot` a marker with no member, add the marker `IEntity`, and move the version and events to `IVersionedAggregateRoot`. Backlog's own `IAggregateRoot` is gone, and its eight aggregates carry the package's. | Entry `reshape-library` of plan `jsdotnet-domain-to-app-defaults`: those eight hold no version and raise no events, and moving members off an interface after the first publish would be a breaking change. |
 | 2026-12-17 | Amended in place: §1 and §2 name `JSRES001` and `JSRES002`, shipped in `JSdotNet.Results`, which replace Backlog's `ResultPayloadCastTests` and `ResultSwitchStatementTests`. | Entry `results-analyzers` of plan `jsdotnet-domain-to-app-defaults`: the two architecture tests scanned Backlog's `src/` for text, and an analyzer also reaches another application that takes the package, at build time. |
 | 2026-12-17 | Amended in place: §1 and §2 put `Result` and its cases in a package of their own, `JSdotNet.Results`, namespace `JSdotNet.Results`, split out of `JSdotNet.Domain` (namespace `JSdotNet.Domain.Results`), which now depends on it. | Entry `split-results` of plan `jsdotnet-domain-to-app-defaults`: a caller returns a `Result` without taking the domain package, and renaming the namespace after the first publish would be a breaking change. |

@@ -1,8 +1,8 @@
 # JSdotNet.Domain
 
 ```meta
-code: [src/Libraries/JSdotNet.Domain, src/Core/Backlog.SharedKernel]
-related: [".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/domain/sync/context.md#interfaces"]
+code: [src/Core/Backlog.SharedKernel]
+related: [".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/adr/guidelines/0004-result-objects-for-expected-failures.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/domain/sync/context.md#interfaces", ".devbook/tech/shared.md#jsdotnet-domain-packages"]
 ```
 
 The `JSdotNet.Domain` package family gives Backlog its results and errors: an operation that
@@ -11,9 +11,9 @@ nobody can anticipate stays an exception. `Result` lives in its own package,
 `JSdotNet.Results`, with the namespace of the same name and no dependencies. `JSdotNet.Domain`
 depends on it and carries the entity base types and the named rules of
 [local ADR 0079](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md).
-The family is built in this repository first, under `src/Libraries/JSdotNet.Domain`, and becomes
-packages Backlog takes from outside. It is five packages: `JSdotNet.Results`, `JSdotNet.Domain`,
-`JSdotNet.Domain.Testing`, `JSdotNet.Validation` and `JSdotNet.Validation.Blazor`.
+The family is five packages, published to nuget.org from `JSdotNet/app-defaults`:
+`JSdotNet.Results`, `JSdotNet.Domain`, `JSdotNet.Domain.Testing`, `JSdotNet.Validation` and
+`JSdotNet.Validation.Blazor`.
 
 ## Interfaces
 
@@ -92,8 +92,10 @@ return await handler.Handle(command, ct) switch
 ```meta
 ```
 
-`Backlog.SharedKernel` references the library by project, so every module reads results the
-same way:
+The root `Directory.Build.props` references `JSdotNet.Domain` and `JSdotNet.Results` on every
+project that does not opt out, so every module reads results the same way. Versions and the
+publish-age exemption are in
+[local ADR 0079 §1](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#1-a-jsdotnetdomain-package-family-taken-from-nugetorg).
 
 - **Reading:** an exhaustive `switch` expression over the cases, with no `_` arm.
   **Why:** CS8509 is a build error here, so a new case breaks every switch that does
@@ -122,9 +124,8 @@ same way:
 
 - **Asserting:** a test reads the case with `Assert.IsType<Ok<T>>(result.Value).Value`
   or `Assert.IsType<Failure>(result.Value)`, and its errors from the failure's `Errors`.
-- **Analyzers:** `JSRES001` and `JSRES002` ship inside the `JSdotNet.Results` package. Here the
-  root `Directory.Build.props` adds them to every project that takes the `JSdotNet.Results`
-  using, `tests/` and the `@code` of a `.razor` file included.
+- **Analyzers:** `JSRES001` and `JSRES002` ship inside the `JSdotNet.Results` package, so they
+  reach every project that references it, `tests/` and the `@code` of a `.razor` file included.
 - **Mapping to HTTP:** `ErrorType` picks the status of the Problem Details answer that
   inherited ADR 0017 defines, at the sync edge described in
   [Sync's interfaces](../../domain/sync/context.md#interfaces). The answer's `code` is the
@@ -141,11 +142,12 @@ branch with.
 
 | Depends on the block | Mechanism | Contract |
 | --- | --- | --- |
-| Every module, through `Backlog.SharedKernel` | Project reference | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, the markers `IAggregateRoot`, `IEntity` and `IDomainEvent`, `IVersionedAggregateRoot` and the rule types |
+| Every project that does not opt out | Package references in the root `Directory.Build.props` | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, the markers `IAggregateRoot`, `IEntity` and `IDomainEvent`, `IVersionedAggregateRoot` and the rule types |
 | The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0017 |
-| `Backlog.Modules.Sync.Api` | Project reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
-| `Backlog.Modules.Work.UI` | Project reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |
+| `Backlog.Modules.Sync.Api` | Package reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
+| `Backlog.Modules.Work.UI` | Package reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |
+| The unit-test projects that prove rules | Package reference to `JSdotNet.Domain.Testing` | `[ProofFact]` and `RuleCoverageGate` |
 
 | The block needs | Mechanism | Contract |
 | --- | --- | --- |
-| Nothing from Backlog | — | The library references only the .NET base library |
+| Nothing from Backlog | — | The packages reference no `Backlog.*` project |

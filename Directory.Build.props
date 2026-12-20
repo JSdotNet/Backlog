@@ -79,9 +79,8 @@
 
   <!--
     The Result union lives in JSdotNet.Results (local ADR 0079), which every
-    project reaches through Backlog.SharedKernel and the JSdotNet.Domain it
-    references, so its namespace is a global using rather than a line at the top
-    of most files. A project that does not reach JSdotNet.Domain sets
+    project references below, so its namespace is a global using rather than a
+    line at the top of most files. A project that takes neither package sets
     UseJSdotNetDomainResults to false.
   -->
   <ItemGroup Condition="'$(UseJSdotNetDomainResults)' != 'false'">
@@ -89,32 +88,24 @@
   </ItemGroup>
 
   <!--
-    The JSdotNet.Domain analyzers (local ADR 0079) run on the same projects. A
-    package consumer gets them from the package; a project reference carries no
-    analyzer, and none flows through Backlog.SharedKernel, so each project names
-    them. JSDOM001 is an error. Every context has moved to the rules, so JSDOM002
-    and JSDOM003 fail the build too: no WarningsNotAsErrors holds them back from
-    TreatWarningsAsErrors, and the root .editorconfig raises them to error once for
-    src/**.cs. Keep them out of WarningsNotAsErrors: that list outranks an
-    .editorconfig severity, so either diagnostic in it reports as a warning again.
-    The RuleCatalog generator rides along: it writes a catalog only into an
-    assembly that declares a rule, which the proof kit's coverage gate reads.
-    The JSdotNet.Results analyzers come the same way: JSRES001, a cast of a
-    result's Value, and JSRES002, a switch statement over one, are errors.
+    The packages themselves, and with them their analyzers (local ADR 0079), on the
+    same projects. Each project references both directly, so its rules do not hang on
+    whether NuGet passes an analyzer on through a project reference: SDK 11.0.101
+    does by default, and RestoreEnableAnalyzerAssets makes PrivateAssets stop it.
+    JSdotNet.Domain carries JSDOM001 and up and the RuleCatalog generator;
+    JSdotNet.Results carries JSRES001, a cast of a result's Value, and JSRES002, a
+    switch statement over one, both errors. JSDOM001 is an error. Every context has
+    moved to the rules, so JSDOM002 and JSDOM003 fail the build too: no
+    WarningsNotAsErrors holds them back from TreatWarningsAsErrors, and the root
+    .editorconfig raises them to error once for src/**.cs. Keep them out of
+    WarningsNotAsErrors: that list outranks an .editorconfig severity, so either
+    diagnostic in it reports as a warning again. The generator writes a catalog only
+    into an assembly that declares a rule, which the proof kit's coverage gate reads.
+    No project names either package again: a second reference is NU1504.
   -->
   <ItemGroup Condition="'$(UseJSdotNetDomainResults)' != 'false'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Analyzers\JSdotNet.Domain.Analyzers.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false"
-                      PrivateAssets="all" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false"
-                      PrivateAssets="all" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Results.Analyzers\JSdotNet.Results.Analyzers.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false"
-                      PrivateAssets="all" />
+    <PackageReference Include="JSdotNet.Domain" />
+    <PackageReference Include="JSdotNet.Results" />
   </ItemGroup>
 
   <PropertyGroup>
