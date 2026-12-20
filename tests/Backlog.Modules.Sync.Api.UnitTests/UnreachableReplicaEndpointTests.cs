@@ -1,9 +1,12 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
+using Backlog.Infrastructure.Cosmos;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
@@ -23,16 +26,20 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 /// </summary>
 public sealed class UnreachableReplicaEndpointTests : IDisposable
 {
-    /// <summary>Well inside the desktop's 10-second attempt timeout and well
-    /// outside the 2-second readiness budget, so the case fails on the hang
-    /// rather than on a slow machine.</summary>
+    /// <summary>Well inside the desktop's 10-second attempt timeout: the most the
+    /// readiness budget may be for its 503 to reach the desktop in time.</summary>
     private static readonly TimeSpan Promptly = TimeSpan.FromSeconds(6);
+
+    /// <summary>When a wait that should end is called hung: under the 35 seconds the SDK's own
+    /// timeouts add up to, so a request that sat those out fails.</summary>
+    private static readonly TimeSpan HangGuard = TimeSpan.FromSeconds(30);
 
     private static readonly string PlaceholderKey = Convert.ToBase64String(new byte[64]);
 
     private readonly TcpListener _silentAccount = new(IPAddress.Loopback, 0);
     private readonly List<TcpClient> _held = [];
     private readonly CancellationTokenSource _stop = new();
+    private readonly ReadinessClock _clock = new(TimeSpan.FromSeconds(new CosmosOptions().ReadinessTimeoutSeconds));
     private readonly SyncServiceFactory _service;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -49,6 +56,7 @@ public sealed class UnreachableReplicaEndpointTests : IDisposable
             Configuration = (
                 "ConnectionStrings:backlog",
                 $"AccountEndpoint=https://127.0.0.1:{port}/;AccountKey={PlaceholderKey};"),
+            TestServices = services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_clock)),
         };
     }
 
@@ -73,20 +81,13 @@ public sealed class UnreachableReplicaEndpointTests : IDisposable
     public async Task Registering_against_an_account_that_does_not_answer_is_a_prompt_503()
     {
         var client = _service.CreateClient();
-        var clock = Stopwatch.StartNew();
 
-        var response = await client.PostAsJsonAsync(
-            SyncRoutes.Absolute(SyncRoutes.RegisterDevice),
-            await client.EnrolmentRequest("Study desktop"),
-            Cancellation).WaitAsync(Promptly * 2, Cancellation);
-
-        clock.Stop();
+        var response = await RegisterOnceTheBudgetPasses(client, "Study desktop");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal(
             SyncErrorCodes.ReplicaUnavailable,
             (await response.Content.ReadFromJsonAsync<ProblemBody>(Cancellation))?.Code);
-        Assert.True(clock.Elapsed < Promptly, $"The 503 took {clock.Elapsed.TotalSeconds:0.0} s.");
     }
 
     /// <summary>The account read that made the first caller wait is still in
@@ -96,19 +97,27 @@ public sealed class UnreachableReplicaEndpointTests : IDisposable
     {
         var client = _service.CreateClient();
 
-        await client.PostAsJsonAsync(
-            SyncRoutes.Absolute(SyncRoutes.RegisterDevice), await client.EnrolmentRequest("First"), Cancellation)
-            .WaitAsync(Promptly * 2, Cancellation);
-
-        var clock = Stopwatch.StartNew();
-        var response = await client.PostAsJsonAsync(
-            SyncRoutes.Absolute(SyncRoutes.RegisterDevice), await client.EnrolmentRequest("Second"), Cancellation)
-            .WaitAsync(Promptly * 2, Cancellation);
-
-        clock.Stop();
+        await RegisterOnceTheBudgetPasses(client, "First");
+        var response = await RegisterOnceTheBudgetPasses(client, "Second");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.True(clock.Elapsed < Promptly, $"The 503 took {clock.Elapsed.TotalSeconds:0.0} s.");
+    }
+
+    /// <summary>Registers, and moves the service's clock on by the readiness budget and no
+    /// further once the request is waiting on it: a gate that waits for longer than that
+    /// never answers.</summary>
+    private async Task<HttpResponseMessage> RegisterOnceTheBudgetPasses(HttpClient client, string name)
+    {
+        var budget = _clock.Budget;
+        Assert.True(budget < Promptly, $"The readiness budget is {budget.TotalSeconds:0.0} s.");
+
+        var answer = client.PostAsJsonAsync(
+            SyncRoutes.Absolute(SyncRoutes.RegisterDevice), await client.EnrolmentRequest(name), Cancellation);
+
+        Assert.True(await _clock.BudgetWaits.WaitAsync(HangGuard, Cancellation), "The request never waited on the readiness budget.");
+        _clock.Advance(budget);
+
+        return await answer.WaitAsync(HangGuard, Cancellation);
     }
 
     /// <summary>Accepts every connection and holds it open without a byte —
@@ -130,6 +139,24 @@ public sealed class UnreachableReplicaEndpointTests : IDisposable
         catch (Exception stopped) when (stopped is OperationCanceledException or SocketException or ObjectDisposedException)
         {
             // The listener was stopped with the test.
+        }
+    }
+
+    /// <summary>A stopped clock that says when something starts waiting for exactly the
+    /// readiness budget, so the test moves it only once the wait has its timer.</summary>
+    private sealed class ReadinessClock(TimeSpan budget) : FakeTimeProvider
+    {
+        public TimeSpan Budget => budget;
+
+        /// <summary>Released once per wait started.</summary>
+        public SemaphoreSlim BudgetWaits { get; } = new(0);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            if (dueTime == budget) BudgetWaits.Release();
+
+            return timer;
         }
     }
 }

@@ -4,14 +4,13 @@
 //   node review.mjs --repository <owner/name> --number <n> [--clone <dir>] [--app-home <dir>]
 //                   [--remote <url>] [--now <ms>]
 //
-//   --repository  the pull request's repository, as Backlog names it.
+//   --repository  the pull request's repository.
 //   --number      the pull request's number.
-//   --clone       the repository's clone folder Backlog keeps (list_repositories' cloneDirectory).
+//   --clone       the repository's clone folder, as the person's list keeps it (./repositories.js).
 //                 Left out: the overview is read and the Changes tab says the repository has to be
 //                 cloned.
 //   --app-home    herdr's app home, for the account per repository (backlog/github-accounts.json).
 //                 Default: $HERDR_APP_HOME, else <home>/.config/herdr-app.
-//   --no-backlog  Backlog could not be asked for the clone folder: Changes says so.
 //   --remote      where the head is fetched from. Default: https://github.com/<owner/name>.git (tests
 //                 point it at a local repository).
 //   --now         the time ages are counted from (tests).
@@ -19,10 +18,11 @@
 // The overview is one `gh api graphql` call, as the GitHub account chosen for the repository
 // (./github-accounts.mjs runGh, never `gh auth switch`). The fetch is one `git fetch` in the clone,
 // of `refs/pull/<n>/head` into REVIEW_REF and the base branch into BASE_REF, as the same account: its
-// token goes to that one git process as an HTTP header through git's environment (GIT_CONFIG_*), never
-// in an argument, a file or the clone's config. The fetch writes those two refs and objects only:
-// never the working tree, a branch, the index, FETCH_HEAD or a tag. Prints the document on stdout;
-// exit 1 only for arguments it cannot use.
+// token, read the one way runGh reads it (./github-accounts.mjs accountToken), goes to that one git
+// process as an HTTP header through git's environment (GIT_CONFIG_*), never in an argument, a file
+// or the clone's config. The fetch writes those two refs and objects only: never the working tree,
+// a branch, the index, FETCH_HEAD or a tag. Prints the document on stdout; exit 1 only for
+// arguments it cannot use.
 //
 // The document (v 1):
 //   { v, repository, number, readAt, error, pr, changes }
@@ -40,7 +40,7 @@
 
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { choiceFor, choicesFrom, githubAccountsPath, isRepository, runGh, withoutTokens } from "./github-accounts.mjs";
+import { accountToken, isRepository, runGh, withoutTokens } from "./github-accounts.mjs";
 
 export const VERSION = 1;
 export const GH_CALL_MS = 30_000;
@@ -168,30 +168,25 @@ export function fetchArgs(remote, number, base) {
   return ["-c", "gc.auto=0", "fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", "--quiet", "--end-of-options", remote, ...specs];
 }
 
+// `token` as the header value git sends: as much a secret as the token, and shaped like none.
+const basicOf = (token) => Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
+
 // The environment that hands git `token` for github.com, as an HTTP header in GIT_CONFIG_* — never in
 // an argument, which another process can read, or in the clone's config.
 export function tokenEnv(base, token) {
   const env = { ...base, GIT_TERMINAL_PROMPT: "0" };
   if (!token) return env;
   const n = Number.isInteger(Number(env.GIT_CONFIG_COUNT)) ? Number(env.GIT_CONFIG_COUNT) : 0;
-  const header = Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
+  const header = basicOf(token);
   env.GIT_CONFIG_COUNT = String(n + 1);
   env[`GIT_CONFIG_KEY_${n}`] = `http.https://${GITHUB_HOST}/.extraheader`;
   env[`GIT_CONFIG_VALUE_${n}`] = `AUTHORIZATION: basic ${header}`;
   return env;
 }
 
-// The token of the account chosen for `repository`, else of gh's active account; null when gh has
-// none (a public repository still fetches).
-export async function tokenFor(repository, { appHome, readText, run, env }) {
-  const login = choiceFor(choicesFrom(await Promise.resolve(readText(githubAccountsPath(appHome))).catch(() => null)), repository);
-  const args = ["auth", "token", "--hostname", GITHUB_HOST, ...(login ? ["--user", login] : [])];
-  const r = await run("gh", args, { env }).catch(() => null);
-  return r && r.code === 0 ? firstLine(r.stdout) || null : null;
-}
-
 // Fetches the pull request into the clone and counts its files against the base. `deps`: run(command,
-// args, { cwd, env, timeout }), token (or null), env.
+// args, { cwd, env, timeout }), token (or null), env, and tokenError: why no token could be read, said
+// only beside a fetch that failed, since a public repository fetches without one.
 export async function fetchInto(clone, { repository, number, base, remote }, deps) {
   const git = (args, extra = {}) => deps.run("git", args, { cwd: clone, env: deps.env, ...extra });
   const top = await git(["rev-parse", "--show-toplevel"]);
@@ -199,8 +194,8 @@ export async function fetchInto(clone, { repository, number, base, remote }, dep
   const root = slashed(firstLine(top.stdout));
   const fetched = await git(fetchArgs(remote, number, base), { env: tokenEnv(deps.env, deps.token), timeout: FETCH_MS });
   if (fetched.code !== 0) {
-    const why = withoutTokens(firstLine(fetched.stderr), deps.token ? [deps.token] : []) || `exit ${fetched.code}`;
-    return { state: "failed", error: `The pull request could not be fetched into ${root}: ${why}` };
+    const why = withoutTokens(firstLine(fetched.stderr), deps.token ? [basicOf(deps.token), deps.token] : []) || `exit ${fetched.code}`;
+    return { state: "failed", error: `The pull request could not be fetched into ${root}: ${why}${deps.tokenError ? `${why.endsWith(".") ? "" : "."} ${deps.tokenError}` : ""}` };
   }
   const head = REVIEW_REF(number);
   const against = base ? BASE_REF(number) : null;
@@ -217,20 +212,17 @@ export async function fetchInto(clone, { repository, number, base, remote }, dep
 }
 
 // Reads the overview, then fetches. `deps`: runGh(repository, args), run, readText, appHome, env.
-// `clone` false: Backlog could not be asked for the clone folder, which is a failure, not "no clone".
 export async function collect({ repository, number, clone = null, remote = null, now = Date.now() }, deps) {
   const r = await deps.runGh(repository, queryArgs(repository, number)).catch((e) => ({ ok: false, error: String(e?.message ?? e) }));
   const parsed = overviewOf(r.stdout, r.account ?? null);
   const error = parsed.pr ? null : r.ok ? parsed.error : (r.error ?? parsed.error);
-  let changes = clone === false
-    ? { state: "failed", error: "Backlog could not be asked for this repository's clone folder: is the app running?" }
-    : { state: "no-clone" };
-  if (typeof clone === "string" && clone) {
-    const token = await tokenFor(repository, deps);
+  let changes = { state: "no-clone" };
+  if (clone) {
+    const account = await accountToken(repository, deps);
     changes = await fetchInto(clone, {
       repository, number, base: parsed.pr?.base ?? null,
       remote: remote ?? `https://${GITHUB_HOST}/${repository}.git`,
-    }, { run: deps.run, env: deps.env, token });
+    }, { run: deps.run, env: deps.env, token: account.token, tokenError: account.error });
   }
   return { v: VERSION, repository, number, readAt: now, error, pr: parsed.pr, changes };
 }
@@ -240,7 +232,6 @@ function argsOf(argv) {
   const flags = ["--repository", "--number", "--clone", "--app-home", "--remote", "--now"];
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
-    if (flag === "--no-backlog") { out["no-backlog"] = true; continue; }
     const value = argv[i + 1];
     if (!flags.includes(flag) || value === undefined) throw new Error(`Unknown or empty flag ${flag}.`);
     out[flag.slice(2)] = value;
@@ -272,7 +263,7 @@ async function main() {
   });
   const readText = (path) => fs.readFile(path, "utf8").catch(() => null);
   const doc = await collect(
-    { repository: args.repository, number: args.number, clone: args["no-backlog"] ? false : args.clone ?? null, remote: args.remote ?? null, now: args.now ?? Date.now() },
+    { repository: args.repository, number: args.number, clone: args.clone ?? null, remote: args.remote ?? null, now: args.now ?? Date.now() },
     { run, readText, appHome, env: process.env, runGh: (repository, list) => runGh(repository, list, { appHome, run, readText }) },
   );
   process.stdout.write(`${JSON.stringify(doc)}\n`);

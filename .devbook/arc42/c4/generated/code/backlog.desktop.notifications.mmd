@@ -34,3 +34,82 @@ classDiagram
         +CloseForSubject(NotificationSubject subject, string reason, Guid actingInstanceId, DateTimeOffset at) Result
         +MarkAnswerDelivered(DateTimeOffset at) Result
     }
+    class NotificationSource {
+        <<value object>>
+        +string Context
+        +string Key
+    }
+    class NotificationSubject {
+        <<value object>>
+        +string Context
+        +string Type
+        +string Id
+    }
+    class AnswerSpec {
+        <<value object>>
+        +IReadOnlyList~AnswerChoice~ Choices
+        +bool AllowMultiple
+        +OpenAnswer? Open
+        +int? MinChoices
+        +int? MaxChoices
+        +AnswerOn AnswerOn
+        +OpenAnswer? Note
+    }
+    class NotificationOrigin {
+        <<value object>>
+        +string System
+        +string? Place
+        +string? AskedBy
+        +string? Via
+        +string? OpenLink
+        +string Line
+        +LineWithin(int length) string
+    }
+    class NotificationAction {
+        <<value object>>
+        +string Label
+        +string Link
+    }
+    class NotificationImage {
+        <<value object>>
+        +string Name
+        +string ContentType
+        +long SizeBytes
+        +string Path
+    }
+    class NotificationAnswer {
+        <<value object>>
+        +Guid NotificationId
+        +NotificationSource Source
+        +Guid ReplyId
+        +Guid FromDeviceId
+        +IReadOnlyList~string~ ChoiceIds
+        +string? Text
+        +DateTimeOffset AnsweredAt
+        +string? Note
+    }
+    class AnswerChoice {
+        <<value object>>
+        +string Id
+        +string Label
+        +AnswerChoiceStyle Style
+        +bool TakesText
+        +string? Placeholder
+        +bool Quiet
+    }
+    class OpenAnswer {
+        <<value object>>
+        +string? Placeholder
+        +int MaxLength
+    }
+    Notification "1" --> "1" NotificationSource : Source
+    Notification "1" --> "1" NotificationSubject : Subject
+    Notification "1" --> "1" AnswerSpec : AnswerSpec
+    Notification "1" --> "1" NotificationOrigin : Origin
+    Notification "1" --> "many" NotificationAction : Actions
+    Notification "1" --> "many" NotificationImage : Images
+    Notification "1" --> "1" NotificationAnswer : Answer
+    AnswerSpec "1" --> "many" AnswerChoice : Choices
+    AnswerSpec "1" --> "1" OpenAnswer : Open
+    AnswerSpec "1" --> "1" OpenAnswer : Note
+    NotificationAnswer "1" --> "1" NotificationSource : Source

@@ -60,8 +60,8 @@ Proposed, records where Backlog differs, and this rule follows it as it stands:
   through `WaitUntilAsync` in `tests/Shared/Polling.cs`.
 - End-to-end is C# `Microsoft.Playwright` under xUnit, behind `BACKLOG_E2E=1`, starting its own
   `aspire start --isolated`; local ADR 0068 keeps C# Playwright, pending its acceptance.
-- A closed-box test of the app model sits behind the same `BACKLOG_E2E=1` and starts the AppHost
-  through `Aspire.Hosting.Testing`; a persistent container it starts is removed by the test.
+- A closed-box test of the app model sits behind the same `BACKLOG_E2E=1`; a persistent container
+  it starts is removed by the test.
 
 ## Allowed, gated, not decided
 

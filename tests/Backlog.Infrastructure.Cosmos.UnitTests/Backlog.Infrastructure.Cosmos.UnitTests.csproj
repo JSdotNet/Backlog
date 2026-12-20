@@ -11,4 +11,9 @@
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Cosmos\Backlog.Infrastructure.Cosmos.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- FakeTimeProvider: the clock the readiness budget runs on. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
 </Project>

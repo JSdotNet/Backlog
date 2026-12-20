@@ -26,7 +26,7 @@ public static class McpModAccess
         "list_session_requests", "list_deliveries",
         "list_sessions",
         "list_runs", "get_run",
-        "read_knowledge_chapter", "list_knowledge_contexts", "list_knowledge_chapters", "devbook_list_notes", "list_annotations",
+        "devbook_read_chapter", "devbook_list_contexts", "devbook_list_chapters", "devbook_list_notes", "list_annotations",
         "devbook_get_state",
         "list_needs_you",
         "list_repositories",

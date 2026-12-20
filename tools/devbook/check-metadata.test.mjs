@@ -526,7 +526,7 @@ test('a type-shape, negative or default-value structure line is not asked for a 
     assert.deepEqual(resolveTest.calls, []);
 });
 
-test('the test index reads the test folders and the library test folders, and nothing else', async () => {
+test('the test index reads the test folders, and nothing else', async () => {
     const root = await mkdtemp(join(tmpdir(), 'devbook-tests-'));
     const source = async (relPath, text) => {
         const file = join(root, ...relPath.split('/'));
@@ -542,8 +542,6 @@ test('the test index reads the test folders and the library test folders, and no
             '    public async Task The_total_sums_the_lines() { }',
             '}'
         ].join('\n'));
-        await source('src/Libraries/Shared.Domain/tests/Shared.Domain.Tests/RuleTests.cs',
-            'internal sealed partial class RuleTests { [Fact] public void A_rule_refuses() { } }');
         await source('src/Modules/Order/Order.cs', 'public sealed class OrderService { public void Not_a_test() { } }');
         await source('tests/Order.UnitTests/obj/Debug/Generated.cs', 'public class GeneratedTests { }');
 
@@ -551,7 +549,6 @@ test('the test index reads the test folders and the library test folders, and no
         assert.equal(resolveTest('OrderTests'), 'resolved');
         assert.equal(resolveTest('OrderTests', 'The_total_sums_the_lines'), 'resolved');
         assert.equal(resolveTest('OrderTests', 'The_total_is_zero'), 'no-method');
-        assert.equal(resolveTest('RuleTests', 'A_rule_refuses'), 'resolved');
         assert.equal(resolveTest('OrderService'), 'no-class');
         assert.equal(resolveTest('GeneratedTests'), 'no-class');
     } finally {

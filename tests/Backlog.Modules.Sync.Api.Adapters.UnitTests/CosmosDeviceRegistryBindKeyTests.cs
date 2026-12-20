@@ -91,7 +91,7 @@ public class CosmosDeviceRegistryBindKeyTests
         var options = Options.Create(new CosmosOptions());
         var services = new ServiceCollection()
             .AddSingleton<CosmosClient>(new OneContainerClient(container))
-            .AddSingleton(provider => new CosmosAccountGate(provider, options, NullLogger<CosmosAccountGate>.Instance))
+            .AddSingleton(provider => new CosmosAccountGate(provider, options, TimeProvider.System, NullLogger<CosmosAccountGate>.Instance))
             .BuildServiceProvider();
 
         return new CosmosDeviceRegistry(services, options);

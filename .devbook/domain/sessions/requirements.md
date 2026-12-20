@@ -822,6 +822,37 @@ The system SHALL disable the queue icon of an entry whose plan a roadmap item ca
 - **When** the person presses its queue icon
 - **Then** a request for the entry is Requested
 
+### Requirement: An entry waiting on open entries asks before it queues
+
+```meta
+type: requirement
+related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.An_entry_waiting_on_open_work_names_it_on_both_icons_and_asks_before_it_queues, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancelling_the_confirmation_queues_nothing, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Only_the_dependencies_still_open_are_named_and_with_none_open_it_queues_without_asking]
+```
+
+The system SHALL name the unfinished entries an entry waits on in the accessible name and tooltip of its enabled queue icon, and SHALL ask for confirmation before a press on that icon queues it.
+
+#### Scenario: An entry waiting on open work names it on both icons and asks before it queues
+
+- **Given** an entry whose two dependencies are open
+- **When** the person presses its queue icon, whose tooltip names both
+- **Then** the app asks "Queue anyway?", naming both
+- **And** the request is made only once the person presses Queue anyway
+
+#### Scenario: Cancelling the confirmation queues nothing
+
+- **Given** the app asks whether to queue an entry that waits on an open one
+- **When** the person presses Cancel
+- **Then** the question closes and no request is made
+
+#### Scenario: Only the dependencies still open are named and with none open it queues without asking
+
+- **Given** an entry with a Done and an open dependency
+- **And** a second entry with only the Done one
+- **When** the person presses the second's queue icon
+- **Then** it is queued without a question
+- **And** the first's tooltip names only the open dependency
+
 ### Requirement: A queued plan gives each entry its run state
 
 ```meta
