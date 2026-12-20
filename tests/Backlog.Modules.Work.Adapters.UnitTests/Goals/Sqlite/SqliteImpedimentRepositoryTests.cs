@@ -74,7 +74,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
     }
 
     /// <summary>The phone reads the document this store writes with
-    /// <c>GoalsDocuments.ReadImpediment</c> (local ADR 0035 §8), and what it reads is the
+    /// <c>GoalsDocuments.ReadImpediment</c> (local ADR 0097 §7), and what it reads is the
     /// impediment the desktop holds, history and all.</summary>
     [Fact]
     public async Task The_stored_document_reads_on_the_phone_as_the_impediment_the_desktop_holds()
@@ -162,7 +162,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
         Assert.Contains("\"checkAgain\":\"2026-10-20\"", document, StringComparison.Ordinal);
     }
 
-    /// <summary>Version 2 (local ADR 0035 §9): every item in link order under
+    /// <summary>Version 2 (local ADR 0097 §8): every item in link order under
     /// <c>heldBack</c>, and the task ids still under <c>holdsBack</c>, so a version 1 build —
     /// which ignores a member it does not know — still reads the tasks.</summary>
     [Fact]
@@ -207,7 +207,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
         Assert.Equal([Assert.IsType<Ok<HeldBackItem>>(HeldBackItem.ForPlan("goals-standup").Value).Value], (await _repository.GetAsync(id, Cancellation))!.HoldsBack);
     }
 
-    /// <summary>The carry-over rule (local ADR 0035 §9, Verification 11): a version 1 write
+    /// <summary>The carry-over rule (local ADR 0097 §8, Verification 11): a version 1 write
     /// over a version 2 copy takes the inbound fields and tasks, and keeps the local pull
     /// requests and plans where they were linked.</summary>
     [Fact]
@@ -380,7 +380,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
     }
 
     /// <summary>A file a build before Goals merged into Work wrote keeps its impediments in
-    /// <c>goals_impediments</c>, stamped under that owner (local ADR 0075 §5): the first open
+    /// <c>goals_impediments</c>, stamped under that owner (local ADR 0097 §12): the first open
     /// copies every one into <c>work_impediment</c> as it was, and the old table stays in the
     /// file unread.</summary>
     [Fact]

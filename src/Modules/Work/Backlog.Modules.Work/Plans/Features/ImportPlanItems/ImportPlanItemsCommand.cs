@@ -8,12 +8,12 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 
 /// <summary>Lays an imported document's plan entries out on the roadmap: one Roadmap Item per entry,
-/// found again by its tag (local ADR 0013 §2, §4 and §5).</summary>
+/// found again by its tag (local ADR 0096 §4, §6 and §7).</summary>
 /// <remarks>Work is read back through <see cref="IRoadmapItemRollup"/>, so an item is laid out exactly
-/// as the roadmap reads it (local ADR 0013 §3).</remarks>
+/// as the roadmap reads it (local ADR 0096 §5).</remarks>
 /// <param name="Entries">The document's plan-level entries, in document order.</param>
 /// <param name="GatheredEffort">The plan tags the import wrote tasks under; a tag no entry names
-/// still re-lays out its item while it is effort-placed (local ADR 0013 §5).</param>
+/// still re-lays out its item while it is effort-placed (local ADR 0096 §7).</param>
 /// <param name="CreateIfMissing">Entries laid out only when no item carries their tag yet, for a
 /// document with no <c>plan</c> entry; an existing item keeps its title.</param>
 public sealed record ImportPlanItemsCommand(
@@ -187,7 +187,7 @@ public sealed class ImportPlanItemsCommandHandler(
 
     /// <summary>
     /// Lays out again the item each gathered tag names that no entry of this import
-    /// touched, while its window is still effort-placed (ADR 0013, ruling 5): placed the
+    /// touched, while its window is still effort-placed (ADR 0096 §7): placed the
     /// way the keep-up projection places it (<see cref="Place"/>) — work nobody has begun
     /// from the later of today and the day after its predecessors end, begun work from the
     /// day it began, each repository's part at its own pace. A due-date-placed item keeps
@@ -230,7 +230,7 @@ public sealed class ImportPlanItemsCommandHandler(
 
     /// <summary>
     /// Where the import places <paramref name="item"/>'s window, and the rule that placed it
-    /// (local ADR 0013 §4 and §5). From the later of today, the predecessors' end and a chosen
+    /// (local ADR 0096 §6 and §7). From the later of today, the predecessors' end and a chosen
     /// <paramref name="start"/>, the window ends on <paramref name="due"/>, else spans the item's
     /// parts (<see cref="RoadmapProjection.One"/>), else takes one working week.
     /// </summary>

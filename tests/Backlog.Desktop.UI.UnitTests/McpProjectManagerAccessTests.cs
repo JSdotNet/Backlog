@@ -47,8 +47,8 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     /// <summary>Written out rather than read off <see cref="McpProjectManagerAccess"/>.</summary>
     public static TheoryData<string> Reached =>
     [
-        "list_entries", "find_item", "read_item", "get_plan_items", "list_goals", "list_knowledge_chapters",
-        "read_knowledge_chapter", "list_needs_you", "list_sessions", "answer_question", "decide_gate", "list_held_gates", "transition",
+        "list_entries", "find_item", "read_item", "get_plan_items", "list_goals", "devbook_list_chapters",
+        "devbook_read_chapter", "list_needs_you", "list_sessions", "answer_question", "decide_gate", "list_held_gates", "transition",
         "check_in", "list_runs", "get_run", "comment", "notify", "record_digest", "list_digest",
     ];
 
@@ -117,8 +117,8 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     [InlineData("list_needs_you")]
     [InlineData("list_held_gates")]
     [InlineData("list_entries")]
-    [InlineData("list_knowledge_chapters")]
-    [InlineData("read_knowledge_chapter")]
+    [InlineData("devbook_list_chapters")]
+    [InlineData("devbook_read_chapter")]
     [InlineData("record_digest")]
     [InlineData("list_digest")]
     public async Task A_tool_naming_a_repository_is_refused_for_another_or_none(string tool)

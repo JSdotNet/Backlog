@@ -13,7 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The Days off dialog through the band (local ADR 0019, §4; requirements "Setting days
+/// The Days off dialog through the band (local ADR 0096 §11; requirements "Setting days
 /// off in a list"): a Days off button on the toolbar opens it; it lists every date set off
 /// the pattern, the ones to come first; a calendar flips a date with a press and takes a
 /// run of days off with a Shift press, and the list removes an entry; every change is
@@ -53,7 +53,7 @@ public sealed class RoadmapDaysOffDialogTests : RoadmapBandHarness
         Assert.NotNull(band.Find("[data-testid='roadmap-days-off-none']"));
     }
 
-    /// <summary>ADR 0019 Verification 35, through the calendar: Mon 12 pressed and Sun 18
+    /// <summary>ADR 0096 §11, through the calendar: Mon 12 pressed and Sun 18
     /// pressed with Shift blocks Monday to Friday and none of the weekend, and the dialog
     /// lists them.</summary>
     [Fact]
@@ -160,7 +160,7 @@ public sealed class RoadmapDaysOffDialogTests : RoadmapBandHarness
         band.WaitForAssertion(() => Assert.DoesNotContain("2026-10-17", ListedDates(band)));
     }
 
-    /// <summary>ADR 0019 Verification 36 and requirement "A single worked date can be
+    /// <summary>ADR 0096 §11 and requirement "A single worked date can be
     /// added", through the calendar: pressing a Saturday the pattern leaves off unblocks
     /// it — one override, listed with its weekday, the date no longer pressed — and it
     /// counts the hours Saturday stores.</summary>
@@ -220,7 +220,7 @@ public sealed class RoadmapDaysOffDialogTests : RoadmapBandHarness
         });
     }
 
-    /// <summary>ADR 0019 Verification 37: removing the blocked Friday 9 October empties
+    /// <summary>ADR 0096 §11: removing the blocked Friday 9 October empties
     /// the set, and its head looks like an ordinary day head again.</summary>
     [Fact]
     public async Task Removing_a_blocked_Friday()
@@ -252,7 +252,7 @@ public sealed class RoadmapDaysOffDialogTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// ADR 0019 Verification 38, scenario "Future overrides first, past ones hidden": with
+    /// ADR 0096 §11, scenario "Future overrides first, past ones hidden": with
     /// today Saturday 3 October, the dates still to come are listed soonest first, each
     /// with its weekday and whether it is blocked, and the past one is not listed.
     /// </summary>
@@ -281,7 +281,7 @@ public sealed class RoadmapDaysOffDialogTests : RoadmapBandHarness
         });
     }
 
-    /// <summary>ADR 0019 Verification 38, scenario "Showing the past": "Show past" adds
+    /// <summary>ADR 0096 §11, scenario "Showing the past": "Show past" adds
     /// the dates gone by after the ones still to come.</summary>
     [Fact]
     public async Task Showing_the_past()
@@ -345,7 +345,7 @@ public sealed class RoadmapDaysOffDialogTests : RoadmapBandHarness
         });
     }
 
-    /// <summary>ADR 0019 Verification 39, scenario "A plan moves at once": a day off added
+    /// <summary>ADR 0096 §11, scenario "A plan moves at once": a day off added
     /// inside an effort-placed window lengthens the bar without a reload, and the dialog
     /// stays open over it.</summary>
     [Fact]

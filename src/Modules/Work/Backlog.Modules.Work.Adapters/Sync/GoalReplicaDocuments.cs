@@ -7,10 +7,10 @@ namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
 /// How a goal is written on the task feed: a whole document under the goal's own id with the
-/// kind token <c>goal</c> (local ADR 0035 §9), on the terms the roadmap's plan travels on
+/// kind token <c>goal</c> (local ADR 0097 §8), on the terms the roadmap's plan travels on
 /// (local ADR 0088 §4). Work's mapping half (local ADR 0085 §11): the exchange routes the document by
 /// <see cref="TaskFeedKinds.Goal"/>; what a goal says, and which copy wins, is Work's, behind
-/// <see cref="IGoalReplication"/> (local ADR 0075 §5).
+/// <see cref="IGoalReplication"/> (local ADR 0097 §12).
 /// </summary>
 /// <remarks>The kind token is persisted on every replica, so it is never renamed.</remarks>
 public static class GoalReplicaDocuments

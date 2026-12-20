@@ -471,7 +471,7 @@ public static class RoadmapPlanView
     /// stored window (<see cref="RoadmapItemParts.Of"/>). A repository name lands in the band
     /// it names by alias or by full name.
     /// </summary>
-    /// <remarks>Feature: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0013 §4, §5)</remarks>
+    /// <remarks>Feature: .devbook/domain/work/features.plan.md#placing-a-plan-in-time (local ADR 0096 §6, §7)</remarks>
     private static Dictionary<Guid, RoadmapItemLayout> Layouts(
         IReadOnlyList<RoadmapItemDto> items,
         IReadOnlyList<RoadmapMilestoneDto> milestones,
@@ -976,7 +976,7 @@ public static class RoadmapPlanView
     /// bar, in the order <see cref="RoadmapRollup.InDependencyOrder"/> gives; read off the
     /// rollup on every draw, never stored.
     /// </summary>
-    /// <remarks>Feature: .devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item (local ADR 0013 §6)</remarks>
+    /// <remarks>Feature: .devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item (local ADR 0096 §8)</remarks>
     private static IReadOnlyList<RoadmapStep> Steps(IReadOnlyList<RoadmapGatheredLink> ordered)
     {
         // TryAdd rather than ToDictionary: the rollup has normally de-duplicated the

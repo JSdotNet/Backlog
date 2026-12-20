@@ -775,7 +775,7 @@ Review surface: storybook → *Chapter and file*.
 ### Impediment state tones
 
 ```meta
-related: [".devbook/domain/work/domain.impediment.md#impediment-state", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md"]
+related: [".devbook/domain/work/domain.impediment.md#impediment-state", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md"]
 ```
 
 An [impediment](../domain/work/domain.impediment.md#impediment-state) wears one badge

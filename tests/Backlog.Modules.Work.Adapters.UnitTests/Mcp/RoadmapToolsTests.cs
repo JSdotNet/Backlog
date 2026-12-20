@@ -76,7 +76,7 @@ public class RoadmapToolsTests
 
     /// <summary>A window sized by effort is answered as the roadmap lays it out — its
     /// gathered effort at the pace in use from today — not with the end stored when the
-    /// import placed it (ADR 0013, ruling 5). A hand-placed one is answered as
+    /// import placed it (ADR 0096 §7). A hand-placed one is answered as
     /// stored.</summary>
     [Fact]
     public async Task A_window_sized_by_effort_is_answered_at_the_pace_in_use()

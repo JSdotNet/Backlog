@@ -1,6 +1,6 @@
 @*
     Bring in a plan: upload a .md file or paste its text directly — both feed the
-    identical parse path, per ADR 0007. The file field and the paste box are one
+    identical parse path, per ADR 0096. The file field and the paste box are one
     value, the same bargain ToolsPane's catalog-import dialog already makes:
     picking a file fills the box, so what is about to be imported is on screen
     either way and there is never a question of which of the two won.
@@ -12,7 +12,7 @@
     exception: the host hands in the module's own reading of the text
     (ImportPlanPreview.Of) as a function, and this only shows its answer.
 
-    "Lay out on the roadmap" (ADR 0013, ruling 3) is offered for a document with
+    "Lay out on the roadmap" (ADR 0096 §5) is offered for a document with
     task entries and no `plan` entry, and is off by default: a plan re-imported for
     its tasks should not grow a roadmap item nobody asked for.
 
@@ -26,7 +26,7 @@
     that the workspace does not already know, so somebody can say "the plan calls
     it Fancy Widgets, I mean widgets" before anything is created. Those picks
     travel alongside the text too. A name left unmatched is not an error: the
-    module registers it, which is the whole point of ADR 0007's import leniency.
+    module registers it, which is the whole point of ADR 0096's import leniency.
 *@
 
 @using System.Text.RegularExpressions

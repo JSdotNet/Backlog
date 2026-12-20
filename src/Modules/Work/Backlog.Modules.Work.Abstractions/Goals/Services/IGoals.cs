@@ -7,8 +7,8 @@ namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 /// set, edit and delete a goal, attach and detach its work, and read the goals with their
 /// counts (<c>.devbook/domain/work/features.goals.md#setting-a-goal</c>,
 /// <c>#attaching-work-to-a-goal</c>). A plain delegation to the module's use-case
-/// handlers, always on (local ADR 0035 §10). No call changes a task, a plan or a pull
-/// request (local ADR 0035 §6).
+/// handlers, always on (local ADR 0097 §9). No call changes a task, a plan or a pull
+/// request (local ADR 0097 §2).
 /// </summary>
 public interface IGoals
 {

@@ -5,7 +5,7 @@ using Microsoft.JSInterop;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// The graduated axis given a working week (local ADR 0019, §4): a worked day's head and
+/// The graduated axis given a working week (local ADR 0096 §11): a worked day's head and
 /// a week's head show their working hours, a day not worked is shaded and shows none, and
 /// every column keeps the width it had without a week.
 /// </summary>
@@ -13,7 +13,7 @@ public sealed class RoadmapWorkingHoursAxisTests
 {
     // Sunday 20 September 2026: the week after it, Monday the 21st to Sunday the 27th, is
     // ruled a day a column and still to come, so its heads say their planned hours (local
-    // ADR 0019, §4); week 41 starts on Monday 5 October.
+    // ADR 0096 §11); week 41 starts on Monday 5 October.
     private static readonly DateOnly Today = new(2026, 9, 20);
 
     /// <summary>The default week: Monday to Friday, nine to half five.</summary>
@@ -28,7 +28,7 @@ public sealed class RoadmapWorkingHoursAxisTests
         [DayOfWeek.Sunday] = 0
     };
 
-    /// <summary>ADR 0019 Verification 9: on the default week a day head reads
+    /// <summary>ADR 0096 §11: on the default week a day head reads
     /// "Wed 23 · 8.5h", a week head reads "W41 · 42.5h", and Saturday and Sunday are
     /// shaded at the same width as the other days.</summary>
     [Fact]

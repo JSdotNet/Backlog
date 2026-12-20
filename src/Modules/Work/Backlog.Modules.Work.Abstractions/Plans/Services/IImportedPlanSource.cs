@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 /// </summary>
 /// <remarks>
 /// A port on Work's published surface, as <see cref="IRoadmapItemRollup"/> is, because the band
-/// asks only its own module's surface. Rule: .devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first (local ADR 0013 §3)
+/// asks only its own module's surface. Rule: .devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first (local ADR 0096 §5)
 /// </remarks>
 public interface IImportedPlanSource
 {

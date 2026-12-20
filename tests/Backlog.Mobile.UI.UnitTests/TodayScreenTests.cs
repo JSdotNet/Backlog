@@ -266,7 +266,7 @@ public sealed class TodayScreenTests
             StringComparison.Ordinal));
     }
 
-    /// <summary>Local ADR 0072 §8: a plan in today's My Day is one line at the head of the
+    /// <summary>Local ADR 0097 §15: a plan in today's My Day is one line at the head of the
     /// open list — name, done of total and run state — under no heading of its own, and
     /// none of its entries is listed under it. The day's progress still counts the tasks
     /// alone.</summary>

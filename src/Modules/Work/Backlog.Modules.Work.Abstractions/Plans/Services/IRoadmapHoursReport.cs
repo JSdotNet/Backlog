@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
 /// The working stretches behind a begun head's actual hours, so the person can check
-/// the figure (local ADR 0019, §6). The head's hours open it.
+/// the figure (local ADR 0096 §11). The head's hours open it.
 /// <para>
 /// A port beside <see cref="IRoadmapActualHours"/>, answered by the same adapter over
 /// the same stretches, so a day's <see cref="RoadmapWorkedDayDto.Worked"/> is always

@@ -230,7 +230,7 @@ sequenceDiagram
 ## Mobile My Day and Task Push
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#completed", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md"]
+related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#completed", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md"]
 ```
 
 The phone's Today tab is My Day and nothing else. It reads the owner's task feed, not a My Day endpoint, and keeps only a projection of it. All four writes go through the device outbox:
@@ -296,7 +296,7 @@ sequenceDiagram
   - a `DeletedAt` hides the row, which is kept so page order never changes the result;
   - a non-task document never becomes a row: a `capture` is the Inbox's (ADR 0087 §7), a `note` folds into its own view (ADR 0088 §8).
 - **Preferences are kept, not folded.** A `my-day-preferences` document is taken out of the page, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone never writes it and reads `clearsOvernight: true` until one arrives (ADR 0088 §9).
-- **The roadmap plan is kept the same way.** A `work-plan` document is taken out of the page whole. Desktops write the plan under `work-plan` (local ADR 0085 §4), and the phone still reads a `roadmap-plan` one, which the replica keeps until the plan is next edited. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
+- **The roadmap plan is kept the same way.** A `work-plan` document is taken out of the page whole. Desktops write the plan under `work-plan` (local ADR 0085 §4), and the phone still reads a `roadmap-plan` one, which the replica keeps until the plan is next edited. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0097 §15). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
 - **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.task.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0088 §9). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
 - **Other rows are one open list.** Timed tasks come first by agenda start, then the untimed in My Day order, with Done today below (`.devbook/domain/work/features.task.md#my-day`). A carried row has no agenda time and sits with the untimed.
 - **A rejected cursor starts over.** `sync.cursor_malformed` or `sync.cursor_expired` drops the cursor and pulls from the beginning; kept rows fold to the same result. Any other failure keeps the list with one line saying why.
@@ -567,12 +567,12 @@ sequenceDiagram
 ## Talk Note Attach
 
 ```meta
-related: [".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/events/domain.md#attachment-request", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/05-building-block-view.md#mobile-app"]
+related: [".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/events/domain.md#attachment-request", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/05-building-block-view.md#mobile-app"]
 ```
 
 The phone writes no knowledge event, so it attaches a Talk note by asking a
 desktop. The request rides the task feed, as the phone's impediment edit does
-(ADR 0035 §8), and the answer comes back on the `knowledgeEvents` feed. Local
+(ADR 0097 §7), and the answer comes back on the `knowledgeEvents` feed. Local
 ADR 0050 records the decision. The scenario is built.
 
 ```mermaid

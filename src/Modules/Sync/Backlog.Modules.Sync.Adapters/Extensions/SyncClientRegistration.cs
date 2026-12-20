@@ -189,7 +189,7 @@ public static class SyncClientRegistration
         // pin one handler chain for the life of the process. The state they share
         // is the host's ITaskSyncStateStore, which is where the singleton belongs.
         // The phone's requests a pull dealt with — impediment edits and attachment requests —
-        // waiting for the push that retires them (local ADR 0035 §8, ADR 0050 §3). A
+        // waiting for the push that retires them (local ADR 0097 §7, ADR 0050 §3). A
         // singleton: the merge that adds and the session that sends are transient, and must
         // meet in one queue. It takes the held-request store AddKnowledgeEventSyncStore
         // registers, where a head registered one.

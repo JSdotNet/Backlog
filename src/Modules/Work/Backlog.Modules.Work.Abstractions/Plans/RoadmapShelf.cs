@@ -5,7 +5,7 @@ using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 namespace Backlog.Modules.Work.Abstractions.Plans;
 
 /// <summary>
-/// The shelf of plans whose tasks arrived first (ADR 0013, ruling 3): which imported plans
+/// The shelf of plans whose tasks arrived first (ADR 0096 §5): which imported plans
 /// no item carries yet, and the title an item made from one is given.
 /// <para>
 /// Here, beside the abstractions, because two readers offer the same shelf — the roadmap

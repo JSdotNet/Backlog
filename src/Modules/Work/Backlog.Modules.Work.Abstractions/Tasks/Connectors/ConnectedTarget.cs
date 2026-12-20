@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 /// One repository or product a person connected, how it behaves, and how far its
 /// sync has got; never its credentials, which the connector adapter keeps.
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.md#connected-target (local ADR 0020 §9)</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.md#connected-target (local ADR 0096 §18)</remarks>
 /// <param name="ConnectorId">The connector this target is fetched through.</param>
 /// <param name="Target">What is fetched — a repository, a product slug — in the
 /// connector's own spelling.</param>
@@ -69,7 +69,7 @@ public sealed record ConnectedTarget(string ConnectorId, string Target, bool Ena
     /// The repository this target's tasks are filed under, as its <c>owner/name</c>,
     /// or null for the connector's default: a target that is itself a repository
     /// (<see cref="TaskConnectorCapabilities.TargetIsRepository"/>) files under
-    /// itself, and any other under none. Set, it wins for every connector (local ADR 0020 §9),
+    /// itself, and any other under none. Set, it wins for every connector (local ADR 0096 §18),
     /// but only fills a task filed under no repository. Blank reads as null; the value is trimmed.
     /// </summary>
     public string? RepositoryId
@@ -85,7 +85,7 @@ public sealed record ConnectedTarget(string ConnectorId, string Target, bool Ena
     /// not have takes the fixed map from its normalised state; empty by default. Compared by
     /// its entries, so a store can tell a save that changes nothing.
     /// </summary>
-    /// <remarks>Term: .devbook/domain/work/domain.md#source-state (local ADR 0020 §4 and §9)</remarks>
+    /// <remarks>Term: .devbook/domain/work/domain.md#source-state (local ADR 0096 §14 and §18)</remarks>
     public IReadOnlyDictionary<string, EntryStatus> StatusMap
     {
         get => _statusMap;

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Adapters.Goals;
 
 /// <summary>
 /// Registers the goals' pull request reader (<see cref="IGoalPullRequestReader"/>, local ADR
-/// 0042 §5); tasks and pace are read in process (local ADR 0075 §3). Call after
+/// 0042 §5); tasks and pace are read in process (local ADR 0097 §1). Call after
 /// <c>AddGoalsModule</c>. It resolves <see cref="IPullRequests"/> per call, so a host
 /// without the module gets Unknown answers rather than a failed provider.
 /// </summary>

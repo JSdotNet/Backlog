@@ -5,7 +5,7 @@ namespace Backlog.Mobile.UI.Outbox;
 /// <summary>
 /// An impediment edit asked for on the phone, as an outbox entry: the <c>impediment-edit</c>
 /// document <see cref="Goals.GoalsViewProjection"/> builds, pushed to
-/// <c>POST /api/sync/tasks</c> beside the tasks (local ADR 0035 §8). The same wire as a task,
+/// <c>POST /api/sync/tasks</c> beside the tasks (local ADR 0097 §7). The same wire as a task,
 /// only the token differs; a retry sends the same document under the same id, so no
 /// idempotency key is needed.
 /// </summary>

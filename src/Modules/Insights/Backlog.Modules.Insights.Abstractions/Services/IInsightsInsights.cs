@@ -74,7 +74,7 @@ public interface ITaskInsights
 }
 
 /// <summary>
-/// What the Hours worked part of the Insights view asks for (local ADR 0019, §7).
+/// What the Hours worked part of the Insights view asks for (local ADR 0096 §11).
 /// The window narrows the answer; the repository and the machine cannot. No
 /// invalidation: the source reads through the activity cache on every call.
 /// </summary>

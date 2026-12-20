@@ -40,7 +40,7 @@ public sealed class PlanningVelocitySource : IPlanningVelocitySettings
     public string? SetOwn(string? typed, string? repository = null) => _settings.SetOwn(typed, repository);
 
     /// <summary>The week the pace document carries, kept equal to the device's copy
-    /// (local ADR 0019).</summary>
+    /// (local ADR 0096).</summary>
     public WorkingHours WorkingWeek => _settings.WorkingWeek;
 
     /// <summary>Through the device's <see cref="IWorkingHoursSettings.ToggleDate"/>,

@@ -9,7 +9,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// The Tasks views' choices in the shell's navigation file: the Board's columns, per
 /// device. The list keeps no Plans / Flat choice any more — it always draws the plan
-/// rail (local ADR 0072 §1) — so a <c>tasksGrouping</c> an older build wrote is read
+/// rail (local ADR 0097 §13) — so a <c>tasksGrouping</c> an older build wrote is read
 /// without error and never written again.
 /// </summary>
 public sealed class ShellTasksViewPreferencesTests

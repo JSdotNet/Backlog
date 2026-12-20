@@ -384,7 +384,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The sync merge the head composes reads a <c>sprint-series</c> document an older
-    /// desktop left on the replica and drops it (local ADR 0035): nothing is applied,
+    /// desktop left on the replica and drops it (local ADR 0097): nothing is applied,
     /// nothing is counted as unreadable, and it never lands as a draft task.
     /// </summary>
     [Fact]
@@ -614,7 +614,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
     /// <summary>
     /// The Dashboard's hours worked are answered by the adapter over the same agent
-    /// activity (local ADR 0019, §7), one instance for every window, and the module's
+    /// activity (local ADR 0096 §11), one instance for every window, and the module's
     /// derivation over it resolves in a window's scope.
     /// </summary>
     [Fact]

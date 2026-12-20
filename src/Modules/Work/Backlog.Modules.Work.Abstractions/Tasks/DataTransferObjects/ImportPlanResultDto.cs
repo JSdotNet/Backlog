@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 /// A replacement is a create to storage, told apart by <c>import_item_id</c>, so an unchanged re-import
 /// does not read as every prompt created and removed.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/work/features.task.md#re-importing-an-updated-plan (local ADR 0013)</remarks>
+/// <remarks>Rule: .devbook/domain/work/features.task.md#re-importing-an-updated-plan (local ADR 0096)</remarks>
 /// <param name="Created">Entries newly written to the backlog.</param>
 /// <param name="Replaced">Prompts already held, rewritten from this version.</param>
 /// <param name="Updated">Prompts already under way, brought up to date.</param>

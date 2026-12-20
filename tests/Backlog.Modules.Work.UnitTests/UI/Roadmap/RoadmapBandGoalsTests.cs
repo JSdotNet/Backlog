@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The Goals band on the Roadmap (local ADR 0075 §4,
+/// The Goals band on the Roadmap (local ADR 0097 §11,
 /// <c>.devbook/domain/work/requirements.plan.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates</c>):
 /// a band below the Dates band with one read-only span per goal in goal order, its
 /// landing marker, the goal marks and impediment warnings on the plan bars, and no band

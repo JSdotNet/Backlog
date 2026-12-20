@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// Abstractions because the aggregate, its DTO and the connector contract all speak it.
 /// </para>
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.task.md#source-ref (local ADR 0020 §2)</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.task.md#source-ref (local ADR 0096 §12)</remarks>
 public sealed record SourceRef
 {
     private readonly IReadOnlyList<string> _flags = [];
@@ -89,7 +89,7 @@ public sealed record SourceRef
     /// <para>
     /// How the sync tells a local rename from a title that merely went stale: the
     /// title follows the source only while the task's title still equals this, so a
-    /// title the person changed stops following until they reset it (ADR 0020 §9).
+    /// title the person changed stops following until they reset it (ADR 0096 §18).
     /// Null follows, once — an older reference cannot tell the two apart.
     /// </para>
     /// </summary>

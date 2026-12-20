@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.UnitTests.Goals;
 
 /// <summary>
 /// The stand-up's pace is the plan's global pace, read in process from Work's own
-/// <c>IPlanningVelocity</c> (local ADR 0075 §3).
+/// <c>IPlanningVelocity</c> (local ADR 0097 §1).
 /// </summary>
 public sealed class StandUpPaceTests
 {

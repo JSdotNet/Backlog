@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// One field, changed on every row a reader has picked.
 /// <para>
 /// There is no field setter anywhere behind this pane: every change rewrites the
-/// entry's metadata line and saves the text (ADR 0002 — the module owns the entry
+/// entry's metadata line and saves the text (ADR 0096 — the module owns the entry
 /// text language). A bulk edit is therefore N rewrites of N different texts, and
 /// that is exactly what these tests are here to pin down: <c>ApplyToExisting</c>
 /// reads an absent token as "clear that field", so one metadata line applied to

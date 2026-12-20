@@ -5,7 +5,7 @@
     database in a temporary folder, the way the app opens one, and the spec-manager
     connector against recorded responses and a stub server (SpecManager/), and its
     MCP tool groups - the backlog, the tracker operations and the planned work (Mcp/) -
-    and the goals' stores, files and tool groups (Goals/, local ADR 0075 §3), and Work's
+    and the goals' stores, files and tool groups (Goals/, local ADR 0097 §1), and Work's
     half of the task exchange (Sync/, local ADR 0085 §11) against the recorded wire documents
     (Wire/Fixtures/).
   -->

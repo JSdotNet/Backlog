@@ -129,7 +129,7 @@ public sealed class TasksSaveStateBandTests : IDisposable
     }
 
     /// <summary>
-    /// A <c>plan</c> entry is refused outright (ADR 0013 ruling 2), and that is
+    /// A <c>plan</c> entry is refused outright (ADR 0096 §4), and that is
     /// not one of the failures this band holds quietly. The other two are states
     /// somebody is passing through — no title yet, or an entry deleted from under
     /// them. This is finished text, still on screen, that was not stored: a band

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Insights.UnitTests;
 /// <summary>
 /// The Hours worked part's figures: the source's days over the dashboard's window, laid
 /// out per day and per calendar week, and the source's refusals turned into a reason
-/// rather than a window of zeros (local ADR 0019, §7).
+/// rather than a window of zeros (local ADR 0096 §11).
 /// </summary>
 public class HoursWorkedInsightsTests
 {

@@ -16,7 +16,7 @@ public static class SessionStartRules
     public const string NoRepository = "This prompt names no repository, so there is no clone folder to start a session in.";
 
     /// <summary>Why a plan entry's own queue is refused: a plan is queued only as a whole
-    /// (local ADR 0072 §4).</summary>
+    /// (local ADR 0097 §14).</summary>
     public const string QueueThePlanAsAWhole = "Queued with its plan — queue the plan as a whole";
 
     /// <summary>Whether an entry of <paramref name="type"/> offers Start session at all: only a

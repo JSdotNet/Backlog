@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Sqlite;
 /// <summary>
 /// The stored shape of one <see cref="Impediment"/>: one JSON document per row of
 /// <c>work_impediment</c>, and the <c>impediment</c> document that travels (local ADR
-/// 0035 §9). Dates as <c>yyyy-MM-dd</c>, the state by name. Version 2 keeps every
+/// 0097 §8). Dates as <c>yyyy-MM-dd</c>, the state by name. Version 2 keeps every
 /// held-back item under <c>heldBack</c> and the task ids under <c>holdsBack</c> too, so a
 /// version 1 reader still reads the tasks; <see cref="CarryOver"/> keeps what it drops.
 /// </summary>
@@ -103,7 +103,7 @@ internal sealed record ImpedimentDocument
 
     /// <summary>
     /// What to store when another device's copy <paramref name="inboundJson"/> arrives over
-    /// <paramref name="localJson"/> (local ADR 0035 §9). A version 2 copy, or any copy over a
+    /// <paramref name="localJson"/> (local ADR 0097 §8). A version 2 copy, or any copy over a
     /// local one holding back only tasks, is taken verbatim. A version 1 copy over one holding
     /// back pull requests or plans keeps them beside the inbound fields and set of tasks.
     /// Pure, and refusing nothing: text that will not read comes back as given.

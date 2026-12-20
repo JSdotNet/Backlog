@@ -211,7 +211,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
 
     /// <summary>
     /// Puts the plan <paramref name="tag"/> names on the My Day of <paramref name="on"/>, or
-    /// takes it off with null (local ADR 0072 §8). Every item carrying the tag takes the date; a
+    /// takes it off with null (local ADR 0097 §15). Every item carrying the tag takes the date; a
     /// tag no item carries gets a new item, titled by the tag, on that one day and unfiled. Taking
     /// such a tag off creates nothing.
     /// </summary>
@@ -333,7 +333,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
 
     /// <summary>
     /// Replaces what a re-imported entry states about an existing item: title,
-    /// priority, repository scope and notes (ADR 0013, ruling 5). Everything the
+    /// priority, repository scope and notes (ADR 0096 §7). Everything the
     /// document does not speak for — the lane, the linked task, the tag, the
     /// chapters, and the window — is left alone here.
     /// </summary>

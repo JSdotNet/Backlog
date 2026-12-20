@@ -217,7 +217,7 @@ that moves is pushed again as a later record. There is no tombstone: the TTL rem
 | Resolved repository alias | The registered clone the pushing machine found the session's folder in. A field of its own, because it is a fact about that machine's registrations and not about the session. |
 | Started at, last activity at, turn count, duration | When it ran, and how much |
 | Active runs, waits | Pairs of instants, at most 500 each |
-| Human turns | The instants of the person's turns, at most 500 (ADR 0019) |
+| Human turns | The instants of the person's turns, at most 500 (ADR 0096) |
 | Title | The session's name in a list, at most 500 characters |
 | Worktree key | The folder's leaf and eight hex characters of a one-way hash of its path |
 | Limit hits | The refusals for a usage limit, as instants and the assistant's own tokens, at most 100 |
@@ -540,7 +540,7 @@ the Storage screen says so. The check covers the whole root, not one file in it.
 | 2026-11-02 | A remark carries a kind and a branch, and open fences are imported once. | devbook keeps an open note in the tool's store. |
 | 2026-10-14 | The desktop leaves out a remark the service would refuse. | One bad remark blocked every push, and the pull behind it. |
 | 2026-10-05 | The registry and the GitHub accounts leave the list of what stays on the device. | They hold no path and no secret (ADR 0088 §6 and §7). |
-| 2026-10-03 | The session whitelist reaches twenty fields, with the human turns. | The roadmap counts the hours worked on every machine (ADR 0019). |
+| 2026-10-03 | The session whitelist reaches twenty fields, with the human turns. | The roadmap counts the hours worked on every machine (ADR 0096). |
 | 2026-09-25 | Attachments travel through a blob store (was ADR 0014). | The phone captures photos and documents. |
 | 2026-09-23 | A session record carries its title. A machine keeps its own records locally. | An id does not let a person recognise a session once its transcript is gone. |
 | 2026-09-21 | A pull never moves a document backwards. | An older copy un-completed a task on the machine that completed it. |

@@ -141,8 +141,8 @@ reading and remarks.
 - **Each folder is a plain tab,** keyed `review/<path>`. It resolves as a section does, from the
   clone or the snapshot, and it is never editable. No area convention applies to it.
 - **The database does not index it,** so search, the Domain view and the C4 view do not reach it.
-- **MCP reads it.** `read_knowledge_chapter` admits a Markdown path under a listed folder, and
-  `list_knowledge_contexts` lists each folder, marked as one.
+- **MCP reads it.** `devbook_read_chapter` admits a Markdown path under a listed folder, and
+  `devbook_list_contexts` lists each folder, marked as one.
 
 ### 5. One file has one key, and the sections win
 
@@ -421,6 +421,7 @@ default branch once and writes what it finds into the subject and remark stores.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §4 names the MCP tools by their new names, `devbook_read_chapter` and `devbook_list_contexts` (ADR 0085 §4). | The tools were renamed for the devbook. |
 | 2026-12-20 | One record for devbook knowledge, merging ADRs 0004, 0008, 0015, 0016, 0044 and 0077. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | The semantic search tier is dropped. | Backlog calls no hosted model (ADR 0095 §1). |
 | 2026-12-07 | Review folders (was ADR 0077). | A repository's published Markdown was reviewed by posing as its devbook. |

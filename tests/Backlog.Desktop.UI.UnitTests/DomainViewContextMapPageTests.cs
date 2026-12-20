@@ -242,10 +242,10 @@ public sealed class DomainViewContextMapPageTests : IDisposable
 
         Assert.Null(read.Problem);
         // Five core and five supporting contexts, the two generic ones, and the Calendar
-        // composition (local ADR 0075 §7, local ADR 0085 §2).
+        // composition (local ADR 0097 §12, local ADR 0085 §2).
         Assert.Equal(13, read.Map.Contexts.Count);
         Assert.Contains(read.Map.Contexts, context => context.Slug == "brain");
-        // Goals folded into Work (local ADR 0075 §7): no card is Goals'.
+        // Goals folded into Work (local ADR 0097 §12): no card is Goals'.
         Assert.DoesNotContain(read.Map.Contexts, context => context.Slug == "goals");
         // The Calendar is a composition, not a context (local ADR 0085 §2): its element's
         // Composition tag shows it as one, outside the parts of the product, and its
@@ -255,7 +255,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var kinds = DomainViewContextPage.Kinds(view, catalog);
         Assert.False(kinds.ContainsKey("calendar"));
         Assert.True(kinds["work"].IsCore);
-        // Capture, Inbox, Work, Brain and Devbook are the core contexts (local ADR 0075 §7).
+        // Capture, Inbox, Work, Brain and Devbook are the core contexts (local ADR 0097 §12).
         var parts = read.Map.Contexts.Where(context => !context.IsComposition).ToList();
         Assert.Equal(["brain", "capture", "devbook", "inbox", "work"], parts.Where(context => context.IsCore).Select(context => context.Slug!).Order(StringComparer.Ordinal));
         Assert.Equal(5, parts.Count(context => context.Kind == "supporting"));
@@ -281,7 +281,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
         Assert.Contains("work", folders);
-        // Goals' chapters live in Work's folder (local ADR 0075 §7).
+        // Goals' chapters live in Work's folder (local ADR 0097 §12).
         Assert.DoesNotContain("goals", folders);
 
         await using var harness = CreateHarness(RepositoryRoot.Root.FullName, withWorkspace: true);

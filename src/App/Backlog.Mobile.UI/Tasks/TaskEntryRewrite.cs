@@ -13,7 +13,7 @@ namespace Backlog.Mobile.UI.Tasks;
 /// changes nothing, so nothing is queued.
 /// </summary>
 /// <remarks>The desktop's next save parses the text and syncs the fields from it, so a field
-/// changed without the text would be undone there. Decision: local ADR 0002</remarks>
+/// changed without the text would be undone there. Decision: local ADR 0096</remarks>
 public static class TaskEntryRewrite
 {
     private const string Done = "done";

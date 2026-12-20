@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The roadmap's day heads through the band (local ADR 0019, §§4 to 6): pressing one
+/// The roadmap's day heads through the band (local ADR 0096 §9 and §11): pressing one
 /// blocks or unblocks its date in the working week the pace carries, which re-places
 /// every bar sized by its effort at once; a head that has begun shows the hours the
 /// person actually worked alone, or no figure when those cannot be read; and the Hours
@@ -25,7 +25,7 @@ public sealed class RoadmapBandWorkingDayTests : RoadmapBandHarness
     private static readonly DateOnly Thursday24September = new(2026, 9, 24);
 
     /// <summary>
-    /// ADR 0019 Verification 31, and requirement "A day head is a toggle": pressing a
+    /// ADR 0096 §11, and requirement "A day head is a toggle": pressing a
     /// worked day's head inside an effort-placed window blocks the date, and the bar
     /// lengthens by one worked date without a reload — the pace changed, and the band
     /// re-reads on that as it does for a typed pace.
@@ -101,7 +101,7 @@ public sealed class RoadmapBandWorkingDayTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// ADR 0019 Verification 18, through the band: once the plan is drawn, the band asks
+    /// ADR 0096 §11, through the band: once the plan is drawn, the band asks
     /// for the hours the person worked from the first date the axis rules in weeks to
     /// today, and a past worked day reads them alone — "6.2h", never beside "8.5h" — with
     /// both figures in its tooltip.
@@ -129,7 +129,7 @@ public sealed class RoadmapBandWorkingDayTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// ADR 0019 Verification 27, "Actual hours move nothing": adding a stretch to a past
+    /// ADR 0096 §11, "Actual hours move nothing": adding a stretch to a past
     /// date changes no bar and no measured pace.
     /// <para>
     /// The band is the one place the actual hours and the placement meet — it reads both
@@ -225,7 +225,7 @@ public sealed class RoadmapBandWorkingDayTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// ADR 0019 Verification 33, requirement "A begun head shows no hours when actual
+    /// ADR 0096 §11, requirement "A begun head shows no hours when actual
     /// hours cannot be read": a read that fails leaves today and every earlier head with
     /// no figure — never their planned hours — while heads still to come keep theirs, and
     /// the roadmap still opens and still toggles.
@@ -268,7 +268,7 @@ public sealed class RoadmapBandWorkingDayTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// ADR 0019 Verification 32, requirement "The Hours switch shows or hides the hours
+    /// ADR 0096 §11, requirement "The Hours switch shows or hides the hours
     /// line": on a fresh device the switch is on; turned off, no head shows an hours line
     /// and the actual hours are no longer read; and the choice survives a restart on this
     /// device — a new band over the same device file opens with it off, reads nothing, and

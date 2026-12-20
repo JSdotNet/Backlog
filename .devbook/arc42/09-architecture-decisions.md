@@ -8,7 +8,7 @@ This chapter links to the decision records rather than restating them. Two sets 
 - **Inherited decisions** in `.devbook/arc42/adr/guidelines/` are trimmed copies of the organization's ADRs, imported on 2026-12-20 and authoritative here since. Nothing is fetched at read time.
 - **Local decisions** in `.devbook/arc42/adr/` are Backlog's own.
 
-Both start at 0001, so name the folder when citing one: *guidelines 0002* is Aspire, configuration and infrastructure, *local ADR 0002* is the entry text language.
+Both start at 0001, so name the folder when citing one: *guidelines 0001* is the platform and build, *local ADR 0001* is the desktop stack.
 
 The ASP.NET-specific inherited decisions govern the **sync service** directly; the modules, shared kernel and shared component library are .NET too (*Beyond the sync service*). The TypeScript IDE channel stays outside the .NET decision set.
 

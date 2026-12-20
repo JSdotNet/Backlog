@@ -369,7 +369,7 @@ The embedded database that is the canonical local store for tasks.
   [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md),
   which retired three files that could disagree about one task. It supersedes
   "markdown is the canonical format" for storage, leaving markdown as the
-  published entry language (ADR 0002).
+  published entry language (ADR 0096).
 
 ## Microsoft.Data.Sqlite
 

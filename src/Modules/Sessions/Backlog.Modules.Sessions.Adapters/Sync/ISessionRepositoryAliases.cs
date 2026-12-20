@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 /// <para>
 /// One lookup, not an injected <see cref="IRepositoryDirectory"/>: that also carries
 /// <see cref="IRepositoryDirectory.Register"/>, which a background push must not reach
-/// (local ADR 0007).
+/// (local ADR 0096).
 /// </para>
 /// </summary>
 public interface ISessionRepositoryAliases

@@ -3,7 +3,7 @@ namespace Backlog.Modules.DevPc.Abstractions;
 /// <summary>
 /// How this machine last had the system tools pane drawn: the tab it was on and the host filter
 /// (.devbook/domain/dev-pc-management/requirements.md#requirement-the-tab-and-the-host-filter-are-remembered-on-this-machine),
-/// kept per device and never synced, as the roadmap's Hours switch is (local ADR 0019 §4).
+/// kept per device and never synced, as the roadmap's Hours switch is (local ADR 0096 §11).
 /// </summary>
 /// <remarks>Optional: a host that composes none holds both choices for the life of the pane.</remarks>
 public interface IToolsViewPreferences

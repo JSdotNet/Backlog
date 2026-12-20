@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-15
-related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0095-model-calls-and-audio.md"]
+related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0095-model-calls-and-audio.md"]
 ```
 
 Every Inbox decision is one outcome of the GTD clarify step, and every item ends
@@ -35,7 +35,7 @@ It added to two sections of the Brain record, now ADR 0092:
   never writes.
 
 It adds a tool to the Inbox's MCP tool group (ADR 0093 §7), and two named tokens to the entry
-grammar ADR 0002 gives the Tasks module. Neither changes a rule of those records.
+grammar ADR 0096 gives the Tasks module. Neither changes a rule of those records.
 
 ## Context
 

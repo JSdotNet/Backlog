@@ -149,7 +149,7 @@ public sealed class PrivateFenceTests : IDisposable
             new FakeDevbookAnnotationStore(),
             new FakeRepositoryDirectory([Backlog]));
 
-        return await tools.ReadKnowledgeChapterAsync(
+        return await tools.ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review, TestContext.Current.CancellationToken);
     }
 }

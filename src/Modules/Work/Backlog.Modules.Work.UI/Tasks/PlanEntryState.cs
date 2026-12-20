@@ -5,7 +5,7 @@ using Backlog.UI.Components.Badges;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>The state a plan entry shows because its plan is queued only as a whole
-/// (local ADR 0072 §4; the design board "Row states — entry ↔ queue").</summary>
+/// (local ADR 0097 §14; the design board "Row states — entry ↔ queue").</summary>
 public enum PlanEntryQueueState
 {
     /// <summary>The entry waits on another entry, or is not yet ready itself.</summary>
@@ -61,14 +61,14 @@ public sealed record PlanRun(bool Queued, IReadOnlyDictionary<Guid, string> Stag
 
 /// <summary>
 /// A plan entry's state in its plan's queue, and its stage while a plan session runs it
-/// (local ADR 0072 §4). Derived, never stored: from the entry, the plan's session
+/// (local ADR 0097 §14). Derived, never stored: from the entry, the plan's session
 /// request and the plan run, so the row, the plan sections and My Day read one answer.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-the-first-plan-entry-state-that-holds-wins</remarks>
 /// <param name="State">The state.</param>
 /// <param name="Stage">The run's reported stage for <see cref="PlanEntryQueueState.InPlanSession"/>, else null.</param>
 /// <param name="WaitsOnOpen">Whether a <see cref="PlanEntryQueueState.LeftForYou"/> entry
-/// waits on another open entry, read under Later (local ADR 0072 §2); false otherwise.</param>
+/// waits on another open entry, read under Later (local ADR 0097 §13); false otherwise.</param>
 public sealed record PlanEntryState(PlanEntryQueueState State, string? Stage = null, bool WaitsOnOpen = false)
 {
     /// <summary>The prefix of the branch a plan's work lands on (<c>plan/&lt;tag&gt;</c>).</summary>

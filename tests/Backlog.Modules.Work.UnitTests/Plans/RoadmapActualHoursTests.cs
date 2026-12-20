@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Plans.UnitTests;
 /// <summary>
 /// The actual hours a roadmap head shows: the person's working stretches, built per
 /// session from their own turns, merged across sessions, cut where a working day starts
-/// at 04:00 local and summed per date (ADR 0019 §6, verification 19 to 30).
+/// at 04:00 local and summed per date (ADR 0096 §11, verification 19 to 30).
 /// <para>
 /// Every test runs on a named zone rather than whatever zone CI is in, for the reason
 /// the dashboard's local-hour grid takes its zone as a parameter: a split at midnight

@@ -1,5 +1,5 @@
 // QA helper: turn a copy of a current backlog.db into the shape a build from before
-// ADR 0075 left behind — goals in goals_goals / goals_impediments, no work_goal /
+// ADR 0097 left behind — goals in goals_goals / goals_impediments, no work_goal /
 // work_impediment, and no stamp for their owners — so the next open must migrate it.
 // Usage: node make-old-shape.mjs <live backlog.db> <target backlog.db>
 import { DatabaseSync } from 'node:sqlite';

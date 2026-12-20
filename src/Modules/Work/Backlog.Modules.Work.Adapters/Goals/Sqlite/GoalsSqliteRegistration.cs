@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Work.Adapters.Goals.Sqlite;
 
-/// <summary>Work's goal stores in <c>backlog.db</c> (local ADR 0035, ADR 0075): the goals and the
+/// <summary>Work's goal stores in <c>backlog.db</c> (local ADR 0097, ADR 0097): the goals and the
 /// impediments.</summary>
 public static class GoalsSqliteRegistration
 {
@@ -19,7 +19,7 @@ public static class GoalsSqliteRegistration
     /// bootstrap, and the journalled kinds the change journal restores them through.
     /// <para>
     /// The retired progress_series table stays in the file unread: local ADR 0086 §4 adds and
-    /// never drops (ADR 0035, Consequences).
+    /// never drops (ADR 0097, Consequences).
     /// </para>
     /// </summary>
     public static IServiceCollection AddGoalsSqlite(this IServiceCollection services, Func<IServiceProvider, string> rootDirectory)

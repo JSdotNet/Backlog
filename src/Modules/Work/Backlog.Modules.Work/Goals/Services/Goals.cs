@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
 /// The published <see cref="IGoals"/> port over the module's goal handlers. Goals are always
-/// on: no feature switch stands in front of them (local ADR 0035 §10).
+/// on: no feature switch stands in front of them (local ADR 0097 §9).
 /// <para>
 /// <see cref="Changed"/> is held on <see cref="GoalSaved"/>, the singleton every save
 /// raises, so a screen holding this scoped port hears a goal saved through another scope

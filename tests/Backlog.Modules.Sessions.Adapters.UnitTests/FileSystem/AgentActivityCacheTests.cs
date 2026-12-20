@@ -126,7 +126,7 @@ public class AgentActivityCacheTests : IDisposable
 
     /// <summary>The person's turns come back as the instants they were written with,
     /// so a finished transcript's working stretches are drawn without parsing it
-    /// again (ADR 0019 §6).</summary>
+    /// again (ADR 0096 §11).</summary>
     [Fact]
     public void Human_turns_come_back()
     {

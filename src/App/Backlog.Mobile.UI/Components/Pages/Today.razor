@@ -14,7 +14,7 @@
 @*
     Today: the day at a glance, and what the app opens on. Today's My Day as one list
     with no headings — the plans in it first, one line each with done of total and run
-    state and never their entries (local ADR 0072 §8), then the open tasks, timed ones
+    state and never their entries (local ADR 0097 §15), then the open tasks, timed ones
     by their start and the untimed after them in My Day order — under a line saying how
     far through it the person is. Done today stays its own group below.
 
@@ -221,8 +221,8 @@ else
     };
 
     /// <summary>
-    /// A plan in today's My Day, one line at the head of the open list (local ADR 0072
-    /// §8): the plan's name, how many of its entries are done and its run state. No entry
+    /// A plan in today's My Day, one line at the head of the open list (local ADR 0097
+    /// §15): the plan's name, how many of its entries are done and its run state. No entry
     /// of a plan is listed, and the line opens nothing — the phone has no plan page.
     /// </summary>
     private static RenderFragment PlanLine(TodayPlanLine line) => __builder =>

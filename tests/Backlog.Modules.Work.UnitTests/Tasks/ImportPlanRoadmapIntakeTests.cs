@@ -7,8 +7,8 @@ using Backlog.Modules.Work.Tasks.Features.ImportPlan;
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
-/// ADR 0013, ruling 3: one document may hold <c>plan</c> entries and task entries.
-/// The task entries go down first by the unchanged ADR 0007 path; the <c>plan</c>
+/// ADR 0096 §5: one document may hold <c>plan</c> entries and task entries.
+/// The task entries go down first by the unchanged ADR 0096 path; the <c>plan</c>
 /// entries then cross to Roadmap through <see cref="IRoadmapPlanIntake"/>, with the
 /// effort now gathered under every tag. What the roadmap does with them is Roadmap's
 /// own test suite; these pin what Import hands it, when, and what it reports back.

@@ -757,11 +757,11 @@ Review surface: storybook → *Task list*, and *Task list* → **Prompt tasks**.
 ### Quiet Rows
 
 ```meta
-related: [".devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md", ".devbook/design/interaction-guidelines.md#board-cards", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/design/accessibility.md#target-sizes-and-text"]
+related: [".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/design/interaction-guidelines.md#board-cards", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/design/accessibility.md#target-sizes-and-text"]
 ```
 
 The Tasks pane lists more rows than any other screen, so its rows end in two
-small buttons (local ADR 0072 §5). The rows above
+small buttons (local ADR 0097 §13). The rows above
 hold unchanged; these rules hold only where the host asks for the quiet look.
 
 | Rule | Requirement |
@@ -779,7 +779,7 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
   reads faster down a long list and is the control people already know.
 - **A plan row is a list row:** a plan view that looked unlike the list read as a
   second product. The plan state takes the status pill in the colour of the status
-  it maps to, so done rows still stand out from open ones (local ADR 0072 §5):
+  it maps to, so done rows still stand out from open ones (local ADR 0097 §13):
   Done and Landed done, In plan session in progress, Ready and Queued with plan
   ready, Held for you blocked, Waiting and Left for you draft. The circle's edge
   wears the pill's colour, as on any row. The pill is not a picker: the
@@ -790,7 +790,7 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
   the title over a sub-line of type, points and dependencies or the session's
   stage, the session link, the pull request link in a column of one width, the
   repository pill in a plan across repositories, then the status pill (local
-  ADR 0072 §5).
+  ADR 0097 §13).
   - The checkbox is the one every task row has, per
     [Task Rows](#task-rows); a plan changes nothing about checking a task off.
   - The link names the latest pull request and its state, merged or open.
@@ -806,7 +806,7 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
   - *Queued* is amber on a dark amber fill, and a press takes the row off the
     queue while its request is still Requested. Once a dispatcher has it, the
     button is refused with the request's state as the reason.
-  - *Plan entry* is inert: a plan is queued only as a whole (ADR 0072 §4). The
+  - *Plan entry* is inert: a plan is queued only as a whole (ADR 0097 §14). The
     button stays in place, refused, with the plan's reason on its tooltip and
     to a screen reader, because a control that vanished would read as one the
     product cannot do.
@@ -919,7 +919,7 @@ control, and each MUST look and act as its kind:
 - **View switch:** a view is never closed (ADR 0022 §1, §5). Work's [Goals
   view](../domain/work/features.goals.md#the-goals-view) leads it, always
   offered, because the plans and tasks the other options read are what reach a
-  goal (local ADR 0035 §10).
+  goal (local ADR 0097 §9).
 - **Calendar tab:** the Calendar is a surface of its own, not a layout of the
   Tasks pane, so it stands outside the fused switch (local ADR 0056 §7). It acts
   as a view option does. Its `aria-controls` names the Calendar's own

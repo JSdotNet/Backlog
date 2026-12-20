@@ -8,7 +8,7 @@ using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
 
 /// <summary>
-/// The linked tasks a disconnected source left behind (ADR 0020, §5): which sources
+/// The linked tasks a disconnected source left behind (ADR 0096 §15): which sources
 /// are listed, and deleting one source's tasks. What is worth holding: only a pair
 /// with no connected target is listed, its count covers every status, a pair
 /// connected again is refused rather than emptied, the delete is a tombstone that

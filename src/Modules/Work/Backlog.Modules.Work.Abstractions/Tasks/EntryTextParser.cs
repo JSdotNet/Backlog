@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// matched ignoring case, spaces, hyphens and underscores, and deliberately independent
 /// of <see cref="EnumMap"/>, the canonical form a store or the wire holds.
 /// </summary>
-/// <remarks>Grammar: .devbook/design/content-editing.md#structured-metadata-sigils (local ADR 0002)</remarks>
+/// <remarks>Grammar: .devbook/design/content-editing.md#structured-metadata-sigils (local ADR 0096)</remarks>
 public static class EntryTextParser
 {
     /// <summary>

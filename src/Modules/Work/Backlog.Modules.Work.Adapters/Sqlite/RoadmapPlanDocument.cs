@@ -118,8 +118,8 @@ internal sealed record RoadmapItemDocument
     public string? Notes { get; init; }
 
     /// <summary>Which rule an import placed the window by — <c>effort</c> or
-    /// <c>due-date</c> — while the window is still the importer's (local ADR 0013,
-    /// ruling 5). Omitted once a person has placed it, so a hand-made item costs no
+    /// <c>due-date</c> — while the window is still the importer's (local ADR 0096
+    /// §7). Omitted once a person has placed it, so a hand-made item costs no
     /// key. Additive for the reason <see cref="Tag"/> is: a document written before
     /// imports placed anything has no key, and every item in it reads as placed by a
     /// person — which is what each of them was. No version bump, per ADR 0086 §4.</summary>
@@ -147,7 +147,7 @@ internal sealed record RoadmapItemDocument
     public DateOnly? CompletedOn { get; init; }
 
     /// <summary>The day a person put this item's plan on My Day, written as a plain
-    /// <c>yyyy-MM-dd</c> (local ADR 0072 §8); omitted while it is on none, so an ordinary
+    /// <c>yyyy-MM-dd</c> (local ADR 0097 §15); omitted while it is on none, so an ordinary
     /// item costs no key. Spelled out for the reason <see cref="CompletedOn"/>'s name is: it
     /// is persisted and synced on the task feed with the whole document (ADR 0088), and a
     /// renamed property would silently take every plan off My Day. Additive, absent means

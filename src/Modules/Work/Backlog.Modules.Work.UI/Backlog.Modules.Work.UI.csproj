@@ -7,7 +7,7 @@
     timeline control (.devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline),
     under Roadmap/; and the Goals view, the stand-up and the weekly review, with the
     goal control Work's own screens draw in process and the screens outside Work reach
-    through a cascaded slot, under Goals/ (local ADR 0075 §3). It references the shared
+    through a cascaded slot, under Goals/ (local ADR 0097 §1). It references the shared
     control library rather than growing its own controls, which is the rule every module
     UI project follows (local ADR 0085 §5).
 

@@ -44,7 +44,7 @@ public sealed record DependencyTarget(
     /// <summary>
     /// A task as a target, its <c>after:</c> value being the <c>id:</c> an Inbox batch imported it under — the item's
     /// guid, or <c>guid/repo</c> — and otherwise the task's own id. Only the Inbox's shape is unique by construction:
-    /// a hand-written slug two plans carry is ambiguous, and Tasks leaves it unresolved (local ADR 0007).
+    /// a hand-written slug two plans carry is ambiguous, and Tasks leaves it unresolved (local ADR 0096).
     /// </summary>
     public static DependencyTarget ForTask(InboxTaskReferenceDto task)
     {

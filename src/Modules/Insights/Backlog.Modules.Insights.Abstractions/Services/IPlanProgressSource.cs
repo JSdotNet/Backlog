@@ -100,7 +100,7 @@ public sealed record PlanItemProgress(
 public sealed record PlanReading(bool RoadmapEnabled, PlanPace Pace, IReadOnlyList<PlanItemProgress> Items)
 {
     /// <summary>The working week the roadmap counts its paces and windows in (local ADR
-    /// 0019), so an outlook projects through the same hours as the bar it is set
+    /// 0096), so an outlook projects through the same hours as the bar it is set
     /// beside. The default week when the roadmap keeps none.</summary>
     public WorkingHours Week { get; init; } = WorkingHours.Default;
 

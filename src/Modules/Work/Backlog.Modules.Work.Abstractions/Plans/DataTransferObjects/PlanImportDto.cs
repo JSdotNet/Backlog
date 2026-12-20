@@ -1,6 +1,6 @@
 namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
-/// <summary>One parsed <c>plan</c> entry of an imported document, in plain values (local ADR 0013 §2).</summary>
+/// <summary>One parsed <c>plan</c> entry of an imported document, in plain values (local ADR 0096 §4).</summary>
 /// <param name="Title">The entry's heading, as written.</param>
 /// <param name="Tag">The plan's tag, bare; null or blank is reported and skipped.</param>
 /// <param name="LocalId">The entry's <c>id:</c>, which siblings' <c>after:</c> name; defaults to the tag.</param>
@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 /// <param name="After">The entry's <c>after:</c> values: a sibling's local id, a plan item's tag, or a node id.</param>
 /// <param name="Notes">The entry's body, verbatim.</param>
 /// <param name="Start">The day a person chose for the window to open, never read from a document.</param>
-/// <param name="KnowledgeRefs">The entry's <c>devbook:</c> values, set only on a created item (local ADR 0013 §5).</param>
+/// <param name="KnowledgeRefs">The entry's <c>devbook:</c> values, set only on a created item (local ADR 0096 §7).</param>
 public sealed record PlanImportEntryDto(
     string Title,
     string? Tag,

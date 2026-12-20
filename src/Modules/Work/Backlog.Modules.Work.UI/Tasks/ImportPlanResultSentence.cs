@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// The sentence an import reports, both halves of it (ADR 0013, ruling 3).
+/// The sentence an import reports, both halves of it (ADR 0096 §5).
 /// <para>
 /// The task half stands alone for an ordinary task-level import. The roadmap half
 /// follows only when something crossed, and it

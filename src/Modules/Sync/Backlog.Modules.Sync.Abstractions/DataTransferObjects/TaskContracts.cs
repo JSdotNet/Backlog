@@ -62,7 +62,7 @@ public sealed record TaskPayload(
     // an older document carries none and reads as not marked, and a service
     // built before it passes it through in Unrecognised rather than dropping it.
     DateOnly? BlockedSince = null,
-    // Where a linked task came from (local ADR 0020, §2). Last and defaulted for
+    // Where a linked task came from (local ADR 0096 §12). Last and defaulted for
     // the same reason: an older document carries none and reads as local work,
     // and null on every local task, so its document serialises as it did before.
     SourceRefPayload? SourceRef = null,
@@ -169,7 +169,7 @@ public sealed record ProjectionPayload(string RepoId, string ExternalId, string 
 /// null is none. <c>WriteBackRefusal</c> is the source's reason for not finishing the item, recorded by
 /// Backlog's write-back; null is none.
 /// </summary>
-/// <remarks>Decision: local ADR 0020 §2</remarks>
+/// <remarks>Decision: local ADR 0096 §12</remarks>
 public sealed record SourceRefPayload(
     string ConnectorId,
     string Target,

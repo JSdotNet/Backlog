@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 /// The desktop's timer for linked tasks: runs <see cref="SyncLinkedTasksCommand"/>
 /// for every enabled connected target once its interval has passed, for all of
 /// them at once when the Tasks pane asks, and for one when its card's "Sync now" does.
-/// Each <see cref="TickPeriod"/> asks which targets are due by their own interval (local ADR 0020 §9),
+/// Each <see cref="TickPeriod"/> asks which targets are due by their own interval (local ADR 0096 §18),
 /// a failed one an interval after the attempt; an archived repository's target is paused
 /// (local ADR 0029 §5, <see cref="SyncLinkedTasksCommandHandler.IsPaused"/>). No connector, no timer.
 /// </summary>

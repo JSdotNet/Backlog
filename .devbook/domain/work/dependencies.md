@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/calendar/context.md]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/domain/calendar/context.md]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or
@@ -25,7 +25,7 @@ the impediment reach each other inside the context, so no row names any of them;
 | [Sessions](../sessions/domain.session-log.md#session-state) | Customer/Supplier | Own ports, answered by infrastructure adapters | `.devbook/domain/sessions/domain.session-log.md#session-state`, `.devbook/domain/sessions/domain.session-log.md#activity-window`; for actual hours, [human turns](../sessions/domain.md#human-turn) and runs (`AgentActivityRun`) | A linked session's state and activity window, and its human turns and runs. |
 | [Repositories](../repositories/domain.md#repository-registry), for a goal's pull requests | Customer/Supplier | Registry lookup by alias | `.devbook/domain/repositories/domain.md#repository-alias`, `.devbook/domain/repositories/domain.md#archived-repository` | The repository a pull request a goal or impediment names belongs to. |
 | [Repositories](../repositories/features.md#pull-request-status), for a goal's pull request state | Customer/Supplier | In-process read through an adapter | `.devbook/domain/repositories/domain.md#pull-request-status` | A goal's pull request's [status](features.goals.md#pull-request-status). |
-| [Sessions](../sessions/domain.session-log.md#agent-session), for a goal's sessions | Customer/Supplier | In-process read by session identity | `.devbook/domain/sessions/domain.session-log.md#session-identity`, `.devbook/domain/sessions/domain.session-log.md#session-state`, `.devbook/domain/sessions/domain.session-log.md#working-location` | An attached session's state ([local ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md)). **Not built.** |
+| [Sessions](../sessions/domain.session-log.md#agent-session), for a goal's sessions | Customer/Supplier | In-process read by session identity | `.devbook/domain/sessions/domain.session-log.md#session-identity`, `.devbook/domain/sessions/domain.session-log.md#session-state`, `.devbook/domain/sessions/domain.session-log.md#working-location` | An attached session's state ([local ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)). **Not built.** |
 | [Devbook](../devbook/domain.md#shared-value-objects) | Customer/Supplier (Work = customer) | Read-side gather | `.devbook/domain/devbook/domain.md#shared-value-objects` | Chapters resolvable by reference or tag, with their registered effort. |
 | [Sync](../sync/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull ([Storage and Sync](../../arc42/08-crosscutting-concepts.md#storage-and-sync)) | `.devbook/domain/sync/domain.md#change-precedence`; local ADR 0087 | Carrying a task, the plan and the pace to the person's other devices. |
 
@@ -61,7 +61,7 @@ the impediment reach each other inside the context, so no row names any of them;
     task that recorded no start, or finished without a tick, from its linked AI
     sessions: the earliest start and the latest last activity.
   - It joins by the session ids the task carries and never writes a date back.
-- **Sessions, actual hours (ADR 0019):**
+- **Sessions, actual hours (ADR 0096):**
   - A port in `Backlog.Modules.Work.Abstractions` serves them, answered by an
     `Infrastructure.FileSystem` adapter over Sessions' agent-activity source and
     its cache, shaped like `RoadmapItemRollupService`.
@@ -175,7 +175,7 @@ the impediment reach each other inside the context, so no row names any of them;
   - **My Day.** A plan's date lives on its Roadmap Item and is read by the one
     [My Day](domain.md#my-day) rule a task's date is read by.
 - **A goal and an impediment read the task and the plan inside Work** (local
-  [ADR 0075 §1](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments)),
+  [ADR 0097 §1](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#1-work-owns-goals-and-impediments-sprints-are-retired)),
   and neither the task nor the plan names a goal or an impediment:
   - **Tasks.** A goal decides whether a task is [delivered](domain.md#delivered),
     planned or blocked from its status, readiness, due date, `effort:`, completion
@@ -192,7 +192,7 @@ the impediment reach each other inside the context, so no row names any of them;
   - A task's blocked mark raises no impediment: the
     [Blocked Task Policy](domain.impediment.md#blocked-task-policy) is retired.
   - Goals and impediments travel to the person's other devices on the task feed, as
-    [local ADR 0035 §9](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md#9-goals-and-impediments-ride-the-task-feed)
+    [local ADR 0097 §8](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#8-goals-and-impediments-ride-the-task-feed)
     lays out ([Syncing goals and impediments](features.goals.md#syncing-goals-and-impediments)).
 - *Priority* is split inside Work: **a task owns its status and execution
   priority; a plan owns planning priority and sequence.** Neither writes or

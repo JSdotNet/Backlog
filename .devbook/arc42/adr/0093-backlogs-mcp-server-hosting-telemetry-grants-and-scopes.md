@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0011-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
+related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0011-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.desktop, backlog.desktop.mcp, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, claude, codingAgents, github]
 ```
@@ -160,7 +160,7 @@ Two exceptions, and in both the caller still names the scope:
 ```
 
 `transition` rewrites the `!status` sigil in the entry's text and saves it the way the Tasks pane
-does (ADR 0002). There is no second path that decides what Done means and skips the recurrence.
+does (ADR 0096). There is no second path that decides what Done means and skips the recurrence.
 
 The tool asks the module whether the lifecycle allows the move. On a refusal it changes nothing and
 answers the moves that were legal. A person's own typed `!done` is an edit and may jump.
@@ -322,7 +322,7 @@ refused to everybody. The table gives the shape; each module's tool set is the f
 
 | A project manager's tools | What must be the repository's own |
 | --- | --- |
-| `list_entries`, `list_knowledge_chapters`, `read_knowledge_chapter`, `list_needs_you`, `list_sessions`, `list_held_gates`, `record_digest`, `list_digest` | The `repository` named |
+| `list_entries`, `devbook_list_chapters`, `devbook_read_chapter`, `list_needs_you`, `list_sessions`, `list_held_gates`, `record_digest`, `list_digest` | The `repository` named |
 | `find_item`, `read_item`, `comment`, `transition` | The entry, or for `find_item` the repository named |
 | `get_plan_items` | Every entry of the plan |
 | `answer_question` | The session that asked about itself |
@@ -590,6 +590,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | The project manager's list names `devbook_list_chapters` and `devbook_read_chapter`; the old names still answer as aliases (ADR 0085 §4). | The tools were renamed for the devbook. |
 | 2026-12-20 | One record for the MCP server, merging ADRs 0012, 0024, 0058, 0059 and 0069. | Plan `backlog-solution-refactor`. |
 | 2026-12-19 | Each repository's project manager has a grant of its own, bound to that repository. | It called under the Manager grant, which reaches every repository. |
 | 2026-12-04 | `factory:sequence` joins the delivery grant. | The sequencer's tools record a person's answer. |

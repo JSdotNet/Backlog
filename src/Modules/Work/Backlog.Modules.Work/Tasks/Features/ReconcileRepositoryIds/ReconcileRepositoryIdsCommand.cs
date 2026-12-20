@@ -108,7 +108,7 @@ public sealed class ReconcileRepositoryIdsCommandHandler(ITaskRepository entries
     /// needs an answer that depends on the value's shape.
     /// </para>
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/repositories/domain.md#removal-record (local ADR 0007)</remarks>
+    /// <remarks>Rule: .devbook/domain/repositories/domain.md#removal-record (local ADR 0096)</remarks>
     private string Canonical(string value)
     {
         if (repositories.Resolve(value) is { } known) return known.Id;

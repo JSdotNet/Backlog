@@ -7,5 +7,5 @@ namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 /// <c>goal</c> document per goal; a deleted goal travels as its tombstone. Which copy wins,
 /// and whether a copy can be read at all, is decided here; the client routes by kind.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/work/features.goals.md#syncing-goals-and-impediments (local ADR 0035 §9)</remarks>
+/// <remarks>Rule: .devbook/domain/work/features.goals.md#syncing-goals-and-impediments (local ADR 0097 §8)</remarks>
 public interface IGoalReplication : IWholeDocumentReplication<GoalReplicaCopyDto>;

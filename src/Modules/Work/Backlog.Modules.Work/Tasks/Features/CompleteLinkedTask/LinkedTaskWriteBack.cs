@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
 /// fresh scope per request, since the save's own scope may be gone when the source answers.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0020 §9</remarks>
+/// <remarks>Decision: local ADR 0096 §18</remarks>
 public sealed partial class LinkedTaskWriteBack : ILinkedTaskWriteBack, IDisposable
 {
     /// <summary>How long a request waits before the source is asked.</summary>

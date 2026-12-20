@@ -86,7 +86,7 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, IAppFeatureSettings> FeatureSettings { get; init; }
 
     /// <summary>Which hours the reader means to be working. The store rather than
-    /// the port: the pace store carries the same week (local ADR 0019) and is built
+    /// the port: the pace store carries the same week (local ADR 0096) and is built
     /// over it.</summary>
     public required Func<IServiceProvider, WorkingHoursSettingsStore> WorkingHoursSettings { get; init; }
 
@@ -134,7 +134,7 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, ICaptureTargetLedger> CaptureTargetLedger { get; init; }
 
     /// <summary>The repositories and products connected for linked tasks, with their
-    /// settings and sync progress (local ADR 0020, §9).</summary>
+    /// settings and sync progress (local ADR 0096 §18).</summary>
     public required Func<IServiceProvider, IConnectedTargets> ConnectedTargets { get; init; }
 
     /// <summary>Where the spec-manager sign-in is kept: the client registration and

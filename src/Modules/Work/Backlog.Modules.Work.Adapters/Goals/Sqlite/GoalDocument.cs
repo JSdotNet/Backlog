@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Sqlite;
 /// <summary>
 /// The stored shape of one <see cref="Goal"/>: one JSON document per row of
 /// <c>work_goal</c>, and the <c>goal</c> document that travels between devices
-/// (local ADR 0035 §9). Dates are written as <c>yyyy-MM-dd</c> and the kind by name, so
+/// (local ADR 0097 §8). Dates are written as <c>yyyy-MM-dd</c> and the kind by name, so
 /// the stored text reads the same on every machine. A goal without a due date has no
 /// <c>dueDate</c>: never an explicit null, which a build that required a date cannot read.
 /// </summary>

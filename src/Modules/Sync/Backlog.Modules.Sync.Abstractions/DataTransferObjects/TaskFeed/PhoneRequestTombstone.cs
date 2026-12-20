@@ -2,7 +2,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
 /// <summary>
 /// How a request the phone wrote on the task feed — an impediment edit, an event attachment
-/// request — is retired once a desktop has answered it (local ADR 0035 §8): the same document,
+/// request — is retired once a desktop has answered it (local ADR 0097 §7): the same document,
 /// deleted. One rule for every request kind, published (local ADR 0085 §11) beside the kinds that use
 /// it.
 /// </summary>

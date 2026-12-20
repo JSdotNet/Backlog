@@ -12,7 +12,7 @@ related: [.devbook/domain/work/features.task.md]
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/domain/work/features.task.md#my-day, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 > A carried task is defined under [My Day](domain.md#my-day).
@@ -327,7 +327,7 @@ A device that never set Clear My Day overnight SHALL read it as on and send noth
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.With_Clear_My_Day_overnight_on_a_plan_picked_yesterday_has_left_My_Day, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Sqlite.SqliteRoadmapPlanReplicaTests.A_plans_my_day_date_travels_with_the_copy_and_a_copy_without_it_reads_as_on_none, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.A_plan_is_in_by_the_task_rule, seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.With_the_switch_off_a_plan_picked_yesterday_carries_over_until_it_is_finished]
 ```
 
@@ -473,10 +473,10 @@ The system SHALL offer Focus on the phone only for a task with an agenda time to
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#source-state, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/features.task.md#linked-tasks, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.md#source-state, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
-> ADR 0020 §4 and §9 say why the map and the repository are per target, and §5 says when a deleted task is restored.
+> ADR 0096 §14 and §18 say why the map and the repository are per target, and §15 says when a deleted task is restored.
 
 ### Requirement: A target's repository files its unfiled tasks
 
@@ -874,7 +874,7 @@ A sync SHALL make only an item's first `+` label the linked task's plan tag, and
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.The_sync_is_given_nothing_that_can_create_a_roadmap_item, seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks.SyncLinkedTasksTests.A_plan_label_files_the_task_under_its_plan_and_a_task_without_one_under_none]
 ```
 
@@ -1242,10 +1242,10 @@ The system SHALL keep the next occurrence of a repeating task when the occurrenc
 
 ```meta
 type: requirements
-related: [.devbook/domain/work/features.task.md#plans-view, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/domain/work/features.task.md#plans-view, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
-> Local ADR 0072 decides these requirements.
+> Local ADR 0097 decides these requirements.
 
 ### Requirement: The rail opens on Now, across plans
 
@@ -1650,7 +1650,7 @@ The system SHALL refuse to save entry text of the plan [Entry Kind](domain.md#en
 
 ```meta
 type: requirement
-related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
+related: [.devbook/domain/work/features.task.md#re-importing-an-updated-plan, .devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [seam:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanRoadmapIntakeTests.Reimporting_a_document_of_several_plans_replaces_each_plans_steps]
 ```
 

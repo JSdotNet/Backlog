@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.FileSystem;
 /// <para>
 /// The refusals matter more here than in the stores beside it, because the figure
 /// is a divisor: the roadmap divides gathered effort by it to decide how long a
-/// bar is (ADR 0013, ruling 4). A zero or a negative reaching the store would not
+/// bar is (ADR 0096 §6). A zero or a negative reaching the store would not
 /// be a wrong window, it would be a crash or a bar running backwards — so it never
 /// reaches it, from the field or from the file.
 /// </para>

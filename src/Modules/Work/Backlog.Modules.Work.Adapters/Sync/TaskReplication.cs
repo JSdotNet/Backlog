@@ -192,7 +192,7 @@ public sealed class TaskReplication : ITaskReplication
 
     /// <inheritdoc />
     /// <remarks>A desktop takes nothing from the stand-up context, which it writes for the
-    /// phone (local ADR 0035 §8): offered one, it refuses it and writes nothing.</remarks>
+    /// phone (local ADR 0097 §7): offered one, it refuses it and writes nothing.</remarks>
     public async Task<TaskFeedDocumentOutcome> ApplyDocumentAsync(
         TaskFeedDocument document,
         TaskChange change,

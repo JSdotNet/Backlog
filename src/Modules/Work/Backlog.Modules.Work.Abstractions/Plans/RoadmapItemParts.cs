@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// worked out on every reading and never stored.
 /// </summary>
 /// <remarks>
-/// Rule: .devbook/domain/work/domain.md#part (local ADR 0013 §4, local ADR 0019). One rule for every
+/// Rule: .devbook/domain/work/domain.md#part (local ADR 0096 §6, local ADR 0096). One rule for every
 /// place a part is formed, here rather than in the module for the reason
 /// <see cref="EffortWindow"/> is: the view and the readers reach the plan through the abstractions.
 /// </remarks>

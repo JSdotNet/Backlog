@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// Goals, impediments and the stand-up on the phone (local ADR 0035 §8,
+/// Goals, impediments and the stand-up on the phone (local ADR 0097 §7,
 /// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>): the task feed's goal,
 /// impediment and stand-up context documents folded into their own read model with their
 /// own cursor, the goals' pull requests carrying the statuses a desktop read, the stand-up

@@ -35,11 +35,11 @@ public enum SyncItemKind
     MyDayPreferences,
 
     /// <summary>A goal: its title, outcome, due date and attachments, as one whole
-    /// document (local ADR 0035 §9).</summary>
+    /// document (local ADR 0097 §8).</summary>
     Goal,
 
     /// <summary>An impediment: its state, history, check-again date, note and the tasks it
-    /// holds back, as one whole document (local ADR 0035 §9).</summary>
+    /// holds back, as one whole document (local ADR 0097 §8).</summary>
     Impediment,
 
     /// <summary>The iteration settings: the iteration length and the two-week start, as

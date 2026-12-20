@@ -17,7 +17,7 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// One instance per call: <c>ITaskItems</c> is scoped, so nothing here may be held on a singleton.
 /// </summary>
 /// <remarks>Rules: .devbook/domain/work/context.md#over-mcp</remarks>
-/// <param name="entries">The Tasks port, through which every write goes as entry text (local ADR 0002).</param>
+/// <param name="entries">The Tasks port, through which every write goes as entry text (local ADR 0096).</param>
 /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
 /// <param name="devbookReferences">Resolves an entry's Devbook references in the repository a call names.</param>
 /// <param name="clock">Dates a comment; null for <see cref="TimeProvider.System"/>, because the container the tools are built from registers no <see cref="TimeProvider"/>.</param>
@@ -450,7 +450,7 @@ public sealed class TrackerTools(
     /// module's own validation error. <paramref name="repository"/> is a default, not an override: it
     /// reaches only an entry whose own text names no <c>repo:</c>.
     /// </summary>
-    /// <remarks>The text is the only shape of an entry, so no field parameters (local ADR 0002).</remarks>
+    /// <remarks>The text is the only shape of an entry, so no field parameters (local ADR 0096).</remarks>
     [McpServerTool(Name = CreateItem, Title = "Create a backlog entry", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Files a new backlog entry from a block of entry markdown - a `# Title` line, an optional metadata line of "
@@ -569,7 +569,7 @@ public sealed class TrackerTools(
         + "last run; acceptance counts them and says proved when every part passed on a current signature. "
         + "Proved never changes the entry's status. A reference written #brain:<path>[#heading] is a note in the "
         + "person's own Brain, never looked up in the repository: it carries scope #brain and path, the note's path "
-        + "from the Brain's root - read it with read_knowledge_chapter, repository #brain and that path as chapterPath; "
+        + "from the Brain's root - read it with devbook_read_chapter, repository #brain and that path as chapterPath; "
         + "page or chapter when this device's Brain holds it, unknown-page or unknown-heading when it does not, "
         + "unverified where no Brain is readable here. Read-only.")]
     public async Task<DevbookReferencesPayload> ListDevbookReferencesAsync(

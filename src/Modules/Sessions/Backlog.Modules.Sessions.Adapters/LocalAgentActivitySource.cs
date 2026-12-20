@@ -189,7 +189,7 @@ internal sealed class LocalAgentActivitySource : IAgentActivitySource
     /// <remarks>
     /// Read through <see cref="EntryOf"/> and <see cref="ClaudeTranscriptEvents"/> unchanged.
     /// Waits are dropped, since no sidechain evidences one; human turns are dropped, since a
-    /// subagent is never the person's turn (local ADR 0019 §6).
+    /// subagent is never the person's turn (local ADR 0096 §11).
     /// </remarks>
     private async Task<IReadOnlyList<SubagentActivity>> ReadClaudeSubagentsAsync(
         Walk walk,

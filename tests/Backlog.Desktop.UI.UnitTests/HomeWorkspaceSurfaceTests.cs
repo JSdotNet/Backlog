@@ -1086,7 +1086,7 @@ public sealed class HomeWorkspaceSurfaceTests
     /// <summary>
     /// The Tasks list always opens on the plan rail with Now, across plans selected and no
     /// Plans / Flat switch, and a shell navigation file that stored Flat before the switch
-    /// was retired opens the same way, without an error (local ADR 0072 §1;
+    /// was retired opens the same way, without an error (local ADR 0097 §13;
     /// <c>.devbook/domain/work/requirements.task.md#requirement-the-rail-opens-on-now-across-plans</c>).
     /// </summary>
     [Theory]

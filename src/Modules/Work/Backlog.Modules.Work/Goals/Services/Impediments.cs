@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
 /// The published <see cref="IImpediments"/> port over the module's impediment handlers,
-/// always on as the goals are (local ADR 0035 §10). <see cref="Changed"/> is held on
+/// always on as the goals are (local ADR 0097 §9). <see cref="Changed"/> is held on
 /// <see cref="ImpedimentSaved"/>, the singleton every save raises.
 /// </summary>
 public sealed class Impediments(

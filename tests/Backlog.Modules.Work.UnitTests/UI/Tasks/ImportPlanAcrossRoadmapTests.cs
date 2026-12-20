@@ -23,7 +23,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// One Import path, two kinds, both orders (ADR 0013, ruling 3), end to end over the
+/// One Import path, two kinds, both orders (ADR 0096 §5), end to end over the
 /// graph a host builds: Tasks' Import, the <see cref="RoadmapPlanIntake"/> adapter,
 /// Roadmap's own import command, and the rollup that draws an item's steps — every
 /// one of them real, over real SQLite stores in a temporary workspace.

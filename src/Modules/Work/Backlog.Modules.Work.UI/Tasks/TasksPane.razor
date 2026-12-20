@@ -126,7 +126,7 @@
                     }
 
                     @* Beside the plan rail the list wears the quiet bar — see
-                       RenderPlansBar — whatever rail item is selected (local ADR 0072 §2). *@
+                       RenderPlansBar — whatever rail item is selected (local ADR 0097 §13). *@
                     @if (PlansGrouped)
                     {
                         @RenderPlansBar()
@@ -564,7 +564,7 @@
                        asks for by name, and they are the same four for every list in
                        the product. *@
                     @* Select → new plan wears the same bar; only its acts are its own —
-                       the line of text actions (local ADR 0072 §2) in the bar's Actions slot. *@
+                       the line of text actions (local ADR 0097 §13) in the bar's Actions slot. *@
                     @if (State.SelectionMode || State.SelectionCount > 0)
                     {
                         <SelectionBar Count="@State.SelectionCount"
@@ -583,7 +583,7 @@
                     }
 
                     @* Today's My Day holds plans as well as tasks: the plans first, each
-                       with only what it holds for the person (local ADR 0072 §8). *@
+                       with only what it holds for the person (local ADR 0097 §15). *@
                     @if (PlansTodayShown)
                     {
                         @RenderPlansToday()
@@ -669,8 +669,8 @@
                     {
                         @* The Plans view with a plan selected on the rail: that plan
                            expanded as Now, Next and Later and nothing else (local ADR
-                           0072 §2) — or, opened from its heading, that plan alone in
-                           waves (§7). *@
+                           0097 §13) — or, opened from its heading, that plan alone in
+                           waves (§13). *@
                         @if (PlanFocusShown)
                         {
                             @RenderPlanFocus()
@@ -681,7 +681,7 @@
                         }
 
                         @* New entry and Import in this view too; a new entry joins the
-                           selected plan (local ADR 0072 §2). *@
+                           selected plan (local ADR 0097 §13). *@
                         @RenderAddEntry()
                     }
                     else if (State.FilteredRows.Count == 0)
@@ -763,7 +763,7 @@
                             </RowActions>
                             <RowTrailing Context="task">
                                 @* The quiet row's last square, after the copy: the
-                                   queue button and its three looks (local ADR 0072). *@
+                                   queue button and its three looks (local ADR 0097). *@
                                 @if (EntryFor(task.Id) is { } entry)
                                 {
                                     @RenderRowQueue(entry, task.Title)
@@ -806,7 +806,7 @@
                     }
                 </div>
 
-                @* The session queue docked on the right of the rows (local ADR 0072 §6),
+                @* The session queue docked on the right of the rows (local ADR 0097 §14),
                    whatever the rail has selected, while the column is wider than 48rem; at
                    or under it the queue folds back into the bar's popover above. *@
                 @if (QueueDocked)
@@ -1342,9 +1342,9 @@
 
     /// <summary>
     /// The quiet row's queue button for <paramref name="row"/>, in the look its queue
-    /// state calls for, or null when queueing offers nothing on it (local ADR 0072).
+    /// state calls for, or null when queueing offers nothing on it (local ADR 0097).
     /// Idle queues a session; Queued takes the request back, refused once a dispatcher
-    /// has it; a plan entry's is refused and dim, to queue the plan whole (local ADR 0072 §4).
+    /// has it; a plan entry's is refused and dim, to queue the plan whole (local ADR 0097 §14).
     /// </summary>
     private RenderFragment? RenderRowQueue(EntryRow row, string title)
     {
@@ -1400,7 +1400,7 @@
         $"Queued with the {plan} plan — its entries run with it";
 
     /// <summary>
-    /// A plan entry's plan state for its list row (local ADR 0072 §4), or null when the
+    /// A plan entry's plan state for its list row (local ADR 0097 §14), or null when the
     /// row is in no plan or the state says nothing its own status and blocked mark do not.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/sessions/requirements.md#requirement-a-queued-plan-gives-each-entry-its-run-state</remarks>
@@ -1588,7 +1588,7 @@
         if (!_sessionRequests.IsOffered || _sessionRequests.OpenFor(row.Id) is not null) return null;
 
         // A plan entry's own queue is refused: the plan is queued only as a whole
-        // (local ADR 0072 §4), so the icon is drawn disabled with the reason.
+        // (local ADR 0097 §14), so the icon is drawn disabled with the reason.
         return SessionStartOffer.For(
             row.PreviewType,
             row.IsPersisted && row.Id is not null,
@@ -1964,7 +1964,7 @@
         </section>;
 
     /// <summary>
-    /// The docked column (local ADR 0072 §6): the header with the Manager's state and
+    /// The docked column (local ADR 0097 §14): the header with the Manager's state and
     /// slots and Pause or Resume, then Needs you, Running, Up next, Landed today and the
     /// long-running agents, each group drawn only while it holds something but the last.
     /// Every request control is the popover's own — the same ids, handlers and keys — so
@@ -2412,7 +2412,7 @@
     public RenderFragment<EntryRow>? LinkedWork { get; set; }
 
     /// <summary>The panel's goal line for a row, drawn in process: a goal is Work's own
-    /// (local ADR 0075 §3). Only for a row that is stored, since a goal holds a task by its
+    /// (local ADR 0097 §1). Only for a row that is stored, since a goal holds a task by its
     /// id and a row not yet saved has none to hold, and only while a goal port is
     /// composed, so the panel draws no empty line.</summary>
     private RenderFragment? GoalFor(EntryRow row) =>
@@ -3761,7 +3761,7 @@
             </AppButton>
             @* Beside the entry it types in by hand, because both put entries in
                the same list the same way — a plan is faster typing, not a second
-               way of holding work (ADR 0007). *@
+               way of holding work (ADR 0096). *@
             <AppButton BaseClass="entry-add entry-add--import"
                         Variant="ButtonVariant.None"
                         id="import-plan-button"
@@ -3777,7 +3777,7 @@
             }
         </div>;
     /// <summary>New entry: with a plan selected on the rail the entry joins it, carrying
-    /// its <c>+tag</c> (local ADR 0072 §2).</summary>
+    /// its <c>+tag</c> (local ADR 0097 §13).</summary>
     private void OnNewEntry() => State.NewRow(planTag: PlansGrouped ? State.SelectedPlan : null);
 
     // --- Import --------------------------------------------------------
@@ -3859,7 +3859,7 @@
     /// so neither number changes meaning when a tag or a status is picked. Open, as on a
     /// tag chip's face: a ticked-off entry stays in My Day and stays listed, but does
     /// not count as something to do. Derived here because this is where the clock is.
-    /// The plans in today's My Day count beside the tasks (local ADR 0072 §8): the list
+    /// The plans in today's My Day count beside the tasks (local ADR 0097 §15): the list
     /// the scope opens shows both.</summary>
     private int MyDayCount => State.ScopedRows.Count(row => !row.IsPreviewCompleted && IsInMyDay(row)) + PlansInMyDayCount;
 
@@ -3971,8 +3971,8 @@
     /// arithmetic against the reader's local date, and one place reads it.</summary>
     private void OnMyDayFilterChanged(bool pressed)
     {
-        // Beside the rail My Day is the header's filter, not a rail item (local ADR 0072
-        // §2), so turning it on lets go of the rail item: Plans today shows over the whole
+        // Beside the rail My Day is the header's filter, not a rail item (local ADR 0097
+        // §13), so turning it on lets go of the rail item: Plans today shows over the whole
         // of today rather than one plan.
         if (pressed && PlansGrouped) State.LetGoOfPlanSelection();
         State.SetMyDayFilter(pressed ? Today : null);
@@ -6047,7 +6047,7 @@
     /// <summary>
     /// Where a task came from, and whose it is there; nothing until two sources have
     /// open work or one is pressed (<c>TasksDesktopState.SourceFilters</c>). Each chip comes
-    /// from a connector's descriptor (local ADR 0020 §3). Pressing another source lets go of
+    /// from a connector's descriptor (local ADR 0096 §13). Pressing another source lets go of
     /// the first; pressing the pressed one widens again, so there is no "All" chip.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-source-and-type-filters-offer-only-open-work</remarks>
@@ -6103,7 +6103,7 @@
 
     /// <summary>
     /// The bar above the list beside the plan rail, whatever rail item is selected (local
-    /// ADR 0072 §2), left to right: Select, the toggle that draws the row boxes, and
+    /// ADR 0097 §13), left to right: Select, the toggle that draws the row boxes, and
     /// Select → new plan; the quick views, each with its count; Ready in a plan and Next
     /// actions, each narrowing what the rest left in view, so aria-pressed rather than one
     /// of a set, and the areas while Next actions is on; the Type, Source and #tag menus;
@@ -6471,9 +6471,9 @@
     }
 
     /// <summary>
-    /// The plan rail (local ADR 0072 §2), top to bottom: Now across plans, then each plan
+    /// The plan rail (local ADR 0097 §13), top to bottom: Now across plans, then each plan
     /// with a 2px progress line, done/total and its run state as coloured text, then
-    /// Without plan with its count (§3). No My Day — the bar's My Day is its control. Each
+    /// Without plan with its count (§13). No My Day — the bar's My Day is its control. Each
     /// item is a toggle: pressed, the list shows that plan or that list; pressed again,
     /// everything. One item at a time — see
     /// <see cref="TasksDesktopState.SelectRailItem"/>.
@@ -6537,7 +6537,7 @@
     }
 
     /// <summary>
-    /// The main column while a plan is selected on the rail (local ADR 0072 §2): that
+    /// The main column while a plan is selected on the rail (local ADR 0097 §13): that
     /// plan's heading and its Now, Next and Later, and nothing else. The other plans and
     /// Without plan stay on the rail, each a view of its own.
     /// </summary>
@@ -6688,7 +6688,7 @@
         </text>;
 
     /// <summary>
-    /// One plan alone, opened from the expanded plan's heading (local ADR 0072 §7): a
+    /// One plan alone, opened from the expanded plan's heading (local ADR 0097 §13): a
     /// way back to Plans, the plan's name, bar and counts and a Waves / List toggle;
     /// then its waves — columns by dependency depth, the current one on a soft
     /// background — or its Now, Next and Later; and a run line naming the plan branch
@@ -6835,7 +6835,7 @@
         </section>;
     }
 
-    /// <summary>A plan's sun (local ADR 0072 §8): pressed while the plan is in today's My
+    /// <summary>A plan's sun (local ADR 0097 §15): pressed while the plan is in today's My
     /// Day; pressing it puts the plan on today's My Day or takes it off. A plan tag no
     /// Roadmap Item carries gets its item on the first press.</summary>
     private RenderFragment RenderPlanSun(string plan, string testId) =>
@@ -6853,7 +6853,7 @@
 
     /// <summary>
     /// <b>Plans today</b>, above the tasks while the list shows today's My Day (local ADR
-    /// 0072 §8; the design board "My Day — plans and tasks for today"): each plan with its
+    /// 0097 §15; the design board "My Day — plans and tasks for today"): each plan with its
     /// progress, its run state, its queue toggle and its sun, and under it only its entries
     /// left for you, held for you, or awaiting validation. No suggestions: My Day is the
     /// person's choice for today.
@@ -6906,7 +6906,7 @@
     /// <summary>One entry's card under its group, drawn as the plain list's row: its number
     /// and title with what the group says of it on the sub-line — the session's stage
     /// under Now, the type, points and what it comes after under Next and Later. Pressed,
-    /// it opens the entry. Left to right (local ADR 0072 §5): the check-off circle every
+    /// it opens the entry. Left to right (local ADR 0097 §13): the check-off circle every
     /// task row has, the row, the session link, its latest pull request in a column of
     /// one width — both beside the row and never inside it, since a link nested in a
     /// button has no keyboard path of its own — then the list's repository pill and its

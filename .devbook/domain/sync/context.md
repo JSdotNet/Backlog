@@ -372,7 +372,7 @@ and the [Desktop App](../../arc42/05-building-block-view.md#desktop-app)'s Sync 
   - roadmap plans (local ADR 0088 §4);
   - GitHub settings (local ADR 0088 §6 and §7);
   - notes (local ADR 0088 §8);
-  - Work's `goal` and `impediment` documents, with the phone's `stand-up-context` and `impediment-edit` (local ADR 0035 §8, §9);
+  - Work's `goal` and `impediment` documents, with the phone's `stand-up-context` and `impediment-edit` (local ADR 0097 §7, §8);
   - the phone's `event-attachment-request`, which a desktop hands to Events (local ADR 0050).
 
   A `sprint-series` document an older build pushed is read and dropped, never taken as a task.

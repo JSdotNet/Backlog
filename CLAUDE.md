@@ -136,7 +136,7 @@ the backlog over the `backlog` server and ends on the GTD weekly review checklis
 §8) — each line an entry or note and the action to take — so it is no flow.
 `track-goals` is model- or user-invoked, once or under `/loop`, and changes no file: it writes
 only goal attachments through the `backlog` server — and an impediment, a goal, a pull request
-link or a move between goals only on the person's yes (local ADR 0035) — then reports where each goal stands, so it is
+link or a move between goals only on the person's yes (local ADR 0097) — then reports where each goal stands, so it is
 no flow.
 `devbook-sweep` is the target of a repository's local devbook sweep routine, unattended by
 design: it reads each sync unit's direction from the `backlog` MCP server and lands every change

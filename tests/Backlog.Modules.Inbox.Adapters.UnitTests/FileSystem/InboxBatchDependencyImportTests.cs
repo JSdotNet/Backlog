@@ -13,7 +13,7 @@ namespace Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem;
 /// <summary>
 /// The <c>after:</c> tokens a batch writes, carried through Tasks' real import
 /// into a real store. The adapter's own tests pin the text; these pin what the
-/// import makes of it — ADR 0007's resolution scope: a name inside the document
+/// import makes of it — ADR 0096's resolution scope: a name inside the document
 /// resolves there, a name of an earlier batch's item resolves to the entry that
 /// item became, and a name of nothing stays written, so the task reads Blocked.
 /// </summary>

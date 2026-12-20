@@ -16,8 +16,8 @@ namespace Backlog.Desktop.UI.ShellGoals;
 /// it; the plan tags Work's plans hold; and the open pull requests the shell's reader
 /// found, with the same scope question; and the repositories a bare pull request number in
 /// the attach search is read in. The shell builds these because it holds the task
-/// list (local ADR 0035 §6; the Goals view and the Tasks pane share Work since local
-/// ADR 0075). Read on every asking, never kept.
+/// list (local ADR 0097 §2; the Goals view and the Tasks pane share Work since local
+/// ADR 0097). Read on every asking, never kept.
 /// </summary>
 internal static class GoalsCandidateSource
 {

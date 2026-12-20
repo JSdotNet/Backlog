@@ -10,11 +10,11 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The Plans view's main column with a plan selected (local ADR 0072 §3;
+/// The Plans view's main column with a plan selected (local ADR 0097 §13;
 /// <c>.devbook/domain/work/requirements.task.md#requirement-the-selected-plan-reads-as-now-next-and-later</c>):
 /// the selected plan's entries grouped into Now, Next and Later, Later's unlock and done
 /// lines, and nothing else — the other plans and Unplanned stay on the rail; a plan task
-/// row's settled Done badge, latest pull request and check-off box (local ADR 0072 §2, §5).
+/// row's settled Done badge, latest pull request and check-off box (local ADR 0097 §13).
 /// </summary>
 [Collection(WorkspaceSettingsCollection.Name)]
 public sealed class PlanSectionsTests

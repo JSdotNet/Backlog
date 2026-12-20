@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// <summary>
 /// The keep-up projection where the band reads the plan: opening the roadmap and a task
 /// changing store the window an effort-placed item's unfinished work makes from today; a
-/// pace change redraws it and stores nothing (ADR 0013, ruling 5 as amended on 2026-09-27;
+/// pace change redraws it and stores nothing (ADR 0096 §7 as amended on 2026-09-27;
 /// local ADR 0088 §4). Over the real stored plan and the real backlog the module gathers
 /// from, so what the band stored is read back from the store.
 /// <para>

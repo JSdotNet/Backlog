@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// an open impediment holds back, read through <see cref="IGoalPullRequestReader"/> and its
 /// cache, with the pace, the
 /// working week and the iteration choice, as the phone needs them to read the stand-up
-/// (local ADR 0035 §8). A singleton, because it keeps the last reading to tell a changed one
+/// (local ADR 0097 §7). A singleton, because it keeps the last reading to tell a changed one
 /// from a repeat; what it reads through is scoped, so each reading opens a scope of its own.
 /// </summary>
 public sealed class StandUpContextSource(

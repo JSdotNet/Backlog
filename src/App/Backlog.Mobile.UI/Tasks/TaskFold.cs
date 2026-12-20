@@ -18,7 +18,7 @@ public static class TaskFold
     /// <summary>The kind tokens of the roadmap's two documents — the whole plan and
     /// the pace it is drawn at (.devbook/arc42/adr/0088 §5). Never a row: the projection keeps
     /// the plan document whole beside the rows, as <see cref="RoadmapPlanCopy"/>, for the
-    /// plans on My Day (local ADR 0072 §8), and keeps no pace. Literals duplicated from
+    /// plans on My Day (local ADR 0097 §15), and keeps no pace. Literals duplicated from
     /// the desktop's sync client, for the reason <see cref="CaptureType"/> is.</summary>
     public const string RoadmapPlanType = "work-plan";
 
@@ -47,30 +47,30 @@ public static class TaskFold
     public const string GitHubAccountsType = "github-accounts";
 
     /// <summary>The kind token of a retired sprint series — what desktops pushed before
-    /// local ADR 0035 retired sprints. A replica may still hold one, so the phone reads it
+    /// local ADR 0097 retired sprints. A replica may still hold one, so the phone reads it
     /// and drops it, keeping no row. A literal duplicated for the reason
     /// <see cref="CaptureType"/> is.</summary>
     public const string SprintSeriesType = "sprint-series";
 
     /// <summary>The kind token of a goal — Work's whole goal, synced between desktops
-    /// (.devbook/arc42/adr/0035). Never a task row; the phone's goal pages read it from
+    /// (.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md). Never a task row; the phone's goal pages read it from
     /// their own read model once they exist. A literal duplicated for the reason
     /// <see cref="CaptureType"/> is; persisted on every replica, so never to be renamed.</summary>
     public const string GoalType = "goal";
 
     /// <summary>The kind token of an impediment — Work's whole impediment, synced
-    /// between desktops (.devbook/arc42/adr/0035). Never a task row, for the reason
+    /// between desktops (.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md). Never a task row, for the reason
     /// <see cref="GoalType"/> gives; persisted on every replica, so never to be renamed.</summary>
     public const string ImpedimentType = "impediment";
 
     /// <summary>The kind token of the stand-up context — what a desktop writes for the phone
     /// to read the stand-up by: pull request statuses, the pace and the working week (local
-    /// ADR 0035 §8). Never a task row; <see cref="Goals.GoalsFold"/> keeps it. A literal
+    /// ADR 0097 §7). Never a task row; <see cref="Goals.GoalsFold"/> keeps it. A literal
     /// duplicated for the reason <see cref="CaptureType"/> is; persisted, so never renamed.</summary>
     public const string StandUpContextType = "stand-up-context";
 
     /// <summary>The kind token of an impediment edit the phone queues for a desktop to apply
-    /// (local ADR 0035 §8). Never a task row; persisted, so never renamed.</summary>
+    /// (local ADR 0097 §7). Never a task row; persisted, so never renamed.</summary>
     public const string ImpedimentEditType = "impediment-edit";
 
     /// <summary>The kind token of a Talk note attachment the phone queues for a desktop to

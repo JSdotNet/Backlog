@@ -2,7 +2,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// The person's working stretches, drawn from the Sessions context's activity: each
-/// session's human turns and the agent's runs (ADR 0019 §6). Pure: no I/O, and the
+/// session's human turns and the agent's runs (ADR 0096 §11). Pure: no I/O, and the
 /// clock arrives as a parameter. Published here because Work's actual hours and
 /// Insights' hours worked both count these same stretches.
 /// </summary>

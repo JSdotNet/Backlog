@@ -107,7 +107,7 @@ public enum GoalStanding
 }
 
 /// <summary>Which of an impediment's three fields an <see cref="ImpedimentEditDto"/> changes —
-/// the only changes the phone may make (local ADR 0035 §8). Stored by name, so the names are
+/// the only changes the phone may make (local ADR 0097 §7). Stored by name, so the names are
 /// persisted values and never renamed.</summary>
 public enum ImpedimentEditKind
 {

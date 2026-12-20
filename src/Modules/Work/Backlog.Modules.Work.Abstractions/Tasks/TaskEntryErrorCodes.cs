@@ -12,8 +12,8 @@ public static class TaskEntryErrorCodes
 {
     /// <summary>
     /// Entry text whose type word is <c>plan</c> reached a path that saves a
-    /// task. Import is the only way a roadmap item may come in (ADR 0013 ruling
-    /// 2), so this is a refusal rather than the half-typed state most failed
+    /// task. Import is the only way a roadmap item may come in (ADR 0096
+    /// §4), so this is a refusal rather than the half-typed state most failed
     /// saves are — and the editor, which holds those quietly, has to tell the
     /// person about this one.
     /// </summary>

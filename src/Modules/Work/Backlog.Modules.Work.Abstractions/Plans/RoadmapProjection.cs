@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// Pure: projecting the answer again the same day moves nothing.
 /// </para>
 /// </summary>
-/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work (local ADR 0013 §5)</remarks>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work (local ADR 0096 §7)</remarks>
 public static class RoadmapProjection
 {
     /// <summary>

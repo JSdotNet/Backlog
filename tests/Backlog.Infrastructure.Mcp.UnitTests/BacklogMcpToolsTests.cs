@@ -53,9 +53,9 @@ public class BacklogMcpToolsTests
                 // Planning merged into Work, kept as an alias (local ADR 0085 §4).
                 "get_planned_work",
                 "get_roadmap",
-                "list_knowledge_contexts",
-                "list_knowledge_chapters",
-                "read_knowledge_chapter",
+                "devbook_list_contexts",
+                "devbook_list_chapters",
+                "devbook_read_chapter",
                 "list_annotations",
                 "resolve_annotation",
                 "capture_note",
@@ -97,14 +97,14 @@ public class BacklogMcpToolsTests
                 // A scheduled run's report (local ADR 0094 §11).
                 "report_schedule_run",
 
-                // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0035).
+                // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0097).
                 "raise_impediment",
                 "set_impediment_state",
                 "link_to_impediment",
                 "unlink_from_impediment",
 
                 // Work's goals: read them and their iterations, set, edit, attach, detach,
-                // delete (local ADR 0035).
+                // delete (local ADR 0097).
                 "list_goals",
                 "read_iterations",
                 "create_goal",
@@ -235,7 +235,7 @@ public class BacklogMcpToolsTests
     /// <para>
     /// The groups of an area no switch turns off carry no key at all: the backlog,
     /// the roadmap and the devbook are permanent, Goals has no switch of its own
-    /// (local ADR 0035 §10), the Inbox's flag is retired, and <c>open_window</c> is
+    /// (local ADR 0097 §9), the Inbox's flag is retired, and <c>open_window</c> is
     /// ungated (local ADR 0043 §7). The keys the groups name are four: sessions, the
     /// session request queue's <c>session-requests</c>, the notification tools'
     /// <c>notifications</c>, and the Events tool's <c>events</c>.
@@ -524,8 +524,8 @@ public class BacklogMcpToolsTests
     /// describe what the tool does rather than what the group would like to be
     /// true of it. The two devbook tools that resolve a devbook folder can meet
     /// a repository whose devbook is read from a branch snapshot (local ADR
-    /// 0089 §3): <c>read_knowledge_chapter</c> fetches the named file through
-    /// <c>PrepareContentAsync</c> and <c>list_knowledge_contexts</c> asks the
+    /// 0089 §3): <c>devbook_read_chapter</c> fetches the named file through
+    /// <c>PrepareContentAsync</c> and <c>devbook_list_contexts</c> asks the
     /// auto-fetch to make sure the branch has been indexed. The two Devbook
     /// reference tools resolve what an entry points at the same way — a page the
     /// database does not hold is read through <c>PrepareContentAsync</c>, which
@@ -547,9 +547,9 @@ public class BacklogMcpToolsTests
     {
         string[] openWorld =
         [
-            DevbookTools.ListKnowledgeContexts,
-            DevbookTools.ListKnowledgeChapters,
-            DevbookTools.ReadKnowledgeChapter,
+            DevbookTools.ListContexts,
+            DevbookTools.ListChapters,
+            DevbookTools.ReadChapter,
             TrackerTools.SetDevbookReferences,
             TrackerTools.ListDevbookReferences,
             GoalTools.ListGoals,
@@ -751,7 +751,7 @@ public class BacklogMcpToolsTests
     /// </para>
     /// <para>
     /// One delete is named, and it is not an entry's: <c>delete_goal</c> removes a goal
-    /// and leaves every task, plan and pull request it held as it was (local ADR 0035 §6).
+    /// and leaves every task, plan and pull request it held as it was (local ADR 0097 §2).
     /// It is excepted by name, on <see cref="GoalTools"/> alone, so a second delete
     /// anywhere still fails here and has to be argued for in this list.
     /// <c>archive_inbox_item</c> is the other name excepted: it archives an Inbox capture, which stays

@@ -13,8 +13,8 @@
     attachments through IGoals.ListAsync over the last window, and the status of every
     pull request the board reads through IGoalPullRequestReader, and hands GoalsMapper's
     board to the library's GoalsBoard. The shell hands in its tasks, plan tags and open
-    pull requests as GoalsCandidates, because it holds them (local ADR 0035 §6; the
-    view and the Tasks pane share Work since local ADR 0075).
+    pull requests as GoalsCandidates, because it holds them (local ADR 0097 §2; the
+    view and the Tasks pane share Work since local ADR 0097).
 
     The view is read when it opens, on a change of iteration and on Refresh, and again
     whenever IGoals, IImpediments or IIterationSettings say something changed — a write

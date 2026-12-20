@@ -532,7 +532,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
 
             // One JSON object rather than a list, and null rather than '{}' on a row
             // with none: null is what "local work" is, so a row from before the column
-            // reads as the local task it was (local ADR 0020, §2).
+            // reads as the local task it was (local ADR 0096 §12).
             new("tasks", "source_ref", "TEXT NULL"),
 
             // The agenda time as its two tokens' values: the `at:` start as HH:mm and

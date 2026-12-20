@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 
 /// <summary>
-/// What Import hands the roadmap in one run (local ADR 0013 §3): the document's
+/// What Import hands the roadmap in one run (local ADR 0096 §5): the document's
 /// <c>plan</c> entries, the ones Import made up, and the effort gathered per plan tag.
 /// </summary>
 /// <param name="Entries">The document's own <c>plan</c> entries, in document order.</param>

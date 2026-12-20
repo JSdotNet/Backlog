@@ -40,13 +40,13 @@ What separates these records from their siblings is **authorship, not kind**:
   apply to more repositories than this one, and keep app-defaults' numbers.
 - **`.devbook/arc42/adr/*.md`** holds decisions Backlog **took for itself**, in its own
   sequence. A local ADR may override an inherited one, and says so when it does. For
-  example, `../0002-backlog-module-owns-the-entry-text-language.md` keeps a parser in a
+  example, `../0096-entry-text-import-and-the-roadmap.md` keeps a parser in a
   project that inherited ADR 0003 reserves for contracts.
 - **`.devbook/arc42/09-architecture-decisions.md`** links to both and says which
   decision governs which part of the system.
 
-The two sequences are independent. **Inherited ADR 0002** (Aspire, configuration and infrastructure) and
-**local ADR 0002** (the entry text language) are different decisions, so always
+The two sequences are independent. **Inherited ADR 0001** (the platform and build) and
+**local ADR 0001** (the desktop stack) are different decisions, so always
 say which set you mean. "Org ADR" and "app-defaults ADR" name the inherited set.
 
 ## Index

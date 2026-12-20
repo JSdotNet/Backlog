@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// the text does not carry has a use case of its own.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0002</remarks>
+/// <remarks>Decision: local ADR 0096</remarks>
 public interface ITaskItems
 {
     /// <summary>Everything in the backlog, in rank order.</summary>
@@ -235,7 +235,7 @@ public interface ITaskItems
     Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default);
 
     /// <summary>Brings in a plan — a block of entry text naming more than one
-    /// prompt — and turns it into backlog entries in one step (local ADR 0007, local ADR 0013).
+    /// prompt — and turns it into backlog entries in one step (local ADR 0096, local ADR 0096).
     /// <paramref name="defaultRepo"/> is the dialog's target repository, for an entry naming no <c>repo:</c>;
     /// <paramref name="repoMatches"/> maps a repository name as written to the alias the reader meant.
     /// <paramref name="sourceInboxId"/> is stamped on created entries only; <paramref name="sourceInboxIds"/>

@@ -80,7 +80,7 @@ internal sealed partial class InboxBacklogTarget(
     /// one entry or its repository is unknown, since the import would register it
     /// (.devbook/domain/inbox/requirements.md#route-a-batch-to-tasks). Confirmed dependencies become <c>after:</c> tokens:
     /// on a batch item, every <c>id:</c> it went in under; on an item left out, dropped, as it would block for good;
-    /// on a task, written as given (local ADR 0007).
+    /// on a task, written as given (local ADR 0096).
     /// </summary>
     public async Task<InboxBatchTargetResultDto> CreateBatchTasksAsync(
         InboxBatchRouteRequestDto request,

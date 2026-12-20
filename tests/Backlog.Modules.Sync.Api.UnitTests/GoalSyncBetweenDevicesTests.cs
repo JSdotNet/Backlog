@@ -57,7 +57,7 @@ public sealed class GoalSyncBetweenDevicesTests : IDisposable
         Assert.True(heard > 0);
     }
 
-    /// <summary>ADR 0075 §5: a desktop still on a build from before goals moved into Work
+    /// <summary>ADR 0097 §12: a desktop still on a build from before goals moved into Work
     /// writes its goal in the shape that build knew — version 1, no <c>createdAt</c>, no
     /// <c>rank</c>, under the kind <c>goal</c>. A desktop on this build applies it through
     /// Work's replication port and reads it back unchanged: the same text at the same stamp,

@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
 /// The tasks goals and the stand-up name, read in process from Work's own task port, with
-/// the aliases their repository ids are known by. Reads and never writes (local ADR 0075 §1, §3).
+/// the aliases their repository ids are known by. Reads and never writes (local ADR 0097 §1).
 /// </summary>
 /// <remarks>
 /// Both ports are resolved per call because they are scoped; a host that composes no task
@@ -127,7 +127,7 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
 /// (<c>.devbook/domain/work/domain.md#pace</c>): the story points they get done in a
 /// working week, read in process from the plan's <see cref="IPlanningVelocity"/> — the
 /// global pace, the one every plan filed under no configured repository is placed at
-/// (local ADR 0075 §3). Resolved per call, so a host without the plan's pace answers no
+/// (local ADR 0097 §1). Resolved per call, so a host without the plan's pace answers no
 /// pace, which reads as no capacity figure. <see cref="PointsPerWeekAsync"/> is virtual
 /// so the module's tests can fix the pace.
 /// </summary>

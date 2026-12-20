@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The hours report a begun head's hours open (local ADR 0019, §6): the week the pressed
+/// The hours report a begun head's hours open (local ADR 0096 §11): the week the pressed
 /// date falls in, each working day with its total and its stretches, the pressed day
 /// marked, and a step to the week before. A host without the report, and a read that
 /// fails, say so in the dialog.

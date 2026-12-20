@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 /// The goal operations an agent performs through the server
 /// (.devbook/domain/work/features.goals.md#setting-a-goal). Every write goes through
 /// <see cref="IGoals"/>, so no tool here changes a task, a plan or a pull request (local
-/// ADR 0035 §6). An instance per call: <see cref="IGoals"/> is scoped.
+/// ADR 0097 §2). An instance per call: <see cref="IGoals"/> is scoped.
 /// </summary>
 /// <param name="goals">Work's goal port. Every call here goes through it.</param>
 /// <param name="repositories">Resolves a pull request's repository, never registers one.</param>
@@ -77,7 +77,7 @@ public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, I
     /// The iteration reading the goals view and the stand-up draw from, over
     /// <see cref="IStandUp"/> (<c>.devbook/domain/work/domain.impediment.md#stand-up-reading</c>), so a
     /// session reports the figures the person sees. It moves nothing: Ready to resolve is a
-    /// reading, and a person resolves (local ADR 0035, 2026-10-29 amendment).
+    /// reading, and a person resolves (local ADR 0097, 2026-10-29 amendment).
     /// </summary>
     // Open world for the reason list_goals is: the reading counts pull requests by their state
     // on GitHub, for the goals, what was finished and what an impediment holds back.

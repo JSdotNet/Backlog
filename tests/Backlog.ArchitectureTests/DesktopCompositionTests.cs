@@ -125,7 +125,7 @@ public sealed partial class DesktopCompositionTests
 
     /// <summary>
     /// The pace store blocks and unblocks a day only through the device's working
-    /// week (local ADR 0019), so each head hands it the one store the container
+    /// week (local ADR 0096), so each head hands it the one store the container
     /// registers for <c>IWorkingHoursSettings</c>. Given none, every Days off press
     /// answers that this device keeps no working week.
     /// </summary>

@@ -9,7 +9,7 @@ using Backlog.Modules.Work.Goals.Services;
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
 /// <summary>
-/// Goals read Work's tasks in process, through the task port alone (local ADR 0075 §3).
+/// Goals read Work's tasks in process, through the task port alone (local ADR 0097 §1).
 /// The read answers the ids a goal names in any repository, and a linked
 /// plan's tasks only in the asked repositories, finished or not.
 /// </summary>

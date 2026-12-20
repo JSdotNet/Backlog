@@ -71,7 +71,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var tools = Tools(out _, out _);
 
-        var answer = tools.ListKnowledgeContextsFor("JSdotNet/Backlog");
+        var answer = tools.ListContextsFor("JSdotNet/Backlog");
 
         Assert.Equal("JSdotNet/Backlog", answer.Repository);
         Assert.Equal([".arc42", ".domain"], answer.Contexts.Select(context => context.Key));
@@ -103,7 +103,7 @@ public sealed class DevbookToolsTests : IDisposable
             Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 2),
             Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 3, resolved: true));
 
-        var answer = await tools.ListKnowledgeChaptersAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
+        var answer = await tools.ListChaptersAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
 
         Assert.Equal("JSdotNet/Backlog", answer.Repository);
         Assert.Equal([".arc42", ".domain"], answer.Contexts.Select(folder => folder.Context.Key));
@@ -126,7 +126,7 @@ public sealed class DevbookToolsTests : IDisposable
             new FakeDevbookAnnotationStore(),
             new FakeRepositoryDirectory([Backlog]));
 
-        var answer = await tools.ListKnowledgeChaptersAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
+        var answer = await tools.ListChaptersAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
 
         Assert.Equal([".arc42"], answer.Contexts.Select(folder => folder.Context.Key));
     }
@@ -136,7 +136,7 @@ public sealed class DevbookToolsTests : IDisposable
     public async Task Knowledge_chapters_refuse_the_brain()
     {
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            Tools(out _, out _).ListKnowledgeChaptersAsync("#brain", TestContext.Current.CancellationToken));
+            Tools(out _, out _).ListChaptersAsync("#brain", TestContext.Current.CancellationToken));
 
         Assert.Contains("chapter.brain_not_listed", failure.Message, StringComparison.Ordinal);
     }
@@ -155,7 +155,7 @@ public sealed class DevbookToolsTests : IDisposable
         };
         var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]));
 
-        var answer = tools.ListKnowledgeContextsFor("JSdotNet/Backlog");
+        var answer = tools.ListContextsFor("JSdotNet/Backlog");
 
         Assert.Equal([".arc42", "review/defaults", "review/docs/guides"], answer.Contexts.Select(context => context.Key));
         Assert.Equal([false, true, true], answer.Contexts.Select(context => context.ReviewFolder));
@@ -172,7 +172,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var tools = Tools(out _, out _);
 
-        var answer = await tools.ReadKnowledgeChapterAsync(
+        var answer = await tools.ReadChapterAsync(
             "JSdotNet/Backlog",
             ChapterPath,
             review: false,
@@ -198,10 +198,10 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var tools = Tools(out _, out _);
 
-        var plain = await tools.ReadKnowledgeChapterAsync(
+        var plain = await tools.ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review: false, TestContext.Current.CancellationToken);
 
-        var review = await tools.ReadKnowledgeChapterAsync(
+        var review = await tools.ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review: true, TestContext.Current.CancellationToken);
 
         Assert.Equal(review.BlockCount, plain.BlockCount);
@@ -233,7 +233,7 @@ public sealed class DevbookToolsTests : IDisposable
 
         var tools = Tools(out _, out _, anchored);
 
-        var answer = await tools.ReadKnowledgeChapterAsync(
+        var answer = await tools.ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review: true, TestContext.Current.CancellationToken);
 
         Assert.True(answer.Review);
@@ -259,7 +259,7 @@ public sealed class DevbookToolsTests : IDisposable
 
         var tools = Tools(out _, out _, adrift);
 
-        var answer = await tools.ReadKnowledgeChapterAsync(
+        var answer = await tools.ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review: true, TestContext.Current.CancellationToken);
 
         var orphan = Assert.Single(answer.OrphanedNotes);
@@ -305,7 +305,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var adrift = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 99, body: "Still true?") with { Quote = "a passage since rewritten" };
 
-        var answer = await Tools(out _, out _, adrift).ReadKnowledgeChapterAsync(
+        var answer = await Tools(out _, out _, adrift).ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review: true, TestContext.Current.CancellationToken);
 
         Assert.Equal("a passage since rewritten", Assert.Single(answer.OrphanedNotes).Quote);
@@ -319,7 +319,7 @@ public sealed class DevbookToolsTests : IDisposable
 
         var tools = Tools(out _, out var store, note);
 
-        var answer = await tools.ReadKnowledgeChapterAsync(
+        var answer = await tools.ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review: true, TestContext.Current.CancellationToken);
 
         Assert.Equal(note.Id, Assert.Single(answer.Blocks.Single(block => block.Index == 2).Notes).Id);
@@ -421,7 +421,7 @@ public sealed class DevbookToolsTests : IDisposable
 
     /// <summary>A repository read from a named branch's snapshot keeps its remarks
     /// under that branch, so the tool lists those — the notes the panel shows and
-    /// <c>read_knowledge_chapter</c> returns — and not the default branch's. The
+    /// <c>devbook_read_chapter</c> returns — and not the default branch's. The
     /// branch is the registry's answer, so nothing here resolves a folder.</summary>
     [Fact]
     public void A_repository_read_from_a_named_branch_lists_that_branchs_notes()
@@ -473,7 +473,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var tools = Tools(out var folders, out _);
 
-        await tools.ReadKnowledgeChapterAsync(
+        await tools.ReadChapterAsync(
             "JSdotNet/Backlog", ChapterPath, review: false, TestContext.Current.CancellationToken);
 
         var prepared = Assert.Single(folders.Prepared);
@@ -489,7 +489,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var tools = Tools(out _, out _);
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "JSdotNet/Backlog",
             ".arc42/../../elsewhere/secrets.md",
             review: false,
@@ -508,7 +508,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var tools = Tools(out _, out _);
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "JSdotNet/Backlog",
             ".tech/graph.md",
             review: false,
@@ -526,7 +526,7 @@ public sealed class DevbookToolsTests : IDisposable
         var folders = new FakeDevbookFolderSource(_root.Path, Arc42, Domain);
         var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), directory);
 
-        await Assert.ThrowsAsync<McpException>(() => tools.ReadKnowledgeChapterAsync(
+        await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "JSdotNet/Nowhere", ChapterPath, review: false, TestContext.Current.CancellationToken));
 
         Assert.Empty(directory.Registered);

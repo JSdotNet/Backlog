@@ -1,7 +1,7 @@
 # ADR 0017: Inbox import is a capture source; its manifest is Markdown with front matter, not entry text
 
 ```meta
-related: [".devbook/domain/inbox/requirements.md#imported-items", ".devbook/domain/capture/domain.md#capture-source", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/capture/features.md#import-manifest", ".devbook/domain/inbox/domain.md#capture-source", ".devbook/domain/inbox/domain.md#inbox-list", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
+related: [".devbook/domain/inbox/requirements.md#imported-items", ".devbook/domain/capture/domain.md#capture-source", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/capture/features.md#import-manifest", ".devbook/domain/inbox/domain.md#capture-source", ".devbook/domain/inbox/domain.md#inbox-list", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 c4: [backlog.desktop.inbox]
 ```
 
@@ -51,8 +51,8 @@ it in once, and again later without doubling it, is the whole job.
 Backlog already has two ways in, and each one suggests a different home for
 import:
 
-- **Tasks' import** (local ADR 0007) reads entry text: a plan is multi-task
-  entry text, parsed by the grammar the Tasks module owns (local ADR 0002).
+- **Tasks' import** (local ADR 0096) reads entry text: a plan is multi-task
+  entry text, parsed by the grammar the Tasks module owns (local ADR 0096).
   What it produces is tasks. Those tasks skip triage, which is the one step an
   imported To Do list needs most.
 - **Capture** turns outside content into Inbox Items through a `Capture Source`,
@@ -171,7 +171,7 @@ and when.
 
 Reading the manifest through the entry-text parser would put the Tasks
 grammar into Capture, or make Capture call Tasks to parse a document that means
-something else. Local ADR 0002 rules out both: the entry-text language is the
+something else. Local ADR 0096 rules out both: the entry-text language is the
 Tasks module's alone, and no Tasks grammar lives in Capture. That still holds.
 Capture owns this manifest the way it owns its other adapters' input.
 
@@ -226,7 +226,7 @@ fields the adapter needs to parse strictly.
   itself, and would need its own record of what it had imported. Capture
   already owns normalisation and deterministic ids, and the Inbox would be a
   second place that knows about sources.
-- **Reuse the entry-text grammar (local ADR 0007's path).** The imported items
+- **Reuse the entry-text grammar (local ADR 0096's path).** The imported items
   would become tasks, not Inbox Items, and skip triage. Section 4 above covers
   the grammar itself.
 - **A seen-store of imported ids.** It duplicates what the deterministic id

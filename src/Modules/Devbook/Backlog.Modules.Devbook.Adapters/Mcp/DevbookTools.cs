@@ -28,9 +28,9 @@ public sealed class DevbookTools(
     IRepositoryDirectory repositories,
     IDevbookPersonalSource? brain = null)
 {
-    internal const string ListKnowledgeContexts = "list_knowledge_contexts";
-    internal const string ListKnowledgeChapters = "list_knowledge_chapters";
-    internal const string ReadKnowledgeChapter = "read_knowledge_chapter";
+    internal const string ListContexts = "devbook_list_contexts";
+    internal const string ListChapters = "devbook_list_chapters";
+    internal const string ReadChapter = "devbook_read_chapter";
     internal const string ListAnnotations = "list_annotations";
     internal const string ResolveAnnotation = "resolve_annotation";
 
@@ -68,12 +68,12 @@ public sealed class DevbookTools(
     // branch has been fetched — so this answer depends on GitHub and can set a
     // download going. It never waits on one, which is why it is still Idempotent
     // and ReadOnly; what it is not is closed.
-    [McpServerTool(Name = ListKnowledgeContexts, Title = "List a repository's devbook folders", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+    [McpServerTool(Name = ListContexts, Title = "List a repository's devbook folders", ReadOnly = true, Idempotent = true, OpenWorld = true)]
     [Description(
         "The devbook folders configured for one repository — architecture, domain, technology, design, AI "
         + "adoption, instructions — and whether each one is readable right now. For " + PersonalScope.Value
-        + ", the Brain's one folder. Read-only.")]
-    public KnowledgeContextsPayload ListKnowledgeContextsFor(
+        + ", the Brain's one folder. Read-only. Formerly list_knowledge_contexts.")]
+    public KnowledgeContextsPayload ListContextsFor(
         [Description(RepositoryDescription)]
         string repository)
     {
@@ -130,18 +130,18 @@ public sealed class DevbookTools(
         return new KnowledgeContextsPayload(PersonalScope.Value, BrainScope.Value, contexts);
     }
 
-    // OpenWorld for the reason list_knowledge_contexts is: a branch snapshot's
+    // OpenWorld for the reason devbook_list_contexts is: a branch snapshot's
     // listing is fetched the first time it is asked for. Only the listing — no
     // chapter is downloaded to draw a tree.
-    [McpServerTool(Name = ListKnowledgeChapters, Title = "List a repository's devbook chapters", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+    [McpServerTool(Name = ListChapters, Title = "List a repository's devbook chapters", ReadOnly = true, Idempotent = true, OpenWorld = true)]
     [Description(
         "Every chapter in one repository's devbook folders, folder by folder — the Markdown files the app's Devbook "
         + "panels list, each by its repository-relative path, in ordinal path order — with the number of unresolved "
         + "notes on it on the default branch, the notes devbook_list_notes lists and devbook_post_note adds to. The "
         + "Instructions folder, whose root is the repository itself, is left out; a folder that cannot be read now is "
         + "listed with its message and no chapters. `archived` is true when the repository is archived and its notes "
-        + "read-only. Not for " + PersonalScope.Value + ". Read-only.")]
-    public async Task<KnowledgeChaptersPayload> ListKnowledgeChaptersAsync(
+        + "read-only. Not for " + PersonalScope.Value + ". Read-only. Formerly list_knowledge_chapters.")]
+    public async Task<KnowledgeChaptersPayload> ListChaptersAsync(
         [Description("The repository in owner/name form, e.g. JSdotNet/Backlog.")]
         string repository,
         CancellationToken cancellationToken = default)
@@ -150,7 +150,7 @@ public sealed class DevbookTools(
         {
             throw McpFailure.From(Error.Validation(
                 "chapter.brain_not_listed",
-                $"{ListKnowledgeChapters} lists a repository's devbook; the Brain is not one."));
+                $"{ListChapters} lists a repository's devbook; the Brain is not one."));
         }
 
         var scope = RepositoryScope.Resolve(repositories, repository, acceptsBrain: true).ValueOrThrow();
@@ -231,7 +231,7 @@ public sealed class DevbookTools(
     // anything a caller reasons about, and nothing in this assembly writes a
     // chapter, an entry or a note — but "does not talk to the outside world" was
     // never true of it, and a client acts on these hints.
-    [McpServerTool(Name = ReadKnowledgeChapter, Title = "Read a devbook chapter", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+    [McpServerTool(Name = ReadChapter, Title = "Read a devbook chapter", ReadOnly = true, Idempotent = true, OpenWorld = true)]
     [Description(
         "One devbook chapter, as the author wrote it — the file's own text, never reformatted — plus an index of "
         + "its blocks. Ordinarily the file without the lines of its `meta` record or any `annotation` fence, and with "
@@ -239,8 +239,9 @@ public sealed class DevbookTools(
         + "the block each one is anchored to, between `<!-- backlog:private-note ... -->` comment markers. Block "
         + "indices are the same in both modes. `demos` lists the page's click demos by path — the `*.demo.html` "
         + "beside it whose name pairs it with the page, and every address a `demo` field names — never their HTML. "
-        + "For " + PersonalScope.Value + ", one Brain note by its path from the Brain's root. Read-only.")]
-    public async Task<ChapterPayload> ReadKnowledgeChapterAsync(
+        + "For " + PersonalScope.Value + ", one Brain note by its path from the Brain's root. Read-only. "
+        + "Formerly read_knowledge_chapter.")]
+    public async Task<ChapterPayload> ReadChapterAsync(
         [Description(RepositoryDescription)]
         string repository,
         [Description(
@@ -279,7 +280,7 @@ public sealed class DevbookTools(
             throw McpFailure.From(Error.NotFound(
                 "chapter.no_context",
                 $"No devbook folder configured for '{scope.Id}' claims '{normalized}'. "
-                + $"Call {ListKnowledgeContexts} to see which are configured."));
+                + $"Call {ListContexts} to see which are configured."));
         }
 
         var (folder, relative) = split;
@@ -305,7 +306,7 @@ public sealed class DevbookTools(
                 + "the instruction documents the product recognises: CLAUDE.md or AGENTS.md at any depth, Markdown "
                 + "under .claude/, .github/copilot-instructions.md, .github/instructions/*.instructions.md, or a "
                 + "SKILL.md under .github/skills/ or .agents/skills/. "
-                + $"Call {ListKnowledgeContexts} to see which folders are configured."));
+                + $"Call {ListContexts} to see which folders are configured."));
         }
 
         // Prepared and not resolved, and named down to the one file: for a branch
@@ -464,7 +465,7 @@ public sealed class DevbookTools(
         "The reader's own private notes on one devbook chapter — Backlog's remarks, not the devbook `annotation` "
         + "fences in the file. Drafts nobody has typed into and deleted notes are left out. The notes are the ones "
         + "left on the branch the repository is read from — its configured branch when the app reads a branch "
-        + "snapshot, else the default branch — the same ones the app's chapter view shows and `read_knowledge_chapter` "
+        + "snapshot, else the default branch — the same ones the app's chapter view shows and `devbook_read_chapter` "
         + "returns with `review`. For " + PersonalScope.Value
         + ", the notes on one Brain note. `archived` is true when the repository is archived: its devbook is "
         + "read-only, so do not answer or resolve its notes. Read-only.")]

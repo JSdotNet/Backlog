@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Adapters.SpecManager;
 /// Which spec-manager installation the connector talks to.
 /// <para>
 /// Never a token: tokens are kept per base URL by <see cref="ISpecManagerTokenStore"/>.
-/// Bound from <see cref="SectionName"/> (ADR 0002 in <c>.devbook/arc42/adr/guidelines/</c>);
+/// Bound from <see cref="SectionName"/> (inherited decision 0002 in <c>.devbook/arc42/adr/guidelines/</c>);
 /// with nothing set, the default below is what ships.
 /// </para>
 /// </summary>

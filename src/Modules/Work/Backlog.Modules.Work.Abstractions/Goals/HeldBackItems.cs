@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.Abstractions.Goals;
 /// regard to case, a plan tag without its sigil.
 /// </summary>
 /// <remarks>Pure and published beside <see cref="StandUpReading"/>, so desktop and phone read alike
-/// (local ADR 0035 §8). Rules: .devbook/domain/work/domain.impediment.invariants.md#stand-up-reading</remarks>
+/// (local ADR 0097 §7). Rules: .devbook/domain/work/domain.impediment.invariants.md#stand-up-reading</remarks>
 public static class HeldBackItems
 {
     /// <summary>An open impediment reads Ready to resolve only when every item it holds back is

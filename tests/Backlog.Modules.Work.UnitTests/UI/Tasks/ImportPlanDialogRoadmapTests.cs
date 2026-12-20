@@ -7,7 +7,7 @@ using Bunit;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The Import dialog's roadmap half (ADR 0013, ruling 3): the preview of what the
+/// The Import dialog's roadmap half (ADR 0096 §5): the preview of what the
 /// document will produce, the "Lay out on the roadmap" option, and the sentence the
 /// result is reported in. The dialog is handed the module's own preview function, as
 /// the pane hands it, so what these show is what Import will do.

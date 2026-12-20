@@ -172,6 +172,52 @@ public sealed class McpScopeGateTests
         Assert.Equal(everything, grant);
     }
 
+    /// <summary>Each former tool name (local ADR 0085 §4) and the tool it runs.</summary>
+    public static TheoryData<string, string> FormerNames => new()
+    {
+        { "list_knowledge_contexts", "devbook_list_contexts" },
+        { "list_knowledge_chapters", "devbook_list_chapters" },
+        { "read_knowledge_chapter", "devbook_read_chapter" },
+    };
+
+    /// <summary>The herdr mods grant is the second caller because it is held to a fixed list of
+    /// tool names rather than to the tool's scope.</summary>
+    [Theory]
+    [MemberData(nameof(FormerNames))]
+    public async Task A_former_name_answers_as_its_tool_does_for_the_same_grants(string former, string current)
+    {
+        foreach (var scope in new[] { McpScopes.DevbookRead, McpScopes.HerdrMods })
+        {
+            var audit = new RecordingAuditLog();
+            await using var harness = new Harness(audit);
+            using var client = harness.CreateClient();
+            var arguments = new { repository = "#brain", chapterPath = "no-such-note.md" };
+
+            var asFormer = await CallToolAsync(client, former, [scope], arguments);
+            var asCurrent = await CallToolAsync(client, current, [scope], arguments);
+
+            Assert.DoesNotContain("Unknown tool", asCurrent, StringComparison.Ordinal);
+            Assert.DoesNotContain("needs the scope", asCurrent, StringComparison.Ordinal);
+            Assert.Equal(asCurrent, asFormer.Replace(former, current, StringComparison.Ordinal));
+            Assert.Equal([former, current], audit.Records.Select(call => call.Tool));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(FormerNames))]
+    public async Task A_former_name_needs_its_tools_scope_and_is_not_listed(string former, string current)
+    {
+        await using var harness = new Harness(new RecordingAuditLog());
+        using var client = harness.CreateClient();
+
+        var refused = await CallToolAsync(client, former, [McpScopes.WorkRead]);
+        var listed = await ListToolsAsync(client, header: null, scopes: null);
+
+        Assert.Contains("needs the scope " + Escaped(McpScopes.DevbookRead), refused, StringComparison.Ordinal);
+        Assert.Contains(current, listed);
+        Assert.DoesNotContain(former, listed);
+    }
+
     /// <summary>A tokenless call outside the row's scopes is refused in-band - a JSON-RPC
     /// answer, never a 401 that would send the client to OAuth - and the audit names the caller
     /// <c>unauthenticated</c> (local ADR 0093 §13).</summary>

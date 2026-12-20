@@ -7,7 +7,7 @@ using Backlog.Modules.Work.Tasks.Features.ImportPlan;
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
-/// Per ADR 0007, Import is a use case over the ordinary entry-text grammar: a
+/// Per ADR 0096, Import is a use case over the ordinary entry-text grammar: a
 /// plan is a block of text naming more than one entry, split and parsed exactly
 /// as a hand-typed multi-entry paste would be, with two-pass dependency
 /// resolution on top and — per that ADR's re-import rule — the plan's
@@ -58,7 +58,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>
-    /// Neither prompt has a real id when the document is parsed — see ADR 0007's
+    /// Neither prompt has a real id when the document is parsed — see ADR 0096's
     /// two-pass rule. The first prompt names the second as a dependency before
     /// the second has been created, so the dependency can only resolve once both
     /// entries exist.
@@ -225,7 +225,7 @@ public sealed class ImportPlanTests
     /// A plan written before <c>follow-up</c> stopped being a type still imports.
     /// <para>
     /// Import reuses the entry text grammar rather than parsing a language of its
-    /// own (ADR 0007), so it inherits the retired token along with everything else:
+    /// own (ADR 0096), so it inherits the retired token along with everything else:
     /// the word names no type any more, and the entry falls to the default the way
     /// it would for any word the grammar does not know. A plan is the most likely
     /// place for that text to survive — it is written once, pasted later, and
@@ -520,7 +520,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>No tag is common to every entry, so there is nothing to derive a
-    /// plan id from — both entries still import, per ADR 0007's accepted
+    /// plan id from — both entries still import, per ADR 0096's accepted
     /// limitation, they simply cannot be matched by a later re-import.</summary>
     [Fact]
     public async Task No_shared_tag_still_imports_but_carries_no_plan_id()
@@ -923,7 +923,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>A name the registry already knows resolves to that repository's
-    /// id and nothing is registered — per ADR 0007 auto-registration is what
+    /// id and nothing is registered — per ADR 0096 auto-registration is what
     /// happens to an <em>unrecognized</em> name, so a plan naming repositories
     /// that already exist must leave the registry exactly as it found it.</summary>
     [Fact]
@@ -998,7 +998,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>A name nothing recognises is registered on the spot, per local ADR
-    /// 0007 — once for the whole plan, however many entries name it. Registering
+    /// 0096 — once for the whole plan, however many entries name it. Registering
     /// per entry would be the same repository asked for twice, and a registry
     /// that answered by adding it twice would be a plan quietly corrupting the
     /// workspace it introduced itself to.</summary>
@@ -1072,7 +1072,7 @@ public sealed class ImportPlanTests
     }
 
     /// <summary>
-    /// A document may hold both kinds (ADR 0013 ruling 3). The task entries come
+    /// A document may hold both kinds (ADR 0096 §5). The task entries come
     /// in as they always have; the <c>plan</c> entry is not one of them and does
     /// not become a task — the one outcome ruling 2 rules out, and the one this
     /// path could still have produced, since Import is the only caller the entry

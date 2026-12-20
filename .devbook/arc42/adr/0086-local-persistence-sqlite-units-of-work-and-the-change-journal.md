@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
+related: [".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
 c4: [backlog.taskStore, backlog.desktop.persistence]
 c4-touches: [backlog.desktop, backlog.desktop.mcp, backlog.desktop.work, backlog.mobile, backlog.cloud, backlog.cloudDb, github]
 ```
@@ -107,7 +107,7 @@ any other edit ([Undo and History](../../design/interaction-guidelines.md#undo-a
 ```
 
 `backlog.db` is the one canonical local store. A task's content stays Markdown, as a text column:
-Markdown is no storage format, and it is still the published language of ADR 0002. A content
+Markdown is no storage format, and it is still the published language of ADR 0096. A content
 column round-trips byte for byte.
 
 Work, Inbox, Events, Notifications and Sessions keep their tables in this file. Each module owns

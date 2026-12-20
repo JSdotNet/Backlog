@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
 /// Puts a goal at a place in the person's order (<see cref="GoalOrder"/>). A goal travels as
-/// one document, decided last-write-wins on its own (local ADR 0035 §9), so a move writes the
+/// one document, decided last-write-wins on its own (local ADR 0097 §8), so a move writes the
 /// one goal that moved: it takes a rank halfway between its new neighbours' keys, or a
 /// <see cref="GoalOrder.Gap"/> beyond the first or the last. Only when the neighbours have no
 /// room left between them are the goals around the move spread out again — the window

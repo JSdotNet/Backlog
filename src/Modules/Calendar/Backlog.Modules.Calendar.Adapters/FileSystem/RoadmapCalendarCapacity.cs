@@ -6,7 +6,7 @@ namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers <see cref="ICalendarCapacity"/> (local ADR 0055 §2) from the working
-/// week the Roadmap keeps (local ADR 0019), read through
+/// week the Roadmap keeps (local ADR 0096), read through
 /// <see cref="IPlanningVelocitySettings.WorkingWeek"/> and never written.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-planned-hours-move-no-plan</remarks>

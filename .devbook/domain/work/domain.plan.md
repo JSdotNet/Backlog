@@ -63,7 +63,7 @@ including those of the value objects below.
 ```meta
 type: entity
 aliases: [RoadmapItem, roadmap_item_id]
-related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#planning-work-that-has-no-task-yet, .devbook/domain/work/features.task.md#my-day, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#planning-work-that-has-no-task-yet, .devbook/domain/work/features.task.md#my-day, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 ```
 
 A single piece of planned work, identified by `roadmap_item_id`. It holds:
@@ -100,10 +100,10 @@ begun, and the end is counted from there for the points still open.
 
 While the value is `effort` and its work is not finished, the item **keeps up
 with its work** without being asked, over the reader's
-[Working Week](domain.md#working-week) (ADR 0019), as
+[Working Week](domain.md#working-week) (ADR 0096), as
 [its requirement](requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work)
 says. The value stays `effort`, because the window is still the importer's rule
-(ADR 0013, ruling 5 as amended on 2026-09-27 and on 2026-10-07). See
+(ADR 0096 §7 as amended on 2026-09-27 and on 2026-10-07). See
 [Placing a plan in time](features.plan.md#placing-a-plan-in-time) for where the
 re-laid window starts.
 
@@ -111,7 +111,7 @@ The effort is laid out one [part](domain.md#part) per repository, and the window
 stores is the one
 [its parts make together](requirements.plan.md#requirement-each-repository-draws-its-own-part-at-its-own-pace).
 
-`in_my_day_on` is the plan's My Day date, the counterpart of a task's (local ADR 0072).
+`in_my_day_on` is the plan's My Day date, the counterpart of a task's (local ADR 0097).
 It rides the plan document on the task feed (ADR 0088 §4) with the rest of the item, and
 [is read by the task rule](domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)
 (ADR 0088 §9). It is not a window:
@@ -274,7 +274,7 @@ its [Linked Task](domain.md#linked-task), and the item gathers that task
 like any other. The sync that writes the tag
 [never creates an item](requirements.task.md#requirement-a-sync-never-creates-a-roadmap-item):
 a tag with no item waits on the [shelf](features.plan.md#laying-out-a-plan-whose-tasks-arrived-first)
-until the person places it (local ADR 0013, ruling 3).
+until the person places it (local ADR 0096 §5).
 
 ### Knowledge Ref
 

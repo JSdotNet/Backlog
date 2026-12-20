@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 namespace Backlog.Modules.Work.Adapters.SpecManager;
 
 /// <summary>
-/// A spec-manager product's backlog as linked tasks (local ADR 0020); a target is a product
+/// A spec-manager product's backlog as linked tasks (local ADR 0096); a target is a product
 /// slug. A first sync keeps the unfinished items without the archive. Later syncs read the
 /// list whole (a missing item has vanished), keep finished items changed since the last
 /// sync less <see cref="ClockSkewAllowance"/>, and add the archive's changes as Dropped.
@@ -107,7 +107,7 @@ internal sealed partial class SpecManagerConnector :ITaskConnector, ITaskConnect
     /// a later sync ask for.
     /// <para>
     /// A refusal throws <see cref="TaskConnectorFetchException"/> in the person's words (local
-    /// ADR 0020 §3); a server error or a network failure is rethrown as is.
+    /// ADR 0096 §13); a server error or a network failure is rethrown as is.
     /// </para>
     /// </summary>
     public async Task<IReadOnlyList<SourceItem>> FetchAsync(string target, DateTimeOffset? since, CancellationToken cancellationToken)

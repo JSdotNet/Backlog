@@ -131,7 +131,7 @@ public sealed class SqliteRoadmapPlanReplicaTests : IDisposable
     }
 
     /// <summary>A plan's My Day date travels inside the plan document on the task feed
-    /// (local ADRs 0072 §8 and 0088 §4): the copy one device sent carries it to the device that
+    /// (local ADRs 0097 §15 and 0088 §4): the copy one device sent carries it to the device that
     /// took it, taking it off travels the same way, and a copy written before the field
     /// existed reads as on no My Day.</summary>
     [Fact]

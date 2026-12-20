@@ -381,7 +381,7 @@ public sealed class TaskSyncSession
     /// <summary>
     /// Sends the tombstone of every impediment edit the merge has dealt with since the last
     /// push, so the replica holds each edit as retired and no device applies it again
-    /// (local ADR 0035 §8), and forgets the ones it took.
+    /// (local ADR 0097 §7), and forgets the ones it took.
     /// </summary>
     private async Task<Result<int>> PushRetirementsAsync(CancellationToken cancellationToken)
     {

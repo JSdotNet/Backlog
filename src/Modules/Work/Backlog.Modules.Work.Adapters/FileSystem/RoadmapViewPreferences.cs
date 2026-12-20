@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
 /// Answers Work's <see cref="IRoadmapViewPreferences"/> from the device's
-/// <see cref="ShellNavigationStore"/>; per device and never synced (local ADR 0019 §4).
+/// <see cref="ShellNavigationStore"/>; per device and never synced (local ADR 0096 §11).
 /// Without such a store the choice is held for this instance's life, starting with the
 /// switch on and no band folded.
 /// </summary>

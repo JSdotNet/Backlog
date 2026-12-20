@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
 /// The person's working stretches, built per session from their human turns and the
-/// agent's runs (ADR 0019 §6). The edges the roadmap's figures stand on: where a stretch
+/// agent's runs (ADR 0096 §11). The edges the roadmap's figures stand on: where a stretch
 /// ends when there is no reply to end it, the exact half hour that splits one, and what
 /// "open" means.
 /// </summary>

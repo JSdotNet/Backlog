@@ -81,7 +81,7 @@ public static class WorkAdaptersRegistration
         services.AddSingleton<IRoadmapReplicaStore>(sp => sp.GetRequiredService<PlanningVelocitySettingsStore>());
 
         // The actual hours a begun day head shows, read from the merged agent activity
-        // the Insights view reads (ADR 0019). A singleton over singletons: the activity
+        // the Insights view reads (ADR 0096). A singleton over singletons: the activity
         // source, the clock and the feature switches. Each is optional, so a host that
         // composed no Sessions activity still resolves the port and it answers that it
         // cannot state the hours. Resolved in the factory rather than at this call, so
@@ -98,7 +98,7 @@ public static class WorkAdaptersRegistration
         // check the figure. The same adapter, so the report and the head never disagree.
         services.AddSingleton<IRoadmapHoursReport>(sp => sp.GetRequiredService<RoadmapActualHours>());
 
-        // The roadmap's per-device view choices — the Hours switch (ADR 0019, §4) — kept
+        // The roadmap's per-device view choices — the Hours switch (ADR 0096 §11) — kept
         // in the shell's own per-device file beside the surface it reopens on. A singleton
         // over a singleton; a host that composed no such file holds the choice in memory.
         services.AddSingleton<IRoadmapViewPreferences>(sp =>
@@ -156,7 +156,7 @@ public static class WorkAdaptersRegistration
         // controls ask the same instance (local ADR 0094 §4).
         services.AddSingleton<ISessionQueueOrder>(sp => sp.GetRequiredService<SessionRequestActions>());
 
-        // What the docked queue shows beside the requests (local ADR 0072 §6): the
+        // What the docked queue shows beside the requests (local ADR 0097 §14): the
         // questions sessions wait on and the Manager's slots, each read where the host
         // composed its store and answered with nothing where it did not.
         services.AddSingleton<ISessionQueueAttention>(sp => new SessionQueueAttentionReader(
@@ -164,7 +164,7 @@ public static class WorkAdaptersRegistration
             sp.GetService<ILoopRegister>(),
             sp.GetService<ILogger<SessionQueueAttentionReader>>()));
 
-        // The stage each plan entry's session has reached (local ADR 0072 §2), off the
+        // The stage each plan entry's session has reached (local ADR 0097 §13), off the
         // delivery runs this machine recorded; nothing where the host composed no source.
         services.AddSingleton<IPlanEntryStages>(sp => new PlanEntryStageReader(
             sp.GetService<IDeliveryRunSource>(),

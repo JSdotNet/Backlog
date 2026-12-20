@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Plans.UnitTests;
 
 /// <summary>
 /// A window still sized by its effort is read the way the keep-up projection lays it out
-/// (<see cref="RoadmapProjection"/>; ADR 0013, ruling 5 as amended on 2026-09-27 and
+/// (<see cref="RoadmapProjection"/>; ADR 0096 §7 as amended on 2026-09-27 and
 /// 2026-10-07): from the later of today and the day after what it waits on, part by part,
 /// for the effort its tasks register now at the pace in use now. A reader that has not
 /// opened the roadmap today therefore reports the dates the roadmap would store, and a pace
@@ -220,7 +220,7 @@ public class EffortWindowTests
         Assert.Same(elsewhere, Assert.Single(read.Items, item => item.Id == elsewhere.Id));
     }
 
-    // --- Local ADR 0019: a window counts the working week in hours ----------------
+    // --- Local ADR 0096 §9: a window counts the working week in hours ----------------
 
     private static readonly DateOnly Saturday = Start.AddDays(-2);
 
@@ -233,7 +233,7 @@ public class EffortWindowTests
     private static WorkingHours NoDayWorked =>
         new() { Days = [.. WorkingHours.Week.Select(day => WorkingHours.Default.On(day) with { Working = false })] };
 
-    /// <summary>ADR 0019 Verification 1: 10 points at 5 a week from a Monday end on
+    /// <summary>ADR 0096 §10: 10 points at 5 a week from a Monday end on
     /// the Friday of the next week — ten working days, 85 hours.</summary>
     [Fact]
     public void ATwoWeekBarOnTheDefaultWeek_EndsOnTheNextWeeksFriday()
@@ -251,7 +251,7 @@ public class EffortWindowTests
         Assert.Equal(85, worked.Sum(day => WorkingHours.Default.WorkedOn(day.DayOfWeek).TotalHours));
     }
 
-    /// <summary>ADR 0019 Verification 2: a window whose start would fall on a Saturday
+    /// <summary>ADR 0096 §10: a window whose start would fall on a Saturday
     /// starts on the following Monday.</summary>
     [Fact]
     public void AWeekendStart_MovesToMonday()
@@ -265,7 +265,7 @@ public class EffortWindowTests
         Assert.Equal(Start.AddDays(4), window.End);
     }
 
-    /// <summary>ADR 0019 Verification 2, for the daily re-projection: an item the import
+    /// <summary>ADR 0096 §10, for the daily re-projection: an item the import
     /// placed by its effort, stored with a Saturday start and read that Saturday, is read
     /// from the Monday.</summary>
     [Fact]
@@ -279,7 +279,7 @@ public class EffortWindowTests
         Assert.Equal(Start.AddDays(4), derived.End);
     }
 
-    /// <summary>ADR 0019 Verification 3: nothing gathered spans one working week —
+    /// <summary>ADR 0096 §10: nothing gathered spans one working week —
     /// Monday to that Friday.</summary>
     [Fact]
     public void TheDefaultSpan_IsOneWorkingWeek()
@@ -290,7 +290,7 @@ public class EffortWindowTests
         Assert.Equal(Start.AddDays(8), EffortWindow.EndFrom(Start.AddDays(2), 0, 7m, WorkingHours.Default));
     }
 
-    /// <summary>ADR 0019 Verification 4: with Friday 09:00 to 13:00, a plan needing
+    /// <summary>ADR 0096 §10: with Friday 09:00 to 13:00, a plan needing
     /// exactly Monday to Thursday's hours ends on Thursday, and an hour more ends it on
     /// Friday.</summary>
     [Fact]
@@ -331,7 +331,7 @@ public class EffortWindowTests
         Assert.Equal(DateOnly.MaxValue, EffortWindow.EndFrom(Start, int.MaxValue, 0.0001m, WorkingHours.Default));
     }
 
-    /// <summary>ADR 0019 Verification 6: a week with no worked day places as the
+    /// <summary>ADR 0096 §10: a week with no worked day places as the
     /// default week.</summary>
     [Fact]
     public void AnEmptyWeek_PlacesAsTheDefaultWeek()
@@ -354,7 +354,7 @@ public class EffortWindowTests
         Assert.Equal(Start.AddDays(3), EffortWindow.Derive(Item(days: 1), Gathers(34), paces, Start).End);
     }
 
-    // --- Day overrides (local ADR 0019, §§1 and 5) ------------------------------
+    // --- Day overrides (local ADR 0096 §9) ------------------------------
 
     private static readonly DateOnly Monday5Oct = new(2026, 10, 5);
     private static readonly DateOnly Wednesday7Oct = new(2026, 10, 7);
@@ -362,8 +362,8 @@ public class EffortWindowTests
     private static readonly DateOnly Saturday10Oct = new(2026, 10, 10);
     private static readonly DateOnly Monday12Oct = new(2026, 10, 12);
 
-    /// <summary>Requirement "An effort window counts the overrides", ADR 0019
-    /// Verification 10 and 11: 7 points at 7 a week from Monday 5 October end on Friday
+    /// <summary>Requirement "An effort window counts the overrides", ADR 0096
+    /// §9: 7 points at 7 a week from Monday 5 October end on Friday
     /// 9; blocking Wednesday 7 ends them on Monday 12; unblocking Saturday 10 as well
     /// ends them on Saturday 10.</summary>
     [Fact]
@@ -389,7 +389,7 @@ public class EffortWindowTests
         Assert.Equal(Monday12Oct, EffortWindow.Derive(item, Gathers(7), paces, Monday5Oct).End);
     }
 
-    /// <summary>ADR 0019 Verification 12: a window never starts on a blocked date. One
+    /// <summary>ADR 0096 §11: a window never starts on a blocked date. One
     /// whose start would fall on a blocked Monday starts on the Tuesday — for the
     /// importer's placement and for a derived window alike.</summary>
     [Fact]
@@ -419,7 +419,7 @@ public class EffortWindowTests
         Assert.Equal(new DateOnly(2026, 10, 15), EffortWindow.EndFrom(Saturday10Oct, 7, 7m, week)); // Saturday, then Monday to Thursday
     }
 
-    /// <summary>ADR 0019 Verification 14: toggling back removes the override, and the
+    /// <summary>ADR 0096 §11: toggling back removes the override, and the
     /// window reads as the pattern alone again.</summary>
     [Fact]
     public void TogglingBack_RemovesTheOverride()

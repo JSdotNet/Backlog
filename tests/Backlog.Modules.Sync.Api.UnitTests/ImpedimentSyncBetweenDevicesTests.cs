@@ -59,7 +59,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
         Assert.True(heard > 0);
     }
 
-    /// <summary>ADR 0075 §5: a desktop still on a build from before impediments moved into
+    /// <summary>ADR 0097 §12: a desktop still on a build from before impediments moved into
     /// Work writes one — version 2, holding back a task, a pull request and a plan, under the
     /// kind <c>impediment</c>. A desktop on this build applies it through Work's replication
     /// port and reads it back unchanged: the same text at the same stamp, never a task, and
@@ -98,7 +98,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
         Assert.Equal(older.UpdatedAt, onTheFeed.UpdatedAt);
     }
 
-    /// <summary>Mixed versions (local ADR 0035 §9, Verification 11): a desktop still on
+    /// <summary>Mixed versions (local ADR 0097 §8, Verification 11): a desktop still on
     /// version 1 renames the impediment and writes it back with its tasks alone. B takes the
     /// newer title and tasks and keeps the pull request and plan it held, at the stamp the
     /// version 1 write carried, so B pushes no change of its own back.</summary>
@@ -160,7 +160,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
     }
 
     /// <summary>A <c>sprint-series</c> document an older build left on the replica (local
-    /// ADR 0035 retires sprints) reaches a desktop that keeps impediments and is dropped:
+    /// ADR 0097 retires sprints) reaches a desktop that keeps impediments and is dropped:
     /// counted as nothing to do, never written as a task, and the impediment pulled beside
     /// it is taken as ever.</summary>
     [Fact]

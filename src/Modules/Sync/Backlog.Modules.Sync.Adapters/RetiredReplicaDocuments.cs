@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// and never mistaken for a task. The phone's <c>TaskFold</c> skips the same tokens.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0035 §1</remarks>
+/// <remarks>Decision: local ADR 0097 §1</remarks>
 public static class RetiredReplicaDocuments
 {
     /// <summary>The kind token a retired sprint series document carries.</summary>

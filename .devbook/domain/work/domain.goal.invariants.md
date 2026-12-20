@@ -15,7 +15,7 @@ related: [.devbook/domain/work/domain.goal.md#goal]
 
 > The rules a goal holds itself and its attachments to, including those its [Goal Attachment](domain.goal.md#goal-attachment) enforces.
 
-Session attachments are not built ([local ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md) is proposed), so their rule is no invariant yet. A session attachment is to carry an agent and a non-blank [session id](../sessions/domain.session-log.md#session-identity) (`work.session_without_identity`), because a session id is unique only within the agent that issued it.
+Session attachments are not built ([local ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md) is proposed), so their rule is no invariant yet. A session attachment is to carry an agent and a non-blank [session id](../sessions/domain.session-log.md#session-identity) (`work.session_without_identity`), because a session id is unique only within the agent that issued it.
 
 ### Invariant: A goal has a title
 

@@ -19,11 +19,11 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// the pace document that travels, stamped by <c>updatedAt</c>, carrying <c>workingWeek</c>;
 /// a pulled copy replaces it whole, unknown keys kept.
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.md#pace (local ADRs 0013, 0088 §5, 0019 and 0060).</remarks>
+/// <remarks>Term: .devbook/domain/work/domain.md#pace (local ADRs 0096, 0088 §5, 0096 and 0060).</remarks>
 // Not on JsonFileStore<T>: a stamped replica document, written whole as it arrived with keys this build does not read.
 public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepositoryAliasKeyedStore
 {
-    /// <summary>Seven story points a working week (local ADR 0019). Deliberately not zero:
+    /// <summary>Seven story points a working week (local ADR 0096). Deliberately not zero:
     /// a velocity of zero has no length to give, and a default nobody chose should place
     /// a plan rather than refuse to.</summary>
     public const decimal Default = 7m;
@@ -92,7 +92,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     }
 
     /// <summary>The per-user file, carrying the device's working week with the pace
-    /// (local ADR 0019, §3) — what a desktop host composes.</summary>
+    /// (local ADR 0096 §10) — what a desktop host composes.</summary>
     public PlanningVelocitySettingsStore(WorkingHoursSettingsStore workingHours)
         : this(DefaultPath, time: null, workingHours ?? throw new ArgumentNullException(nameof(workingHours)))
     {
@@ -107,7 +107,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     /// that does not fight over the real per-user file.</summary>
     /// <param name="time">What stamps a change; the system clock when null.</param>
     /// <param name="workingHours">The device's copy of the working week, which this
-    /// document carries between devices and keeps equal (local ADR 0019, §3).</param>
+    /// document carries between devices and keeps equal (local ADR 0096 §10).</param>
     public PlanningVelocitySettingsStore(
         string path,
         TimeProvider? time = null,
@@ -135,7 +135,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     public event Action? Changed;
 
     /// <summary>
-    /// The person's working week, which a week of the pace means (local ADR 0019): the
+    /// The person's working week, which a week of the pace means (local ADR 0096): the
     /// device's copy when this store keeps one, otherwise the week the file carries, and
     /// the default week when it carries none. Not yet made effective — a week with no
     /// working hours is the roadmap's to read as the default.
@@ -144,7 +144,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
 
     /// <summary>
     /// Blocks or unblocks <paramref name="date"/> in the device's week
-    /// (<see cref="IWorkingHoursSettings.ToggleDate"/>; local ADR 0019, §5). The week
+    /// (<see cref="IWorkingHoursSettings.ToggleDate"/>; local ADR 0096 §9). The week
     /// announces the change and this store stamps the document from it
     /// (<see cref="OnWorkingWeekChanged"/>), as it does for a change on the settings
     /// screen, so the override travels with the week. A store that keeps no device week
@@ -181,7 +181,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
     /// copy, is that copy's and is not stamped again.
     /// <para>
     /// A device that never set a pace has no document, and the week does not make one
-    /// (local ADRs 0019 §3 and 0088 §2); the roadmap still hears of the change.
+    /// (local ADRs 0096 §10 and 0088 §2); the roadmap still hears of the change.
     /// </para>
     /// </summary>
     private void OnWorkingWeekChanged()
@@ -772,7 +772,7 @@ public sealed class PlanningVelocitySettingsStore : IRoadmapReplicaStore, IRepos
         public Dictionary<string, RepositoryPaceDto?>? Repositories { get; init; }
 
         /// <summary>The person's working week, in the shape working-hours.json holds
-        /// (local ADR 0019, §3). A node rather than a typed shape, so a week this build
+        /// (local ADR 0096 §10). A node rather than a typed shape, so a week this build
         /// cannot read costs the week and not the pace. Absent from a file written
         /// before the week travelled.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

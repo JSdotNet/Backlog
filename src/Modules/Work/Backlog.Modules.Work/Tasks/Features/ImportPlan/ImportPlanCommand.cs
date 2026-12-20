@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Tasks.Features.ImportPlan;
 
 /// <summary>Brings in a plan as backlog entries in one step, the way a multi-entry paste does,
 /// adding only same-document <c>after:</c> resolution and replacing the plan's previous version.</summary>
-/// <remarks>Decision: local ADR 0007. Rule: .devbook/domain/work/features.task.md#re-importing-an-updated-plan</remarks>
+/// <remarks>Decision: local ADR 0096. Rule: .devbook/domain/work/features.task.md#re-importing-an-updated-plan</remarks>
 /// <param name="RawText">The plan's raw text, pasted or read from an uploaded file.</param>
 /// <param name="DefaultRepo">The Import dialog's optional "Target repository", applied as
 /// <c>repo:</c> only to an entry whose own text names none; null for none.</param>
@@ -21,7 +21,7 @@ namespace Backlog.Modules.Work.Tasks.Features.ImportPlan;
 /// <param name="SourceInboxId">The inbox item this plan was drafted from, or null for a plan
 /// pasted or uploaded by hand; stamped only on the entries this run creates.</param>
 /// <param name="LayOutOnRoadmap">The Import dialog's "Lay out on the roadmap", off by default:
-/// lay out one roadmap item per plan tag a task-only document carries (local ADR 0013 §3).</param>
+/// lay out one roadmap item per plan tag a task-only document carries (local ADR 0096 §5).</param>
 /// <param name="SourceInboxIds">Per-entry provenance for a batch of inbox items: an entry's
 /// <c>id:</c> mapped to its inbox item. A created entry whose <c>id:</c> is no key takes
 /// <paramref name="SourceInboxId"/>.</param>
@@ -57,7 +57,7 @@ public sealed class ImportPlanCommandHandler(
         "import.empty_plan",
         "Nothing in that text parsed to an entry with a title.");
 
-    /// <summary>Two entries in the document claim the same <c>id:</c>. ADR 0007
+    /// <summary>Two entries in the document claim the same <c>id:</c>. ADR 0096
     /// reads an <c>id:</c> as the one name a prompt goes by inside its plan, and
     /// every use of it here depends on that: an <c>after:</c> naming a doubled id
     /// has two answers, and on a re-import both segments match the one stored
@@ -87,7 +87,7 @@ public sealed class ImportPlanCommandHandler(
             .Where(parsed => !string.IsNullOrWhiteSpace(parsed.Title))
             .ToList();
 
-        // One document, two kinds (ADR 0013, ruling 3). Import is the one door a
+        // One document, two kinds (ADR 0096 §5). Import is the one door a
         // `plan` entry may come through, and it never becomes a task: it is handed
         // to Roadmap through IRoadmapPlanIntake once the task entries are down.
         // Everything below about tasks — the shared tag, clear-then-write, the
@@ -190,7 +190,7 @@ public sealed class ImportPlanCommandHandler(
             .Select(repository => repository!.Id)];
 
     /// <summary>
-    /// The task half, exactly as ADR 0007 has it: the shared tag, clear-then-write,
+    /// The task half, exactly as ADR 0096 has it: the shared tag, clear-then-write,
     /// and the two-pass <c>after:</c>.
     /// </summary>
     private async Task<TaskHalf> ImportTasksAsync(
@@ -231,7 +231,7 @@ public sealed class ImportPlanCommandHandler(
 
         // Pass 1: resolve each parsed entry's identity against what is left
         // standing, before anything about the batch is written. None of the
-        // entries has a real id yet — see ADR 0007 — so this is the only place
+        // entries has a real id yet — see ADR 0096 — so this is the only place
         // that link can be made.
         var outcomes = new List<Outcome>(parsedEntries.Count);
         var nextOrder = existing.Count;
@@ -376,7 +376,7 @@ public sealed class ImportPlanCommandHandler(
     /// with plan tags crosses too, with no entries. Null when nothing crossed and there is
     /// nothing to say.
     /// </summary>
-    /// <remarks>Decision: local ADR 0013 §3</remarks>
+    /// <remarks>Decision: local ADR 0096 §5</remarks>
     private async Task<RoadmapIntakeResultDto?> LayOutOnRoadmapAsync(
         List<EntryTextParser.ParsedEntry> planEntries,
         List<EntryTextParser.ParsedEntry> taskEntries,
@@ -743,7 +743,7 @@ public sealed class ImportPlanCommandHandler(
 
     /// <summary>The one plan tag every parsed entry has in common — the
     /// <c>+tag</c> written with its sigil, or for a legacy plan the bare
-    /// <c>#tag</c> — or null when there is none. Per ADR 0007 this becomes
+    /// <c>#tag</c> — or null when there is none. Per ADR 0096 this becomes
     /// <c>import_plan_id</c> —
     /// there is no separate plan-id field or wrapper document. An entry pasted
     /// without a shared tag still imports; it just cannot be matched by a later
@@ -775,7 +775,7 @@ public sealed class ImportPlanCommandHandler(
     /// no plan id, and every re-import of the document wrote all of them again. The
     /// sigil is what makes the fallback safe: a <c>+tag</c> names a plan, so an entry
     /// wearing exactly one belongs to that plan unambiguously. A general <c>#tag</c>
-    /// is only a plan id when every entry shares it, as ADR 0007 always had it.
+    /// is only a plan id when every entry shares it, as ADR 0096 always had it.
     /// </para></summary>
     private static string? OwnPlanTag(EntryTextParser.ParsedEntry parsed)
     {

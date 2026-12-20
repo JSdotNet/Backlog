@@ -16,7 +16,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Sqlite;
 /// <summary>
 /// Local-first <see cref="IGoalRepository"/>: one row per goal in <c>work_goal</c>, each the
 /// whole goal as one JSON document, since the goal is the consistency boundary for its
-/// attachments. The row is also the travelling <c>goal</c> document (local ADR 0035 §9),
+/// attachments. The row is also the travelling <c>goal</c> document (local ADR 0097 §8),
 /// kept verbatim at the stamp it arrived with; a deleted goal leaves a tombstone row.
 /// </summary>
 /// <remarks>Creates only its own table (inherited ADR 0005). A document that will not parse
@@ -316,7 +316,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
     /// one never re-run each other. An existing <c>backlog.db</c> gains the table and loses
     /// nothing. A file holding <c>goals_goals</c> or <c>progress_goals</c> has their rows
     /// copied over, <c>goals_goals</c> first so its rows win, and those tables stay unread
-    /// (local ADR 0075 §5).
+    /// (local ADR 0097 §12).
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(
         owner: "work_goal",

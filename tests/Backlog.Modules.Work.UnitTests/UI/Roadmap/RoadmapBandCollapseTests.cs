@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// <summary>
 /// A repository band folded to one lane stays folded: the choice is how the reader last
 /// had the roadmap drawn, so it is kept on this device beside the Hours switch (local
-/// ADR 0019, §4) and a band opened again — after another surface, or a restart — draws
+/// ADR 0096 §11) and a band opened again — after another surface, or a restart — draws
 /// it folded until the reader expands it.
 /// </summary>
 public sealed class RoadmapBandCollapseTests : RoadmapBandHarness

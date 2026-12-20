@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
 /// How an impediment is written on the task feed: a whole document under the
-/// impediment's own id with the kind token <c>impediment</c> (local ADR 0035 §9), on the
+/// impediment's own id with the kind token <c>impediment</c> (local ADR 0097 §8), on the
 /// terms a goal travels on (<see cref="GoalReplicaDocuments"/>). Work's mapping half —
 /// the exchange routes and marks it; which copy wins is Work's, behind <see cref="IImpedimentReplication"/>. The kind
 /// token is persisted on every replica, so it is never renamed.

@@ -5,7 +5,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
-/// <summary>The three groups the Plans view reads the selected plan in (local ADR 0072 §3).</summary>
+/// <summary>The three groups the Plans view reads the selected plan in (local ADR 0097 §13).</summary>
 public enum PlanSection
 {
     /// <summary>In a session.</summary>
@@ -113,7 +113,7 @@ public sealed record PlanSectionsView(
 }
 
 /// <summary>
-/// The Plans view's main column (local ADR 0072 §3;
+/// The Plans view's main column (local ADR 0097 §13;
 /// <c>.devbook/domain/work/requirements.task.md#requirement-the-selected-plan-reads-as-now-next-and-later</c>):
 /// the selected plan read as Now, Next and Later. Pure, over the plan entry states the
 /// Tasks state already derives.
@@ -227,7 +227,7 @@ public static partial class PlanSections
     }
 
     /// <summary>
-    /// Later's waiting entries by wave (local ADR 0072 §3, §7): each wave of the plan's
+    /// Later's waiting entries by wave (local ADR 0097 §13): each wave of the plan's
     /// waves that still holds a waiting entry, with those entries alone, so Later reads
     /// the rest of the plan in the order its dependencies release it.
     /// </summary>

@@ -137,7 +137,7 @@ public static partial class DesktopCompositionRegistration
         // IPlanningVelocitySettings over this store (AddWorkAdapters).
         // And which surface the shell was last showing, so it reopens there.
         // The roadmap counts the same week, and its pace document carries it between
-        // devices (local ADR 0019): resolving the week resolves the pace store too, so
+        // devices (local ADR 0096): resolving the week resolves the pace store too, so
         // a change made on the settings screen is always written into the document.
         services.AddSingleton(options.WorkingHoursSettings);
         services.AddSingleton<IWorkingHoursSettings>(sp =>
@@ -183,7 +183,7 @@ public static partial class DesktopCompositionRegistration
             .AddSessionsSqlite(databaseRoot);
         services.AddTasksModule();
 
-        // Linked tasks (local ADR 0020): the head decides where the connected
+        // Linked tasks (local ADR 0096): the head decides where the connected
         // targets are kept, and the module brings the sync and its timer. Each
         // connector is added with AddTaskConnector<T>(): GitHub issues through the
         // GitHub adapter registered below, and spec-manager with the head saying
@@ -203,8 +203,8 @@ public static partial class DesktopCompositionRegistration
         // halves of the module so the scoped ports the joins capture exist.
         services.AddWorkJoins();
 
-        // Goals (local ADR 0035): goals, impediments and the stand-up, always on
-        // (§10).
+        // Goals (local ADR 0097): goals, impediments and the stand-up, always on
+        // (§9).
         services.AddGoalsModule();
 
         // Repositories (local ADR 0042): the one contract and cache every
@@ -299,7 +299,7 @@ public static partial class DesktopCompositionRegistration
         services.AddCalendarAdapters();
 
         // The pull requests goals count, read through Repositories' contract; the tasks
-        // goals name are Work's own and read in process (local ADR 0075 §3).
+        // goals name are Work's own and read in process (local ADR 0097 §1).
         services.AddGoalsAdapters();
 
         // The reader's routing rules, which Settings writes and Classification reads.
@@ -423,7 +423,7 @@ public static partial class DesktopCompositionRegistration
 
         // Work's own adapter: an imported plan resolves a `repo:` name against the
         // repositories somebody has configured, and registers one it names that
-        // nobody has (ADR 0007).
+        // nobody has (ADR 0096).
         services.AddTasksAdapters();
 
         services.AddSingleton<FeedbackReporter>();
@@ -487,7 +487,7 @@ public static partial class DesktopCompositionRegistration
         services.Add(new ServiceDescriptor(typeof(CurrentShellWindow), typeof(CurrentShellWindow), options.WindowStateLifetime));
         // What the views read beside the list: the Board's columns, per device, from the
         // shell's navigation file — the list keeps no grouping, it always draws the plan
-        // rail (local ADR 0072 §1); the Calendar's range, Show plans and Show events; and
+        // rail (local ADR 0097 §13); the Calendar's range, Show plans and Show events; and
         // the Goals view's candidates from the window's own task list and reader of pull
         // requests.
         services.Add(new ServiceDescriptor(
@@ -638,7 +638,7 @@ public static partial class DesktopCompositionRegistration
             sp.GetService<INotificationSnapshots>));
         // "Attach to goal" on the screens outside Work — the pull requests pane and the
         // shared plan shelf and work links. Work's own screens draw it in process, and
-        // the plan rail reads impediments in process too (local ADR 0075 §3).
+        // the plan rail reads impediments in process too (local ADR 0097 §1).
         services.AddGoalControls();
         // The band under every route reads the backlog's save state through the
         // library's interface, and the toast tray in MainLayout reads the channel a

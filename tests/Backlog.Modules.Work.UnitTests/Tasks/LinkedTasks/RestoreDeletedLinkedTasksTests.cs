@@ -7,8 +7,8 @@ using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
 
 /// <summary>
-/// The deleted linked tasks of a connected target, and bringing them back (ADR 0020,
-/// §5) — the settings page's "Restore deleted tasks". What is worth holding: the
+/// The deleted linked tasks of a connected target, and bringing them back (ADR 0096
+/// §15) — the settings page's "Restore deleted tasks". What is worth holding: the
 /// count covers tombstones only, per source; the restore brings back every deleted
 /// task of exactly that connector and target, whether it went with its source or on
 /// its own, and nothing else; and a pair no longer connected is refused, because

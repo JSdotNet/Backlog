@@ -278,7 +278,7 @@ public sealed class GoalAttachTests : IDisposable
     }
 
     /// <summary>The editor is Work's own screen, so it draws the goal control in process
-    /// over the goal port (local ADR 0075 §3) and never the hook cascaded for the screens
+    /// over the goal port (local ADR 0097 §1) and never the hook cascaded for the screens
     /// outside Work.</summary>
     [Fact]
     public void The_roadmap_item_editor_draws_the_goal_for_its_stored_plan_in_process_and_none_for_new_work()

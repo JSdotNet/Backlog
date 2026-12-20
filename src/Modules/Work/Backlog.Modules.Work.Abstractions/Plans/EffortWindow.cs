@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// and for every reader that draws or reports one still sized by its effort.
 /// <para>Here so the roadmap view, Insights and the MCP tool reach it. A pace or week change
 /// never writes a window: that write would overwrite another PC's edit.</para></summary>
-/// <remarks>Rules: .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time (local ADR 0019 §1)</remarks>
+/// <remarks>Rules: .devbook/domain/work/requirements.plan.md#placing-a-plan-in-time (local ADR 0096 §9)</remarks>
 public static class EffortWindow
 {
     /// <summary>The first worked day on or after <paramref name="day"/> — where a window

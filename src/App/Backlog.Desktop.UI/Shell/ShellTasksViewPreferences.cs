@@ -6,7 +6,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// <summary>
 /// The Board's columns, kept per device in the shell's own navigation file beside the
 /// view it reopens on — the Tasks views' <see cref="ITasksViewPreferences"/>. The List
-/// layout keeps no grouping choice (local ADR 0072 §1).
+/// layout keeps no grouping choice (local ADR 0097 §13).
 /// <para>
 /// Kept by enum member name; a name this build does not define reads as the default and
 /// is kept in the file by the store.

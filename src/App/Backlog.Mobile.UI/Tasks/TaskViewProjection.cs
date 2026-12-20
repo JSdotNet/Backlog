@@ -33,7 +33,7 @@ public sealed class TaskViewProjection : IDisposable
     private MyDayPreferencesDocument? _preferences;
 
     /// <summary>The roadmap plan document last pulled, under <see cref="_rowsLock"/> — read
-    /// for the plans on My Day alone (local ADR 0072 §8).</summary>
+    /// for the plans on My Day alone (local ADR 0097 §15).</summary>
     private RoadmapPlanCopy? _roadmapPlan;
 
     public TaskViewProjection(ITaskViewStore store, DeviceOutbox outbox, CloudSyncClient sync, TimeProvider clock)
@@ -114,7 +114,7 @@ public sealed class TaskViewProjection : IDisposable
 
     /// <summary>
     /// The plans in the My Day of <paramref name="today"/>, one line each, in the roadmap's
-    /// item order (local ADR 0072 §8): a plan is in by exactly the rule a task is, under the
+    /// item order (local ADR 0097 §15): a plan is in by exactly the rule a task is, under the
     /// same <see cref="ClearsOvernight"/>. Empty until a desktop has sent the roadmap plan.
     /// </summary>
     public IReadOnlyList<TodayPlanLine> PlansToday(DateOnly today)
@@ -128,7 +128,7 @@ public sealed class TaskViewProjection : IDisposable
     }
 
     /// <summary>Every task the phone holds that is not deleted, in no particular order —
-    /// what the stand-up reads its work from (local ADR 0035 §8).</summary>
+    /// what the stand-up reads its work from (local ADR 0097 §7).</summary>
     public IReadOnlyList<TaskViewRow> Live()
     {
         lock (_rowsLock) return [.. _rows.Values.Where(row => row.DeletedAt is null)];

@@ -180,7 +180,7 @@ public static class MobileShellServiceCollectionExtensions
         services.AddSingleton(_ => new RecordingFiles(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "notes", "recordings")));
         services.AddSingleton<RecordingRecovery>();
 
-        // Goals, impediments and the stand-up (local ADR 0035 §8): their own view and
+        // Goals, impediments and the stand-up (local ADR 0097 §7): their own view and
         // cursor over the task feed, the stand-up read from it with the desktop's rules, and
         // the impediment edits the phone queues for a desktop to apply.
         services.AddSingleton<IGoalsViewStore>(_ => new SqliteGoalsViewStore(databasePath));

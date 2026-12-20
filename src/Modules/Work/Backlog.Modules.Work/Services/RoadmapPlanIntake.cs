@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Services;
 
 /// <summary>
 /// Answers the task side's <see cref="IRoadmapPlanIntake"/> by calling the plan side's
-/// own import command (ADR 0013, ruling 3).
+/// own import command (ADR 0096 §5).
 /// <para>
 /// The first adapter between the two sides that writes, and it still holds no roadmap
 /// logic: it lifts the plan sigil off each tag, maps the task side's values onto the plan side's DTO,

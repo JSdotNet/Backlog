@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
 /// Closing an issue as completed — what finishing a linked task at its source is on
-/// GitHub (local ADR 0020, Consequences §8). One REST call, through the repository's
+/// GitHub (local ADR 0096, Consequences §8). One REST call, through the repository's
 /// own issues path, so it goes out as the account the repository is bound to.
 /// </summary>
 public sealed class GitHubClientCloseIssueTests

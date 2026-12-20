@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Tasks.Extensions;
 /// because a container is not part of the published language.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0020 §3</remarks>
+/// <remarks>Decision: local ADR 0096 §13</remarks>
 public static class LinkedTaskSyncRegistration
 {
     /// <summary>Registers a connector. Adding the same one twice registers it

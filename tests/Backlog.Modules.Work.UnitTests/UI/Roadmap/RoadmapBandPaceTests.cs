@@ -18,7 +18,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// fallback every band shares; and per band, under its name in the chart's sidebar, a
 /// slider between what the lane measured over the last two weeks and what was typed,
 /// with the managed effort per week over the last two, four and eight weeks in an
-/// info mark, and a "Measured" reset (ADR 0013, ruling 4, as amended) — and a change
+/// info mark, and a "Measured" reset (ADR 0096 §6, as amended) — and a change
 /// to one redrawing every bar still sized by its effort, each at its own pace
 /// (ruling 5 as amended).
 /// <para>
@@ -772,7 +772,7 @@ public sealed class RoadmapBandPaceTests : RoadmapBandHarness
     }
 
     /// <summary>
-    /// Local ADR 0019 §4, through the band: the axis is handed the working week the
+    /// Local ADR 0096 §11, through the band: the axis is handed the working week the
     /// paces are counted in, so every Saturday and Sunday ruled in days is shaded and
     /// every other day carries its hours in its tooltip — planned, and named so on a day
     /// that has begun, since this host states no actual hours.

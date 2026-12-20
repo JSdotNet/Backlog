@@ -19,10 +19,13 @@ public sealed class McpToolCatalog
 
     private readonly Dictionary<string, string> _notices = new(StringComparer.Ordinal);
 
+    private readonly Dictionary<string, string> _formerNames = new(StringComparer.Ordinal);
+
     /// <summary>
     /// The catalog of <paramref name="sets"/>, with <see cref="ChannelMcpTools.Tools"/> after
     /// them. A tool name published twice, or given two scopes or two notices, is refused here
-    /// rather than left for the SDK to list twice.
+    /// rather than left for the SDK to list twice; so is a former name that is still published,
+    /// is claimed twice, or stands for no published tool.
     /// </summary>
     public McpToolCatalog(IEnumerable<McpToolSet> sets)
     {
@@ -55,6 +58,14 @@ public sealed class McpToolCatalog
             }
         }
 
+        foreach (var (former, current) in all.SelectMany(set => set.FormerNames))
+        {
+            if (names.Contains(former) || !names.Contains(current) || !_formerNames.TryAdd(former, current))
+            {
+                throw new ArgumentException($"The former name '{former}' does not stand for one published tool.", nameof(sets));
+            }
+        }
+
         Groups = [.. all.SelectMany(set => set.Groups)];
         ToolNames = [.. Groups.SelectMany(group => group.ToolNames)];
         ArgumentScopes = [.. all.SelectMany(set => set.ArgumentScopes)];
@@ -67,6 +78,10 @@ public sealed class McpToolCatalog
     /// <summary>Every tool name the catalog publishes. What a <c>tools/list</c> with every
     /// flag on has to come back with.</summary>
     public IReadOnlyList<string> ToolNames { get; }
+
+    /// <summary>Every former name that still answers, and the published tool it runs. None is
+    /// in <see cref="ToolNames"/>.</summary>
+    public IReadOnlyDictionary<string, string> FormerNames => _formerNames;
 
     /// <summary>Every served tool and the scope it requires.</summary>
     public IReadOnlyDictionary<string, string> Scopes => _scopes;

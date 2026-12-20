@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// <summary>
 /// A plan filed under two repositories, in the band: each repository draws its own part,
 /// a drag on one part moves the whole item, and a pin dragged on a part that does not end
-/// last moves only the part that does (ADR 0013, rulings 4 and 5 as amended on 2026-10-07).
+/// last moves only the part that does (ADR 0096 §6 and §7).
 /// Over the real stored plan and the real backlog, so the window the band stores is the one
 /// its parts make.
 /// <para>
