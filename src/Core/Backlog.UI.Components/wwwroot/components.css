@@ -5658,6 +5658,11 @@ button.brain-note-chip__label:focus-visible {
     gap: var(--spacing-2xs);
 }
 
+/* The reply box lines up with the replies it joins (.md-comment__replies). */
+.md-comment__edit--reply {
+    margin: var(--spacing-xs) 0 0 var(--spacing-lg);
+}
+
 /* --- A remark's thread, its toggle, and the remarks header ----------------- */
 /*
    Replies sit under the note they answer, indented past the author line and each

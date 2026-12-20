@@ -580,6 +580,7 @@
                       OnAddComment="AddNoteComment"
                       OnResolveComment="ResolveNoteComment"
                       OnEditComment="EditNoteComment"
+                      OnReplyComment="ReplyToNoteComment"
                       OnDeleteComment="DeleteNoteComment"
                       OnRemoveResolvedComments="RemoveResolvedNoteComments" />
     };
@@ -646,6 +647,13 @@
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
         _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        RefreshNoteComments();
+    }
+
+    /// <summary>The person's reply folded under the remark it answers.</summary>
+    private void ReplyToNoteComment(MarkdownCommentReplied reply)
+    {
+        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
         RefreshNoteComments();
     }
 

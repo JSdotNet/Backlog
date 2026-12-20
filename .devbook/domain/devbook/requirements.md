@@ -977,6 +977,47 @@ The read view SHALL draw a remark's or reply's body as inline Markdown with its 
 - **When** the reader opens the chapter
 - **Then** it reads as those two lines, as typed
 
+### Requirement: The person replies to a remark
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/design/interaction-guidelines.md#margin-remarks, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.The_person_replies_to_an_open_remark, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.The_person_replies_under_a_reply_from_an_agent_on_a_resolved_orphaned_remark, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Escape_or_an_empty_reply_raises_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Focus_leaving_the_reply_box_posts_nothing_and_keeps_the_draft, seam:dotnet:Backlog.UI.Components.UnitTests.MarkdownCommentReplyTests.Reply_is_offered_only_when_the_host_listens_and_never_on_a_draft, seam:dotnet:Backlog.UI.Components.UnitTests.FileViewFrontmatterTests.A_reply_below_the_frontmatter_reaches_the_host_with_the_remarks_id, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookAnnotationCommentsTests.A_reply_posted_from_the_view_reads_back_as_the_last_reply_by_you, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookAnnotationCommentsTests.A_reply_to_an_id_the_view_did_not_make_writes_nothing, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_reply_shows_as_the_last_reply_by_you_and_the_remark_stays_resolved, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_reply_from_a_decision_records_parts_is_stored_under_its_remark, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReviewFolderDevbookTests.A_reply_on_a_review_folders_file_shows_as_the_last_reply_by_you, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_is_the_last_of_the_remarks_replies_by_its_author_at_a_utc_instant, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_keeps_the_earlier_replies_in_order_and_the_remark_as_it_was, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_with_nothing_said_writes_nothing, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookRemarkRepliesTests.A_reply_to_a_remark_the_store_does_not_hold_live_writes_nothing]
+```
+
+The read view SHALL offer Reply on every written remark, resolved or orphaned, and show the person's posted reply last among its replies, by "You", leaving the remark otherwise unchanged.
+
+#### Scenario: The person replies to an open remark
+
+- **Given** an open remark on a paragraph
+- **When** the person presses its Reply
+- **And** types "Agreed." and presses Enter
+- **Then** "Agreed." shows as the remark's last reply, by "You"
+- **And** the remark's own text is unchanged
+
+#### Scenario: The person replies under a reply from an agent on a resolved orphaned remark
+
+- **Given** a resolved remark whose paragraph was deleted
+- **And** an agent's reply under it
+- **When** the person replies "Still true."
+- **Then** the reply shows under the agent's reply, by "You"
+- **And** the remark stays resolved under "Passage changed"
+
+#### Scenario: Escape or an empty reply raises nothing
+
+- **Given** a remark with its reply box open
+- **When** the person presses Escape or presses Enter on an empty box
+- **Then** the box closes
+- **And** no reply is posted
+- **And** the remark is not deleted
+
+#### Scenario: Focus leaving the reply box posts nothing and keeps the draft
+
+- **Given** a remark's reply box holding "Half a thought"
+- **When** the person clicks elsewhere in the chapter
+- **Then** nothing is posted
+- **And** the box stays open, holding "Half a thought"
+
 ## Review notes in a chapter
 
 ```meta

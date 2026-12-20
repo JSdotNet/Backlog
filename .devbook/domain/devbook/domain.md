@@ -40,9 +40,15 @@ for how the read view shows a remark once the chapter has changed.
 The selected passage, its *quote*, is context for the reader and never part of the
 anchor ([kept as selected](requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected)).
 
-It is an aggregate because its lifecycle is the person's alone: add, edit,
-resolve, delete. No other record changes with it. It replicates as a whole document through a replica container of
+It is an aggregate because its lifecycle is its own: add, edit, reply, resolve,
+delete. No other record changes with it. It replicates as a whole document through a replica container of
 its own (local ADR 0087 §8).
+
+A reply is folded into the remark's body as the last of its replies, with its author
+and the instant it was posted. The person
+[replies from the read view](requirements.md#requirement-the-person-replies-to-a-remark),
+and an agent replies over MCP as "agent via MCP" (local ADR 0093 §18). A reply changes
+the remark the way an edit does, so it is stamped and replicated with the remark.
 
 A live remark with an empty body is a *draft*, open in the read view and not yet
 written. A remark on the storage-folder devbook is filed under no repository, so

@@ -77,7 +77,7 @@ public sealed class DevbookPanelsReadOnlyBranchTests : IDisposable
     }
 
     /// <summary>A remark kept from before the archive reads, with no resolve,
-    /// edit or delete control: each would write to the replicated store.</summary>
+    /// edit, reply or delete control: each would write to the replicated store.</summary>
     [Fact]
     public void The_domain_view_as_written_shows_a_kept_remark_read_only_on_an_archived_repository()
     {
@@ -94,6 +94,7 @@ public sealed class DevbookPanelsReadOnlyBranchTests : IDisposable
         component.WaitForAssertion(() => Assert.Contains("Kept from before the archive.", component.Markup, StringComparison.Ordinal));
         Assert.Empty(component.FindAll("[data-testid^='markdown-comment-resolve-']"));
         Assert.Empty(component.FindAll("[data-testid^='markdown-comment-edit-']"));
+        Assert.Empty(component.FindAll("[data-testid^='markdown-comment-reply-start-']"));
         Assert.Empty(component.FindAll("[data-testid^='markdown-comment-delete-']"));
     }
 

@@ -330,7 +330,13 @@
                               ShowTooltip="false"
                               TestId="markdown-chapter-type-mark" />;
 
+    /// <summary>The remark whose box is open, edit or reply: one box at a time.</summary>
     private string? _editingId;
+
+    /// <summary>Whether the open box is <see cref="_editingId"/>'s reply box rather
+    /// than its edit box.</summary>
+    private bool _replying;
+
     private string _draft = string.Empty;
 
     /// <summary>Set whenever a box just opened — by StartEdit or by
@@ -556,8 +562,62 @@
     private void StartEdit(MarkdownComment comment)
     {
         _editingId = comment.Id;
+        _replying = false;
         _draft = comment.Body;
         _focusEditor = true;
+    }
+
+    /// <summary>Opens the remark's reply box, empty, in place of whichever box was
+    /// open.</summary>
+    private void StartReply(MarkdownComment comment)
+    {
+        _editingId = comment.Id;
+        _replying = true;
+        _draft = string.Empty;
+        _focusEditor = true;
+    }
+
+    /// <summary>Whether <paramref name="comment"/>'s box of that kind is the one open.</summary>
+    private bool IsBoxOpen(MarkdownComment comment, bool reply) =>
+        _replying == reply && string.Equals(_editingId, comment.Id, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The reply box's keys, the edit box's (<see cref="OnEditorKeyDownAsync"/>): Enter
+    /// (without Shift) and Tab post, Shift+Enter is the newline, Escape closes it keeping
+    /// nothing. Focus leaving it posts nothing and leaves the draft in the open box
+    /// (.devbook/design/interaction-guidelines.md#margin-remarks, the reply box's table).
+    /// </summary>
+    private Task OnReplyKeyDownAsync(KeyboardEventArgs e, MarkdownComment comment)
+    {
+        switch (e)
+        {
+            case { Key: "Escape", IsComposing: false }:
+                if (IsBoxOpen(comment, reply: true)) ResetEditState();
+                return Task.CompletedTask;
+            case { Key: "Enter", ShiftKey: false, IsComposing: false }:
+            case { Key: "Tab", IsComposing: false }:
+                return PostReplyAsync(comment);
+            default:
+                return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// Out of the reply box by Enter or Tab: what it holds, trimmed, is raised once
+    /// through <see cref="OnReplyComment"/>; blank text raises nothing. Either way the
+    /// box closes, and a post for a box not open any more does nothing.
+    /// </summary>
+    private async Task PostReplyAsync(MarkdownComment comment)
+    {
+        if (!IsBoxOpen(comment, reply: true)) return;
+
+        var body = _draft.Trim();
+        ResetEditState();
+
+        if (body.Length > 0)
+        {
+            await OnReplyComment.InvokeAsync(new MarkdownCommentReplied(comment.Id, body));
+        }
     }
 
     /// <summary>
@@ -590,7 +650,7 @@
     /// </summary>
     private async Task CommitEditAsync(MarkdownComment comment)
     {
-        if (!string.Equals(_editingId, comment.Id, StringComparison.Ordinal)) return;
+        if (!IsBoxOpen(comment, reply: false)) return;
 
         var body = _draft.Trim();
         ResetEditState();
@@ -616,7 +676,7 @@
     /// </summary>
     private async Task RevertEditAsync(MarkdownComment comment)
     {
-        if (!string.Equals(_editingId, comment.Id, StringComparison.Ordinal)) return;
+        if (!IsBoxOpen(comment, reply: false)) return;
 
         ResetEditState();
 
@@ -629,6 +689,7 @@
     private void ResetEditState()
     {
         _editingId = null;
+        _replying = false;
         _draft = string.Empty;
     }
 
@@ -978,7 +1039,7 @@
                                             data-testid="@($"markdown-comment-quote-{comment.Id}")">@comment.Quote</blockquote>
                             }
 
-                            @if (string.Equals(_editingId, comment.Id, StringComparison.Ordinal))
+                            @if (IsBoxOpen(comment, reply: false))
                             {
                                 @* No Save and no Cancel: Enter, Tab or focus
                                    leaving the box keeps what it holds, Escape
@@ -1014,6 +1075,26 @@
 
                                 @RenderReplies(comment)
 
+                                @if (IsBoxOpen(comment, reply: true))
+                                {
+                                    @* Under the replies it joins, with the edit box's
+                                       class, so components.js's Enter guard and the
+                                       Escape kept from the host hold here too. Focus
+                                       leaving it posts nothing — see
+                                       OnReplyKeyDownAsync. *@
+                                    <div class="md-comment__edit md-comment__edit--reply"
+                                         @onkeydown="e => OnReplyKeyDownAsync(e, comment)"
+                                         @onkeydown:stopPropagation="true">
+                                        <TextArea Value="@_draft"
+                                                  ValueChanged="v => _draft = v"
+                                                  AriaLabel="Reply to comment"
+                                                  Rows="2"
+                                                  Bare="true"
+                                                  Id="@ReplyElementId(comment.Id)"
+                                                  TestId="@ReplyElementId(comment.Id)" />
+                                    </div>
+                                }
+
                                 @* A resolution proposal renders inside the
                                    comment it answers rather than against the
                                    block, because that is what it is about — the
@@ -1028,6 +1109,17 @@
                                                 class="md-comment__action"
                                                 data-testid="@($"markdown-comment-edit-{comment.Id}")"
                                                 @onclick="() => StartEdit(comment)">Edit</button>
+                                    }
+                                    @if (OnReplyComment.HasDelegate && comment.Body.Length > 0 && !IsBoxOpen(comment, reply: true))
+                                    {
+                                        @* Every remark said, resolved and orphaned
+                                           alike; a reply leaves the resolved state
+                                           as it is. Not while its own reply box is
+                                           open: a second press would empty it. *@
+                                        <button type="button"
+                                                class="md-comment__action"
+                                                data-testid="@($"markdown-comment-reply-start-{comment.Id}")"
+                                                @onclick="() => StartReply(comment)">Reply</button>
                                     }
                                     @if (OnResolveComment.HasDelegate)
                                     {
@@ -1346,6 +1438,14 @@
     [Parameter]
     public EventCallback<MarkdownComment> OnEditComment { get; set; }
 
+    /// <summary>Raised once per posted reply, with the remark's id and the trimmed
+    /// text; never with blank text. The host folds it into the remark's thread and
+    /// hands the remark back with the reply among its <see cref="MarkdownComment.Replies"/>.
+    /// Without it no remark offers Reply.</summary>
+    /// <remarks>Term: .devbook/domain/devbook/domain.md#remark</remarks>
+    [Parameter]
+    public EventCallback<MarkdownCommentReplied> OnReplyComment { get; set; }
+
     /// <summary>Raised with a comment's id when a reader asks to take it away
     /// outright. Without it a comment can be resolved but never removed — see
     /// <see cref="OnResolveComment"/> for why staying visible and quiet is usually
@@ -1564,25 +1664,28 @@
     /// own textarea rather than leaving a blank note with an Edit button beside it.
     /// <para>
     /// Checked on every parameter set, since hosts store comments differently — in place
-    /// or replaced wholesale — and only when no other box is open, so a draft never swaps
-    /// out a remark mid-edit.
+    /// or replaced wholesale — and only when no edit box is open, so a draft never swaps
+    /// out a remark mid-edit; an open reply box gives way to it.
     /// </para>
     /// </summary>
     private void BeginEditingNewDraft()
     {
-        if (_editingId is not null) return;
+        // An open reply box gives way: it waits on Enter or Tab, so unlike the edit
+        // box it can still be open when the reader starts a remark elsewhere.
+        if (_editingId is not null && !_replying) return;
 
         var draft = Comments.FirstOrDefault(comment => comment.Body.Length == 0);
         if (draft is null) return;
 
         _editingId = draft.Id;
+        _replying = false;
         _draft = string.Empty;
         _focusEditor = true;
     }
 
     /// <summary>
-    /// The caret in whichever box just opened — StartEdit's or BeginEditingNewDraft's;
-    /// <see cref="_editingId"/> names the one box that can be open.
+    /// The caret in whichever box just opened — StartEdit's, StartReply's or
+    /// BeginEditingNewDraft's; <see cref="_editingId"/> names the one box that can be open.
     /// <para>
     /// Here because the DOM has no element until the batch that put the textarea on the
     /// page has run. Consumed once per opening, so a re-render for another reason never
@@ -1615,13 +1718,17 @@
 
         if (_editingId is { } id)
         {
-            await QuickEditField.FocusAsync(Js, EditorElementId(id), select: false);
+            await QuickEditField.FocusAsync(Js, _replying ? ReplyElementId(id) : EditorElementId(id), select: false);
         }
     }
 
     /// <summary>The id a remark's textarea wears on the page, so the button that
     /// opened it and the script that focuses it name the same element.</summary>
     private static string EditorElementId(string commentId) => $"markdown-comment-editor-{commentId}";
+
+    /// <summary>The id a remark's reply box wears on the page, for the same reason
+    /// as <see cref="EditorElementId"/>.</summary>
+    private static string ReplyElementId(string commentId) => $"markdown-comment-reply-editor-{commentId}";
 
     /// <summary>
     /// Matches the chapters of the source to the headings on screen, by order and

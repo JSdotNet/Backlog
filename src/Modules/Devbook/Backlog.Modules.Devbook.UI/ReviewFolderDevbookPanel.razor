@@ -39,6 +39,7 @@
                   OnAddComment="@Remarks.Add"
                   OnResolveComment="@Remarks.Resolve"
                   OnEditComment="@Remarks.Edit"
+                  OnReplyComment="@Remarks.Reply"
                   OnDeleteComment="@Remarks.Delete"
                   OnRemoveResolvedComments="@Remarks.RemoveResolved"
                   CanEdit="false" />
@@ -100,7 +101,7 @@
         : "Pick a file in this review folder to read it";
 
     /// <summary>No remark control while the repository is archived (local ADR 0102 §2).</summary>
-    private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemark, ResolveRemark, EditRemark, DeleteRemark, RemoveResolvedRemarks);
+    private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemark, ResolveRemark, EditRemark, ReplyToRemark, DeleteRemark, RemoveResolvedRemarks);
 
     protected override void OnInitialized()
     {
@@ -279,6 +280,15 @@
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
         _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        RefreshRemarks();
+    }
+
+    /// <summary>The person's reply folded under the remark it answers.</summary>
+    private void ReplyToRemark(MarkdownCommentReplied reply)
+    {
+        if (_archived) return;
+
+        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
         RefreshRemarks();
     }
 
