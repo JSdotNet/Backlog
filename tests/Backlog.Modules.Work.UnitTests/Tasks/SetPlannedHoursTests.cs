@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 using Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Setting the hours a person sets aside for a task on given days, as a use case.

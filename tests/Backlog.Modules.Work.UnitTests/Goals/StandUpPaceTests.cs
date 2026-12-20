@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Goals.Services;
-using Backlog.Modules.Work.Plans.UnitTests;
+using Backlog.Modules.Work.UnitTests.Plans;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
 

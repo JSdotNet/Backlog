@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// Finishing a linked task's item at its source when the person finishes the task

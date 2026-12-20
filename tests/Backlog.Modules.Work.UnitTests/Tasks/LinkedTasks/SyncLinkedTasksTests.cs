@@ -1,11 +1,12 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Backlog.Modules.Work.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The sync that turns a connected target's items into linked tasks (local ADR

@@ -1,9 +1,10 @@
 using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Plans;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The actual hours a roadmap head shows: the person's working stretches, built per

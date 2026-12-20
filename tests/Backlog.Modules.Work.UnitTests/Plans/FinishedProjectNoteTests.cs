@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// Which notes a finished plan offers to archive, and how its Knowledge Refs follow a

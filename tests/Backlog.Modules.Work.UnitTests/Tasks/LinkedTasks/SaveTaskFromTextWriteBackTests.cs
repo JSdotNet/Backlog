@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The save is where a person finishes a task — the tick, the status menu, a bulk

@@ -3,7 +3,7 @@ using System.Reflection;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Which mutations restamp <see cref="TaskItem.UpdatedAt"/>, and which do not.

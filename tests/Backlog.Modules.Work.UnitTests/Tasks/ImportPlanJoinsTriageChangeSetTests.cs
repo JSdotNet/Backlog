@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Features.ImportPlan;
 using Backlog.SharedKernel.Changes;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// An Inbox batch route is one change set (local ADR 0086 §7): the import an Inbox

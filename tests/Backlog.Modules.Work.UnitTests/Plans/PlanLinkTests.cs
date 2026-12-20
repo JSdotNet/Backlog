@@ -2,7 +2,7 @@ using System.Reflection;
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The plan's links outward — a Task Link and a Knowledge Ref — and the shape that keeps

@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The agenda time — <c>at:HH:MM</c> and <c>for:&lt;minutes&gt;m</c> beside

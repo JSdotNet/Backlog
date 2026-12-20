@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Domain.Rules;
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Tasks.Rules;
 
 /// <summary>
 /// One proving test per rule in <see cref="TaskRules"/> (local ADR 0079 §4). Each

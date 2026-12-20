@@ -7,7 +7,7 @@ using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Changes;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Completing a repeating entry leaves it completed and creates the next

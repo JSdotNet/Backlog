@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
@@ -8,7 +9,7 @@ using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The requester behind <see cref="ILinkedTaskWriteBack"/>: the save hands it a task

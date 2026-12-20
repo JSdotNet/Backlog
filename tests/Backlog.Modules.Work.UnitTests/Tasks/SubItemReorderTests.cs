@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Re-ranking a sub-item is a rewrite of the entry's own text — that is the only

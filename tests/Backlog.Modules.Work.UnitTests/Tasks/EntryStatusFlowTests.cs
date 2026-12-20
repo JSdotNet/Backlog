@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Tasks.Domain;
 
 using Xunit;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// One table, in one place, with one caller left standing where it used to be.

@@ -5,7 +5,7 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.SetTaskDue;
 using Backlog.Modules.Work.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Setting or clearing a task's due date as a use case of its own (local ADR 0099 §2): the

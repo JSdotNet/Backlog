@@ -1,13 +1,14 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 using Backlog.Modules.Work.Plans.Features.KeepUpWithWork;
 using Backlog.Modules.Work.Plans.Services;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The keep-up writer: an item the import sized by its effort is laid out again from

@@ -1,8 +1,9 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.RefileRepositoryTasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The open tasks of a repository being archived, moved to another repository or

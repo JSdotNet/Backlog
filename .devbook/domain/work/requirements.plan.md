@@ -394,7 +394,7 @@ The system SHALL show only actual hours up to now on each begun day and week hea
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Two_turns_20_minutes_apart_join, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Two_turns_40_minutes_apart_stay_apart, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.The_pause_counts_from_the_end_of_the_answer, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Moving_between_sessions_within_half_an_hour, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_evening_past_midnight_counts_on_its_own_date, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_stretch_across_four_in_the_morning_counts_toward_both_dates, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_open_stretch_counts_up_to_now, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_stretch_ends_at_the_end_of_the_reply, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Overnight_subagent_work_adds_nothing, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.Overlapping_stretches_count_once]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.Two_turns_20_minutes_apart_join, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.Two_turns_40_minutes_apart_stay_apart, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.The_pause_counts_from_the_end_of_the_answer, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.Moving_between_sessions_within_half_an_hour, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.An_evening_past_midnight_counts_on_its_own_date, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.A_stretch_across_four_in_the_morning_counts_toward_both_dates, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.An_open_stretch_counts_up_to_now, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.A_stretch_ends_at_the_end_of_the_reply, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.Overnight_subagent_work_adds_nothing, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.Overlapping_stretches_count_once]
 ```
 
 The system SHALL count as a date's actual hours the time the person's working stretches cover on that date, over every session on every paired machine, counting overlapping time once.
@@ -468,7 +468,7 @@ The system SHALL count as a date's actual hours the time the person's working st
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_hand_back_or_a_task_notification_is_not_a_human_turn, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.An_answer_to_the_agent_s_question_is_a_human_turn, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapActualHoursTests.A_session_that_does_not_record_who_made_a_turn]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.A_hand_back_or_a_task_notification_is_not_a_human_turn, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.An_answer_to_the_agent_s_question_is_a_human_turn, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapActualHoursTests.A_session_that_does_not_record_who_made_a_turn]
 ```
 
 The system SHALL start or extend a working stretch only at a human turn.
@@ -908,7 +908,7 @@ related: [.devbook/domain/work/features.plan.md#archiving-a-finished-plans-proje
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_that_finishes_while_the_app_is_open_is_offered_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_already_finished_when_the_app_opens_is_left_to_the_weekly_review, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_Brain_with_no_archive_area_is_never_offered_the_move, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.An_old_plan_is_not_offered_when_the_archive_area_appears_later, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.FinishedProjectNoteTests.Only_a_finished_plans_resolved_project_notes_are_selected, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.Only_a_note_in_the_projects_area_can_be_archived, seam:dotnet:Backlog.UI.Components.UnitTests.ToastTrayTests.An_offer_draws_its_button_runs_it_on_the_press_and_goes]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_that_finishes_while_the_app_is_open_is_offered_once, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_plan_already_finished_when_the_app_opens_is_left_to_the_weekly_review, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.A_Brain_with_no_archive_area_is_never_offered_the_move, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.An_old_plan_is_not_offered_when_the_archive_area_appears_later, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.FinishedProjectNoteTests.Only_a_finished_plans_resolved_project_notes_are_selected, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.Only_a_note_in_the_projects_area_can_be_archived, seam:dotnet:Backlog.UI.Components.UnitTests.ToastTrayTests.An_offer_draws_its_button_runs_it_on_the_press_and_goes]
 ```
 
 The system SHALL offer **Move the project note to the archive** once per device when a plan whose project note sits in the projects area of a Brain with an archive area finishes while the app is open.
@@ -924,7 +924,7 @@ The system SHALL offer **Move the project note to the archive** once per device 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.The_press_moves_the_file_unchanged_and_the_Knowledge_Ref_follows, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.Pressing_the_offer_archives_the_note_and_says_where_it_went, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.FinishedProjectNoteTests.Every_ref_naming_the_moved_note_follows_it_with_its_heading_kept, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.The_move_answers_the_new_path_and_keeps_the_bytes]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.The_press_moves_the_file_unchanged_and_the_Knowledge_Ref_follows, integration:dotnet:Backlog.Desktop.UI.UnitTests.ProjectNoteArchiveTests.Pressing_the_offer_archives_the_note_and_says_where_it_went, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.FinishedProjectNoteTests.Every_ref_naming_the_moved_note_follows_it_with_its_heading_kept, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainRoadmapProjectNotesTests.The_move_answers_the_new_path_and_keeps_the_bytes]
 ```
 
 On the press, the system SHALL move the note's file byte for byte into the Brain's archive area and point every Knowledge Ref of the plan that named it at the new path, heading kept.
@@ -1108,7 +1108,7 @@ plan waits on nothing and is still sized by its effort.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPartsTests, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.A_plan_waiting_on_a_plan_imported_with_it_starts_the_worked_day_after_it_ends, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemPartsTests, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.OneRepositorysSliceOfALargePlan_SpansOnlyThatRepositorysWork]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPartsTests, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.A_plan_waiting_on_a_plan_imported_with_it_starts_the_worked_day_after_it_ends, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapItemPartsTests, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.OneRepositorysSliceOfALargePlan_SpansOnlyThatRepositorysWork]
 ```
 
 The system SHALL lay out a plan sized by its effort as one part per repository, each counting the tasks it carries at its repository's pace from the day after what it waits on ends.
@@ -1218,7 +1218,7 @@ The system SHALL count an effort-sized window forward over each date's working h
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.A_two_week_stretch_with_a_blocked_Friday, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.A_stretch_with_no_overrides]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanningPaceTests.A_two_week_stretch_with_a_blocked_Friday, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanningPaceTests.A_stretch_with_no_overrides]
 ```
 
 The system SHALL measure a pace as the points finished in its measuring period, divided by the working hours that period holds with its day overrides, times the weekly pattern's total hours.
@@ -1239,7 +1239,7 @@ The system SHALL measure a pace as the points finished in its measuring period, 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandKeepUpTests.Opening_the_roadmap_stores_the_window_the_work_makes_from_today_and_draws_it, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandKeepUpTests.A_task_marked_done_stores_the_shorter_window, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.KeepUpWithWorkTests.AnEffortPlacedItemLeftBehind_IsStoredFromToday_StillPlacedByEffort, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.KeepUpWithWorkTests.ATaskMarkedDone_PullsTheEndIn_ToWhatIsLeft, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.KeepUpWithWorkTests.AnItemPlacedByItsDueDate_IsNeverWritten, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.KeepUpWithWorkTests.AnItemPlacedByHand_IsNeverWritten, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.EffortWindowTests.ADueDateOrAHandPlacedWindow_IsReadAsStored]
+tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandKeepUpTests.Opening_the_roadmap_stores_the_window_the_work_makes_from_today_and_draws_it, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandKeepUpTests.A_task_marked_done_stores_the_shorter_window, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.KeepUpWithWorkTests.AnEffortPlacedItemLeftBehind_IsStoredFromToday_StillPlacedByEffort, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.KeepUpWithWorkTests.ATaskMarkedDone_PullsTheEndIn_ToWhatIsLeft, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.KeepUpWithWorkTests.AnItemPlacedByItsDueDate_IsNeverWritten, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.KeepUpWithWorkTests.AnItemPlacedByHand_IsNeverWritten, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.EffortWindowTests.ADueDateOrAHandPlacedWindow_IsReadAsStored]
 ```
 
 The system SHALL lay out again, every time the roadmap is read, each plan whose window is still sized by its effort and whose work is unfinished, from today over the effort not yet done.
@@ -1272,7 +1272,7 @@ The system SHALL lay out again, every time the roadmap is read, each plan whose 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportedPlanPlacementTests.ADueDateEndsTheWindow_WhateverTheEffort, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.ADueDateEndsTheWindow]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportedPlanPlacementTests.ADueDateEndsTheWindow_WhateverTheEffort, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.ADueDateEndsTheWindow]
 ```
 
 The system SHALL end a plan that states a due date on that date, without consulting the pace or the effort its tasks registered.
@@ -1355,7 +1355,7 @@ The system SHALL move the start of a plan or part sized by its effort that falls
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#surfacing-contradictions-instead-of-fixing-them]
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Due_before_what_it_waits_on_ends]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.Due_before_what_it_waits_on_ends]
 ```
 
 The system SHALL keep a due date that falls before the plan could start, place the plan on that one day, and report the contradiction.
@@ -1371,7 +1371,7 @@ The system SHALL keep a due date that falls before the plan could start, place t
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Unsized_tasks_only]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.Unsized_tasks_only]
 ```
 
 The system SHALL give a plan or part with no due date whose gathered work registered no effort one working week.
@@ -1424,7 +1424,7 @@ The system SHALL move work that waits on a moved plan to start the day after it 
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md#7-placed_by_import-says-which-rule-placed-a-window]
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_renamed_plan]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.A_renamed_plan]
 ```
 
 The system SHALL bring a planned item's title, repositories, priority and dependencies up to date from the entry carrying its tag in a re-imported roadmap document, keeping the item's identity.
@@ -1439,7 +1439,7 @@ The system SHALL bring a planned item's title, repositories, priority and depend
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_plan_dropped_from_the_document]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.A_plan_dropped_from_the_document]
 ```
 
 The system SHALL keep on the plan every item a re-imported roadmap document no longer describes.
@@ -1454,7 +1454,7 @@ The system SHALL keep on the plan every item a re-imported roadmap document no l
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_plan_entry_with_no_tag, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.A_tag_two_items_carry]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.A_plan_entry_with_no_tag, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.A_tag_two_items_carry]
 ```
 
 The system SHALL skip a plan entry with no tag, drop a dependency that names nothing, and update only the first of several items sharing a tag, naming each in the import's report.
@@ -1478,7 +1478,7 @@ The system SHALL skip a plan entry with no tag, drop a dependency that names not
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.plan.invariants.md#invariant-a-cycle-is-refused]
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.Two_entries_waiting_on_each_other]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.Two_entries_waiting_on_each_other]
 ```
 
 The system SHALL refuse a roadmap document whose dependencies would make the plan circular, creating and revising nothing, and name the dependency that did not fit.
@@ -1494,7 +1494,7 @@ The system SHALL refuse a roadmap document whose dependencies would make the pla
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AChosenStart_WinsOverWorkThatHasAlreadyBegun, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AChosenStartOfToday_WinsOverWorkThatBeganEarlier, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AChosenStartBeforeToday_StartsToday, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AChosenStart_LeavesTheWindowAsThePersonsPlacement]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.AChosenStart_WinsOverWorkThatHasAlreadyBegun, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.AChosenStartOfToday_WinsOverWorkThatBeganEarlier, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.AChosenStartBeforeToday_StartsToday, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.ImportPlanItemsTests.AChosenStart_LeavesTheWindowAsThePersonsPlacement]
 ```
 
 When the person puts a plan on a day, the system SHALL start its window there even when its work has begun, or at the first day it can start when that is later.
@@ -1516,7 +1516,7 @@ When the person puts a plan on a day, the system SHALL start its window there ev
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.SettingALanesOwnPaceChoosesItForThatLaneAlone, seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.ARepositoryWithNoChoiceOfItsOwnReadsTheGlobalTypedPaceAndChoice, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPaceTests.A_stretch_that_measured_nothing_says_so_and_the_next_one_is_placing_the_lane, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPaceTests.A_band_whose_every_stretch_measured_nothing_says_Mine_is_used_there, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.ThePaceInUseIsTheOneChosen, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.AChosenStretchThatMeasuredNothingGivesWayToOneThatDid, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.WithNoStretchMeasuredTheTypedPaceIsUsed]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanningPaceTests.SettingALanesOwnPaceChoosesItForThatLaneAlone, seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanningPaceTests.ARepositoryWithNoChoiceOfItsOwnReadsTheGlobalTypedPaceAndChoice, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPaceTests.A_stretch_that_measured_nothing_says_so_and_the_next_one_is_placing_the_lane, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandPaceTests.A_band_whose_every_stretch_measured_nothing_says_Mine_is_used_there, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanningPaceTests.ThePaceInUseIsTheOneChosen, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanningPaceTests.AChosenStretchThatMeasuredNothingGivesWayToOneThatDid, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanningPaceTests.WithNoStretchMeasuredTheTypedPaceIsUsed]
 ```
 
 The system SHALL place work at the pace set by hand for its band, else the chosen measured pace, else the first measured over two, four or eight weeks, else the typed pace.
@@ -1550,7 +1550,7 @@ The system SHALL place work at the pace set by hand for its band, else the chose
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningPaceTests.AnEmptyWeek_MeasuresAsTheDefaultWeek, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.EffortWindowTests.AnEmptyWeek_PlacesAsTheDefaultWeek]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanningPaceTests.AnEmptyWeek_MeasuresAsTheDefaultWeek, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.EffortWindowTests.AnEmptyWeek_PlacesAsTheDefaultWeek]
 ```
 
 The system SHALL measure a pace and size a window as on the default working week when the person's week works no hours at all.

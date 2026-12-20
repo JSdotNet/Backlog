@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The one My Day rule both heads read (local ADR 0088 §9), held to the table the

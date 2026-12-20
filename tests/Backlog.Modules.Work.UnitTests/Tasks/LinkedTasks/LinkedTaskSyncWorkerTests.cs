@@ -6,7 +6,7 @@ using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The desktop's timer for linked tasks: a tick syncs the targets that are due and

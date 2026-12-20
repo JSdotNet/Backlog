@@ -1,12 +1,13 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Features.CompleteItem;
 using Backlog.Modules.Work.Plans.Services;
 using JSdotNet.Domain.Testing;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Plans.Rules;
 
 /// <summary>
 /// One proving test per rule the <see cref="RoadmapPlan"/> enforces (local ADR 0079 §4): the

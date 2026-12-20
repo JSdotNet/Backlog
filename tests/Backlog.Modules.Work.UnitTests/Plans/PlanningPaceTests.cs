@@ -5,7 +5,7 @@ using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The reader's paces: the typed one, and three measured from finished effort over

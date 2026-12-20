@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Features.ImportPlan;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// A plan names the Devbook chapters a step is about with <c>devbook:</c> tokens on

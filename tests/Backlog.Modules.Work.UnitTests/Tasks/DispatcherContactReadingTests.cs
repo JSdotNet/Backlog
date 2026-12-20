@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The session queue's warning (local ADR 0094 §4): it is raised only while a request

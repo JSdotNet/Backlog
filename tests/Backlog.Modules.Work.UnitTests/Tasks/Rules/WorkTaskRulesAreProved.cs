@@ -4,7 +4,7 @@ using Backlog.Modules.Work.UI.Tasks;
 using TaskChain = Backlog.UI.Components.Tasks.TaskChain;
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Tasks.Rules;
 
 // The coverage gates (local ADR 0079 §4): each fails while a rule its assembly declares has
 // no [ProofFact] in this project. The Work rules live in three assemblies — the

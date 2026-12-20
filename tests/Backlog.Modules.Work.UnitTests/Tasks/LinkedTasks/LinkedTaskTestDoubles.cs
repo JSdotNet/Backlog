@@ -6,7 +6,7 @@ using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>A connector that answers whatever the test put in <see cref="Items"/>,
 /// and remembers every fetch it was asked for.</summary>

@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.ImportPlan;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Provenance from the Inbox. <c>SourceInboxId</c> is the one field on the

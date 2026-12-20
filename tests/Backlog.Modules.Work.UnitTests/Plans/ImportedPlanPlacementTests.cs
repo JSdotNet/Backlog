@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// Where an import places a window (ADR 0096 §6): the start from what the item

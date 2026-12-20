@@ -2,7 +2,7 @@ using JSdotNet.Domain.Testing;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Tasks.Rules;
 
 /// <summary>
 /// The boundary proof for each <c>[Rule&lt;T&gt;]</c> on the Tasks editor's forms (local ADR

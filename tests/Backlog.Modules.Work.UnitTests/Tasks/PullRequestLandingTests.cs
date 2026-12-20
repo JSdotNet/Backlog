@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 
 using Xunit;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// When a pull request's merge finishes the entry it was recorded on: a

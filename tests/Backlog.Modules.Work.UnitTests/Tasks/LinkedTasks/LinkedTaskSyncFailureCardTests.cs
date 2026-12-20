@@ -7,7 +7,7 @@ using Backlog.Modules.Work.UI.Tasks;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// A failed sync seen end to end: the sync use case against a source that does not
