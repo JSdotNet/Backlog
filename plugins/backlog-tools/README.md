@@ -380,7 +380,8 @@ the hook exits 0, so a closed app costs a session nothing.
 `hooks/backlog-grant.mjs` and `tests/fake-backlog-app.mjs` have a byte-identical copy in
 `backlog-desktop`, since an installed plugin reaches no sibling's files: edit them here and copy
 them there, which `backlog-desktop/tests/shared-copies.test.mjs` holds. Its tests run with
-`node --test plugins/backlog-tools/tests/*.test.mjs`.
+`node --test plugins/backlog-tools/tests/*.test.mjs`, and in the `node-plugins` job of
+`.github/workflows/pull-request.yml`.
 
 The plugin ships both manifests: `.claude-plugin/plugin.json` for Claude Code, and
 `.github/plugin/plugin.json` for GitHub Copilot, which lists the skills only — the hooks are
