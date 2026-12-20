@@ -732,7 +732,8 @@ public sealed class FactorySequencing(
 
         if (!checks.Cleared) return PassOn("sequencer.checks_not_green", $"The pull request's checks are not green: {checks.Reason}");
 
-        var changed = await BestEffortAsync(() => workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken)).ConfigureAwait(false);
+        var target = run.TargetBranch ?? await TargetReadAgainAsync(run, cancellationToken).ConfigureAwait(false);
+        var changed = await BestEffortAsync(() => workspace.ReadChangedPathsAsync(run.Worktree, target, cancellationToken)).ConfigureAwait(false);
         if (changed is null) return PassOn("sequencer.unread_fact", "The change set could not be read, so a protected path or a decision record cannot be ruled out.");
 
         var guarded = StandIn.AlwaysProtected.Concat(autonomy.Get(run.RepositoryAlias).ProtectedPaths).ToList();
@@ -755,6 +756,33 @@ public sealed class FactorySequencing(
 
         static SequencerRefusal PassOn(string code, string why) =>
             new(code, $"{why} A project manager approves a gate only with every check passing; pass it on to the person.");
+    }
+
+    /// <summary>
+    /// The target branch of <paramref name="run"/>, which started with none, read off its worktree
+    /// once more and kept on the run, or null while it still reads unknown. A target the run already
+    /// holds is never replaced (local ADR 0094 §22).
+    /// </summary>
+    private async Task<string?> TargetReadAgainAsync(SequencerRun run, CancellationToken cancellationToken)
+    {
+        var branches = await BestEffortAsync(() => workspace.ReadBranchesAsync(run.Worktree, cancellationToken)).ConfigureAwait(false);
+        if (branches?.TargetBranch is not { } target) return null;
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (runs.Find(run.RunId) is not { } current) return target;
+            if (current.TargetBranch is { } pinned) return pinned;
+
+            current.TargetBranch = target;
+            current.DefaultBranch ??= branches.DefaultBranch;
+            runs.Save(current);
+            return target;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     /// <summary>Why the gate is never a project manager's to decide, or null where it may be: the
@@ -841,6 +869,96 @@ public sealed class FactorySequencing(
         }
 
         return new JsonObject { ["repository"] = repository.Trim(), ["gates"] = gates };
+    }
+
+    /// <summary>
+    /// Until when the undecided Personal Validation gate <paramref name="runId"/> stands at is held
+    /// for the repository's project manager (local ADR 0094 §17), or null: no such run, a run done
+    /// or at another step, a gate decided or never the project manager's, or a hold over. A stage
+    /// report read before any <c>wait_gate</c> starts the same hold a wait would.
+    /// </summary>
+    public async Task<DateTimeOffset?> PersonalValidationHoldAsync(string runId, CancellationToken cancellationToken = default)
+    {
+        if (runs.Find(runId) is not { Done: false } run || !UndecidedValidation(run)) return null;
+
+        if (!await HeldForProjectManagerAsync(run, run.Current, cancellationToken).ConfigureAwait(false)) return null;
+
+        return runs.Find(runId) is { } held && StillAt(held, run, run.Current) ? held.ProjectManagerHoldUntil : null;
+    }
+
+    /// <summary>
+    /// The parked-run watch's backstop for a session that stopped waiting: asks the person each
+    /// Personal Validation question held back for a project manager whose hold ended undecided.
+    /// Answers how many the run records settled.
+    /// </summary>
+    public async Task<int> ReleaseHeldValidationsAsync(CancellationToken cancellationToken = default)
+    {
+        var asked = 0;
+
+        foreach (var open in runs.ListOpen())
+        {
+            if (open.Done || !UndecidedValidation(open)) continue;
+
+            if (await ReleaseHeldValidationAsync(open, open.Current, cancellationToken).ConfigureAwait(false)) asked++;
+        }
+
+        return asked;
+    }
+
+    /// <summary>Whether the run stands at a Personal Validation gate nobody decided yet.</summary>
+    private static bool UndecidedValidation(SequencerRun run)
+    {
+        if (run.Decisions.ContainsKey(run.Current)) return false;
+
+        try
+        {
+            return LaneWalker.GateKind(RequireGate(run, run.Current)) == SequencerSteps.PersonalValidation;
+        }
+        catch (SequencerRefusal)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Asks the person the Personal Validation question held back while the gate was held for the
+    /// project manager, once per gate visit, when that hold ended with no decision recorded; a
+    /// gate the project manager decided asks nothing (local ADR 0094 §17). Answers whether the run's
+    /// record settled the question — asked it, or holds none any more. The ask goes through the
+    /// run's record outside the lock; one that did not settle is tried again at the next look.
+    /// </summary>
+    private async Task<bool> ReleaseHeldValidationAsync(SequencerRun run, string gate, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (runs.Find(run.RunId) is not { Done: false } current || !StillAt(current, run, gate)) return false;
+            if (current.Decisions.ContainsKey(gate) || current.ProjectManagerHoldUntil is null || !HoldEnded(current)) return false;
+            if (current.ProjectManagerHoldReleasedFor == HoldKey(current)) return false;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        // Stamped only once the question is settled: a publish that failed leaves it held, and
+        // the next wait or watch tick asks again.
+        var settled = await BestEffortAsync(() => records.AskHeldValidationAsync(run.Worktree, run.RunId, cancellationToken)).ConfigureAwait(false);
+        if (!settled) return false;
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (runs.Find(run.RunId) is not { } current || !StillAt(current, run, gate)) return true;
+
+            current.ProjectManagerHoldReleasedFor = HoldKey(current);
+            runs.Save(current);
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     /// <summary>The visit a project manager hold is read for: the run's arrival at its gate.</summary>
@@ -936,6 +1054,9 @@ public sealed class FactorySequencing(
         // ticks (local ADR 0094 §17): nothing routes it onward meanwhile. Every other decision gate
         // is the person's, so it is never held.
         var heldForManager = kind == SequencerSteps.PersonalValidation && await HeldForProjectManagerAsync(run, gate, cancellationToken).ConfigureAwait(false);
+
+        // Its hold over undecided, the question the stage report held back goes to the person.
+        if (kind == SequencerSteps.PersonalValidation && !heldForManager) await ReleaseHeldValidationAsync(run, gate, cancellationToken).ConfigureAwait(false);
 
         // The waiting question and the facts are read through other contexts, outside the lock.
         if (kind == SequencerSteps.NotificationAsk) return await AskAnswerAsync(run, gate, gateObject, cancellationToken).ConfigureAwait(false);

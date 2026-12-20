@@ -83,8 +83,9 @@ calls an `execute-plan` run makes.
     proposed merge order, moves merged entries to Done, and releases the worktree, tab and labelled
     Docker resources of its repository's finished sessions.
 - **`sequencer`** (`backlog-herdr`) — invoked by delivery's flow-runner, once per operation, where a
-  repository binds it as its `delivery.sequencer` provider; it relays the operation to Backlog while
-  the repository's project manager is checked in, else answers unavailable. It writes nothing and
+  repository binds it as its `delivery.sequencer` provider; it relays the operation to Backlog — a run's
+  start only while the repository's project manager is checked in, else unavailable, and every later
+  operation on that run whatever the heartbeat. It writes nothing and
   answers inside a flow already past the gate.
 
 ## Pull requests

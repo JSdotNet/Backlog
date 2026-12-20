@@ -64,6 +64,12 @@ public sealed class FactoryRunSequencer(
         }
     }
 
+    /// <inheritdoc />
+    public Task<DateTimeOffset?> ProjectManagerHoldAsync(string worktree, string runId, CancellationToken cancellationToken = default) =>
+        features?.IsEnabled(FactoryFeatures.Factory) == true
+            ? sequencing.PersonalValidationHoldAsync(runId, cancellationToken)
+            : Task.FromResult<DateTimeOffset?>(null);
+
     /// <summary>The flow a skill id names — <c>flow-code</c> or <c>flow-spec</c>, with or
     /// without its plugin's prefix — or null, on which the kind alone picks the lane.</summary>
     internal static string? FlowOf(string? skillId)

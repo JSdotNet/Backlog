@@ -79,6 +79,114 @@ public sealed class ProjectManagerGatesTests
         Assert.Empty((await _sequencing.ListHeldGatesAsync(Repository, Cancellation))["gates"]!.AsArray());
     }
 
+    /// <summary>The stage report that would ask the person reads the hold first: until the
+    /// project manager's tick from the run's arrival, then nothing.</summary>
+    [Fact]
+    public async Task Personal_validations_hold_reads_until_the_project_managers_tick_from_the_runs_arrival()
+    {
+        _managers.Ticks[Repository] = Tick;
+        await WalkToValidationAsync();
+        var reached = _runs.Find("run-1")!.GateReachedAt!.Value;
+
+        Assert.Equal(reached + Tick, await _sequencing.PersonalValidationHoldAsync("run-1", Cancellation));
+
+        _time.Advance(Tick);
+
+        Assert.Null(await _sequencing.PersonalValidationHoldAsync("run-1", Cancellation));
+    }
+
+    [Fact]
+    public async Task A_run_with_no_project_manager_checked_in_or_not_at_personal_validation_reads_no_hold()
+    {
+        await WalkToValidationAsync();
+
+        Assert.Null(await _sequencing.PersonalValidationHoldAsync("run-1", Cancellation));
+        Assert.Null(await _sequencing.PersonalValidationHoldAsync("run-unknown", Cancellation));
+    }
+
+    /// <summary>The person's "Approve or revise" question held back for the project
+    /// manager is asked once its hold ends with the gate undecided, and only once.</summary>
+    [Fact]
+    public async Task Personal_validation_whose_hold_ended_undecided_is_asked_of_the_person_once()
+    {
+        _managers.Ticks[Repository] = Tick;
+        await WalkToValidationAsync();
+        Assert.True((await WaitAsync("personal-validation"))["pending"]!.GetValue<bool>());
+        Assert.Empty(_records.AskedHeld);
+
+        _time.Advance(Tick);
+        await WaitAsync("personal-validation");
+        await WaitAsync("personal-validation");
+
+        Assert.Equal(("D:\\Repos\\Example", "run-1"), Assert.Single(_records.AskedHeld));
+    }
+
+    /// <summary>A gate the project manager decided inside its hold is never asked of the person.</summary>
+    [Theory]
+    [InlineData("approve")]
+    [InlineData("revise")]
+    [InlineData("decline")]
+    public async Task Personal_validation_the_project_manager_decided_is_never_asked_of_the_person(string decision)
+    {
+        await AtValidationWithApprovalAsync();
+        await _sequencing.DecideGateAsync("run-1", "personal-validation", decision, "Every criterion holds.", GateDecider.ProjectManager(Repository), Cancellation);
+
+        _time.Advance(Tick);
+        await WaitAsync("personal-validation");
+        await _sequencing.ReleaseHeldValidationsAsync(Cancellation);
+
+        Assert.Empty(_records.AskedHeld);
+    }
+
+    /// <summary>With no hold the question was never held back, so nothing is asked again.</summary>
+    [Fact]
+    public async Task Personal_validation_with_no_project_manager_checked_in_has_nothing_held_to_ask()
+    {
+        await WalkToValidationAsync();
+
+        await WaitAsync("personal-validation");
+        await _sequencing.ReleaseHeldValidationsAsync(Cancellation);
+
+        Assert.Empty(_records.AskedHeld);
+    }
+
+    /// <summary>A session that stopped waiting on the gate still reaches the person: the watch
+    /// asks once for a hold that ended undecided.</summary>
+    [Fact]
+    public async Task The_watch_asks_the_person_once_for_a_hold_that_ended_while_nothing_waited()
+    {
+        _managers.Ticks[Repository] = Tick;
+        await WalkToValidationAsync();
+        await _sequencing.PersonalValidationHoldAsync("run-1", Cancellation);
+        await _sequencing.ReleaseHeldValidationsAsync(Cancellation);
+        Assert.Empty(_records.AskedHeld);
+
+        _time.Advance(Tick);
+
+        Assert.Equal(1, await _sequencing.ReleaseHeldValidationsAsync(Cancellation));
+        Assert.Equal(0, await _sequencing.ReleaseHeldValidationsAsync(Cancellation));
+        await WaitAsync("personal-validation");
+        Assert.Single(_records.AskedHeld);
+    }
+
+    /// <summary>An ask the run's record could not settle — its publish failed — is asked again at
+    /// the next look, and no more once it settled.</summary>
+    [Fact]
+    public async Task A_held_question_whose_ask_did_not_settle_is_asked_again_at_the_next_look()
+    {
+        _managers.Ticks[Repository] = Tick;
+        _records.UnsettledAsks = 1;
+        await WalkToValidationAsync();
+        await _sequencing.PersonalValidationHoldAsync("run-1", Cancellation);
+        _time.Advance(Tick);
+
+        Assert.Equal(0, await _sequencing.ReleaseHeldValidationsAsync(Cancellation));
+        Assert.Equal(1, await _sequencing.ReleaseHeldValidationsAsync(Cancellation));
+        await WaitAsync("personal-validation");
+
+        Assert.Equal(2, _records.AskedHeld.Count);
+    }
+
     [Fact]
     public async Task With_no_project_manager_checked_in_an_ask_is_asked_at_once()
     {
@@ -349,6 +457,30 @@ public sealed class ProjectManagerGatesTests
         _workspace.Changed = null;
 
         await AssertPassedOnAsync("sequencer.unread_fact", "change set");
+    }
+
+    [Fact]
+    public async Task A_run_started_with_no_target_branch_reads_it_again_when_its_approve_comes()
+    {
+        // A worktree cut with no upstream and, before its starter wrote one, no gh-merge-base.
+        _workspace.Branches = new RunBranches(null, "main");
+        await AtValidationWithApprovalAsync();
+
+        _workspace.Branches = new RunBranches("main", "main");
+        var answer = await ApproveAsync(GateDecider.ProjectManager(Repository));
+
+        Assert.Equal("approve", answer["decision"]!.GetValue<string>());
+        Assert.Equal("main", _runs.Find("run-1")!.TargetBranch);
+    }
+
+    [Fact]
+    public async Task The_project_managers_approve_is_refused_while_the_run_has_no_readable_target_branch()
+    {
+        _workspace.Branches = new RunBranches(null, "main");
+        await AtValidationWithApprovalAsync();
+
+        await AssertPassedOnAsync("sequencer.unread_fact", "change set");
+        Assert.Null(_runs.Find("run-1")!.TargetBranch);
     }
 
     [Fact]
