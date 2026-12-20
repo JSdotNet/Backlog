@@ -297,8 +297,10 @@ out of draft, and the repository's own auto-merge workflow may then merge it (lo
 
 **A gate in `.devbook/config.json` is not one of these.** The engine holds it beside its phase, on a
 lane as in the built-in order, and Backlog never sees it. This repository's `create-pr` gate, with
-`unattended: proceed`, asks the person in an attended run and lets an unattended one go on. It stays out
-of the lanes: as a lane's `approval` gate it would hold every queued run for the person.
+`unattended: proceed`, asks the person in an attended run and lets an unattended one go on. A
+session Backlog's dispatcher starts for an entry is unattended: its launcher sets
+`BACKLOG_UNATTENDED`, which `run-plan-item` reads. The gate stays out of the lanes: as a lane's
+`approval` gate it would hold every queued run for the person.
 
 ### 6. A session may start without a click in two cases
 
