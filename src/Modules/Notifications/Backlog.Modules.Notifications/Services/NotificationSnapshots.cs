@@ -1,5 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.DomainModels;
+using Backlog.Modules.Notifications.Domain;
 
 namespace Backlog.Modules.Notifications.Services;
 

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 using Backlog.Modules.Notifications;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.DomainModels;
+using Backlog.Modules.Notifications.Domain;
 
 using Microsoft.Data.Sqlite;
 

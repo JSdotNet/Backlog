@@ -1,7 +1,7 @@
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Events;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 using Microsoft.Extensions.Time.Testing;
 

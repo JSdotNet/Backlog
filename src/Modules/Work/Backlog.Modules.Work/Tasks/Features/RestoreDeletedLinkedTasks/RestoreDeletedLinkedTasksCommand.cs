@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;
 
 /// <summary>
 /// Brings back every deleted task a connected target brought in, however it was deleted,
-/// through <see cref="DomainModels.TaskItem.Restore"/>, dropping
+/// through <see cref="Domain.TaskItem.Restore"/>, dropping
 /// <see cref="LinkedTaskFlags.DeletedWithSource"/>. Nothing is fetched or written back; the
 /// next sync refreshes the tasks from the source.
 /// </summary>

@@ -1,5 +1,5 @@
 using Backlog.Modules.Events;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;

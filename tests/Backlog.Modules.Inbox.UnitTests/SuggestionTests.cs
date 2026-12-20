@@ -1,7 +1,7 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Features.DismissSuggestion;
 using Backlog.Modules.Inbox.Features.Suggest;
 using Backlog.Modules.Inbox.Services;

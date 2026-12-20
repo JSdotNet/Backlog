@@ -3,7 +3,7 @@ using Backlog.Infrastructure.Sqlite;
 
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;

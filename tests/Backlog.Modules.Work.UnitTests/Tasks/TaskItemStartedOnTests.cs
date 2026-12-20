@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 
 namespace Backlog.Modules.Work.Tasks.UnitTests;

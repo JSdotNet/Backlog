@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 
 namespace Backlog.Modules.Sync.Adapters;

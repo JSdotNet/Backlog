@@ -1,7 +1,7 @@
 using System.Globalization;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.DeleteTask;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 using Backlog.Modules.Work.Tasks.Services;

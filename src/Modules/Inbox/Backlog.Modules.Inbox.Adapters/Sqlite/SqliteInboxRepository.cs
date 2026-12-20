@@ -5,7 +5,7 @@ using System.Text.Json;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 
 using Microsoft.Data.Sqlite;
 

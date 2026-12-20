@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Services;
 namespace Backlog.Modules.Work.UnitTests.Goals;
 

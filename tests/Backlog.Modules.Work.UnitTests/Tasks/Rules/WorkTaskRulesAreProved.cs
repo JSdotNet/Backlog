@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.UI.Tasks;
 using TaskChain = Backlog.UI.Components.Tasks.TaskChain;
 using JSdotNet.Domain.Testing;

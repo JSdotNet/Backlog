@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Bunit;
 
 namespace Backlog.Modules.Work.UI.UnitTests;

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Backlog.Modules.Events;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 namespace Backlog.Desktop.WebHarness;
 

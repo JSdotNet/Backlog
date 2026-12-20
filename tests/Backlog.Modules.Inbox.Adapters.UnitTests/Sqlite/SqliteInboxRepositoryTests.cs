@@ -2,9 +2,9 @@ using System.Globalization;
 
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 
 using Microsoft.Data.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;

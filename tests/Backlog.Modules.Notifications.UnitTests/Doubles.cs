@@ -1,5 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.DomainModels;
+using Backlog.Modules.Notifications.Domain;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Notifications.UnitTests;

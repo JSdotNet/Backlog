@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Sync.UnitTests.Rules;

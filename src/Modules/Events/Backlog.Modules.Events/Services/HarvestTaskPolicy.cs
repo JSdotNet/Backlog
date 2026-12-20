@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 using JSdotNet.Domain.Rules;
 

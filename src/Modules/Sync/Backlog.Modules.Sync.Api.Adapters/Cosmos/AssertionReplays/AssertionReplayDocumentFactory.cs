@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Backlog.Infrastructure.Cosmos;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.AssertionReplays;
 

@@ -1,5 +1,5 @@
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.SharedKernel.Changes;
 
 namespace Backlog.Modules.Inbox.UnitTests;

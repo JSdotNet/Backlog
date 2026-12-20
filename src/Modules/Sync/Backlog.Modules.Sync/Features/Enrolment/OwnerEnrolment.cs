@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Features.Enrolment;
 

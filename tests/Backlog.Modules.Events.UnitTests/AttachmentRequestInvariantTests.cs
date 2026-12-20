@@ -1,6 +1,6 @@
 using System.Reflection;
 
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 namespace Backlog.Modules.Events.UnitTests;
 

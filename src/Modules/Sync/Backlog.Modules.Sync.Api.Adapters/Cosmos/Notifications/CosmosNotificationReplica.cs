@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 using Backlog.Infrastructure.Cosmos;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.Logging;

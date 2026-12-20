@@ -1,6 +1,6 @@
 using System.Net;
 using Backlog.Infrastructure.Cosmos;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.Logging;

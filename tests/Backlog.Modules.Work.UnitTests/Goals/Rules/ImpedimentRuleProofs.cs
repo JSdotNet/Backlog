@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.Modules.Work.Goals.DomainModels.Rules;
+using Backlog.Modules.Work.Goals.Domain;
+using Backlog.Modules.Work.Goals.Domain.Rules;
 using JSdotNet.Domain.Testing;
 
 using static Backlog.Modules.Work.UnitTests.Goals.MakeImpediment;

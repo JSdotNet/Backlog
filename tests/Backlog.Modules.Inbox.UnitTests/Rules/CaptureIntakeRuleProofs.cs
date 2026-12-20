@@ -12,7 +12,7 @@ namespace Backlog.Modules.Inbox.UnitTests.Rules;
 /// </summary>
 public sealed class CaptureIntakeRuleProofs
 {
-    private static async Task<Backlog.Modules.Inbox.DomainModels.InboxItem> ReceiveAsync(
+    private static async Task<Backlog.Modules.Inbox.Domain.InboxItem> ReceiveAsync(
         IReadOnlyList<string>? tags = null,
         string? person = null)
     {

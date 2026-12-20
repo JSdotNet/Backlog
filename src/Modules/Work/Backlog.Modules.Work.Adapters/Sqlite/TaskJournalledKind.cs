@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Adapters.Sqlite;
 /// The <c>tasks</c> table as the change journal reads and restores it (local ADR 0086 §7 and §9).
 /// A task reads as its entry text, the text the pane and <c>read_item</c> show. A restore saves the
 /// before-image through <see cref="ITaskRepository"/> after
-/// <see cref="Tasks.DomainModels.TaskItem.Supersede"/> stamps it later than the version it
+/// <see cref="Tasks.Domain.TaskItem.Supersede"/> stamps it later than the version it
 /// replaces; a task the change set created is tombstoned, so the deletion travels.
 /// </summary>
 public sealed class TaskJournalledKind(ITaskRepository tasks) : SqliteJournalledKind
@@ -122,7 +122,7 @@ public sealed class TaskJournalledKind(ITaskRepository tasks) : SqliteJournalled
     }
 
     /// <summary>The task as stored now, or null — on a file no task was written to too.</summary>
-    private static async Task<Tasks.DomainModels.TaskItem?> CurrentAsync(SqliteConnection connection, string id, CancellationToken cancellationToken) =>
+    private static async Task<Tasks.Domain.TaskItem?> CurrentAsync(SqliteConnection connection, string id, CancellationToken cancellationToken) =>
         await TableExistsAsync(connection, "tasks", cancellationToken).ConfigureAwait(false)
             ? await SqliteTaskRepository.ReadCurrentAsync(connection, id, cancellationToken).ConfigureAwait(false)
             : null;

@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Microsoft.Data.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
 

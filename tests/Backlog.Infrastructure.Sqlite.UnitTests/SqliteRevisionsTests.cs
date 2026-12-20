@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.RecordTaskUsage;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
@@ -68,15 +68,15 @@ public sealed class SqliteRevisionsTests : IDisposable
         var goals = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteGoalRepository(_temp.Path);
         var impediments = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteImpedimentRepository(_temp.Path);
 
-        var goal = Assert.IsType<Ok<Backlog.Modules.Work.Goals.DomainModels.Goal>>(
-            Backlog.Modules.Work.Goals.DomainModels.Goal.Create(Guid.NewGuid(), "Goal", null, null).Value).Value;
-        var impediment = Assert.IsType<Ok<Backlog.Modules.Work.Goals.DomainModels.Impediment>>(
-            Backlog.Modules.Work.Goals.DomainModels.Impediment.Raise(Guid.NewGuid(), "Impediment", new DateOnly(2026, 11, 25)).Value).Value;
+        var goal = Assert.IsType<Ok<Backlog.Modules.Work.Goals.Domain.Goal>>(
+            Backlog.Modules.Work.Goals.Domain.Goal.Create(Guid.NewGuid(), "Goal", null, null).Value).Value;
+        var impediment = Assert.IsType<Ok<Backlog.Modules.Work.Goals.Domain.Impediment>>(
+            Backlog.Modules.Work.Goals.Domain.Impediment.Raise(Guid.NewGuid(), "Impediment", new DateOnly(2026, 11, 25)).Value).Value;
 
         var change = ChangeSet.Start(ChangeActor.Person, "planning");
         using (ChangeContext.Enter(change))
         {
-            await roadmap.SaveAsync(Backlog.Modules.Work.Plans.DomainModels.RoadmapPlan.Empty(), Token);
+            await roadmap.SaveAsync(Backlog.Modules.Work.Plans.Domain.RoadmapPlan.Empty(), Token);
             await goals.SaveAsync(goal, Token);
             await impediments.SaveAsync(impediment, Token);
             await goals.DeleteAsync(goal.Id, Token);

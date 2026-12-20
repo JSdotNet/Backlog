@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Cosmos;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Sessions;
 

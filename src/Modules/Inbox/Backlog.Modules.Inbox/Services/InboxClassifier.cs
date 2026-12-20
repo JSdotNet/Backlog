@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.Services;

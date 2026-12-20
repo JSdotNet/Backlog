@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 
 using Backlog.Modules.Events;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 using Microsoft.Data.Sqlite;
 

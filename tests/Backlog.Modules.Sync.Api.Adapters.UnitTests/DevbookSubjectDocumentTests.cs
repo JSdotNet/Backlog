@@ -8,7 +8,7 @@ using System.Text.Json;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.DevbookSubjects;
 using Backlog.Modules.Sync.Api.Adapters.Extensions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Extensions;
 using Backlog.Modules.Sync.Ports;
 using Microsoft.Extensions.DependencyInjection;

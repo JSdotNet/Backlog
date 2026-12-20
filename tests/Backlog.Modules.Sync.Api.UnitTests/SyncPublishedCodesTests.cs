@@ -3,7 +3,7 @@ using System.Text.Json;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Endpoints;
 using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Features.CaptureInboxItem;
 using Backlog.Modules.Sync.Features.Connector;
 using Backlog.Modules.Sync.Features.EditCapture;

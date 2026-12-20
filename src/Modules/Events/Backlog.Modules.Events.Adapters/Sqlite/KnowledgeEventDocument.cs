@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
@@ -129,7 +129,7 @@ internal sealed record EventDateDocument(DateOnly Date, TimeOnly? Time, TimeSpan
 }
 
 /// <summary>
-/// A <see cref="Modules.Events.DomainModels.Place"/> as stored. The address, its lookup and its
+/// A <see cref="Modules.Events.Domain.Place"/> as stored. The address, its lookup and its
 /// point were added within version 1 (local ADR 0101): a document written before them holds a
 /// venue and nothing more and reads as that venue, and an older build ignores them. An address
 /// whose lookup is left out reads as not looked up yet, what any new address is.
@@ -160,14 +160,14 @@ internal sealed record PlaceDocument(
     }
 }
 
-/// <summary>An <see cref="Modules.Events.DomainModels.Address"/> as stored, each part left out
+/// <summary>An <see cref="Modules.Events.Domain.Address"/> as stored, each part left out
 /// when it has none.</summary>
 internal sealed record AddressDocument(string? Street, string? Postcode, string? Town, string? Country)
 {
     public static AddressDocument? From(Address? address) =>
         address is null ? null : new AddressDocument(address.Street, address.Postcode, address.Town, address.Country);
 
-    public Address ToAddress() => KnowledgeEventDocument.Valid(Modules.Events.DomainModels.Address.Create(Street, Postcode, Town, Country), "address");
+    public Address ToAddress() => KnowledgeEventDocument.Valid(Modules.Events.Domain.Address.Create(Street, Postcode, Town, Country), "address");
 }
 
 /// <summary>A <see cref="MapPoint"/> as stored, in degrees. A point that leaves out either
@@ -189,7 +189,7 @@ internal sealed record KeyDateDocument(DateOnly Date, string? Label)
     public KeyDate ToKeyDate() => KnowledgeEventDocument.Valid(KeyDate.Create(Date, Label ?? string.Empty), "key date");
 }
 
-/// <summary>A <see cref="Modules.Events.DomainModels.Cost"/> as stored.</summary>
+/// <summary>A <see cref="Modules.Events.Domain.Cost"/> as stored.</summary>
 internal sealed record CostDocument(decimal Amount, string? Currency)
 {
     public Cost ToCost() => KnowledgeEventDocument.Valid(Cost.Create(Amount, Currency ?? string.Empty), "cost");

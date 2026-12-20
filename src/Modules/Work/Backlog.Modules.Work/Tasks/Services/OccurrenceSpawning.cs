@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
 
 using JSdotNet.Domain.Rules;

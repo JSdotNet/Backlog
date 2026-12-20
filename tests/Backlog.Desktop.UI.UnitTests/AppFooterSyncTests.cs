@@ -11,7 +11,7 @@ using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 
 using Bunit;
 

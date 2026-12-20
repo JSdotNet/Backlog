@@ -8,7 +8,7 @@
 using System.Text.Json;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.ConnectorCredentials;
 using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Api.Adapters.UnitTests;
 

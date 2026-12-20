@@ -3,9 +3,9 @@ using System.Text.Json;
 
 using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
