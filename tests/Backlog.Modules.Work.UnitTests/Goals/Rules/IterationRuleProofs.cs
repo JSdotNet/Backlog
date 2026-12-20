@@ -70,7 +70,7 @@ public sealed class IterationRuleProofs
 
 /// <summary>
 /// Every <c>work.iteration.*</c> rule of the Work Abstractions is proved; the
-/// <see cref="Backlog.Modules.Work.Tasks.UnitTests.Rules.WorkAbstractionsRulesAreProved"/> gate
+/// <see cref="Backlog.Modules.Work.UnitTests.Tasks.Rules.WorkAbstractionsRulesAreProved"/> gate
 /// answers for the rest of that assembly.
 /// </summary>
 public sealed class IterationRulesAreProved() : RuleCoverageGate(typeof(IterationRules).Assembly)

@@ -1,7 +1,7 @@
 using Backlog.UI.Components.Tasks;
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Tasks.Rules;
 
 /// <summary>
 /// One proving test per readiness rule <see cref="TaskChain"/> declares (local ADR 0079).

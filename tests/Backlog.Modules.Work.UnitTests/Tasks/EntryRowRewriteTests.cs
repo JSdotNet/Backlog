@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The rewrites a task row asks of the entry text — a ticked checklist line or

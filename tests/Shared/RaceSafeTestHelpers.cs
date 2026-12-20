@@ -28,7 +28,8 @@ namespace Backlog.Tests;
 /// <c>tests/Directory.Build.props</c>, because it needs bUnit:
 /// <c>Backlog.Desktop.UI.UnitTests</c> and <c>Backlog.Modules.Sessions.UnitTests</c>, whose
 /// Sessions pane keeps landing renders from its sources' background raises, and
-/// <c>Backlog.Mobile.UI.UnitTests</c>, whose capture sheet redraws once more after a photo pick.
+/// <c>Backlog.Mobile.UI.UnitTests</c>, whose capture sheet and
+/// note editor redraw once more after a pick.
 /// </para>
 /// <para>
 /// A file a component writes is read through <see cref="ReadOrNull"/> inside a
@@ -43,6 +44,11 @@ internal static class RaceSafeTestHelpers
     public static Task ClickAsync<TComponent>(this IRenderedComponent<TComponent> component, string selector)
         where TComponent : IComponent =>
         component.InvokeAsync(() => Find(component, selector).ClickAsync(new MouseEventArgs()));
+
+    /// <summary>Clicks the element at <paramref name="index"/>, from zero, among those matching <paramref name="selector"/>.</summary>
+    public static Task ClickAsync<TComponent>(this IRenderedComponent<TComponent> component, string selector, int index)
+        where TComponent : IComponent =>
+        component.InvokeAsync(() => component.FindAll(selector)[index].ClickAsync(new MouseEventArgs()));
 
     /// <summary>Types <paramref name="text"/> into the first element matching <paramref name="selector"/>.</summary>
     public static Task InputAsync<TComponent>(this IRenderedComponent<TComponent> component, string selector, string text)

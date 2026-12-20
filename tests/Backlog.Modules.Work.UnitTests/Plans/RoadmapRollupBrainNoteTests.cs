@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// A Brain note an item gathered (local ADR 0092 §13): its effort counts toward the

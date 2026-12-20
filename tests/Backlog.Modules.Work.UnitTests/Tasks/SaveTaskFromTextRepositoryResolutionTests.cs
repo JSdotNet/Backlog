@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// What a <c>repo:</c> token becomes when an entry is saved.

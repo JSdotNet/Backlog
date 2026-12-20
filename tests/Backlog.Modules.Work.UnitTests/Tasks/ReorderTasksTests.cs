@@ -1,10 +1,11 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.ReorderTasks;
 
 using Xunit;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// A drag writes the new ranking. The list it reads is whole aggregates, so the

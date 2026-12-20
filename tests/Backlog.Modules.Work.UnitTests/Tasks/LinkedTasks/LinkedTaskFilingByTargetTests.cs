@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// Where the sync files a linked task when its target has no repository set (local

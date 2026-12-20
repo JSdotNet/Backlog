@@ -7,7 +7,7 @@ using Backlog.Modules.Work.Tasks.Features.ImportPlan;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Markdown;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Filing a follow-up after an entry

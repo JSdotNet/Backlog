@@ -2,9 +2,10 @@ using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Plans.Rules;
 
 /// <summary>
 /// One proving test per rule of Roadmap Item Gathering and of an item's completion reading

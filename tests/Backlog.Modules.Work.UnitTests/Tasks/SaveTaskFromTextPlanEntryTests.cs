@@ -1,7 +1,8 @@
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// What happens when a <c>plan</c> entry reaches the path that saves a task.

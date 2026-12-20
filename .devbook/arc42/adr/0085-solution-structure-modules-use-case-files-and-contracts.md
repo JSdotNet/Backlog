@@ -26,6 +26,7 @@ built. The module's new inside is decided and arrives step by step:
 
 | Section | Today | Plan step that changes it |
 | --- | --- | --- |
+| §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
 | §6 | A use case is a folder of several files, and only five modules have handlers | `pilot-tasks-use-case-files`, then each `wave3-*` step |
 | §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
 | §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
@@ -166,8 +167,9 @@ Backlog.Modules.Work/
 
 **A domain folder is named `Domain/`** in every module.
 
-**A test project mirrors the project it tests,** as `<Project>.UnitTests`. A module's tool tests sit
-with the code that ships its tools.
+**A test project mirrors the project it tests,** as `<Project>.UnitTests`, and a test's namespace
+is that project's name followed by its folder: `Backlog.Modules.Work.UnitTests.Tasks`, never
+`Backlog.Modules.Work.Tasks.UnitTests`. A module's tool tests sit with the code that ships its tools.
 
 **The UI stays with its module.** A module's screens live in its own `.UI` project and register
 their surfaces there (ADR 0098). The shared components are `src/Core/Backlog.UI.Components`. The
@@ -373,7 +375,7 @@ no scanning library. An expected outcome stays a `Result` (ADR 0079 §3).
 ```meta
 ```
 
-All of them are in `tests/Backlog.ArchitectureTests`.
+All but the `tests` id check are architecture tests in `tests/Backlog.ArchitectureTests`; that one is `tools/devbook/check-metadata.mjs`.
 
 | Rule | Held today by | Added or changed by |
 | --- | --- | --- |
@@ -387,6 +389,7 @@ All of them are in `tests/Backlog.ArchitectureTests`.
 | §8, until a module is folded: no technology in the module | `A_module_references_neither_its_adapters_nor_a_technology`, `A_module_never_references_infrastructure`, `An_adapters_project_references_only_its_module_and_published_surfaces` | Each fold step narrows them |
 | §8: no technology namespace under `Domain/` | — | `pilot-fold-work-adapters` |
 | §5: no folder is named `DomainModels` | `No_folder_under_src_is_named_DomainModels` | — |
+| §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | `r2-test-namespaces` |
 | §6: a use-case class holds at most one handler, its result type is its own, and a tool calls one handler | — | `pilot-tasks-use-case-files` |
 | §6: no query handler depends on a write repository | — | `pilot-tasks-queries-project` |
 | §6: every handler resolves from its `Add<C>Module` | — | `r3-handler-registration` |
@@ -457,6 +460,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §5: a test's namespace is its project's name, then its folder. Work's Tasks and Plans tests moved to `Backlog.Modules.Work.UnitTests.Tasks` and `….Plans`, and `check-metadata.mjs` resolves every `tests` id (§13). | Plan step `r2-test-namespaces`; Goals already read so. |
 | 2026-12-20 | §5 carried out: the seven `DomainModels/` folders are named `Domain/`, their namespaces end in `.Domain` and `.Domain.Rules`, and `No_folder_under_src_is_named_DomainModels` holds the name. | Plan step `r1-domain-folders`. |
 | 2026-12-20 | §4: an alias a renamed MCP tool keeps may be left out of the tool list. The MCP tools `list_knowledge_contexts`, `list_knowledge_chapters` and `read_knowledge_chapter` are renamed `devbook_list_contexts`, `devbook_list_chapters` and `devbook_read_chapter`, and the `backlog-tools` and `backlog-herdr` plugins switched. Each old name still answers, under the same scope and grants, but `tools/list` leaves it out, unlike `get_roadmap`. Carried from main, where it amended ADR 0073 §10. | The tools serve the devbook, and their siblings already say so. An old name in the list would offer an agent the same tool twice. |
 | 2026-12-20 | One record for the solution structure, merging ADRs 0067, 0073, 0074 and 0078. New: `Domain/` folders, one file per use case, `.Contracts`, no façades, a response per use case, the handler pipeline, and `.Adapters` folded into each module but Sync, which replaces 0074 §4. | Plan `backlog-solution-refactor`, after the inherited ADRs were imported again on 2026-12-20. |

@@ -1,10 +1,11 @@
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Features.CompleteItem;
 using Backlog.Modules.Work.Plans.Services;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// Completing an item by hand: the day a person says work no task carries was done, kept

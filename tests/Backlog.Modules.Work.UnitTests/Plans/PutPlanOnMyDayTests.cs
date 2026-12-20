@@ -1,9 +1,10 @@
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Features.PutPlanOnMyDay;
 using Backlog.Modules.Work.Plans.Services;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// A whole plan on My Day (local ADR 0097 §15): a My Day date on the plan's Roadmap Items,

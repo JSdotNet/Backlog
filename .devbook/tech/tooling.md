@@ -354,7 +354,7 @@ chapters.
 | Workflow | Runs | Owned by | Fails a pull request on |
 |---|---|---|---|
 | `devbook-meta.yml` | `build.mjs --check` | the devbook plugin, which installs it beside the check | a reference that does not resolve |
-| `devbook-metadata.yml` | `tools/devbook/check-metadata.mjs`, a caller of the generator's exported `validateDocument` | this repository | a status outside a folder's ladder, an unknown `type`, a field no schema defines, or a dead devbook link in a code comment |
+| `devbook-metadata.yml` | `tools/devbook/check-metadata.mjs`, a caller of the generator's exported `validateDocument` | this repository | a status outside a folder's ladder, an unknown `type`, a field no schema defines, a `dotnet` `tests` entry that names no real test, or a dead devbook link in a code comment |
 
 `--check` says nothing about the values in a `meta` block, hence the second
 check. It is a separate script in a separate workflow because everything under `.devbook/_tools/` is
@@ -367,6 +367,12 @@ folder must exist, its `#anchor` must be a heading the chapter renders, and ever
 `local ADR nnnn` must have its record. A test's deliberately fake path is listed in
 `tools/devbook/comment-link-fixtures.json`, and nothing else may be: a listed path
 that exists, or that no comment cites, fails too.
+
+It also resolves every `dotnet` entry of a chapter's `tests` field, which the
+generator checks for form only. The entry must name a class under `tests/` that
+declares a `[Fact]` or `[Theory]` method, or a method of that class carrying one,
+by the namespace the source declares now. Renaming a test namespace therefore
+fails until every chapter naming its tests is updated.
 
 ## devbook-tech Inventory Scripts
 

@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// A window still sized by its effort is read the way the keep-up projection lays it out

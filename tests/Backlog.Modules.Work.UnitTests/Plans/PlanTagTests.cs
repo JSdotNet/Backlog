@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The tag every roadmap item carries: derived from the title, editable, and held

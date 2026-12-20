@@ -23,6 +23,7 @@ import {
     checkRepository,
     commentLinks,
     formatReport,
+    indexTestIds,
     indexTestSources,
     placementVocabulary,
     AI_PLACEMENT_FIELDS,
@@ -551,6 +552,161 @@ test('the test index reads the test folders, and nothing else', async () => {
         assert.equal(resolveTest('OrderTests', 'The_total_is_zero'), 'no-method');
         assert.equal(resolveTest('OrderService'), 'no-class');
         assert.equal(resolveTest('GeneratedTests'), 'no-class');
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
+// Every `dotnet` entry of a chapter's `tests` names a real test: a test class,
+// or a test method of one, by its namespace as the source reads now.
+
+/** A `tests` id resolver over a fixed table of fully qualified classes and their
+ *  test methods, recording every selector it is asked about. */
+function testIdsOf(classes) {
+    const resolve = (selector) => {
+        resolve.calls.push(selector);
+        if (Object.hasOwn(classes, selector)) return classes[selector].length ? 'resolved' : 'no-test';
+        const dot = selector.lastIndexOf('.');
+        const owner = classes[selector.slice(0, dot)];
+        if (!owner) return 'no-class';
+        return owner.includes(selector.slice(dot + 1)) ? 'resolved' : 'no-method';
+    };
+    resolve.calls = [];
+    return resolve;
+}
+
+const ORDER_TESTS = { 'Order.UnitTests.Orders.OrderTests': ['A_confirmed_order_is_not_confirmed_again'] };
+
+test('a tests entry naming a real test class or test method passes', async () => {
+    const resolveTestId = testIdsOf(ORDER_TESTS);
+    const result = await checkFixture(INVARIANTS_PATH, invariant({
+        tests: '[unit:dotnet:Order.UnitTests.Orders.OrderTests.A_confirmed_order_is_not_confirmed_again, seam:dotnet:Order.UnitTests.Orders.OrderTests]'
+    }, 'open'), { resolveTestId });
+    assert.equal(result.blocking.length, 0, blockingText(result));
+    assert.deepEqual(resolveTestId.calls, [
+        'Order.UnitTests.Orders.OrderTests.A_confirmed_order_is_not_confirmed_again',
+        'Order.UnitTests.Orders.OrderTests'
+    ]);
+});
+
+test('a tests entry naming no real test blocks, naming the entry and why', async () => {
+    const cases = [
+        ['Order.Orders.UnitTests.OrderTests.A_confirmed_order_is_not_confirmed_again', /no test source under tests\/ declares that class/],
+        ['Order.UnitTests.Orders.OrderTests.A_draft_order_is_confirmed', /that class declares no test method `A_draft_order_is_confirmed`/],
+        ['Order.UnitTests.Orders.OrderDoubles', /that class declares no \[Fact\] or \[Theory\] method/]
+    ];
+    for (const [selector, why] of cases) {
+        const result = await checkFixture(INVARIANTS_PATH, invariant({ tests: `[unit:dotnet:${selector}]` }, 'open'),
+            { resolveTestId: testIdsOf({ ...ORDER_TESTS, 'Order.UnitTests.Orders.OrderDoubles': [] }) });
+        assert.equal(result.blocking.length, 1, `${selector}\n${blockingText(result)}`);
+        assert.match(blockingText(result), new RegExp(`domain\\.order\\.invariants\\.md:7: has \`tests\` entry "unit:dotnet:${selector.replaceAll('.', '\\.')}", which names no real test`));
+        assert.match(blockingText(result), why);
+    }
+});
+
+test('a tests entry of another runner is not resolved here', async () => {
+    const resolveTestId = testIdsOf({});
+    const result = await checkFixture(INVARIANTS_PATH, invariant({
+        tests: '[unit:vitest:src/order.test.ts#confirms once, e2e:playwright:e2e/order.spec.ts]'
+    }, 'open'), { resolveTestId });
+    assert.equal(result.blocking.length, 0, blockingText(result));
+    assert.deepEqual(resolveTestId.calls, []);
+});
+
+test('the tests id index reads namespaces, classes and test attributes from the test folders only', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'devbook-test-ids-'));
+    const source = async (relPath, text) => {
+        const file = join(root, ...relPath.split('/'));
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, text.join('\n'), 'utf8');
+    };
+    try {
+        await source('tests/Order.UnitTests/Orders/OrderTests.cs', [
+            'namespace Order.UnitTests.Orders;',
+            '',
+            'public sealed class OrderTests',
+            '{',
+            '    [Fact]',
+            '    public void A_confirmed_order_is_not_confirmed_again() { }',
+            '',
+            '    [Theory]',
+            '    [InlineData("a;b")]',
+            '    public async Task A_total_is_summed(string lines) { }',
+            '',
+            '    /// <summary>A proof; its rule id spans two lines.</summary>',
+            '    [ProofFact(',
+            '        "order.order.confirmed-once")]',
+            '    public async Task<int> The_rule_refuses_a_second_confirm() => 1;',
+            '',
+            '    private static void Confirm(Order order) { }',
+            '',
+            '    [Fact]',
+            '    public void A_line_is_added() { }',
+            '    private void Add() { }',
+            '',
+            '    [Fact]',
+            '    public void An_order_is_built() =>',
+            '        Build();',
+            '}'
+        ]);
+        await source('tests/Order.UnitTests/Doubles.cs', [
+            'namespace Order.UnitTests;',
+            'public sealed class OrderDoubles { public void Build() { } }'
+        ]);
+        await source('tests/Order.UnitTests/Billing.cs', [
+            'namespace Order.UnitTests.Invoices',
+            '{',
+            '    public sealed class InvoiceTests { [Fact] public void An_invoice_is_issued() { } }',
+            '}',
+            'namespace Order.UnitTests.Refunds',
+            '{',
+            '    public sealed class RefundTests { [Fact] public void A_refund_is_paid() { } }',
+            '}'
+        ]);
+        await source('src/Order/OrderService.cs', ['namespace Order;', 'public sealed class OrderServiceTests { [Fact] public void Not_a_test_source() { } }']);
+        await source('tests/Order.UnitTests/obj/Debug/Generated.cs', ['namespace Order.UnitTests;', 'public class GeneratedTests { [Fact] public void Generated() { } }']);
+
+        const resolveTestId = await indexTestIds(root);
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.A_confirmed_order_is_not_confirmed_again'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.A_total_is_summed'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.The_rule_refuses_a_second_confirm'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.Confirm'), 'no-method', 'a helper is no test');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.A_line_is_added'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.Add'), 'no-method', 'the test above a helper is not its attribute');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.An_order_is_built'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Orders.OrderTests.Build'), 'no-method', 'an expression body calls, it declares nothing');
+        assert.equal(resolveTestId('Order.Orders.UnitTests.OrderTests'), 'no-class', 'the namespace is part of the id');
+        assert.equal(resolveTestId('OrderTests'), 'no-class');
+        assert.equal(resolveTestId('Order.UnitTests.OrderDoubles'), 'no-test');
+        assert.equal(resolveTestId('Order.UnitTests.Invoices.InvoiceTests.An_invoice_is_issued'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Refunds.RefundTests.A_refund_is_paid'), 'resolved');
+        assert.equal(resolveTestId('Order.UnitTests.Invoices.RefundTests'), 'no-class', 'each class takes the namespace above it');
+        assert.equal(resolveTestId('Order.OrderServiceTests'), 'no-class');
+        assert.equal(resolveTestId('Order.UnitTests.GeneratedTests'), 'no-class');
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
+test('the check resolves tests ids against the repository it is pointed at', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'devbook-test-ids-'));
+    const write = async (relPath, text) => {
+        const file = join(root, ...relPath.split('/'));
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, text, 'utf8');
+    };
+    try {
+        await write('tests/Order.UnitTests/OrderTests.cs', [
+            'namespace Order.UnitTests.Orders;',
+            'public sealed class OrderTests { [Fact] public void A_confirmed_order_is_not_confirmed_again() { } }'
+        ].join('\n'));
+        await write(INVARIANTS_PATH, invariant({
+            tests: '[unit:dotnet:Order.UnitTests.Orders.OrderTests.A_confirmed_order_is_not_confirmed_again, unit:dotnet:Order.Orders.UnitTests.OrderTests.A_confirmed_order_is_not_confirmed_again]'
+        }, 'open'));
+        const result = await checkRepository(root);
+        assert.equal(result.blocking.length, 1, blockingText(result));
+        assert.match(blockingText(result), /"unit:dotnet:Order\.Orders\.UnitTests\.OrderTests\.A_confirmed_order_is_not_confirmed_again", which names no real test/);
     } finally {
         await rm(root, { recursive: true, force: true });
     }

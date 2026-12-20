@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// What a host with no My Day preferences store reads: My Day clears overnight, as

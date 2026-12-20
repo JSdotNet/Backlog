@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// <see cref="EntryTextParser.WithSubItemDone"/>: the explicit form of the step

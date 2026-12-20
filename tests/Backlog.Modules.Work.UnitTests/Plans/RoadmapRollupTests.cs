@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The de-duplication a roadmap item's rollup depends on: a thing reached both

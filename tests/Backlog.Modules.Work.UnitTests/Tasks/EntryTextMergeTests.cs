@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Two edits to one entry, made from the same starting text, applied together.

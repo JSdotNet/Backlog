@@ -1,4 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Tasks.Services;
 
@@ -6,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Xunit;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Which task a session or a pull request belongs to, and which pull requests the tasks

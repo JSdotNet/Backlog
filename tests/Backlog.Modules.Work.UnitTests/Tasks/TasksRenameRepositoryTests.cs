@@ -1,8 +1,9 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.RenameRepository;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The entries' half of a repository rename. The registry carries its own row

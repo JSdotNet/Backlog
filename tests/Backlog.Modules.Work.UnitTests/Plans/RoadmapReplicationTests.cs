@@ -1,11 +1,12 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Features.GetPlan;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel.Replication;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The port the sync client hands the plan and the pace to (local ADR 0088
@@ -256,13 +257,13 @@ public sealed class RoadmapReplicationTests
 
     private sealed class RecordingPlans(List<string> order) : IRoadmapPlanRepository
     {
-        public Task<Domain.RoadmapPlan> LoadAsync(CancellationToken cancellationToken = default)
+        public Task<Work.Plans.Domain.RoadmapPlan> LoadAsync(CancellationToken cancellationToken = default)
         {
             order.Add("load");
-            return Task.FromResult(Domain.RoadmapPlan.Empty());
+            return Task.FromResult(Work.Plans.Domain.RoadmapPlan.Empty());
         }
 
-        public Task SaveAsync(Domain.RoadmapPlan plan, CancellationToken cancellationToken = default) =>
+        public Task SaveAsync(Work.Plans.Domain.RoadmapPlan plan, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
     }
 

@@ -24,6 +24,13 @@
 // the same line — `; its ordinary test is `<Class>`` or `<Class.Method>`` —
 // and that test must be declared in a test source of this repository.
 //
+// Every `dotnet` entry of a chapter's `tests` field must name a real test too:
+// a test class under `tests/` that declares a `[Fact]` or `[Theory]` method, or
+// `Class.Method` where that method carries one, by namespace, class and method
+// as the source reads now. The installed checker reads the entry's form only,
+// so renaming a test namespace would leave its chapters naming tests that no
+// longer existed.
+//
 // And it checks the links that point the other way, code → devbook, which no
 // installed checker reads: every `.devbook/<path>[#anchor]` and every `local ADR
 // nnnn`, with the `§n` after it, in a comment of a tracked `.cs`, `.razor`, `.mjs`,
@@ -308,6 +315,124 @@ export async function indexTestSources(root = DEFAULT_ROOT) {
         const declared = new RegExp(`(?:\\b(?:void|Task|ValueTask)|>)\\s+${methodName}\\s*\\(`);
         return texts.some((text) => declared.test(text)) ? 'resolved' : 'no-method';
     };
+}
+
+/** The `tests` runner whose selectors this gate resolves: `dotnet`, whose
+ *  selector is a fully qualified test class or `Class.Method` (the installed
+ *  checker's `TEST_RUNNERS`). Other runners name files this gate does not read. */
+const RESOLVED_TEST_RUNNER = 'dotnet';
+
+const NAMESPACE_DECLARATION = /^[ \t]*namespace\s+([A-Za-z_][\w.]*)/gm;
+/** A method declaration on one line: a return type (`void`, `Task`, `ValueTask`
+ *  or a generic's `>`, never the `=>` of an expression body) before the name. */
+const METHOD_DECLARATION = /(?:\b(?:void|Task|ValueTask)|[^=]>)[ \t]+([A-Za-z_]\w*)\s*\(/g;
+
+/** An xUnit test attribute: `[Fact]`, `[Theory]`, and any attribute named for
+ *  one, such as JSdotNet.Domain.Testing's `[ProofFact("…")]`. */
+const TEST_ATTRIBUTE = /\[\s*(?:[\w.]+\.)?\w*(?:Fact|Theory)\s*[\](,]/;
+
+/** A line that ends the member before a declaration: a closing brace, a
+ *  statement, or the class's opening brace. An attribute line and a comment
+ *  line never do. */
+const ENDS_MEMBER = /[;{}]$/;
+
+/** Whether the method declared on line `at` of `lines` carries a test
+ *  attribute: one before it on its own line (`before`), or in the lines between
+ *  the member before it and its declaration. */
+function isTestMethod(lines, at, before) {
+    if (TEST_ATTRIBUTE.test(before)) return true;
+    for (let line = at - 1; line >= 0; line--) {
+        const trimmed = lines[line].trim();
+        if (trimmed.startsWith('[')) {
+            if (TEST_ATTRIBUTE.test(trimmed)) return true;
+            continue;
+        }
+        if (trimmed.startsWith('//')) continue;
+        // A member ending above it, even one that carries a test attribute itself.
+        if (ENDS_MEMBER.test(trimmed)) return false;
+    }
+    return false;
+}
+
+/**
+ * Index this repository's test sources by fully qualified class name and answer
+ * whether a `dotnet` `tests` selector names a real test: `resolved` when it
+ * names a test class that declares a test method, or `Class.Method` where the
+ * class declares that method with a test attribute; else `no-class`, `no-test`
+ * (a class with no test method in it) or `no-method`. A class's namespace is the
+ * last `namespace` declared above it in its file; partial classes span files,
+ * and a file's test methods count for every class it declares, as
+ * `indexTestSources` reads them. So the index is lenient where a file holds
+ * more than its test class: a double or nested class beside the tests resolves
+ * as a class with tests, registered under its namespace rather than its outer
+ * class, and a raw-string C# fixture adds the classes it spells out. It is
+ * strict where it matters for a rename: the namespace and class must be
+ * declared, and a method must be one carrying a test attribute. Read from
+ * `tests/`.
+ */
+export async function indexTestIds(root = DEFAULT_ROOT) {
+    const repoRoot = resolve(root);
+
+    /** fully qualified class name -> the names of the test methods its files declare. */
+    const classes = new Map();
+    for (const folder of TEST_SOURCE_ROOTS) {
+        for (const file of await csharpUnder(join(repoRoot, folder))) {
+            const text = await readFile(file, 'utf8');
+            const namespaces = [...text.matchAll(NAMESPACE_DECLARATION)].map((found) => [found.index, found[1]]);
+            const lines = text.split('\n');
+            const lineStarts = [];
+            for (let at = 0, start = 0; at < lines.length; start += lines[at].length + 1, at++) lineStarts.push(start);
+            const lineOf = (index) => {
+                let low = 0;
+                let high = lineStarts.length - 1;
+                while (low < high) {
+                    const middle = (low + high + 1) >> 1;
+                    if (lineStarts[middle] <= index) low = middle;
+                    else high = middle - 1;
+                }
+                return low;
+            };
+            const tests = [...text.matchAll(METHOD_DECLARATION)]
+                .filter((found) => {
+                    const line = lineOf(found.index);
+                    return isTestMethod(lines, line, text.slice(lineStarts[line], found.index));
+                })
+                .map((found) => found[1]);
+            for (const found of text.matchAll(TYPE_DECLARATION)) {
+                const namespace = namespaces.filter(([at]) => at < found.index).at(-1)?.[1];
+                const name = namespace ? `${namespace}.${found[1]}` : found[1];
+                if (!classes.has(name)) classes.set(name, new Set());
+                for (const test of tests) classes.get(name).add(test);
+            }
+        }
+    }
+
+    return (selector) => {
+        const asClass = classes.get(selector);
+        if (asClass) return asClass.size > 0 ? 'resolved' : 'no-test';
+        const dot = selector.lastIndexOf('.');
+        const owner = dot === -1 ? undefined : classes.get(selector.slice(0, dot));
+        if (!owner) return 'no-class';
+        return owner.has(selector.slice(dot + 1)) ? 'resolved' : 'no-method';
+    };
+}
+
+/** What is wrong with one `tests` entry, or `null`: an entry of the resolved
+ *  runner whose selector `resolveTestId` cannot place. An entry of another
+ *  runner, or one the installed checker already rejects as malformed, is left
+ *  to the installed checker. */
+export function testIdIssue(entry, resolveTestId) {
+    const parsed = installedChecker.parseTestReference(entry);
+    if (!parsed || parsed.runner !== RESOLVED_TEST_RUNNER) return null;
+    const found = resolveTestId(parsed.selector);
+    if (found === 'resolved') return null;
+    const why = {
+        'no-class': 'no test source under tests/ declares that class',
+        'no-test': 'that class declares no [Fact] or [Theory] method',
+        'no-method': `that class declares no test method \`${parsed.selector.slice(parsed.selector.lastIndexOf('.') + 1)}\``
+    }[found];
+    return `has \`tests\` entry "${entry}", which names no real test: ${why}. `
+        + 'Point it at the test as its namespace, class and method read now, or drop it.';
 }
 
 /** The trees whose comments are checked for devbook links. */
@@ -646,10 +771,12 @@ async function markdownUnder(directory, found = []) {
  * pass/fail: the caller decides what to print and what to exit on, and the tests
  * assert on the parts separately.
  */
-export async function checkRepository(root = DEFAULT_ROOT, { resolveTest } = {}) {
+export async function checkRepository(root = DEFAULT_ROOT, { resolveTest, resolveTestId } = {}) {
     const repoRoot = resolve(root);
     // Built on the first computed-shape line only, so a run with none reads no C#.
     let testResolver = resolveTest;
+    // Built on the first `dotnet` `tests` entry only, likewise.
+    let testIdResolver = resolveTestId;
     placementVocabulary();
     const result = { root: repoRoot, files: 0, blocking: [], advisory: 0, folders: [] };
 
@@ -677,6 +804,17 @@ export async function checkRepository(root = DEFAULT_ROOT, { resolveTest } = {})
                     result.blocking.push({ folder, path: relPath, message: issue.message });
                 }
                 tally[verdict]++;
+            }
+
+            for (const { line, meta } of parseDocument(markdown).chapters) {
+                for (const entry of [].concat(meta?.tests ?? [])) {
+                    if (installedChecker.parseTestReference(entry)?.runner !== RESOLVED_TEST_RUNNER) continue;
+                    testIdResolver ??= await indexTestIds(repoRoot);
+                    const message = testIdIssue(entry, testIdResolver);
+                    if (!message) continue;
+                    result.blocking.push({ folder, path: `${relPath}:${line}`, message });
+                    tally.blocking++;
+                }
             }
 
             if (folder !== DOMAIN_FOLDER) continue;

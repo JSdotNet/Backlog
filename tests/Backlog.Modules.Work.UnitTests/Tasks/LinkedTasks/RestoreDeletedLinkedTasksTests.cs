@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The deleted linked tasks of a connected target, and bringing them back (ADR 0096

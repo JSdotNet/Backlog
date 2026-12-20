@@ -1,10 +1,11 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Creating a task from its text under an id the caller chose, only when this machine holds no

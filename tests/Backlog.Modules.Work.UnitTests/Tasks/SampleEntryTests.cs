@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Markdown;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The files in <c>samples/entries</c> are documentation, and documentation

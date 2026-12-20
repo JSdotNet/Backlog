@@ -1,11 +1,12 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.DeleteDisconnectedLinkedTasks;
 using Backlog.Modules.Work.Tasks.Features.DeleteTask;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The linked tasks a disconnected source left behind (ADR 0096 §15): which sources

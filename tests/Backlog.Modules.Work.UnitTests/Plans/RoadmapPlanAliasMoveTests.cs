@@ -1,8 +1,9 @@
+using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// A relabelled repository's roadmap data follows it (local ADR 0102 §4): the band colour

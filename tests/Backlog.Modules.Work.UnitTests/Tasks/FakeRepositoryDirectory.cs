@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The repository registry, small enough to read, standing in for the adapter
