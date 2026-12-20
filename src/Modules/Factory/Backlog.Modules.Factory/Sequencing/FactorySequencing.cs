@@ -732,7 +732,8 @@ public sealed class FactorySequencing(
 
         if (!checks.Cleared) return PassOn("sequencer.checks_not_green", $"The pull request's checks are not green: {checks.Reason}");
 
-        var changed = await BestEffortAsync(() => workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken)).ConfigureAwait(false);
+        var target = run.TargetBranch ?? await TargetReadAgainAsync(run, cancellationToken).ConfigureAwait(false);
+        var changed = await BestEffortAsync(() => workspace.ReadChangedPathsAsync(run.Worktree, target, cancellationToken)).ConfigureAwait(false);
         if (changed is null) return PassOn("sequencer.unread_fact", "The change set could not be read, so a protected path or a decision record cannot be ruled out.");
 
         var guarded = StandIn.AlwaysProtected.Concat(autonomy.Get(run.RepositoryAlias).ProtectedPaths).ToList();
@@ -755,6 +756,33 @@ public sealed class FactorySequencing(
 
         static SequencerRefusal PassOn(string code, string why) =>
             new(code, $"{why} A project manager approves a gate only with every check passing; pass it on to the person.");
+    }
+
+    /// <summary>
+    /// The target branch of <paramref name="run"/>, which started with none, read off its worktree
+    /// once more and kept on the run, or null while it still reads unknown. A target the run already
+    /// holds is never replaced (local ADR 0081 §1).
+    /// </summary>
+    private async Task<string?> TargetReadAgainAsync(SequencerRun run, CancellationToken cancellationToken)
+    {
+        var branches = await BestEffortAsync(() => workspace.ReadBranchesAsync(run.Worktree, cancellationToken)).ConfigureAwait(false);
+        if (branches?.TargetBranch is not { } target) return null;
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (runs.Find(run.RunId) is not { } current) return target;
+            if (current.TargetBranch is { } pinned) return pinned;
+
+            current.TargetBranch = target;
+            current.DefaultBranch ??= branches.DefaultBranch;
+            runs.Save(current);
+            return target;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     /// <summary>Why the gate is never a project manager's to decide, or null where it may be: the

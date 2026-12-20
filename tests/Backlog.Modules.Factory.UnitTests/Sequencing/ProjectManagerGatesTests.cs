@@ -352,6 +352,30 @@ public sealed class ProjectManagerGatesTests
     }
 
     [Fact]
+    public async Task A_run_started_with_no_target_branch_reads_it_again_when_its_approve_comes()
+    {
+        // A worktree cut with no upstream and, before its starter wrote one, no gh-merge-base.
+        _workspace.Branches = new RunBranches(null, "main");
+        await AtValidationWithApprovalAsync();
+
+        _workspace.Branches = new RunBranches("main", "main");
+        var answer = await ApproveAsync(GateDecider.ProjectManager(Repository));
+
+        Assert.Equal("approve", answer["decision"]!.GetValue<string>());
+        Assert.Equal("main", _runs.Find("run-1")!.TargetBranch);
+    }
+
+    [Fact]
+    public async Task The_project_managers_approve_is_refused_while_the_run_has_no_readable_target_branch()
+    {
+        _workspace.Branches = new RunBranches(null, "main");
+        await AtValidationWithApprovalAsync();
+
+        await AssertPassedOnAsync("sequencer.unread_fact", "change set");
+        Assert.Null(_runs.Find("run-1")!.TargetBranch);
+    }
+
+    [Fact]
     public async Task The_project_managers_approve_is_refused_once_the_days_budget_is_spent()
     {
         await AtValidationWithApprovalAsync();

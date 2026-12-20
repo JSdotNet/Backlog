@@ -85,8 +85,9 @@ internal sealed class FakeWorkspace : IRunWorkspace
 
     public Task<RunBranches> ReadBranchesAsync(string worktree, CancellationToken cancellationToken = default) => Task.FromResult(Branches);
 
+    /// <summary><see cref="Changed"/>, or null with no target branch to diff against, as git's reads.</summary>
     public Task<IReadOnlyList<string>?> ReadChangedPathsAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Changed);
+        Task.FromResult(targetBranch is null ? null : Changed);
 
     public Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default) => Task.FromResult(StackConfig);
 

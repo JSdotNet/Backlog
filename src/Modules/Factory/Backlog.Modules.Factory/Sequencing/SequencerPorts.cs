@@ -18,8 +18,8 @@ public interface ISequencerRunStore
 }
 
 /// <summary>The branches a run's worktree points at.</summary>
-/// <param name="TargetBranch">The branch the work merges into — the upstream of the checked-out
-/// branch, without its remote — or null when unknown.</param>
+/// <param name="TargetBranch">The branch the work merges into — the checked-out branch's
+/// <c>gh-merge-base</c>, else its upstream without the remote — or null when unknown.</param>
 /// <param name="DefaultBranch">The repository's default branch, or null when unknown.</param>
 public sealed record RunBranches(string? TargetBranch, string? DefaultBranch)
 {
