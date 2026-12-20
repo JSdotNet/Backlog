@@ -2,7 +2,7 @@
 
   <!--
     The Repositories module's public surface — everything a host or an
-    adapter is allowed to see (inherited ADR 0003, local ADR 0042):
+    adapter is allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md, local ADR 0042):
       DataTransferObjects/  a pull request's status as every reader receives it —
                             the pane, the session card, a task's row, Goals —
                             and the listings that carry it
@@ -16,7 +16,7 @@
       PullRequestLabelFilter
                             the one verdict per pull request, its stack and its
                             merge offer, as pure policy statics. A deviation from
-                            inherited ADR 0003's "DTOs and ports only", made after Work's
+                            .devbook/arc42/adr/guidelines/0003-solution-structure.md's "DTOs and ports only", made after Work's
                             GoalForecasting: every reader must derive the same
                             verdict from the same status, so the rule ships with
                             the surface rather than behind a call.

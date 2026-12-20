@@ -650,7 +650,7 @@ public static class AgentSessionGroups
     /// Sections in a stable order, never by size — machines by name, assistants in the
     /// order <see cref="AgentSessionKind"/> declares — each most recently active first.
     /// The moment and zone <see cref="AgentSessionGrouping.When"/> reads come from
-    /// <paramref name="clock"/> (app-defaults ADR 0006), the system's when not given.
+    /// <paramref name="clock"/> (.devbook/arc42/adr/guidelines/0006-application-layer.md), the system's when not given.
     /// </summary>
     public static IReadOnlyList<AgentSessionGroup> Of(
         IReadOnlyList<SessionRow> rows,
