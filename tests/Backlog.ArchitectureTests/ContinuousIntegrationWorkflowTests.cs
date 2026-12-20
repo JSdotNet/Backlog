@@ -58,14 +58,15 @@ public class ContinuousIntegrationWorkflowTests
     /// cancelled passing runs in their post-steps; the evidence run builds and tests
     /// the same suite and then maps and publishes it, and its Linux e2e job starts the
     /// AppHost and walks the e2e suite and the journeys in about 32 minutes, so 90
-    /// leaves room for a slow Docker pull (local ADR 0084). The herdr plugin's check is a
-    /// Node parse and test pass that finishes in under a minute, so 10 stops a hung
-    /// test long before the workflow default would.
+    /// leaves room for a slow Docker pull (local ADR 0084). The plugins' Node checks
+    /// finish in under a minute, so 10 stops a hung test long before the workflow
+    /// default would.
     /// </summary>
     private static readonly Dictionary<(string Workflow, string Job), int> ExpectedJobTimeoutMinutes = new()
     {
         [(PullRequestWorkflow, "dotnet")] = 45,
         [(PullRequestWorkflow, "herdr")] = 10,
+        [(PullRequestWorkflow, "node-plugins")] = 10,
         [("evidence.yml", "nightly")] = 45,
         [("evidence.yml", "e2e")] = 90,
     };
@@ -196,6 +197,39 @@ public class ContinuousIntegrationWorkflowTests
         Assert.Contains("GITHUB_STEP_SUMMARY", summary, StringComparison.Ordinal);
         Assert.Contains("if: always()", summary, StringComparison.Ordinal);
         Assert.Contains("Line coverage", summary, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The plugin tests read the MCP server's C# source, so the pattern that decides
+    /// whether their job runs matches every file that declares a tool, and the two
+    /// other files those tests open. One it missed could break them unnoticed.
+    /// </summary>
+    [Fact]
+    public void The_plugin_tests_run_when_the_source_they_read_changes()
+    {
+        var pattern = Regex.Match(Workflow(PullRequestWorkflow), @"node_plugin_files=.*grep -c -E '([^']+)'");
+        Assert.True(pattern.Success, "pull-request.yml has no node_plugin_files pattern.");
+
+        var separator = Path.DirectorySeparatorChar;
+        var declaring = new[] { RepositoryRoot.Directory("src", "Infrastructure", "Backlog.Infrastructure.Mcp"), RepositoryRoot.Directory("src", "Modules") }
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
+            .Where(file => !file.Contains($"{separator}obj{separator}", StringComparison.Ordinal)
+                && !file.Contains($"{separator}Backlog.Modules.Sync.Api{separator}", StringComparison.Ordinal)
+                && File.ReadAllText(file).Contains("[McpServerTool(", StringComparison.Ordinal))
+            .ToArray();
+        Assert.NotEmpty(declaring);
+
+        var read = declaring.Concat(
+        [
+            RepositoryRoot.File("src", "Modules", "Sessions", "Backlog.Modules.Sessions.Abstractions", "DeliverySurface.cs"),
+            RepositoryRoot.File("src", "Modules", "Work", "Backlog.Modules.Work.UI", "Goals", "WeeklyReview", "WeeklyReviewChecklistBuilder.cs"),
+        ]);
+        var missed = read
+            .Select(file => Path.GetRelativePath(RepositoryRoot.Root.FullName, file).Replace('\\', '/'))
+            .Where(file => !Regex.IsMatch(file, pattern.Groups[1].Value))
+            .ToArray();
+
+        Assert.True(missed.Length == 0, $"node_plugin_files in pull-request.yml does not match {string.Join(", ", missed)}.");
     }
 
     /// <summary>
@@ -692,9 +726,9 @@ public class ContinuousIntegrationWorkflowTests
     /// skipped required check reports success, and a gate that skipped on failure
     /// would merge untested code green. A change only to the plugin skips them too,
     /// except the .NET job: it is the plugin's check, running just the tests that
-    /// read the plugin, so it runs on <c>scope == 'plugin'</c> as well. The herdr
-    /// plugin's check has its own answer, <c>herdr</c>, skipped on the same explicit
-    /// <c>'false'</c> rule: only when no changed file is one its tests read.
+    /// read the plugin, so it runs on <c>scope == 'plugin'</c> as well. The plugins' Node
+    /// checks have their own answers, <c>herdr</c> and <c>node_plugins</c>, skipped on the
+    /// same explicit <c>'false'</c> rule: only when no changed file is one their tests read.
     /// </summary>
     [Fact]
     public void The_pull_request_build_jobs_skip_only_on_a_devbook_or_plugin_only_change()
@@ -702,6 +736,7 @@ public class ContinuousIntegrationWorkflowTests
         const string Gate = "${{ !cancelled() && needs.changes.outputs.code != 'false' }}";
         const string DotnetGate = "${{ !cancelled() && (needs.changes.outputs.code != 'false' || needs.changes.outputs.scope == 'plugin') }}";
         const string HerdrGate = "${{ !cancelled() && needs.changes.outputs.herdr != 'false' }}";
+        const string NodePluginsGate = "${{ !cancelled() && needs.changes.outputs.node_plugins != 'false' }}";
         var jobs = Jobs(File.ReadAllLines(WorkflowPath(PullRequestWorkflow)));
 
         var detect = Assert.Single(jobs, job => job.Name == "changes");
@@ -712,7 +747,7 @@ public class ContinuousIntegrationWorkflowTests
         {
             Assert.Equal("changes", JobKey(job, "needs"));
             Assert.Equal(
-                job.Name switch { "dotnet" => DotnetGate, "herdr" => HerdrGate, _ => Gate },
+                job.Name switch { "dotnet" => DotnetGate, "herdr" => HerdrGate, "node-plugins" => NodePluginsGate, _ => Gate },
                 JobKey(job, "if"));
         });
 
@@ -722,6 +757,7 @@ public class ContinuousIntegrationWorkflowTests
         Assert.Contains("'^(\\.devbook/|plugins/|\\.claude-plugin/|CLAUDE\\.md$)'", detection, StringComparison.Ordinal);
         Assert.Contains("scope=plugin", detection, StringComparison.Ordinal);
         Assert.Contains("herdr=false", detection, StringComparison.Ordinal);
+        Assert.Contains("node_plugins=false", detection, StringComparison.Ordinal);
         Assert.Contains("plugins/backlog-herdr/", detection, StringComparison.Ordinal);
     }
 
