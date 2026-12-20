@@ -203,6 +203,7 @@
                           OnAddComment="@OnAddComment"
                           OnResolveComment="@OnResolveComment"
                           OnEditComment="@OnEditComment"
+                          OnReplyComment="@OnReplyComment"
                           OnDeleteComment="@OnDeleteComment"
                           OnRemoveResolvedComments="@OnRemoveResolvedComments" />
         }
@@ -401,6 +402,11 @@
 
     [Parameter]
     public EventCallback<MarkdownComment> OnEditComment { get; set; }
+
+    /// <summary>Raised with the remark's id and the trimmed text when a reader posts a
+    /// reply — see <c>MarkdownView.OnReplyComment</c>. Without it no remark offers Reply.</summary>
+    [Parameter]
+    public EventCallback<MarkdownCommentReplied> OnReplyComment { get; set; }
 
     /// <summary>Raised with a comment's id when a reader asks to remove it
     /// outright. Without it a remark can be resolved but never taken away.</summary>

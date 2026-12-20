@@ -139,13 +139,16 @@ public sealed class DevbookPaneBrainJournalTests
         var component = OpenJournal(harness);
         component.WaitForAssertion(() => component.Find("[data-testid='brain-journal-entry']"));
 
-        component.Find("[data-testid='brain-journal-entry-text'] input").Input("Standup: demo moved");
-        component.Find("[data-testid='brain-journal-entry']").Submit();
+        // Each gesture found and dispatched in one turn of the renderer: the first line's file
+        // change re-reads the day and redraws the entry, and a gesture aimed at the entry as
+        // drawn before that redraw is dropped, so the second line was never written.
+        await component.InputAsync("[data-testid='brain-journal-entry-text'] input", "Standup: demo moved");
+        await component.SubmitAsync("[data-testid='brain-journal-entry']");
         component.WaitForAssertion(() => Assert.Single(component.FindAll(".brain-journal__line")));
 
-        component.Find("[data-testid='brain-journal-entry-task']").Click();
-        component.Find("[data-testid='brain-journal-entry-text'] input").Input("Ask Amsterdam");
-        component.Find("[data-testid='brain-journal-entry']").Submit();
+        await component.ClickAsync("[data-testid='brain-journal-entry-task']");
+        await component.InputAsync("[data-testid='brain-journal-entry-text'] input", "Ask Amsterdam");
+        await component.SubmitAsync("[data-testid='brain-journal-entry']");
 
         component.WaitForAssertion(() =>
         {
@@ -157,6 +160,27 @@ public sealed class DevbookPaneBrainJournalTests
         var text = File.ReadAllText(Path.Combine(harness.BrainFolder, "journal", "2026", "11", "2026-11-30.md"));
         Assert.EndsWith("- 09:12 Standup: demo moved #work\n- 09:12 [ ] Ask Amsterdam #work\n", text, StringComparison.Ordinal);
         Assert.Contains("date: 2026-11-30", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_read_that_started_before_an_entry_does_not_take_the_entry_off_the_view()
+    {
+        SlowFirstReadJournal? journal = null;
+        await using var harness = Create(out _, out _, store => journal = new SlowFirstReadJournal(store));
+        var component = OpenJournal(harness);
+        component.WaitForAssertion(() => component.Find("[data-testid='brain-journal-entry']"));
+
+        await component.InputAsync("[data-testid='brain-journal-entry-text'] input", "Standup: demo moved");
+        await component.SubmitAsync("[data-testid='brain-journal-entry']");
+        Assert.Single(component.FindAll(".brain-journal__line"));
+
+        // The first read lands now, with the day as it was before the entry; the view's
+        // opening finishes and draws once more.
+        var before = component.RenderCount;
+        journal!.Release();
+        component.WaitForAssertion(() => Assert.True(component.RenderCount > before));
+
+        Assert.Single(component.FindAll(".brain-journal__line"));
     }
 
     [Fact]
@@ -258,6 +282,51 @@ public sealed class DevbookPaneBrainJournalTests
         {
             _released.Wait(TestContext.Current.CancellationToken);
             return inner.ReadDay(day);
+        }
+
+        public Task<BrainJournalAppend> AppendAsync(BrainJournalEntry entry, CancellationToken cancellationToken = default) =>
+            inner.AppendAsync(entry, cancellationToken);
+
+        public Task<BrainJournalAppend> AppendLinesAsync(DateOnly day, string lines, CancellationToken cancellationToken = default) =>
+            inner.AppendLinesAsync(day, lines, cancellationToken);
+
+        public Task<BrainJournalSend> SendTasksToInboxAsync(DateOnly through, CancellationToken cancellationToken = default) =>
+            inner.SendTasksToInboxAsync(through, cancellationToken);
+    }
+
+    /// <summary>The real journal, whose first read takes the day as it is and then answers
+    /// only on <see cref="Release"/>: a read that started before an entry and lands after
+    /// it. It raises no change, so only the view's own reads redraw it.</summary>
+    private sealed class SlowFirstReadJournal(IBrainJournal inner) : IBrainJournal
+    {
+        private readonly ManualResetEventSlim _released = new();
+        private IReadOnlyList<BrainJournalDay>? _firstDays;
+        private int _reads;
+
+        public bool Available => inner.Available;
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public void Release() => _released.Set();
+
+        public IReadOnlyList<BrainJournalDay> Days()
+        {
+            if (Interlocked.Exchange(ref _firstDays, null) is { } taken) return taken;
+            return inner.Days();
+        }
+
+        public (IReadOnlyList<BrainJournalLine> Lines, string? Markdown) ReadDay(DateOnly day)
+        {
+            if (Interlocked.Increment(ref _reads) > 1) return inner.ReadDay(day);
+
+            var taken = inner.ReadDay(day);
+            _firstDays = inner.Days();
+            _released.Wait(TestContext.Current.CancellationToken);
+            return taken;
         }
 
         public Task<BrainJournalAppend> AppendAsync(BrainJournalEntry entry, CancellationToken cancellationToken = default) =>

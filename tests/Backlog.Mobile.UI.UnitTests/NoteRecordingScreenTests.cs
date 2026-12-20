@@ -151,6 +151,10 @@ public sealed class NoteRecordingScreenTests
 
         PressRecord(app);
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-recording']")));
+
+        // The bytes stay on the phone only while the note has not reached the service:
+        // its delivery deletes them, and a tile drawn after that rightly has no player.
+        host.Tasks.State = InboxServiceState.Unreachable;
         app.Find("[data-testid='note-recording-stop']").Click();
 
         // One retried assertion over the whole tile: the tile renders again as the
@@ -169,7 +173,7 @@ public sealed class NoteRecordingScreenTests
     }
 
     [Fact]
-    public void A_delivered_recording_keeps_its_tile_without_a_player()
+    public async Task A_delivered_recording_keeps_its_tile_without_a_player()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
         var app = OpenNewMeeting(host);
@@ -179,8 +183,13 @@ public sealed class NoteRecordingScreenTests
         app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='note-attachments'] [data-testid='attachment-tile']")));
         var note = Assert.Single(host.Service<NoteViewProjection>().Notes());
 
-        // Delivered: the service holds the bytes now, and the phone let its copy go.
-        host.Service<TalkNoteFiles>().Release(Assert.Single(note.Attachments).Id);
+        // Delivered: the outbox sent the note to the service, which holds the bytes now, and
+        // the phone let its copy go. Waited for rather than done by hand, because a release
+        // made while the upload still reads the file is refused, and the copy stays.
+        var copy = host.Service<TalkNoteFiles>().OutboxPath(Assert.Single(note.Attachments).Id);
+        await Polling.WaitUntilAsync(
+            () => Task.FromResult(host.Outbox.Entries.Count == 0 && !File.Exists(copy)),
+            () => $"The note was not delivered: {host.Outbox.Entries.Count} outbox entries, and the copy is {(File.Exists(copy) ? "still" : "not")} on the phone.");
         host.Navigation.NavigateTo("inbox?kind=meetings");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
         host.Navigation.NavigateTo($"notes/{note.Id}");
@@ -332,7 +341,7 @@ public sealed class NoteRecordingScreenTests
     }
 
     [Fact]
-    public void A_failure_while_the_note_was_not_open_is_said_when_it_is_next_opened()
+    public async Task A_failure_while_the_note_was_not_open_is_said_when_it_is_next_opened()
     {
         const string full = "The recording could not be saved. The disk may be full.";
         var clock = new FakeTimeProvider(Now);
@@ -348,7 +357,9 @@ public sealed class NoteRecordingScreenTests
 
         var session = host.Service<NoteRecordingSession>();
         host.MeetingRecorder.Fail(full);
-        app.WaitForAssertion(() => Assert.Null(session.NoteId));
+        // Not a WaitForAssertion: that re-checks only on a render, and nothing on the Inbox
+        // renders when the session lets the note go.
+        await Polling.WaitUntilAsync(() => Task.FromResult(session.NoteId is null), () => "The failure did not end the recording.");
 
         host.Navigation.NavigateTo($"notes/{call.Id}");
         app.WaitForAssertion(() =>

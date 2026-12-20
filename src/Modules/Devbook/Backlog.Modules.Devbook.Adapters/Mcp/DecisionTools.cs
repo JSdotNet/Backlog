@@ -317,9 +317,9 @@ public sealed class DecisionTools(
     }
 
     /// <summary>
-    /// Folds a reply into the note it answers (<see cref="DevbookNoteReplies.Fold"/>,
-    /// the shape the one-time import folds a fence's replies in) and answers the
-    /// note, the reply among its <c>replies</c>.
+    /// Folds a reply into the note it answers (<see cref="DevbookRemarkReplies.Append"/>,
+    /// the one fold a panel's Reply writes too) and answers the note, the reply among
+    /// its <c>replies</c>.
     /// <para>
     /// Backlog's remark has no thread, and a record per reply would be a note of
     /// its own in every panel. A note at another chapter than the address names is
@@ -341,12 +341,11 @@ public sealed class DecisionTools(
             return DevbookNoteAnswer.Unknown(replyTo);
         }
 
-        var at = DevbookDecisionPayload.Utc((clock ?? TimeProvider.System).GetUtcNow());
-        var folded = DevbookNoteReplies.Fold(note.Body, DevbookLocalAuthor.AgentViaMcp, at, said);
+        var at = (clock ?? TimeProvider.System).GetUtcNow();
 
-        annotations.Edit(note.Id, folded);
-
-        return Answer(scope, annotations.Find(note.Id) ?? note with { Body = folded });
+        return DevbookRemarkReplies.Append(annotations, note.Id, DevbookLocalAuthor.AgentViaMcp, at, said) is { } replied
+            ? Answer(scope, replied)
+            : DevbookNoteAnswer.Unknown(replyTo);
     }
 
     /// <summary>A note as the contract answers it, at the address its block
